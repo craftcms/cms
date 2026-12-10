@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Mcp\Schema;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
@@ -15,6 +14,7 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Time;
 use CraftCms\Cms\Gql\GqlInputSchema;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Str;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ListOfType;
@@ -30,6 +30,11 @@ use Throwable;
  */
 readonly class CustomFieldSchema
 {
+    /**
+     * Stands in for a Matrix value’s omitted `sortOrder` while the value is normalized. {@see markOmittedSortOrders()}
+     */
+    private const string OmittedSortOrder = '__omitted__';
+
     public function __construct(
         private SchemaValidator $schemaValidator,
     ) {}
@@ -107,24 +112,19 @@ readonly class CustomFieldSchema
             }
 
             // The GraphQL API rejects new Matrix entries when `sortOrder` is omitted, but MCP adds them after the
-            // existing ones, so the normalizer gets an empty `sortOrder` until sortNewEntries() fills it in.
-            $omitsSortOrder = $field instanceof Matrix && is_array($value) && ! isset($value['sortOrder']);
+            // existing ones, so the normalizer gets a placeholder until prepareMatrixValue() fills it in.
+            if ($field instanceof Matrix) {
+                $value = $this->markOmittedSortOrders($field, $value);
+            }
 
             try {
-                $values[$handle] = $this->normalizeGqlValue(
-                    $field->getContentGqlMutationArgumentType(),
-                    $omitsSortOrder ? [...$value, 'sortOrder' => []] : $value,
-                );
+                $values[$handle] = $this->normalizeGqlValue($field->getContentGqlMutationArgumentType(), $value);
             } catch (UserError $exception) {
                 throw new ToolCallException(sprintf('%s: %s', $handle, $exception->getMessage()), previous: $exception);
             }
 
             if ($field instanceof Matrix) {
-                if ($omitsSortOrder) {
-                    unset($values[$handle]['sortOrder']);
-                }
-
-                $values[$handle] = $this->sortNewEntries($element, $field, $values[$handle]);
+                $values[$handle] = $this->prepareMatrixValue($field, $element, $values[$handle], (string) $handle);
             }
         }
 
@@ -182,46 +182,170 @@ readonly class CustomFieldSchema
     }
 
     /**
-     * Ensures a normalized Matrix value lists its new entries in `sortOrder`.
-     *
-     * Matrix fields keep only the entries `sortOrder` lists, and default it to the existing entries, so new entries
-     * missing from it would be dropped without an error. When `sortOrder` is omitted, new entries are added after the
-     * existing ones, in the order they appear in `entries`. When it is given, new entries missing from it are rejected.
+     * Sets a placeholder `sortOrder` on a Matrix value given without one, and on the Matrix values nested within it, so
+     * the GraphQL normalizer accepts their new entries, and {@see prepareMatrixValue()} knows it was omitted.
      */
-    private function sortNewEntries(ElementInterface $element, Matrix $field, mixed $value): mixed
+    private function markOmittedSortOrders(Matrix $field, mixed $value): mixed
     {
-        if (! is_array($value) || ! is_array($value['entries'] ?? null)) {
+        if (! is_array($value)) {
             return $value;
         }
 
-        // Entries keyed by UUID are matched to existing entries by UUID, which the field resolves on its own.
-        if (ElementHelper::nestedElementDelta($value)['uids']) {
-            return $value;
-        }
+        $value['sortOrder'] ??= self::OmittedSortOrder;
 
-        $ids = array_map(strval(...), array_keys($value['entries']));
-        $existingIds = $element->id
-            ? array_map(strval(...), Entry::find()->fieldId($field->id)->owner($element)->drafts(null)->status(null)->ids())
-            : [];
-        $newIds = array_values(array_diff($ids, $existingIds));
+        $entryTypes = Arr::keyBy($field->getEntryTypes(), 'handle');
 
-        if (! isset($value['sortOrder'])) {
-            $value['sortOrder'] = [...$existingIds, ...$newIds];
+        foreach (is_array($value['entries'] ?? null) ? $value['entries'] : [] as $index => $entry) {
+            $type = is_array($entry) ? array_key_first($entry) : null;
+            $layout = $type !== null ? ($entryTypes[$type] ?? null)?->getFieldLayout() : null;
 
-            return $value;
-        }
+            if (! $layout || ! is_array($entry[$type])) {
+                continue;
+            }
 
-        $unlisted = array_diff($newIds, array_map(strval(...), (array) $value['sortOrder']));
+            foreach ($entry[$type] as $handle => $nestedValue) {
+                $nestedField = $layout->getFieldByHandle((string) $handle);
 
-        if ($unlisted !== []) {
-            throw new ToolCallException(sprintf(
-                '%s: Add %s to `sortOrder`, which lists the entries to keep in order, or omit `sortOrder` to add new entries after the existing ones.',
-                $field->handle,
-                implode(', ', $unlisted),
-            ));
+                if ($nestedField instanceof Matrix) {
+                    $value['entries'][$index][$type][$handle] = $this->markOmittedSortOrders($nestedField, $nestedValue);
+                }
+            }
         }
 
         return $value;
+    }
+
+    /**
+     * Makes a normalized Matrix value add and delete only the entries it names, within nested Matrix values too.
+     *
+     * Matrix fields keep only the entries `sortOrder` lists, default it to the existing entries, and skip IDs that
+     * aren’t in the field, so entries left out of it would be deleted, and new entries dropped, without an error. MCP
+     * deletes entries only when `delete` lists them, and rejects a `sortOrder` that leaves out existing or new
+     * entries. When `sortOrder` is omitted, existing entries are kept in their order, and new entries are added after
+     * them, in the order they appear in `entries`.
+     *
+     * @param  ElementInterface|null  $owner  The element that owns the entries, or `null` for a new nested entry.
+     * @param  string  $path  The field’s path in error messages, such as `blocks[12].innerBlocks`.
+     */
+    private function prepareMatrixValue(Matrix $field, ?ElementInterface $owner, mixed $value, string $path): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        /** @var array<int, Entry> $existing */
+        $existing = $owner?->id
+            ? Entry::find()->fieldId($field->id)->owner($owner)->drafts(null)->status(null)->get()->keyBy('id')->all()
+            : [];
+        $existingIds = array_map(strval(...), array_keys($existing));
+        $uidsById = array_map(static fn (Entry $entry): string => (string) $entry->uid, $existing);
+
+        // Entries can be given by UUID, with or without a `uid:` prefix, so existing ones are resolved to their IDs to
+        // check them the same way.
+        $idsByUid = array_map(strval(...), array_flip($uidsById));
+        $resolve = static fn (mixed $key): string => $idsByUid[Str::chopStart((string) $key, 'uid:')] ?? (string) $key;
+
+        $delete = array_map($resolve, (array) Arr::pull($value, 'delete'));
+        $entries = is_array($value['entries'] ?? null) ? $value['entries'] : [];
+        $givenSortOrder = Arr::pull($value, 'sortOrder');
+        $givenSortOrder = $givenSortOrder === self::OmittedSortOrder ? null : $givenSortOrder;
+        $usesUids = array_any(
+            [...array_keys($entries), ...(array) $givenSortOrder],
+            static fn (mixed $key): bool => is_string($key) && (str_starts_with($key, 'uid:') || Str::isUuid($key)),
+        );
+
+        $entries = array_combine(array_map($resolve, array_keys($entries)), array_values($entries));
+        $sortOrder = $givenSortOrder === null ? null : array_values(array_map($resolve, (array) $givenSortOrder));
+        $newIds = array_values(array_diff(array_keys($entries), $existingIds));
+
+        $this->assertNone($path, array_diff($delete, $existingIds), '`delete` lists %s, which aren’t entries in this field.');
+
+        if ($sortOrder === null) {
+            // The field would read a value without `sortOrder` or `entries` as a list of entries, and delete them all.
+            $sortOrder = array_values([...array_diff($existingIds, $delete), ...$newIds]);
+        } else {
+            $this->assertNone($path, array_diff($sortOrder, $existingIds, $newIds), '`sortOrder` lists %s, which aren’t entries in this field or new entries in `entries`.');
+            $this->assertNone($path, array_diff($newIds, $sortOrder), 'Add %s to `sortOrder`, which lists the entries to keep in order, or omit `sortOrder` to add new entries after the existing ones.');
+            $this->assertNone($path, array_intersect($sortOrder, $delete), '%s can’t be listed in both `sortOrder` and `delete`.');
+            $this->assertNone($path, array_diff($existingIds, $sortOrder, $delete), '`sortOrder` leaves out existing entries %s. Add them to `sortOrder` to keep them, or to `delete` to delete them.');
+        }
+
+        $entryTypes = Arr::keyBy($field->getEntryTypes(), 'handle');
+
+        foreach ($entries as $key => $entry) {
+            $nestedOwner = $existing[$key] ?? null;
+            $layout = $nestedOwner?->getFieldLayout() ?? ($entryTypes[$entry['type'] ?? null] ?? null)?->getFieldLayout();
+
+            foreach ($entry['fields'] ?? [] as $handle => $nestedValue) {
+                $nestedField = $layout?->getFieldByHandle((string) $handle);
+
+                if ($nestedField instanceof Matrix) {
+                    $entries[$key]['fields'][$handle] = $this->prepareMatrixValue($nestedField, $nestedOwner, $nestedValue, "{$path}[$key].$handle");
+                }
+            }
+        }
+
+        // The field reads every identity as a UUID when the first is one, so existing entries go back to their UUIDs
+        // when new entries are given by UUID.
+        if ($usesUids) {
+            $identity = static fn (string $key): string => $uidsById[$key] ?? Str::chopStart($key, 'uid:');
+            $entries = array_combine(array_map($identity, array_keys($entries)), array_values($entries));
+            $sortOrder = array_map($identity, $sortOrder);
+        }
+
+        return [...$value, 'entries' => $entries, 'sortOrder' => $sortOrder];
+    }
+
+    /**
+     * @param  array<array-key, string>  $ids
+     *
+     * @throws ToolCallException if any IDs are given.
+     */
+    private function assertNone(string $path, array $ids, string $message): void
+    {
+        if ($ids !== []) {
+            throw new ToolCallException(sprintf("%s: $message", $path, implode(', ', $ids)));
+        }
+    }
+
+    /**
+     * Describes the `delete` property that {@see prepareMatrixValue()} accepts, within nested Matrix fields too.
+     *
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    private function matrixSchema(Matrix $field, array $schema): array
+    {
+        if (! isset($schema['properties']['sortOrder'])) {
+            return $schema;
+        }
+
+        $schema['properties']['sortOrder']['description'] = 'The entries the field should contain, in order: IDs of existing entries, and the IDs of new entries, or `new:1`, `new:2`, etc. for new entries without an ID, numbered in the order they appear in `entries`. It must list every existing entry that isn’t in `delete`. If omitted, existing entries are kept in their order, except those in `delete`, and new entries are added after them, in the order they appear in `entries`.';
+        $schema['properties']['delete'] = [
+            'type' => ['array', 'null'],
+            'items' => $schema['properties']['sortOrder']['items'] ?? new stdClass,
+            'description' => 'The IDs of existing entries to delete from this field.',
+        ];
+
+        $entryTypeSchemas = $schema['properties']['entries']['items']['properties'] ?? [];
+
+        foreach ($field->getEntryTypes() as $entryType) {
+            foreach ($entryType->getFieldLayout()->getCustomFields() as $nestedField) {
+                // A field nested within itself is described as any object, without properties.
+                if ($nestedField instanceof Matrix && isset($entryTypeSchemas[$entryType->handle]['properties'][$nestedField->handle])) {
+                    $entryTypeSchemas[$entryType->handle]['properties'][$nestedField->handle] = $this->matrixSchema(
+                        $nestedField,
+                        $entryTypeSchemas[$entryType->handle]['properties'][$nestedField->handle],
+                    );
+                }
+            }
+        }
+
+        if ($entryTypeSchemas !== []) {
+            $schema['properties']['entries']['items']['properties'] = $entryTypeSchemas;
+        }
+
+        return $schema;
     }
 
     /**
@@ -254,9 +378,9 @@ readonly class CustomFieldSchema
             $schema = [];
         }
 
-        // Unlike the GraphQL API, MCP adds new entries when sortOrder is omitted. {@see sortNewEntries()}
-        if ($field instanceof Matrix && isset($schema['properties']['sortOrder'])) {
-            $schema['properties']['sortOrder']['description'] = 'The entries the field should contain, in order: IDs of existing entries, and the IDs of new entries, or `new:1`, `new:2`, etc. for new entries without an ID, numbered in the order they appear in `entries`. Entries it omits are removed. If omitted, existing entries are kept in their order, and new entries are added after them, in the order they appear in `entries`.';
+        // Unlike the GraphQL API, MCP deletes entries only when they’re listed in `delete`. {@see prepareMatrixValue()}
+        if ($field instanceof Matrix) {
+            $schema = $this->matrixSchema($field, $schema);
         }
 
         $schema = $required ? GqlInputSchema::withoutNull($schema) : GqlInputSchema::withNull($schema);

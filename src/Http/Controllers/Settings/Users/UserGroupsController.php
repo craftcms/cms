@@ -172,6 +172,7 @@ class UserGroupsController extends BaseUserSettingsController
             $userGroupData->description = $group->description;
         } elseif ($userGroupData->id) {
             $group = $this->userGroups->getGroupById($userGroupData->id);
+            abort_if(is_null($group), 404, "Invalid user group ID: $userGroupData->id");
         } else {
             $group = $userGroupData;
         }

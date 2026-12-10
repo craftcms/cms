@@ -190,7 +190,7 @@ it('sets an asset’s uploader through elements_update', function (bool $peer, b
     $user = User::factory()->create(['admin' => false]);
     $volume = Volume::findOrFail($this->folder->volumeId);
     app(UserPermissions::class)->saveUserPermissions($user->id, [
-        'accessCp',
+        'accessCp', 'accessMcp',
         ...array_map(
             static fn (string $permission): string => "$permission:$volume->uid",
             ['viewAssets', 'saveAssets', ...($peer ? ['viewPeerAssets', 'savePeerAssets'] : [])],
@@ -263,7 +263,7 @@ it('checks destination permissions before downloading a file reference', functio
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
     Http::fake();
@@ -445,6 +445,44 @@ it('prepares uploads over stdio that clients transfer with the upload’s own cr
         ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('abc');
 });
 
+it('prepares uploads over HTTP that clients transfer with the upload’s own credential, without the MCP access token', function (): void {
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+    $guard = config('auth.defaults.guard');
+    $mcp = function (string $tool, array $arguments) use ($guard): array {
+        Passport::actingAs(User::query()->firstOrFail(), ['mcp:write'], 'craft-mcp');
+
+        try {
+            return McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => $arguments])
+                ->assertOk()
+                ->assertJsonPath('result.isError', false)
+                ->json('result.structuredContent');
+        } finally {
+            // The transfer is a separate request, which doesn't carry the MCP access token or use its guard
+            app(Factory::class)->forgetGuards();
+            app(Factory::class)->shouldUse($guard);
+        }
+    };
+
+    $upload = $mcp('assets_upload_prepare', ['filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id])['upload'];
+    $transfer = fn (?string $token) => $this->call('PATCH', $upload['urls']['transfer'], server: [
+        'CONTENT_TYPE' => 'application/offset+octet-stream',
+        'HTTP_TUS_RESUMABLE' => '1.0.0',
+        'HTTP_UPLOAD_OFFSET' => '0',
+        ...($token === null ? [] : ['HTTP_AUTHORIZATION' => "Bearer $token"]),
+    ], content: 'abc');
+
+    $transfer(null)->assertUnauthorized();
+    $transfer(hash('sha256', 'guess'))->assertUnauthorized()->assertJsonPath('message', 'Invalid upload credential.');
+    $transfer($upload['authorization']['token'] ?? null)->assertNoContent()->assertHeader('Upload-Offset', '3');
+
+    $asset = Asset::findOne($mcp('assets_create', ['uploadId' => $upload['id']])['asset']['id']);
+
+    expect($upload['urls']['transfer'])->toStartWith(url('/').'/')
+        ->and($upload['transport']['options']['url'])->toBe($upload['urls']['transfer'])
+        ->and(Storage::disk('upload-destination')->get($asset->getPath()))->toBe('abc');
+});
+
 it('requires an HTTP site URL to prepare uploads over stdio', function (string $url): void {
     config()->set('app.url', $url);
     Context::addHidden(StdioTransport::ContextStdio, true);
@@ -490,7 +528,7 @@ it('responds to upload requests with JSON errors when clients accept any content
     $http = app(Assets::class)->prepareUpload('example.txt', 3, folderId: $this->folder->id)['upload'];
     app(Factory::class)->forgetGuards();
 
-    $patch($http['urls']['transfer'], null)->assertUnauthorized()->assertJsonStructure(['message']);
+    $patch(route('craft.mcp.uploads.transfer', ['upload' => $http['id']]), null)->assertUnauthorized()->assertJsonStructure(['message']);
 });
 
 it('rejects local paths where volumes could not be', function (string $path): void {

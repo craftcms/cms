@@ -11,8 +11,10 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\PropagateElements;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Events\PrimarySiteChanged;
@@ -768,6 +770,39 @@ class Sites
                                 'dateUpdated' => Query::prepareDateForDb(now()),
                             ]);
                     }
+
+                    $searchElementIds = $entryIds->merge($nestedEntryIds)->all();
+
+                    DB::table(Table::SEARCHINDEX)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $transferContentTo)
+                        ->delete();
+
+                    DB::table(Table::SEARCHINDEX)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->update(['siteId' => $transferContentTo]);
+
+                    $queuedElementIds = DB::table(Table::SEARCHINDEXQUEUE)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->where('reserved', false)
+                        ->pluck('elementId');
+
+                    DB::table(Table::SEARCHINDEXQUEUE)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->update(['siteId' => $transferContentTo]);
+
+                    // The already-dispatched jobs look for the deleted site’s queue rows
+                    foreach ($queuedElementIds as $elementId) {
+                        dispatch(new UpdateSearchIndex(
+                            elementType: Entry::class,
+                            elementId: (int) $elementId,
+                            siteId: $transferContentTo,
+                            queued: true,
+                        ))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+                    }
                 }
             } else {
                 // Delete those sections
@@ -810,9 +845,6 @@ class Sites
 
         // Refresh sites
         $this->refreshSites();
-
-        // Invalidate all element caches
-        $this->elementCaches->invalidateAll();
 
         // Was this the current site?
         if (isset($this->currentSite) && $this->currentSite->id === $site->id) {

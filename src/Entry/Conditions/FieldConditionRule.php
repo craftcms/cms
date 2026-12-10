@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Entry\Conditions;
 
 use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
 use CraftCms\Cms\Element\Conditions\HintableConditionRuleTrait;
@@ -62,12 +63,29 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
         if ($this->operator === self::OPERATOR_NOT_EMPTY) {
-            $fieldIds = $this->nestedEntryFields()->all();
+            $fieldIds = $this->nestedEntryFields()->pluck('id')->all();
+
+            if ($fieldIds === []) {
+                // applyFieldId() treats an empty list as “not in a field”.
+                $query->whereRaw('0 = 1');
+
+                return;
+            }
         } elseif ($this->operator === self::OPERATOR_EMPTY) {
             $fieldIds = false;
         } else {
             $fieldsService = app(Fields::class);
-            $fieldIds = $this->paramValue(fn ($uid) => $fieldsService->getFieldByUid($uid)->id ?? null);
+            $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid) => $fieldsService->getFieldByUid($uid)->id ?? null);
+        }
+
+        if ($this->operator === self::OPERATOR_NOT_IN && $fieldIds !== null) {
+            // Entries outside any field aren’t in the selected fields either.
+            $query->where(function (Builder $query) use ($fieldIds, $elementQuery) {
+                EntryQuery::applyFieldId($query, $fieldIds, $elementQuery);
+                $query->orWhereNull(EntryQuery::getFieldIdColumn());
+            });
+
+            return;
         }
 
         EntryQuery::applyFieldId($query, $fieldIds, $elementQuery);

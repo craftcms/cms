@@ -32,7 +32,7 @@
 - Sortable checkbox selects, such as “Card Attributes”, “Table Columns”, and “Default Table Columns”, now list only the selected options, with an “Add item” menu for the rest. ([#20001](https://github.com/craftcms/cms/pull/20001), [#20036](https://github.com/craftcms/cms/pull/20036))
 - Slideouts can now be resized horizontally, and remember their width. ([#19978](https://github.com/craftcms/cms/pull/19978))
 - Element selector, Customize Sources, stack trace, and element deletion modals now remember the size they were resized to. ([#21045](https://github.com/craftcms/cms/discussions/21045), [#21067](https://github.com/craftcms/cms/pull/21067))
-- Deleting configuration in the control panel now lists where it’s used and what the deletion affects. ([#21104](https://github.com/craftcms/cms/pull/21104), [#21141](https://github.com/craftcms/cms/pull/21141))
+- Deleting configuration in the control panel now lists where it’s used and what the deletion affects. ([#21104](https://github.com/craftcms/cms/pull/21104), [#21141](https://github.com/craftcms/cms/pull/21141), [#21229](https://github.com/craftcms/cms/pull/21229))
 - Soft-deleting elements no longer asks for a second confirmation after the deletion blockers modal. ([#21104](https://github.com/craftcms/cms/pull/21104), [#21141](https://github.com/craftcms/cms/pull/21141))
 - Content within black cards, chips, and badges, such as buttons, badges, and links, is now styled as in the dark theme.
 - Card view designers now preview users with a sample user’s name, default avatar, and active status.
@@ -40,6 +40,7 @@
 - The global nav now groups Entries and Assets under a “Content” heading, and Users, GraphQL, Utilities, Settings, and Plugin Store under an “Administration” heading. ([#19903](https://github.com/craftcms/cms/pull/19903))
 - The Plugin Store is now part of the control panel rather than a standalone app, with the store’s categories in the secondary nav, plugin pages whose Overview, Reviews, Editions, and Changelog tabs each have their own URL, and a cart that opens in a dialog from the store’s toolbar.
 - Plugins in the Plugin Store whose latest compatible release requires or suggests `craftcms/yii2-adapter` now show a “Requires the Yii2 adapter” notice, and installing them also installs the adapter, unless `composer.json` already requires it.
+- The Plugin Store’s changelogs and the Updates utility now show the security advisories each release fixes, with a badge that names their highest severity and opens a list of them. ([#21361](https://github.com/craftcms/cms/pull/21361))
 - Dates are now shown in the calendar of the user’s formatting locale, such as the Persian calendar for Persian or the Buddhist calendar for Thai. Named and ICU date formats in Twig, such as `|date('short')`, follow the site locale’s calendar too. ([#8741](https://github.com/craftcms/cms/discussions/8741), [#20085](https://github.com/craftcms/cms/pull/20085))
 - Element editor slideouts now have the full Save menu, including “Save and continue editing”. ([#19748](https://github.com/craftcms/cms/pull/19748), [#19854](https://github.com/craftcms/cms/pull/19854))
 - Entry selection modals’ “New entry” button now relates the new entry once it’s saved, rather than selecting it in the modal, and offers a choice of entry type when there’s more than one. ([#20598](https://github.com/craftcms/cms/issues/20598), [#20652](https://github.com/craftcms/cms/pull/20652))
@@ -65,6 +66,9 @@
 - Craft Support widgets are now a list of links to the documentation, Knowledge Base, Craft Support, GitHub bug reports and feature requests, Discord, and Craft Partners, plus an “Ask AI” button when the AI assistant is available. Support requests are now sent from craftcms.com/contact, rather than a form in the widget.
 - Quick Post widgets now show a large button in their entry type’s icon and color, and are titled “New {Section} Entry” by default.
 - Fields in slideouts, the details pane, and dashboard widget settings are now 16px apart, rather than 24px. Fields in the main content pane of full-page forms are still 24px apart.
+- Field layout designers’ content tabs now say “Move forward” and “Move backward” rather than “Move to the left” and “Move to the right”, so the labels read the same in every writing direction, and sidebar tabs say “Move up” and “Move down”. ([#21284](https://github.com/craftcms/cms/pull/21284))
+- The System Report utility now shows when Laravel’s scheduler last ran. ([#21296](https://github.com/craftcms/cms/pull/21296))
+- Fixed a bug where control panel validation errors emphasized words that happened to match the field label. ([#21409](https://github.com/craftcms/cms/pull/21409))
 
 ### Workflows
 - Added publishing workflows, which control when drafts may be applied to entries. Workflows are configured from Settings → Workflows and assigned to sections. (Craft Pro and Enterprise only.) ([#19667](https://github.com/craftcms/cms/pull/19667))
@@ -93,6 +97,7 @@
 - Live Preview’s editor is now docked to the right of the preview, with the element’s details panels beside it. Slideouts opened from the editor now cover it as nested views, with a Back button.
 - `edit/{id}` control panel URLs now return a 404 error, rather than a 500 error, for elements that don’t have their own edit page, such as addresses and content blocks, and a 404 error, rather than a 400 error, for elements that don’t exist. ([#20698](https://github.com/craftcms/cms/pull/20698))
 - United Kingdom administrative areas (counties) now come from `commerceguys/addressing`, and are stored by their ISO codes rather than their names. Existing UK addresses are migrated automatically, and Administrative Area condition rules that reference county names are normalized to the new codes. ([#19488](https://github.com/craftcms/cms/pull/19488))
+- Fixed a bug where eager-loading users’ addresses included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
 
 #### Entries
 - Added support for disabling Matrix entries for individual sites. ([#19686](https://github.com/craftcms/cms/pull/19686))
@@ -100,6 +105,8 @@
 - Added support for controller actions and named Laravel routes in section and Matrix site settings, via a single “Route To” setting in place of Craft 5’s template setting, which suggests the app’s named routes and controller actions as well as templates. ([#19762](https://github.com/craftcms/cms/pull/19762), [#19942](https://github.com/craftcms/cms/pull/19942))
 - Collapsed Matrix blocks are now remembered per site, like their enabled status. ([#20119](https://github.com/craftcms/cms/pull/20119))
 - Nested entry cards in revisions now have a violet “modified” bar when the entry was edited or added in that revision, as they already did in drafts.
+- Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
+- Fixed a bug where the `field` entry query param, and the `field` GraphQL argument, returned entries outside any field when no field had the given handle, rather than no entries. ([#21511](https://github.com/craftcms/cms/pull/21511))
 
 ### Assets
 - Assets in more than one site can be compared between sites from the Sites panel, on the Compare screen, where field values can be copied from one site to the other. ([#20384](https://github.com/craftcms/cms/pull/20384))
@@ -130,12 +137,17 @@
 - Added the `blurhash`, `analysis`, and `placeholderDataUrl` fields to assets in GraphQL queries. `analysis` holds what was found in an image, such as its colors, embedded metadata, and type. ([#19740](https://github.com/craftcms/cms/pull/19740), [#19750](https://github.com/craftcms/cms/pull/19750), [#19755](https://github.com/craftcms/cms/pull/19755), [#20103](https://github.com/craftcms/cms/pull/20103))
 - Images can now be queried by orientation via the `orientation` asset query param and GraphQL argument, and image assets’ orientations are available via `asset.orientation` in templates and the `orientation` GraphQL field. ([#20114](https://github.com/craftcms/cms/pull/20114))
 - Removed asset indexing’s “Cache remote images” option and the `--cacheRemoteImages` CLI option. Remote image sources are no longer resized or kept between requests; transforms and image editing download originals as needed and delete the local copies afterward. ([#20983](https://github.com/craftcms/cms/pull/20983))
+- Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
+- Fixed errors that occurred when showing icons for files without an extension or with an invalid one. ([#21499](https://github.com/craftcms/cms/pull/21499))
 
 #### Users & Auth
 - Users can now connect their accounts to one or more Laravel Socialite providers, which are listed on the login page. ([#19202](https://github.com/craftcms/cms/pull/19202))
 - Added the `security.authGuard` and `security.authPasswordBroker` config settings, allowing Craft authentication to use a dedicated Laravel guard, provider, and password broker. ([#19598](https://github.com/craftcms/cms/issues/19598))
 - The `loginPath` config setting is now `false` by default.
 - Personal access tokens created on the **My Account** → **Tokens** screen are now Laravel Passport tokens.
+- Users who are required to set up two-step verification can no longer call controller actions, other than those needed to sign in, set up two-step verification, or log out, until they do. ([#21225](https://github.com/craftcms/cms/pull/21225))
+- Users are now sent an email when their account gets locked due to too many failed login attempts. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Resetting a password now unlocks the account, even when `cooldownDuration` is `0`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 
 ### Conditions
 - Added support for nested condition groups. ([#19587](https://github.com/craftcms/cms/pull/19587))
@@ -170,11 +182,13 @@
 - Copied elements are now put on the system clipboard as their titles, and links to their URLs in apps that take rich text, like copied relational field values. The “Copied” notification now matches copied field values’, with the elements’ chips side by side, and copying elements replaces a copied field value, and the reverse. Pressing <kbd>Ctrl</kbd>/<kbd>Command</kbd> + <kbd>V</kbd> within a relational or nested element field that can take the copied elements pastes them, as long as the clipboard still holds what was copied. ([#20449](https://github.com/craftcms/cms/pull/20449))
 - Relational fields now have a “Thumb Size” setting, like element index View menus, with “Small”, “Medium”, and “Large” options for the List and Inline list view modes, plus “XL” and “2XL” for the Thumbs view mode. ([#20257](https://github.com/craftcms/cms/pull/20257))
 - Required Dropdown fields without a default option now show “Select…” until an option is chosen, rather than the first option. Set a default option to keep the previous behavior. ([#21152](https://github.com/craftcms/cms/issues/21152), [#21154](https://github.com/craftcms/cms/pull/21154))
+- Fixed a bug where saving an unchanged field could write settings that didn’t match project config. ([#21408](https://github.com/craftcms/cms/pull/21408))
 
 ### Mail
 - Removed legacy `projectConfig.email` mail settings and mail transport adapter configuration in favor of Laravel's `mail` config and drivers.
 - With the Yii adapter installed, email is still sent through the mail transport adapter saved in the project config, including ones provided by plugins such as Mailgun and Postmark, until a Laravel mailer is selected in Settings → Email, set with `MAIL_MAILER`, or made the default in `config/mail.php`. It’s available as the `craft-transport` mailer, and is listed in the Yii2 Loose Ends utility while it’s in use. ([#20502](https://github.com/craftcms/cms/pull/20502))
 - With the Yii adapter installed, `Craft::$app->mailer` now sends email from the sender in Settings → Email by default, rather than Laravel’s `mail.from` config. ([#20504](https://github.com/craftcms/cms/pull/20504))
+- Fixed a bug where system messages sent to several users in one request or queue job were all in the first recipient’s language. ([#21263](https://github.com/craftcms/cms/issues/21263), [#21265](https://github.com/craftcms/cms/pull/21265))
 
 ### Accessibility
 - Links to other sites now show an external-link icon and tell screen readers that they open in a new window. ([#20306](https://github.com/craftcms/cms/pull/20306))
@@ -205,9 +219,16 @@
 - Added the `element_sources_get`, `element_sources_save`, and `condition_schema` MCP tools, for managing element index sidebars and looking up the rules conditions accept. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - The MCP server’s configuration tools can now manage control panel navigations, via the `cp-navigations` configuration type, which reads and writes each navigation as the tree the navigation builder edits. ([#20247](https://github.com/craftcms/cms/pull/20247))
 - Replaced the `assets_upload_url` MCP tool with `assets_upload_prepare`. Its uploads go to action URLs on `APP_URL`, authorized by a token returned for each upload, so stdio clients can upload files the server can’t read, such as files on the host of a container it runs in. Its `fieldId` and `elementId` arguments upload files to an Assets field’s default upload location. ([#20493](https://github.com/craftcms/cms/pull/20493))
+- Added the `assets_view` and `assets_download_url` MCP tools, which return scaled images of assets and single-use download URLs. ([#21252](https://github.com/craftcms/cms/pull/21252))
+- Added the `serverInstructions` MCP config setting, which adds site guidance to the instructions MCP clients receive when they connect. ([#21175](https://github.com/craftcms/cms/discussions/21175), [#21270](https://github.com/craftcms/cms/pull/21270))
+- The `configuration_delete` and `elements_delete` MCP tools now return the control panel’s deletion blockers, and require an `acknowledgement` before deleting. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- The `configuration_*` MCP tools now accept a `scope` argument. ([#21228](https://github.com/craftcms/cms/pull/21228))
 - `craft\base\McpOutputFieldInterface` has been replaced by `CraftCms\Cms\Field\Contracts\McpOutputFieldInterface`.
 
 #### General
+- Routes in Settings → Routes can now point to controller actions, from a “Route the request to” setting that suggests the app’s controller actions as well as templates. ([#21353](https://github.com/craftcms/cms/pull/21353))
+- Settings → Routes now has a plain-text URI input, which suggests tokens after a `{` is typed. ([#21353](https://github.com/craftcms/cms/pull/21353))
 - Replaced Craft’s system status with Laravel maintenance mode, including an admin-only Maintenance Mode control in General Settings.
 - Added support for Markdown-based custom Dashboard widgets in the application's `resources/widgets/` directory. ([#19319](https://github.com/craftcms/cms/pull/19319))
 - Added support for SQLite databases, including backups and restores. ([#18803](https://github.com/craftcms/cms/pull/18803), [#19149](https://github.com/craftcms/cms/pull/19149))
@@ -243,6 +264,7 @@
 - Removed the `allowedGraphqlOrigins`, `disableGraphqlTransformDirective`, `enableBasicHttpAuth`, `enableTwigSandbox`, `maxCachedCloudImageSize`, `omitScriptNameInUrls`, `pathParam`, `permissionsPolicyHeader`, `previewIframeResizerOptions`, `purgeStaleUserSessionDuration`, `requireMatchingUserAgentForSession`, `requireUserAgentAndIpForSession`, `useFileLocks`, `useIframeResizer`, and `usePathInfo` config settings, which no longer have any effect.
 - Craft 5 config settings that were deprecated or removed are still accepted when the Yii adapter is installed, including from array-based general configs and environment variables, and are listed in the Yii2 Loose Ends utility when they’re set.
 - Removed the `@web` alias. It’s still defined when the Yii adapter is installed, and the Yii2 Loose Ends utility lists sites whose base URL uses it. ([#20989](https://github.com/craftcms/cms/issues/20989))
+- Fixed a bug where `craft:entry-types:merge` deleted the entry type when both handles named the same one. ([#21477](https://github.com/craftcms/cms/pull/21477))
 
 ### Development
 
@@ -252,6 +274,7 @@
 - Updated paginated requests to resolve the current page from the configured `pageTrigger` query parameter rather than path-style pagination segments.
 - Craft no longer supports routes defined in a `routes.php` config file. Register routes using [Laravel's routing](https://laravel.com/docs/12.x/routing) instead. With the Yii adapter installed, site routes in `config/craft/routes.php` still work, but are deprecated.
 - Routes outside the `craft` middleware group can now use `Route::allowDuringMaintenance()` to stay reachable during maintenance mode. ([#20095](https://github.com/craftcms/cms/pull/20095))
+- Added the `allowDuring2faSetup()` route macro. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Requests to Craft’s site routes no longer start a session or send `laravel_session` and `XSRF-TOKEN` cookies for visitors without one, unless something writes to the session or puts its CSRF token in the response. Responses that don't need a session can then be stored by shared caches, such as CDNs. Requests that arrive with a session cookie start the session as before. For visitors without a session, `back()` and `url()->previous()` rely on the `Referer` header, so sites should send a `Referrer-Policy` such as `same-origin` or `strict-origin-when-cross-origin` (the browser default), not `no-referrer`. Responses that save or refresh a session get no-cache headers, and the `CraftCms\Cms\Http\Events\LazySessionSaved` event reports why. ([#20953](https://github.com/craftcms/cms/pull/20953))
 - Added `Route::withLazySession()`, which gives any route, such as a plugin’s or the host app’s own, the same lazy session as Craft’s site routes. Middleware that reads the session must come after `StartSession` in the middleware priority list, as lazy routes run their session middleware at that position rather than at its place in the `web` group. A `StartSession` subclass in the `web` group is still used.
 - Responses to token and site token requests now have no-cache headers. ([#20953](https://github.com/craftcms/cms/pull/20953))
@@ -284,14 +307,18 @@
 #### GraphQL
 - Added the `hasUrls` field to volumes in GraphQL queries.
 - The `level` GraphQL argument is now a `[QueryArgument]`, so it accepts the same values as the `level` element query param, such as `">= 2"` or `[1, 2]`. Queries that pass it from an `Int` variable must declare the variable as `[QueryArgument]`. ([#20209](https://github.com/craftcms/cms/pull/20209))
+- The `ref` GraphQL argument is now only available for entries, categories, and global sets, the element types it narrows results for. ([#21515](https://github.com/craftcms/cms/pull/21515))
 - Address queries in GraphQL now accept the `addressLine1`, `addressLine2`, `addressLine3`, `dependentLocality`, `field`, `fieldId`, `firstName`, `fullName`, `lastName`, `locality`, `organization`, `organizationTaxId`, `postalCode`, `primaryOwnerId`, and `sortingCode` arguments, like the matching address query params. ([#20251](https://github.com/craftcms/cms/pull/20251))
 - Added the `canonicalId`, `canonicalUid`, `draftId`, `draftName`, `draftNotes`, `fieldId`, `isDraft`, `isUnpublishedDraft`, `ownerId`, and `sortOrder` fields to addresses, and the `sortOrder` field to content blocks, in GraphQL queries. ([#20251](https://github.com/craftcms/cms/pull/20251))
 - Element query argument descriptions in GraphQL, and the `elements_*` MCP tools’ query criteria descriptions, now name the element type, such as “the entries’ statuses”, rather than referring to “elements”. ([#20250](https://github.com/craftcms/cms/pull/20250))
 - GraphQL mutations now return an error when new Matrix entries aren’t listed in `sortOrder`, rather than ignoring them, and each Matrix entry input can only specify one entry type. ([#19965](https://github.com/craftcms/cms/pull/19965))
+- Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
+- Fixed a bug where rebuilding the project config could disable the public GraphQL token. ([#21498](https://github.com/craftcms/cms/pull/21498))
 
 #### Debugging
 - Removed support for the Debug Toolbar. [Laravel Debugbar](https://laraveldebugbar.com) can be used instead. ([#18812](https://github.com/craftcms/cms/pull/18812))
 - Added “Elements” and “Deprecations” panels to Laravel Debugbar. ([#18897](https://github.com/craftcms/cms/pull/18897))
+- Twig’s deprecation warnings are now logged by the deprecator, along with Twig extensions, token parsers, and nodes that won’t be compatible with Twig 4. ([#21114](https://github.com/craftcms/cms/pull/21114))
 
 #### Migrations
 - Craft and Yii's migrations have been removed in favor of [Laravel migrations](https://laravel.com/docs/12.x/migrations).
@@ -325,16 +352,26 @@
 - Craft no longer changes its behavior based on the `CRAFT_EPHEMERAL` environment variable. Temporary files now follow Laravel’s storage path, and automatic project config YAML writes and asset publishing no longer depend on it. `craft\helpers\App::isEphemeral()` is deprecated. Sites that set it on a read-only filesystem should turn off automatic project config YAML writes with `writeYamlAutomatically(false)`, and serve legacy resources that were published at build time. The `CRAFT_LICENSE_KEY` license key can now be set as an environment variable, not only a PHP constant. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - The database table prefix is now set with the `DB_PREFIX` environment variable. When `craftcms/yii2-adapter` is installed, Craft 5’s `CRAFT_DB_TABLE_PREFIX` and `DB_TABLE_PREFIX` environment variables are still applied, with a trailing underscore. ([#20192](https://github.com/craftcms/cms/pull/20192))
 - Replaced `pixelandtonic/imagine` with `intervention/image` for image manipulation.
+- Craft now supports Guzzle 8. ([#21381](https://github.com/craftcms/cms/discussions/21381), [#21444](https://github.com/craftcms/cms/pull/21444))
 - Image assets now store color data sampled from their file when it’s uploaded, replaced, or indexed, including the image’s dominant color, a grid of the average colors of its regions, its main colors and how much of the image each covers, and how light its regions are. Control panel uploads sample it in the browser. ([#19740](https://github.com/craftcms/cms/pull/19740), [#19750](https://github.com/craftcms/cms/pull/19750), [#20103](https://github.com/craftcms/cms/pull/20103))
 - Control panel resources are now provided by a `craftcms/cms-assets` package. ([#19162](https://github.com/craftcms/cms/pull/19162))
 - Craft now supports Laravel Octane, on Swoole and RoadRunner. Requests served by the same worker no longer share state such as live preview drafts, control panel assets, translated element type names, view namespaces, or routes from the project config, and changes made by other workers or commands, such as to the project config, are picked up by the next request. ([#20641](https://github.com/craftcms/cms/pull/20641))
+- Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
+- Entries’ `getStatus()` and the `craft:update-statuses` command now consider “now” to be the end of the current minute, as entry queries do. ([#21096](https://github.com/craftcms/cms/pull/21096))
+- Deprecated the `staticStatuses` config setting. Laravel’s scheduler should be run instead. ([#21096](https://github.com/craftcms/cms/pull/21096))
+- Deprecated the `craft:update-statuses` command, along with the `staticStatuses` config setting. ([#21096](https://github.com/craftcms/cms/pull/21096))
 - Garbage collection now runs daily while Laravel’s scheduler is running, rather than randomly during requests. ([#21168](https://github.com/craftcms/cms/pull/21168))
 - Two-factor authentication recovery codes are now encrypted at rest. ([#19252](https://github.com/craftcms/cms/pull/19252))
+- When `preventUserEnumeration` is enabled, failed logins, password reset requests, and passkey login failures that don’t identify a user now take a random 1–2 seconds in total, regardless of whether an email was sent. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Improved the performance of wildcard, exact, and excluded search terms on PostgreSQL. Craft now adds a trigram index to the search index when the `pg_trgm` extension is installed or can be installed, database backups include the extension, and database restores install it first. ([#21609](https://github.com/craftcms/cms/pull/21609))
 - Fixed a bug where multi-instance fields’ search keywords were indexed per field rather than per instance, so searching by one instance’s handle could match other instances’ values. ([#13991](https://github.com/craftcms/cms/pull/13991))
 - The Project Config utility’s “Discard changes” action and the config sync’s “Use the loaded project config” option now show an error when the project config YAML files can’t be written, rather than failing with a server error. ([#20547](https://github.com/craftcms/cms/pull/20547))
 - Fixed a bug where aborting an update after a failed database backup left the system in maintenance mode. ([#20547](https://github.com/craftcms/cms/pull/20547))
+- Fixed a bug where restoring an element cleared the search keywords of its Matrix fields and other fields with nested elements. ([#21471](https://github.com/craftcms/cms/pull/21471))
 
 ### Extensibility
+- Updated jQuery to 4. jQuery Migrate is loaded with it and restores the APIs jQuery 4 removed, logging a warning when they’re used. ([#21569](https://github.com/craftcms/cms/pull/21569))
+- Added `CraftCms\Cms\Element\ElementStatuses` and `CraftCms\Cms\Element\Events\ElementStatusChanged`. ([#9394](https://github.com/craftcms/cms/discussions/9394), [#10858](https://github.com/craftcms/cms/discussions/10858), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `craft-slide-picker-button` component, a button that shows a value as a small copy of a slide picker’s segments and opens a full-size `craft-slide-picker` in a popover, for slide pickers in dense rows. Its tooltip shows the value and is its label, so it’s named by the value, such as “3 columns”, and described by its `item-label`, such as “Recent Entries”. Its `slider-label` labels the slider in the popover. Its `value-unit`, such as `% width`, is shown and announced after the value. ([#20681](https://github.com/craftcms/cms/pull/20681))
 - Added `CraftCms\Cms\Field\Field::tableAttributeAlignment()`, and element types’ table attributes can now set `align` to `end` to right-align their element index columns. ([#20782](https://github.com/craftcms/cms/pull/20782))
 
@@ -369,6 +406,8 @@
 - Added the `max` property to `<craft-badge-indicator>`, which sets the largest count shown before it’s shortened to “99+”. Set it to `Infinity` to show the whole count.
 - Added the `thumbSize` config option to `CraftCms\Cms\Cp\Html\ElementHtml::chipHtml()` and `elementChipHtml()`, which sizes a chip’s thumbnail independently of the chip (`sm`, `md`, `lg`, `xl`, or `2xl`), and a `medium` chip size (`ElementHtml::CHIP_SIZE_MEDIUM`). Chips without a `size` take the one that suits their thumbnail. ([#20083](https://github.com/craftcms/cms/discussions/20083), [#20124](https://github.com/craftcms/cms/pull/20124))
 - Plugins can now make their element types available through the `elements_*` MCP tools.
+- Added `CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface` and `ConfigurationTypeRegistry`, for adding configuration types to the `configuration_*` MCP tools. ([#21228](https://github.com/craftcms/cms/pull/21228))
+- `CraftCms\Cms\Mcp\Elements\BaseElementAdapter` now handles drafts for element types that support them. ([#21228](https://github.com/craftcms/cms/pull/21228))
 - Added `CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam`, which element query setters can use to describe their params. Described params are included in the `elements_*` MCP tools’ query criteria, and GraphQL argument classes can build arguments from them with `CraftCms\Cms\Gql\Arguments\Arguments::queryParamArguments()`. Element argument classes that override `CraftCms\Cms\Gql\Arguments\ElementArguments::elementType()` get arguments for their element type’s query params automatically, unless `CraftCms\Cms\Gql\Attributes\Gql` excludes them. ([#20209](https://github.com/craftcms/cms/pull/20209), [#20255](https://github.com/craftcms/cms/pull/20255))
 - Added `CraftCms\Cms\Element\Attributes\ElementProperty`, which element properties, setters, and getters can use to describe the values they accept and return. The `elements_*` MCP tools’ create and update attributes, GraphQL mutation arguments, and GraphQL element interface fields are built from them, and element mutation argument classes that override `CraftCms\Cms\Gql\Arguments\ElementMutationArguments::elementType()` get arguments for their element type’s writable properties automatically, unless `CraftCms\Cms\Gql\Attributes\Gql` excludes them. ([#20216](https://github.com/craftcms/cms/pull/20216), [#20218](https://github.com/craftcms/cms/pull/20218), [#20255](https://github.com/craftcms/cms/pull/20255))
 - Added `CraftCms\Cms\Gql\Attributes\Gql`, which controls how GraphQL exposes element query params and element properties. Params become query arguments, readable properties become element interface fields, and writable properties become mutation arguments, with no list to update, unless `#[Gql(exclude: true)]` keeps them out. A gate closure decides which element types and schemas get each one. Element interface classes that override `CraftCms\Cms\Gql\Interfaces\Element::elementType()` get fields for their element type’s readable properties automatically. ([#20255](https://github.com/craftcms/cms/pull/20255))
@@ -647,6 +686,8 @@
   - `CraftCms\Cms\Console\Commands\Utils\PruneRevisionsCommand` => `php craft utils:prune-revisions`
 - `craft\console\controllers\utils\RepairController::actionProjectConfig()` has been removed in favor of the class below:
   - `CraftCms\Cms\ProjectConfig\Commands\RepairCommand` => `php craft project-config:repair`
+- Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- `craft:users:create` (`users/create`) no longer sends activation emails when run non-interactively, unless `--send-activation-email` is passed. It outputs an activation URL instead. ([#21469](https://github.com/craftcms/cms/pull/21469))
 
 #### Mutex
 Craft's Mutex classes have been deprecated. [Laravel's atomic locking](https://laravel.com/docs/12.x/cache#atomic-locks) should be used instead.
@@ -1403,6 +1444,7 @@ Moved the following controllers:
 - Added `CraftCms\Cms\Twig\Environment`, moved from `craft\web\twig\Environment`.
 - Added `CraftCms\Cms\View\TemplateResolver`.
 - Added `CraftCms\Cms\Twig\TemplateLoader`.
+- Added `CraftCms\Cms\Twig\Compiler`. ([#21114](https://github.com/craftcms/cms/pull/21114))
 - Added `CraftCms\Cms\Twig\Exceptions\TemplateLoaderException`.
 - Added helper functions in the `CraftCms\Cms` namespace: `template()`, `sandboxedTemplate()`, `pageTemplate()`, `renderString()`, `renderSandboxedString()`, `renderObjectTemplate()`, `renderSandboxedObjectTemplate()`.
 - Deprecated `craft\web\View::getTwig()`. `CraftCms\Cms\Twig\Twig::get()` should be used instead.

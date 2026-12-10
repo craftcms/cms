@@ -1,7 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
-
 import {html} from 'lit';
 import {ref} from 'lit/directives/ref.js';
 
@@ -14,20 +12,15 @@ import type {ActionMenuItem} from './action-menu.types.js';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `action-menu.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `action-menu.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftActionMenu>('craft-action-menu');
-
-type CraftActionMenuArgs = CraftActionMenu & typeof args;
+type CraftActionMenuArgs = Partial<CraftActionMenu>;
 
 const meta = {
   title: 'Components/Action Menu',
   component: 'craft-action-menu',
-  args,
-  argTypes,
   render: ({label, open}) => {
     return html`
       <craft-action-menu ?open="${open}">
@@ -57,7 +50,7 @@ const meta = {
           <craft-action-item variant="danger" icon="rotate">
             Replace
           </craft-action-item>
-          <craft-action-item variant="danger" icon="xmark-large">
+          <craft-action-item variant="danger" icon="xmark">
             Remove
           </craft-action-item>
         </div>

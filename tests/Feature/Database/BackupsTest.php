@@ -9,9 +9,11 @@ use CraftCms\Cms\Database\Events\BackupCreating;
 use CraftCms\Cms\Database\Events\BackupRestored;
 use CraftCms\Cms\Database\Events\BackupRestoring;
 use CraftCms\Cms\Database\Exceptions\CommandFailedException;
+use CraftCms\Cms\Database\TrigramExtension;
 use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\SQLiteConnection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Pdo\Mysql;
@@ -198,6 +200,33 @@ it('runs configured restore command and dispatches restore events', function () 
     expect($afterEvent?->file)->toBe($sourcePath);
 });
 
+it('only substitutes a PostgreSQL schema in custom backup and restore commands', function (string $driver, array $config, string $expected) {
+    $connection = match ($driver) {
+        'mysql' => backupsTestMysqlConnection($config),
+        'sqlite' => backupsTestSqliteConnection($this->tempDir.'/source.sqlite', $config),
+        'pgsql' => backupsTestPgsqlConnection($config),
+    };
+
+    $command = backupsTestPhpCommand(
+        script: 'file_put_contents($argv[1], $argv[2]."\n", FILE_APPEND);',
+        args: ["'{file}'", "'{schema}'"],
+    );
+    Cms::config()->backups->command = $command;
+    Cms::config()->backups->restoreCommand = $command;
+
+    $file = $this->tempDir.'/schema-token.txt';
+    $backups = app(Backups::class);
+    $backups->backupTo($file, $connection);
+    $backups->restore($file, $connection);
+
+    expect(file($file, FILE_IGNORE_NEW_LINES))->toBe([$expected, $expected]);
+})->with([
+    'MySQL without a schema' => ['mysql', [], ''],
+    'SQLite with a schema setting' => ['sqlite', ['schema' => 'unused'], ''],
+    'PostgreSQL with the default schema' => ['pgsql', ['schema' => null], 'public'],
+    'PostgreSQL with a configured schema' => ['pgsql', ['schema' => 'site_content'], 'site_content'],
+]);
+
 it('throws when restore is disabled in config', function () {
     Cms::config()->backups->restoreCommand = false;
 
@@ -349,8 +378,8 @@ it('uses sqlite default backup command generation for closure commands', functio
     expect($capturedDefaultCommand)->toContain('sqlite3');
     expect($capturedDefaultCommand)->toContain('.schema --nosys');
     expect($capturedDefaultCommand)->toContain('.dump --data-only --nosys');
-    expect($capturedDefaultCommand)->toContain('"craft_entries"');
-    expect($capturedDefaultCommand)->not->toContain('"craft_cache"');
+    expect($capturedDefaultCommand)->toContain('"craft\\\\_entries"');
+    expect($capturedDefaultCommand)->not->toContain('craft\\\\_cache');
 });
 
 it('creates sqlite backups without data from ignored tables', function () {
@@ -373,6 +402,40 @@ it('creates sqlite backups without data from ignored tables', function () {
     expect($sql)->toContain('CREATE TABLE craft_entries');
     expect($sql)->toContain('INSERT INTO craft_entries');
     expect($sql)->not->toContain('INSERT INTO craft_cache');
+});
+
+it('includes data from every table in sqlite backups of databases with many tables', function () {
+    $connection = backupsTestSqliteConnection($this->tempDir.'/sqlite-many-tables.sqlite');
+    $tables = array_map(fn (int $i) => sprintf('craft_table%02d', $i), range(1, 60));
+
+    foreach ($tables as $table) {
+        $connection->statement("create table $table (id integer primary key)");
+        $connection->insert("insert into $table (id) values (1)");
+    }
+
+    $backupPath = $this->tempDir.'/sqlite-many-tables.sql';
+    app(Backups::class)->backupTo($backupPath, $connection);
+
+    preg_match_all('/^INSERT INTO "?(\w+)/m', file_get_contents($backupPath), $matches);
+
+    expect(array_values(array_unique($matches[1])))->toEqualCanonicalizing($tables);
+});
+
+it('restores sqlite backups of tables whose names match each other as LIKE patterns', function () {
+    $source = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-source.sqlite');
+    $source->statement('create table craft_foo_bar (id integer primary key)');
+    $source->statement('create table craft_fooXbar (id integer primary key)');
+    $source->insert('insert into craft_foo_bar (id) values (1)');
+    $source->insert('insert into craft_fooXbar (id) values (2)');
+
+    $backupPath = $this->tempDir.'/sqlite-like.sql';
+    app(Backups::class)->backupTo($backupPath, $source);
+
+    $target = backupsTestSqliteConnection($this->tempDir.'/sqlite-like-target.sqlite');
+    app(Backups::class)->restore($backupPath, $target);
+
+    expect(collect($target->select('select id from craft_foo_bar'))->pluck('id')->all())->toBe([1]);
+    expect(collect($target->select('select id from craft_fooXbar'))->pluck('id')->all())->toBe([2]);
 });
 
 it('restores sqlite backups into a file-backed database', function () {
@@ -468,3 +531,34 @@ it('carries over SSL/TLS options from the mysql option file chain', function (ar
         'not ssl' => [[], $header.'--sslx=1 --skip-sslx --tlsfoo=bar'],
     ];
 });
+
+it('installs pg_trgm before restoring PostgreSQL backups', function () {
+    // pg_restore’s --schema option leaves pg_trgm out of the restore, and the search index’s trigram index needs it.
+    // The test transaction rolls this back.
+    DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
+    expect(TrigramExtension::schema(DB::connection()))->toBeNull();
+
+    // A no-op restore command, so only the extension handling touches the database
+    Cms::config()->backups->restoreCommand = backupsTestPhpCommand('exit(0);');
+    app(Backups::class)->restore($this->tempDir.'/nonexistent.dump');
+
+    expect(TrigramExtension::schema(DB::connection()))->not->toBeNull();
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
+    $commands = [];
+    Cms::config()->backups->command = function (string $command) use (&$commands): string {
+        $commands[] = $command;
+
+        return backupsTestPhpCommand('exit(0);');
+    };
+
+    DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+    app(Backups::class)->backupTo($this->tempDir.'/with-trgm.sql');
+
+    DB::statement('DROP EXTENSION pg_trgm CASCADE');
+    app(Backups::class)->backupTo($this->tempDir.'/without-trgm.sql');
+
+    expect($commands[0])->toContain("--extension='pg_trgm'")
+        ->and($commands[1])->not->toContain('--extension');
+})->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');

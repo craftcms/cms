@@ -6,11 +6,12 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Cp\Enums\Appearance;
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\ContentHtml;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\RequestedSite;
-use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Markdown as MarkdownField;
 use CraftCms\Cms\Http\ElementPreview;
@@ -39,7 +40,6 @@ use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\DB;
 
 use function CraftCms\Cms\t;
 
@@ -48,8 +48,8 @@ use function CraftCms\Cms\t;
  */
 class ReleaseViewModel extends ViewModel
 {
-    /** @var array<int, list<ElementInterface>> */
-    private array $itemElements = [];
+    /** @var array<int, list<ElementInterface>>|null indexed by release item ID */
+    private ?array $itemElements = null;
 
     /** @var array<int, array{element: ElementInterface, preview: ElementPreview}|null> */
     private array $itemPreviews = [];
@@ -74,7 +74,9 @@ class ReleaseViewModel extends ViewModel
             publishedAt: $this->release->publishedAt,
             lastError: $canPublish ? $this->release->lastError : null,
             canManage: $canManage,
-            canSchedule: $canPublish && $this->actor->can('schedule', $this->release),
+            canSchedule: $this->canPublish()
+                && $this->actor->can('schedule', $this->release)
+                && app(SchedulerHeartbeat::class)->isRunning(),
             canPublish: $canPublish,
             canUnschedule: $this->release->status->canTransitionTo(ReleaseStatus::Draft)
                 && $this->actor->can('publishReleases'),
@@ -119,7 +121,7 @@ class ReleaseViewModel extends ViewModel
     /**
      * The Save button's alternate actions.
      *
-     * @return list<array{label: string, redirect: string, shortcut: bool, retainScroll: bool}>
+     * @return list<array<string, mixed>>
      */
     public function formActions(): array
     {
@@ -127,12 +129,14 @@ class ReleaseViewModel extends ViewModel
             return [];
         }
 
-        return [[
+        event($event = new FormActionsResolving([[
             'label' => t('Save and continue editing'),
             'redirect' => Crypt::encrypt(route('craft.cp.releases.show', $this->release)),
             'shortcut' => true,
             'retainScroll' => true,
-        ]];
+        ]]));
+
+        return $event->formActions;
     }
 
     private function editable(): bool
@@ -177,6 +181,8 @@ class ReleaseViewModel extends ViewModel
     {
         $items = [];
         $readiness = $this->readiness();
+        // Lets each draft's preview load the release's other drafts along with it.
+        SessionAuth::authorize("previewRelease:{$this->release->id}");
 
         foreach ($this->itemModels() as $item) {
             if ($item->draftId === null) {
@@ -239,7 +245,7 @@ class ReleaseViewModel extends ViewModel
 
         return $this->itemPreviews[$item->id] = $element === null
             ? null
-            : ['element' => $element, 'preview' => new ElementPreview($element)];
+            : ['element' => $element, 'preview' => new ElementPreview($element, $this->release->id)];
     }
 
     public function readiness(): ?ReleaseReadiness
@@ -269,6 +275,14 @@ class ReleaseViewModel extends ViewModel
         return t('{count, plural, =1{# draft is blocking publication.} other{# drafts are blocking publication.}}', [
             'count' => count($readiness->itemErrors),
         ]);
+    }
+
+    /** Warns those who can see why, while Laravel's scheduler isn't running, that a scheduled release won't publish. */
+    public function schedulerWarning(): ?string
+    {
+        return $this->canMonitorSchedule() && ! app(SchedulerHeartbeat::class)->isRunning()
+            ? t('Scheduled releases can’t be published in this environment.')
+            : null;
     }
 
     public function ui(): UiPayload
@@ -399,7 +413,7 @@ class ReleaseViewModel extends ViewModel
             publishedAt: $item->publishedAt,
             canDetach: $element !== null
                 && $item->draftId !== null
-                && $this->actor->can('detach', [$this->release, $element]),
+                && $this->actor->can('detach', [$this->release, $element, $elements]),
         );
     }
 
@@ -422,33 +436,9 @@ class ReleaseViewModel extends ViewModel
     /** @return list<ElementInterface> */
     private function itemElements(ReleaseItem $item): array
     {
-        return $this->itemElements[$item->id] ??= $this->queryItemElements($item);
-    }
+        $this->itemElements ??= $this->releases->itemElements($this->itemModels());
 
-    /** @return list<ElementInterface> */
-    private function queryItemElements(ReleaseItem $item): array
-    {
-        $elementQuery = DB::table(Table::ELEMENTS);
-        if ($item->draftId !== null) {
-            $elementQuery->where('draftId', $item->draftId);
-        } else {
-            $elementQuery->where('id', $item->publishedElementId ?? $item->canonicalId);
-        }
-
-        $elementType = $elementQuery->value('type');
-        if (! is_string($elementType) || ! is_a($elementType, ElementInterface::class, true)) {
-            return [];
-        }
-
-        $query = $elementType::find()
-            ->drafts(null)
-            ->revisions(null)
-            ->site('*')
-            ->status(null);
-
-        return $item->draftId !== null
-            ? $query->draftId($item->draftId)->all()
-            : $query->id($item->publishedElementId ?? $item->canonicalId)->all();
+        return $this->itemElements[$item->id] ?? [];
     }
 
     /** Whether the actor can see what would stop a scheduled release from publishing. */

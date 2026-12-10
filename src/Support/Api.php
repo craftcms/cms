@@ -10,6 +10,7 @@ use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Exceptions\InvalidLicenseKeyException;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Models\User;
 use GuzzleHttp\RequestOptions;
 use Illuminate\Cache\Repository;
@@ -93,17 +94,17 @@ class Api
      */
     public function getUpdates(array $maxVersions = []): array
     {
+        $query = ['includeSecurityAdvisories' => 1];
+
         if ($maxVersions) {
-            $maxVersionsStr = Collection::make($maxVersions)
+            $query['maxVersions'] = Collection::make($maxVersions)
                 ->map(fn ($version, $name) => "$name:$version")
                 ->join(',');
-
-            $options[RequestOptions::QUERY] = [
-                'maxVersions' => $maxVersionsStr,
-            ];
         }
 
-        return $this->request('GET', 'updates', $options ?? [])->json();
+        return $this->request('GET', 'updates', [
+            RequestOptions::QUERY => $query,
+        ])->json();
     }
 
     /**
@@ -157,6 +158,13 @@ class Api
             if ($ip = request()->ip()) {
                 $headers['X-Craft-User-Ip'] = $ip;
             }
+        } elseif ($cpHost = $this->consoleCpHost()) {
+            // Lets the API check the license’s domain on console requests too
+            $headers['X-Craft-Host'] = $cpHost;
+        }
+
+        if (Cms::isInstalled()) {
+            $headers += $this->installHeaders();
         }
 
         if ($user = craftAuth()->getUser()) {
@@ -202,6 +210,76 @@ class Api
         }
 
         return $headers;
+    }
+
+    /**
+     * Returns the headers that identify the install and report its health.
+     *
+     * @return array<string, string>
+     */
+    private function installHeaders(): array
+    {
+        $headers = [];
+
+        if ($systemUid = Cms::systemUid()) {
+            $headers['X-Craft-System-Uid'] = $systemUid;
+        }
+
+        try {
+            $siteUrl = Sites::getPrimarySite()->getBaseUrl();
+        } catch (Throwable $e) {
+            Log::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", [__METHOD__]);
+            $siteUrl = null;
+        }
+
+        // Leave it off if it’s an alias or environment variable that couldn’t be resolved
+        if ($siteUrl !== null && self::isHeaderSafeUrl($siteUrl)) {
+            $headers['X-Craft-Primary-Site-Url'] = $siteUrl;
+        }
+
+        // The control panel URL contains the cpTrigger, so only send it over HTTPS
+        if (str_starts_with(strtolower(self::craftApiEndpoint()), 'https://')) {
+            try {
+                // Leave off the selected site, so the URL doesn't change from one request to the next
+                $cpUrl = Url::removeParam(Url::cpUrl(), 'site');
+
+                if (self::isHeaderSafeUrl($cpUrl)) {
+                    $headers['X-Craft-Cp-Url'] = $cpUrl;
+                }
+            } catch (Throwable $e) {
+                Log::warning("Couldn’t get install info for the Craft API: {$e->getMessage()}", [__METHOD__]);
+            }
+        }
+
+        $headers['X-Craft-Health'] = sprintf(
+            'devMode:%d,allowAdminChanges:%d',
+            $this->app->hasDebugModeEnabled(),
+            Cms::config()->allowAdminChanges,
+        );
+
+        return $headers;
+    }
+
+    /**
+     * Returns whether a URL is an absolute HTTP(S) URL that can be sent in a header as is.
+     */
+    private static function isHeaderSafeUrl(string $url): bool
+    {
+        return preg_match('/^https?:\/\/[\x21-\x7E]+$/i', $url) === 1;
+    }
+
+    /**
+     * Returns the control panel’s host on console requests, if the `baseCpUrl` config setting is set.
+     */
+    private function consoleCpHost(): ?string
+    {
+        if (! $this->app->runningInConsole() || ! Cms::config()->routing->baseCpUrl) {
+            return null;
+        }
+
+        $host = parse_url(Url::baseCpUrl(), PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? strtolower($host) : null;
     }
 
     /**
@@ -362,10 +440,12 @@ class Api
             }
 
             $this->cache->put(License::CACHE_KEY_LICENSE_INFO, $licenseInfo, $duration);
-            if ($this->app->runningInConsole()) {
+            $licenseInfoHost = $this->app->runningInConsole() ? $this->consoleCpHost() : request()->host();
+
+            if ($licenseInfoHost === null) {
                 $this->cache->forget(License::CACHE_KEY_LICENSE_INFO_HOST);
             } else {
-                $this->cache->put(License::CACHE_KEY_LICENSE_INFO_HOST, request()->host(), $duration);
+                $this->cache->put(License::CACHE_KEY_LICENSE_INFO_HOST, $licenseInfoHost, $duration);
             }
         }
     }

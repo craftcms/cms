@@ -57,6 +57,9 @@ readonly class AssetFolders
     ): array {
         $actor = $this->actor->user();
 
+        // Only pass on the criteria the schema declares; folder criteria such as `order` can contain raw SQL
+        $criteria = Arr::only($criteria, array_keys(self::CriteriaSchema['properties']));
+
         // Folder criteria ignore a null parentId, so match root folders explicitly
         if (array_key_exists('parentId', $criteria) && $criteria['parentId'] === null) {
             $criteria['parentId'] = ':empty:';

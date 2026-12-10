@@ -128,7 +128,7 @@ export default css`
   :host([group]) .nav-item,
   .flyout__label {
     font-size: var(--c-text-sm);
-    font-weight: bold;
+    font-weight: 600;
   }
 
   /*
@@ -351,14 +351,9 @@ export default css`
           calc(100% - var(--c-spacing-xl)) 100%;
       }
 
-      /* Matches .cp-inner-scroller's thumb. */
+      /* Matches the CP's scrollbar thumb (see resources/css/cp.css). */
       .flyout:is(:hover, :focus-within) {
-        scrollbar-color: color-mix(
-            in oklab,
-            var(--color-slate-600),
-            var(--color-blue-500) 20%
-          )
-          transparent;
+        scrollbar-color: var(--color-slate-500) transparent;
       }
     }
   }

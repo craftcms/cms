@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Models\Address as AddressModel;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Models\Element as ElementModel;
@@ -11,6 +13,9 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
@@ -44,22 +49,126 @@ it('prompts for a type when the argument is missing', function () {
     expect(ElementModel::withTrashed()->find($entry->id))->not()->toBeNull();
 });
 
-it('deletes matching elements and their search indexes without dispatching delete events', function () {
-    Event::fake([ElementLifecycleDeleting::class, ElementLifecycleDeleted::class]);
+it('deletes matching elements through the element deletion lifecycle, along with their nested elements', function () {
+    $user = UserModel::factory()->createElement();
+    $address = AddressModel::factory()->withOwnedElement($user, 1)->createElement();
 
-    $entry = EntryModel::factory()->createElement();
+    insertSearchIndexRow($user->id);
 
-    insertSearchIndexRow($entry->id);
+    $deleting = [];
+    $deleted = [];
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use (&$deleting) {
+        $deleting[] = $event->element->id;
+    });
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted) {
+        $deleted[] = $event->element->id;
+    });
 
-    $this->artisan('craft:elements:delete-all-of-type', ['type' => Entry::class, '--no-interaction' => true])
-        ->expectsOutputToContain('1 entry deleted.')
+    $this->artisan('craft:elements:delete-all-of-type', ['type' => User::class, '--no-interaction' => true])
         ->assertSuccessful();
 
-    expect(ElementModel::withTrashed()->find($entry->id))->toBeNull();
-    expect(searchIndexExistsFor($entry->id))->toBeFalse();
+    expect(ElementModel::withTrashed()->find($user->id))->toBeNull()
+        ->and(ElementModel::withTrashed()->find($address->id))->toBeNull()
+        ->and(searchIndexExistsFor($user->id))->toBeFalse()
+        ->and($deleting)->toContain($user->id)
+        ->and($deleted)->toContain($user->id, $address->id);
+});
 
-    Event::assertNotDispatched(ElementLifecycleDeleting::class);
-    Event::assertNotDispatched(ElementLifecycleDeleted::class);
+it('deletes rows of element types whose class no longer exists directly', function () {
+    $type = 'Plugin\\Missing\\Widget';
+    $elementId = DB::table(Table::ELEMENTS)->insertGetId([
+        'type' => $type,
+        'enabled' => true,
+        'archived' => false,
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+        'uid' => Str::uuid()->toString(),
+    ]);
+
+    insertSearchIndexRow($elementId);
+
+    $this->artisan('craft:elements:delete-all-of-type', ['type' => $type, '--no-interaction' => true])
+        ->expectsOutputToContain('1 `Plugin\\Missing\\Widget` element deleted.')
+        ->assertSuccessful();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $elementId)->exists())->toBeFalse()
+        ->and(searchIndexExistsFor($elementId))->toBeFalse();
+});
+
+it('deletes archived elements and elements whose element type row is missing', function () {
+    $archivedUser = UserModel::factory()->createElement();
+    DB::table(Table::ELEMENTS)->where('id', $archivedUser->id)->update(['archived' => true]);
+
+    $partialId = DB::table(Table::ELEMENTS)->insertGetId([
+        'type' => User::class,
+        'enabled' => true,
+        'archived' => false,
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+        'uid' => Str::uuid()->toString(),
+    ]);
+
+    $deleted = [];
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted) {
+        $deleted[] = $event->element->id;
+    });
+
+    $this->artisan('craft:elements:delete-all-of-type', ['type' => User::class, '--no-interaction' => true])
+        ->assertSuccessful();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $archivedUser->id)->exists())->toBeFalse()
+        ->and($deleted)->toContain($archivedUser->id)
+        ->and(DB::table(Table::ELEMENTS)->where('id', $partialId)->exists())->toBeFalse();
+});
+
+it('continues past canceled deletions and fails', function () {
+    $keptUser = UserModel::factory()->createElement();
+    $deletedUser = UserModel::factory()->createElement();
+
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($keptUser) {
+        if ($event->element->id === $keptUser->id) {
+            $event->isValid = false;
+        }
+    });
+
+    $this->artisan('craft:elements:delete-all-of-type', ['type' => User::class, '--no-interaction' => true])
+        ->assertFailed();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $keptUser->id)->exists())->toBeTrue()
+        ->and(DB::table(Table::ELEMENTS)->where('id', $deletedUser->id)->exists())->toBeFalse();
+});
+
+it('deletes drafts before their canonical elements', function () {
+    $entry = EntryModel::factory()->createElement();
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id, 'Draft');
+
+    $deleted = [];
+    Event::listen(ElementLifecycleDeleted::class, function (ElementLifecycleDeleted $event) use (&$deleted) {
+        $deleted[] = $event->element->id;
+    });
+
+    $this->artisan('craft:elements:delete-all-of-type', ['type' => Entry::class, '--no-interaction' => true])
+        ->assertSuccessful();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $entry->id)->exists())->toBeFalse()
+        ->and($deleted)->toContain($draft->id, $entry->id);
+});
+
+it('keeps canonical elements whose drafts could not be deleted', function () {
+    $entry = EntryModel::factory()->createElement();
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id, 'Draft');
+
+    Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($draft) {
+        if ($event->element->id === $draft->id) {
+            $event->isValid = false;
+        }
+    });
+
+    $this->artisan('craft:elements:delete-all-of-type', ['type' => Entry::class, '--no-interaction' => true])
+        ->assertFailed();
+
+    expect(DB::table(Table::ELEMENTS)->where('id', $draft->id)->exists())->toBeTrue()
+        ->and(DB::table(Table::ELEMENTS)->where('id', $entry->id)->exists())->toBeTrue();
 });
 
 it('excludes single section entries from bulk deletion', function () {

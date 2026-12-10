@@ -101,6 +101,10 @@ export default css`
     width: auto;
     min-height: var(--_height);
     min-width: var(--c-button-width, var(--c-size-control-md));
+    /* The min-width above replaces a flex item's automatic minimum, so without
+       this the button would shrink past its nowrap label, like a native button
+       never does. */
+    flex-shrink: 0;
     white-space: nowrap;
     border-width: var(--_border-width);
     border-style: var(--c-button-border-style, solid);
@@ -477,13 +481,13 @@ export default css`
 
   :host(
     [variant~='outline']:not([variant~='primary']):not([variant~='danger']):not(
-      [inherit]
-    ):not([active]):not(.is-active)
+        [inherit]
+      ):not([active]):not(.is-active)
   ),
   :host(
     [variant~='dashed']:not([variant~='primary']):not([variant~='danger']):not(
-      [inherit]
-    ):not([active]):not(.is-active)
+        [inherit]
+      ):not([active]):not(.is-active)
   ) {
     border-color: var(--c-form-control-border-color);
     border-inline-start-color: var(

@@ -459,7 +459,11 @@ describe('ChoiceControl', () => {
   async function checkboxSelect(): Promise<CraftCheckboxSelect> {
     const element = container!.querySelector('craft-checkbox-select')!;
     await element.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await Promise.all(
+      [...element.querySelectorAll('craft-checkbox')].map(
+        (checkbox) => checkbox.updateComplete
+      )
+    );
     await element.updateComplete;
     return element;
   }

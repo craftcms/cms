@@ -9,7 +9,7 @@ export type MessageType = 'notice' | 'success' | 'error';
 export const MESSAGE_ICONS: Record<MessageType, [icon: string, label: string]> =
   {
     notice: ['info', 'Notice'],
-    success: ['check', 'Success'],
+    success: ['circle-check', 'Success'],
     error: ['alert', 'Error'],
   };
 

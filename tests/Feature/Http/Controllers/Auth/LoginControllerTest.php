@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieved;
 use CraftCms\Cms\Auth\Events\LoginUserRetrieving;
+use CraftCms\Cms\Auth\Events\UserAuthenticating;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -18,23 +19,33 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Sleep::fake();
+});
 
 test('showLogin redirects already authenticated users', function () {
     actingAs(User::findOne());
@@ -77,10 +88,24 @@ test('showLogin includes configured OAuth buttons', function () {
                 str_contains($button, 'oauth/test/redirect')));
 });
 
-test('showLogin redirects to 2fa form when verify parameter is present', function () {
-    get(action([LoginController::class, 'showLogin'], ['verify' => 1]))
-        ->assertRedirect();
-});
+test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $params = ['returnUrl' => 'https://localhost/account'];
+
+    $response = $cp
+        ? get(cp_url(CpAuthPath::Login->value, ['verify' => 1, ...$params]))
+        : get('/login?'.http_build_query(['verify' => 1, ...$params]));
+
+    $response->assertRedirect($cp
+        ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+        : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
 
 test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [])
@@ -91,6 +116,11 @@ test('attemptLogin validates required fields', function () {
     ])->assertJsonValidationErrors(['password']);
 
     postJson(action([LoginController::class, 'attemptLogin']), [
+        'password' => 'secret',
+    ])->assertJsonValidationErrors(['loginName']);
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => ['admin'],
         'password' => 'secret',
     ])->assertJsonValidationErrors(['loginName']);
 });
@@ -197,6 +227,43 @@ test('attemptLogin succeeds with valid credentials', function () {
     ])->assertOk();
 
     expect(Auth::check())->toBeTrue();
+    expect(Auth::id())->toBe($user->id);
+});
+
+test('attemptLogin rehashes a verified password when needed', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $hash = Hash::make('password', ['rounds' => 5]);
+    $user = UserModel::factory()->admin()->create(['password' => $hash]);
+
+    expect(Hash::needsRehash($user->getAuthPassword()))->toBeTrue();
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
+    $storedHash = $user->refresh()->getAuthPassword();
+    expect(Hash::needsRehash($storedHash))->toBeFalse()
+        ->and(Hash::check('password', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin does not ask the password provider to rehash after delegated authentication', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $user = UserModel::factory()->admin()->create();
+
+    $provider = Mockery::mock(EloquentUserProvider::class, [app(HashManager::class), UserModel::class])->makePartial();
+    $provider->shouldNotReceive('rehashPasswordIfRequired');
+    craftAuth()->setProvider($provider);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
     expect(Auth::id())->toBe($user->id);
 });
 
@@ -374,6 +441,63 @@ test('attemptLogin returns user model on success', function () {
         ->assertJsonPath('modelName', 'user');
 });
 
+test('attemptLogin only rehashes passwords it verified', function (string $password, bool $rehashed) {
+    $user = User::findOne();
+    $outdatedHash = Hash::make('craftcms2018!!', ['rounds' => 5]);
+    UserModel::whereKey($user->id)->update(['password' => $outdatedHash]);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => $password,
+    ])->assertOk();
+
+    $storedHash = UserModel::findOrFail($user->id)->password;
+
+    expect($storedHash !== $outdatedHash)->toBe($rehashed)
+        ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue()
+        ->and(Hash::check('wrongpassword', $storedHash))->toBeFalse();
+})->with([
+    'correct password' => ['craftcms2018!!', true],
+    'unchecked wrong password' => ['wrongpassword', false],
+]);
+
+test('attemptLogin rehashes legacy $2a$ bcrypt hashes', function () {
+    $user = User::findOne();
+    $legacyHash = '$2a$'.substr(Hash::make('craftcms2018!!'), 4);
+    UserModel::whereKey($user->id)->update(['password' => $legacyHash]);
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    $storedHash = UserModel::findOrFail($user->id)->password;
+
+    expect($storedHash)->toStartWith('$2y$')
+        ->and(Hash::check('craftcms2018!!', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin keeps hashes from another algorithm when a listener skipped the password check', function () {
+    $user = User::findOne();
+    $argonHash = Hash::driver('argon2id')->make('craftcms2018!!');
+    UserModel::whereKey($user->id)->update(['password' => $argonHash]);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'craftcms2018!!',
+    ])->assertOk();
+
+    expect(UserModel::findOrFail($user->id)->password)->toBe($argonHash);
+});
+
 test('attemptLogin dispatches Failed event on wrong credentials', function () {
     Event::fake([Failed::class]);
 
@@ -496,3 +620,42 @@ test('attemptLogin respects LoginUserRetrieved event', function () {
 
     expect(Auth::id())->toBe($replacement->id);
 });
+
+test('attemptLogin pads failed logins to a random total time with preventUserEnumeration', function (bool $userExists) {
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true) - 0.5;
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => $userExists ? User::findOne()->email : 'nobody@example.com',
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+})->with(['existing user' => true, 'unknown user' => false]);
+
+test('attemptLogin does not pad failed logins without preventUserEnumeration', function () {
+    Cms::config()->security->preventUserEnumeration = false;
+    $padding = fakeResponsePadding();
+    $start = microtime(true);
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => User::findOne()->email,
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect(($padding->respondedAt ?? microtime(true)) - $start)->toBeLessThan(0.5);
+});
+
+test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected) {
+    get(cp_url(CpAuthPath::Login->value, $query))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('showResetPasswordForm', $expected));
+})->with([
+    'resetPassword param' => [['resetPassword' => 1], true],
+    'no param' => [[], false],
+]);

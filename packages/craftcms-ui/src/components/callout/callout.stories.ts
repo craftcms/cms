@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html, nothing} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import {appearances} from '@src/constants/appearances.js';
 import {variants} from '@src/constants/variants.js';
 import {SPACING_STEPS} from '@src/mixins/Paddable.js';
@@ -12,16 +11,16 @@ import '../icon/icon.js';
 import type CraftCallout from './callout.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `callout.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `callout.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftCallout>('craft-callout');
+type CalloutArgs = Partial<CraftCallout> &
+  Record<`${string}-slot`, string> & {'hide-icon'?: boolean};
 
 /**
  * `padding` is supplied by the `Paddable` mixin, so the analyzer records no
- * resolvable type for it and the helpers cannot derive a control. Build one
+ * resolvable type for it and Storybook cannot derive a control. Build one
  * from the same constant the mixin resolves against, rather than restating
  * the values by hand.
  */
@@ -37,15 +36,14 @@ const ACTION_BUTTON = `<craft-button type="button" variant="outline" inherit siz
 const meta = {
   title: 'Components/Callout',
   component: 'craft-callout',
-  args: {...args, 'default-slot': MESSAGE},
-  argTypes: {...argTypes, padding: paddingArgType},
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
-} satisfies Meta<any>;
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {'default-slot': MESSAGE},
+  argTypes: {padding: paddingArgType},
+} satisfies Meta<CalloutArgs>;
 
 export default meta;
-type Story = StoryObj<any>;
+type Story = StoryObj<CalloutArgs>;
 
 /**
  * A `neutral` callout has no default icon, so the icon region collapses and
@@ -88,14 +86,53 @@ export const Appearances: Story = {
   `,
 };
 
+/**
+ * Every variant in every appearance, each with code and a dismiss button, for
+ * comparing colors side by side.
+ */
+export const Permutations: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem"
+    >
+      ${appearances.map(
+        (appearance) => html`
+          <section style="display: grid; gap: 0.75rem; align-content: start">
+            <h3 style="margin: 0">${appearance}</h3>
+            ${variants.map(
+              (variant) => html`
+                <craft-callout variant="${variant}" appearance="${appearance}">
+                  <div class="prose">
+                    <p>${variant}: run <code>php craft up</code></p>
+                  </div>
+                  <craft-button
+                    slot="dismiss"
+                    type="button"
+                    variant="plain"
+                    inherit
+                    size="small"
+                    icon="xmark"
+                    aria-label="Dismiss"
+                  ></craft-button>
+                </craft-callout>
+              `
+            )}
+          </section>
+        `
+      )}
+    </div>
+  `,
+};
+
 /** The `label` attribute is the shorthand for the `title` slot. */
 export const WithTitle: Story = {
   args: {variant: 'info', label: 'Site-specific content'},
 };
 
-/** Setting `icon` replaces whatever icon the variant would have supplied. */
+/** Setting `icon` replaces whatever icon the variant would have supplied, such as a lightbulb for a tip. */
 export const WithIcon: Story = {
-  args: {variant: 'info', icon: 'circle-info'},
+  args: {variant: 'info', icon: 'lightbulb'},
 };
 
 /**
@@ -152,8 +189,7 @@ export const Inline: Story = {
 };
 
 /**
- * `size` steps the type down. The box padding is rem-based, so it does not
- * scale with the size — pair `size` with `padding` for a tighter box.
+ * `size` steps the type down and tightens the default padding.
  */
 export const Sizes: Story = {
   parameters: {controls: {disable: true}},

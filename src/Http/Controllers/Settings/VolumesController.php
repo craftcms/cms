@@ -142,6 +142,10 @@ class VolumesController extends BaseAssetSettingsController
 
         abort_if($volume === null, 400, "Invalid volume ID: {$volumeId}");
 
+        $request->validate([
+            'titleTranslationMethod' => ['nullable', Rule::enum(TranslationMethod::class)],
+        ]);
+
         $subpath = $request->input('subpath');
 
         if (! empty($subpath)) {
@@ -168,7 +172,9 @@ class VolumesController extends BaseAssetSettingsController
             throw ValidationException::withMessages($volume->errors()->getMessages());
         }
 
-        return $this->asModelSuccess($volume, t('Volume saved.'), 'volume');
+        $savedVolume = $volume->id ? $volumes->getVolumeById($volume->id) : null;
+
+        return $this->asModelSuccess($savedVolume ?? $volume, t('Volume saved.'), 'volume');
     }
 
     public function reorder(Request $request, Volumes $volumes): Response

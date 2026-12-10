@@ -52,7 +52,6 @@ class GqlHelperTest extends TestCase
      *
      * @dataProvider schemaPermissionDataProviderForExtraction
      * @param array $permissionSet list of permissions the schemas should have
-     * @param array $expectedPairs
      */
     public function testSchemaPermissionExtraction(array $permissionSet, array $expectedPairs): void
     {
@@ -123,9 +122,6 @@ class GqlHelperTest extends TestCase
      * Test if entity actions are extracted correctly
      *
      * @dataProvider actionExtractionDataProvider
-     * @param array $scope
-     * @param string $entity
-     * @param array $result
      */
     public function testEntityActionExtraction(array $scope, string $entity, array $result): void
     {
@@ -137,8 +133,6 @@ class GqlHelperTest extends TestCase
     /**
      * Test GQL types correctly wrapped in NonNull type.
      *
-     * @param mixed $input
-     * @param mixed $expected
      * @dataProvider wrapInNonNullProvider
      */
     public function testWrapInNonNull(mixed $input, mixed $expected): void
@@ -303,10 +297,8 @@ class GqlHelperTest extends TestCase
 
     /**
      * Set a schema with permission set.
-     *
-     * @param array $scopeSet
      */
-    public function _setSchemaWithPermissions(array $scopeSet)
+    public function _setSchemaWithPermissions(array $scopeSet): void
     {
         $gqlService = Craft::$app->getGql();
         $schema = new GqlSchema(['id' => random_int(1, 1000), 'name' => 'Something', 'scope' => $scopeSet]);
@@ -315,9 +307,6 @@ class GqlHelperTest extends TestCase
 
     /**
      * @dataProvider isIntrospectionQueryDataProvider
-     *
-     * @param bool $expected
-     * @param string $query
      */
     public function testIsIntrospectionQuery(bool $expected, string $query): void
     {

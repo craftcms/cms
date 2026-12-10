@@ -299,7 +299,8 @@
   }
 
   function primaryAction(options?: FormSaveOptions): void {
-    if (payload.editorActions.primary.panelId) {
+    // A slideout's "Save and continue editing" saves, as Cmd/Ctrl+S does.
+    if (payload.editorActions.primary.panelId && options?.redirect !== false) {
       detailsPanels.value?.select(payload.editorActions.primary.panelId);
       return;
     }
@@ -514,7 +515,7 @@
             id: `editor-button-${index}`,
             label: button.label,
             description,
-            icon: 'pen-to-square',
+            icon: 'floppy-disk',
             run: button.onClick,
           }))
       );
@@ -561,7 +562,7 @@
         id: 'editor-copy-id',
         label: t('Copy ID'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: String(id)},
       });
 
@@ -570,7 +571,7 @@
           id: 'editor-copy-reference-tag',
           label: t('Copy reference tag'),
           description,
-          icon: 'clipboard',
+          icon: 'custom-icons/clone-dashed',
           action: {type: 'clipboard', value: `{${payload.refHandle}:${id}}`},
         });
       }
@@ -581,7 +582,7 @@
         id: 'editor-copy-url',
         label: t('Copy URL'),
         description,
-        icon: 'clipboard',
+        icon: 'custom-icons/clone-dashed',
         action: {type: 'clipboard', value: payload.elementUrl},
       });
     }
@@ -605,7 +606,8 @@
     submitButtonLabel: payload.editorActions.primary.label,
     // The element supplies its own full set of alternate saves — including its
     // own "Save and continue editing" — so the layout's default would duplicate.
-    defaultFormActions: [],
+    // A slideout leaves the element's out, so it gets the layout's instead.
+    defaultFormActions: isSlideout && !workflowActionsOnly ? undefined : [],
     formActions: workflowActionsOnly ? [] : formActionItems.value,
     formAdditionalButtons: workflowActionsOnly ? [] : saveButtons.value,
     editUrl: payload.cpEditUrl,
@@ -759,7 +761,6 @@
         <craft-callout
           v-if="payload.workflow.convertedToDraft && !workflowReviewLocked"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >
@@ -848,7 +849,6 @@
         <craft-callout
           v-if="activity.isStale.value"
           variant="warning"
-          icon="triangle-exclamation"
           appearance="fill"
           rounded="none"
         >
@@ -921,7 +921,6 @@
         <craft-callout
           v-if="payload.mergeNotice"
           variant="warning"
-          icon="triangle-exclamation"
           rounded="none"
           appearance="fill"
         >

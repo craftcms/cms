@@ -25,7 +25,7 @@ class ActiveQuery extends \yii\db\ActiveQuery
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         $this->ensureConfigKeyIsSafe($name);
 
@@ -47,8 +47,6 @@ class ActiveQuery extends \yii\db\ActiveQuery
 
     /**
      * Returns the table alias for [[modelClass]].
-     *
-     * @return string
      */
     public function getAlias(): string
     {

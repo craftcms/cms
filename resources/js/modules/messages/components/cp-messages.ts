@@ -1,12 +1,10 @@
 import {t} from '@craftcms/ui/utilities/translate';
-import {
-  announceEach,
-  createAnnouncementRegion,
-  isModalLayerOpen,
-} from '@/common/announcer';
+import {announceEach, isModalLayerOpen} from '@/common/announcer';
 import {isModalDialog} from '@/common/utils/modal-dialog';
 import {registerShortcut, type ShortcutRegistration} from '@/common/shortcuts';
 import {detectPlatform} from '@tanstack/hotkeys';
+import {html, LitElement} from 'lit';
+import {property, state} from 'lit/decorators.js';
 import type {Notification} from '../notification';
 import {messageTypeLabel} from '../message-types';
 
@@ -59,24 +57,77 @@ interface Timed {
  * focus expands it. Timers pause while it's expanded or the page is hidden.
  *
  * Light DOM on purpose: notifications are added straight into the regions,
- * and `resources/css/messages.css` styles them.
+ * and `resources/css/messages.css` styles them. The template has no bindings
+ * inside the regions, so rendering never touches what's been added to them.
  *
  * @attr position - Which corner the stack sits in: `start-start`,
  *   `start-end`, `end-start` or `end-end`, block axis first. Defaults to the
  *   user's preference (`Craft.notificationPosition`).
  */
-export class CpMessages extends HTMLElement {
+export class CpMessages extends LitElement {
+  /** Whether the stack is spread out. `messages.css` styles it by the attribute. */
+  @property({type: Boolean, reflect: true, attribute: 'data-expanded'})
+  expanded = false;
+
+  /** How many notifications are on screen, for the heading. */
+  @state() private count = 0;
+  @state() private clearable = false;
+
   #instances = new Map<Element, Timed>();
   #resizeObserver?: ResizeObserver;
   #hovered = false;
   #interacting = false;
   #focusBefore: Element | null = null;
-  #listening = false;
   #shortcut?: ShortcutRegistration;
+  #legacyObserver?: MutationObserver;
   /** Notifications announced as needing a choice. */
   #awaiting = new WeakSet<Element>();
   /** Whether to remind of waiting choices once the open dialog closes. */
   #remindAfterDialog = false;
+
+  constructor() {
+    super();
+
+    this.addEventListener('mouseenter', () => {
+      this.#hovered = true;
+      this.#updateExpanded();
+    });
+    this.addEventListener('mousemove', () => {
+      if (!this.#hovered) {
+        this.#hovered = true;
+        this.#updateExpanded();
+      }
+    });
+    this.addEventListener('mouseleave', () => {
+      // A press that drags off the stack (a swipe) keeps it open
+      if (!this.#interacting) {
+        this.#hovered = false;
+        this.#updateExpanded();
+      }
+    });
+    this.addEventListener('pointerdown', () => {
+      this.#interacting = true;
+      this.#updateExpanded();
+    });
+    this.addEventListener('focusin', (event) => {
+      const from = event.relatedTarget as Element | null;
+      if (!this.contains(from) && !inModalDialog(from)) {
+        this.#focusBefore = from;
+      }
+      this.#updateExpanded();
+    });
+    this.addEventListener('focusout', () => {
+      // Wait for focus to land, so moving between notifications doesn't
+      // briefly collapse the stack
+      setTimeout(() => this.#updateExpanded());
+    });
+    this.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        this.returnFocus();
+        this.#updateExpanded();
+      }
+    });
+  }
 
   get position(): string {
     const position = this.getAttribute('position') ?? '';
@@ -87,9 +138,13 @@ export class CpMessages extends HTMLElement {
     this.setAttribute('position', position);
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
     this.id ||= 'messages';
     this.classList.add('cp-messages');
+    this.setAttribute('role', 'region');
+    this.setAttribute('aria-label', t('Messages'));
+    this.tabIndex = -1;
 
     if (!this.hasAttribute('position')) {
       const preferred = (window.Craft as {notificationPosition?: string})
@@ -97,26 +152,79 @@ export class CpMessages extends HTMLElement {
       this.position = preferred ?? 'end-start';
     }
 
-    this.#render();
+    document.addEventListener('pointerup', this.#onPointerUp);
+    document.addEventListener('visibilitychange', this.#syncTimers);
+    document.addEventListener('focusin', this.#remindOfChoices);
+    this.#observeLegacyNotifications();
     this.updateStack();
-    this.#listen();
-    this.#connectLegacyNotifier();
-
     this.setAttribute('aria-keyshortcuts', GO_TO_MESSAGES_KEYS.join('+'));
     this.#shortcut ??= registerShortcut(GO_TO_MESSAGES, () => this.focus(), {
       description: () => t('Go to messages'),
-      // Not while a modal hides the page, this element included
       isAvailable: () =>
         this.isConnected && this.#stacked().length > 0 && !isModalLayerOpen(),
     });
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    document.removeEventListener('pointerup', this.#onPointerUp);
+    document.removeEventListener('visibilitychange', this.#syncTimers);
+    document.removeEventListener('focusin', this.#remindOfChoices);
+    this.#resizeObserver?.disconnect();
+    this.#resizeObserver = undefined;
+    this.#legacyObserver?.disconnect();
     this.#shortcut?.unregister();
     this.#shortcut = undefined;
   }
 
-  /** Adds a notification to its live region, newest in front. */
+  protected override createRenderRoot(): HTMLElement {
+    return this;
+  }
+
+  protected override render() {
+    return html`
+      <h2
+        id="cp-notification-heading"
+        class="sr-only ${this.count === 0 ? 'hidden' : ''}"
+      >
+        ${t('Messages')}
+      </h2>
+      <div class="messages-stack">
+        <div class="message-region" data-type="error"></div>
+        <div class="message-region" data-type="notice"></div>
+      </div>
+      <div
+        class="sr-only"
+        data-messages-announcements
+        role="status"
+        aria-atomic="false"
+      ></div>
+      <craft-button
+        class="messages-clear"
+        type="button"
+        size="small"
+        ?hidden=${!this.clearable}
+        @click=${() => this.clear()}
+        >${t('Clear all')}</craft-button
+      >
+    `;
+  }
+
+  protected override firstUpdated(): void {
+    this.#observeLegacyNotifications();
+    // Anything shown before the regions were rendered landed on the element
+    // itself; move it into its region.
+    for (const card of this.querySelectorAll<HTMLElement>(
+      ':scope > .notification'
+    )) {
+      this.#region(card.dataset.type ?? '').append(card);
+    }
+
+    this.updateStack();
+    this.#connectLegacyNotifier();
+  }
+
+  /** Adds a notification to its region, newest in front. */
   addNotification(notification: Notification): void {
     const element = notification.element!;
     this.#instances.set(element, notification);
@@ -135,7 +243,7 @@ export class CpMessages extends HTMLElement {
     this.updateStack();
   }
 
-  /** Errors are announced assertively, everything else politely. */
+  /** Returns the container for this notification type. */
   #region(type: string): Element {
     const region = this.querySelector(
       `.message-region[data-type="${type === 'error' ? 'error' : 'notice'}"]`
@@ -212,10 +320,7 @@ export class CpMessages extends HTMLElement {
       '--cp-messages-count',
       String(Math.min(notifications.length, VISIBLE_COUNT))
     );
-    this.querySelector('#cp-notification-heading')?.classList.toggle(
-      'hidden',
-      notifications.length === 0
-    );
+    this.count = notifications.length;
     // Shows the "Skip to messages" link (see messages.css).
     document.documentElement.toggleAttribute(
       'data-cp-messages',
@@ -232,7 +337,7 @@ export class CpMessages extends HTMLElement {
   timersPaused(): boolean {
     return (
       document.visibilityState === 'hidden' ||
-      this.hasAttribute('data-expanded') ||
+      this.expanded ||
       this.#interacting
     );
   }
@@ -305,7 +410,7 @@ export class CpMessages extends HTMLElement {
   }
 
   /** Reminds of choices still waiting, once the dialog they arrived during has closed. */
-  #remindOfChoices(): void {
+  #remindOfChoices = (): void => {
     if (!this.#remindAfterDialog || isModalLayerOpen()) {
       return;
     }
@@ -325,7 +430,7 @@ export class CpMessages extends HTMLElement {
         {fallback: region}
       );
     }
-  }
+  };
 
   /** Dismisses every notification whose close button is showing. */
   clear(): void {
@@ -349,89 +454,26 @@ export class CpMessages extends HTMLElement {
     });
   }
 
-  #listen(): void {
-    if (this.#listening) {
-      return;
+  #onPointerUp = (): void => {
+    if (this.#interacting) {
+      this.#interacting = false;
+      this.#hovered = this.matches(':hover');
+      this.#updateExpanded();
     }
-
-    this.#listening = true;
-    this.setAttribute('role', 'region');
-    this.setAttribute('aria-label', t('Messages'));
-    this.tabIndex = -1;
-
-    this.addEventListener('mouseenter', () => {
-      this.#hovered = true;
-      this.#updateExpanded();
-    });
-    this.addEventListener('mousemove', () => {
-      if (!this.#hovered) {
-        this.#hovered = true;
-        this.#updateExpanded();
-      }
-    });
-    this.addEventListener('mouseleave', () => {
-      // A press that drags off the stack (a swipe) keeps it open
-      if (!this.#interacting) {
-        this.#hovered = false;
-        this.#updateExpanded();
-      }
-    });
-    this.addEventListener('pointerdown', () => {
-      this.#interacting = true;
-      this.#updateExpanded();
-    });
-    document.addEventListener('pointerup', () => {
-      if (this.#interacting) {
-        this.#interacting = false;
-        this.#hovered = this.matches(':hover');
-        this.#updateExpanded();
-      }
-    });
-    this.addEventListener('focusin', (event) => {
-      const from = event.relatedTarget as Element | null;
-      // A dialog opened from a notification, such as an upload's Compare,
-      // hands focus back when it closes: keep where focus was before that
-      if (!this.contains(from) && !inModalDialog(from)) {
-        this.#focusBefore = from;
-      }
-      this.#updateExpanded();
-    });
-    this.addEventListener('focusout', () => {
-      // Wait for focus to land, so moving between notifications doesn't
-      // briefly collapse the stack
-      setTimeout(() => this.#updateExpanded());
-    });
-    this.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        this.returnFocus();
-        this.#updateExpanded();
-      }
-    });
-    document.addEventListener('visibilitychange', () => this.#syncTimers());
-    // Focus coming back to the page is the sign a dialog has closed
-    document.addEventListener('focusin', () => this.#remindOfChoices());
-  }
+  };
 
   #updateExpanded(): void {
-    const expanded =
+    this.expanded =
       this.#stacked().length > 0 &&
       (this.#hovered ||
         this.#interacting ||
         this.contains(document.activeElement));
 
-    if (this.hasAttribute('data-expanded') !== expanded) {
-      this.toggleAttribute('data-expanded', expanded);
-    }
-
-    const clear = this.querySelector<HTMLElement>(':scope > .messages-clear');
-    if (clear) {
-      clear.hidden = this.#closeButtons().length < 2;
-    }
-
+    this.clearable = this.#closeButtons().length >= 2;
     this.#syncTimers();
   }
 
-  #syncTimers(): void {
+  #syncTimers = (): void => {
     const paused = this.timersPaused();
 
     for (const element of this.#stacked()) {
@@ -442,7 +484,7 @@ export class CpMessages extends HTMLElement {
         notification?.resumeTimer();
       }
     }
-  }
+  };
 
   /** The notification shown in `element`, including legacy ones. */
   #instance(element: Element): Timed | undefined {
@@ -492,38 +534,8 @@ export class CpMessages extends HTMLElement {
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
-  #render(): void {
-    if (this.querySelector(':scope > .messages-stack')) {
-      return;
-    }
-
-    const heading = document.createElement('h2');
-    heading.id = 'cp-notification-heading';
-    heading.className = 'sr-only';
-    heading.textContent = t('Messages');
-
-    // Not live regions: everything that changes inside a notification, such as
-    // an upload's progress and buttons, would be read. Each notification
-    // announces a line of plain text instead (see `announce()`).
-    const alerts = document.createElement('div');
-    alerts.className = 'message-region';
-    alerts.dataset.type = 'error';
-
-    const statuses = document.createElement('div');
-    statuses.className = 'message-region';
-    statuses.dataset.type = 'notice';
-
-    // Anything shown before the element was upgraded lands on the element
-    // itself; move it into its region.
-    for (const card of this.querySelectorAll(':scope > .notification')) {
-      (card.getAttribute('data-type') === 'error' ? alerts : statuses).append(
-        card
-      );
-    }
-
-    // Notifications that legacy code adds itself, rather than through
-    // `Notification`, are announced from what they say
-    const observer = new MutationObserver((mutations) => {
+  #observeLegacyNotifications(): void {
+    this.#legacyObserver ??= new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         for (const node of mutation.addedNodes) {
           if (
@@ -538,28 +550,9 @@ export class CpMessages extends HTMLElement {
         }
       }
     });
-    observer.observe(alerts, {childList: true});
-    observer.observe(statuses, {childList: true});
-
-    // Polite, errors included: each notification stays until it's read or
-    // dismissed, so none needs to interrupt
-    const announcements = createAnnouncementRegion();
-    announcements.dataset.messagesAnnouncements = '';
-
-    const stack = document.createElement('div');
-    stack.className = 'messages-stack';
-    stack.append(alerts, statuses);
-
-    // Shown while two or more notifications can be closed
-    const clear = document.createElement('craft-button');
-    clear.className = 'messages-clear';
-    clear.setAttribute('type', 'button');
-    clear.setAttribute('size', 'small');
-    clear.textContent = t('Clear all');
-    clear.hidden = true;
-    clear.addEventListener('click', () => this.clear());
-
-    this.append(heading, stack, announcements, clear);
+    for (const region of this.querySelectorAll('.message-region')) {
+      this.#legacyObserver.observe(region, {childList: true});
+    }
   }
 
   /**

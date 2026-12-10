@@ -17,14 +17,18 @@ async function fixture(configure: (control: CraftCombobox) => void = () => {}) {
   form.append(control);
   document.body.append(form);
   await control.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await Promise.all(
+    [...control.querySelectorAll('craft-combobox-token')].map(
+      (token) => token.updateComplete
+    )
+  );
   return {control, form, input: control.querySelector('input')!};
 }
 
 async function type(input: HTMLInputElement, value: string) {
   input.value = value;
   input.dispatchEvent(new Event('input', {bubbles: true}));
-  await new Promise((resolve) => setTimeout(resolve));
+  await input.closest('craft-combobox')!.updateComplete;
 }
 
 function values(control: CraftCombobox) {
@@ -217,7 +221,6 @@ it('keeps saved values when the options are replaced', async () => {
   });
   control.options = [{value: 'b', label: 'Beta'}];
   await control.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
   expect(control.value).toEqual(['a']);
   expect(values(control)[1]).toEqual(['values[]', 'a']);
 });
@@ -227,9 +230,13 @@ it('reads saved values from server-rendered attributes', async () => {
     '<craft-combobox multiple name="values" value=\'["a","b"]\' options=\'[{"value":"a","label":"Alpha"}]\'></craft-combobox>';
   const control = document.querySelector('craft-combobox')!;
   await control.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await Promise.all(
+    [...control.querySelectorAll('craft-combobox-token')].map(
+      (token) => token.updateComplete
+    )
+  );
   expect(control.value).toEqual(['a', 'b']);
-  expect(control.querySelector('ul')).toHaveTextContent('Alpha');
+  expect(control.querySelector('ul')).toMatchTextContent('Alpha');
 });
 
 it('commits free text on Tab without adding duplicates', async () => {
@@ -300,7 +307,6 @@ it('announces token removal once as a user change with updated submission values
     })
   );
   await control.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
   expect(models).toEqual([[]]);
   expect(submissions).toEqual([[['values', '']]]);
 });

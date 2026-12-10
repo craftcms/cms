@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftCallout from './callout.js';
 import './callout.js';
+import {mutate} from '../../../test/mutations';
 
 async function createCallout(
   attrs: Record<string, string> = {},
@@ -185,9 +186,9 @@ describe('craft-callout title', () => {
     const element = await createCallout();
     expect(shadow(element, '.callout__title')).toBeNull();
 
-    element.insertAdjacentHTML('afterbegin', '<p slot="title">Heads up</p>');
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => {
+      element.insertAdjacentHTML('afterbegin', '<p slot="title">Heads up</p>');
+    });
 
     expect(shadow(element, '.callout__title')).not.toBeNull();
     expect(shadow(element, 'slot[name="title"]')).not.toBeNull();

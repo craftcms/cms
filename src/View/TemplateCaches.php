@@ -6,6 +6,7 @@ namespace CraftCms\Cms\View;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\ElementCaches;
+use CraftCms\Cms\Http\Middleware\ResolveSite;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
@@ -15,6 +16,7 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 
@@ -224,7 +226,7 @@ class TemplateCaches
             if (! Cms::config()->templates->enableCaching) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
-            } elseif (request()->isPreview() || request()->getHadToken()) {
+            } elseif (request()->isPreview() || request()->getHadToken() || Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true) {
                 $this->enabled = false;
                 $this->enabledGlobally = false;
             } else {

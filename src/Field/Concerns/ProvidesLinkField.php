@@ -14,11 +14,11 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
-use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Scope;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Validator;
 
 use function CraftCms\Cms\t;
 
@@ -125,7 +125,7 @@ trait ProvidesLinkField
                 },
             ],
             $typeSettingsAttribute => ['array'],
-            $showLabelFieldAttribute => ['boolean'],
+            ...($this->supportsLinkLabelField() ? [$showLabelFieldAttribute => ['boolean']] : []),
             $advancedFieldsAttribute => [
                 'array',
                 function ($attribute, mixed $value, Closure $fail) use ($supportedAdvancedFields) {
@@ -139,6 +139,37 @@ trait ProvidesLinkField
                 },
             ],
         ];
+    }
+
+    /**
+     * Moves namespaced link settings errors from their stored attribute names, such as `linkSettingsTypes`,
+     * to the paths the settings form posts them under, such as `linkSettings.types`, so they show on their controls.
+     */
+    protected function moveLinkSettingsErrorsToFormPaths(?Validator $validator): void
+    {
+        $namespace = $this->linkSettingsNamespace();
+
+        if ($namespace === null || $validator === null) {
+            return;
+        }
+
+        $errors = $validator->errors();
+
+        foreach (['types', 'typeSettings', 'showLabelField', 'advancedFields'] as $setting) {
+            $attribute = $this->namespacedAttribute($setting);
+
+            foreach ($errors->getMessages() as $key => $messages) {
+                if ($key !== $attribute && ! str_starts_with($key, "{$attribute}.")) {
+                    continue;
+                }
+
+                $errors->forget($key);
+
+                foreach ($messages as $message) {
+                    $errors->add($namespace.'.'.$setting.substr($key, strlen($attribute)), $message);
+                }
+            }
+        }
     }
 
     /**
@@ -216,8 +247,7 @@ trait ProvidesLinkField
                 ->instructions(t('The link types that should be available when inserting links.'))
                 ->required()
                 ->control(Choice::make("{$prefix}types")
-                    ->multiple()
-                    ->presentation(ChoicePresentation::Checkboxes)
+                    ->sortable()
                     ->options($this->linkTypeOptions($types))
                     ->value($this->{$this->namespacedAttribute('types')})
                     ->reactive()),
@@ -238,14 +268,15 @@ trait ProvidesLinkField
             }
         }
 
-        $nodes[] = UiField::make(t('Show the “Label” field'))
-            ->control(Lightswitch::make("{$prefix}showLabelField")
-                ->value($this->{$this->namespacedAttribute('showLabelField')}));
+        if ($this->supportsLinkLabelField()) {
+            $nodes[] = UiField::make(t('Show the “Label” field'))
+                ->control(Lightswitch::make("{$prefix}showLabelField")
+                    ->value($this->{$this->namespacedAttribute('showLabelField')}));
+        }
         $nodes[] = UiField::make(t('Advanced Fields'))
             ->instructions(t('Choose which advanced fields should be available when inserting links.'))
             ->control(Choice::make("{$prefix}advancedFields")
-                ->multiple()
-                ->presentation(ChoicePresentation::Checkboxes)
+                ->sortable()
                 ->options($this->linkAdvancedFieldOptions())
                 ->value($this->{$this->namespacedAttribute('advancedFields')}));
 
@@ -311,6 +342,15 @@ trait ProvidesLinkField
     protected function linkSettingsNamespace(): ?string
     {
         return null;
+    }
+
+    /**
+     * Returns whether the field offers the `showLabelField` setting. Fields whose link form always
+     * has its own label input can return false to leave out the setting and its validation.
+     */
+    protected function supportsLinkLabelField(): bool
+    {
+        return true;
     }
 
     /** @return array<string, BaseLinkType> */

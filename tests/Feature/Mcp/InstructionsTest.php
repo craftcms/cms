@@ -103,13 +103,13 @@ it('tells clients which features need a higher Craft edition', function (Edition
     'Pro' => [Edition::Pro, false],
 ]);
 
-it('adds plugin guidance to the startup instructions, and only points users with control panel access to info_get', function (bool $accessCp): void {
+it('adds plugin guidance to the startup instructions, and points users to info_get, or to guidance_get without control panel access', function (bool $accessCp): void {
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp'] : []);
+    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp', 'accessMcp'] : ['accessMcp']);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
 
     Event::listen(CollectingServerInstructions::class, function (CollectingServerInstructions $event): void {
@@ -119,5 +119,28 @@ it('adds plugin guidance to the startup instructions, and only points users with
     $brief = McpRequest::send($this, 'server/discover')->assertOk()->json('result.instructions');
 
     expect($brief)->toEndWith("\n\nUse reviews.list to find product reviews.");
-    $accessCp ? expect($brief)->toContain('info_get') : expect($brief)->not->toContain('info_get');
+    $accessCp
+        ? expect($brief)->toContain('info_get')->not->toContain('guidance_get')
+        : expect($brief)->toContain('guidance_get')->not->toContain('info_get');
+})->with(['with control panel access' => true, 'without control panel access' => false]);
+
+it('sends the configured server instructions to every user when they connect, before plugin additions', function (bool $accessCp): void {
+    $key = passportKey();
+    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
+    $user = User::query()->firstOrFail();
+    $user->admin = false;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, $accessCp ? ['accessCp', 'accessMcp'] : ['accessMcp']);
+    Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
+    Cms::config()->mcp(McpConfig::create()
+        ->instructions('Internal editorial notes.')
+        ->serverInstructions(' Content is in Norwegian. '));
+
+    Event::listen(CollectingServerInstructions::class, function (CollectingServerInstructions $event): void {
+        $event->instructions[] = 'Start with account.get.';
+    });
+
+    expect(McpRequest::send($this, 'server/discover')->assertOk()->json('result.instructions'))
+        ->toEndWith("authorization.\n\nContent is in Norwegian.\n\nStart with account.get.")
+        ->not->toContain('Internal editorial notes.');
 })->with(['with control panel access' => true, 'without control panel access' => false]);

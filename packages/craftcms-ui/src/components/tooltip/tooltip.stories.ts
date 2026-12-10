@@ -1,7 +1,6 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
-
+import {render as renderStory} from '@storybook/web-components/entry-preview';
 import {html} from 'lit';
 
 import './tooltip.js';
@@ -10,37 +9,27 @@ import '../button/button.js';
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `tooltip.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `tooltip.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} = getStorybookHelpers<CraftTooltip>('craft-tooltip');
-
-type CraftTooltipArgs = CraftTooltip & typeof args;
+type CraftTooltipArgs = Partial<CraftTooltip> &
+  Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Tooltip',
   component: 'craft-tooltip',
   args: {
-    ...args,
     placement: 'top',
-    content: 'This is some content within a tooltip',
+    'default-slot': 'This is some content within a tooltip',
   },
-  argTypes,
   parameters: {
     layout: 'centered',
   },
-  render: function (args) {
-    return html`
-      <craft-tooltip
-        placement="${args.placement}"
-        style="${args.style}"
-        for="my-button"
-        >${args.content}</craft-tooltip
-      >
-      <craft-button id="my-button">Hover me</craft-button>
-    `;
-  },
+  render: (args, context) => html`
+    ${renderStory({...args, for: 'my-button'}, context)}
+    <craft-button id="my-button">Hover me</craft-button>
+  `,
 } satisfies Meta<CraftTooltipArgs>;
 
 export default meta;
@@ -57,7 +46,7 @@ export const Playground: Story = {
         type: 'text',
       },
     },
-    content: {
+    'default-slot': {
       control: {
         type: 'text',
       },
@@ -80,7 +69,6 @@ export const Playground: Story = {
         'left',
         'left-start',
       ],
-      defaultValue: 'top',
     },
   },
 };
@@ -88,7 +76,7 @@ export const Playground: Story = {
 /** Long content wraps at `--c-tooltip-max-width`, so its lines stay readable. */
 export const LongContent: Story = {
   args: {
-    content:
+    'default-slot':
       'Generates alt text for images when they’re uploaded, describing what they show for people who can’t see them. Existing images keep their alt text unless it’s blank.',
   },
 };

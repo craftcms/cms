@@ -109,8 +109,6 @@ readonly class Cp
 
             return [
                 ...self::craftData(),
-                'cpTrigger' => $generalConfig->routing->cpTrigger,
-                'baseCpUrl' => Url::cpUrl(),
                 'defaultCpLocale' => $generalConfig->cp->defaultLocale,
                 'rememberedUserSessionDuration' => (int) config(sprintf('auth.guards.%s.remember', Cms::config()->security->getAuthGuard()), 20160) * 60,
                 'runQueueAutomatically' => $generalConfig->queue->runAutomatically,

@@ -46,6 +46,10 @@ export default class CraftLoginForm extends LitElement {
   @property({type: Boolean, attribute: 'show-reset-password'})
   showResetPassword = false;
 
+  /** Open the reset-password view instead of the sign-in form */
+  @property({type: Boolean, attribute: 'show-reset-password-form'})
+  showResetPasswordForm = false;
+
   /** Show the "Stay signed in" checkbox */
   @property({type: Boolean, attribute: 'show-remember-me'})
   showRememberMe = false;
@@ -69,6 +73,9 @@ export default class CraftLoginForm extends LitElement {
   /** Action to submit the form */
   @property() action = '';
 
+  /** Two-step verification challenge to show instead of the sign-in form */
+  @property({attribute: false}) challenge: TwoFactorData | null = null;
+
   @state() private _view: View = 'login';
   @state() private _error = '';
   @state() private _loginBusy = false;
@@ -86,6 +93,13 @@ export default class CraftLoginForm extends LitElement {
     super.connectedCallback();
 
     if (this.initialError) this._error = this.initialError;
+
+    if (this.challenge) {
+      this._twoFactorData = this.challenge;
+      this._view = 'challenge';
+    } else if (this.showResetPassword && this.showResetPasswordForm) {
+      this._view = 'reset-password';
+    }
 
     if (this.showPasskeyBtn && browserSupportsWebAuthn()) {
       this._canUsePasskey = await platformAuthenticatorIsAvailable();
@@ -251,23 +265,25 @@ export default class CraftLoginForm extends LitElement {
           aria-atomic="true"
         ></span>
 
-        ${this._view === 'login'
-          ? this.#renderLoginView()
-          : this._view === 'reset-password'
-            ? html`
-                <craft-login-reset-password
-                  ?use-email-as-username="${this.useEmailAsUsername}"
-                  username="${this._resetUsername}"
-                  @craft:login:reset-back="${this.#onResetBack}"
-                ></craft-login-reset-password>
-              `
-            : html`
-                <craft-login-challenge
-                  .data="${this._twoFactorData!}"
-                  @login-verified="${this.#onLoginSuccess}"
-                  @login-failed="${this.#onLoginError}"
-                ></craft-login-challenge>
-              `}
+        ${
+          this._view === 'login'
+            ? this.#renderLoginView()
+            : this._view === 'reset-password'
+              ? html`
+                  <craft-login-reset-password
+                    ?use-email-as-username="${this.useEmailAsUsername}"
+                    username="${this._resetUsername}"
+                    @craft:login:reset-back="${this.#onResetBack}"
+                  ></craft-login-reset-password>
+                `
+              : html`
+                  <craft-login-challenge
+                    .data="${this._twoFactorData!}"
+                    @login-verified="${this.#onLoginSuccess}"
+                    @login-failed="${this.#onLoginError}"
+                  ></craft-login-challenge>
+                `
+        }
       </div>
     `;
   }
@@ -285,28 +301,30 @@ export default class CraftLoginForm extends LitElement {
           @submit="${this.#onSubmit}"
         >
           <craft-field-group>
-            ${this.staticEmail
-              ? html`<input
-                  type="hidden"
-                  class="login-username"
-                  name="username"
-                  .value="${this.staticEmail}"
-                />`
-              : html`
-                  <div class="field">
-                    <craft-input
-                      label="${this.#usernameLabel()}"
-                      id="login-username"
-                      type="${this.useEmailAsUsername ? 'email' : 'text'}"
-                      class="login-username"
-                      name="username"
-                      .value="${this.username}"
-                      autocomplete="username"
-                      autocapitalize="off"
-                      required
-                    />
-                  </div>
-                `}
+            ${
+              this.staticEmail
+                ? html`<input
+                    type="hidden"
+                    class="login-username"
+                    name="username"
+                    .value="${this.staticEmail}"
+                  />`
+                : html`
+                    <div class="field">
+                      <craft-input
+                        label="${this.#usernameLabel()}"
+                        id="login-username"
+                        type="${this.useEmailAsUsername ? 'email' : 'text'}"
+                        class="login-username"
+                        name="username"
+                        .value="${this.username}"
+                        autocomplete="username"
+                        autocapitalize="off"
+                        required
+                      />
+                    </div>
+                  `
+            }
 
             <div>
               <craft-input-password
@@ -318,33 +336,37 @@ export default class CraftLoginForm extends LitElement {
                 required
               ></craft-input-password>
 
-              ${this.showResetPassword
-                ? html`
-                    <craft-button
-                      type="button"
-                      size="small"
-                      variant="link"
-                      @click="${this.#showResetPasswordForm}"
-                      style="margin-block-start: var(--c-spacing-sm)"
-                    >
-                      ${t('Forgot password?')}
-                    </craft-button>
-                  `
-                : nothing}
+              ${
+                this.showResetPassword
+                  ? html`
+                      <craft-button
+                        type="button"
+                        size="small"
+                        variant="link"
+                        @click="${this.#showResetPasswordForm}"
+                        style="margin-block-start: var(--c-spacing-sm)"
+                      >
+                        ${t('Forgot password?')}
+                      </craft-button>
+                    `
+                  : nothing
+              }
             </div>
 
-            ${this.showRememberMe
-              ? html`
-                  <div class="remember-me-row">
-                    <craft-checkbox
-                      label="${this.rememberMeLabel || t('Stay signed in')}"
-                      type="checkbox"
-                      id="login-remember-me"
-                      class="login-remember-me"
-                    ></craft-checkbox>
-                  </div>
-                `
-              : nothing}
+            ${
+              this.showRememberMe
+                ? html`
+                    <div class="remember-me-row">
+                      <craft-checkbox
+                        label="${this.rememberMeLabel || t('Stay signed in')}"
+                        type="checkbox"
+                        id="login-remember-me"
+                        class="login-remember-me"
+                      ></craft-checkbox>
+                    </div>
+                  `
+                : nothing
+            }
           </craft-field-group>
 
           <div class="auth-form__actions">
@@ -359,33 +381,39 @@ export default class CraftLoginForm extends LitElement {
           </div>
         </form>
 
-        ${this._error
-          ? html`<craft-callout class="auth-form__error" variant="danger"
-              >${this._error}</craft-callout
-            >`
-          : nothing}
+        ${
+          this._error
+            ? html`<craft-callout class="auth-form__error" variant="danger"
+                >${this._error}</craft-callout
+              >`
+            : nothing
+        }
       </craft-pane>
 
-      ${hasAltMethods
-        ? html`
-            <div class="alternative-login-methods">
-              ${this._canUsePasskey
-                ? html`
-                    <craft-button
-                      type="button"
-                      variant="outline"
-                      ?loading="${this._passkeyBusy}"
-                      @click="${this.#loginWithPasskey}"
-                      style="width: 100%"
-                    >
-                      ${t('Sign in with a passkey')}
-                    </craft-button>
-                  `
-                : nothing}
-              <slot name="alternative-methods"></slot>
-            </div>
-          `
-        : nothing}
+      ${
+        hasAltMethods
+          ? html`
+              <div class="alternative-login-methods">
+                ${
+                  this._canUsePasskey
+                    ? html`
+                        <craft-button
+                          type="button"
+                          variant="outline"
+                          ?loading="${this._passkeyBusy}"
+                          @click="${this.#loginWithPasskey}"
+                          style="width: 100%"
+                        >
+                          ${t('Sign in with a passkey')}
+                        </craft-button>
+                      `
+                    : nothing
+                }
+                <slot name="alternative-methods"></slot>
+              </div>
+            `
+          : nothing
+      }
     `;
   }
 }

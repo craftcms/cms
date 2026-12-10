@@ -187,6 +187,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         'password',
         'passwordResetRequired',
         'pending',
+        'photo',
         'photoId',
         'suspended',
         'unverifiedEmail',
@@ -534,11 +535,9 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             self::STATUS_PENDING => [
                 'label' => t('Pending'),
-                'color' => Color::Sky,
             ],
             self::STATUS_SUSPENDED => [
                 'label' => t('Suspended'),
-                'color' => Color::Red,
             ],
             self::STATUS_LOCKED => [
                 'label' => t('Locked'),
@@ -849,7 +848,8 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                     'primaryOwnerId as source',
                     'id as target',
                 ])
-                ->where('primaryOwnerId', $sourceElementIds)
+                ->whereIn('primaryOwnerId', $sourceElementIds)
+                ->whereNull('fieldId')
                 ->get()
                 ->map(fn (object $row) => (array) $row)
                 ->all();
@@ -1707,7 +1707,7 @@ XML;
     {
         return [
             'label' => $label,
-            'icon' => 'clipboard',
+            'icon' => 'custom-icons/clone-dashed',
             'behavior' => [
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl($action),
@@ -1775,7 +1775,7 @@ XML;
                         if ($canActivate) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
                             if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
-                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'));
+                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'), t('Copy the activation URL'));
                             }
                             $statusItems[] = [
                                 'icon' => 'enabled',
@@ -1831,7 +1831,7 @@ XML;
                             ],
                         ];
                         if ($canAdministrateUsers && (! $this->admin || $currentUser->isAdmin())) {
-                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'));
+                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'), t('Copy the password reset URL'));
                         }
                     }
                     break;
@@ -1880,7 +1880,7 @@ XML;
 
                     $sessionItems[] = [
                         'id' => sprintf('action-copy-impersonation-url-%s', mt_rand()),
-                        'icon' => 'clipboard',
+                        'icon' => 'clone-dashed',
                         'label' => t('Copy impersonation URL…'),
                         'action' => self::behaviorAction([
                             'type' => 'copyUrl',
@@ -1958,17 +1958,17 @@ XML;
     }
 
     /** @return array<string, mixed> */
-    private function _copyPasswordResetUrlActionItem(string $label): array
+    private function _copyPasswordResetUrlActionItem(string $label, string $prompt): array
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => $label,
             'action' => self::behaviorAction([
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl('users/get-password-reset-url'),
                 'params' => ['userId' => $this->id],
-                'prompt' => t('Copy the activation URL'),
+                'prompt' => $prompt,
             ]),
         ];
     }
@@ -2118,7 +2118,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $enabled ? Color::Teal : Color::Gray,
                         'label' => t('Two-Step Verification'),
-                        'icon' => $enabled ? 'check' : 'xmark-large',
+                        'icon' => $enabled ? 'check' : 'xmark',
                     ]);
                 }
                 if (! $enabled) {
@@ -2141,7 +2141,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $value ? Color::Teal : Color::Gray,
                         'label' => t('Credentialed'),
-                        'icon' => $value ? 'check' : 'xmark-large',
+                        'icon' => $value ? 'check' : 'xmark',
                     ]);
                 }
         }

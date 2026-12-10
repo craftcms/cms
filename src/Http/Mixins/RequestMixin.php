@@ -93,7 +93,7 @@ class RequestMixin
              *
              * @phpstan-ignore-next-line
              */
-            $userAgent = $this->userAgent();
+            $userAgent = $this->userAgent() ?? '';
 
             if (str_contains($userAgent, 'Linux')) {
                 return 'Linux';
@@ -242,7 +242,9 @@ class RequestMixin
              */
             $request = $this;
 
-            return $request->input('x-craft-preview') ?? $request->input('x-craft-live-preview') ?? $request->header('X-Craft-Preview-Token');
+            $value = $request->input('x-craft-preview') ?? $request->input('x-craft-live-preview') ?? $request->header('X-Craft-Preview-Token');
+
+            return is_string($value) ? $value : null;
         };
     }
 

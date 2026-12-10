@@ -1,4 +1,4 @@
-import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, describe, expect, it, vi} from 'vite-plus/test';
 import {FieldToggle} from './field-toggle';
 import {fieldToggleData} from './support';
 import {observeFieldToggles} from './observe';
@@ -19,7 +19,7 @@ function choose(value: string): void {
 }
 
 /** Lets the observer see what was just added. */
-const flush = () => new Promise((resolve) => setTimeout(resolve));
+const flush = () => Promise.resolve();
 
 beforeAll(() => {
   document.body.innerHTML = markup;

@@ -443,7 +443,7 @@ trait ApplicationTrait
     /**
      * {@inheritdoc}
      */
-    public function trigger($name, ?Event $event = null)
+    public function trigger($name, ?Event $event = null): void
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && ! empty($this->afterRequestCallbacks)) {
@@ -662,7 +662,8 @@ trait ApplicationTrait
     {
         $info = \CraftCms\Cms\Shared\Models\Info::fetch($throwException);
 
-        return new Info($info->toArray());
+        // Craft 6 adds columns to the info table that the legacy model doesn't have
+        return new Info(array_intersect_key($info->toArray(), array_flip(new Info()->attributes())));
     }
 
     /**

@@ -13,20 +13,20 @@ packages:
 # committed lockfile.
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
-  # TanStack AI 1.0, for the AI chat, published 2026-10-22. Remove once it's
-  # past the window.
-  - '@tanstack/ai'
-  - '@tanstack/ai-client'
-  - '@tanstack/ai-event-client'
-  - '@tanstack/ai-utils'
-  - '@tanstack/ai-vue'
-  # TanStack Hotkeys 0.23.0, for keyboard shortcuts, published 2026-11-01.
-  # Pinned to that version; remove once it's past the window.
-  - '@tanstack/hotkeys@0.23.0'
-  # OverType 2.9.0, for the Markdown field, and its markdown-actions 1.3.0,
-  # both published 2026-11-14. Remove once they're past the window.
-  - 'overtype@2.9.0'
-  - 'markdown-actions@1.3.0'
+  # Storybook 11.0.0, published 2026-12-01. Pinned to that version; remove once
+  # it's past the window.
+  - 'storybook@11.0.0'
+  - '@storybook/addon-a11y@11.0.0'
+  - '@storybook/addon-docs@11.0.0'
+  - '@storybook/addon-themes@11.0.0'
+  - '@storybook/addon-vitest@11.0.0'
+  - '@storybook/builder-vite@11.0.0'
+  - '@storybook/html@11.0.0'
+  - '@storybook/html-vite@11.0.0'
+  - '@storybook/vue3@11.0.0'
+  - '@storybook/vue3-vite@11.0.0'
+  - '@storybook/web-components@11.0.0'
+  - '@storybook/web-components-vite@11.0.0'
   # Our own Font Awesome kit, published with the CP Navigation icons.
   - '@awesome.me/kit-ddaed3f5c5@1.0.110'
 
@@ -35,51 +35,55 @@ minimumReleaseAgeExclude:
 # packages can't silently drift onto different ranges. pnpm substitutes the real
 # version at publish time, exactly as it does for `workspace:`.
 #
-# `vite` and `vitest` are deliberately absent: Vite+ has to replace Vite inside
-# third-party packages too (Storybook, Vitest, the Tailwind plugin), which only
-# `overrides` below can do. A catalog would only cover our own manifests.
+# `vite` and `vitest` are here too, and `overrides` below points every package
+# at these entries: Vite+ has to replace Vite inside third-party packages too
+# (Storybook, Vitest, the Tailwind plugin), and the bundled Vitest has to be
+# the only one.
 catalog:
   '@awesome.me/kit-ddaed3f5c5': ^1.0.110
-  '@simplewebauthn/browser': ^13.3.0
-  '@storybook/addon-a11y': ^10.6.6
-  '@storybook/addon-docs': ^10.6.6
-  '@storybook/addon-themes': ^10.6.6
+  '@simplewebauthn/browser': ^14.0.0
+  '@storybook/addon-a11y': ^11.0.0
+  '@storybook/addon-docs': ^11.0.0
+  '@storybook/addon-themes': ^11.0.0
   '@total-typescript/tsconfig': ^1.0.4
-  '@types/node': ^25.6.0
-  '@vitest/coverage-v8': 4.1.10
-  axios: ^1.17.0
-  d3: ^7.9.0
+  '@types/node': ^26.6.11
+  '@vitest/browser-playwright': 5.1.1
+  '@vitest/coverage-v8': 5.1.1
+  axios: ^1.21.1
+  d3: ^7.9.2
   dom-accessibility-api: ^0.7.1
-  dotenv: ^16.6.1
-  esbuild: ^0.28.0
-  happy-dom: ^20.9.0
+  dotenv: ^18.0.10
+  esbuild: ^0.28.2
+  happy-dom: ^21.0.4
   inputmask: ^5.0.10
-  jquery: ^3.7.1
+  jquery: ^4.1.0
+  jquery-migrate: ^4.0.2
   jquery-ui: ^1.14.2
-  lit: ^3.3.2
-  playwright: ^1.64.1
-  postcss-html: ^2.0.0
+  lit: ^3.3.3
+  playwright: ^1.65.1
+  postcss-html: ^2.0.1
   postcss-lit: ^1.4.1
   postcss-scss: ^4.0.9
   punycode: ^2.3.1
   remark-gfm: ^4.0.1
-  storybook: ^10.6.6
-  stylelint: ^17.9.1
-  stylelint-use-logical-spec: ^5.0.1
-  tailwindcss: ^4.2.4
+  storybook: ^11.0.0
+  stylelint: ^18.1.0
+  stylelint-config-standard-scss: ^18.0.0
+  stylelint-use-logical-spec: ^6.0.1
+  tailwindcss: ^4.3.5
   typescript: ^6.0.3
-  vite-plus: 0.2.6
-  vue: ^3.5.33
-  webpack: ^5.89.0
-  webpack-dev-server: ^4.15.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
+  vitest: 5.1.1
+  vue: ^3.5.46
+  webpack: ^5.113.0
+  webpack-dev-server: ^6.1.0
 
 # @craftcms/legacy is intentionally held on older majors — it builds the Craft 5
 # control panel bundles. Keeping those in their own catalog makes the split
 # explicit instead of looking like drift.
 catalogs:
   legacy:
-    stylelint: ^16.26.1
-    stylelint-config-standard-scss: ^13.1.0
     tailwindcss: ^3.4.19
     typescript: ^5.9.3
     vue: ^2.7.16
@@ -91,8 +95,8 @@ enablePrePostScripts: true
 # Was npm's top-level `overrides` block: pin the whole tree to the Vite+ build
 # of Vite and to a single Vitest.
 overrides:
-  vite: 'npm:@voidzero-dev/vite-plus-core@0.2.6'
-  vitest: '4.1.10'
+  vite@*: 'catalog:'
+  vitest@*: 'catalog:'
   # Transitive deps of @codemirror/language, pulled in on open ranges. Their
   # newest releases landed inside the minimumReleaseAge window above, so they're
   # held at the newest versions that clear it. Safe to drop once those age out.

@@ -94,6 +94,19 @@ it('sets no-cache headers for action requests', function () {
     expect($response->headers->has('Cache-Control'))->toBeTrue();
 });
 
+it('keeps shared caches from storing action responses that allow it', function (string $cacheControl) {
+    $request = Request::create('/'.Cms::config()->routing->actionTrigger.'/test');
+
+    $response = $this->middleware->handle($request, fn () => new Response(headers: [
+        'Cache-Control' => $cacheControl,
+    ]));
+
+    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+})->with([
+    'public' => 'public, max-age=31536000',
+    'private for a named field' => 'private="Set-Cookie", max-age=31536000',
+]);
+
 it('sets X-Robots-Tag header when disallowRobots is true', function () {
     $this->generalConfig->disallowRobots();
 
@@ -288,10 +301,11 @@ it('sets no-cache headers for site token requests', function () {
     });
 
     $response = $this->get('/site-token-page?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))->assertOk();
 
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('none');
 });
 
 it('keeps headers queued before a redirect', function (string $source) {

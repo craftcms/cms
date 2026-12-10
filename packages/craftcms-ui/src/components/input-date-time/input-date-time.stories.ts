@@ -1,7 +1,6 @@
 import type {Decorator, Meta, StoryObj} from '@storybook/web-components';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-date-time.js';
 import '../button/button.js';
@@ -9,15 +8,12 @@ import '../field/field.js';
 import type CraftInputDateTime from './input-date-time.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-date-time.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-date-time.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} = getStorybookHelpers<CraftInputDateTime>(
-  'craft-input-date-time'
-);
-
-type InputDateTimeArgs = CraftInputDateTime & typeof args;
+type InputDateTimeArgs = Partial<CraftInputDateTime> &
+  Record<`${string}-${string}`, unknown>;
 
 /**
  * The component carries no label of its own, so every example sits in a
@@ -41,10 +37,10 @@ const inField: Decorator = (story, context) => html`
  *
  * They are default-on string flags — only the literal `"false"` turns them
  * off, which is what the PHP builder emits. The manifest types them as
- * booleans, and the helpers map a `"false"` arg onto boolean `false`, which
- * *removes* the attribute; an absent attribute reads as on. So the stories
- * that turn them off write the attribute themselves, and the controls are
- * disabled rather than offering a knob that cannot work.
+ * booleans, so the control sets `true` or `false`, and the default render
+ * *removes* the attribute for `false`; an absent attribute reads as on. So the
+ * stories that turn them off write the attribute themselves, and the controls
+ * are disabled rather than offering a knob that cannot work.
  */
 const showFlagArgType = {control: {disable: true}} as const;
 
@@ -52,20 +48,17 @@ const meta = {
   title: 'Form Controls/Text Controls/Input Date Time',
   component: 'craft-input-date-time',
   args: {
-    ...args,
     name: 'postDate',
     'date-value': '2026-08-28',
     slot: 'input',
   },
   argTypes: {
-    ...argTypes,
     'show-date': showFlagArgType,
     'show-time': showFlagArgType,
   },
+  // The default render binds every arg, so every control drives the story.
+  // Stories below vary the args, not the render.
   decorators: [inField],
-  // Render from args alone so every control drives the story. Stories below
-  // vary the args, not the template.
-  render: (args) => template(args),
 } satisfies Meta<InputDateTimeArgs>;
 
 export default meta;
@@ -176,7 +169,7 @@ export const FullWidth: Story = {
     >
       <craft-button
         type="button"
-        icon="xmark-large"
+        icon="xmark"
         aria-label="Clear"
         variant="plain"
         size="small"

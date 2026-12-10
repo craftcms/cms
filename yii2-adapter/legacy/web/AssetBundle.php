@@ -17,7 +17,7 @@ class AssetBundle extends \yii\web\AssetBundle
     /**
      * @inheritdoc
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
 
@@ -29,7 +29,6 @@ class AssetBundle extends \yii\web\AssetBundle
     /**
      * Prepend dev server to resources if required
      *
-     * @return void
      * @since 3.7.22
      */
     private function _updateResourcePaths(): void
@@ -46,8 +45,6 @@ class AssetBundle extends \yii\web\AssetBundle
     /**
      * Prefix the string with the dev server host if the dev server is running.
      *
-     * @param array|string $filePath
-     * @return string|array
      * @since 3.7.22
      */
     private function _prependDevServer(array|string $filePath): array|string

@@ -411,6 +411,14 @@ class Asset extends Element
     public bool $keepFileOnDelete = false;
 
     /**
+     * Whether the asset is in the trash and its file already left its volume, so deleting it again shouldn’t touch
+     * whatever file is at its path now.
+     *
+     * @see beforeDelete()
+     */
+    private bool $fileGoneWithTrash = false;
+
+    /**
      * @var bool|null Whether the associated file should be sanitized on upload, if it's an image. Defaults to `true`,
      *                unless it’s a control panel request and the `assets.sanitizeCpImageUploads` config setting is disabled.
      *
@@ -454,6 +462,8 @@ class Asset extends Element
 
     private ?int $_oldVolumeId = null;
 
+    private ?int $_oldFolderId = null;
+
     public function __construct($config = [])
     {
         parent::__construct($config);
@@ -463,6 +473,7 @@ class Asset extends Element
         }
 
         $this->_oldVolumeId = $this->_volumeId;
+        $this->_oldFolderId = $this->folderId;
     }
 
     #[Override]
@@ -1481,6 +1492,26 @@ class Asset extends Element
     /**
      * Sets the volume’s ID.
      */
+    /**
+     * Returns the volume ID the asset was loaded with.
+     *
+     * @internal
+     */
+    public function getOldVolumeId(): ?int
+    {
+        return $this->_oldVolumeId;
+    }
+
+    /**
+     * Returns the folder ID the asset was loaded with.
+     *
+     * @internal
+     */
+    public function getOldFolderId(): ?int
+    {
+        return $this->_oldFolderId;
+    }
+
     public function setVolumeId(?int $id = null): void
     {
         if ($id !== $this->getVolumeId()) {
@@ -2942,6 +2973,9 @@ class Asset extends Element
         // Determined from the file itself when one comes in, not by whoever's saving.
         unset($values['colors'], $values['analysis'], $values['previewText']);
 
+        // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
+        unset($values['filename']);
+
         parent::setAttributesFromRequest($values);
     }
 
@@ -3839,6 +3873,15 @@ CSS,
             return false;
         }
 
+        // Check the stored state, as this instance’s dateDeleted could be from a deletion that was rolled back
+        $record = DB::table(Table::ASSETS, 'assets')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
+            ->where('assets.id', $this->id)
+            ->first(['elements.dateDeleted', 'assets.deletedWithVolume']);
+
+        // A trashed asset’s file was moved to the trash or deleted, unless it was deleted with its volume
+        $this->fileGoneWithTrash = $record && $record->dateDeleted !== null && ! $record->deletedWithVolume;
+
         // Update the asset record
         DB::table(Table::ASSETS)
             ->where('id', $this->id)
@@ -3854,7 +3897,7 @@ CSS,
     {
         $trashedAssetDisk = $this->hardDelete ? null : Cms::config()->assets->getTrashDisk();
 
-        if (! $this->keepFileOnDelete) {
+        if (! $this->keepFileOnDelete && ! $this->fileGoneWithTrash) {
             $oldUrl = $this->getUrl();
 
             if ($trashedAssetDisk !== null) {
@@ -3899,8 +3942,10 @@ CSS,
     #[Override]
     public function beforeRestore(): bool
     {
-        // Only allow the asset to be restored if its file can be too
-        return $this->canRestoreFile() && parent::beforeRestore();
+        // Only allow the asset to be restored if its file can be too, without overwriting a file that has taken its place
+        return $this->canRestoreFile() &&
+            ! ($this->trashedFileExists && $this->getVolume()->sourceDisk()->exists($this->getPath())) &&
+            parent::beforeRestore();
     }
 
     #[Override]
@@ -3976,7 +4021,7 @@ CSS,
     /**
      * Moves the asset’s file back from the trashed asset disk into its volume.
      *
-     * @throws FileException if a file already exists where the asset’s file belongs
+     * @throws FileException if a file took the asset’s place after beforeRestore() checked for one
      */
     private function restoreFileFromTrash(): void
     {
@@ -4483,5 +4528,7 @@ CSS,
         }
 
         File::delete(Path::assetSources($this->id.'.'.pathinfo($this->getFilename(), PATHINFO_EXTENSION)));
+
+        ImageTransformHelper::forgetLocalImageSource($this);
     }
 }

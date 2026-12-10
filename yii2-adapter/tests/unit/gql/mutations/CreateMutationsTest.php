@@ -40,9 +40,6 @@ use yii\base\UnknownMethodException;
 
 class CreateMutationsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -102,8 +99,6 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Asset mutations are created.
      *
-     * @param array $scopes
-     * @param array $mutationNames
      * @dataProvider assetMutationDataProvider
      * @throws InvalidConfigException
      */
@@ -142,8 +137,6 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Category mutations are created.
      *
-     * @param array $scopes
-     * @param array $mutationNames
      * @dataProvider categoryMutationDataProvider
      * @throws InvalidConfigException
      */
@@ -187,8 +180,6 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right Tag mutations are created.
      *
-     * @param array $scopes
-     * @param array $mutationNames
      * @dataProvider tagMutationDataProvider
      * @throws InvalidConfigException
      */
@@ -231,8 +222,6 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether the right global set mutations are created.
      *
-     * @param array $scopes
-     * @param array $mutationNames
      * @dataProvider globalSetMutationDataProvider
      * @throws InvalidConfigException
      */
@@ -276,8 +265,6 @@ class CreateMutationsTest extends TestCase
     /**
      * For a list of scopes, test whether getting the right entry and draft mutations are created.
      *
-     * @param array $scopes
-     * @param array $mutationNames
      * @dataProvider entryMutationDataProvider
      * @throws InvalidConfigException
      */
@@ -470,7 +457,6 @@ class CreateMutationsTest extends TestCase
     }
 
     /**
-     * @param array $scopes
      * @throws Exception
      */
     private function _mockScope(array $scopes)

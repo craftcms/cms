@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers;
 
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\RouteToken\Data\RouteToken;
 use CraftCms\Cms\RouteToken\Model\RouteToken as RouteTokenModel;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -41,11 +43,40 @@ readonly class PreviewController
             'siteId' => $request->input('siteId'),
             'draftId' => $request->input('draftId'),
             'revisionId' => $request->input('revisionId'),
+            'releaseId' => $request->input('releaseId'),
             'redirect' => $request->input('redirect'),
         ], fn (mixed $value): bool => $value !== null));
 
         if ($token = $request->input('previewToken')) {
-            $tokenData->previewToken = Crypt::decrypt($token);
+            // Element editors sign pre-generated tokens as `preview:<token>:<userId>`
+            try {
+                $data = Crypt::decrypt($token);
+                $data = is_string($data) ? explode(':', $data) : [];
+            } catch (DecryptException) {
+                $data = [];
+            }
+
+            abort_if(
+                count($data) !== 3 ||
+                $data[0] !== 'preview' ||
+                $data[2] !== (string) $request->craftUser()?->getCraftUserId(),
+                400,
+                'Request contained an invalid preview token',
+            );
+
+            $tokenData->previewToken = $data[1];
+        }
+
+        // Only redirect to URLs that include the pre-generated token
+        if (isset($tokenData->redirect)) {
+            parse_str((string) parse_url($tokenData->redirect, PHP_URL_QUERY), $redirectParams);
+
+            abort_if(
+                ! isset($tokenData->previewToken) ||
+                ($redirectParams[Cms::config()->routing->tokenParam] ?? null) !== $tokenData->previewToken,
+                400,
+                'Invalid redirect URL',
+            );
         }
 
         $tokenData->validate(throw: true);
@@ -56,6 +87,10 @@ readonly class PreviewController
             default => $this->requireSessionAuthorization("previewElement:{$tokenData->getCanonicalId()}"),
         };
 
+        if (isset($tokenData->releaseId)) {
+            $this->requireSessionAuthorization("previewRelease:{$tokenData->releaseId}");
+        }
+
         $route = [
             ActionRoute::uriForSegments(['preview', 'preview'], false), [
                 'elementType' => $tokenData->elementType,
@@ -64,6 +99,7 @@ readonly class PreviewController
                 'draftId' => $tokenData->draftId ?? null,
                 'revisionId' => $tokenData->revisionId ?? null,
                 'userId' => $request->craftUser()?->getCraftUserId(),
+                ...(isset($tokenData->releaseId) ? ['releaseId' => $tokenData->releaseId] : []),
             ],
         ];
 

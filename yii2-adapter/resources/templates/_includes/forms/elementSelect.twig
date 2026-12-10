@@ -52,7 +52,7 @@
     elementType: elementType,
     context,
     sources: sources,
-    condition: condition ? condition.getConfig() : null,
+    condition: condition ? craft.app.conditions.configForRequest(condition) : null,
     referenceElementId: referenceElement.id ?? null,
     referenceElementOwnerId: (referenceElement ?? null) is instance of('CraftCms\\Cms\\Element\\Contracts\\NestedElementInterface')
         ? referenceElement.getOwnerId()

@@ -6,19 +6,20 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
-use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Applies the headers queued with {@see ResponseHeaders}. Then it sends no-cache headers for control panel, action,
- * and preview requests, and for responses that contain the session’s CSRF token. {@see ResolveSite} sends them for
- * site token requests, because it also runs on site routes outside the `craft` group.
+ * and preview requests, and for responses that contain the session’s CSRF token. Control panel and action responses
+ * that only let the browser cache them, with `private` and `max-age`, keep their headers. {@see ResolveSite} sends
+ * no-cache headers for site token requests, because it also runs on site routes outside the `craft` group.
  *
  * @since 6.0.0
  */
@@ -44,8 +45,9 @@ class SetHeaders
             $this->generalConfig->disallowRobots ||
             $request->isCpRequest() ||
             $request->getHadToken() ||
+            Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true ||
             $hasPreviewParam ||
-            ($request->isActionRequest() && ! ($request->route()?->getActionName() === LoginController::class && $request->isMethod('GET')))
+            $request->isActionRequest()
         ) {
             $response->headers->set('X-Robots-Tag', 'none');
         }
@@ -69,10 +71,10 @@ class SetHeaders
 
         $this->responseHeaders->applyTo($response);
 
-        // Caches must never store these responses, whatever headers the page queued
+        // Shared caches must never store these responses, whatever headers the page queued, as they come with the
+        // session cookie. Control panel and action responses can still let the browser cache them, such as file icons.
         if (
-            $request->isCpRequest() ||
-            $request->isActionRequest() ||
+            (($request->isCpRequest() || $request->isActionRequest()) && ! $this->isPrivatelyCacheable($response)) ||
             $hasPreviewParam ||
             $this->containsCsrfToken($request, $response)
         ) {
@@ -82,6 +84,17 @@ class SetHeaders
         $this->setPoweredByHeader($response);
 
         return $response;
+    }
+
+    /**
+     * Whether only the browser may cache the response, with `private` and `max-age`. A `private` directive that names
+     * fields, such as `private="Set-Cookie"`, still lets shared caches store the rest of the response.
+     */
+    private function isPrivatelyCacheable(SymfonyResponse $response): bool
+    {
+        return $response->headers->getCacheControlDirective('private') === true
+            && ! $response->headers->hasCacheControlDirective('public')
+            && $response->headers->hasCacheControlDirective('max-age');
     }
 
     /**

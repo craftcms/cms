@@ -29,6 +29,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\File;
@@ -61,18 +62,21 @@ use CraftCms\Cms\User\Events\UserUnlocking;
 use CraftCms\Cms\User\Events\UserUnsuspended;
 use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Notifications\AccountLockedNotification;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Exception;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Passwords\PasswordBroker;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Throwable;
 use Tpetry\QueryExpressions\Function\String\Lower;
@@ -282,6 +286,32 @@ class Users
     }
 
     /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * `setPasswordRequestPath` page, if it’s set.
+     *
+     * @param  User  $user  The locked user
+     * @return bool Whether the email was sent successfully.
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $siteId = $this->userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->userUrl($user, CpAuthPath::Login->value, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId !== null ? Sites::getSiteById($siteId)?->handle : null;
+            $path = Cms::config()->routing->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->userUrl($user, $path, false) : null;
+        }
+
+        $user->notify(new AccountLockedNotification($url, $siteId ?? Sites::getCurrentSite()->id));
+
+        return true;
+    }
+
+    /**
      * Sends a new email verification email to a user.
      *
      * @throws InvalidElementException if the user doesn't validate
@@ -363,7 +393,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -475,6 +505,52 @@ class Users
     }
 
     /**
+     * Returns the asset picked in a user’s Photo field, which posts a list of at most one asset ID.
+     *
+     * Adds an error to the user and returns `null` if the asset can’t become their photo.
+     *
+     * @param  list<mixed>  $selection
+     *
+     * @internal
+     *
+     * @throws ValidationException if the selection isn’t a list of at most one asset ID
+     * @throws AuthorizationException if the current user can’t view the asset
+     */
+    public function selectedPhoto(User $user, array $selection): ?Asset
+    {
+        $photoId = Validator::validate(['photo' => $selection], [
+            'photo' => ['array', 'max:1'],
+            'photo.*' => ['required', 'integer'],
+        ])['photo'][0] ?? null;
+
+        if ($photoId === null) {
+            return null;
+        }
+
+        $photo = Asset::findOne((int) $photoId);
+
+        if ($photo === null || ! ImageHelper::canManipulateAsImage($photo->getExtension())) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
+
+            return null;
+        }
+
+        if ($photo->id !== $user->photoId) {
+            Gate::authorize('view', $photo);
+
+            $folder = $this->userPhotoFolder($user);
+
+            if ($photo->volumeId !== $folder->volumeId || $photo->folderId !== $folder->id) {
+                $user->errors()->add('photo', t('The user photo provided is not valid.'));
+
+                return null;
+            }
+        }
+
+        return $photo;
+    }
+
+    /**
      * Returns the folder that a user’s photo should be stored.
      *
      * @throws VolumeException if the user photo volume doesn’t exist
@@ -546,7 +622,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -592,11 +668,22 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if (! $alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = (int) Cms::config()->security->cooldownDuration;
+
+            if (! $cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+
             event(new UserLocked($user));
         }
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -626,7 +713,7 @@ class Users
         event(new UserActivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -651,7 +738,7 @@ class Users
         event(new UserDeactivated($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -674,7 +761,7 @@ class Users
         if ($userModel->pending) {
             $this->activateUser($user);
         } elseif ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -709,7 +796,7 @@ class Users
         event(new UserUnlocked($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -738,7 +825,7 @@ class Users
         event(new UserSuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -909,7 +996,7 @@ class Users
         event(new UserUnsuspended($user));
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
     }
 
@@ -988,7 +1075,7 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if ($indexAttributesChanged) {
-            $this->invalidateIndexCaches();
+            $this->invalidateIndexCaches($user);
         }
 
         return $token;
@@ -1118,7 +1205,9 @@ class Users
             newGroupIds: $newGroupIds,
         ));
 
-        $this->invalidateIndexCaches();
+        if ($user = $this->getUserById($userId)) {
+            $this->invalidateIndexCaches($user);
+        }
 
         return true;
     }
@@ -1280,26 +1369,44 @@ class Users
             'uid' => $user->uid,
         ];
 
-        $isCpRequest = request()->isCpRequest();
-
         $cp = (
             Edition::get()->value < Edition::Pro->value ||
-            (($isCpRequest || app()->runningInConsole()) && $user->can('accessCp')) ||
+            ((request()->isCpRequest() || app()->runningInConsole()) && $user->can('accessCp')) ||
             (Cms::config()->headlessMode && ! Url::isAbsoluteUrl($fePath))
         );
         $scheme = Url::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function userSiteId(User $user): ?int
+    {
+        return request()->isCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $isCpRequest = request()->isCpRequest();
+        $siteId = $this->userSiteId($user);
 
         if (! $cp) {
-            return Url::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
         if (Cms::config()->routing->baseCpUrl || $isCpRequest) {
-            $url = Url::cpUrl($cpPath, $params, $scheme);
+            $url = Url::cpUrl($path, $params, $scheme);
         } else {
-            $path = Url::prependCpTrigger($cpPath);
+            $path = Url::prependCpTrigger($path);
             $url = Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
@@ -1332,8 +1439,12 @@ class Users
         return ! $maxUsers || $maxUsers > User::find()->status(null)->count();
     }
 
-    private function invalidateIndexCaches(): void
+    /**
+     * Invalidates the user’s element caches, including cached element index queries, after a change that doesn’t
+     * save the user element.
+     */
+    private function invalidateIndexCaches(User $user): void
     {
-        TagDependency::invalidate(sprintf('element-index-query::%s', User::class));
+        $this->elementCaches->invalidateForElement($user);
     }
 }

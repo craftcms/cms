@@ -591,12 +591,12 @@ export default Base.extend(
 
         const adjustRadius = this.orientation === 'top' ? 'bottom' : 'top';
         if (tipLeft < borderRadius) {
-          this.$hud.css(`border-${adjustRadius}-left-radius`, 2);
+          this.$hud.css(`border-${adjustRadius}-left-radius`, '2px');
         } else if (
           tipLeft >
           hudBodyWidth - borderRadius - this.settings.tipWidth
         ) {
-          this.$hud.css(`border-${adjustRadius}-right-radius`, 2);
+          this.$hud.css(`border-${adjustRadius}-right-radius`, '2px');
         }
       } else {
         // Center the HUD vertically
@@ -635,12 +635,12 @@ export default Base.extend(
 
         const adjustRadius = this.orientation === 'left' ? 'right' : 'left';
         if (tipTop < borderRadius) {
-          this.$hud.css(`border-top-${adjustRadius}-radius`, 2);
+          this.$hud.css(`border-top-${adjustRadius}-radius`, '2px');
         } else if (
           tipTop >
           hudBodyHeight - borderRadius - this.settings.tipWidth
         ) {
-          this.$hud.css(`border-bottom-${adjustRadius}-radius`, 2);
+          this.$hud.css(`border-bottom-${adjustRadius}-radius`, '2px');
         }
       }
 

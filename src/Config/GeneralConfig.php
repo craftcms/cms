@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Config;
 
+use CraftCms\Cms\Element\Events\ElementStatusChanged;
 use CraftCms\Cms\Support\Config as ConfigHelper;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -175,7 +176,7 @@ class GeneralConfig extends BaseConfig
      * - `onUpdate` – Whether to back up the database before applying a system update. (Default is `true`.)
      * - `command` – The shell command to run to back up the database, `null` to run `mysqldump`, `pg_dump`, or `sqlite3`, or `false` to disable backups. It can include the `{file}`, `{port}`, `{server}`, `{user}`, `{password}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
      * - `commandFormat` – The output format PostgreSQL backups should use: `'custom'`, `'directory'`, `'tar'`, or `'plain'`. (Default is `null`.)
-     * - `restoreCommand` – The shell command to run to restore a backup, `null` to run `mysql`, `psql`, or `sqlite3`, or `false` to disable restores. It can include the `{path}`, `{port}`, `{server}`, `{user}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
+     * - `restoreCommand` – The shell command to run to restore a backup, `null` to run `mysql`, `psql`, or `sqlite3`, or `false` to disable restores. It can include the `{file}`, `{port}`, `{server}`, `{user}`, `{database}`, and `{schema}` tokens. (Default is `null`.)
      * - `max` – The number of backups to keep before deleting the oldest ones, or `false` to keep them all. (Default is `20`.)
      *
      * ```php
@@ -934,14 +935,18 @@ class GeneralConfig extends BaseConfig
     public SlugsConfig $slugs;
 
     /**
-     * @var bool Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
-     *           `update-statuses` command is executed.
+     * @var bool Whether entry queries should filter by entries’ stored statuses rather than their dates. Stored
+     *           statuses only change when entries are saved, or when the `craft:update-statuses` command re-saves
+     *           entries whose dates passed.
      *
      * ```php
      * ->staticStatuses()
      * ```
      *
      * @group System
+     *
+     * @deprecated in 6.0.0. Turn it off and run Laravel’s scheduler. Entry queries then get statuses from post and
+     *             expiry dates, and Craft clears caches and dispatches {@see ElementStatusChanged} when those dates pass.
      */
     public bool $staticStatuses = false;
 
@@ -1989,8 +1994,8 @@ class GeneralConfig extends BaseConfig
     }
 
     /**
-     * Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
-     * `update-statuses` command is executed.
+     * Whether entry queries should filter by entries’ stored statuses rather than their dates. Stored statuses only
+     * change when entries are saved, or when the `craft:update-statuses` command re-saves entries whose dates passed.
      *
      * ```php
      * ->staticStatuses()
@@ -1999,6 +2004,8 @@ class GeneralConfig extends BaseConfig
      * @group System
      *
      * @see $staticStatuses
+     * @deprecated in 6.0.0. Turn it off and run Laravel’s scheduler. Entry queries then get statuses from post and
+     *             expiry dates, and Craft clears caches and dispatches {@see ElementStatusChanged} when those dates pass.
      */
     public function staticStatuses(bool $value = true): self
     {

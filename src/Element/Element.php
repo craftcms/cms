@@ -28,6 +28,7 @@ use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use DateTimeInterface;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator as LaravelValidator;
 use Override;
@@ -714,6 +715,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
         $scenario = $this->ruleset->getScenario();
         $layoutElements = $fieldLayout->getEditableCustomFieldElements($this);
+        $isCpRequest = request()->isCpRequest();
         // A draft holds work in progress, such as a half-typed email address, so validation skips its field values until
         // it's saved live or applied. Fields that hold nested elements still validate those elements.
         $inProgress = $scenario === ElementRules::SCENARIO_ESSENTIALS && ElementHelper::isDraft($this);
@@ -732,15 +734,24 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
             $isEmpty = fn () => $field->isValueEmpty($this->getFieldValue($field->handle), $this);
 
-            $rules = [];
+            // An empty value only fails the required check, not the field's own rules, such as `string`.
+            $rules = ['nullable'];
             if ($scenario === ElementRules::SCENARIO_LIVE && $layoutElement->required) {
-                $rules[] = function ($attribute, $value, $fail) use ($isEmpty) {
-                    if ($isEmpty()) {
-                        $fail(t('validation.required'));
+                $rules[] = new class($isEmpty) implements ValidationRule
+                {
+                    /** Implicit, so `nullable` doesn't skip it for an empty value. */
+                    public bool $implicit = true;
+
+                    public function __construct(private readonly Closure $isEmpty) {}
+
+                    #[Override]
+                    public function validate(string $attribute, mixed $value, Closure $fail): void
+                    {
+                        if (($this->isEmpty)()) {
+                            $fail(t('validation.required'));
+                        }
                     }
                 };
-            } else {
-                $rules[] = ['nullable'];
             }
 
             $rules = array_merge($rules, $field->getElementRules($this));
@@ -754,10 +765,11 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                 $this->setFieldValue($field->handle, $value);
             }
 
+            $label = $field->getUiLabel();
             $validator = ValidatorFacade::make(
                 data: [$attribute => $value],
                 rules: [$attribute => $rules],
-                attributes: [$attribute => $field->getUiLabel()]
+                attributes: [$attribute => $isCpRequest ? "*$label*" : $label],
             );
 
             if ($validator->fails()) {
@@ -775,28 +787,10 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         }
     }
 
-    protected function formatControlPanelErrors(): void
-    {
-        $allErrors = $this->errors()->getMessages();
-
-        /**
-         * Clear our all errors as we're mapping them
-         * to bold the field attribute label.
-         */
-        foreach ($this->errors()->getMessages() as $attribute => $errors) {
-            $this->errors()->forget($attribute);
-        }
-
-        $this->errors()->merge(collect($allErrors)->map(function (array $errors, string $attribute) {
-            $label = $this->getAttributeLabel($attribute);
-
-            foreach ($errors as &$error) {
-                $error = str_replace($label, "*$label*", $error);
-            }
-
-            return $errors;
-        })->all());
-    }
+    /**
+     * @deprecated Field labels are now emphasized when the validator builds the message.
+     */
+    protected function formatControlPanelErrors(): void {}
 
     public function createAnother(): ?ElementInterface
     {

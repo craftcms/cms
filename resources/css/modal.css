@@ -70,7 +70,7 @@ toggles its `display` inline.
 .modal > .header h1 {
   margin: 0;
   font-size: var(--c-text-lg);
-  font-weight: var(--font-weight-bold);
+  font-weight: 500;
 }
 
 .modal > .body {

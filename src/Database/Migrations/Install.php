@@ -18,6 +18,7 @@ use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Database\Migrations\Event\TablesCreated;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Database\TrigramExtension;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -705,6 +706,7 @@ class Install extends Migration
             $table->string('version', 50);
             $table->string('schemaVersion', 15);
             $table->char('configVersion', 12)->default('000000000000');
+            $table->dateTime('schedulerLastRanAt')->nullable();
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
             $table->char('uid', 36)->default('0');
@@ -1149,6 +1151,8 @@ class Install extends Migration
         Schema::createIndex(Table::ENTRIES, ['postDate']);
         Schema::createIndex(Table::ENTRIES, ['expiryDate']);
         Schema::createIndex(Table::ENTRIES, ['status']);
+        Schema::createIndex(Table::ENTRIES, ['status', 'postDate']);
+        Schema::createIndex(Table::ENTRIES, ['status', 'expiryDate']);
         Schema::createIndex(Table::ENTRIES, ['sectionId', 'postDate']);
         Schema::createIndex(Table::ENTRIES, ['typeId']);
         Schema::createIndex(Table::ENTRIES_AUTHORS, ['authorId']);
@@ -1255,6 +1259,19 @@ class Install extends Migration
 
             DB::statement('CREATE INDEX keywords_gin ON '.DB::getTablePrefix().Table::SEARCHINDEX.' USING GIN(keywords_vector) WITH (FASTUPDATE=YES)');
             DB::statement('CREATE INDEX keywords_index ON '.DB::getTablePrefix().Table::SEARCHINDEX.' USING btree(keywords)');
+
+            // Add a trigram index on searchindex.keywords for LIKE-based (wildcard) searches, if pg_trgm is available
+            $trigramSchema = TrigramExtension::ensure(DB::connection());
+            if ($trigramSchema !== null) {
+                $grammar = DB::getQueryGrammar();
+                DB::statement(sprintf(
+                    'CREATE INDEX %s ON %s USING GIN(%s %s)',
+                    $grammar->wrap(Schema::indexName(Table::SEARCHINDEX, ['keywords', 'trgm'])),
+                    $grammar->wrapTable(Table::SEARCHINDEX),
+                    $grammar->wrap('keywords'),
+                    $grammar->wrap($trigramSchema).'.'.$grammar->wrap('gin_trgm_ops'),
+                ));
+            }
         } else {
             // SQLite: basic indexes only, no full-text or tsvector
             Schema::createIndex(Table::USERS, ['email']);

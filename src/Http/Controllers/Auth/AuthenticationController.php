@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\AuthenticationViews;
 use CraftCms\Cms\Auth\AuthMethods;
+use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\InvalidUserToken;
@@ -26,6 +27,7 @@ use Inertia\Response as InertiaResponse;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
+use function CraftCms\Cms\cp_redirect;
 use function CraftCms\Cms\craftAuth;
 
 /**
@@ -33,6 +35,7 @@ use function CraftCms\Cms\craftAuth;
  */
 abstract readonly class AuthenticationController
 {
+    use PadsEnumerationSensitiveResponses;
     use RespondsWithFlash;
 
     public function __construct(
@@ -102,6 +105,10 @@ abstract readonly class AuthenticationController
             credentials: $request->only('loginName', 'password'),
         ));
 
+        // Pad the response time after the `Failed` listeners have run, so it doesn't reveal whether the account
+        // exists, or whether this attempt locked it and sent an email
+        $this->padEnumerationSensitiveResponse($request);
+
         return $this->asFailure($message, ['errorCode' => $authError?->value]);
     }
 
@@ -169,14 +176,13 @@ abstract readonly class AuthenticationController
             return redirect(URL::returnUrl());
         }
 
-        // If the invalidUserTokenPath config setting is set, send them there
         if (! $request->isCpRequest()) {
-            $url = Cms::config()->routing->getInvalidUserTokenPath() ?? Cms::config()->routing->getLoginPath();
+            $path = Cms::config()->routing->getInvalidUserTokenPath() ?? Cms::config()->routing->getLoginPath();
 
-            return redirect(\CraftCms\Cms\Support\Url::siteUrl($url));
+            return redirect(\CraftCms\Cms\Support\Url::siteUrl(is_string($path) ? $path : ''));
         }
 
-        return redirect(CpAuthPath::Login->value);
+        return cp_redirect(CpAuthPath::Login->value);
     }
 
     protected function onAfterActivateUser(Request $request, User $user): ?Response

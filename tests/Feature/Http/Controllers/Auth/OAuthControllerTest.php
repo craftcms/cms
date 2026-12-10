@@ -70,15 +70,11 @@ function oauthControllerCallbackUrl(bool $isCpRequest = false, string $provider 
 
 function oauthControllerLoginUrl(bool $isCpRequest): string
 {
-    if (! $isCpRequest) {
-        $loginPath = app(GeneralConfig::class)->routing->getLoginPath();
-
-        if ($loginPath !== false) {
-            return Url::siteUrl($loginPath);
-        }
+    if ($isCpRequest) {
+        return cp_url('login');
     }
 
-    return cp_url('login');
+    return Url::siteUrl(app(GeneralConfig::class)->routing->getLoginPath() ?: '');
 }
 
 function completeOAuthControllerCallback(
@@ -152,6 +148,21 @@ describe('callback flow', function () {
         expect(User::find()->email('oauth-maintenance@example.com')->status(null)->first())->toBeNull()
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-maintenance', 1))->toBeFalse()
             ->and(Auth::guest())->toBeTrue();
+    })->with(['site' => false, 'CP' => true]);
+
+    test('redirect and callback work for users who still need to set up 2fa', function (bool $isCpRequest) {
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        actingAs($user);
+        ProjectConfig::set('users.require2fa', 'all');
+        configureOAuthControllerProvider(['trustsEmail' => true]);
+
+        completeOAuthControllerCallback([
+            'id' => 'provider-user-pending-2fa',
+            'email' => $user->email,
+        ], $isCpRequest)->assertRedirect();
+
+        expect(Auth::id())->toBe($user->id)
+            ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
     test('callback rejects identity connections without control panel maintenance access', function () {

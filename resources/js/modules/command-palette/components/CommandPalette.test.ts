@@ -1,4 +1,5 @@
 import {actionClient} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {detectPlatform} from '@tanstack/hotkeys';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {
@@ -24,6 +25,7 @@ import {
   registerActions,
 } from '../registry';
 import CommandPalette from './CommandPalette.vue';
+import {SEARCH_DEBOUNCE} from '../useCommandPaletteSearch';
 
 const messages = vi.hoisted(() => ({
   showError: vi.fn(),
@@ -181,10 +183,8 @@ function deferred() {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 describe('CommandPalette', () => {
@@ -239,6 +239,7 @@ describe('CommandPalette', () => {
 
   afterEach(() => {
     app?.unmount();
+    vi.useRealTimers();
     app = null;
     document.body.innerHTML = '';
     isCommandPaletteOpen.value = false;
@@ -460,6 +461,7 @@ describe('CommandPalette', () => {
   });
 
   it('keeps focus on the actions when other providers’ results come in', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const entries = deferred();
     get.mockImplementation(async (url: string) =>
       url === '/palette/entries'
@@ -490,7 +492,7 @@ describe('CommandPalette', () => {
 
     const button = actionsButton();
     button.focus();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     entries.resolve({
       data: {results: [serverAction('entry-maintenance', 'Maintenance')]},
     });
@@ -502,6 +504,7 @@ describe('CommandPalette', () => {
   });
 
   it('keeps the top result selected when results that rank above it come in', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const entries = deferred();
     get.mockImplementation(async (url: string) =>
       url === '/palette/entries'
@@ -522,7 +525,7 @@ describe('CommandPalette', () => {
     await type(input, 'maintenance');
     expect(selected(input)).toBe('Enable maintenance mode');
 
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     entries.resolve({
       data: {results: [serverAction('entry-maintenance', 'Maintenance')]},
     });
@@ -551,6 +554,7 @@ describe('CommandPalette', () => {
   });
 
   it('moves focus to the search box when the result whose actions have it goes', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const page = serverAction('entry-maintenance', 'Maintenance page', {
       actions: [
         {label: 'Learn more', href: 'https://example.test/maintenance'},
@@ -569,7 +573,7 @@ describe('CommandPalette', () => {
     );
     const input = await open();
     await type(input, 'main');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     later.resolve({data: {results: [page]}});
     await flush();
 
@@ -578,7 +582,7 @@ describe('CommandPalette', () => {
     await type(input, 'maintenance');
     expect(selected(input)).toBe('Maintenance page');
     actionsButton().focus();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     later.resolve({data: {results: []}});
     await flush();
 

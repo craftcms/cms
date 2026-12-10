@@ -2,19 +2,29 @@
 
 declare(strict_types=1);
 
+use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Impersonation;
+use CraftCms\Cms\Auth\Methods\TOTP;
 use CraftCms\Cms\Auth\Models\Authenticator;
 use CraftCms\Cms\Auth\Models\RecoveryCodes;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
 use CraftCms\Cms\Http\Controllers\Auth\TwoFactorAuthenticationController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
+use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia;
 use PragmaRX\Google2FA\Google2FA;
 
+use function CraftCms\Cms\action_url;
+use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
@@ -23,10 +33,10 @@ use function Pest\Laravel\withServerVariables;
 use function Pest\Laravel\withSession;
 
 test('showForm redirects to login when user id in session is invalid', function () {
-    withSession(['user.id' => 99999]);
+    withSession(['user.id' => 99999, 'user.pending_2fa_at' => now()->timestamp]);
 
     get(action([TwoFactorAuthenticationController::class, 'showForm']))
-        ->assertRedirect();
+        ->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
 test('showForm aborts when user has no active 2fa methods', function () {
@@ -273,6 +283,89 @@ test('showForm handles JSON requests', function () {
     getJson(action([TwoFactorAuthenticationController::class, 'showForm']))
         ->assertJsonStructure(['authMethod', 'otherMethods', 'authForm', 'returnUrl']);
 });
+
+test('showForm renders the sign-in page with the challenge for browsers', function (bool $cp) {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $user = User::findOne();
+    Authenticator::create([
+        'userId' => $user->id,
+        'auth2faSecret' => 'secret',
+    ]);
+    RecoveryCodes::create([
+        'userId' => $user->id,
+        'recoveryCodes' => ['abc123-def456'],
+    ]);
+
+    withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
+
+    $params = ['returnUrl' => 'https://localhost/account'];
+
+    $response = get($cp
+        ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+        : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
+
+    $response->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('authFormData.authMethod', TOTP::class)
+            ->where('authFormData.returnUrl', 'https://localhost/account')
+            ->where('authFormData.otherMethods.0.url', $cp
+                ? cp_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes', ...$params])
+                : site_url(CpAuthPath::TwoFactorChallenge->value, ['method' => 'recovery-codes', ...$params])));
+
+    if (! $cp) {
+        expect(str_replace('\/', '/', $response->getContent()))
+            ->not->toContain('/'.Cms::config()->routing->cpTrigger);
+    }
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
+
+test('showForm passes the challenge to a site template', function () {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $templatesDir = sys_get_temp_dir().'/craft-2fa-template-test-'.uniqid();
+    File::ensureDirectoryExists($templatesDir);
+    File::put($templatesDir.'/two-factor-challenge.twig', 'challenge {{ authFormData.returnUrl }} {{ action }}');
+    Aliases::set('@templates', $templatesDir);
+    TemplateMode::set(TemplateMode::Site);
+
+    $user = User::findOne();
+    Authenticator::create([
+        'userId' => $user->id,
+        'auth2faSecret' => 'secret',
+    ]);
+
+    withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
+
+    try {
+        get(site_url(CpAuthPath::TwoFactorChallenge->value, ['returnUrl' => 'https://localhost/account']))
+            ->assertOk()
+            ->assertSeeText('challenge https://localhost/account '.action_url('users/login'));
+    } finally {
+        File::deleteDirectory($templatesDir);
+    }
+});
+
+test('showForm rejects array parameters', function (string $param) {
+    $user = User::findOne();
+    Authenticator::create([
+        'userId' => $user->id,
+        'auth2faSecret' => 'secret',
+    ]);
+
+    withSession(['user.id' => $user->id, 'user.pending_2fa_at' => now()->timestamp]);
+
+    getJson(action([TwoFactorAuthenticationController::class, 'showForm'], [
+        $param => ['x'],
+    ]))->assertBadRequest();
+})->with(['method', 'returnUrl']);
 
 test('showForm strips a javascript: returnUrl', function (string $returnUrl) {
     $user = User::findOne();
