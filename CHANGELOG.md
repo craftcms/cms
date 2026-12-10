@@ -46,6 +46,7 @@
 - Added `CraftCms\Cms\Section\Data\Section::getWorkflow()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
 - Added `CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface`. Element deletion blockers that implement it are resolved by the `elements_delete` MCP tool’s `replaceRelationsWith` argument. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
 - Added `CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface::deletionSubject()` and `fieldLayoutElementTypes()`, so plugin configuration types get deletion blockers from `configuration_delete` and condition warnings from `configuration_update`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- Added `CraftCms\Cms\Field\Concerns\ProvidesLinkField::supportsLinkLabelField()`.
 - `CraftCms\Cms\Element\Queries\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
