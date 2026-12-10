@@ -1,6 +1,6 @@
 # Release Notes for Craft CMS 6
 
-## Unreleased
+## 6.0.0-beta.4 - 2026-12-10
 
 > [!WARNING]
 > `craft:migrate:all`, `craft:migrate:sessions-table`, and the Yii adapter’s commands for adding and dropping support for categories, tags, and global sets now exit with a failure when their confirmation is declined, including when they’re run non-interactively without `--force`. Deploy scripts should pass `--force` to `craft:migrate:all` in environments named `production`, and to the other commands when `allowAdminChanges` is disabled.
