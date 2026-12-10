@@ -17,6 +17,7 @@ use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
+use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
 use Rector\Php81\Rector\MethodCall\RemoveReflectionSetAccessibleCallsRector;
 use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
@@ -80,6 +81,11 @@ return RectorConfig::configure()
         // $e is used after the catch
         RemoveUnusedVariableInCatchRector::class => [
             __DIR__ . '/src/helpers/DateTimeHelper.php',
+        ],
+
+        // PHPStan needs the @var hint inside the case
+        ChangeSwitchToMatchRector::class => [
+            __DIR__ . '/src/elements/Entry.php',
         ],
 
         // event handlers - off() finds a handler by ===, each first-class callable is a new Closure
