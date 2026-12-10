@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Забули пароль?',
     'Format' => 'Формат',
     'Formatting Locale' => 'Мовний стандарт форматування',
+    'Found errors in other tabs.' => 'Знайдено помилки на інших вкладках.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Знайдено {num, number} {num, plural, one {помилку} few {помилки} many {помилок}=1{помилку} other{помилки}} на цій вкладці.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Знайдено {num, number} {num, plural, one {помилку} few {помилки} many {помилок}=1{помилку} other{помилки}}',
     'Free' => 'Безплатно',

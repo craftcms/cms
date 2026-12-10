@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Mot de passe oublié?',
     'Format' => 'Format',
     'Formatting Locale' => 'Mise en forme des paramètres régionaux',
+    'Found errors in other tabs.' => 'Des erreurs ont été trouvées dans d’autres onglets.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '{num, number} {num, plural, =1{erreur} other{erreurs}} dans cet onglet.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{erreur trouvée} other{erreurs trouvées}}',
     'Free' => 'Gratuit',

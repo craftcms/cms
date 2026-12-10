@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'ลืมรหัสผ่านใช่ไหม',
     'Format' => 'รูปแบบ',
     'Formatting Locale' => 'การจัดรูปแบบตำแหน่งที่ตั้ง',
+    'Found errors in other tabs.' => 'พบข้อผิดพลาดในแท็บอื่น',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'พบ {num, number} {num, plural, =1{ข้อผิดพลาด} other{ข้อผิดพลาด}}ในแท็บนี้',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'พบข้อผิดพลาด {num, number} {num, plural, =1{รายการ} other{รายการ}}',
     'Free' => 'ฟรี',

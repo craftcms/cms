@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Wachtwoord vergeten?',
     'Format' => 'Formaat',
     'Formatting Locale' => 'Formattering locatie',
+    'Found errors in other tabs.' => 'Fouten gevonden in andere tabbladen.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '{num, number} {num, plural, =1{fout} other{fouten}} gevonden in dit tabblad.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{fout} other{fouten}} gevonden',
     'Free' => 'Gratis',

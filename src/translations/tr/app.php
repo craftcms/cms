@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Şifrenizi mi unuttunuz?',
     'Format' => 'Biçim',
     'Formatting Locale' => 'Biçimlendirme Konumu',
+    'Found errors in other tabs.' => 'Diğer sekmelerde hatalar bulundu.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Bu sekmede {num, number} {num, plural, =1{hata} other{hata}} bulundu.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{hata} other{hata}} bulundu',
     'Free' => 'Ücretsiz',

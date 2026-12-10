@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Esqueceu-se da palavra-passe?',
     'Format' => 'Formato',
     'Formatting Locale' => 'A formatar local',
+    'Found errors in other tabs.' => 'Foram encontrados erros noutros separadores.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '{num, number} {num, plural, =1{erro encontrado} other{erros encontrados}} neste separador.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{erro encontrado} other{erros encontrados}}',
     'Free' => 'Livre',

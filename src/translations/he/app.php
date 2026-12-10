@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'שכחת את הסיסמה?',
     'Format' => 'פורמט',
     'Formatting Locale' => 'ה-Locale של התסדור',
+    'Found errors in other tabs.' => 'נמצאו שגיאות בכרטיסיות אחרות.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'מצאנו {num, number} {num, plural, =1{שגיאה} other{שגיאות}} בכרטיסייה הזאת.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'מצא {num, number} {num, plural, =1{שגיאה} other{שגיאות}}',
     'Free' => 'פנוי',

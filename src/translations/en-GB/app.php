@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Forgot password?',
     'Format' => 'Format',
     'Formatting Locale' => 'Formatting Locale',
+    'Found errors in other tabs.' => 'Found errors in other tabs.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Found {num, number} {num, plural, =1{error} other{errors}}',
     'Free' => 'Free',

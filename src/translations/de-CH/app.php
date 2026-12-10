@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Passwort vergessen?',
     'Format' => 'Format',
     'Formatting Locale' => 'Formatierungsgebietschema',
+    'Found errors in other tabs.' => 'Fehler in anderen Tabs gefunden.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '{num, number} {num, plural, =1{Fehler} other{Fehler}} in diesem Tab gefunden.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{Fehler} other{Fehler}} gefunden',
     'Free' => 'Kostenlos',
