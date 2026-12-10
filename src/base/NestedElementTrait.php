@@ -206,9 +206,9 @@ trait NestedElementTrait
                 ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (!empty($sameSiteElements)) {
-                // Eager-load the primary owner for each of the elements in the result,
-                // as we're probably going to end up needing them too
+            if (in_array($this, $sameSiteElements, true)) {
+                // A clone can retain the original query result without being part of it.
+                // Eager loading that result would only populate the original elements.
                 Craft::$app->getElements()->eagerLoadElements($this::class, $sameSiteElements, [
                     [
                         'path' => 'primaryOwner',
@@ -287,7 +287,7 @@ trait NestedElementTrait
                 ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (!empty($sameSiteElements)) {
+            if (in_array($this, $sameSiteElements, true)) {
                 // Eager-load the owner for each of the elements in the result,
                 // as we're probably going to end up needing them too
                 Craft::$app->getElements()->eagerLoadElements($this::class, $sameSiteElements, [
