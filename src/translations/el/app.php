@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Ξεχάσατε τον κωδικό πρόσβασης;',
     'Format' => 'Μορφή',
     'Formatting Locale' => 'Τοπικές ρυθμίσεις μορφοποίησης',
+    'Found errors in other tabs.' => 'Βρέθηκαν σφάλματα σε άλλες καρτέλες.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Βρέθηκαν {num, number} {num, plural, =1{σφάλμα} other{σφάλματα}} σε αυτή την καρτέλα.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Βρέθηκαν {num, number} {num, plural, =1{σφάλμα} other{σφάλματα}}',
     'Free' => 'Δωρεάν',

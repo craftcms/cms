@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'رمز عبور را فراموش کرده‌اید؟',
     'Format' => 'فرمت',
     'Formatting Locale' => 'فرمت تنظیمات محلی',
+    'Found errors in other tabs.' => 'خطاهایی در زبانه‌های دیگر یافت شد.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '{num, number} {num, plural, =1{error} other{errors}} در این برگه یافت شد.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{error} other{errors}} یافت شد',
     'Free' => 'رایگان',

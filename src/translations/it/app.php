@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Hai dimenticato la password?',
     'Format' => 'Formato',
     'Formatting Locale' => 'Standard locale di formattazione',
+    'Found errors in other tabs.' => 'Rilevati errori in altre schede.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Rilevato/i {num, number} {num, plural, =1{errore} other{errori}} in questa scheda.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{errore} other{errori}}',
     'Free' => 'Gratis',

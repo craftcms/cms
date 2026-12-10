@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'パスワードをお忘れですか？',
     'Format' => 'フォーマット',
     'Formatting Locale' => 'ロケールのフォーマット',
+    'Found errors in other tabs.' => '他のタブでエラーが見つかりました。',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'このタブに{num, number}件の{num, plural, =1{エラー} other{エラー}}が見つかりました。',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{エラー} other{エラー}}が見つかりました',
     'Free' => 'フリー',

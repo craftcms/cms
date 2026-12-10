@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'هل نسيت كلمة المرور؟',
     'Format' => 'التنسيق',
     'Formatting Locale' => 'تنسيق الإعدادات المحلية',
+    'Found errors in other tabs.' => 'تم العثور على أخطاء في علامات تبويب أخرى.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'تم العثور على {num, number} {num, plural, =1{خطأ} other{من الأخطاء}} في علامة التبويب هذه.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'تم العثور على {num, number} من {num, plural, =1{الأخطاء} other{الأخطاء}}',
     'Free' => 'حر',

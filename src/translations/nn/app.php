@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Gløymt passordet?',
     'Format' => 'Format',
     'Formatting Locale' => 'Lokalitet for formatering',
+    'Found errors in other tabs.' => 'Fann feil i andre faner.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Fann {num, number} {num, plural, =1{feil} other{feil}} i denne fana.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Fann {num, number} {num, plural, =1{feil} other{feil}}',
     'Free' => 'Gratis',

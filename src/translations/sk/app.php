@@ -832,6 +832,7 @@ return [
     'Forgot password?' => 'Zabudli ste heslo?',
     'Format' => 'Formát',
     'Formatting Locale' => 'Miestne formátovanie',
+    'Found errors in other tabs.' => 'Na iných kartách sme našli chyby.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Na tejto karte sme našli {num, number} {num, plural, =1{chybu} few {chyby} other{chýb}}.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Počet nájdených chýb: {num, number} {num, plural, one {chyba} few {chyby} many {errors}=1{chyba} other{chýb}}',
     'Free' => 'Zdarma',
