@@ -44,7 +44,7 @@ class TokenTest extends TestCase
         self::assertSame(1, $tokenRec->usageLimit);
         self::assertSame(0, $tokenRec->usageCount);
         self::assertSame($dt->format('Y-m-d H:i:s'), $tokenRec->expiryDate);
-        self::assertEquals(32, strlen($token));
+        self::assertSame(32, strlen($token));
 
         $tokenRec->delete();
     }

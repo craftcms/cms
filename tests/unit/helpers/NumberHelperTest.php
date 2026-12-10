@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Number;
 use craft\test\mockclasses\ToString;
 use craft\test\TestCase;
@@ -20,57 +21,43 @@ use craft\test\TestCase;
  */
 class NumberHelperTest extends TestCase
 {
-    /**
-     * @dataProvider wordDataProvider
-     */
+    #[DataProvider('wordDataProvider')]
     public function testWord(string $expected, int $num): void
     {
         self::assertSame($expected, Number::word($num));
     }
 
-    /**
-     * @dataProvider upperAlphaDataProvider
-     */
+    #[DataProvider('upperAlphaDataProvider')]
     public function testUpperAlpha(string $expected, int $num): void
     {
         self::assertSame($expected, Number::upperAlpha($num));
     }
 
-    /**
-     * @dataProvider lowerAlphaDataProvider
-     */
+    #[DataProvider('lowerAlphaDataProvider')]
     public function testLowerAlpha(string $expected, int $num): void
     {
         self::assertSame($expected, Number::lowerAlpha($num));
     }
 
-    /**
-     * @dataProvider upperRomanDataProvider
-     */
+    #[DataProvider('upperRomanDataProvider')]
     public function testUpperRoman(string $expected, int $num): void
     {
         self::assertSame($expected, Number::upperRoman($num));
     }
 
-    /**
-     * @dataProvider lowerRomanDataProvider
-     */
+    #[DataProvider('lowerRomanDataProvider')]
     public function testLowerRoman(string $expected, int $num): void
     {
         self::assertSame($expected, Number::lowerRoman($num));
     }
 
-    /**
-     * @dataProvider makeNumericDataProvider
-     */
+    #[DataProvider('makeNumericDataProvider')]
     public function testMakeNumeric(mixed $expected, mixed $var): void
     {
         self::assertSame($expected, Number::makeNumeric($var));
     }
 
-    /**
-     * @dataProvider isIntOrFloatDataProvider
-     */
+    #[DataProvider('isIntOrFloatDataProvider')]
     public function testIsIntOrFloat(bool $expected, mixed $value): void
     {
         self::assertSame($expected, Number::isIntOrFloat($value));

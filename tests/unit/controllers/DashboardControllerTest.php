@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Widget;
 use craft\controllers\DashboardController;
@@ -60,9 +61,7 @@ class DashboardControllerTest extends TestCase
         self::assertSame(RestrictedWidget::BODY, $info['bodyHtml']);
     }
 
-    /**
-     * @dataProvider createForbiddenWidgetDataProvider
-     */
+    #[DataProvider('createForbiddenWidgetDataProvider')]
     public function testCreateForbiddenWidget(string $type): void
     {
         $this->setUser(false);

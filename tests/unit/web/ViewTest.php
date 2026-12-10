@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\events\RegisterTemplateRootsEvent;
@@ -48,9 +49,7 @@ class ViewTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider normalizeObjectTemplateDataProvider
-     */
+    #[DataProvider('normalizeObjectTemplateDataProvider')]
     public function testNormalizeObjectTemplate(string $expected, string $template): void
     {
         self::assertSame($expected, $this->view->normalizeObjectTemplate($template));
@@ -71,9 +70,9 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider resolveTemplateDataProvider
      * @throws Exception
      */
+    #[DataProvider('resolveTemplateDataProvider')]
     public function testResolveTemplate(string|false $expected, string $name, ?string $templateMode = null): void
     {
         if ($templateMode !== null) {
@@ -88,11 +87,11 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider privateResolveTemplateDataProvider
      * @param string[]|null $defaultTemplateExtensions
      * @param string[]|null $indexTemplateFilenames
      * @throws ReflectionException
      */
+    #[DataProvider('privateResolveTemplateDataProvider')]
     public function testPrivateResolveTemplate(
         ?string $expected,
         string $basePath,
@@ -134,13 +133,13 @@ class ViewTest extends TestCase
 
         $result = $this->view->renderTemplate('withvar.twig', ['name' => 'Giel Tettelaar']);
 
-        self::assertSame($result, 'Hello iam Giel Tettelaar');
+        self::assertSame('Hello iam Giel Tettelaar', $result);
         self::assertNull($this->getInaccessibleProperty($this->view, '_renderingTemplate'));
 
         // Test that templates can work without variables.
         $result = $this->view->renderTemplate('novar.twig');
 
-        self::assertSame($result, 'I have no vars');
+        self::assertSame('I have no vars', $result);
     }
 
     /**
@@ -154,10 +153,10 @@ class ViewTest extends TestCase
     }
 
     /**
-     * @dataProvider renderObjectTemplateDataProvider
      * @throws Exception
      * @throws Throwable
      */
+    #[DataProvider('renderObjectTemplateDataProvider')]
     public function testRenderObjectTemplate(string $expected, string $template, mixed $object, array $variables = [], string|false $escaperStrategy = false): void
     {
         self::assertSame($expected, $this->view->renderObjectTemplate($template, $object, $variables, escaperStrategy: $escaperStrategy));
@@ -259,7 +258,7 @@ class ViewTest extends TestCase
     {
         $this->setInaccessibleProperty($this->view, '_hooks', [
             'demoHook' => [
-                fn() => '22',
+                fn(): string => '22',
                 fn($val) => $val[0],
             ],
         ]);
@@ -269,34 +268,28 @@ class ViewTest extends TestCase
         self::assertSame('', $this->view->invokeHook('hook-that-dont-exists', $var));
     }
 
-    /**
-     * @dataProvider namespaceInputsDataProvider
-     */
+    #[DataProvider('namespaceInputsDataProvider')]
     public function testNamespaceInputs(string $expected, string $html, ?string $namespace = null, bool $otherAttributes = true): void
     {
         self::assertSame($expected, $this->view->namespaceInputs($html, $namespace, $otherAttributes));
     }
 
-    /**
-     * @dataProvider namespaceInputNameDataProvider
-     */
+    #[DataProvider('namespaceInputNameDataProvider')]
     public function testNamespaceInputName(string $expected, string $string, ?string $namespace = null): void
     {
         self::assertSame($expected, $this->view->namespaceInputName($string, $namespace));
     }
 
-    /**
-     * @dataProvider namespaceInputIdDataProvider
-     */
+    #[DataProvider('namespaceInputIdDataProvider')]
     public function testNamespaceInputId(string $expected, string $string, ?string $namespace = null): void
     {
         self::assertSame($expected, $this->view->namespaceInputId($string, $namespace));
     }
 
     /**
-     * @dataProvider getTemplateRootsDataProvider
      * @throws ReflectionException
      */
+    #[DataProvider('getTemplateRootsDataProvider')]
     public function testGetTemplateRoots(array $expected, string $which, array $roots): void
     {
         Event::on(View::class, View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $event) use ($roots): void {
@@ -583,6 +576,9 @@ TWIG;
         $this->view->setTemplateMode(View::TEMPLATE_MODE_SITE);
     }
 
+    /**
+     * @param array<string, string> $messages
+     */
     private function _generateTranslationJs(mixed $category, array $messages): string
     {
         $category = Json::encode($category);
@@ -599,7 +595,7 @@ TWIG;
     /**
      * @throws \Exception
      */
-    private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition)
+    private function _assertRegisterJsInputValues(mixed $desiredJs, mixed $desiredPosition): void
     {
         $this->view = Stub::construct(
             View::class,

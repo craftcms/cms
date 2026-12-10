@@ -95,7 +95,7 @@ class Categories extends Component
      */
     public function getAllGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group) => $group->id, $this->getAllGroups());
+        return array_map(fn(CategoryGroup $group): ?int => $group->id, $this->getAllGroups());
     }
 
     /**
@@ -105,7 +105,7 @@ class Categories extends Component
      */
     public function getEditableGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group) => $group->id, $this->getEditableGroups());
+        return array_map(fn(CategoryGroup $group): ?int => $group->id, $this->getEditableGroups());
     }
 
     /**
@@ -123,7 +123,7 @@ class Categories extends Component
 
             $this->_groups = new MemoizableArray(
                 $groupRecords,
-                fn(CategoryGroupRecord $record) => $this->_createCategoryGroupFromRecord($record),
+                fn(CategoryGroupRecord $record): ?CategoryGroup => $this->_createCategoryGroupFromRecord($record),
             );
         }
 
@@ -411,12 +411,10 @@ class Categories extends Component
                         $siteSettingsRecord->delete();
                     }
                 }
-            }
 
-            // Finally, deal with the existing categories...
-            // -----------------------------------------------------------------
+                // Finally, deal with the existing categories...
+                // -----------------------------------------------------------------
 
-            if (!$isNewCategoryGroup) {
                 // Get all of the category IDs in this group
                 $categoryIds = Category::find()
                     ->groupId($groupRecord->id)
@@ -679,14 +677,12 @@ SQL)->execute();
         }
 
         // Get the structure ID
-        if (!isset($criteria['structureId'])) {
-            $criteria['structureId'] = (new Query())
-                ->select(['categorygroups.structureId'])
-                ->from(['categories' => Table::CATEGORIES])
-                ->innerJoin(['categorygroups' => Table::CATEGORYGROUPS], '[[categorygroups.id]] = [[categories.groupId]]')
-                ->where(['categories.id' => $categoryId])
-                ->scalar();
-        }
+        $criteria['structureId'] ??= (new Query())
+            ->select(['categorygroups.structureId'])
+            ->from(['categories' => Table::CATEGORIES])
+            ->innerJoin(['categorygroups' => Table::CATEGORYGROUPS], '[[categorygroups.id]] = [[categories.groupId]]')
+            ->where(['categories.id' => $categoryId])
+            ->scalar();
 
         // All categories are part of a structure
         if (!$criteria['structureId']) {

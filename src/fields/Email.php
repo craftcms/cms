@@ -110,7 +110,7 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     /**
      * @inheritdoc
      */
-    public function normalizeValue(mixed $value, ElementInterface $element = null): mixed
+    public function normalizeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         return $value !== '' ? $value : null;
     }
@@ -118,7 +118,7 @@ class Email extends Field implements InlineEditableFieldInterface, MergeableFiel
     /**
      * @inheritdoc
      */
-    public function serializeValue(mixed $value, ElementInterface $element = null): mixed
+    public function serializeValue(mixed $value, ?ElementInterface $element = null): mixed
     {
         return $value !== null ? StringHelper::idnToUtf8Email($value) : null;
     }

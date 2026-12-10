@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\enums\CmsEdition;
@@ -64,9 +65,7 @@ class AppHelperTest extends TestCase
         self::assertNull(App::env('TEST_NONEXISTENT_ENV'));
     }
 
-    /**
-     * @dataProvider envConfigDataProvider
-     */
+    #[DataProvider('envConfigDataProvider')]
     public function testEnvConfig(mixed $expected, string $paramName, string $overrideName, mixed $overrideValue): void
     {
         $envString = $overrideName;
@@ -143,9 +142,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider parseBooleanEnvDataProvider
-     */
+    #[DataProvider('parseBooleanEnvDataProvider')]
     public function testParseBooleanEnv(?bool $expected, mixed $value, array $values = []): void
     {
         foreach ($values as $name => $v) {
@@ -155,9 +152,7 @@ class AppHelperTest extends TestCase
         self::assertSame($expected, App::parseBooleanEnv($value));
     }
 
-    /**
-     * @dataProvider normalizeBooleanValueDataProvider
-     */
+    #[DataProvider('normalizeBooleanValueDataProvider')]
     public function testNormalizeBooleanEnv(?bool $expected, mixed $value): void
     {
         self::assertSame($expected, App::normalizeBooleanValue($value));
@@ -214,9 +209,7 @@ class AppHelperTest extends TestCase
         ], App::editions());
     }
 
-    /**
-     * @dataProvider editionHandleDataProvider
-     */
+    #[DataProvider('editionHandleDataProvider')]
     public function testEditionHandle(string|false $expected, int $edition): void
     {
         if ($expected === false) {
@@ -227,9 +220,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider editionNameDataProvider
-     */
+    #[DataProvider('editionNameDataProvider')]
     public function testEditionName(string|false $expected, int $edition): void
     {
         if ($expected === false) {
@@ -240,9 +231,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider editionIdByHandleDataProvider
-     */
+    #[DataProvider('editionIdByHandleDataProvider')]
     public function testEditionIdByHandle(int|false $expected, string $handle): void
     {
         if ($expected === false) {
@@ -253,25 +242,19 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider validEditionsDataProvider
-     */
+    #[DataProvider('validEditionsDataProvider')]
     public function testIsValidEdition(bool $expected, mixed $edition): void
     {
         self::assertSame($expected, App::isValidEdition($edition));
     }
 
-    /**
-     * @dataProvider normalizeValueDataProvider
-     */
+    #[DataProvider('normalizeValueDataProvider')]
     public function testNormalizeValue(mixed $expected, mixed $value): void
     {
         self::assertSame($expected, App::normalizeValue($value));
     }
 
-    /**
-     * @dataProvider normalizeVersionDataProvider
-     */
+    #[DataProvider('normalizeVersionDataProvider')]
     public function testNormalizeVersion(string $expected, string $version): void
     {
         self::assertSame($expected, App::normalizeVersion($version));
@@ -312,18 +295,16 @@ class AppHelperTest extends TestCase
         putenv('TEST_CONST');
     }
 
-    /**
-     * @dataProvider phpSizeToBytesDataProvider
-     */
+    #[DataProvider('phpSizeToBytesDataProvider')]
     public function testPhpSizeToBytes(int|float $expected, string $value): void
     {
         self::assertSame($expected, App::phpSizeToBytes($value));
     }
 
     /**
-     * @dataProvider humanizeClassDataProvider
      * @phpstan-param class-string $class
      */
+    #[DataProvider('humanizeClassDataProvider')]
     public function testHumanizeClass(string $expected, string $class): void
     {
         self::assertSame($expected, App::humanizeClass($class));
@@ -358,8 +339,8 @@ class AppHelperTest extends TestCase
      */
     public function testSilence(): void
     {
-        self::assertSame('foo', App::silence(fn() => 'foo'));
-        self::assertNull(App::silence(fn() => null));
+        self::assertSame('foo', App::silence(fn(): string => 'foo'));
+        self::assertNull(App::silence(fn(): null => null));
         self::assertNull(App::silence(function(): void {
         }));
     }
@@ -413,9 +394,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider configsDataProvider
-     */
+    #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
         $config = App::$method();

@@ -81,9 +81,6 @@ class Section_SiteSettings extends Model
         return $this->_section;
     }
 
-    /**
-     * Sets the section.
-     */
     public function setSection(Section $section): void
     {
         $this->_section = $section;

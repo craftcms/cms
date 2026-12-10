@@ -27,7 +27,7 @@ class m240302_212719_solo_preview_targets extends Migration
             foreach ($entriesService->getAllSections() as $section) {
                 if (ArrayHelper::contains(
                     $section->getSiteSettings(),
-                    fn(Section_SiteSettings $siteSettings) => $siteSettings->hasUrls
+                    fn(Section_SiteSettings $siteSettings): bool => $siteSettings->hasUrls
                 )) {
                     $section->previewTargets = [
                         [

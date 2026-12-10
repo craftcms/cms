@@ -104,9 +104,7 @@ class FieldsController extends Controller
             }
         }
 
-        if ($field === null) {
-            $field = $fieldsService->createField($type ?? PlainText::class);
-        }
+        $field ??= $fieldsService->createField($type ?? PlainText::class);
 
         // Supported translation methods
         // ---------------------------------------------------------------------
@@ -224,7 +222,7 @@ class FieldsController extends Controller
                 ->prepareScreen(function(): void {
                     $view = Craft::$app->getView();
                     $view->registerAssetBundle(FieldSettingsAsset::class);
-                    $view->registerJsWithVars(fn($typeId, $settingsId, $namespace) => <<<JS
+                    $view->registerJsWithVars(fn($typeId, $settingsId, $namespace): string => <<<JS
 new Craft.FieldSettingsToggle('#' + $typeId, '#' + $settingsId, $namespace, {
   wrapWithTypeClassDiv: true
 });
@@ -258,8 +256,8 @@ JS, [
 
                     /** @var FieldLayout[][] $layoutsByType */
                     $layoutsByType = ArrayHelper::index($layouts,
-                        fn(FieldLayout $layout) => $layout->uid,
-                        [fn(FieldLayout $layout) => $layout->type ?? '__UNKNOWN__'],
+                        fn(FieldLayout $layout): string => $layout->uid,
+                        [fn(FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__'],
                     );
                     /** @var FieldLayout[] $unknownLayouts */
                     $unknownLayouts = ArrayHelper::remove($layoutsByType, '__UNKNOWN__');
@@ -365,7 +363,7 @@ JS, [
             $settings = ArrayHelper::getValue($postedOldSettings, $oldNamespace, []);
 
             // Remove any settings that aren't defined by the same class between both types
-            $settings = array_filter($settings, function($attribute) use ($type, $oldType) {
+            $settings = array_filter($settings, function($attribute) use ($type, $oldType): bool {
                 try {
                     $r1 = new ReflectionProperty($type, $attribute);
                     $r2 = new ReflectionProperty($oldType, $attribute);
@@ -493,7 +491,7 @@ JS, [
         $element = $this->_fldComponent();
         $namespace = StringHelper::randomString(10);
         $view = Craft::$app->getView();
-        $html = $view->namespaceInputs(fn() => $element->getSettingsHtml(), $namespace);
+        $html = $view->namespaceInputs(fn(): string => $element->getSettingsHtml(), $namespace);
 
         return $this->asJson([
             'settingsHtml' => $html,

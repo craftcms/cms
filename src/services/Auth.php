@@ -12,6 +12,7 @@ use craft\auth\methods\AuthMethodInterface;
 use craft\auth\methods\RecoveryCodes;
 use craft\auth\methods\TOTP;
 use craft\auth\passkeys\WebauthnServer;
+use craft\base\ComponentInterface;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\events\RegisterComponentTypesEvent;
@@ -32,6 +33,7 @@ use Webauthn\AuthenticatorAttestationResponse;
 use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
+use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\PublicKeyCredentialRpEntity;
@@ -314,7 +316,7 @@ class Auth extends Component
                 $methods = $event->types;
             }
 
-            $this->_methods[$user->id] = array_map(fn(string $class) => ComponentHelper::createComponent([
+            $this->_methods[$user->id] = array_map(fn(string $class): ComponentInterface => ComponentHelper::createComponent([
                 'type' => $class,
                 'user' => $user,
             ], AuthMethodInterface::class), $methods);
@@ -347,14 +349,14 @@ class Auth extends Component
         // only include Recovery Codes if at least one other method is active
         $hasActiveMethod = ArrayHelper::contains(
             $methods,
-            fn(AuthMethodInterface $method) => !$method instanceof RecoveryCodes && $method->isActive(),
+            fn(AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
         );
 
         if ($hasActiveMethod) {
             return $methods;
         }
 
-        return array_values(array_filter($methods, fn($method) => !$method instanceof RecoveryCodes));
+        return array_values(array_filter($methods, fn($method): bool => !$method instanceof RecoveryCodes));
     }
 
     /**
@@ -381,7 +383,7 @@ class Auth extends Component
     {
         return array_values(array_filter(
             $this->getAvailableMethods($user),
-            fn(AuthMethodInterface $method) => $method->isActive(),
+            fn(AuthMethodInterface $method): bool => $method->isActive(),
         ));
     }
 
@@ -421,7 +423,7 @@ class Auth extends Component
         }
 
         if (is_array($require2fa)) {
-            $groups = array_flip(array_map(fn(UserGroup $group) => $group->uid, $user->getGroups()));
+            $groups = array_flip(array_map(fn(UserGroup $group): ?string => $group->uid, $user->getGroups()));
             foreach ($require2fa as $group) {
                 if ($group === 'admins') {
                     if ($user->admin) {
@@ -486,7 +488,7 @@ class Auth extends Component
         $userEntity = $this->passkeyUserEntity($user);
 
         $excludeCredentials = array_map(
-            fn(CredentialRecord $credential) => $credential->getPublicKeyCredentialDescriptor(),
+            fn(CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
             $this->webauthnServer()->getCredentialRepository()->findAllForUserEntity($userEntity),
         );
 
@@ -640,9 +642,6 @@ class Auth extends Component
         return true;
     }
 
-    /**
-     * Deletes a passkey.
-     */
     public function deletePasskey(User $user, string $uid): void
     {
         WebAuthnRecord::findOne(['userId' => $user->id, 'uid' => $uid])?->delete();

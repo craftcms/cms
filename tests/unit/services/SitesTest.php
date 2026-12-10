@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -41,16 +42,14 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSitesByGroupIdDataProvider
-     */
+    #[DataProvider('getSitesByGroupIdDataProvider')]
     public function testGetSitesByGroupId(int $expectedCount, int $groupId): void
     {
         $sites = Craft::$app->getSites()->getSitesByGroupId($groupId);
         self::assertCount($expectedCount, $sites);
     }
 
-    public function getSitesByGroupIdDataProvider(): array
+    public static function getSitesByGroupIdDataProvider(): array
     {
         return [
             [4, 1],
@@ -88,16 +87,14 @@ class SitesTest extends TestCase
         $sitesService->refreshSites();
     }
 
-    /**
-     * @dataProvider getSiteByIdDataProvider
-     */
+    #[DataProvider('getSiteByIdDataProvider')]
     public function testGetSiteById(bool $expectedNotEmpty, int $id): void
     {
         $sites = Craft::$app->getSites()->getSiteById($id);
-        self::assertEquals($expectedNotEmpty, !empty($sites));
+        self::assertSame($expectedNotEmpty, !empty($sites));
     }
 
-    public function getSiteByIdDataProvider(): array
+    public static function getSiteByIdDataProvider(): array
     {
         return [
             [true, 1000],
@@ -107,16 +104,14 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSiteByHandleDataProvider
-     */
+    #[DataProvider('getSiteByHandleDataProvider')]
     public function testGetSiteByHandle(bool $expectedNotEmpty, string $handle): void
     {
         $sites = Craft::$app->getSites()->getSiteByHandle($handle);
-        self::assertEquals($expectedNotEmpty, !empty($sites));
+        self::assertSame($expectedNotEmpty, !empty($sites));
     }
 
-    public function getSiteByHandleDataProvider(): array
+    public static function getSiteByHandleDataProvider(): array
     {
         return [
             [true, 'testSite1'],
@@ -126,16 +121,14 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSitesByLanguageDataProvider
-     */
+    #[DataProvider('getSitesByLanguageDataProvider')]
     public function testGetSitesByLanguage(int $expectedCount, string $language): void
     {
         $sites = Craft::$app->getSites()->getSitesByLanguage($language);
         self::assertCount($expectedCount, $sites);
     }
 
-    public function getSitesByLanguageDataProvider(): array
+    public static function getSitesByLanguageDataProvider(): array
     {
         return [
             [2, 'en-US'],

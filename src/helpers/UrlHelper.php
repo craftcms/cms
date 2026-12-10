@@ -449,9 +449,7 @@ class UrlHelper
         }
 
         // Default to showing index.php if there's a pathParam
-        if ($showScriptName === null) {
-            $showScriptName = (bool)$generalConfig->pathParam;
-        }
+        $showScriptName ??= (bool)$generalConfig->pathParam;
 
         return self::_createUrl($path, $params, $scheme, $cpUrl, true, $showScriptName, false);
     }
@@ -729,18 +727,24 @@ class UrlHelper
             }
         }
 
-        if ($showScriptName === null) {
-            $showScriptName = !$generalConfig->omitScriptNameInUrls;
-        }
+        $showScriptName ??= !$generalConfig->omitScriptNameInUrls;
 
         if ($useRequestHostInfo) {
             $baseUrl = self::fallbackBaseUrl($request);
-        } elseif ($showScriptName) {
-            $baseUrl = $request->getIsConsoleRequest() ? '/' : static::host();
+        } elseif ($showScriptName && !$request->getIsConsoleRequest()) {
+            $baseUrl = static::host();
         } elseif ($cpUrl) {
             $baseUrl = static::baseCpUrl();
         } else {
             $baseUrl = static::baseSiteUrl();
+        }
+
+        if ($showScriptName && !$useRequestHostInfo && $request->getIsConsoleRequest()) {
+            // There's no way to know where index.php lives, so assume it's at the root of the base URL's host,
+            // and route the base URL's path through it
+            $basePath = trim(parse_url($baseUrl, PHP_URL_PATH) ?? '', '/');
+            $path = implode('/', array_filter([$basePath, $path], fn(string $segment): bool => $segment !== ''));
+            $baseUrl = static::hostInfo($baseUrl);
         }
 
         if ($showScriptName) {

@@ -316,6 +316,7 @@ class CategoryQuery extends ElementQuery
     /**
      * @inheritdoc
      * @since 3.5.0
+     * @return string[]
      */
     protected function cacheTags(): array
     {

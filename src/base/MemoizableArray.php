@@ -73,7 +73,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return $elements;
         }
 
-        return array_values(array_map(fn($key) => $this->normalizeByKey($key), array_keys($elements)));
+        return array_values(array_map(fn($key): mixed => $this->normalizeByKey($key), array_keys($elements)));
     }
 
     private function normalizeByKey(int|string|null $key): mixed
@@ -86,9 +86,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return $this->_elements[$key];
         }
 
-        if (!isset($this->_normalized[$key])) {
-            $this->_normalized[$key] = call_user_func($this->_normalizer, $this->_elements[$key], $key);
-        }
+        $this->_normalized[$key] ??= call_user_func($this->_normalizer, $this->_elements[$key], $key);
 
         return $this->_normalized[$key];
     }
@@ -117,12 +115,10 @@ class MemoizableArray implements IteratorAggregate, Countable
     {
         $memKey = $this->_memKey(__METHOD__, $key, $value, $strict);
 
-        if (!isset($this->_memoized[$memKey])) {
-            $this->_memoized[$memKey] = new MemoizableArray(
-                ArrayHelper::where($this->_elements, $key, $value, $strict),
-                isset($this->_normalizer) ? fn($element, $key) => $this->normalizeByKey($key) : null,
-            );
-        }
+        $this->_memoized[$memKey] ??= new MemoizableArray(
+            ArrayHelper::where($this->_elements, $key, $value, $strict),
+            isset($this->_normalizer) ? fn($element, $key): mixed => $this->normalizeByKey($key) : null,
+        );
 
         return $this->_memoized[$memKey];
     }
@@ -142,12 +138,10 @@ class MemoizableArray implements IteratorAggregate, Countable
     {
         $memKey = $this->_memKey(__METHOD__, $key, $values, $strict);
 
-        if (!isset($this->_memoized[$memKey])) {
-            $this->_memoized[$memKey] = new MemoizableArray(
-                ArrayHelper::whereIn($this->_elements, $key, $values, $strict),
-                isset($this->_normalizer) ? fn($element, $key) => $this->normalizeByKey($key) : null,
-            );
-        }
+        $this->_memoized[$memKey] ??= new MemoizableArray(
+            ArrayHelper::whereIn($this->_elements, $key, $values, $strict),
+            isset($this->_normalizer) ? fn($element, $key): mixed => $this->normalizeByKey($key) : null,
+        );
 
         return $this->_memoized[$memKey];
     }

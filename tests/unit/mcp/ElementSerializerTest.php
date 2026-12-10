@@ -326,6 +326,9 @@ class ElementSerializerTest extends TestCase
         return new ElementSerializer(new McpActor(), adapters: $adapters);
     }
 
+    /**
+     * @param array<\craft\fields\Lightswitch|\crafttests\unit\mcp\McpOutputTestField> $fields
+     */
     private function element(array $fields, array $values): Entry
     {
         $layout = new class($fields) extends FieldLayout {
@@ -382,7 +385,7 @@ class TestEntry extends Entry
 {
     private FieldLayout $testLayout;
 
-    public function __construct(int $id, private array $testFields, private array $testValues)
+    public function __construct(int $id, array $testFields, private array $testValues)
     {
         $this->id = $id;
         $this->testLayout = new class($testFields) extends FieldLayout {

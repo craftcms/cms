@@ -255,7 +255,6 @@ abstract class BaseUpdaterController extends Controller
      *
      * A failed API request is logged, and doesn’t keep the update from finishing.
      *
-     * @return Response
      * @since 5.12.6
      */
     public function actionUpdateLicenseInfo(): Response
@@ -414,7 +413,6 @@ abstract class BaseUpdaterController extends Controller
      *
      * Use this instead of [[sendFinished()]] once Craft or plugins have been migrated, installed, or enabled.
      *
-     * @return Response
      * @since 5.12.6
      */
     protected function sendUpdateLicenseInfo(): Response
@@ -469,9 +467,7 @@ abstract class BaseUpdaterController extends Controller
     {
         $state['nextAction'] = $nextAction;
 
-        if (!isset($state['status'])) {
-            $state['status'] = $this->actionStatus($nextAction);
-        }
+        $state['status'] ??= $this->actionStatus($nextAction);
 
         return $state;
     }
@@ -530,7 +526,6 @@ abstract class BaseUpdaterController extends Controller
             $e = $e->getPrevious();
 
             if ($e instanceof MigrationException) {
-                /** @var Throwable|null $previous */
                 $previous = $e->getPrevious();
                 $migration = $e->migration;
                 $output = $e->output;
@@ -603,7 +598,6 @@ abstract class BaseUpdaterController extends Controller
                 /** @var Throwable $e */
                 $e = $e->getPrevious();
                 if ($e instanceof MigrationException) {
-                    /** @var Throwable|null $previous */
                     $previous = $e->getPrevious();
                     $migration = $e->migration;
                     $output = $e->output;

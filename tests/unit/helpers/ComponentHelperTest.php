@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\base\ComponentInterface;
 use craft\base\FieldInterface;
@@ -37,11 +38,11 @@ class ComponentHelperTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @dataProvider validateComponentClassDataProvider
      * @phpstan-param class-string $class
      * @phpstan-param class-string|null $instanceOf
      * @phpstan-param class-string $exceptionClass
      */
+    #[DataProvider('validateComponentClassDataProvider')]
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
     {
         self::assertSame($expected, Component::validateComponentClass($class, $instanceOf));
@@ -53,9 +54,8 @@ class ComponentHelperTest extends TestCase
 
     /**
      * Tests whether the $callback will evaluate to an instance of the componentInterface.
-     *
-     * @dataProvider successfulComponentCreationDataProvider
      */
+    #[DataProvider('successfulComponentCreationDataProvider')]
     public function testSuccessfulComponentCreation(callable $callback): void
     {
         self::assertInstanceOf(
@@ -64,9 +64,7 @@ class ComponentHelperTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider failingComponentCreationDataProvider
-     */
+    #[DataProvider('failingComponentCreationDataProvider')]
     public function testFailedComponentExceptions(array $settings, ?string $desiredParent, string $requiredException): void
     {
         $this->tester->expectThrowable(
@@ -77,36 +75,23 @@ class ComponentHelperTest extends TestCase
         );
     }
 
-    /**
-     * @todo Figure out a way to test plugin functionality. Probably create a mock plugin under /_support/mockclasses
-     */
-    public function testComponentCreation(): void
-    {
-    }
-
-    /**
-     * @dataProvider mergeSettingsDataProvider
-     */
+    #[DataProvider('mergeSettingsDataProvider')]
     public function testMergeSettings(array $expected, array $config): void
     {
         self::assertSame($expected, Component::mergeSettings($config));
     }
 
-    /**
-     * @dataProvider iconSvgDataProvider
-     */
+    #[DataProvider('iconSvgDataProvider')]
     public function testIconSvg(string $needle, ?string $icon, string $label): void
     {
         if ($icon === null) {
             self::assertStringContainsString($needle, Cp::fallbackIconSvg($label));
         } else {
-            self::assertStringContainsString($needle, Cp::iconSvg($icon, $label));
+            self::assertStringContainsString($needle, (string) Cp::iconSvg($icon, $label));
         }
     }
 
-    /**
-     * @dataProvider cleanseConfigDataProvider
-     */
+    #[DataProvider('cleanseConfigDataProvider')]
     public function testCleanseConfig(array $expected, array $config): void
     {
         self::assertSame($expected, Component::cleanseConfig($config));
@@ -131,10 +116,10 @@ class ComponentHelperTest extends TestCase
     {
         return [
             'string-to-class-conversion' => [
-                fn() => Component::createComponent(ComponentExample::class),
+                fn(): ComponentInterface => Component::createComponent(ComponentExample::class),
             ],
             'successful-basic' => [
-                fn() => Component::createComponent([
+                fn(): ComponentInterface => Component::createComponent([
                     'type' => ComponentExample::class,
                 ]),
             ],

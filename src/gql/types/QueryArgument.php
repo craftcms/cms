@@ -43,7 +43,7 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
      */
     public static function getType(): QueryArgument
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self());
     }
 
     public static function getName(): string

@@ -89,7 +89,7 @@ class ElementSerializer extends \yii\base\Component
         ?Closure $serializeNested = null,
         array $nestedPaths = [],
     ): array {
-        return $this->withBudget(fn() => $this->serializeInternal($element, $data, $public, $filterNulls, $fields, $serializeNested, $nestedPaths));
+        return $this->withBudget(fn(): array => $this->serializeInternal($element, $data, $public, $filterNulls, $fields, $serializeNested, $nestedPaths));
     }
 
     /**
@@ -109,7 +109,7 @@ class ElementSerializer extends \yii\base\Component
     ): mixed {
         $serializeNested ??= $this->defaultNestedSerializer($public);
 
-        return $this->withBudget(fn() => $this->resolveNested($value, self::NestedSummarize, $paths, $serializeNested));
+        return $this->withBudget(fn(): mixed => $this->resolveNested($value, self::NestedSummarize, $paths, $serializeNested));
     }
 
     /**

@@ -246,7 +246,7 @@ class Assets extends BaseRelationField
         $rules = parent::defineRules();
 
         $rules[] = [
-            ['allowedKinds'], 'required', 'when' => fn(self $field): bool => (bool)$field->restrictFiles,
+            ['allowedKinds'], 'required', 'when' => fn(self $field): bool => $field->restrictFiles,
         ];
 
         $rules[] = [['previewMode'], 'in', 'range' => [self::PREVIEW_MODE_FULL, self::PREVIEW_MODE_THUMBS], 'skipOnEmpty' => false];
@@ -617,7 +617,7 @@ class Assets extends BaseRelationField
                             $rootRestrictedFolderId = $this->_uploadFolder($element, true, false)->id;
                         }
 
-                        $assetsToMove = array_filter($assets, function(Asset $asset) use ($rootRestrictedFolderId, $assetsService) {
+                        $assetsToMove = array_filter($assets, function(Asset $asset) use ($rootRestrictedFolderId, $assetsService): bool {
                             if ($asset->folderId === $rootRestrictedFolderId) {
                                 return false;
                             }
@@ -634,7 +634,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = $assetsService->createTempAssetQuery()
-                            ->id(array_map(fn(Asset $asset) => $asset->id, $assets))
+                            ->id(array_map(fn(Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -737,7 +737,7 @@ class Assets extends BaseRelationField
         if (!$this->showUnpermittedVolumes && !empty($sources)) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
-            return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService) {
+            return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {
                 // If it’s not a volume folder, let it through
                 if (!str_starts_with($source, 'volume:')) {
                     return true;
@@ -758,7 +758,7 @@ class Assets extends BaseRelationField
     /**
      * @inheritdoc
      */
-    protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
+    protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         $variables = parent::inputTemplateVariables($value, $element);
 
@@ -785,7 +785,7 @@ class Assets extends BaseRelationField
                 $baseUploadFolder = $this->restrictLocation ? $this->_uploadFolder($element, false, false) : null;
                 $folders = $this->_folderWithAncestors($uploadFolder, $baseUploadFolder);
                 $variables['defaultSource'] = $this->_sourceKeyByFolder($folders[0]);
-                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder) => $folder->getSourcePathInfo(), $folders);
+                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders);
             }
         }
 
@@ -983,7 +983,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment) => trim($segment, '/'), [
+                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));

@@ -7,11 +7,13 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\UrlHelper;
 use craft\test\TestCase;
 use craft\test\TestSetup;
+use crafttests\fixtures\SitesFixture;
 use UnitTester;
 use yii\base\Exception;
 
@@ -40,33 +42,25 @@ class UrlHelperTest extends TestCase
 
     protected string $cpTrigger;
 
-    /**
-     * @dataProvider buildQueryDataProvider
-     */
+    #[DataProvider('buildQueryDataProvider')]
     public function testBuildQuery(string $expected, array $params): void
     {
         self::assertSame($expected, UrlHelper::buildQuery($params));
     }
 
-    /**
-     * @dataProvider isRootRelativeUrlDataProvider
-     */
+    #[DataProvider('isRootRelativeUrlDataProvider')]
     public function testIsRootRelativeUrl(bool $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::isRootRelativeUrl($url));
     }
 
-    /**
-     * @dataProvider isAbsoluteUrlDataProvider
-     */
+    #[DataProvider('isAbsoluteUrlDataProvider')]
     public function testIsAbsoluteUrl(bool $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::isAbsoluteUrl($url));
     }
 
-    /**
-     * @dataProvider isFulUrlDataProvider
-     */
+    #[DataProvider('isFulUrlDataProvider')]
     public function testIsFullUrl(bool $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::isFullUrl($url));
@@ -76,9 +70,8 @@ class UrlHelperTest extends TestCase
      * Test that control panel URLs are created. We do some hand modification work to construct an 'expected' result based on the cp trigger
      * config variable. We cant do this (yet)(https://github.com/Codeception/Codeception/issues/4087) as the Craft::$app var and thus
      * the cpTrigger variable inst easily accessible in the dataProvider methods.
-     *
-     * @dataProvider cpUrlCreationDataProvider
      */
+    #[DataProvider('cpUrlCreationDataProvider')]
     public function testCpUrlCreation(string $expected, string $path, array $params, string $scheme = 'https'): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -96,76 +89,62 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::url($path, $params, $scheme));
     }
 
-    /**
-     * @dataProvider urlWithSchemeDataProvider
-     */
+    #[DataProvider('urlWithSchemeDataProvider')]
     public function testUrlWithScheme(string $expected, string $url, string $scheme): void
     {
         self::assertSame($expected, UrlHelper::urlWithScheme($url, $scheme));
     }
 
-    /**
-     * @dataProvider urlWithTokenDataProvider
-     */
+    #[DataProvider('urlWithTokenDataProvider')]
     public function testUrlWithToken(string $expected, string $url, string $token): void
     {
         Craft::$app->getConfig()->getGeneral()->useSslOnTokenizedUrls = true;
         self::assertSame($expected, UrlHelper::urlWithToken($url, $token));
     }
 
-    /**
-     * @dataProvider urlWithParametersDataProvider
-     */
+    #[DataProvider('urlWithParametersDataProvider')]
     public function testUrlWithParams(string $expected, string $url, array|string $params): void
     {
         self::assertSame($expected, UrlHelper::urlWithParams($url, $params));
     }
 
-    /**
-     * @dataProvider stripQueryStringDataProvider
-     */
+    #[DataProvider('stripQueryStringDataProvider')]
     public function testStripQueryString(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::stripQueryString($url));
     }
 
-    /**
-     * @dataProvider removeParamDataProvider
-     */
+    #[DataProvider('removeParamDataProvider')]
     public function testRemoveParam(string $expected, string $url, string $param): void
     {
         self::assertSame($expected, UrlHelper::removeParam($url, $param));
     }
 
     /**
-     * @dataProvider removeParamsDataProvider
      * @param string[] $params
      */
+    #[DataProvider('removeParamsDataProvider')]
     public function testRemoveParams(string $expected, string $url, array $params): void
     {
         self::assertSame($expected, UrlHelper::removeParams($url, $params));
     }
 
     /**
-     * @dataProvider removeAllParamsDataProvider
      * @param string[] $except
      */
+    #[DataProvider('removeAllParamsDataProvider')]
     public function testRemoveAllParams(string $expected, string $url, array $except = []): void
     {
         self::assertSame($expected, UrlHelper::removeAllParams($url, $except));
     }
 
-    /**
-     * @dataProvider encodeParamsDataProvider
-     */
+    #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::encodeParams($url));
     }
 
-    /**
-     * @dataProvider encodeUrlDataProvider
-     */
+    #[DataProvider('encodeUrlDataProvider')]
     public function testEncodeUrl(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::encodeUrl($url));
@@ -173,9 +152,8 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests the UrlHelper::rootRelativeUrl() method.
-     *
-     * @dataProvider rootRelativeUrlDataProvider
      */
+    #[DataProvider('rootRelativeUrlDataProvider')]
     public function testRootRelativeUrl(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::rootRelativeUrl($url));
@@ -183,9 +161,8 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests the UrlHelper::absoluteUrl() method.
-     *
-     * @dataProvider absoluteUrlDataProvider
      */
+    #[DataProvider('absoluteUrlDataProvider')]
     public function testAbsoluteUrl(string $expected, string $url, ?string $baseUrl): void
     {
         self::assertSame($expected, UrlHelper::absoluteUrl($url, $baseUrl));
@@ -193,9 +170,8 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests the UrlHelper::url() method.
-     *
-     * @dataProvider urlFunctionDataProvider
      */
+    #[DataProvider('urlFunctionDataProvider')]
     public function testUrlFunction(string $expected, string $path = '', array|string|false|null $params = null, ?string $scheme = null, ?bool $showScriptName = null): void
     {
         $scheme ??= 'https';
@@ -203,9 +179,7 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::url($path, $params, $scheme, $showScriptName));
     }
 
-    /**
-     * @dataProvider hostInfoDataProvider
-     */
+    #[DataProvider('hostInfoDataProvider')]
     public function testHostInfoRetrieval(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::hostInfo($url));
@@ -226,9 +200,7 @@ class UrlHelperTest extends TestCase
         self::assertSame('http', UrlHelper::getSchemeForTokenizedUrl());
     }
 
-    /**
-     * @dataProvider siteUrlDataProvider
-     */
+    #[DataProvider('siteUrlDataProvider')]
     public function testSiteUrl(string $expected, string $path, array|string|null $params = null, ?string $scheme = null, ?int $siteId = null): void
     {
         $scheme ??= 'https';
@@ -260,6 +232,31 @@ class UrlHelperTest extends TestCase
 
         $expected = Craft::getAlias('@web/actions/endpoint');
         self::assertSame($expected, UrlHelper::actionUrl('endpoint', null, null, false));
+    }
+
+    public function testConsoleUrlsWithScriptName(): void
+    {
+        $this->tester->haveFixtures([
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ]);
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $omitScriptNameInUrls = $generalConfig->omitScriptNameInUrls;
+        $baseCpUrl = $generalConfig->baseCpUrl;
+        $generalConfig->omitScriptNameInUrls = false;
+        $generalConfig->baseCpUrl = 'https://cms.craftcms.test/';
+
+        try {
+            // testSite2’s base URL is https://craftcms.com/nl
+            self::assertSame('https://craftcms.com/index.php?p=nl/endpoint', UrlHelper::siteUrl('endpoint', siteId: 1001));
+            // cpUrl() may add a site param
+            self::assertStringStartsWith("https://cms.craftcms.test/index.php?p=$this->cpTrigger/endpoint", UrlHelper::cpUrl('endpoint'));
+        } finally {
+            $generalConfig->omitScriptNameInUrls = $omitScriptNameInUrls;
+            $generalConfig->baseCpUrl = $baseCpUrl;
+        }
     }
 
     /**
@@ -624,7 +621,6 @@ class UrlHelperTest extends TestCase
      */
     public static function urlWithTokenDataProvider(): array
     {
-        $https = true;
         $baseUrl = self::ABSOLUTE_URL_HTTPS;
 
         return [
@@ -723,7 +719,7 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    public function encodeUrlDataProvider(): array
+    public static function encodeUrlDataProvider(): array
     {
         return [
             ['https://domain/fr/offices/gen%C3%AAve', 'https://domain/fr/offices/genêve'],

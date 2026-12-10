@@ -904,8 +904,6 @@ class Users extends Component
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param User $user The user.
      * @throws Throwable if reasons
      * @since 4.0.0
@@ -1098,8 +1096,6 @@ class Users extends Component
     }
 
     /**
-     * Suspends a user.
-     *
      * @param User $user The user.
      * @throws InvalidElementException
      */
@@ -1137,8 +1133,6 @@ class Users extends Component
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param User $user The user.
      * @throws InvalidElementException
      */
@@ -1185,8 +1179,6 @@ class Users extends Component
     }
 
     /**
-     * Shuns a message for a user.
-     *
      * @param int $userId The user’s ID.
      * @param string $message The message to be shunned.
      * @param DateTime|null $expiryDate When the message should be un-shunned. Defaults to `null` (never un-shun).
@@ -1491,7 +1483,7 @@ class Users extends Component
             }
         }
 
-        $groupIds = array_map(fn(UserGroup $group) => $group->id, $groups);
+        $groupIds = array_map(fn(UserGroup $group): ?int => $group->id, $groups);
         if (!$this->assignUserToGroups($user->id, $groupIds)) {
             return false;
         }

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\test;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Element;
 use craft\elements\Entry;
@@ -33,11 +34,11 @@ class ElementFixtureTest extends TestCase
     }
 
     /**
-     * @dataProvider revisionSettingsProvider
      * @param bool $contentFixture Whether to update an existing entry through a content fixture
      * @param bool $createRevisions Whether the fixture opts into revisions
      * @param bool $enableVersioning Whether the section enables revisions
      */
+    #[DataProvider('revisionSettingsProvider')]
     public function testRevisionSettings(bool $contentFixture, bool $createRevisions, bool $enableVersioning): void
     {
         $fixture = $this->createFixture($contentFixture);
@@ -89,10 +90,10 @@ class ElementFixtureTest extends TestCase
     }
 
     /**
-     * @dataProvider failedSaveProvider
      * @param bool $contentFixture Whether to use a content fixture
      * @param bool $throw Whether saving throws instead of returning false
      */
+    #[DataProvider('failedSaveProvider')]
     public function testFailedSaveRestoresVersioning(bool $contentFixture, bool $throw): void
     {
         $fixture = $this->createFixture($contentFixture);

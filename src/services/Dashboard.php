@@ -312,8 +312,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Deletes a widget.
-     *
      * @param WidgetInterface $widget The widget to be deleted
      * @return bool Whether the widget was deleted successfully
      * @throws Throwable if reasons
@@ -354,8 +352,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Reorders widgets.
-     *
      * @param int[] $widgetIds The widget IDs
      * @return bool Whether the widgets were reordered successfully
      * @throws Throwable if reasons

@@ -40,7 +40,7 @@ class TestCase extends Unit
     public function assertObjectIsInstanceOfClassCallback(string $class): callable
     {
         return function($object) use ($class): void {
-            $this->assertSame($class, $object::class);
+            $this->assertSame($object::class, $class);
         };
     }
 
@@ -125,11 +125,9 @@ class TestCase extends Unit
      */
     private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = [], bool $revoke = true): mixed
     {
-        $method->setAccessible(true);
         $result = $method->invokeArgs($object, $args);
 
         if ($revoke) {
-            $method->setAccessible(false);
         }
         return $result;
     }

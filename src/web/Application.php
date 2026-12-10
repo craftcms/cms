@@ -337,7 +337,7 @@ class Application extends \yii\web\Application
         }
     }
 
-    private function _showLicensingIssuesScreen(string $hash = null): bool
+    private function _showLicensingIssuesScreen(?string $hash = null): bool
     {
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
         if (!$cookie) {

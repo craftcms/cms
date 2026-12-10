@@ -175,8 +175,6 @@ abstract class FieldLayoutComponent extends Model
     }
 
     /**
-     * Normalizes a condition.
-     *
      * @template T of ConditionInterface
      * @param T|class-string<T>|array|null $condition
      * @phpstan-param T|class-string<T>|array{class:class-string<T>}|null $condition
@@ -205,8 +203,8 @@ abstract class FieldLayoutComponent extends Model
     {
         $fields = parent::fields();
         unset($fields['elementType']);
-        $fields['userCondition'] = fn() => $this->getUserCondition()?->getConfig();
-        $fields['elementCondition'] = fn() => $this->getElementCondition()?->getConfig();
+        $fields['userCondition'] = fn(): ?array => $this->getUserCondition()?->getConfig();
+        $fields['elementCondition'] = fn(): ?array => $this->getElementCondition()?->getConfig();
         return $fields;
     }
 

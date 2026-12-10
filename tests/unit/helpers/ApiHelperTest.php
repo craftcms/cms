@@ -7,11 +7,13 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\console\Request as ConsoleRequest;
 use craft\helpers\Api;
 use craft\helpers\App;
 use craft\test\TestCase;
+use yii\caching\CacheInterface;
 
 /**
  * Unit tests for the Api Helper class.
@@ -21,9 +23,7 @@ use craft\test\TestCase;
  */
 class ApiHelperTest extends TestCase
 {
-    /**
-     * @dataProvider licensedDomainDataProvider
-     */
+    #[DataProvider('licensedDomainDataProvider')]
     public function testLicensedDomain(string $domain, bool $expectCached): void
     {
         Api::processResponseHeaders([
@@ -172,6 +172,7 @@ class ApiHelperTest extends TestCase
     private function clearCache(): void
     {
         $cache = Craft::$app->getCache();
+        $this->assertInstanceOf(CacheInterface::class, $cache);
         $cache->delete('licensedDomain');
         $cache->delete(App::CACHE_KEY_LICENSE_INFO);
         $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);

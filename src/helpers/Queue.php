@@ -41,9 +41,7 @@ class Queue
         ?int $ttr = null,
         ?BaseQueue $queue = null,
     ): ?string {
-        if ($queue === null) {
-            $queue = Craft::$app->getQueue();
-        }
+        $queue ??= Craft::$app->getQueue();
 
         if ($job instanceof BaseBatchedJob) {
             $ttr = $ttr ?: ($job instanceof RetryableJobInterface ? $job->getTtr() : $queue->ttr);

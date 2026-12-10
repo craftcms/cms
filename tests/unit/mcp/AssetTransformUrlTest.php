@@ -45,6 +45,7 @@ class AssetTransformUrlTest extends TestCase
         $asset = Asset::find()->filename('shinybrad.png')->one();
 
         $result = $this->call('assets_transform_url', ['id' => $asset->id, 'transform' => ['width' => 100]]);
+        $this->assertArrayHasKey('url', $result, 'Existing keys are: ' . implode(', ', array_keys($result)));
 
         self::assertSame(rtrim($asset->getSite()->getBaseUrl(), '/') . '/transforms/_100xAUTO/shinybrad.png', $result['url']);
     }

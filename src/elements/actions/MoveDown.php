@@ -47,7 +47,7 @@ class MoveDown extends ElementAction
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(
-            fn($type, $params) => <<<JS
+            fn($type, $params): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,

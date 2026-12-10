@@ -127,7 +127,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         $id = sprintf('elementselect%s', mt_rand());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $refHandle) => <<<JS
+        $view->registerJsWithVars(fn($id, $refHandle): string => <<<JS
 (() => {
   const container = $('#' + $id);
   const field = container.closest('[data-link-field]').parent().data('linkField');
@@ -175,7 +175,7 @@ JS, [
             static::elementType(),
             ElementSources::CONTEXT_FIELD,
         ))
-            ->filter(fn(array $source) => (
+            ->filter(fn(array $source): bool => (
                 ($source['type'] === ElementSources::TYPE_NATIVE && isset($availableSourceKeys[$source['key']])) ||
                 $source['type'] === ElementSources::TYPE_CUSTOM
             ))

@@ -148,9 +148,6 @@ abstract class BaseElementFixture extends DbFixture
         return $this->_elements[$key] ?? null;
     }
 
-    /**
-     * Creates an element.
-     */
     abstract protected function createElement(): ElementInterface;
 
     /**
@@ -164,8 +161,6 @@ abstract class BaseElementFixture extends DbFixture
     }
 
     /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @return bool Whether the deletion was successful
      */

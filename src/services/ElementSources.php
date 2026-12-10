@@ -67,7 +67,7 @@ class ElementSources extends Component
      */
     public static function filterExtraHeadings(array $sources): array
     {
-        return array_values(array_filter($sources, fn($source, $i) => $source['type'] !== self::TYPE_HEADING ||
+        return array_values(array_filter($sources, fn($source, $i): bool => $source['type'] !== self::TYPE_HEADING ||
         (isset($sources[$i + 1]) && $sources[$i + 1]['type'] !== self::TYPE_HEADING), ARRAY_FILTER_USE_BOTH));
     }
 
@@ -105,7 +105,7 @@ class ElementSources extends Component
         $sources = $this->sources($elementType, $context);
 
         if (!$withDisabled) {
-            $sources = array_filter($sources, fn(array $source) => !($source['disabled'] ?? false));
+            $sources = array_filter($sources, fn(array $source): bool => !($source['disabled'] ?? false));
         }
 
         if (
@@ -116,7 +116,7 @@ class ElementSources extends Component
             ($sources[0]['page'] !== '' || count($this->getPages($elementType, $context)) !== 1)
         ) {
             $pageNameId = $this->pageNameId($page);
-            $sources = array_filter($sources, fn(array $source) => (
+            $sources = array_filter($sources, fn(array $source): bool => (
                 isset($source['page']) &&
                 $this->pageNameId($source['page']) === $pageNameId
             ));
@@ -131,9 +131,7 @@ class ElementSources extends Component
      */
     private function sources(string $elementType, string $context): array
     {
-        if (!isset($this->sources[$elementType][$context])) {
-            $this->sources[$elementType][$context] = $this->defineSources($elementType, $context);
-        }
+        $this->sources[$elementType][$context] ??= $this->defineSources($elementType, $context);
 
         return $this->sources[$elementType][$context];
     }
@@ -150,7 +148,7 @@ class ElementSources extends Component
         if (!empty($sourceConfigs)) {
             // Merge native source settings into the configs
             $sources = [];
-            $indexedNativeSources = ArrayHelper::index(array_filter($nativeSources, fn($s) => $s['type'] === self::TYPE_NATIVE), 'key');
+            $indexedNativeSources = ArrayHelper::index(array_filter($nativeSources, fn(array $s): bool => $s['type'] === self::TYPE_NATIVE), 'key');
             $nativeSourceKeys = [];
 
             $firstPage = $sourceConfigs[0]['page'] ?? null;
@@ -173,7 +171,7 @@ class ElementSources extends Component
             }
 
             // Make sure all native sources are accounted for
-            $missingSources = array_filter($nativeSources, fn($s) => (
+            $missingSources = array_filter($nativeSources, fn(array $s): bool => (
                 $s['type'] === self::TYPE_NATIVE &&
                 isset($indexedNativeSources[$s['key']]) &&
                 !isset($nativeSourceKeys[$s['key']])
@@ -181,7 +179,7 @@ class ElementSources extends Component
 
             if (!empty($missingSources)) {
                 // If there are any headings, add a blank heading
-                if (ArrayHelper::contains($sources, fn(array $source) => $source['type'] === self::TYPE_HEADING)) {
+                if (ArrayHelper::contains($sources, fn(array $source): bool => $source['type'] === self::TYPE_HEADING)) {
                     $sources[] = [
                         'type' => self::TYPE_HEADING,
                         'heading' => '',
@@ -189,7 +187,7 @@ class ElementSources extends Component
                     ];
                 }
 
-                array_push($sources, ...array_map(fn(array $source) => [
+                array_push($sources, ...array_map(fn(array $source): array => [
                     ...$source,
                     'page' => $firstPage,
                 ], $missingSources));
@@ -266,7 +264,7 @@ class ElementSources extends Component
         }
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn(array $sources) => ArrayHelper::contains($sources, function(array $source) {
+        $pages = array_filter($pages, fn(array $sources): bool => ArrayHelper::contains($sources, function(array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }
@@ -372,7 +370,7 @@ class ElementSources extends Component
     public function saveSources(string $elementType, array $sources): void
     {
         // config cleanup
-        $sources = array_map(fn(array $s) => array_filter([
+        $sources = array_map(fn(array $s): array => array_filter([
             'type' => $s['type'] ?? self::TYPE_NATIVE,
             'key' => $s['key'] ?? null,
             'page' => $s['page'] ?? null,
@@ -395,7 +393,7 @@ class ElementSources extends Component
                     'disabled' => $s['disabled'] ?? null,
                 ],
             },
-        ], fn($val) => $val !== null), $sources);
+        ], fn($val): bool => $val !== null), $sources);
 
         $path = sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, $elementType);
         Craft::$app->getProjectConfig()->set($path, $sources);
@@ -545,7 +543,7 @@ class ElementSources extends Component
             ->groupBy('attribute')
             ->map(function(Collection $group) {
                 $orderBys = $group->pluck('orderBy');
-                if ($orderBys->count() === 1 || $orderBys->doesntContain(fn($orderBy) => is_string($orderBy))) {
+                if ($orderBys->count() === 1 || $orderBys->doesntContain(fn($orderBy): bool => is_string($orderBy))) {
                     return $group->first();
                 }
                 $expression = new CoalesceColumnsExpression($orderBys->all());
@@ -574,12 +572,8 @@ class ElementSources extends Component
                 $field = $layoutElement->getField();
                 if ($field instanceof SortableFieldInterface) {
                     $sortOption = $field->getSortOption();
-                    if (!isset($sortOption['attribute'])) {
-                        $sortOption['attribute'] = $sortOption['orderBy'];
-                    }
-                    if (!isset($sortOption['defaultDir'])) {
-                        $sortOption['defaultDir'] = 'asc';
-                    }
+                    $sortOption['attribute'] ??= $sortOption['orderBy'];
+                    $sortOption['defaultDir'] ??= 'asc';
                     $sortOptions[] = $sortOption;
                 }
             }
@@ -685,9 +679,7 @@ class ElementSources extends Component
                             // the global field uid and layout element label and handle
                             // to check if a new table attribute should be added to the list
                             $key = $field->uid . " - " . $layoutElement->label() . " - " . $layoutElement->handle;
-                            if (!isset($groupedFieldInstances[$key])) {
-                                $groupedFieldInstances[$key] = $layoutElement;
-                            }
+                            $groupedFieldInstances[$key] ??= $layoutElement;
                         }
                     }
                 }
@@ -712,7 +704,7 @@ class ElementSources extends Component
 
         foreach ($groupedFieldElements as $fieldElements) {
             $field = $fieldElements[0]->getField();
-            $labels = array_unique(array_map(fn(CustomField $layoutElement) => $layoutElement->label(), $fieldElements));
+            $labels = array_unique(array_map(fn(CustomField $layoutElement): ?string => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
                 'label' => count($labels) === 1 ? $labels[0] : Craft::t('site', $field->name),
             ];
@@ -791,7 +783,7 @@ class ElementSources extends Component
         if (empty($sourceConfigs)) {
             return null;
         }
-        return ArrayHelper::firstWhere($sourceConfigs, fn($s) => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey);
+        return ArrayHelper::firstWhere($sourceConfigs, fn($s): bool => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey);
     }
 
     /**

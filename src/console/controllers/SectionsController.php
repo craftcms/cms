@@ -172,7 +172,7 @@ class SectionsController extends Controller
             $section->handle = $getDefaultAttribute('handle', $categoryGroup->handle);
             $section->type = Section::TYPE_STRUCTURE;
             $section->setSiteSettings(array_map(
-                fn(CategoryGroup_SiteSettings $siteSettings) => new Section_SiteSettings([
+                fn(CategoryGroup_SiteSettings $siteSettings): Section_SiteSettings => new Section_SiteSettings([
                     'siteId' => $siteSettings->siteId,
                     'hasUrls' => $siteSettings->hasUrls,
                     'uriFormat' => $siteSettings->uriFormat,
@@ -209,13 +209,13 @@ class SectionsController extends Controller
 
         $section->name = $this->name ?? $this->prompt('Section name:', [
             'required' => true,
-            'validator' => fn(string $name, ?string & $error = null) => $validateAttribute(compact('name'), $error),
+            'validator' => fn(string $name, ?string & $error = null): bool => $validateAttribute(compact('name'), $error),
             'default' => $section->name,
         ]);
 
         $section->handle = $this->handle ?? $this->prompt('Section handle:', [
             'required' => true,
-            'validator' => fn(string $handle, ?string & $error = null) => $validateAttribute(compact('handle'), $error),
+            'validator' => fn(string $handle, ?string & $error = null): bool => $validateAttribute(compact('handle'), $error),
             'default' => $section->handle ?? StringHelper::toHandle($section->name),
         ]);
 
@@ -241,7 +241,7 @@ class SectionsController extends Controller
 
         if (empty($section->getSiteSettings())) {
             $section->setSiteSettings(array_map(
-                fn(Site $site) => new Section_SiteSettings([
+                fn(Site $site): Section_SiteSettings => new Section_SiteSettings([
                     'siteId' => $site->id,
                     'hasUrls' => $this->uriFormat !== null,
                     'uriFormat' => $this->uriFormat,
@@ -251,7 +251,7 @@ class SectionsController extends Controller
             ));
         }
 
-        $hasUrls = ArrayHelper::contains($section->getSiteSettings(), fn(Section_SiteSettings $siteSettings) => $siteSettings->hasUrls);
+        $hasUrls = ArrayHelper::contains($section->getSiteSettings(), fn(Section_SiteSettings $siteSettings): bool => $siteSettings->hasUrls);
         if ($hasUrls) {
             $section->previewTargets = [
                 [
@@ -285,7 +285,7 @@ class SectionsController extends Controller
                 $this->confirm('Have you already created an entry type for this section?')
             ) {
                 $entryTypeHandle = $this->select("Which entry type should be used?", array_map(
-                    fn(EntryType $entryType) => $entryType->name,
+                    fn(EntryType $entryType): ?string => $entryType->name,
                     $allEntryTypes,
                 ));
                 $entryType = $allEntryTypes[$entryTypeHandle];
@@ -295,7 +295,7 @@ class SectionsController extends Controller
                     'default' => Inflector::singularize($section->name),
                 ]);
                 $entryType->handle = $this->prompt('Entry type handle:', [
-                    'validator' => fn(string $handle, ?string & $error = null) => $validateAttribute(compact('handle'), $error, EntryType::class),
+                    'validator' => fn(string $handle, ?string & $error = null): bool => $validateAttribute(compact('handle'), $error, EntryType::class),
                     'default' => $getDefaultAttribute('handle', StringHelper::toHandle($entryType->name), EntryType::class),
                 ]);
                 $saveEntryType = true;

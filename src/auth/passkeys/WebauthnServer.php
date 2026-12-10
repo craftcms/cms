@@ -72,9 +72,7 @@ class WebauthnServer
      */
     public function getCredentialRepository(): CredentialRepository
     {
-        if ($this->credentialRepository === null) {
-            $this->credentialRepository = new CredentialRepository();
-        }
+        $this->credentialRepository ??= new CredentialRepository();
 
         return $this->credentialRepository;
     }

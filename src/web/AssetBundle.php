@@ -34,11 +34,11 @@ class AssetBundle extends \yii\web\AssetBundle
     private function _updateResourcePaths(): void
     {
         if (!empty($this->js)) {
-            $this->js = array_map([$this, '_prependDevServer'], $this->js);
+            $this->js = array_map($this->_prependDevServer(...), $this->js);
         }
 
         if (!empty($this->css)) {
-            $this->css = array_map([$this, '_prependDevServer'], $this->css);
+            $this->css = array_map($this->_prependDevServer(...), $this->css);
         }
     }
 

@@ -56,7 +56,7 @@ class Duplicate extends ElementAction
     public function getTriggerHtml(): ?string
     {
         // Only enable for duplicatable elements, per canDuplicate()
-        Craft::$app->getView()->registerJsWithVars(fn($type, $attr) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type, $attr): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,

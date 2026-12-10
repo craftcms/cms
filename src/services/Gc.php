@@ -200,7 +200,7 @@ class Gc extends Component
         }
 
         $folders = (new Query())->select(['id', 'path'])->from([Table::VOLUMEFOLDERS])->where(['volumeId' => $volumeIds])->all();
-        usort($folders, fn($a, $b) => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
+        usort($folders, fn(array $a, array $b): bool => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
 
         foreach ($folders as $folder) {
             VolumeFolder::deleteAll(['id' => $folder['id']]);
@@ -365,7 +365,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgeUnsavedDrafts()
+    private function _purgeUnsavedDrafts(): void
     {
         if ($this->_generalConfig->purgeUnsavedDraftsDuration === 0) {
             return;
@@ -376,7 +376,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgePendingUsers()
+    private function _purgePendingUsers(): void
     {
         if ($this->_generalConfig->purgePendingUsersDuration === 0) {
             return;
@@ -716,7 +716,7 @@ class Gc extends Component
                         // (tables without one fall back to the FK value, which may match more rows).
                         // Including the FK value means a row whose FK changed since the SELECT won't be deleted.
                         $keyColumns = array_values(array_unique([...$table->primaryKey, $fkColumn]));
-                        $qualifiedKeyColumns = array_map(fn(string $column) => "t.$column", $keyColumns);
+                        $qualifiedKeyColumns = array_map(fn(string $column): string => "t.$column", $keyColumns);
                         $quotedKeyColumns = implode(', ', array_map(fn(string $column) => $this->db->quoteColumnName($column), $qualifiedKeyColumns));
 
                         $query = (new Query())

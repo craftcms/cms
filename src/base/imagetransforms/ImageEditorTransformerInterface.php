@@ -22,19 +22,10 @@ interface ImageEditorTransformerInterface
      */
     public function startImageEditing(Asset $asset): void;
 
-    /**
-     * Flips the image.
-     */
     public function flipImage(bool $flipX, bool $flipY): void;
 
-    /**
-     * Scales the image.
-     */
     public function scaleImage(int $width, int $height): void;
 
-    /**
-     * Rotates the image.
-     */
     public function rotateImage(float $degrees): void;
 
     /**

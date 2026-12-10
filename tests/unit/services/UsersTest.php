@@ -83,6 +83,7 @@ class UsersTest extends TestCase
         $this->users->activateUser($this->pendingUser);
 
         $user = $this->getUser($this->pendingUser->id);
+        $this->assertInstanceOf(User::class, $user);
 
         self::assertSame(User::STATUS_ACTIVE, $user->getStatus());
         self::assertSame('jsmith', $user->username);
@@ -100,6 +101,7 @@ class UsersTest extends TestCase
         $this->users->activateUser($this->pendingUser);
 
         $user = $this->getUser($this->pendingUser->id);
+        $this->assertInstanceOf(User::class, $user);
 
         self::assertSame(User::STATUS_ACTIVE, $user->getStatus());
         self::assertSame('jsmith@gmail.com', $user->username);
@@ -121,6 +123,7 @@ class UsersTest extends TestCase
         $this->users->activateUser($this->pendingUser);
 
         $user = $this->getUser($this->pendingUser->id);
+        $this->assertInstanceOf(User::class, $user);
 
         self::assertSame(User::STATUS_ACTIVE, $user->getStatus());
         self::assertSame('jsmith', $user->username);
@@ -503,7 +506,7 @@ class UsersTest extends TestCase
     }
 
 
-    protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult)
+    protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult): void
     {
         /* @var Message $lastEmail */
         $lastEmail = $this->tester->grabLastSentEmail();
@@ -514,7 +517,7 @@ class UsersTest extends TestCase
         );
     }
 
-    protected function ensurePasswordValidationReturns(bool $result)
+    protected function ensurePasswordValidationReturns(bool $result): void
     {
         $this->tester->mockCraftMethods('security', [
             'validatePassword' => $result,
@@ -576,8 +579,8 @@ class UsersTest extends TestCase
         $userSession->setIdentity($this->activeUser);
         Session::reset();
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => fn(string $key) => 'token-current',
+            'getHasSessionId' => fn(): bool => true,
+            'get' => fn(string $key): string => 'token-current',
         ]);
 
         try {
@@ -675,7 +678,7 @@ class UsersTest extends TestCase
     /**
      * @inheritdoc
      */
-    protected function _after()
+    protected function _after(): void
     {
         parent::_after();
 

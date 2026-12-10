@@ -221,7 +221,7 @@ class Raster extends Image
     /**
      * @inheritdoc
      */
-    public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = null): self
+    public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
         $width = $this->getWidth();
@@ -249,12 +249,9 @@ class Raster extends Image
     /**
      * Scales an image to the target size and fills empty pixels with color.
      *
-     * @param string|null $fill
-     * @param bool|null $upscale
-     * @return Raster
      * @since 4.4.0
      */
-    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, string $fill = null, string|array $position = 'center-center', bool $upscale = null): static
+    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static
     {
         $upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
 
@@ -518,7 +515,7 @@ class Raster extends Image
      * @return $this Self reference
      * @since 4.4.0
      */
-    public function setFill(string $fill = null): self
+    public function setFill(?string $fill = null): self
     {
         $fill ??= 'transparent';
         if ($fill === 'transparent') {
@@ -648,9 +645,7 @@ class Raster extends Image
      */
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
-        if (!isset($this->_palette)) {
-            $this->_palette = new RGB();
-        }
+        $this->_palette ??= new RGB();
 
         $this->_font = $this->_instance->font($fontFile, $size, $this->_palette->color($color));
     }

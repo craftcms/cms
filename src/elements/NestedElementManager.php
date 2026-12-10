@@ -402,7 +402,6 @@ class NestedElementManager extends Component
                     'class' => 'nested-element-cards',
                 ]);
 
-                /** @var ElementQueryInterface|ElementCollection $value */
                 $value = $this->getValue($owner, true);
                 if ($value instanceof ElementCollection) {
                     /** @var NestedElementInterface[] $elements */
@@ -431,7 +430,7 @@ class NestedElementManager extends Component
 
                 if (!empty($elements)) {
                     $html .= Html::ul(array_map(
-                        fn(ElementInterface $element) => Cp::elementCardHtml($element, [
+                        fn(ElementInterface $element): string => Cp::elementCardHtml($element, [
                             'context' => 'field',
                             'showActionMenu' => true,
                             'selectable' => $config['selectable'],
@@ -519,7 +518,7 @@ class NestedElementManager extends Component
                 $settings['indexSettings'] = [
                     'namespace' => $view->getNamespace(),
                     'allowedViewModes' => $config['allowedViewModes']
-                        ? array_map(fn($mode) => StringHelper::toString($mode), $config['allowedViewModes'])
+                        ? array_map(fn($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
                         : null,
                     'showHeaderColumn' => $config['showHeaderColumn'],
                     'criteria' => array_merge($criteria, $this->criteria),
@@ -584,11 +583,9 @@ class NestedElementManager extends Component
             'maxElements' => null,
         ];
 
-        if ($config['createButtonLabel'] === null) {
-            $config['createButtonLabel'] = Craft::t('app', 'New {type}', [
-                'type' => $this->elementType::lowerDisplayName(),
-            ]);
-        }
+        $config['createButtonLabel'] ??= Craft::t('app', 'New {type}', [
+            'type' => $this->elementType::lowerDisplayName(),
+        ]);
 
         $attribute = $this->attribute ?? sprintf('field:%s', $this->field->handle);
 
@@ -657,7 +654,7 @@ class NestedElementManager extends Component
             // render the HTML, and give the render function a chance to modify the JS settings
             $html = $renderHtml($id, $config, $attribute, $settings);
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings) => <<<JS
+            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
 (() => {
   new Craft.NestedElementManager('#' + $id, $elementType, $settings);
 })();
@@ -1083,7 +1080,7 @@ JS, [
         // Ignore any elements that don't have an ID yet
         /** @var ElementCollection<NestedElementInterface> $elements */
         $elements = $elements
-            ->filter(fn(ElementInterface $element) => isset($element->id))
+            ->filter(fn(ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 

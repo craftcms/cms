@@ -28,6 +28,7 @@ use craft\helpers\UrlHelper;
 use craft\records\EntryType as EntryTypeRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
+use Stringable;
 
 /**
  * EntryType model class.
@@ -45,7 +46,8 @@ class EntryType extends Model implements
     Indicative,
     Colorable,
     Actionable,
-    Describable
+    Describable,
+    Stringable
 {
     /**
      * @inheritdoc
@@ -309,7 +311,7 @@ class EntryType extends Model implements
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params) => <<<JS
+            $view->registerJsWithVars(fn($id, $params): string => <<<JS
 $('#' + $id).on('click', () => {
   new Craft.CpScreenSlideout('entry-types/edit', {
     params: $params,
@@ -370,8 +372,6 @@ JS, [
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void

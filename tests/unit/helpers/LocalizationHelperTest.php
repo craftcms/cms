@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Localization;
 use craft\test\TestCase;
 use UnitTester;
@@ -23,9 +24,7 @@ class LocalizationHelperTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider normalizeLanguageDataProvider
-     */
+    #[DataProvider('normalizeLanguageDataProvider')]
     public function testNormalizeLanguage(string $expected, string $language): void
     {
         self::assertSame($expected, Localization::normalizeLanguage($language));
@@ -44,9 +43,7 @@ class LocalizationHelperTest extends TestCase
         });
     }
 
-    /**
-     * @dataProvider normalizeNumberDataProvider
-     */
+    #[DataProvider('normalizeNumberDataProvider')]
     public function testNormalizeNumber(mixed $expected, mixed $number, ?string $localeId): void
     {
         self::assertSame($expected, Localization::normalizeNumber($number, $localeId));

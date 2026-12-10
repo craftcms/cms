@@ -90,8 +90,6 @@ class User extends \yii\web\User
     }
 
     /**
-     * Sends a username cookie.
-     *
      * This method is used after a user is logged in. It saves the logged-in user’s username in a cookie,
      * so that login forms can remember the initial Username value on login forms.
      *
@@ -445,12 +443,9 @@ class User extends \yii\web\User
 
         // Save the username cookie if they're not being impersonated
         $impersonator = $this->getImpersonator();
-        if (!$impersonator) {
-            $this->sendUsernameCookie($identity);
-        }
-
         // Update the user record
         if (!$impersonator) {
+            $this->sendUsernameCookie($identity);
             Craft::$app->getUsers()->handleValidLogin($identity);
         }
 

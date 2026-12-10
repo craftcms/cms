@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\MoneyHelper;
@@ -22,25 +23,19 @@ use Money\Money;
  */
 class MoneyHelperTest extends TestCase
 {
-    /**
-     * @dataProvider toMoneyDataProvider
-     */
+    #[DataProvider('toMoneyDataProvider')]
     public function testToMoney(mixed $value, Money|false $expected): void
     {
         self::assertEquals($expected, MoneyHelper::toMoney($value));
     }
 
-    /**
-     * @dataProvider toDecimalDataProvider
-     */
+    #[DataProvider('toDecimalDataProvider')]
     public function testToDecimal(mixed $value, mixed $expected): void
     {
         self::assertEquals($expected, MoneyHelper::toDecimal($value));
     }
 
-    /**
-     * @dataProvider toNumberDataProvider
-     */
+    #[DataProvider('toNumberDataProvider')]
     public function testToNumber(mixed $value, mixed $expected, ?string $locale = null): void
     {
         if ($locale) {
@@ -55,9 +50,7 @@ class MoneyHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider toStringDataProvider
-     */
+    #[DataProvider('toStringDataProvider')]
     public function testToString(mixed $value, mixed $expected, ?string $locale = null): void
     {
         self::assertEquals($expected, MoneyHelper::toString($value, $locale));

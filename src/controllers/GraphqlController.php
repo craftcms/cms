@@ -391,7 +391,7 @@ class GraphqlController extends Controller
     {
         $sitesService = Craft::$app->getSites();
         $allowedSites = GqlHelper::getAllowedSites($schema);
-        $allowedSiteIds = array_flip(array_map(fn(Site $site) => $site->id, $allowedSites));
+        $allowedSiteIds = array_flip(array_map(fn(Site $site): ?int => $site->id, $allowedSites));
 
         // check if schema has access to the current site
         $currentSite = $sitesService->getCurrentSite();

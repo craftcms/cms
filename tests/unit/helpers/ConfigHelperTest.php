@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\ConfigHelper;
 use craft\test\TestCase;
 use DateTime;
@@ -25,18 +26,16 @@ class ConfigHelperTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider sizeInBytesDataProvider
-     */
+    #[DataProvider('sizeInBytesDataProvider')]
     public function testSizeInBytes(int|float $expected, int|string $value): void
     {
         self::assertSame($expected, ConfigHelper::sizeInBytes($value));
     }
 
     /**
-     * @dataProvider durationInSecondsDataProvider
      * @throws InvalidConfigException
      */
+    #[DataProvider('durationInSecondsDataProvider')]
     public function testDurationInSeconds(int $expected, mixed $value): void
     {
         self::assertContains(ConfigHelper::durationInSeconds($value), [
@@ -72,9 +71,7 @@ class ConfigHelperTest extends TestCase
         });
     }
 
-    /**
-     * @dataProvider localizedValueDataProvider
-     */
+    #[DataProvider('localizedValueDataProvider')]
     public function testLocalizedValue(mixed $expected, mixed $value, ?string $siteHandle = null): void
     {
         self::assertSame($expected, ConfigHelper::localizedValue($value, $siteHandle));

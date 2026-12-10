@@ -32,9 +32,7 @@ class TestsController extends Controller
      */
     public function actionSetup(?string $dst = null): int
     {
-        if ($dst === null) {
-            $dst = getcwd();
-        }
+        $dst ??= getcwd();
 
         $src = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'test' . DIRECTORY_SEPARATOR . 'internal' . DIRECTORY_SEPARATOR . 'example-test-suite';
 

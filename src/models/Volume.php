@@ -331,9 +331,6 @@ class Volume extends Model implements
         }
     }
 
-    /**
-     * Validates the field layout.
-     */
     public function validateFieldLayout(): void
     {
         $fieldLayout = $this->getFieldLayout();

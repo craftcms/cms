@@ -143,7 +143,7 @@ class Addresses extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id) => $id instanceof Address ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn($id): ?int => $id instanceof Address ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["addresses_$ns.id" => $ids]);
         }
@@ -203,7 +203,7 @@ class Addresses extends Field implements
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(ElementInterface $owner) => $this->createAddressQuery($owner),
+                fn(ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -697,7 +697,7 @@ class Addresses extends Field implements
         $view = Craft::$app->getView();
         $id = sprintf('action-copy-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn($id, $fieldId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -824,7 +824,7 @@ JS, [
             $invalidAddressIds = [];
             $scenario = $element->getScenario();
 
-            foreach ($addresses as $i => $address) {
+            foreach ($addresses as $address) {
                 /** @var Address $address */
                 if (
                     $scenario === Element::SCENARIO_ESSENTIALS ||
@@ -922,7 +922,7 @@ JS, [
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];

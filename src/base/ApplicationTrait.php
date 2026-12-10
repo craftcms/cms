@@ -376,9 +376,7 @@ trait ApplicationTrait
 
         $this->_gettingLanguage = true;
 
-        if ($useUserLanguage === null) {
-            $useUserLanguage = $this->getRequest()->getIsCpRequest();
-        }
+        $useUserLanguage ??= $this->getRequest()->getIsCpRequest();
 
         $this->language = $this->getTargetLanguage($useUserLanguage);
         setlocale(
@@ -545,7 +543,7 @@ trait ApplicationTrait
     /**
      * @inheritdoc
      */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && !empty($this->afterRequestCallbacks)) {
@@ -792,8 +790,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Enables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -803,8 +799,6 @@ trait ApplicationTrait
     }
 
     /**
-     * Disables Maintenance Mode.
-     *
      * @see getIsInMaintenanceMode()
      * @see disableMaintenanceMode()
      */
@@ -884,9 +878,7 @@ trait ApplicationTrait
      */
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
-        if ($attributeNames === null) {
-            $attributeNames = ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
-        }
+        $attributeNames ??= ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
 
         if (!$info->validate($attributeNames)) {
             return false;
@@ -1587,7 +1579,7 @@ trait ApplicationTrait
         });
 
         // Register Collection::render() for rendering collections of Renderable objects
-        Collection::macro('render', function(array $variables = []) {
+        Collection::macro('render', function(array $variables = []): \Twig\Markup {
             assert($this instanceof Collection);
             return TemplateHelper::render($this, $variables);
         });

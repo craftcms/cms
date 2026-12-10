@@ -43,6 +43,8 @@ abstract class RelationArgumentHandler extends ArgumentHandler
             // query, so relation arguments can’t set raw SQL on it. The element query resolver in
             // `craft\gql\types\elements\Element` cleanses its arguments the same way.
             // `orderBy` is a supported argument here (e.g. with `limit`), so it’s kept if it’s safe.
+            // An explicit `null` is kept too, since it turns off the default order.
+            $hasOrderBy = array_key_exists('orderBy', $criteria);
             $orderBy = $criteria['orderBy'] ?? null;
             $criteria = Component::cleanseConfig(ElementHelper::cleanseQueryCriteria($criteria));
 
@@ -56,6 +58,9 @@ abstract class RelationArgumentHandler extends ArgumentHandler
                 ) {
                     throw new GqlException('Illegal value for `orderBy` argument.');
                 }
+            }
+
+            if ($hasOrderBy) {
                 $criteria['orderBy'] = $orderBy;
             }
 
@@ -81,7 +86,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
      * schema’s restrictions, for backwards compatibility.
      *
      * @return class-string<ElementResolver>|null
-     * @since 5.12.6
+     * @since 5.12.7
      */
     protected function elementResolverClass(): ?string
     {
@@ -104,7 +109,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         foreach ($argumentValue as &$value) {
             $relationParams[] = array_filter([
                 'field' => ArrayHelper::remove($value, 'relatedViaField'),
-                'site' => ArrayHelper::remove($value, 'relatedViaSite'),
+                'sourceSite' => ArrayHelper::remove($value, 'relatedViaSite'),
             ]);
         }
 

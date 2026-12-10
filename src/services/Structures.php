@@ -171,7 +171,7 @@ class Structures extends Component
 
         // https://github.com/craftcms/cms/issues/16085
         // don't assume that elements are in the top to bottom order
-        usort($elements, fn(ElementInterface $a, ElementInterface $b) => $a->lft <=> $b->lft);
+        usort($elements, fn(ElementInterface $a, ElementInterface $b): int => $a->lft <=> $b->lft);
 
         foreach ($elements as $i => $element) {
             // Did we just skip any elements?
@@ -235,8 +235,6 @@ class Structures extends Component
     }
 
     /**
-     * Saves a structure
-     *
      * @return bool Whether the structure was saved successfully
      * @throws StructureNotFoundException if $structure->id is invalid
      */

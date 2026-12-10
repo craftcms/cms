@@ -34,7 +34,7 @@ class PreloadSinglesNode extends Node
             ->write(sprintf(
                 "%s::preloadSingles([%s], \$context);\n",
                 Template::class,
-                implode(', ', array_map(fn(string $handle) => "'$handle'", $this->getAttribute('handles'))),
+                implode(', ', array_map(fn(string $handle): string => "'$handle'", $this->getAttribute('handles'))),
             ));
     }
 }

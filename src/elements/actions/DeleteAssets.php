@@ -29,7 +29,7 @@ class DeleteAssets extends Delete
             $elementType,
             $hardDelete,
             $confirmationMessage,
-        ) => <<<JS
+        ): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     triggerId: $triggerId,

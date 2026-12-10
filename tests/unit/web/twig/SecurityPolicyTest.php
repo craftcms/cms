@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web\twig;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Renderable;
 use craft\elements\Entry;
@@ -32,9 +33,7 @@ class SecurityPolicyTest extends TestCase
 {
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider historicallyAllowedFunctionsDataProvider
-     */
+    #[DataProvider('historicallyAllowedFunctionsDataProvider')]
     public function testHistoricallyAllowedFunctionsAreRejected(string $function): void
     {
         $policy = new SecurityPolicy();
@@ -96,9 +95,7 @@ class SecurityPolicyTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider markupContentReplacementDataProvider
-     */
+    #[DataProvider('markupContentReplacementDataProvider')]
     public function testMarkupContentCantBeReplacedWithinSandbox(string $template): void
     {
         self::expectException(SecurityNotAllowedMethodError::class);
@@ -113,9 +110,7 @@ class SecurityPolicyTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider nonStringCoercingTestsDataProvider
-     */
+    #[DataProvider('nonStringCoercingTestsDataProvider')]
     public function testTestsThatDontConvertValuesToStringsAreAllowedWithinSandbox(string $template, string $expected): void
     {
         self::assertSame($expected, $this->renderSandboxedString($template, [

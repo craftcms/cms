@@ -157,7 +157,7 @@ class SessionBehavior extends Behavior
         return $this->owner->getFlash("cp-notification-$type")[0] ?? null;
     }
 
-    private function _setNotificationFlash(string $type, string $message, array $settings = [])
+    private function _setNotificationFlash(string $type, string $message, array $settings = []): void
     {
         $this->owner->setFlash("cp-notification-$type", [$message, $settings]);
     }

@@ -61,11 +61,49 @@ class LanguageConditionRuleTest extends TestCase
         self::assertFalse($condition->matchElement($entry));
     }
 
+    /**
+     * @dataProvider operatorDataProvider
+     */
+    public function testNoLanguagesFiltersNothing(string $operator): void
+    {
+        $entry = Entry::find()->status(null)->one();
+        self::assertNotNull($entry);
+
+        /** @var ElementCondition $condition */
+        $condition = Craft::$app->getConditions()->createCondition([
+            'class' => ElementCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                [
+                    'class' => LanguageConditionRule::class,
+                    'operator' => $operator,
+                    'values' => [],
+                ],
+            ],
+        ]);
+        self::assertCount(1, $condition->getConditionRules());
+
+        $query = Entry::find()->status(null);
+        $condition->modifyQuery($query);
+
+        self::assertGreaterThan(0, (int)$query->count());
+        self::assertSame((int)Entry::find()->status(null)->count(), (int)$query->count());
+        self::assertTrue($condition->matchElement($entry));
+    }
+
+    public static function operatorDataProvider(): array
+    {
+        return [
+            'in' => ['in'],
+            'not in' => ['ni'],
+        ];
+    }
+
     public static function unusedLanguageDataProvider(): array
     {
         return [
-            'unused language' => ['in', fn() => ['xx-XX']],
-            'excluding every site language' => ['ni', fn() => array_values(array_unique(array_map(
+            'unused language' => ['in', fn(): array => ['xx-XX']],
+            'excluding every site language' => ['ni', fn(): array => array_values(array_unique(array_map(
                 fn(Site $site) => $site->language,
                 Craft::$app->getSites()->getAllSites(),
             )))],

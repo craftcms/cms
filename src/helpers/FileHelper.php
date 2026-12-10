@@ -151,13 +151,9 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function copyDirectory($src, $dst, $options = []): void
     {
-        if (!isset($options['fileMode'])) {
-            $options['fileMode'] = Craft::$app->getConfig()->getGeneral()->defaultFileMode;
-        }
+        $options['fileMode'] ??= Craft::$app->getConfig()->getGeneral()->defaultFileMode;
 
-        if (!isset($options['dirMode'])) {
-            $options['dirMode'] = Craft::$app->getConfig()->getGeneral()->defaultDirMode;
-        }
+        $options['dirMode'] ??= Craft::$app->getConfig()->getGeneral()->defaultDirMode;
 
         parent::copyDirectory($src, $dst, $options);
     }
@@ -167,9 +163,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function createDirectory($path, $mode = null, $recursive = true): bool
     {
-        if ($mode === null) {
-            $mode = Craft::$app->getConfig()->getGeneral()->defaultDirMode;
-        }
+        $mode ??= Craft::$app->getConfig()->getGeneral()->defaultDirMode;
 
         return parent::createDirectory($path, $mode, $recursive);
     }
@@ -195,8 +189,6 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * Sanitizes a filename.
-     *
      * @param string $filename the filename to sanitize
      * @param array $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.
@@ -274,7 +266,7 @@ class FileHelper extends \yii\helpers\FileHelper
                 // Always use the primary site language, so file paths/names are normalized
                 // to ASCII consistently regardless of who is logged in.
                 $language = Craft::$app->getSites()->getPrimarySite()->language;
-            } catch (SiteNotFoundException $e) {
+            } catch (SiteNotFoundException) {
                 $language = Craft::$app->language;
             }
 
@@ -365,7 +357,7 @@ class FileHelper extends \yii\helpers\FileHelper
     {
         try {
             $mimeType = parent::getMimeType($file, $magicFile, $checkExtension);
-        } catch (ErrorException $e) {
+        } catch (ErrorException) {
             $mimeType = null;
         }
 
@@ -817,9 +809,7 @@ class FileHelper extends \yii\helpers\FileHelper
             throw new InvalidArgumentException("No file/directory exists at $path");
         }
 
-        if ($to === null) {
-            $to = "$path.zip";
-        }
+        $to ??= "$path.zip";
 
         $zip = new ZipArchive();
 

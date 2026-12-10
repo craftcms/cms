@@ -41,8 +41,8 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     {
         return ArrayHelper::map(
             Craft::$app->getI18n()->getSiteLocales(),
-            fn(Locale $locale) => $locale->id,
-            fn(Locale $locale) => $locale->getDisplayName(Craft::$app->language),
+            fn(Locale $locale): ?string => $locale->id,
+            fn(Locale $locale): string => $locale->getDisplayName(Craft::$app->language),
         );
     }
 
@@ -51,8 +51,14 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
      */
     public function modifyQuery(ElementQueryInterface $query): void
     {
+        $value = $this->paramValue();
+
+        if ($value === null) {
+            return;
+        }
+
         try {
-            $query->language($this->paramValue());
+            $query->language($value);
         } catch (InvalidArgumentException) {
             // No site uses the selected languages anymore, so the rule matches nothing.
             $query->andWhere(['in', 'elements.id', []]);

@@ -359,7 +359,7 @@ class Assets extends Component
 
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder) => $folder->id, $descendants));
+            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder): ?int => $folder->id, $descendants));
 
             // Delete the directory on the filesystem
             if ($folder->path && $deleteDir) {
@@ -678,9 +678,7 @@ class Assets extends Component
      */
     public function getThumbUrl(Asset $asset, int $width, ?int $height = null, $iconFallback = true): ?string
     {
-        if ($height === null) {
-            $height = $width;
-        }
+        $height ??= $width;
 
         // Fire a 'defineThumbUrl' event
         if ($this->hasEventHandlers(self::EVENT_DEFINE_THUMB_URL)) {
@@ -798,7 +796,7 @@ class Assets extends Component
         // Check for potentially conflicting files in index.
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function(string $name, string $suffix = '') use ($extension) {
+        $buildFilename = function(string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -829,7 +827,7 @@ class Assets extends Component
         }
 
         // Check whether a filename we'd want to use does not exist
-        $canUse = static fn($filenameToTest) => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
+        $canUse = static fn($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
 
         if ($canUse($originalFilename)) {
             return $originalFilename;
@@ -991,10 +989,8 @@ class Assets extends Component
      */
     public function getUserTemporaryUploadFolder(?User $user = null): VolumeFolder
     {
-        if ($user === null) {
-            // Default to the logged-in user, if there is one
-            $user = Craft::$app->getUser()->getIdentity();
-        }
+        // Default to the logged-in user, if there is one
+        $user ??= Craft::$app->getUser()->getIdentity();
 
         $cacheKey = $user->id ?? '__GUEST__';
 

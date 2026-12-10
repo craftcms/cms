@@ -107,7 +107,7 @@ class Volumes extends Component
      */
     public function getAllVolumeIds(): array
     {
-        return array_values(array_map(fn(Volume $volume) => $volume->id, $this->getAllVolumes()));
+        return array_values(array_map(fn(Volume $volume): ?int => $volume->id, $this->getAllVolumes()));
     }
 
     /**
@@ -115,7 +115,7 @@ class Volumes extends Component
      */
     public function getViewableVolumeIds(): array
     {
-        return array_values(array_map(fn(Volume $volume) => $volume->id, $this->getViewableVolumes()));
+        return array_values(array_map(fn(Volume $volume): ?int => $volume->id, $this->getViewableVolumes()));
     }
 
     /**
@@ -166,12 +166,10 @@ class Volumes extends Component
      */
     private function _volumes(): MemoizableArray
     {
-        if (!isset($this->_volumes)) {
-            $this->_volumes = new MemoizableArray(
-                $this->_createVolumeQuery()->all(),
-                fn(array $result) => Craft::createObject(Volume::class, [$result]),
-            );
-        }
+        $this->_volumes ??= new MemoizableArray(
+            $this->_createVolumeQuery()->all(),
+            fn(array $result) => Craft::createObject(Volume::class, [$result]),
+        );
 
         return $this->_volumes;
     }
@@ -213,9 +211,6 @@ class Volumes extends Component
         return $volume;
     }
 
-    /**
-     * Get the user photo volume.
-     */
     public function getUserPhotoVolume(): ?Volume
     {
         $uid = Craft::$app->getProjectConfig()->get('users.photoVolumeUid') ?? '';

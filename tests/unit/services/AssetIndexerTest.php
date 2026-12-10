@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Table;
 use craft\elements\Asset;
@@ -56,9 +57,7 @@ class AssetIndexerTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider scannedPathProvider
-     */
+    #[DataProvider('scannedPathProvider')]
     public function testMissingEntriesStayInsideTheScannedPath(string $scanned, string $sibling): void
     {
         $volume = Craft::$app->getVolumes()->getVolumeById(1000);
@@ -147,6 +146,9 @@ class AssetIndexerTest extends TestCase
         return $this->indexVolumes([1000]);
     }
 
+    /**
+     * @param int[] $volumeIds
+     */
     private function indexVolumes(array $volumeIds, bool $listEmptyFolders = false): AssetIndexingSession
     {
         $indexer = Craft::$app->getAssetIndexer();

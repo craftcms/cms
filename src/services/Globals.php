@@ -83,7 +83,7 @@ class Globals extends Component
      */
     public function getAllSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet) => $globalSet->id, $this->getAllSets());
+        return array_map(fn(GlobalSet $globalSet): ?int => $globalSet->id, $this->getAllSets());
     }
 
     /**
@@ -100,7 +100,7 @@ class Globals extends Component
      */
     public function getEditableSetIds(): array
     {
-        return array_map(fn(GlobalSet $globalSet) => $globalSet->id, $this->getEditableSets());
+        return array_map(fn(GlobalSet $globalSet): ?int => $globalSet->id, $this->getEditableSets());
     }
 
     /**
@@ -203,9 +203,7 @@ class Globals extends Component
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Craft::$app->getSites()->getCurrentSite()->id;
 
-        if ($siteId === null) {
-            $siteId = $currentSiteId;
-        }
+        $siteId ??= $currentSiteId;
 
         if ($siteId == $currentSiteId) {
             return $this->_allSets($siteId)->firstWhere('id', $globalSetId);
@@ -236,9 +234,7 @@ class Globals extends Component
         /** @noinspection PhpUnhandledExceptionInspection */
         $currentSiteId = Craft::$app->getSites()->getCurrentSite()->id;
 
-        if ($siteId === null) {
-            $siteId = $currentSiteId;
-        }
+        $siteId ??= $currentSiteId;
 
         if ($siteId == $currentSiteId) {
             /** @var GlobalSet|null $globalSet */
@@ -520,9 +516,7 @@ class Globals extends Component
      */
     private function _allSets(int $siteId): MemoizableArray
     {
-        if (!isset($this->_allGlobalSets[$siteId])) {
-            $this->_allGlobalSets[$siteId] = new MemoizableArray(GlobalSet::find()->siteId($siteId)->all());
-        }
+        $this->_allGlobalSets[$siteId] ??= new MemoizableArray(GlobalSet::find()->siteId($siteId)->all());
 
         return $this->_allGlobalSets[$siteId];
     }

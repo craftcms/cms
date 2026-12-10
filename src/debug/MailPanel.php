@@ -20,7 +20,7 @@ use yii\mail\MessageInterface;
  */
 class MailPanel extends \yii\debug\panels\MailPanel
 {
-    public $mailPath = null;
+    public $mailPath;
     private array $_messages = [];
 
     /**

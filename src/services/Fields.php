@@ -272,7 +272,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFieldTypes(),
-            fn(string $class) => /** @var class-string<FieldInterface> $class */ $class::dbType() !== null,
+            fn(string $class): bool => /** @var class-string<FieldInterface> $class */ $class::dbType() !== null,
             keepKeys: false,
         );
     }
@@ -437,12 +437,10 @@ class Fields extends Component
     {
         $context ??= $this->fieldContext;
 
-        if (!isset($this->_fields)) {
-            $this->_fields = new MemoizableArray(
-                $this->_createFieldQuery()->all(),
-                fn(array $config) => $this->createField($config),
-            );
-        }
+        $this->_fields ??= new MemoizableArray(
+            $this->_createFieldQuery()->all(),
+            fn(array $config): FieldInterface => $this->createField($config),
+        );
 
         if ($context === false) {
             return $this->_fields;
@@ -478,7 +476,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field) => $field::dbType() !== null,
+            fn(FieldInterface $field): bool => $field::dbType() !== null,
             keepKeys: false,
         );
     }
@@ -495,7 +493,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field) => $field::dbType() === null,
+            fn(FieldInterface $field): bool => $field::dbType() === null,
             keepKeys: false,
         );
     }
@@ -513,7 +511,7 @@ class Fields extends Component
     {
         return ArrayHelper::where(
             $this->getAllFields($context),
-            fn(FieldInterface $field) => $field instanceof $type,
+            fn(FieldInterface $field): bool => $field instanceof $type,
             keepKeys: false
         );
     }
@@ -598,8 +596,6 @@ class Fields extends Component
     }
 
     /**
-     * Saves a field.
-     *
      * @param FieldInterface $field The Field to be saved
      * @param bool $runValidation Whether the field should be validated
      * @return bool Whether the field was saved successfully
@@ -716,8 +712,6 @@ class Fields extends Component
     }
 
     /**
-     * Deletes a field.
-     *
      * @param FieldInterface $field The field
      * @return bool Whether the field was deleted successfully
      * @throws Throwable if reasons
@@ -868,7 +862,7 @@ class Fields extends Component
         foreach ($this->getAllLayouts() as $layout) {
             if (
                 ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
-                $layout->isFieldIncluded(fn(BaseField $layoutField) => (
+                $layout->isFieldIncluded(fn(BaseField $layoutField): bool => (
                     $layoutField instanceof CustomField &&
                     $layoutField->getFieldUid() === $field->uid
                 ))
@@ -917,7 +911,7 @@ class Fields extends Component
                 $layoutConfigs = [];
             }
 
-            $this->_layouts = new MemoizableArray($layoutConfigs, fn(array $config) => $this->_layoutFromConfig($config));
+            $this->_layouts = new MemoizableArray($layoutConfigs, fn(array $config): FieldLayout => $this->_layoutFromConfig($config));
         }
 
         return $this->_layouts;

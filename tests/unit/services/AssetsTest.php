@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\db\Query;
@@ -83,7 +84,7 @@ class AssetsTest extends TestCase
                 'recordOnly' => 'Renamed/record-only/',
                 'unicodeMoved' => 'Unicode/moved/',
                 'foldedMoved' => 'Folded/moved/',
-            ], array_map(fn(int $id) => array_search($id, $paths), $folderIds));
+            ], array_map(fn(int $id): int|string|false => array_search($id, $paths), $folderIds));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
@@ -205,9 +206,7 @@ class AssetsTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider replaceAssetFileDataProvider
-     */
+    #[DataProvider('replaceAssetFileDataProvider')]
     public function testReplaceAssetFileChecksTheExtension(string $filename, bool $allowed): void
     {
         // Created with make() so the expectation is verified when the test ends

@@ -172,7 +172,7 @@ class InstallController extends Controller
         }
 
         if (!empty($errors)) {
-            $errorSummary = implode('', array_map(function($error) {
+            $errorSummary = implode('', array_map(function($error): string {
                 [$option, $error] = $error;
                 return "    --$option: $error\n";
             }, $errors));

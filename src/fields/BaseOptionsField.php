@@ -527,13 +527,13 @@ abstract class BaseOptionsField extends Field implements
                 function(ElementInterface $element): void {
                     $value = $element->getFieldValue($this->handle);
                     $options = $value instanceof MultiOptionsFieldData ? $value : [$value];
-                    if (ArrayHelper::contains($options, fn(OptionData $option) => !$option->valid)) {
+                    if (ArrayHelper::contains($options, fn(OptionData $option): bool => !$option->valid)) {
                         $element->addError($this->handle, Craft::t('yii', '{attribute} is invalid.', [
                             'attribute' => Craft::t('site', $this->name),
                         ]));
                     }
                 },
-                'when' => fn() => !$this->customOptions,
+                'when' => fn(): bool => !$this->customOptions,
             ],
         ];
     }
@@ -606,7 +606,7 @@ abstract class BaseOptionsField extends Field implements
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
-        $options = array_values(array_filter($this->options, fn($option) => !empty($option['value'])));
+        $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));
 
         if (empty($options)) {
             return Craft::t('app', 'Option Label');
@@ -771,7 +771,7 @@ abstract class BaseOptionsField extends Field implements
         if ($value instanceof MultiOptionsFieldData) {
             /** @var OptionData[] $options */
             $options = (array)$value;
-            return array_map(fn(OptionData $value) => $this->encodeValue($value), $options);
+            return array_map(fn(OptionData $value): string|array|null => $this->encodeValue($value), $options);
         }
 
         if ($value instanceof OptionData) {

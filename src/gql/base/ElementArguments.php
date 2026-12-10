@@ -82,9 +82,9 @@ abstract class ElementArguments extends Arguments
             ],
             'searchTermOptions' => [
                 'name' => 'searchTermOptions',
-                'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn() => new InputObjectType([
+                'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn(): InputObjectType => new InputObjectType([
                     'name' => 'SearchTermOptions',
-                    'fields' => fn() => [
+                    'fields' => fn(): array => [
                         'subLeft' => [
                             'name' => 'subLeft',
                             'type' => Type::boolean(),

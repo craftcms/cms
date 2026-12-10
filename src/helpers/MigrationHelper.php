@@ -156,8 +156,6 @@ class MigrationHelper
     }
 
     /**
-     * Drops all the foreign keys on a table.
-     *
      * @return array An array of the foreign keys that were just dropped.
      */
     public static function dropAllForeignKeysOnTable(string $tableName, ?Migration $migration = null): array
@@ -199,8 +197,6 @@ class MigrationHelper
     }
 
     /**
-     * Drops a foreign key.
-     *
      * @param string|string[] $columns
      */
     public static function dropForeignKey(string $tableName, array|string $columns, ?Migration $migration = null): void
@@ -219,9 +215,6 @@ class MigrationHelper
         }
     }
 
-    /**
-     * Drops all the indexes on a table.
-     */
     public static function dropAllIndexesOnTable(string $tableName, ?Migration $migration = null): void
     {
         $db = $migration ? $migration->db : Craft::$app->getDb();
@@ -233,9 +226,6 @@ class MigrationHelper
         }
     }
 
-    /**
-     * Drops all the unique indexes on a table.
-     */
     public static function dropAllUniqueIndexesOnTable(string $tableName, ?Migration $migration = null): void
     {
         $db = $migration ? $migration->db : Craft::$app->getDb();
@@ -249,8 +239,6 @@ class MigrationHelper
     }
 
     /**
-     * Drops an index.
-     *
      * @param string|string[] $columns
      */
     public static function dropIndex(string $tableName, array|string $columns, bool $unique = false, ?Migration $migration = null): void
@@ -259,8 +247,6 @@ class MigrationHelper
     }
 
     /**
-     * Restores an index.
-     *
      * @param string|string[] $columns
      */
     public static function restoreIndex(string $tableName, array|string $columns, bool $unique = false, ?Migration $migration = null): void
@@ -269,8 +255,6 @@ class MigrationHelper
     }
 
     /**
-     * Restores a foreign key.
-     *
      * @param string|string[] $columns
      */
     public static function restoreForeignKey(string $tableName, array|string $columns, string $refTable, array $refColumns, string $onUpdate, string $onDelete, ?Migration $migration = null): void

@@ -80,7 +80,7 @@ class OffController extends BaseSystemStatusController
 
         if (isset($this->retry)) {
             try {
-                $this->set('system.retryDuration', (int)$this->retry ?: null);
+                $this->set('system.retryDuration', $this->retry ?: null);
             } catch (Throwable $e) {
                 $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
                 return ExitCode::UNSPECIFIED_ERROR;

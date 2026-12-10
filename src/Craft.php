@@ -398,7 +398,7 @@ EOD;
 
         // Sort custom fields by handle
         // Note: we can't use array_multisort here! https://github.com/craftcms/cms/issues/17556
-        usort($fields, fn(FieldInterface $a, FieldInterface $b) => $a->handle <=> $b->handle);
+        usort($fields, fn(FieldInterface $a, FieldInterface $b): int => $a->handle <=> $b->handle);
 
         return [$fields, array_keys($generatedFieldHandles)];
     }
@@ -433,4 +433,4 @@ EOD;
     }
 }
 
-spl_autoload_register([Craft::class, 'autoload'], true, true);
+spl_autoload_register(Craft::autoload(...), true, true);

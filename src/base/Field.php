@@ -31,6 +31,7 @@ use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
 use GraphQL\Type\Definition\Type;
+use Stringable;
 use yii\base\Arrayable;
 use yii\base\InvalidArgumentException;
 use yii\base\NotSupportedException;
@@ -43,7 +44,7 @@ use yii\db\Schema;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-abstract class Field extends SavableComponent implements FieldInterface, Iconic, Actionable
+abstract class Field extends SavableComponent implements FieldInterface, Iconic, Actionable, Stringable
 {
     use FieldTrait;
 
@@ -191,12 +192,17 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'fieldValue',
         'fieldValues',
         'firstSave',
+        'from',
+        'groupBy',
         'hardDelete',
         'hasMethods',
+        'having',
         'icon',
         'id',
+        'indexBy',
         'isNewForSite',
         'isProvisionalDraft',
+        'join',
         'language',
         'level',
         'lft',
@@ -208,6 +214,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'next',
         'nextSibling',
         'owner',
+        'params',
         'parent',
         'parents',
         'prev',
@@ -229,6 +236,8 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'scenario',
         'searchKeywords',
         'searchScore',
+        'select',
+        'selectOption',
         'siblings',
         'site',
         'siteId',
@@ -241,11 +250,13 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'title',
         'trashed',
         'uid',
+        'union',
         'updatingFromDerivative',
         'uri',
         'url',
         'viewMode',
         'where',
+        'withQueries',
     ];
 
     /**
@@ -348,11 +359,11 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      * @param string|null $key The data key to fetch, if this field stores multiple values
      * @since 5.0.0
      */
-    protected static function valueSql(array $instances, string $key = null): ?string
+    protected static function valueSql(array $instances, ?string $key = null): ?string
     {
         $valuesSql = array_filter(
-            array_map(fn(self $field) => $field->getValueSql($key), $instances),
-            fn(?string $valueSql) => $valueSql !== null,
+            array_map(fn(self $field): ?string => $field->getValueSql($key), $instances),
+            fn(?string $valueSql): bool => $valueSql !== null,
         );
 
         if (empty($valuesSql)) {
@@ -567,7 +578,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
                     'icon' => 'gear',
                     'label' => Craft::t('app', 'Field settings'),
                 ];
-                $view->registerJsWithVars(fn($id, $params) => <<<JS
+                $view->registerJsWithVars(fn($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     new Craft.CpScreenSlideout('fields/edit-field', {
@@ -772,7 +783,7 @@ JS, [
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         // Just return the input HTML with disabled inputs by default
-        return Html::disableInputs(fn() => $this->getInputHtml($value, $element));
+        return Html::disableInputs(fn(): string => $this->getInputHtml($value, $element));
     }
 
     /**
@@ -1104,6 +1115,9 @@ JS, [
                 [$precision, $scale] = Db::parseColumnPrecisionAndScale($dbType) ?? [null, null];
                 if ($precision !== null && $scale !== null) {
                     $castType .= "($precision,$scale)";
+                } elseif ($db->getIsMysql()) {
+                    // MySQL’s DECIMAL defaults to DECIMAL(10,0), which rounds values to integers
+                    $castType .= '(65,30)';
                 }
             }
 

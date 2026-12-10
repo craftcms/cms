@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\HtmlPurifier;
 use craft\test\TestCase;
 use HTMLPurifier_Config;
@@ -21,9 +22,7 @@ use HTMLPurifier_Config;
  */
 class HtmlPurifierTest extends TestCase
 {
-    /**
-     * @dataProvider cleanUtf8DataProvider
-     */
+    #[DataProvider('cleanUtf8DataProvider')]
     public function testCleanUtf8(string $expected, string $string): void
     {
         self::assertSame($expected, HtmlPurifier::cleanUtf8($string));

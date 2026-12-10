@@ -242,7 +242,7 @@ class DateTimeHelper
      */
     public static function timeZoneAbbreviation(
         string|DateTimeZone $timeZone,
-        ?DateTime $date = null,
+        ?DateTimeInterface $date = null,
     ): string {
         if (is_string($timeZone)) {
             $normalized = static::normalizeTimeZone($timeZone);
@@ -252,9 +252,7 @@ class DateTimeHelper
             $timeZone = new DateTimeZone($normalized);
         }
 
-        $utc = new DateTimeZone('UTC');
-        $date = $date ? (clone $date)->setTimezone($utc) : static::now($utc);
-        $timestamp = $date->getTimestamp();
+        $timestamp = ($date ?? static::now())->getTimestamp();
         $transition = $timeZone->getTransitions($timestamp, $timestamp);
 
         if ($transition === false) {
@@ -778,9 +776,7 @@ class DateTimeHelper
         $dateInterval = static::toDateInterval($dateInterval) ?: new DateInterval('PT0S');
         $secondsOnly = !$dateInterval->y && !$dateInterval->m && !$dateInterval->d && !$dateInterval->h && !$dateInterval->i;
 
-        if ($showSeconds === null) {
-            $showSeconds = $secondsOnly;
-        }
+        $showSeconds ??= $secondsOnly;
 
         $timeComponents = [];
 
@@ -975,7 +971,7 @@ class DateTimeHelper
             $m[] = $pmAlt;
         }
 
-        $quoted = implode('|', array_map(fn($v) => preg_quote($v, '/'), $m));
+        $quoted = implode('|', array_map(fn($v): string => preg_quote($v, '/'), $m));
 
         if (preg_match("/(.*)($quoted)(.*)/iu", $value, $matches)) {
             $value = $matches[1] . $matches[3];

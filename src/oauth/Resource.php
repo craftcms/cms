@@ -107,7 +107,7 @@ class Resource extends BaseObject
 
         return array_values(array_filter(
             $scopes,
-            fn(string $scope) => !in_array($scope, $this->scopeLevels, true) || in_array($scope, $granted, true),
+            fn(string $scope): bool => !in_array($scope, $this->scopeLevels, true) || in_array($scope, $granted, true),
         ));
     }
 

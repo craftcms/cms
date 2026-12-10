@@ -224,7 +224,7 @@ readonly class Entries
             'id' => $id,
             'ownerId' => $owner->id,
             'field' => $field->handle,
-            'entries' => array_map(fn(Entry $entry) => $this->elementSerializer->summarize($entry), $entries),
+            'entries' => array_map(fn(Entry $entry): array => $this->elementSerializer->summarize($entry), $entries),
         ];
     }
 }

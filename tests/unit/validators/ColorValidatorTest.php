@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\ColorValidator;
@@ -36,9 +37,7 @@ class ColorValidatorTest extends TestCase
         self::assertSame('/^(?:#[0-9a-f]{6}|transparent)$/', $this->colorValidator->pattern);
     }
 
-    /**
-     * @dataProvider normalizeColorDataProvider
-     */
+    #[DataProvider('normalizeColorDataProvider')]
     public function testNormalizeColor(string $expected, string $color): void
     {
         self::assertSame($expected, ColorValidator::normalizeColor($color));
@@ -54,9 +53,7 @@ class ColorValidatorTest extends TestCase
         });
     }
 
-    /**
-     * @dataProvider colorValidatorAttributesDataProvider
-     */
+    #[DataProvider('colorValidatorAttributesDataProvider')]
     public function testAttributeValidation(string $input, bool $mustValidate): void
     {
         $this->model->exampleParam = $input;
@@ -65,9 +62,7 @@ class ColorValidatorTest extends TestCase
         $this->_assertValidation($mustValidate);
     }
 
-    /**
-     * @dataProvider alphaColorValidatorAttributesDataProvider
-     */
+    #[DataProvider('alphaColorValidatorAttributesDataProvider')]
     public function testAlphaAttributeValidation(string $input, bool $mustValidate): void
     {
         $this->model->exampleParam = $input;

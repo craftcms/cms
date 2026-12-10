@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use craft\gql\base\ElementResolver;
 use craft\gql\resolvers\elements\Asset as AssetResolver;
 use craft\gql\resolvers\elements\Category as CategoryResolver;
@@ -33,9 +34,7 @@ class ElementResolverClassTest extends TestCase
         self::assertNull($this->_elementResolverClass(ElementType::class));
     }
 
-    /**
-     * @dataProvider builtInResolverClassesDataProvider
-     */
+    #[DataProvider('builtInResolverClassesDataProvider')]
     public function testBuiltInTypesOverrideElementResolverClass(string $gqlType, string $expectedResolverClass): void
     {
         self::assertSame($expectedResolverClass, $this->_elementResolverClass($gqlType));
@@ -77,7 +76,6 @@ class ElementResolverClassTest extends TestCase
     private function _elementResolverClass(string $gqlType): ?string
     {
         $method = new ReflectionMethod($gqlType, 'elementResolverClass');
-        $method->setAccessible(true);
 
         return $method->invoke(null);
     }

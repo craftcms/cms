@@ -114,8 +114,7 @@ abstract class BaseContentFixture extends DbFixture
      */
     protected function findElement(array $data): ?ElementInterface
     {
-        $class = $this->elementType;
-        $query = $class::find();
+        $query = $this->elementType::find();
         if (isset($data['criteria'])) {
             Craft::configure($query, $data['criteria']);
         }

@@ -288,8 +288,6 @@ class UpdateController extends Controller
 
     /**
      * Returns the new Composer requirements.
-     *
-     * @param string ...$handles
      */
     private function _getRequirements(string ...$handles): array
     {
@@ -437,9 +435,7 @@ class UpdateController extends Controller
             return;
         }
 
-        if ($to === null) {
-            $to = $update->getLatest()->version ?? $from;
-        }
+        $to ??= $update->getLatest()->version ?? $from;
 
         if ($to === $from) {
             $this->stdout("Skipping $handle because it’s already up to date." . PHP_EOL, Console::FG_GREY);
@@ -618,6 +614,11 @@ class UpdateController extends Controller
      */
     private function _checkCraftLicense(): ?int
     {
+        // Craft Cloud projects don't need a license key
+        if (App::env('CRAFT_CLOUD_PROJECT_ID')) {
+            return null;
+        }
+
         if (!App::licenseKey()) {
             if (defined('CRAFT_LICENSE_KEY')) {
                 $this->stderr('The license key defined by the CRAFT_LICENSE_KEY PHP constant is invalid.' . PHP_EOL, Console::FG_RED);

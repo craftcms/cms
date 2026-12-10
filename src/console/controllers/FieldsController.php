@@ -35,8 +35,6 @@ class FieldsController extends Controller
 {
     /**
      * Merges custom fields together.
-     *
-     * @param string ...$handles
      */
     public function actionMerge(string ...$handles): int
     {
@@ -52,8 +50,8 @@ class FieldsController extends Controller
                 if (str_ends_with($handle, '#')) {
                     $pattern = preg_quote(substr($handle, 0, -1), '/');
                     return Collection::make($fieldsService->getAllFields())
-                        ->filter(fn(FieldInterface $field) => preg_match("/^$pattern\d*$/", $field->handle))
-                        ->map(fn(FieldInterface $field) => $field->handle)
+                        ->filter(fn(FieldInterface $field): int|false => preg_match("/^$pattern\d*$/", $field->handle))
+                        ->map(fn(FieldInterface $field): ?string => $field->handle)
                         ->all();
                 }
                 return $handle;
@@ -78,7 +76,7 @@ class FieldsController extends Controller
                     }
                     return $field;
                 })
-                ->keyBy(fn(FieldInterface $field) => $field->handle);
+                ->keyBy(fn(FieldInterface $field): ?string => $field->handle);
         } catch (InvalidFieldException $e) {
             $this->stderr(sprintf("%s\n", $e->getMessage()), Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
@@ -90,7 +88,7 @@ class FieldsController extends Controller
         $layouts = $layoutsByField->values()->flatten(1)->unique();
 
         // Make sure all the layouts either have an ID or UUID; otherwise we wouldn't know what to do with it
-        $unsavableLayouts = $layouts->filter(fn(FieldLayout $layout) => !$layout->id && !$layout->uid);
+        $unsavableLayouts = $layouts->filter(fn(FieldLayout $layout): bool => !$layout->id && !$layout->uid);
         if ($unsavableLayouts->isNotEmpty()) {
             $this->output(<<<EOD
 These fields can’t be merged because they’re used in field layouts that don’t
@@ -104,11 +102,11 @@ EOD, Console::FG_RED);
         }
 
         // If any of them are single-instance fields, make sure there are no layouts that already 2+ of them
-        if ($fields->contains(fn(FieldInterface $field) => !$field::isMultiInstance())) {
+        if ($fields->contains(fn(FieldInterface $field): bool => !$field::isMultiInstance())) {
             foreach ($layouts as $layout) {
                 $includedFieldCount = 0;
                 foreach ($layout->getCustomFields() as $layoutField) {
-                    if ($fields->contains(fn(FieldInterface $field) => $field->id === $layoutField->id)) {
+                    if ($fields->contains(fn(FieldInterface $field): bool => $field->id === $layoutField->id)) {
                         $includedFieldCount++;
                         if ($includedFieldCount > 1) {
                             break;
@@ -117,8 +115,8 @@ EOD, Console::FG_RED);
                 }
                 if ($includedFieldCount > 1) {
                     $singleInstanceFields = $fields
-                        ->filter(fn(FieldInterface $field) => !$field::isMultiInstance())
-                        ->map(fn(FieldInterface $field) => sprintf('%s (%s)', $field->name, $field::displayName()))
+                        ->filter(fn(FieldInterface $field): bool => !$field::isMultiInstance())
+                        ->map(fn(FieldInterface $field): string => sprintf('%s (%s)', $field->name, $field::displayName()))
                         ->all();
                     $this->output($this->markdownToAnsi(sprintf(<<<EOD
 These fields can’t be merged because %s %s support multiple instances,
@@ -134,7 +132,7 @@ EOD,
         }
 
         /** @var Collection<string,bool> $canMergeByField */
-        $canMergeByField = $fields->map(fn() => true);
+        $canMergeByField = $fields->map(fn(): bool => true);
         $reasons = [];
 
         foreach ($fields as $fieldA) {
@@ -149,13 +147,13 @@ EOD,
         }
 
         /** @var Collection<string,string> $mergeableFields */
-        $mergeableFields = $canMergeByField->filter()->map(fn(bool $value, string $handle) => $handle);
+        $mergeableFields = $canMergeByField->filter()->map(fn(bool $value, string $handle): string => $handle);
 
         if ($mergeableFields->isEmpty()) {
             $this->stderr(sprintf(
                 "Not all of those fields support merging into/from the other ones%s\n",
                 !empty($reasons)
-                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason) => " - $reason", $reasons)))
+                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason): string => " - $reason", $reasons)))
                     : '.',
             ), Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
@@ -181,7 +179,7 @@ EOD,
         }
 
         $persistingField = $this->choosePersistingField($fields, $layoutsByField, $mergeableFields);
-        $outgoingFields = $fields->filter(fn(FieldInterface $field) => $field->handle !== $persistingField->handle);
+        $outgoingFields = $fields->filter(fn(FieldInterface $field): bool => $field->handle !== $persistingField->handle);
 
         $this->output();
 
@@ -222,8 +220,8 @@ MD, $fields->keys()->join(',')));
 
         /** @var Collection<Collection<FieldInterface>> $groups */
         $groups = Collection::make($fieldsService->getAllFields())
-            ->filter(fn($field) => $field instanceof MergeableFieldInterface)
-            ->groupBy(fn(FieldInterface $field) => implode(',', [
+            ->filter(fn($field): bool => $field instanceof MergeableFieldInterface)
+            ->groupBy(fn(FieldInterface $field): string => implode(',', [
                 $field::class,
                 (int)$field->searchable,
                 $field->translationMethod,
@@ -239,7 +237,7 @@ MD, $fields->keys()->join(',')));
                 /** @var MergeableFieldInterface $first */
                 $first = $others->shift();
                 $reason = null;
-                return $others->doesntContain(fn(MergeableFieldInterface $other) => (
+                return $others->doesntContain(fn(MergeableFieldInterface $other): bool => (
                     !$other->canMergeInto($first, $reason) ||
                     !$first->canMergeFrom($other, $reason)
                 ));
@@ -271,9 +269,9 @@ MD, $fields->keys()->join(',')));
                 ->each(function(FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
-                ->sortBy(fn(FieldInterface $field) => $field->handle)
-                ->sortBy(fn(FieldInterface $field) => count($usagesByField[$field->id]), SORT_NUMERIC, true)
-                ->keyBy(fn(FieldInterface $field) => $field->handle)
+                ->sortBy(fn(FieldInterface $field): ?string => $field->handle)
+                ->sortBy(fn(FieldInterface $field): int => count($usagesByField[$field->id]), SORT_NUMERIC, true)
+                ->keyBy(fn(FieldInterface $field): ?string => $field->handle)
                 ->each(function(FieldInterface $field) use (&$usagesByField): void {
                     $this->output($this->markdownToAnsi(sprintf(
                         " - `%s` (%s)",
@@ -292,7 +290,7 @@ MD, $fields->keys()->join(',')));
 
             $mergingRelationFields = $group->first() instanceof BaseRelationField;
             if ($mergingRelationFields) {
-                $handles = $group->map(fn(FieldInterface $field) => $field->handle)->values()->all();
+                $handles = $group->map(fn(FieldInterface $field): ?string => $field->handle)->values()->all();
                 array_push($relationFieldHandles, ...$handles);
                 $this->warning('Merging relation fields should only be done after all elements using them have been resaved.');
                 if ($this->confirm('Resave them now?', true)) {
@@ -318,8 +316,8 @@ MD, $fields->keys()->join(',')));
             $choice = $this->select(
                 'Choose:',
                 $group
-                    ->keyBy(fn(FieldInterface $field) => $field->handle)
-                    ->map(fn(FieldInterface $field) => $field->getUiLabel())
+                    ->keyBy(fn(FieldInterface $field): ?string => $field->handle)
+                    ->map(fn(FieldInterface $field): string => $field->getUiLabel())
                     ->all(),
                 $group->first()->handle,
             );
@@ -375,7 +373,7 @@ MD, implode(',', $relationFieldHandles)));
     ): FieldInterface {
         if ($mergeableFields->count() > 1) {
             /** @var Collection<string,string> $infoByField */
-            $infoByField = $mergeableFields->map(fn(string $handle) => sprintf(
+            $infoByField = $mergeableFields->map(fn(string $handle): string => sprintf(
                 ' - `%s` (%s)',
                 $handle,
                 $this->usagesDescriptor($layoutsByField[$handle]),
@@ -390,7 +388,7 @@ MD, $infoByField->join("\n"))));
             $this->output();
 
             $layoutsByField = $layoutsByField
-                ->sortBy(fn(array $layouts) => count($layouts), SORT_NUMERIC, true);
+                ->sortBy(fn(array $layouts): int => count($layouts), SORT_NUMERIC, true);
 
             $choice = $this->select(
                 'Choose:',
@@ -509,7 +507,7 @@ MD, $infoByField->join("\n"))));
                     $fieldsService->saveLayout($layout);
                 }
                 if ($layout->uid) {
-                    $projectConfigOccurrences = $projectConfigService->find(fn(array $item) => (
+                    $projectConfigOccurrences = $projectConfigService->find(fn(array $item): bool => (
                         isset($item[$layout->uid]) ||
                         in_array($layout->uid, array_column($item[ProjectConfig::ASSOC_KEY] ?? [], 0), true)
                     ));
@@ -547,7 +545,6 @@ MD, $infoByField->join("\n"))));
     /**
      * Deletes custom fields.
      *
-     * @param string ...$handles
      * @since 5.7.0
      */
     public function actionDelete(string ...$handles): int

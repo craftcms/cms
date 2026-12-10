@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\i18n;
 
+use Codeception\Attribute\DataProvider;
 use craft\i18n\Locale;
 use craft\test\TestCase;
 
@@ -18,9 +19,7 @@ use craft\test\TestCase;
  */
 class LocaleTest extends TestCase
 {
-    /**
-     * @dataProvider languageIdDataProvider
-     */
+    #[DataProvider('languageIdDataProvider')]
     public function testLanguageId(string $expected, string $locale): void
     {
         self::assertSame($expected, Locale::languageId($locale));
@@ -43,9 +42,7 @@ class LocaleTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider orientationDataProvider
-     */
+    #[DataProvider('orientationDataProvider')]
     public function testOrientation(string $expected, string $locale): void
     {
         self::assertSame($expected, (new Locale($locale))->getOrientation());

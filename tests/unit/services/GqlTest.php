@@ -41,10 +41,14 @@ use craft\services\Volumes;
 use craft\test\mockclasses\gql\MockDirective;
 use craft\test\mockclasses\gql\MockType;
 use craft\test\TestCase;
+use GraphQL\Type\Definition\Directive;
 use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Definition\ScalarType;
+use GraphQL\Type\Schema;
 use UnitTester;
 use yii\base\Event;
 use yii\base\Exception;
+use yii\caching\CacheInterface;
 use yii\caching\TagDependency;
 
 class GqlTest extends TestCase
@@ -84,7 +88,7 @@ class GqlTest extends TestCase
     public function testCreatingSchemaSuccess(): void
     {
         $schema = Craft::$app->getGql()->getSchemaDef();
-        self::assertInstanceOf(\GraphQL\Type\Schema::class, $schema);
+        self::assertInstanceOf(Schema::class, $schema);
     }
 
     /**
@@ -132,7 +136,7 @@ class GqlTest extends TestCase
             ];
         });
 
-        $this->expectException('craft\errors\GqlException');
+        $this->expectException(GqlException::class);
         Craft::$app->getGql()->getSchemaDef(null, true);
     }
 
@@ -207,7 +211,7 @@ class GqlTest extends TestCase
         });
 
         $directive = Craft::$app->getGql()->getSchemaDef()->getDirective(MockDirective::name());
-        self::assertInstanceOf(\GraphQL\Type\Definition\Directive::class, $directive);
+        self::assertInstanceOf(Directive::class, $directive);
     }
 
     /**
@@ -223,7 +227,7 @@ class GqlTest extends TestCase
         MockType::getType();
 
         $mockType = Craft::$app->getGql()->getSchemaDef()->getType(MockType::getName());
-        self::assertInstanceOf(\GraphQL\Type\Definition\ScalarType::class, $mockType);
+        self::assertInstanceOf(ScalarType::class, $mockType);
     }
 
     /**
@@ -421,6 +425,7 @@ class GqlTest extends TestCase
         $cache = Craft::$app->getCache();
         $cacheKey = 'testCachedResultCollectsCacheInfo';
         $cacheValue = ['testValue'];
+        $this->assertInstanceOf(CacheInterface::class, $cache);
 
         $cache->set($cacheKey, $cacheValue);
         self::assertNull($gql->getCachedResult($cacheKey));
@@ -479,7 +484,7 @@ class GqlTest extends TestCase
 
         // Test fetching public schema creates public token
         $publicToken = $gql->getPublicToken();
-        self::assertEquals($publicToken->accessToken, GqlToken::PUBLIC_TOKEN);
+        self::assertEquals(GqlToken::PUBLIC_TOKEN, $publicToken->accessToken);
 
         // Test deleting
         $gql->deleteTokenById($token->id);

@@ -991,7 +991,7 @@ class Assets
                 trim($renderedSubpath, '/') != $renderedSubpath ||
                 str_contains($renderedSubpath, '//') ||
                 Collection::make(explode('/', $renderedSubpath))
-                    ->contains(fn(string $segment) => ElementHelper::isTempSlug($segment))
+                    ->contains(fn(string $segment): bool => ElementHelper::isTempSlug($segment))
             ) {
                 throw new InvalidSubpathException($subpath);
             }

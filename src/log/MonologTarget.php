@@ -158,7 +158,7 @@ class MonologTarget extends PsrTarget
         $levelMap = Collection::make((array) $this->getLevels());
         $monologLevel = Logger::toMonologLevel($level);
         $messages = Collection::make($messages)
-            ->filter(function($message) use ($levelMap, $monologLevel) {
+            ->filter(function($message) use ($levelMap, $monologLevel): bool {
                 $level = $message[1];
                 $psrLevel = is_int($level) ? $levelMap->get($level) : $level;
 

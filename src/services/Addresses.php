@@ -104,13 +104,11 @@ class Addresses extends Component implements FieldLayoutProviderInterface
         $this->_subdivisionRepository = new SubdivisionRepository();
         $this->_addressFormatRepository = new AddressFormatRepository();
 
-        if ($this->formatter === null) {
-            $this->formatter = new DefaultFormatter(
-                $this->getAddressFormatRepository(),
-                $this->getCountryRepository(),
-                $this->getSubdivisionRepository()
-            );
-        }
+        $this->formatter ??= new DefaultFormatter(
+            $this->getAddressFormatRepository(),
+            $this->getCountryRepository(),
+            $this->getSubdivisionRepository()
+        );
     }
 
     public function getCountryRepository(): CountryRepository
@@ -259,18 +257,12 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     /**
      * Formats the address model into the correct sequence and format in HTML.
-     *
-     * @param FormatterInterface|null $formatter
      */
-    public function formatAddress(Address $address, array $options = [], FormatterInterface $formatter = null): string
+    public function formatAddress(Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {
-        if (!isset($options['locale'])) {
-            $options['locale'] = Craft::$app->language;
-        }
+        $options['locale'] ??= Craft::$app->language;
 
-        if ($formatter === null) {
-            $formatter = $this->formatter;
-        }
+        $formatter ??= $this->formatter;
 
         return $formatter->format($address, $options);
     }

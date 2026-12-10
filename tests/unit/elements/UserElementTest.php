@@ -127,8 +127,8 @@ class UserElementTest extends TestCase
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => function($tokenParam) {
+            'getHasSessionId' => fn(): bool => true,
+            'get' => function($tokenParam): string {
                 self::assertSame(Craft::$app->getUser()->tokenParam, $tokenParam);
 
                 return 'TOKEN';
@@ -245,6 +245,7 @@ class UserElementTest extends TestCase
         // Check valid.
         $dateTime = new DateTime('now', new DateTimeZone('UTC'));
         $dateTime->add(new DateInterval('P2D'));
+        $this->assertInstanceOf(DateTime::class, $cooldown);
         $this->tester->assertEqualDates(
             $this,
             $cooldown->format('Y-m-d H:i:s'),
@@ -331,7 +332,7 @@ class UserElementTest extends TestCase
     {
         self::assertTrue($this->activeUser->authenticate('password'));
         self::assertFalse($this->inactiveUser->authenticate('password'));
-        self::assertEquals($this->inactiveUser->authError, User::AUTH_INVALID_CREDENTIALS);
+        self::assertSame(User::AUTH_INVALID_CREDENTIALS, $this->inactiveUser->authError);
         $this->inactiveUser->authError = null;
     }
 
@@ -403,6 +404,35 @@ class UserElementTest extends TestCase
         $user3->setEagerLoadedElements('addresses', [], $plan);
         self::assertCount(0, $user3->getAddresses());
         self::assertSame($user3->getAddresses(), $user3->addresses);
+    }
+
+    public function testCopyUrlActionsPromptWithTheUrlTheyCopy(): void
+    {
+        Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
+        $pendingUser = new User([
+            'username' => 'pendingUser',
+            'email' => 'pending@user.com',
+            'pending' => true,
+        ]);
+        $this->tester->saveElement($pendingUser);
+
+        try {
+            foreach ([
+                [$pendingUser, 'Copy activation URL…', 'Copy the activation URL'],
+                [$this->activeUser, 'Copy password reset URL…', 'Copy the password reset URL'],
+            ] as [$user, $label, $prompt]) {
+                $view = Craft::$app->getView();
+                $view->startJsBuffer();
+                $labels = array_column($user->getActionMenuItems(), 'label');
+                $js = $view->clearJsBuffer(false);
+
+                self::assertContains($label, $labels);
+                self::assertStringContainsString(sprintf('label: "%s"', $prompt), (string) $js);
+            }
+        } finally {
+            Craft::$app->getUser()->setIdentity(null);
+            $this->tester->deleteElement($pendingUser);
+        }
     }
 
     /**

@@ -10,6 +10,7 @@ namespace crafttests\unit\web\twig;
 use ArrayAccess;
 use ArrayIterator;
 use ArrayObject;
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Model;
 use craft\base\Renderable;
@@ -20,6 +21,7 @@ use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\fields\MissingField;
 use craft\fields\PlainText;
+use craft\helpers\StringHelper;
 use craft\helpers\Template as TemplateHelper;
 use craft\models\FieldLayout;
 use craft\test\TestCase;
@@ -954,9 +956,8 @@ class ExtensionTest extends TestCase
     /**
      * Array filters that read a key from each element must not let sandboxed templates access anything that they
      * couldn’t access directly, whether via nested key paths or properties the sandbox doesn’t allow.
-     *
-     * @dataProvider sandboxedArrayFilterKeyDataProvider
      */
+    #[DataProvider('sandboxedArrayFilterKeyDataProvider')]
     public function testSandboxedArrayFiltersCheckKeys(string $template, string $templateMode = View::TEMPLATE_MODE_SITE): void
     {
         Craft::$app->getConfig()->getGeneral()->enableTwigSandbox = true;
@@ -1121,7 +1122,7 @@ class ExtensionTest extends TestCase
         };
         $fingerprint = function(mixed $value) use (&$fingerprint): string {
             if (is_array($value)) {
-                return '[' . implode(',', array_map(fn($k) => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
+                return '[' . implode(',', array_map(fn($k): string => "$k:" . $fingerprint($value[$k]), array_keys($value))) . ']';
             }
             return is_object($value) ? 'object#' . spl_object_id($value) : var_export($value, true);
         };
@@ -1132,8 +1133,8 @@ class ExtensionTest extends TestCase
 
         try {
             $callables = [
-                ...array_map(fn($name) => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
-                ...array_map(fn($name) => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
+                ...array_map(fn($name): array => ['filter', $name, $twig->getFilter($name)], array_unique($config['allowedFilters'])),
+                ...array_map(fn($name): array => ['function', $name, $twig->getFunction($name)], array_unique($config['allowedFunctions'])),
             ];
 
             foreach ($callables as [$type, $name, $callable]) {
@@ -1170,7 +1171,7 @@ class ExtensionTest extends TestCase
 
                     // The result must not depend on whether a value matches a secret
                     foreach ($secrets as $key => $secret) {
-                        [$a, $b, $c] = array_map(fn($value) => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
+                        [$a, $b, $c] = array_map(fn($value): string => $fingerprint($call($input, $key, $value)), [$secret, 'SECRET_X', 'SECRET_Y']);
                         if ($b === $c && $a !== $b) {
                             $failures["$type $name"] ??= "input $i: reveals whether \"$key\" matches";
                         }
@@ -1315,8 +1316,8 @@ class ExtensionTest extends TestCase
     /**
      * @throws LoaderError
      * @throws SyntaxError
-     * @dataProvider addressFilterDataProvider
      */
+    #[DataProvider('addressFilterDataProvider')]
     public function testAddressFilter(string $renderString, array $variables, string $expected): void
     {
         $this->testRenderResult($expected, $renderString, $variables);
@@ -1539,9 +1540,7 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider createFunctionDataProvider
-     */
+    #[DataProvider('createFunctionDataProvider')]
     public function testCreateFunction(bool $allowed, string $class): void
     {
         if (!class_exists($class) && !interface_exists($class)) {
@@ -1560,12 +1559,12 @@ class ExtensionTest extends TestCase
         }
     }
 
-    public function createFunctionDataProvider(): array
+    public static function createFunctionDataProvider(): array
     {
         return [
             // Ordinary classes remain creatable.
             'Craft model' => [true, FieldLayout::class],
-            'craft\helpers class' => [true, 'craft\\helpers\\StringHelper'],
+            'craft\helpers class' => [true, StringHelper::class],
             // The read gadget from the report: not on the denylist by class or by the
             // Spl*/*Iterator name patterns, so it was reachable despite GHSA-957r-qf9p-67xw.
             'DOMDocument (reported bypass)' => [false, 'DOMDocument'],
@@ -1599,9 +1598,7 @@ class ExtensionTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider createFunctionInStringTemplateDataProvider
-     */
+    #[DataProvider('createFunctionInStringTemplateDataProvider')]
     public function testCreateFunctionInStringTemplate(callable $render): void
     {
         $this->expectException(RuntimeError::class);
@@ -1609,13 +1606,13 @@ class ExtensionTest extends TestCase
         $render($this->view);
     }
 
-    public function createFunctionInStringTemplateDataProvider(): array
+    public static function createFunctionInStringTemplateDataProvider(): array
     {
         $create = '{{ create("stdClass") ? "created" : "not created" }}';
 
         return [
             'renderString()' => [
-                fn(View $view) => $view->renderString($create),
+                fn(View $view): string => $view->renderString($create),
             ],
             'renderSandboxedString() with the sandbox disabled' => [
                 function(View $view) use ($create): void {
@@ -1629,19 +1626,19 @@ class ExtensionTest extends TestCase
                 },
             ],
             'renderObjectTemplate()' => [
-                fn(View $view) => $view->renderObjectTemplate($create, new stdClass()),
+                fn(View $view): string => $view->renderObjectTemplate($create, new stdClass()),
             ],
             'renderObjectTemplate() with XMLWriter' => [
-                fn(View $view) => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
+                fn(View $view): string => $view->renderObjectTemplate('{% set w = create("XMLWriter") %}', new stdClass()),
             ],
             'renderObjectTemplate() with a config array' => [
-                fn(View $view) => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
+                fn(View $view): string => $view->renderObjectTemplate('{{ create({class: "stdClass"}) ? "created" }}', new stdClass()),
             ],
             'file template included from a string template' => [
-                fn(View $view) => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
+                fn(View $view): string => $view->renderString('{% include "create.twig" %}', ['class' => stdClass::class], View::TEMPLATE_MODE_SITE),
             ],
             'object template nested in a string template' => [
-                fn(View $view) => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
+                fn(View $view): string => $view->renderString('{{ view.renderObjectTemplate(t, o) }}', [
                     'view' => $view,
                     't' => $create,
                     'o' => new stdClass(),
@@ -1950,9 +1947,7 @@ class ExtensionTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider collectFunctionDataProvider
-     */
+    #[DataProvider('collectFunctionDataProvider')]
     public function testCollectFunction(string $expectedClass, array $items): void
     {
         $this->testRenderResult(
@@ -2164,7 +2159,7 @@ EOL;
         string $renderString,
         array $variables = [],
         string $templateMode = View::TEMPLATE_MODE_SITE,
-    ) {
+    ): void {
         $result = $this->view->renderString($renderString, $variables, $templateMode);
         self::assertSame(
             $expectedString,

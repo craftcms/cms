@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\enums;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\enums\Color;
 use craft\helpers\Diff;
@@ -21,9 +22,7 @@ use yii\base\InvalidArgumentException;
  */
 class ColorEnumTest extends TestCase
 {
-    /**
-     * @dataProvider getCssVarDataProvider
-     */
+    #[DataProvider('getCssVarDataProvider')]
     public function testCssVar(string|false $expected, string $color, int $shade): void
     {
         if ($expected === false) {

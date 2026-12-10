@@ -175,7 +175,7 @@ class Controller extends YiiController
      */
     public function actions(): array
     {
-        return array_map(fn(array $action) => $action['action'], $this->_actions);
+        return array_map(fn(array $action): string|array => $action['action'], $this->_actions);
     }
 
     /**
@@ -226,7 +226,7 @@ class Controller extends YiiController
      * @return int|false The number of bytes printed or false on error
      * @since 5.5.0
      */
-    public function output(string $string = null): int|false
+    public function output(?string $string = null): int|false
     {
         if ($string !== null && $this->isColorEnabled()) {
             $args = func_get_args();

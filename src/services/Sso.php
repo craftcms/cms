@@ -120,9 +120,7 @@ class Sso extends Component
      */
     private function _providers(): MemoizableArray
     {
-        if (!isset($this->_providers)) {
-            $this->_providers = $this->initProviders();
-        }
+        $this->_providers ??= $this->initProviders();
 
         return $this->_providers;
     }

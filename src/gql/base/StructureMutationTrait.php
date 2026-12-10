@@ -46,10 +46,6 @@ trait StructureMutationTrait
         }
     }
 
-    /**
-     * Get the related element.
-     *
-     */
     protected function getRelatedElement(int $elementId): ElementInterface
     {
         $relatedElement = Craft::$app->getElements()->getElementById($elementId, null, '*');

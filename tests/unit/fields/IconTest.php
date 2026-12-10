@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use craft\fields\Icon;
 use craft\test\TestCase;
 
@@ -18,9 +19,7 @@ use craft\test\TestCase;
  */
 class IconTest extends TestCase
 {
-    /**
-     * @dataProvider normalizeValueDataProvider
-     */
+    #[DataProvider('normalizeValueDataProvider')]
     public function testNormalizeValue(?string $expected, string $value): void
     {
         self::assertSame($expected, (new Icon())->normalizeValue($value, null)?->serialize());

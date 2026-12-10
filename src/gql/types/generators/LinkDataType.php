@@ -8,6 +8,7 @@
 namespace craft\gql\types\generators;
 
 use Craft;
+use craft\base\ElementInterface;
 use craft\fields\data\LinkData as LinkFieldData;
 use craft\fields\Link;
 use craft\fields\linktypes\BaseElementLinkType;
@@ -50,7 +51,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
     {
         // @TODO at next breaking change name space the types per field as they can have different settings
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new LinkData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): LinkData => new LinkData([
             'name' => $typeName,
             'fields' => function() use ($context, $typeName) {
                 $fields = [
@@ -99,7 +100,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                         $fields['element'] = [
                             'name' => 'element',
                             'type' => Element::getType(),
-                            'resolve' => fn(LinkFieldData $value) => $value->getElement(),
+                            'resolve' => fn(LinkFieldData $value): ?ElementInterface => $value->getElement(),
                         ];
                     }
                 }

@@ -120,9 +120,7 @@ class UrlManager extends \yii\web\UrlManager
         }
 
         // Make sure there's a params array
-        if (!isset($route[1])) {
-            $route[1] = [];
-        }
+        $route[1] ??= [];
 
         // Merge in any additional route params
         $route[1] = $this->_routeParams = ArrayHelper::merge($route[1], $this->_routeParams);
@@ -523,6 +521,7 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Returns the route for `.well-known/passkey-endpoints` requests, per
      * https://www.w3.org/TR/passkey-endpoints/.
+     * @return array<int, string>
      */
     private function _passkeyEndpointsRoute(): array
     {

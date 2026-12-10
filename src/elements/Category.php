@@ -223,7 +223,7 @@ class Category extends Element
             $groups = Craft::$app->getCategories()->getAllGroups();
         }
 
-        return array_map(fn(CategoryGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn(CategoryGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**
@@ -318,12 +318,12 @@ class Category extends Element
             'uri' => Craft::t('app', 'URI'),
             [
                 'label' => Craft::t('app', 'Group'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
                     $groupIds = Collection::make(Craft::$app->getCategories()->getAllGroups())
-                        ->sort(fn(CategoryGroup $a, CategoryGroup $b) => $dir === SORT_ASC
+                        ->sort(fn(CategoryGroup $a, CategoryGroup $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn(CategoryGroup $group) => $group->id)
+                        ->map(fn(CategoryGroup $group): ?int => $group->id)
                         ->all();
                     return new FixedOrderExpression('categories.groupId', $groupIds, $db);
                 },
@@ -787,7 +787,6 @@ class Category extends Element
     /**
      * Returns the category's group.
      *
-     * @return CategoryGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -814,12 +813,10 @@ class Category extends Element
      */
     protected function attributeHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'group':
-                return Html::encode($this->getGroup()->getUiLabel());
-            default:
-                return parent::attributeHtml($attribute);
-        }
+        return match ($attribute) {
+            'group' => Html::encode($this->getGroup()->getUiLabel()),
+            default => parent::attributeHtml($attribute),
+        };
     }
 
     /**
@@ -827,15 +824,13 @@ class Category extends Element
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'slug':
-                return Cp::textHtml([
-                    'name' => 'slug',
-                    'value' => $this->slug,
-                ]);
-            default:
-                return parent::inlineAttributeInputHtml($attribute);
-        }
+        return match ($attribute) {
+            'slug' => Cp::textHtml([
+                'name' => 'slug',
+                'value' => $this->slug,
+            ]),
+            default => parent::inlineAttributeInputHtml($attribute),
+        };
     }
 
     /**
@@ -973,6 +968,22 @@ class Category extends Element
         ];
 
         if ($this->structureId) {
+            // Use the category’s current position, which changes if its descendants were deleted first
+            $position = (new Query())
+                ->select(['lft', 'rgt', 'level', 'root'])
+                ->from([Table::STRUCTUREELEMENTS])
+                ->where([
+                    'structureId' => $this->structureId,
+                    'elementId' => $this->id,
+                ])
+                ->one();
+            if ($position) {
+                $this->lft = (int)$position['lft'];
+                $this->rgt = (int)$position['rgt'];
+                $this->level = (int)$position['level'];
+                $this->root = (int)$position['root'];
+            }
+
             // Remember the parent ID, in case the category needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)
