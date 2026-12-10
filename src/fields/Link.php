@@ -372,7 +372,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
             $remainingTypes = Collection::make(self::types())
                 ->filter(fn($value, $key): bool => !isset($selectedTypes[$key]))
                 // and sort them by label, with URL at the top
-                ->sort(function(string $a, string $b) {
+                ->sort(function(string $a, string $b): int {
                     /** @var class-string<BaseLinkType> $a */
                     /** @var class-string<BaseLinkType> $b */
                     if ($a === UrlType::class) {

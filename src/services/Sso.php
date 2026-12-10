@@ -131,7 +131,7 @@ class Sso extends Component
      */
     private function initProviders(array $configs = []): MemoizableArray
     {
-        $providers = array_map(function(string $handle, array $config) {
+        $providers = array_map(function(string $handle, array $config): ProviderInterface {
             $config['handle'] = $handle;
             return $this->createAuthProvider($config);
         }, array_keys($configs), $configs);

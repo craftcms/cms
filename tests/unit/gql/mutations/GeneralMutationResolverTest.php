@@ -257,7 +257,7 @@ class GeneralMutationResolverTest extends TestCase
         ]);
 
         // Set up the normalizer to make some measurable impact
-        $normalizer = function(array $value) {
+        $normalizer = function(array $value): array {
             $value['normalized'] = true;
             return $value;
         };

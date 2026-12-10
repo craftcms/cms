@@ -818,7 +818,7 @@ MD);
 
         $sourceKey = sprintf('section:%s', $this->_section()->uid);
         $sourceConfigs = Collection::make($sourcesService->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true))
-            ->map(function(array $config) use ($sourceKey, $name) {
+            ->map(function(array $config) use ($sourceKey, $name): array {
                 if (($config['key'] ?? null) === $sourceKey) {
                     $config['page'] = $name;
                 } else {

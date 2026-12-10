@@ -702,7 +702,7 @@ class Category extends Element
         $group = $this->getGroup();
 
         if ($group->maxLevels !== 1) {
-            $fields[] = (function() use ($static, $group) {
+            $fields[] = (function() use ($static, $group): string {
                 if ($parentId = $this->getParentId()) {
                     $parent = Craft::$app->getCategories()->getCategoryById($parentId, $this->siteId, [
                         'drafts' => null,

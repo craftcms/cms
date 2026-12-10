@@ -859,7 +859,7 @@ class View extends \yii\web\View
 
         // Tokenize {% verbatim %} ... {% endverbatim %} tags in their entirety
         $template = preg_replace_callback('/\{%-?\s*verbatim\s*-?%\}.*?{%-?\s*endverbatim\s*-?%\}/s',
-            function(array $matches) use (&$tokens) {
+            function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -869,7 +869,7 @@ class View extends \yii\web\View
 
         // Tokenize any remaining Twig tags (including print tags)
         $template = preg_replace_callback('/\{%-?\s*\w+.*?%\}|(?<!\{)\{\{(?!\{).+?(?<!\})\}\}(?!\})/s',
-            function(array $matches) use (&$tokens) {
+            function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -878,7 +878,7 @@ class View extends \yii\web\View
         );
 
         // Tokenize inline code and code blocks
-        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens) {
+        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens): string {
             $token = 'tok_' . StringHelper::randomString(10);
             $tokens[$token] = '{% verbatim %}' . $matches[0] . '{% endverbatim %}';
             return $token;
@@ -886,7 +886,7 @@ class View extends \yii\web\View
 
         // Tokenize objects (call preg_replace_callback() multiple times in case there are nested objects)
         while (true) {
-            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens) {
+            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;

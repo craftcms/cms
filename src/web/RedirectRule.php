@@ -71,7 +71,7 @@ class RedirectRule extends Component
     private function toRegexPattern(string $from): string
     {
         // Tokenize the patterns first, so we only escape regex chars outside of patterns
-        $tokenizedPattern = preg_replace_callback('/<([\w._-]+):?([^>]+)?>/', function($match) {
+        $tokenizedPattern = preg_replace_callback('/<([\w._-]+):?([^>]+)?>/', function($match): string {
             $name = $match[1];
             $pattern = strtr($match[2] ?? '[^\/]+', UrlRule::regexTokens());
             $token = "<$name>";

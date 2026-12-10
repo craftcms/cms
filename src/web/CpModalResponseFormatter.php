@@ -65,7 +65,7 @@ class CpModalResponseFormatter extends Component implements ResponseFormatterInt
             $view->setNamespace(null);
         }
 
-        $content = $view->namespaceInputs(function() use ($behavior) {
+        $content = $view->namespaceInputs(function() use ($behavior): string {
             $components = [];
             if ($behavior->contentHtml) {
                 $components[] = is_callable($behavior->contentHtml) ? call_user_func($behavior->contentHtml) : $behavior->contentHtml;

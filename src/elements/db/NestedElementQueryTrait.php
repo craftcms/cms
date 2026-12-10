@@ -91,7 +91,7 @@ trait NestedElementQueryTrait
      */
     public function field(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function($item): int|string|null {
             if (is_string($item)) {
                 $item = Craft::$app->getFields()->getFieldByHandle($item);
             }

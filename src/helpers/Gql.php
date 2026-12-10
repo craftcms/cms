@@ -768,7 +768,7 @@ class Gql
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
     {
-        return static function($childComplexity, $args) use ($baseComplexity) {
+        return static function($childComplexity, $args) use ($baseComplexity): float|int {
             $complexityScore = $childComplexity + $baseComplexity;
             $relatedArguments = ['relatedToAssets', 'relatedToEntries', 'relatedToUsers', 'relatedToCategories', 'relatedToTags'];
 

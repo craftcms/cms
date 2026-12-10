@@ -1560,7 +1560,7 @@ trait ApplicationTrait
         ColumnSchemaBuilder::$typeCategoryMap[Schema::TYPE_ENUM] = ColumnSchemaBuilder::CATEGORY_STRING;
 
         // Register Collection::set() as an alias of put() - with support for bulk-setting values
-        Collection::macro('set', function(mixed $values) {
+        Collection::macro('set', function(mixed $values): Collection {
             assert($this instanceof Collection);
             if (is_array($values)) {
                 foreach ($values as $key => $value) {

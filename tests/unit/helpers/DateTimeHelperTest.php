@@ -660,7 +660,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function formatsWithTimezoneDataProvider(): array
     {
-        $dt = function() {
+        $dt = function(): DateTime {
             $dt = new DateTime('2018-08-09 20:00:00', new DateTimeZone('Asia/Tokyo'));
             $dt->setTimezone(new DateTimeZone(Craft::$app->getTimeZone()));
 
@@ -708,7 +708,7 @@ class DateTimeHelperTest extends TestCase
     public static function toDateTimeFormatsDataProvider(): array
     {
         // Because we dont have access to Craft::$app here we smuggle this in via callback and call it in the test function. Which does have access to Craft::$app.
-        $dt = function($dateParam = '2018-08-09 20:00:00') {
+        $dt = function($dateParam = '2018-08-09 20:00:00'): DateTime {
             $systemTimezone = new DateTimezone(Craft::$app->getTimeZone());
             $utcTz = new DateTimeZone('UTC');
 

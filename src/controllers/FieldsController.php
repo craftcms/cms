@@ -279,7 +279,7 @@ JS, [
                     unset($typeLayouts);
 
                     $labels = [];
-                    $items = array_map(function(FieldLayout $layout) use (&$labels) {
+                    $items = array_map(function(FieldLayout $layout) use (&$labels): string {
                         /** @var FieldLayoutProviderInterface&Chippable $provider */
                         $provider = $layout->provider;
                         $label = $labels[] = $provider->getUiLabel();
