@@ -198,6 +198,38 @@ class GqlTest extends TestCase
     }
 
     /**
+     * Test that results for session schemas are neither read from nor written to the cache
+     */
+    public function testSessionSchemasArentCached(): void
+    {
+        $reads = 0;
+        $writes = 0;
+
+        $gql = $this->make(Craft::$app->getGql(), [
+            'getCachedResult' => function() use (&$reads) {
+                $reads++;
+                return null;
+            },
+            'setCachedResult' => function() use (&$writes): void {
+                $writes++;
+            },
+        ]);
+
+        Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = true;
+
+        $schema = clone $gql->getPublicSchema();
+        $schema->session = true;
+        $gql->executeQuery($schema, '{ping}');
+        self::assertSame(0, $reads);
+        self::assertSame(0, $writes);
+
+        $schema->session = false;
+        $gql->executeQuery($schema, '{ping}');
+        self::assertSame(1, $reads);
+        self::assertSame(1, $writes);
+    }
+
+    /**
      * Test adding custom directives to schema
      */
     public function testRegisteringDirective(): void

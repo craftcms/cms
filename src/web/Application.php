@@ -548,7 +548,16 @@ class Application extends \yii\web\Application
      */
     private function _processStatefulCors(Request $request): ?BaseResponse
     {
-        if (!$request->getIsSiteRequest() || !$request->getIsFromStatefulDomain()) {
+        if (!$request->getIsSiteRequest() || empty(Craft::$app->getConfig()->getGeneral()->statefulDomains)) {
+            return null;
+        }
+
+        // Responses differ by origin, so caches must not reuse one for requests from another origin
+        $response = $this->getResponse();
+        $headers = $response->getHeaders();
+        $headers->add('Vary', 'Origin');
+
+        if (!$request->getIsFromStatefulDomain()) {
             return null;
         }
 
@@ -558,11 +567,8 @@ class Application extends \yii\web\Application
             return null;
         }
 
-        $response = $this->getResponse();
-        $headers = $response->getHeaders();
         $headers->set('Access-Control-Allow-Origin', $origin);
         $headers->set('Access-Control-Allow-Credentials', 'true');
-        $headers->add('Vary', 'Origin');
 
         if (!$request->getIsOptions()) {
             return null;
