@@ -149,11 +149,11 @@ class UserTest extends TestCase
         $this->user->setIdentity($this->userElement);
 
         $this->_sessionGetStub(DateTimeHelper::currentTimeStamp() + 50);
-        self::assertEquals(50, $this->user->getElevatedSessionTimeout());
+        self::assertSame(50, $this->user->getElevatedSessionTimeout());
 
         // If the session->get() return value is smaller than time 0 is returned
         $this->_sessionGetStub(DateTimeHelper::currentTimeStamp() - 50);
-        self::assertEquals(0, $this->user->getElevatedSessionTimeout());
+        self::assertSame(0, $this->user->getElevatedSessionTimeout());
 
         DateTimeHelper::resume();
         Session::reset();
