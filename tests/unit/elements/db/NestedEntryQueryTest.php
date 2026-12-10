@@ -159,6 +159,111 @@ class NestedEntryQueryTest extends TestCase
         }
     }
 
+    /**
+     * Nested entries should eager-load their query result’s owners, but a clone should only look up its own owner.
+     */
+    public function testClonedNestedEntriesLookUpTheirOwnPrimaryOwner(): void
+    {
+        $ownerIds = [];
+        for ($i = 1; $i <= 2; $i++) {
+            $owner = $this->_saveOwner("Owner $i");
+            foreach ($this->_saveNestedEntries($owner, 2) as $nestedEntry) {
+                $ownerIds[$nestedEntry->id] = $owner->id;
+            }
+        }
+
+        /** @var Entry[] $nestedEntries */
+        $nestedEntries = Entry::find()
+            ->fieldId($this->matrixField->id)
+            ->status(null)
+            ->all();
+        self::assertCount(4, $nestedEntries);
+
+        $clone = clone $nestedEntries[3];
+        self::assertSame(1, $this->_countElementQueries(fn() => self::assertSame($ownerIds[$clone->id], $clone->getPrimaryOwner()->id)));
+
+        self::assertSame(1, $this->_countElementQueries(function() use ($nestedEntries, $ownerIds): void {
+            foreach ($nestedEntries as $nestedEntry) {
+                self::assertSame($ownerIds[$nestedEntry->id], $nestedEntry->getPrimaryOwner()->id);
+            }
+        }));
+    }
+
+    /**
+     * A clone of a nested entry owned by a draft should only look up its own owner.
+     */
+    public function testClonedNestedEntriesLookUpTheirOwnOwner(): void
+    {
+        $owner = $this->_saveOwner('Owner');
+        $this->_saveNestedEntries($owner, 2);
+        $draft = Craft::$app->getDrafts()->createDraft($owner);
+
+        /** @var Entry[] $nestedEntries */
+        $nestedEntries = Entry::find()
+            ->fieldId($this->matrixField->id)
+            ->ownerId($draft->id)
+            ->status(null)
+            ->all();
+        self::assertCount(2, $nestedEntries);
+        self::assertSame($owner->id, $nestedEntries[1]->getPrimaryOwnerId());
+
+        $clone = clone $nestedEntries[1];
+        self::assertSame(1, $this->_countElementQueries(fn() => self::assertSame($draft->id, $clone->getOwner()->id)));
+
+        self::assertSame(1, $this->_countElementQueries(function() use ($nestedEntries, $draft): void {
+            foreach ($nestedEntries as $nestedEntry) {
+                self::assertSame($draft->id, $nestedEntry->getOwner()->id);
+            }
+        }));
+    }
+
+    private function _saveOwner(string $title): Entry
+    {
+        $owner = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->ownerType->id,
+            'title' => $title,
+        ]);
+        $this->_saveEntry($owner);
+        return $owner;
+    }
+
+    /**
+     * @return Entry[]
+     */
+    private function _saveNestedEntries(Entry $owner, int $count): array
+    {
+        $nestedEntries = [];
+        for ($i = 1; $i <= $count; $i++) {
+            $nestedEntry = new Entry([
+                'fieldId' => $this->matrixField->id,
+                'ownerId' => $owner->id,
+                'typeId' => $this->blockType->id,
+                'title' => "$owner->title Block $i",
+            ]);
+            $this->_saveEntry($nestedEntry);
+            $nestedEntries[] = $nestedEntry;
+        }
+        return $nestedEntries;
+    }
+
+    private function _countElementQueries(callable $callback): int
+    {
+        $elementQueries = 0;
+        $handler = function() use (&$elementQueries): void {
+            $elementQueries++;
+        };
+        Event::on(ElementQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
+
+        try {
+            $callback();
+        } finally {
+            Event::off(ElementQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);
+        }
+
+        return $elementQueries;
+    }
+
     private function _saveEntryType(string $handle, CustomField $element): EntryType
     {
         $fieldLayout = new FieldLayout(['type' => Entry::class]);
