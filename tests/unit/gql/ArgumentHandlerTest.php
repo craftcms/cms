@@ -292,6 +292,22 @@ class ArgumentHandlerTest extends TestCase
     }
 
     /**
+     * Test that getIds() keeps an explicit `null` `orderBy`, which turns off the default order.
+     */
+    public function testRelationArgumentHandlerKeepsNullOrderBy(): void
+    {
+        $query = $this->_mockRelationQuery();
+        $query->orderBy = ['title' => SORT_ASC];
+
+        $this->invokeMethod($this->_relatedEntriesHandler(), 'getIds', [
+            Entry::class,
+            [['orderBy' => null]],
+        ]);
+
+        self::assertNull($query->orderBy);
+    }
+
+    /**
      * Test that getIds() rejects an unsafe `orderBy` in relation criteria.
      *
      */
