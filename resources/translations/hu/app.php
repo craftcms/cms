@@ -1925,7 +1925,7 @@ return [
     'Format' => 'Formázás',
     'Formatting Locale' => 'Helyi formázás',
     'Formatting toolbar' => 'Formázási eszköztár',
-    'Found errors in other tabs.' => 'Hibák találhatók más lapokon.',
+    'Found errors in other tabs.' => 'Más lapokon hibákat találtunk.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '{num, number} {num, plural, =1{hibát} other{hibát}} találtunk ezen a lapon.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{hibát} other{hibát}} találtunk',
     'Free' => 'Ingyenes',
