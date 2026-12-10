@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Only tokens can be wrapped in braces.',
     'Invalid controller action.' => 'Invalid controller action.',
     'Controller action {action} doesn’t exist.' => 'Controller action {action} doesn’t exist.',
+    'Updating license info…' => 'Updating licence info…',
     'Moderate' => 'Moderate',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
     'Affects {versions}' => 'Affects {versions}',

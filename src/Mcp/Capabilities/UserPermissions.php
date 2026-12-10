@@ -303,13 +303,26 @@ readonly class UserPermissions
     private function authorizeAssignablePermissions(array $permissions, User|UserGroup $target): void
     {
         $actor = $this->actor->user();
+        // Admins have every permission, but their clients without full access may only keep or remove the target's
+        // direct grants: an admin target has every permission too, and group grants shouldn't become direct ones
+        $limited = $target instanceof User && $actor->isAdmin() && ! $this->actor->hasFullAccess();
+        $direct = $limited ? array_map(strtolower(...), $this->userPermissions($target->id)['directPermissions']) : [];
 
         $unauthorized = array_values(array_filter(
             $permissions,
-            static fn (string $permission): bool => $target instanceof User
-                ? ! Gate::forUser($actor)->allows('assignPermission', [$target, $permission])
-                : ! $target->can($permission) && ! Gate::forUser($actor)->allows($permission),
+            static fn (string $permission): bool => match (true) {
+                $limited => ! in_array(strtolower($permission), $direct, true),
+                $target instanceof User => ! Gate::forUser($actor)->allows('assignPermission', [$target, $permission]),
+                default => ! $target->can($permission) && ! Gate::forUser($actor)->allows($permission),
+            },
         ));
+
+        if ($unauthorized !== [] && $limited) {
+            throw new ToolCallException(sprintf(
+                'Assigning permissions as an admin requires full access: %s.',
+                implode(', ', $unauthorized),
+            ));
+        }
 
         if ($unauthorized !== []) {
             throw new ToolCallException(sprintf(

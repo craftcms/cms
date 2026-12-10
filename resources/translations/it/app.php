@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Solo i token possono essere racchiusi tra parentesi graffe.',
     'Invalid controller action.' => 'Azione del controller non valida.',
     'Controller action {action} doesn’t exist.' => 'L’azione del controller {action} non esiste.',
+    'Updating license info…' => 'Aggiornamento delle informazioni sulla licenza…',
     'Moderate' => 'Moderato',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{correzione di sicurezza} other{correzioni di sicurezza}} in {version}',
     'Affects {versions}' => 'Versioni interessate: {versions}',

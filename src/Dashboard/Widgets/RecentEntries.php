@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard\Widgets;
 
+use Closure;
 use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\RequestedSite;
@@ -31,6 +32,7 @@ use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\User\Elements\User;
+use InvalidArgumentException;
 use Override;
 
 use function CraftCms\Cms\t;
@@ -188,6 +190,20 @@ class RecentEntries extends Widget
         return [
             'limit' => ['nullable', 'integer'],
             'customTitle' => ['nullable', 'string', 'max:255'],
+            // The condition is evaluated whenever the widget is shown, so its element select rules can't be set to templates
+            'condition' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                $condition = Conditions::createCondition([
+                    ...(is_array($value) ? $value : []),
+                    'class' => EntryCondition::class,
+                    'elementType' => Entry::class,
+                ]);
+
+                try {
+                    app(\CraftCms\Cms\Condition\Conditions::class)->requireNoElementIdTemplates($condition);
+                } catch (InvalidArgumentException $e) {
+                    $fail($e->getMessage());
+                }
+            }],
         ];
     }
 

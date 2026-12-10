@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Kun tokens kan omsluttes af krøllede parenteser.',
     'Invalid controller action.' => 'Ugyldig controller-handling.',
     'Controller action {action} doesn’t exist.' => 'Controller-handlingen {action} findes ikke.',
+    'Updating license info…' => 'Opdaterer licensoplysninger…',
     'Moderate' => 'Moderat',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sikkerhedsrettelse} other{sikkerhedsrettelser}} i {version}',
     'Affects {versions}' => 'Påvirker {versions}',

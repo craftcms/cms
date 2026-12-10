@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'ใส่ได้เฉพาะโทเคนในวงเล็บปีกกา',
     'Invalid controller action.' => 'แอ็กชันของคอนโทรลเลอร์ไม่ถูกต้อง',
     'Controller action {action} doesn’t exist.' => 'ไม่มีแอ็กชันของคอนโทรลเลอร์ {action}',
+    'Updating license info…' => 'กำลังอัปเดตข้อมูลใบอนุญาต…',
     'Moderate' => 'ปานกลาง',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, plural, =1{การแก้ไขด้านความปลอดภัย} other{การแก้ไขด้านความปลอดภัย}} {num, number} รายการใน {version}',
     'Affects {versions}' => 'เวอร์ชันที่ได้รับผลกระทบ: {versions}',

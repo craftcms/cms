@@ -3767,6 +3767,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Тармал кашааларга токендерди гана алууга болот.',
     'Invalid controller action.' => 'Контроллер аракети жараксыз.',
     'Controller action {action} doesn’t exist.' => '{action} контроллер аракети жок.',
+    'Updating license info…' => 'Лицензия маалыматы жаңыртылууда…',
     'Moderate' => 'Орточо',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} версиясында {num, number} {num, plural, =1{коопсуздук оңдоосу} other{коопсуздук оңдоосу}}',
     'Affects {versions}' => 'Таасир эткен версиялар: {versions}',

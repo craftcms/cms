@@ -949,21 +949,33 @@ class ElementHelper
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {
-        Arr::forget($criteria, [
+        $forbidden = [
             'where',
-            'orderBy',
-            'indexBy',
+            'orderby',
+            'orders',
+            'indexby',
             'select',
-            'selectOption',
+            'selectoption',
             'from',
-            'groupBy',
+            'groupby',
             'join',
             'having',
             'union',
             'with',
-            'withQueries',
+            'withqueries',
             'params',
-        ]);
+        ];
+
+        // Element queries call the method a criteria key names, and PHP method names are case-insensitive,
+        // so compare keys case-insensitively and drop magic method names such as `__construct`
+        $criteria = array_filter(
+            $criteria,
+            fn (int|string $key) => ! is_string($key) || (
+                ! str_starts_with($key, '__') &&
+                ! in_array(strtolower($key), $forbidden, true)
+            ),
+            ARRAY_FILTER_USE_KEY,
+        );
 
         if (isset($criteria['search']) && ! is_string($criteria['search'])) {
             unset($criteria['search']);

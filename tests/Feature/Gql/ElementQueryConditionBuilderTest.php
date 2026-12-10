@@ -388,6 +388,45 @@ it('narrows relation fields by their scoping arguments within what the schema al
     'entries of a nonexistent type' => [Entries::class, 'type: "nonexistent"', 'typeId', null],
 ]);
 
+it('keeps schema-enforced IDs when a scoping argument names something the schema doesn’t allow', function (string $fieldClass, string $arguments) {
+    $volumes = collect(['volume1', 'volume2'])->mapWithKeys(fn (string $handle) => [$handle => VolumeModel::factory()->create(['handle' => $handle])->id]);
+    app()->forgetInstance(Volumes::class);
+    $entryTypes = collect(['type1', 'type2'])->mapWithKeys(fn (string $handle) => [$handle => EntryTypeModel::factory()->create(['handle' => $handle])]);
+    $sections = collect(['section1', 'section2'])->mapWithKeys(fn (string $handle, int $i) => [
+        $handle => SectionModel::factory()->withEntryTypes($entryTypes->values()[$i])->create(['handle' => $handle])->id,
+    ]);
+    $groups = collect(['group1', 'group2'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $ids = [...$volumes, ...$sections, ...$entryTypes->map->id, ...$groups];
+    $schemaConditions = match ($fieldClass) {
+        Assets::class => ['volumeId' => [$ids['volume1']]],
+        Users::class => ['groupId' => [$ids['group1']]],
+        default => ['sectionId' => [$ids['section1']], 'typeId' => [$ids['type1']]],
+    };
+    $arguments = preg_replace_callback('/\{(\w+)\}/', fn (array $match) => (string) $ids[$match[1]], $arguments);
+
+    $query = Typecast::configure(
+        ($fieldClass::elementType())::find(),
+        relationFieldPlanCriteria($fieldClass, $arguments, $schemaConditions),
+    );
+
+    if ($fieldClass === Users::class) {
+        // Users can belong to both groups, so the schema’s group is required alongside the requested one
+        expect($query->id)->toBeNull()
+            ->and($query->groupId)->toBe(['and', [$ids['group1']], ['or', $ids['group2']], ['or', $ids['group1']]]);
+    } else {
+        // Every other element has one volume, section, or type, so nothing can match
+        expect($query->id)->toBe(['and', 1, 2]);
+    }
+})->with([
+    'section after an allowed sectionId' => [Entries::class, 'sectionId: [{section1}], section: "section2"'],
+    'type after an allowed typeId' => [Entries::class, 'typeId: [{type1}], type: "type2", sectionId: [{section1}]'],
+    'volume after an allowed volumeId' => [Assets::class, 'volumeId: [{volume1}], volume: ["volume2"]'],
+    'group after an allowed groupId' => [Users::class, 'groupId: [{group1}], group: ["group2"]'],
+]);
+
 it('keeps the and and not operators of a Users field’s group argument', function (string $arguments, array $expectedUsernames, array $allowedGroups = ['group1', 'group2']) {
     $groups = collect(['group1', 'group2', 'group3'])->mapWithKeys(fn (string $handle) => [$handle => UserGroupModel::factory()->create(['handle' => $handle])->id]);
     $users = collect([

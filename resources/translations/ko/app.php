@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => '토큰만 중괄호로 묶을 수 있습니다.',
     'Invalid controller action.' => '잘못된 컨트롤러 액션입니다.',
     'Controller action {action} doesn’t exist.' => '컨트롤러 액션 {action}이(가) 존재하지 않습니다.',
+    'Updating license info…' => '라이선스 정보 업데이트 중…',
     'Moderate' => '보통',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version}의 {num, plural, =1{보안 수정} other{보안 수정}} {num, number}건',
     'Affects {versions}' => '영향을 받는 버전: {versions}',

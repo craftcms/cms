@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => '只有令牌可以用花括号括起来。',
     'Invalid controller action.' => '无效的控制器操作。',
     'Controller action {action} doesn’t exist.' => '控制器操作 {action} 不存在。',
+    'Updating license info…' => '正在更新许可证信息…',
     'Moderate' => '中',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{version} 中的 {num, number} 个{num, plural, =1{安全修复} other{安全修复}}',
     'Affects {versions}' => '受影响的版本：{versions}',

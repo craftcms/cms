@@ -128,6 +128,11 @@ class UrlManager extends \yii\web\UrlManager
         // Merge in any additional route params
         $route[1] = $this->_routeParams = Arr::merge($route[1], $this->_routeParams);
 
+        // Template variables can only come from the route, never the query string
+        if ($route[0] === 'templates/render' && !isset($route[1]['variables'])) {
+            $route[1]['variables'] = [];
+        }
+
         return $route;
     }
 

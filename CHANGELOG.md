@@ -25,6 +25,11 @@
 - Commands that change the database schema, such as `craft:migrate:migration-table`, no longer ask for confirmation in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - The Loose Ends utility now offers fixes in environments named `production` when admin changes are allowed. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - `craft:install` no longer asks for confirmation in environments named `production`. ([#21247](https://github.com/craftcms/cms/pull/21247))
+- Craft now updates its license info after running migrations, after plugins are installed, uninstalled, enabled, or disabled, and when it detects a new Craft or plugin version.
+- The updater and Plugin Store installer now show an “Updating license info…” step.
+- Craft API requests now include the system UID, the primary site URL, the control panel URL, and whether Dev Mode and admin changes are enabled.
+- The `craft:plugin:uninstall`, `craft:plugin:enable`, and `craft:plugin:disable` commands now update the license info, and `craft:up` updates it again after running migrations or applying project config changes.
+- License info fetched from the console now detects domain mismatches when the `baseCpUrl` config setting is set.
 - Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions, which non-admin users now need to use those APIs. Existing user groups get both; users who aren’t in a group need them assigned directly. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
 - Site tokens now expire after the `security.defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
 - The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
@@ -140,6 +145,7 @@
 - Fixed a bug where the `sentence()` collection macro added a comma to two-item lists. ([#21394](https://github.com/craftcms/cms/pull/21394))
 - Fixed a bug where saving a volume with an invalid title translation method silently reset it to the default. ([#21396](https://github.com/craftcms/cms/pull/21396))
 - Fixed an error when opening an invalid password reset or email verification link on a site with no `invalidUserTokenPath` or `loginPath`. ([#21403](https://github.com/craftcms/cms/pull/21403))
+- Updated password rehashing to run only when Craft verifies the password during login. ([#160](https://github.com/craftcms/cms-internal/pull/160))
 - Fixed a bug where the JSON response after saving an asset volume could return the wrong `fieldLayoutId`. ([#21407](https://github.com/craftcms/cms/pull/21407))
 - Fixed a bug where saving a field without changing its project config could store different settings in the database. ([#21408](https://github.com/craftcms/cms/pull/21408))
 - Fixed a bug where changing a Matrix field’s propagation method or entry URI format didn’t update its nested entries. ([#21412](https://github.com/craftcms/cms/pull/21412))
@@ -284,10 +290,22 @@
 - Fixed a bug where `addressLine3` values weren’t saved for Addresses fields via GraphQL mutations. ([#21604](https://github.com/craftcms/cms/pull/21604))
 - Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
 - Fixed a bug where restoring a deleted category whose descendants were deleted along with it could put it at the wrong level. ([#21615](https://github.com/craftcms/cms/pull/21615))
+- Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
+- Template routes no longer accept template variables from the `variables` query string parameter.
+- Added `CraftCms\Cms\Image\ImageTransformHelper::allowedFormats()`.
 - Fixed a bug where the `craft:update` and `craft:update:info` commands prompted for a new license key on Craft Cloud projects. ([#21639](https://github.com/craftcms/cms/pull/21639))
 - Fixed a bug where Link fields’ allowed link types couldn’t be reordered, and Icon fields’ icon sets didn’t show in their saved order. ([#21644](https://github.com/craftcms/cms/pull/21644))
 - Fixed a bug where Link fields’ advanced fields couldn’t be reordered. ([#21648](https://github.com/craftcms/cms/pull/21648))
 - Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634), [#21636](https://github.com/craftcms/cms/pull/21636))
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
+- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-qxjg-58h2-wphv)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, GHSA-88vv-m5h7-723r, GHSA-mrr6-44rf-hvgp, GHSA-h9qp-rmhh-pq76, GHSA-vc65-5w85-qw47)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm, GHSA-p2w5-7qfp-jgxh)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
 
 ## 6.0.0-beta.3 - 2026-12-01
 

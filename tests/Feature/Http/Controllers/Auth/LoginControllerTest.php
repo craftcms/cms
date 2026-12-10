@@ -19,7 +19,9 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -33,6 +35,7 @@ use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
 use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
@@ -224,6 +227,43 @@ test('attemptLogin succeeds with valid credentials', function () {
     ])->assertOk();
 
     expect(Auth::check())->toBeTrue();
+    expect(Auth::id())->toBe($user->id);
+});
+
+test('attemptLogin rehashes a verified password when needed', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $hash = Hash::make('password', ['rounds' => 5]);
+    $user = UserModel::factory()->admin()->create(['password' => $hash]);
+
+    expect(Hash::needsRehash($user->getAuthPassword()))->toBeTrue();
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
+    $storedHash = $user->refresh()->getAuthPassword();
+    expect(Hash::needsRehash($storedHash))->toBeFalse()
+        ->and(Hash::check('password', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin does not ask the password provider to rehash after delegated authentication', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $user = UserModel::factory()->admin()->create();
+
+    $provider = Mockery::mock(EloquentUserProvider::class, [app(HashManager::class), UserModel::class])->makePartial();
+    $provider->shouldNotReceive('rehashPasswordIfRequired');
+    craftAuth()->setProvider($provider);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
     expect(Auth::id())->toBe($user->id);
 });
 

@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Nur Tokens dürfen in geschweifte Klammern gesetzt werden.',
     'Invalid controller action.' => 'Ungültige Controller-Aktion.',
     'Controller action {action} doesn’t exist.' => 'Die Controller-Aktion {action} existiert nicht.',
+    'Updating license info…' => 'Lizenzinformationen werden aktualisiert…',
     'Moderate' => 'Mittel',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{Sicherheitskorrektur} other{Sicherheitskorrekturen}} in {version}',
     'Affects {versions}' => 'Betrifft {versions}',
