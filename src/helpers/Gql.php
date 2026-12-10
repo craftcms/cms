@@ -270,7 +270,7 @@ class Gql
             }
 
             // Fall back to the parent type’s resolver, so directives are still applied
-            $resolve ??= $resolveInfo->parentType->resolveFieldFn ?? [Executor::class, 'defaultFieldResolver'];
+            $resolve ??= $resolveInfo->parentType->resolveFieldFn ?? Executor::defaultFieldResolver(...);
             return call_user_func($resolve, $source, $arguments, $context, $resolveInfo);
         };
 

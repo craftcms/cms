@@ -2312,10 +2312,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toPascalCase(string $str): string
     {
         $words = self::toWords($str, true, true);
-        return implode('', array_map([
-            static::class,
-            'upperCaseFirst',
-        ], $words));
+        return implode('', array_map(static::upperCaseFirst(...), $words));
     }
 
     /**

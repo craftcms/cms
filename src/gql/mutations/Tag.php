@@ -91,7 +91,7 @@ class Tag extends Mutation
             'name' => "save_{$tagGroup->handle}_Tag",
             'description' => 'Save the “' . $tagGroup->name . '” tag.',
             'args' => $mutationArguments,
-            'resolve' => [$resolver, 'saveTag'],
+            'resolve' => $resolver->saveTag(...),
             'type' => $generatedType,
         ];
     }
