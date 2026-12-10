@@ -286,6 +286,7 @@
 - Fixed a bug where the `craft:update` and `craft:update:info` commands prompted for a new license key on Craft Cloud projects. ([#21639](https://github.com/craftcms/cms/pull/21639))
 - Fixed a bug where Link fields’ allowed link types couldn’t be reordered, and Icon fields’ icon sets didn’t show in their saved order. ([#21644](https://github.com/craftcms/cms/pull/21644))
 - Fixed a bug where Link fields’ advanced fields couldn’t be reordered. ([#21648](https://github.com/craftcms/cms/pull/21648))
+- Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634), [#21636](https://github.com/craftcms/cms/pull/21636))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
