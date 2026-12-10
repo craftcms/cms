@@ -23,7 +23,7 @@ it('names each held upload’s choices after it, so several notifications can be
   for (const filename of ['portrait-copy.jpg', 'stripes-copy.jpg']) {
     await expect
       .element(
-        page.getByRole('button', {name: `Keep it ${filename}`, exact: true})
+        page.getByRole('button', {name: `Keep ${filename}`, exact: true})
       )
       .toBeVisible();
     await expect

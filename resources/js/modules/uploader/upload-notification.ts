@@ -208,7 +208,7 @@ export function createUploadConflictDetails(
     /** Opens a comparison of the upload with `duplicates`, from a Compare button among the choices. */
     onCompare?: () => void;
     /**
-     * The upload's name, which the Keep it and Compare buttons are named
+     * The upload's name, which the Keep and Compare buttons are named
      * after, so each notification's can be told apart.
      */
     filename?: string;
@@ -228,7 +228,7 @@ export function createUploadConflictDetails(
       : nothing;
     render(
       html`<craft-button @click=${() => onChoice('keepBoth')}
-          >${t('Keep it')}${hiddenFilename}</craft-button
+          >${t('Keep')}${hiddenFilename}</craft-button
         ><craft-button @click=${onCompare}
           ><craft-icon
             slot="prefix"

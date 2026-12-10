@@ -284,7 +284,7 @@ it('holds uploads that look like images already uploaded, linking to them', asyn
   link.click();
   expect(ui.visit).toHaveBeenCalledWith('/admin/assets/edit/5');
 
-  await clickNotice(0, 'Keep it');
+  await clickNotice(0, 'Keep');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
   expect(ui.post).not.toHaveBeenCalled();
 });
@@ -307,7 +307,7 @@ it.each([
       [...notices[0]!.querySelectorAll('craft-button')].map((button) =>
         button.textContent?.trim()
       )
-    ).toEqual(['Keep it photo.png', 'Compare photo.png']);
+    ).toEqual(['Keep photo.png', 'Compare photo.png']);
   }
 );
 
@@ -341,7 +341,7 @@ it('keeps an upload held when its comparison is closed without a choice', async 
   expect(queue.hasPending).toBe(true);
   expect(ui.post).not.toHaveBeenCalled();
 
-  await clickNotice(0, 'Keep it');
+  await clickNotice(0, 'Keep');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
 });
 
