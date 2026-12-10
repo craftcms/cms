@@ -8,6 +8,7 @@
 namespace crafttests\unit\gql;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\Category;
 use craft\elements\db\EntryQuery;
@@ -208,6 +209,7 @@ class ArgumentHandlerTest extends TestCase
                     'select' => '*',
                     'groupBy' => 'id',
                     'union' => [['query' => 'SELECT 1']],
+                    'contentTable' => '(SELECT 1)',
                     'as injected' => 'not-a-behavior',
                 ],
             ],
@@ -224,6 +226,7 @@ class ArgumentHandlerTest extends TestCase
         self::assertNull($query->select);
         self::assertNull($query->groupBy);
         self::assertNull($query->union);
+        self::assertSame(Table::CONTENT, $query->contentTable);
     }
 
     /**
