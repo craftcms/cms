@@ -104,7 +104,7 @@ class TestCase extends Unit
     protected function invokeMethod(object|string $object, string $method, array $args = [], bool $revoke = true): mixed
     {
         $method = (new ReflectionObject($object))->getMethod($method);
-        return $this->_invokeMethodInternal($method, $object, $args, $revoke);
+        return $this->_invokeMethodInternal($method, $object, $args);
     }
 
     /**
@@ -117,13 +117,13 @@ class TestCase extends Unit
     protected function invokeStaticMethod(object|string $className, string $method, array $args = [], bool $revoke = true): mixed
     {
         $method = (new ReflectionClass($className))->getMethod($method);
-        return $this->_invokeMethodInternal($method, null, $args, $revoke);
+        return $this->_invokeMethodInternal($method, null, $args);
     }
 
     /**
      * @throws ReflectionException
      */
-    private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = [], bool $revoke = true): mixed
+    private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = []): mixed
     {
         $result = $method->invokeArgs($object, $args);
         return $result;
