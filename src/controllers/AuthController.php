@@ -18,6 +18,7 @@ use craft\web\Controller;
 use craft\web\View;
 use yii\base\InvalidConfigException;
 use yii\filters\RateLimiter;
+use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
 /** @noinspection ClassOverridesFieldOfSuperClassInspection */
@@ -151,6 +152,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(TOTP::class, $code)) {
@@ -169,6 +173,9 @@ class AuthController extends Controller
         $this->requireAcceptsJson();
 
         $code = $this->request->getRequiredBodyParam('code');
+        if (!is_string($code)) {
+            throw new BadRequestHttpException('Invalid code param');
+        }
         $authService = Craft::$app->getAuth();
 
         if (!$authService->verify(RecoveryCodes::class, $code)) {

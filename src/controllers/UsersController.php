@@ -252,8 +252,8 @@ class UsersController extends Controller
             return $this->_rerouteWithFallbackTemplate('login.twig');
         }
 
-        $loginName = $this->request->getRequiredBodyParam('loginName');
-        $password = $this->request->getRequiredBodyParam('password');
+        $loginName = $this->_stringParam('loginName', $this->request->getRequiredBodyParam('loginName'));
+        $password = $this->_stringParam('password', $this->request->getRequiredBodyParam('password'));
         $rememberMe = (bool)$this->request->getBodyParam('rememberMe');
 
         $user = $this->_findLoginUser($loginName);
@@ -694,6 +694,7 @@ class UsersController extends Controller
                 return $this->_handleSendPasswordResetError($errors);
             }
 
+            $loginName = $this->_stringParam('loginName', $loginName);
             $user = Craft::$app->getUsers()->getUserByUsernameOrEmail($loginName);
 
             if (
@@ -873,8 +874,8 @@ class UsersController extends Controller
         }
 
         // POST request. They've just set the password.
-        $code = $this->request->getRequiredBodyParam('code');
-        $uid = $this->request->getRequiredParam('id');
+        $code = $this->_stringParam('code', $this->request->getRequiredBodyParam('code'));
+        $uid = $this->_stringParam('id', $this->request->getRequiredParam('id'));
         $user = User::find()
             ->uid($uid)
             ->status(null)
@@ -970,8 +971,8 @@ class UsersController extends Controller
         }
 
         // POST request
-        $code = $this->request->getRequiredBodyParam('code');
-        $uid = $this->request->getRequiredParam('uid');
+        $code = $this->_stringParam('code', $this->request->getRequiredBodyParam('code'));
+        $uid = $this->_stringParam('uid', $this->request->getRequiredParam('uid'));
         $user = Craft::$app->getUsers()->getUserByUid($uid);
 
         if (!$user) {
@@ -2717,6 +2718,7 @@ JS, ['users/token-modal']);
         $methodClass = $this->request->getParam('method');
 
         if ($methodClass) {
+            $methodClass = $this->_stringParam('method', $methodClass);
             /** @var AuthMethodInterface|null $method */
             $method = ArrayHelper::firstWhere(
                 $activeMethods,
@@ -2745,7 +2747,7 @@ JS, ['users/token-modal']);
         $returnUrl = $this->request->getQueryParam('returnUrl');
 
         if ($returnUrl) {
-            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($returnUrl));
+            $returnUrl = preg_replace('/[\t\r\n]/', '', trim($this->_stringParam('returnUrl', $returnUrl)));
             if (StringHelper::startsWith($returnUrl, 'javascript:', false)) {
                 $returnUrl = null;
             }
@@ -3078,8 +3080,8 @@ JS, ['users/token-modal']);
 
     private function _processTokenRequest(): Response|array
     {
-        $uid = $this->request->getRequiredParam('id');
-        $code = $this->request->getRequiredParam('code');
+        $uid = $this->_stringParam('id', $this->request->getRequiredParam('id'));
+        $code = $this->_stringParam('code', $this->request->getRequiredParam('code'));
 
         /** @var User|null $user */
         $user = User::find()
@@ -3270,6 +3272,18 @@ JS, ['users/token-modal']);
         }
 
         return $this->asJson($data);
+    }
+
+    /**
+     * @throws BadRequestHttpException
+     */
+    private function _stringParam(string $name, mixed $value): string
+    {
+        if (!is_string($value)) {
+            throw new BadRequestHttpException("Invalid $name param");
+        }
+
+        return $value;
     }
 
     private function _hashCheck(): void

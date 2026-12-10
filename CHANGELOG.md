@@ -69,6 +69,7 @@
 - Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21626](https://github.com/craftcms/cms/pull/21626))
 - Fixed an n+1 query bug when querying for Matrix entries without their owners. ([#21606](https://github.com/craftcms/cms/issues/21606))
 - Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21637](https://github.com/craftcms/cms/pull/21637))
+- Fixed errors that occurred if login, password reset, email verification, or two-step verification params were arrays. ([#21640](https://github.com/craftcms/cms/issues/21640))
 
 ## 5.12.5 - 2026-12-01
 

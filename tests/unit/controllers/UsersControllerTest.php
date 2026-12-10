@@ -18,6 +18,7 @@ use craft\models\UserGroup;
 use craft\records\User as UserRecord;
 use craft\test\TestCase;
 use UnitTester;
+use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
 /**
@@ -336,6 +337,43 @@ class UsersControllerTest extends TestCase
         return $user;
     }
 
+    #[DataProvider('arrayParamDataProvider')]
+    public function testArrayParams(string $action, string $method, array $params): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->runAction($action, $method, $params);
+    }
+
+    public static function arrayParamDataProvider(): array
+    {
+        return [
+            'login, loginName' => ['actionLogin', 'POST', ['loginName' => ['x'], 'password' => 'y']],
+            'login, password' => ['actionLogin', 'POST', ['loginName' => 'x', 'password' => ['y']]],
+            'send-password-reset-email, loginName' => ['actionSendPasswordResetEmail', 'POST', ['loginName' => ['x']]],
+            'set-password, id' => ['actionSetPassword', 'POST', ['id' => ['x'], 'code' => 'y', 'newPassword' => 'SuperSecret123!']],
+            'set-password token, id' => ['actionSetPassword', 'GET', ['id' => ['x'], 'code' => 'y']],
+            'verify-email, uid' => ['actionVerifyEmail', 'POST', ['uid' => ['x'], 'code' => 'y']],
+        ];
+    }
+
+    #[DataProvider('arrayTokenCodeDataProvider')]
+    public function testArrayTokenCode(string $action): void
+    {
+        $user = User::find()->status(null)->one();
+        self::assertNotNull($user);
+
+        $this->expectException(BadRequestHttpException::class);
+        $this->runAction($action, 'GET', ['id' => $user->uid, 'code' => ['x']]);
+    }
+
+    public static function arrayTokenCodeDataProvider(): array
+    {
+        return [
+            'set-password' => ['actionSetPassword'],
+            'verify-email' => ['actionVerifyEmail'],
+        ];
+    }
+
     /**
      * @param string[] $permissions
      */
@@ -360,6 +398,21 @@ class UsersControllerTest extends TestCase
     {
         $projectConfig = Craft::$app->getProjectConfig();
         $projectConfig->set('users', array_merge($projectConfig->get('users') ?? [], $settings));
+    }
+
+    private function runAction(string $action, string $method, array $params): ?Response
+    {
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $request = Craft::$app->getRequest();
+        if ($method === 'GET') {
+            $request->setQueryParams($params);
+        } else {
+            $request->setBodyParams($params);
+        }
+        $request->getHeaders()->set('Accept', 'application/json');
+
+        $controller = new UsersController('users', Craft::$app);
+        return $controller->$action();
     }
 
     private function saveUser(array $params): Response
