@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftCard from './card.js';
 import './card.js';
+import {mutate} from '../../../test/mutations';
 
 async function createCard(
   attrs: Record<string, string> = {},
@@ -20,15 +21,6 @@ function shadow(element: CraftCard, selector: string): HTMLElement | null {
   return element.shadowRoot?.querySelector(selector) ?? null;
 }
 
-/**
- * Settle the light-DOM MutationObserver / `slotchange` dispatch and the
- * re-render they queue.
- */
-async function settle(element: CraftCard): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
-  await element.updateComplete;
-}
-
 beforeEach(() => {
   document.body.innerHTML = '';
 });
@@ -43,7 +35,6 @@ describe('craft-card header/footer presence', () => {
 
   it('renders the header for slotted label/actions content', async () => {
     const element = await createCard({}, '<span slot="label">Label</span>Body');
-    await settle(element);
 
     expect(shadow(element, '.card__header')).not.toBeNull();
   });
@@ -55,13 +46,11 @@ describe('craft-card header/footer presence', () => {
     const footer = document.createElement('div');
     footer.slot = 'footer';
     footer.textContent = 'Meta';
-    element.append(footer);
-    await settle(element);
+    await mutate(element, () => element.append(footer));
 
     expect(shadow(element, '.card__footer')).not.toBeNull();
 
-    footer.remove();
-    await settle(element);
+    await mutate(element, () => footer.remove());
 
     expect(shadow(element, '.card__footer')).toBeNull();
   });
@@ -72,7 +61,6 @@ describe('craft-card thumbnail', () => {
 
   it('applies the thumbnail grid when thumbnail content is slotted', async () => {
     const element = await createCard({'thumb-alignment': 'end'}, thumb);
-    await settle(element);
 
     expect(shadow(element, '.card--has-thumbnail')).not.toBeNull();
     expect(shadow(element, '.card-body--thumb-end')).not.toBeNull();
@@ -88,7 +76,6 @@ describe('craft-card thumbnail', () => {
       {},
       `<div class="fields"><craft-card>${thumb}</craft-card></div>`
     );
-    await settle(element);
 
     expect(shadow(element, '.card--has-thumbnail')).toBeNull();
     expect(shadow(element, '.card-body__thumb')!.hidden).toBe(true);
@@ -99,14 +86,12 @@ describe('craft-card thumbnail', () => {
       {},
       '<div><craft-card><span slot="label">Nested</span>Body</craft-card></div>'
     );
-    await settle(element);
 
     expect(shadow(element, '.card__header')).toBeNull();
   });
 
   it('suppresses the thumbnail region when show-thumb is false', async () => {
     const element = await createCard({}, thumb);
-    await settle(element);
     expect(shadow(element, '.card--has-thumbnail')).not.toBeNull();
 
     element.showThumb = false;

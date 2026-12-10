@@ -88,6 +88,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -118,13 +119,14 @@ it('keeps the input when the element is moved', async () => {
 });
 
 it('boots a plugin input class whose script loads after the markup', async () => {
+  vi.useFakeTimers({toFake: ['requestAnimationFrame', 'cancelAnimationFrame']});
   vi.stubGlobal('Craft', {initUiElements: vi.fn()});
   const element = bootInput();
 
   expect(receivedSettings).toBeUndefined();
 
   window.Craft.PluginElementSelectInput = PluginElementSelectInput;
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  vi.advanceTimersToNextFrame();
 
   expect(receivedSettings).toEqual({limit: 2, id: 'related-elements'});
   expect(element.selectedIds).toEqual([7, 3]);

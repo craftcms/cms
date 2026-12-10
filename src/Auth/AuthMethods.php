@@ -54,6 +54,8 @@ class AuthMethods
 {
     public private(set) ?AuthError $authError = null;
 
+    public private(set) bool $passwordVerified = false;
+
     /**
      * @var Collection<int, Collection<int, AuthMethodInterface>>
      */
@@ -265,6 +267,7 @@ class AuthMethods
         event($event = new UserAuthenticating($credentials, user: $user));
 
         $this->authError = $event->authError;
+        $this->passwordVerified = false;
 
         if (isset($this->authError)) {
             return false;
@@ -301,6 +304,8 @@ class AuthMethods
         if (! is_null($this->authError)) {
             return false;
         }
+
+        $this->passwordVerified = true;
 
         return true;
     }

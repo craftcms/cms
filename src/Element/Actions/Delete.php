@@ -95,7 +95,7 @@ class Delete extends ElementAction implements DeleteActionInterface
                     [
                         'descendants',
                         [
-                            'orderByDesc' => 'structureelements.lft',
+                            'orderBy' => ['structureelements.lft' => SORT_DESC],
                             'status' => null,
                         ],
                     ],

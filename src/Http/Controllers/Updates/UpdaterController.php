@@ -55,11 +55,11 @@ class UpdaterController extends BaseUpdaterController
     ) {
         parent::__construct($request, $generalConfig, $composer, $plugins, $updates);
 
-        if ($request->has('install') && $this->request->fullUrlIs(action([self::class, 'index']))) {
+        $action = $request->route()->getActionMethod();
+
+        if ($action === 'index' && $request->has('install')) {
             $this->requirePerformUpdates();
         }
-
-        $action = $request->route()->getActionMethod();
 
         if (
             in_array($action, ['composerInstall', 'composerRemove', 'revert'], true) &&
@@ -186,7 +186,14 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        if ($response = $this->runMigrations($handles)) {
+            return $response;
+        }
+
+        // The update is done, so the site doesn't need to wait for the license info
+        app(Maintenance::class)->finishUpdate();
+
+        return $this->sendUpdateLicenseInfo();
     }
 
     #[Override]

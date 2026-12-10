@@ -1,8 +1,18 @@
 import jquery from 'jquery';
-import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeAll, beforeEach, expect, it, vi} from 'vite-plus/test';
 
 const legacyWindow = window as any;
 const ready = jquery.fn.ready;
+
+beforeAll(async () => {
+  await new Promise<void>((resolve) =>
+    ready.call(jquery(document), () => resolve())
+  );
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
 
 async function loadCpCompat(craft: Record<string, unknown>) {
   legacyWindow.jQuery = legacyWindow.$ = jquery;
@@ -31,15 +41,12 @@ function readyShim() {
   };
 }
 
-function nextTask() {
-  return new Promise((resolve) => setTimeout(resolve));
-}
-
 afterEach(() => {
   jquery.fn.ready = ready;
   delete legacyWindow.Craft;
   delete legacyWindow.jQuery;
   delete legacyWindow.$;
+  vi.useRealTimers();
 });
 
 it('holds jQuery ready callbacks on bridged screens until the screen mounts', async () => {
@@ -49,12 +56,12 @@ it('holds jQuery ready callbacks on bridged screens until the screen mounts', as
 
   jquery(() => ran.push('function'));
   jquery(document).ready(() => ran.push('ready'));
-  await nextTask();
+  await vi.runAllTimersAsync();
 
   expect(ran).toEqual([]);
 
   craft.flushReady();
-  await nextTask();
+  await vi.runAllTimersAsync();
 
   expect(ran).toEqual(['function', 'ready']);
 });
@@ -64,7 +71,7 @@ it('leaves jQuery ready callbacks alone on other pages', async () => {
   const ran: string[] = [];
 
   jquery(() => ran.push('function'));
-  await nextTask();
+  await vi.runAllTimersAsync();
 
   expect(ran).toEqual(['function']);
 });

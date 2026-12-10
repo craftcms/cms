@@ -651,6 +651,7 @@ class App
                     'sourcePath' => null,
                     'js' => [
                         craftAsset('legacy/jquery/dist/jquery.js'),
+                        craftAsset('legacy/jquery/dist/jquery-migrate.js'),
                     ],
                 ],
             ],

@@ -747,3 +747,21 @@ it('uses the validated owner site for embedded Matrix rows', function () {
                 ! str_contains($titles, 'Primary site child');
         });
 });
+
+it('rejects element ID templates in filter hud conditions', function (bool $serialized) {
+    $config = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+        ],
+    ];
+
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        ...($serialized ? ['serialized' => http_build_query(['condition' => $config])] : ['conditionConfig' => $config]),
+    ])->assertJsonValidationErrorFor('conditionConfig');
+})->with([
+    'conditionConfig' => [false],
+    'serialized' => [true],
+]);

@@ -53,10 +53,9 @@ afterEach(() => {
 });
 
 async function settle(): Promise<void> {
-  for (let i = 0; i < 4; i++) {
-    await vi.dynamicImportSettled();
-    await nextTick();
-  }
+  await nextTick();
+  await vi.dynamicImportSettled();
+  await nextTick();
 }
 
 /** Renders the editor's panels in a details column, with Activity open. */

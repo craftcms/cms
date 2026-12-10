@@ -67,6 +67,7 @@ readonly class LoginController extends AuthenticationController
                 'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
                 'oauthLoginButtons' => $oauthLoginButtons,
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
+                'showResetPasswordForm' => $request->boolean('resetPassword'),
             ],
             data: [
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
@@ -111,16 +112,18 @@ readonly class LoginController extends AuthenticationController
                 return $this->handleLoginFailure($request, $this->auth->authError, $user);
             }
 
-            // Valid credentials
+            $passwordVerified = $this->auth->passwordVerified;
             $loginRateLimiter->clear($request);
 
-            // A `UserAuthenticating` listener may have skipped the password check, so verify the password before saving its new hash.
             if (
                 config('hashing.rehash_on_login', true) &&
                 $user instanceof Model &&
-                Hash::needsRehash($user->getAuthPassword()) &&
-                // Hashes from another algorithm can't be checked, and the hasher throws for them.
-                rescue(fn () => Hash::check($request->input('password'), $user->asElement()->getAuthPassword()), false, false)
+                (
+                    $passwordVerified ||
+                    // A `UserAuthenticating` listener skipped the password check, so only save a new hash for the password the user already has.
+                    // Hashes from another algorithm can't be checked, and the hasher throws for them.
+                    (Hash::needsRehash($user->getAuthPassword()) && rescue(fn () => Hash::check($request->input('password'), $user->asElement()->getAuthPassword()), false, false))
+                )
             ) {
                 $provider->rehashPasswordIfRequired($user, ['password' => $request->input('password')]);
             }

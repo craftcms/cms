@@ -90,6 +90,7 @@ runs:
         working-directory: ${{ inputs.working-directory }}
 
     - name: Restore TIA baseline
+      id: tia-baseline
       if: inputs.tia == 'true' && github.event_name == 'pull_request'
       uses: actions/cache/restore@v4
       with:
@@ -111,7 +112,10 @@ runs:
       shell: bash
       env:
         CRAFT_TIA_DIRECTORY: ${{ inputs.tia == 'true' && '.phpunit.cache/tia' || '' }}
-      run: ${{ inputs.test-command }} ${{ inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x' && '--tia --fresh' || '' }}
+      run: >-
+        ${{ inputs.test-command }}
+        ${{ inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x' && '--tia --fresh' || '' }}
+        ${{ inputs.tia == 'true' && github.event_name == 'pull_request' && github.base_ref == '6.x-internal' && steps.tia-baseline.outputs.cache-matched-key == '' && '--no-tia' || '' }}
 
     - name: Save TIA baseline
       if: inputs.tia == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/6.x'

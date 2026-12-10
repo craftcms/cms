@@ -9,9 +9,11 @@ use CraftCms\Cms\Database\Events\BackupCreating;
 use CraftCms\Cms\Database\Events\BackupRestored;
 use CraftCms\Cms\Database\Events\BackupRestoring;
 use CraftCms\Cms\Database\Exceptions\CommandFailedException;
+use CraftCms\Cms\Database\TrigramExtension;
 use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\SQLiteConnection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Pdo\Mysql;
@@ -529,3 +531,34 @@ it('carries over SSL/TLS options from the mysql option file chain', function (ar
         'not ssl' => [[], $header.'--sslx=1 --skip-sslx --tlsfoo=bar'],
     ];
 });
+
+it('installs pg_trgm before restoring PostgreSQL backups', function () {
+    // pg_restore’s --schema option leaves pg_trgm out of the restore, and the search index’s trigram index needs it.
+    // The test transaction rolls this back.
+    DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
+    expect(TrigramExtension::schema(DB::connection()))->toBeNull();
+
+    // A no-op restore command, so only the extension handling touches the database
+    Cms::config()->backups->restoreCommand = backupsTestPhpCommand('exit(0);');
+    app(Backups::class)->restore($this->tempDir.'/nonexistent.dump');
+
+    expect(TrigramExtension::schema(DB::connection()))->not->toBeNull();
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
+    $commands = [];
+    Cms::config()->backups->command = function (string $command) use (&$commands): string {
+        $commands[] = $command;
+
+        return backupsTestPhpCommand('exit(0);');
+    };
+
+    DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+    app(Backups::class)->backupTo($this->tempDir.'/with-trgm.sql');
+
+    DB::statement('DROP EXTENSION pg_trgm CASCADE');
+    app(Backups::class)->backupTo($this->tempDir.'/without-trgm.sql');
+
+    expect($commands[0])->toContain("--extension='pg_trgm'")
+        ->and($commands[1])->not->toContain('--extension');
+})->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');

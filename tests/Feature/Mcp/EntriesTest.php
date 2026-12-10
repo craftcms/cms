@@ -29,6 +29,7 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
+use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use Illuminate\Http\Request;
@@ -38,6 +39,8 @@ use Mcp\Exception\ToolCallException;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
+    config()->set('passport.public_key', openssl_pkey_get_details(passportKey())['key']);
+
     $user = User::query()->firstOrFail();
     actingAs($user);
     app(Request::class)->setUserResolver(static fn (): User => $user);
@@ -100,8 +103,6 @@ it('reads custom fields on demand and expands only one level of nested content',
         ->and($detail)->not->toHaveKey('blocks')
         ->and($elements->get('entries', id: $entry->id, fields: [])['element'])->not->toHaveKeys(['teaser', 'blocks']);
 
-    $key = passportKey();
-    config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Passport::actingAs(User::query()->firstOrFail(), ['mcp:admin'], 'craft-mcp');
     $selected = McpRequest::send($this, 'tools/call', [
         'name' => 'elements_list',
@@ -417,6 +418,80 @@ it('sets entry post and expiry dates from date strings, and rejects invalid ones
         ->toThrow(ToolCallException::class, '/postDate');
 });
 
+it('creates live entries only for users who can save entries in the section', function (): void {
+    $uid = $this->section->uid;
+    $user = User::factory()->withPermissions([])->create(['admin' => false]);
+    $permissions = app(UserPermissions::class);
+    $permissions->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "createEntries:$uid"]);
+    Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
+    $create = fn (string $title, array $arguments = []) => McpRequest::send($this, 'tools/call', [
+        'name' => 'elements_create',
+        'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => $title], 'fields' => ['summary' => 'Summary'], ...$arguments],
+    ])->assertOk();
+    $find = fn (string $title) => Entry::find()->sectionId($this->section->id)->title($title)->drafts(null)->status(null)->one();
+
+    // “Create entries” alone only allows drafts
+    $create('Live')
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'asUnpublishedDraft'));
+    expect($find('Live'))->toBeNull();
+
+    $create('Draft', ['asUnpublishedDraft' => true])->assertJsonPath('result.isError', false);
+    expect($find('Draft')?->getIsUnpublishedDraft())->toBeTrue();
+
+    // With “Save entries”, the user can create live entries they author, but not ones authored by someone else
+    $permissions->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "createEntries:$uid", "saveEntries:$uid", "viewPeerEntries:$uid"]);
+
+    $create('Live')->assertJsonPath('result.isError', false);
+    expect($find('Live'))->not->toBeNull()
+        ->and($find('Live')->getIsDraft())->toBeFalse();
+
+    $create('Peer', ['attributes' => ['sectionId' => $this->section->id, 'title' => 'Peer', 'authorId' => User::query()->firstOrFail()->id]])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'not authorized to create live entries'));
+    expect($find('Peer'))->toBeNull();
+});
+
+it('saves new entries as drafts for users who can only create entries in a section that requires approval', function (): void {
+    Edition::set(Edition::Pro);
+    $workflow = Workflow::query()->create([
+        'uid' => Str::uuid7()->toString(),
+        'name' => 'Editorial review',
+        'stages' => [[
+            'uid' => Str::uuid7()->toString(),
+            'name' => 'Editor approval',
+            'type' => UserReviewStage::class,
+            'settings' => ['approvalsRequired' => 1, 'userGroups' => []],
+        ]],
+    ]);
+    Section::query()->whereKey($this->section->id)->update(['workflowId' => $workflow->id]);
+    Sections::refreshSections();
+    $uid = $this->section->uid;
+    $user = User::factory()->withPermissions([])->create(['admin' => false]);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewEntries:$uid", "createEntries:$uid"]);
+    Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
+
+    McpRequest::send($this, 'tools/call', [
+        'name' => 'elements_create',
+        'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => 'Reviewed'], 'fields' => ['summary' => 'Summary']],
+    ])
+        ->assertOk()
+        ->assertJsonPath('result.isError', false);
+
+    $entry = Entry::find()->sectionId($this->section->id)->title('Reviewed')->drafts(null)->status(null)->one();
+    expect($entry?->getIsUnpublishedDraft())->toBeTrue();
+
+    McpRequest::send($this, 'tools/call', [
+        'name' => 'elements_create',
+        'arguments' => ['type' => 'entries', 'attributes' => ['sectionId' => $this->section->id, 'title' => 'Disabled', 'enabled' => false], 'fields' => ['summary' => 'Summary']],
+    ])
+        ->assertOk()
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', fn (string $text): bool => str_contains($text, 'asUnpublishedDraft'));
+
+    expect(Entry::find()->sectionId($this->section->id)->title('Disabled')->drafts(null)->status(null)->one())->toBeNull();
+});
+
 /**
  * Creates a section whose entries have a `blocks` Matrix field of `block` entries, which have a `text` field and an
  * `innerBlocks` Matrix field of `block` entries too.
@@ -690,4 +765,45 @@ it('moves nested entries of entries that require approval only within drafts', f
 
     expect(mcpNestedTexts($draftId))->toBe(['B', 'A'])
         ->and(mcpNestedTexts($ownerId))->toBe(['A', 'B']);
+});
+
+it('requires save permissions to create live entries', function (): void {
+    config()->set('passport.public_key', openssl_pkey_get_details(passportKey())['key']);
+    $sectionUid = $this->section->uid;
+    $basePermissions = ['accessCp', 'accessMcp', "viewEntries:$sectionUid", "createEntries:$sectionUid"];
+    $user = User::factory()->withPermissions($basePermissions)->create(['admin' => false]);
+    $call = function (string $title, array $arguments = []) use ($user): array {
+        Passport::actingAs($user->refresh(), ['mcp:admin'], 'craft-mcp');
+
+        return McpRequest::send($this, 'tools/call', ['name' => 'elements_create', 'arguments' => [
+            'type' => 'entries',
+            ...$arguments,
+            'attributes' => ['sectionId' => $this->section->id, 'title' => $title, ...($arguments['attributes'] ?? [])],
+            'fields' => ['summary' => 'Summary'],
+        ]])->assertOk()->json('result');
+    };
+
+    $denied = $call('Live entry');
+    $draft = $call('Unpublished draft', ['asUnpublishedDraft' => true]);
+
+    expect($denied['isError'])->toBeTrue()
+        ->and($denied['content'][0]['text'])->toContain('asUnpublishedDraft')
+        ->and(Entry::find()->sectionId($this->section->id)->title('Live entry')->status(null)->drafts(null)->exists())->toBeFalse()
+        ->and($draft['isError'])->toBeFalse()
+        ->and(Entry::find()->id($draft['structuredContent']['element']['id'])->drafts()->status(null)->one()?->getIsUnpublishedDraft())->toBeTrue();
+
+    app(UserPermissions::class)->saveUserPermissions($user->id, [...$basePermissions, "saveEntries:$sectionUid"]);
+    $live = $call('Live entry');
+
+    expect($live['isError'])->toBeFalse()
+        ->and(Entry::find()->id($live['structuredContent']['element']['id'])->status(null)->one()?->getIsDraft())->toBeFalse();
+
+    app(UserPermissions::class)->saveUserPermissions($user->id, [
+        ...$basePermissions, "saveEntries:$sectionUid", "viewPeerEntries:$sectionUid", "changeAuthorForPeerEntries:$sectionUid",
+    ]);
+    $peer = $call('Peer entry', ['attributes' => ['authorId' => User::query()->firstOrFail()->id]]);
+
+    expect($peer['isError'])->toBeTrue()
+        ->and($peer['content'][0]['text'])->toContain('not authorized to create live entries')
+        ->and(Entry::find()->sectionId($this->section->id)->title('Peer entry')->status(null)->drafts(null)->exists())->toBeFalse();
 });

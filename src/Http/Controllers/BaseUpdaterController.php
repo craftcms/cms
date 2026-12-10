@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers;
 
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Exceptions\MigrateException;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Support\Json;
@@ -49,6 +50,8 @@ abstract class BaseUpdaterController
     public const string ACTION_COMPOSER_REMOVE = 'composer-remove';
 
     public const string ACTION_FINISH = 'finish';
+
+    public const string ACTION_UPDATE_LICENSE_INFO = 'update-license-info';
 
     /** @var array<string, mixed> The data associated with the current update */
     protected array $data = [];
@@ -230,6 +233,18 @@ abstract class BaseUpdaterController
         }
 
         return $this->send($this->postComposerInstallState());
+    }
+
+    /**
+     * Reports the new versions and plugins to the Craft API.
+     *
+     * A failed request is logged, and doesn't fail the update.
+     */
+    public function updateLicenseInfo(LicenseInfoRefresh $licenseInfoRefresh): Response
+    {
+        $licenseInfoRefresh->refresh();
+
+        return $this->sendFinished();
     }
 
     public function finish(): Response
@@ -430,6 +445,18 @@ abstract class BaseUpdaterController
     }
 
     /**
+     * Sends the step that updates the license info, which finishes the update.
+     *
+     * The current request’s pending license info refresh is cleared, as that step sends it.
+     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        app(LicenseInfoRefresh::class)->cancel();
+
+        return $this->sendNextAction(self::ACTION_UPDATE_LICENSE_INFO);
+    }
+
+    /**
      * Sends an "error" state response for a Composer error
      *
      * @param  string  $error  The status message to show
@@ -506,6 +533,7 @@ abstract class BaseUpdaterController
                     'command' => '`composer remove`',
                 ]),
             self::ACTION_FINISH => t('Finishing up…'),
+            self::ACTION_UPDATE_LICENSE_INFO => t('Updating license info…'),
             default => throw new RuntimeException('Invalid action: '.$action),
         };
     }

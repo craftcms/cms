@@ -226,7 +226,8 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     public function canDelete(CraftUser $actor, ElementInterface $element): bool
     {
-        return Gate::forUser($actor)->allows('delete', $element);
+        // Like the control panel, require view access first, which includes access to the element's site
+        return Gate::forUser($actor)->allows('view', $element) && Gate::forUser($actor)->allows('delete', $element);
     }
 
     public function serialize(ElementInterface $element, ?array $fields = null, bool $summary = false): array

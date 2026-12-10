@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 
 import './tab.js';
 import type CraftTab from './tab.js';
+import {mutate} from '../../../test/mutations';
 
 async function createTab(innerHTML = 'Content'): Promise<CraftTab> {
   const element = document.createElement('craft-tab') as CraftTab;
@@ -25,9 +26,9 @@ describe('craft-tab', () => {
 
     expect(label()).toBe('Content');
 
-    element.firstChild!.textContent = 'Settings';
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => {
+      element.firstChild!.textContent = 'Settings';
+    });
 
     expect(label()).toBe('Settings');
   });

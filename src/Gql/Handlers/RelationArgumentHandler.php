@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Handlers;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -31,6 +32,10 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         foreach ($criteriaList as $criteria) {
             // ArgumentManager parsed orderBy into [column, direction] pairs, which orderBy() can't take as one array
             $orderBy = Arr::pull($criteria, 'orderBy');
+
+            // Drop any query builder keys (`where`, `join`, `orders`, etc.) before configuring the query,
+            // so relation arguments can't set raw SQL on it. The eager loader cleanses its criteria the same way.
+            $criteria = ElementHelper::cleanseQueryCriteria($criteria);
 
             /** @var ElementQuery<ElementInterface> $elementQuery */
             $elementQuery = Typecast::configure(Elements::createElementQuery($elementType), $criteria);
@@ -61,7 +66,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
         foreach ($argumentValue as &$value) {
             $relationParams[] = array_filter([
                 'field' => is_array($value) ? Arr::pull($value, 'relatedViaField') : null,
-                'site' => is_array($value) ? Arr::pull($value, 'relatedViaSite') : null,
+                'sourceSite' => is_array($value) ? Arr::pull($value, 'relatedViaSite') : null,
             ]);
         }
 

@@ -19,7 +19,9 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Auth;
@@ -28,16 +30,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
 use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Sleep::fake();
+});
 
 test('showLogin redirects already authenticated users', function () {
     actingAs(User::findOne());
@@ -219,6 +227,43 @@ test('attemptLogin succeeds with valid credentials', function () {
     ])->assertOk();
 
     expect(Auth::check())->toBeTrue();
+    expect(Auth::id())->toBe($user->id);
+});
+
+test('attemptLogin rehashes a verified password when needed', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $hash = Hash::make('password', ['rounds' => 5]);
+    $user = UserModel::factory()->admin()->create(['password' => $hash]);
+
+    expect(Hash::needsRehash($user->getAuthPassword()))->toBeTrue();
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
+    $storedHash = $user->refresh()->getAuthPassword();
+    expect(Hash::needsRehash($storedHash))->toBeFalse()
+        ->and(Hash::check('password', $storedHash))->toBeTrue();
+});
+
+test('attemptLogin does not ask the password provider to rehash after delegated authentication', function () {
+    config(['hashing.rehash_on_login' => true]);
+    $user = UserModel::factory()->admin()->create();
+
+    $provider = Mockery::mock(EloquentUserProvider::class, [app(HashManager::class), UserModel::class])->makePartial();
+    $provider->shouldNotReceive('rehashPasswordIfRequired');
+    craftAuth()->setProvider($provider);
+
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
+        $event->performAuthentication = false;
+    });
+
+    postJson(action([LoginController::class, 'attemptLogin']), [
+        'loginName' => $user->email,
+        'password' => 'password',
+    ])->assertOk();
+
     expect(Auth::id())->toBe($user->id);
 });
 
@@ -575,3 +620,42 @@ test('attemptLogin respects LoginUserRetrieved event', function () {
 
     expect(Auth::id())->toBe($replacement->id);
 });
+
+test('attemptLogin pads failed logins to a random total time with preventUserEnumeration', function (bool $userExists) {
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true) - 0.5;
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => $userExists ? User::findOne()->email : 'nobody@example.com',
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+})->with(['existing user' => true, 'unknown user' => false]);
+
+test('attemptLogin does not pad failed logins without preventUserEnumeration', function () {
+    Cms::config()->security->preventUserEnumeration = false;
+    $padding = fakeResponsePadding();
+    $start = microtime(true);
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => User::findOne()->email,
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect(($padding->respondedAt ?? microtime(true)) - $start)->toBeLessThan(0.5);
+});
+
+test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected) {
+    get(cp_url(CpAuthPath::Login->value, $query))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('showResetPasswordForm', $expected));
+})->with([
+    'resetPassword param' => [['resetPassword' => 1], true],
+    'no param' => [[], false],
+]);
