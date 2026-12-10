@@ -9,7 +9,10 @@ use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
 use Rector\DeadCode\Rector\Plus\RemoveDeadZeroAndOneOperationRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
+use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
+use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
+use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
@@ -70,8 +73,29 @@ return RectorConfig::configure()
         RemoveDeadZeroAndOneOperationRector::class => [
             __DIR__ . '/src/fields/data/ColorData.php',
         ],
+
+        // handled in a separate pull-request
+        ChangeSwitchToMatchRector::class,
+
+        // $e is used after the catch
+        RemoveUnusedVariableInCatchRector::class => [
+            __DIR__ . '/src/helpers/DateTimeHelper.php',
+        ],
+
+        // promotion would rename constructor params, drop @since tags or section comments
+        ClassPropertyAssignToConstructorPromotionRector::class => [
+            __DIR__ . '/src/base/MemoizableArray.php',
+            __DIR__ . '/src/elements/db/ElementQuery.php',
+            __DIR__ . '/src/errors/FieldNotFoundException.php',
+            __DIR__ . '/src/fields/data/ColorData.php',
+            __DIR__ . '/src/fields/data/OptionData.php',
+            __DIR__ . '/src/gql/base/MutationResolver.php',
+            __DIR__ . '/src/search/SearchQuery.php',
+            __DIR__ . '/src/test/console/CommandTest.php',
+            __DIR__ . '/src/test/mockclasses/ToString.php',
+        ],
     ])
-    ->withPhpSets(php74: true)
+    ->withPhpSets(php80: true)
     ->withTypeCoverageLevel(6)
     ->withDeadCodeLevel(30)
     ->withPreparedSets(phpunitCodeQuality: true)

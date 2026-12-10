@@ -188,7 +188,7 @@ class PluginController extends Controller
             $apiService->request('GET', 'cms-licenses', [
                 'query' => ['include' => 'plugins'],
             ]);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             // do nothing
         }
         $this->stdout("done\n", Console::FG_GREEN);

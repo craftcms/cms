@@ -11,6 +11,7 @@ use craft\base\Model;
 use craft\base\Serializable;
 use craft\validators\ColorValidator;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
  * Multi-select option field data class.
@@ -33,7 +34,7 @@ use craft\web\twig\AllowedInSandbox;
  * @author Top Shelf Craft <michael@michaelrog.com>
  * @since 3.0.0
  */
-class ColorData extends Model implements Serializable
+class ColorData extends Model implements Serializable, Stringable
 {
     /**
      * @var string|null The human-facing label for the color.
