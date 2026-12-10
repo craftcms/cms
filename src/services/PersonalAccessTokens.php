@@ -59,7 +59,7 @@ class PersonalAccessTokens extends Component
     {
         parent::init();
 
-        $this->registerScopeGroup('graphql', function() {
+        $this->registerScopeGroup('graphql', function(): ?ScopeGroup {
             if (!Craft::$app->getConfig()->getGeneral()->enableGql) {
                 return null;
             }
@@ -75,7 +75,7 @@ class PersonalAccessTokens extends Component
 
         // MCP clients the user has authorized are listed, but MCP tokens come from MCP clients, so users can’t grant
         // MCP scopes to personal access tokens.
-        $this->registerScopeGroup('mcp', function() {
+        $this->registerScopeGroup('mcp', function(): ?ScopeGroup {
             if (!Craft::$app->get('mcp')->getSettings()->enabled) {
                 return null;
             }

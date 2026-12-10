@@ -41,7 +41,7 @@ trait NestedElementTrait
             /** @phpstan-ignore-next-line */
             'owner', 'primaryOwner' => [
                 /** @phpstan-ignore-next-line */
-                'map' => array_filter(array_map(function(NestedElementInterface $element) use ($handle) {
+                'map' => array_filter(array_map(function(NestedElementInterface $element) use ($handle): ?array {
                     $ownerId = match ($handle) {
                         'owner' => $element->getOwnerId(),
                         'primaryOwner' => $element->getPrimaryOwnerId(),
