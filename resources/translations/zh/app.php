@@ -1925,7 +1925,7 @@ return [
     'Format' => '格式',
     'Formatting Locale' => '格式区域设置',
     'Formatting toolbar' => '格式工具栏',
-    'Found errors in other tabs.' => '在其他选项卡中发现错误。',
+    'Found errors in other tabs.' => '在其他选项卡中找到错误。',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => '在此选项卡中找到 {num, number} 个{num,plural, =1{错误} other{错误}}。',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '发现 {num, number} 个{num, plural, =1{错误} other{错误}}',
     'Free' => '免费',

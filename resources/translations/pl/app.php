@@ -1925,7 +1925,7 @@ return [
     'Format' => 'Format',
     'Formatting Locale' => 'Ustawienie regionalne formatowania',
     'Formatting toolbar' => 'Pasek narzędzi formatowania',
-    'Found errors in other tabs.' => 'Znaleziono błędy na innych kartach.',
+    'Found errors in other tabs.' => 'Znaleziono błędy w innych kartach.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'W tej karcie znaleziono {num, number} {num, plural, =1{błąd} other{błędy}}.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Znaleziono {num, number} {num, plural, =1{błąd} few{błędy} other{błędów}}',
     'Free' => 'Bezpłatnie',

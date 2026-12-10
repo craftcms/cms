@@ -1925,7 +1925,7 @@ return [
     'Format' => 'Snið',
     'Formatting Locale' => 'Staðbundin snið',
     'Formatting toolbar' => 'Verkfærastika fyrir snið',
-    'Found errors in other tabs.' => 'Villur fundust í öðrum flipum.',
+    'Found errors in other tabs.' => 'Villur fundust á öðrum flipum.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Fann {num, number} {num, plural, =1{villu} other{villur}} á þessum flipa.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Fann {num, number} {num, plural, =1{villu} other{villur}}',
     'Free' => 'Ókeypis',

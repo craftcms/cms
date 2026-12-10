@@ -1925,7 +1925,7 @@ return [
     'Format' => 'Formato',
     'Formatting Locale' => 'Standard locale di formattazione',
     'Formatting toolbar' => 'Barra degli strumenti di formattazione',
-    'Found errors in other tabs.' => 'Sono stati trovati errori in altre schede.',
+    'Found errors in other tabs.' => 'Rilevati errori in altre schede.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Rilevato/i {num, number} {num, plural, =1{errore} other{errori}} in questa scheda.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => '{num, number} {num, plural, =1{errore} other{errori}}',
     'Free' => 'Gratis',

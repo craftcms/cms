@@ -1925,7 +1925,7 @@ return [
     'Format' => 'Formát',
     'Formatting Locale' => 'Místní formátování',
     'Formatting toolbar' => 'Panel nástrojů formátování',
-    'Found errors in other tabs.' => 'Na jiných záložkách byly nalezeny chyby.',
+    'Found errors in other tabs.' => 'V jiných záložkách byly nalezeny chyby.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Počet chyb nalezených v této záložce: {num, number} {num, plural, =1{chyba} few{chyby} other{chyb}}.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Počet nalezených chyb: {num, number} {num, plural, =1{} other{}}',
     'Free' => 'Volné',

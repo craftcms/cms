@@ -1925,7 +1925,7 @@ return [
     'Format' => 'Format',
     'Formatting Locale' => 'Formattering av landsstandard',
     'Formatting toolbar' => 'Verktygsfält för formatering',
-    'Found errors in other tabs.' => 'Fel hittades i andra flikar.',
+    'Found errors in other tabs.' => 'Hittade fel i andra flikar.',
     'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.' => 'Hittade {num, number} {num, plural, =1{fel} other{fel}} i den här fliken.',
     'Found {num, number} {num, plural, =1{error} other{errors}}' => 'Hittade {num, number} {num, plural, =1{fel} other{fel}}',
     'Free' => 'Gratis',
