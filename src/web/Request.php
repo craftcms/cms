@@ -631,6 +631,45 @@ class Request extends \yii\web\Request
     }
 
     /**
+     * Returns whether the request comes from a first-party front end listed in the
+     * <config5:statefulDomains> config setting.
+     *
+     * Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     *
+     * @since 5.13.0
+     */
+    public function getIsFromStatefulDomain(): bool
+    {
+        $patterns = Craft::$app->getConfig()->getGeneral()->statefulDomains;
+        if (empty($patterns)) {
+            return false;
+        }
+
+        $headers = $this->getHeaders();
+        $origin = $headers->get('Origin');
+        if ($origin === null || $origin === 'null') {
+            $origin = $headers->get('Referer');
+        }
+
+        $parts = $origin ? parse_url($origin) : false;
+        if (empty($parts['host'])) {
+            return false;
+        }
+
+        $domain = strtolower($parts['host'] . (isset($parts['port']) ? ":{$parts['port']}" : ''));
+
+        foreach ($patterns as $pattern) {
+            // Ignore any scheme or trailing slash, so full URLs work too
+            $pattern = strtolower(trim(preg_replace('/^[a-z][a-z\d+.-]*:\/\//i', '', trim((string)$pattern)), '/'));
+            if ($pattern !== '' && preg_match('/^' . str_replace('\*', '.*', preg_quote($pattern, '/')) . '$/', $domain)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Returns whether a specific controller action was requested.
      *
      * There are several ways that this method could return `true`:

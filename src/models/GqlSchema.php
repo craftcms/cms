@@ -54,6 +54,16 @@ class GqlSchema extends Model
     public ?User $user = null;
 
     /**
+     * @var bool Whether the schema runs with the request’s session, for a first-party front end listed in the
+     * <config5:statefulDomains> config setting.
+     *
+     * Schema components can use the session, such as a cart stored in it. Results aren’t cached.
+     *
+     * @since 5.13.0
+     */
+    public bool $session = false;
+
+    /**
      * @var array Instance cache for the extracted scope pairs
      * @since 3.3.16
      */

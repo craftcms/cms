@@ -8,6 +8,7 @@
 namespace craft\controllers;
 
 use Craft;
+use craft\elements\User;
 use craft\errors\GqlException;
 use craft\errors\MissingComponentException;
 use craft\helpers\App;
@@ -292,6 +293,11 @@ class GraphqlController extends Controller
             return $gqlService->getSchemaForUser(static::currentUser(), in_array(GqlService::SCOPE_WRITE, $this->_oauthScopes, true));
         }
 
+        // First-party front ends listed in the statefulDomains config setting authenticate with the session instead
+        if (($schema = $this->_sessionSchema($gqlService)) !== null) {
+            return $schema;
+        }
+
         $token = $this->_token($gqlService);
 
         // If we couldn't find a token, then return the active schema if there is one, otherwise bail
@@ -342,6 +348,59 @@ class GraphqlController extends Controller
         // Set the user as the identity for the request, so permission checks and element queries apply to them
         $session->setIdentity($user);
         $this->_oauthScopes = $scopes;
+    }
+
+    /**
+     * Returns the schema for a request from a first-party front end listed in the statefulDomains config setting.
+     *
+     * Like any other session request from another origin, it must be a `POST` request with a valid CSRF token.
+     * Requests with a GraphQL or OAuth token use that instead. Signed-in users with permission to use the GraphQL API
+     * get the schema for their account, and everyone else gets the public schema. Either way, the schema can use the
+     * session.
+     *
+     * @throws BadRequestHttpException if the CSRF token is missing or invalid
+     */
+    private function _sessionSchema(GqlService $gqlService): ?GqlSchema
+    {
+        $headers = $this->request->getHeaders();
+        if (
+            !$this->request->getIsPost() ||
+            $headers->has('x-craft-gql-token') ||
+            $this->request->getBearerToken() !== null ||
+            !$this->request->getIsFromStatefulDomain()
+        ) {
+            return null;
+        }
+
+        // Guests that send no CSRF token, such as cookie-less public queries, are treated like any other request
+        $user = static::currentUser();
+        $sentToken = $this->request->getCsrfTokenFromHeader() !== null ||
+            $this->request->getBodyParam($this->request->csrfParam) !== null;
+        if (!$user && !$sentToken) {
+            return null;
+        }
+
+        if (!$this->request->validateCsrfToken()) {
+            throw new BadRequestHttpException(Craft::t('yii', 'Unable to verify your data submission.'));
+        }
+
+        if ($user?->can('accessGraphql')) {
+            $schema = $gqlService->getSchemaForUser($user);
+        } else {
+            $schema = $this->_publicToken($gqlService)?->getSchema();
+            if (!$schema) {
+                return null;
+            }
+            // Don’t change the cached public schema
+            $schema = clone $schema;
+        }
+
+        $schema->session = true;
+
+        // The results can depend on the session, so keep them out of shared caches
+        $this->response->setNoCacheHeaders();
+
+        return $schema;
     }
 
     private function _token(GqlService $gqlService): ?GqlToken

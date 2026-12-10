@@ -3099,6 +3099,42 @@ class GeneralConfig extends BaseConfig
     public mixed $softDeleteDuration = 2592000;
 
     /**
+     * @var string[] The domains of first-party front ends, such as single-page apps, that can authenticate with
+     * Craft’s session cookie.
+     *
+     * When a `POST` request to the GraphQL API comes from one of these domains, has no GraphQL or OAuth token, and has
+     * a valid CSRF token, it runs with the session. Signed-in users with the “Access the GraphQL API” permission get
+     * the same schema as an OAuth access token with read and write access. Everyone else gets the public schema. Either
+     * way, schema components can use the session, such as a cart stored in it, and the results aren’t cached.
+     *
+     * The front end signs users in and out with the `users/login` and `users/logout` actions, gets a CSRF token from
+     * `users/session-info`, and sends it in an `X-CSRF-Token` header. Its requests must include credentials, such as
+     * `fetch()`’s `credentials: 'include'` option. Browsers only send the session cookie when the front end shares a
+     * registrable domain with Craft, such as `shop.example.com` and `cms.example.com`.
+     *
+     * Craft sends these domains CORS headers that allow credentials, and answers their preflight requests.
+     *
+     * Each domain is a host name, plus the port if it isn’t the default. Domains can contain `*` wildcards, and a
+     * scheme is ignored. Requests match by their `Origin` header, or their `Referer` header if they have no `Origin`.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->statefulDomains([
+     *     'shop.example.com',
+     *     'localhost:3000',
+     * ])
+     * ```
+     * ```shell Environment Override
+     * CRAFT_STATEFUL_DOMAINS=shop.example.com,localhost:3000
+     * ```
+     * :::
+     *
+     * @group GraphQL
+     * @since 5.13.0
+     */
+    public array $statefulDomains = [];
+
+    /**
      * @var bool Whether entries’ statuses should be stored statically, and only get updated on entry save, or when the
      * `update-statuses` command is executed.
      *
@@ -6661,6 +6697,28 @@ class GeneralConfig extends BaseConfig
     public function softDeleteDuration(mixed $value): self
     {
         $this->softDeleteDuration = ConfigHelper::durationInSeconds($value);
+        return $this;
+    }
+
+    /**
+     * The domains of first-party front ends, such as single-page apps, that can authenticate with Craft’s session
+     * cookie.
+     *
+     * ```php
+     * ->statefulDomains([
+     *     'shop.example.com',
+     *     'localhost:3000',
+     * ])
+     * ```
+     *
+     * @group GraphQL
+     * @param string[] $value
+     * @see $statefulDomains
+     * @since 5.13.0
+     */
+    public function statefulDomains(array $value): self
+    {
+        $this->statefulDomains = $value;
         return $this;
     }
 
