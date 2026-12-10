@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftInput from '../components/input/input.js';
 import '../components/input/input.js';
+import {mutate} from '../../test/mutations';
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -22,11 +23,6 @@ function labelNode(element: CraftInput): HTMLElement {
 
 function rendersLabel(element: CraftInput): boolean {
   return element.shadowRoot!.querySelector('.form-field__label') !== null;
-}
-
-async function mutationsFlushed(element: CraftInput): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
-  await element.updateComplete;
 }
 
 describe('FormControl label', () => {
@@ -87,12 +83,14 @@ describe('FormControl label', () => {
   it('follows changes to the slotted label made outside of Lit', async () => {
     const element = await create();
 
-    labelNode(element).textContent = 'Title';
-    await mutationsFlushed(element);
+    await mutate(element, () => {
+      labelNode(element).textContent = 'Title';
+    });
     expect(rendersLabel(element)).toBe(true);
 
-    labelNode(element).textContent = '';
-    await mutationsFlushed(element);
+    await mutate(element, () => {
+      labelNode(element).textContent = '';
+    });
     expect(rendersLabel(element)).toBe(false);
   });
 });

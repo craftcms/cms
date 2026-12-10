@@ -10,6 +10,7 @@ type MarkdownField = HTMLElement & {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
@@ -178,14 +179,23 @@ it('doesn’t redraw its preview when it’s given the value it already shows', 
 });
 
 it('doesn’t redraw its preview when only the cursor moves', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   const field = mount();
   const {textarea} = parts(field);
+  const typedSelection = new Promise((resolve) =>
+    textarea.addEventListener('selectionchange', resolve, {once: true})
+  );
   type(textarea, `${lines(3)}\nSome **bold** text`);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await typedSelection;
+  await vi.runOnlyPendingTimersAsync();
   const redraw = vi.spyOn(OverType.getInstance(field)!, 'updatePreview');
 
+  const movedSelection = new Promise((resolve) =>
+    textarea.addEventListener('selectionchange', resolve, {once: true})
+  );
   textarea.setSelectionRange(2, 2);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await movedSelection;
+  await vi.runOnlyPendingTimersAsync();
 
   expect(redraw).not.toHaveBeenCalled();
 });

@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser';
 import type CraftButton from '../button/button.js';
 import type CraftSelectRich from '../select-rich/select-rich.js';
@@ -9,6 +9,11 @@ import './popover.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
 });
 
 it('opens toward the start of the line in right-to-left layouts', async () => {
@@ -202,6 +207,7 @@ describe('when focus moves', () => {
 });
 
 it('leaves a click outside a select’s open list to close only the list', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   document.body.innerHTML = `
     <main tabindex="-1"><p>Outside</p></main>
     <craft-popover>
@@ -224,18 +230,19 @@ it('leaves a click outside a select’s open list to close only the list', async
   await select.updateComplete;
 
   await userEvent.click(page.getByText('Outside'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(select.open).toBe(false);
   expect(popover.open).toBe(true);
 
   await userEvent.click(page.getByText('Outside'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(popover.open).toBe(false);
 });
 
 it('leaves a click outside a nested popover to close only the nested one', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   document.body.innerHTML = `
     <main tabindex="-1"><p>Outside</p></main>
     <craft-popover class="outer">
@@ -257,18 +264,19 @@ it('leaves a click outside a nested popover to close only the nested one', async
   expect(inner.open).toBe(true);
 
   await userEvent.click(page.getByText('Outside'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(inner.open).toBe(false);
   expect(outer.open).toBe(true);
 
   await userEvent.click(page.getByText('Outside'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(outer.open).toBe(false);
 });
 
 it('closes on a click outside whose pointerdown is canceled, as a drag handle’s is', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   document.body.innerHTML = `
     <p class="handle">Drag me</p>
     <craft-popover>
@@ -286,7 +294,7 @@ it('closes on a click outside whose pointerdown is canceled, as a drag handle’
   expect(popover.open).toBe(true);
 
   await userEvent.click(page.getByText('Drag me'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(popover.open).toBe(false);
 });
@@ -672,6 +680,7 @@ it('opens without an error when removed before a pending show() updates', async 
 });
 
 it('treats a click on an invoker linked while open as inside, with manual set', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   document.body.innerHTML = `
     <button type="button" id="first">First</button>
     <button type="button" id="second">Second</button>
@@ -684,7 +693,8 @@ it('treats a click on an invoker linked while open as inside, with manual set', 
   popover.for = 'second';
   await popover.updateComplete;
   await userEvent.click(page.getByRole('button', {name: 'Second'}));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await vi.runOnlyPendingTimersAsync();
+  await popover.updateComplete;
 
   expect(popover.open).toBe(true);
 });

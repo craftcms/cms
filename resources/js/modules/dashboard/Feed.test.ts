@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {createApp, h, nextTick} from 'vue';
 import {actionClient} from '@craftcms/ui';
 import Feed from './Feed.vue';
@@ -44,10 +45,8 @@ function mountFeed(feed: Record<string, unknown> | null) {
 }
 
 async function settle() {
-  for (let i = 0; i < 5; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 }
 
 it.each([
