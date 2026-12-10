@@ -124,6 +124,16 @@ readonly class SetPasswordController extends AuthenticationController
             return $this->processInvalidToken($request, $user);
         }
 
+        // Resetting their password via a verification code proves they own the account,
+        // and invalidates whatever password someone was guessing
+        if ($user->locked) {
+            try {
+                $users->unlockUser($user);
+            } catch (InvalidElementException) {
+                // A listener kept them locked
+            }
+        }
+
         // If they're pending, try to activate them, and maybe treat this as an activation request
         if ($user->getStatus() === User::STATUS_PENDING) {
             try {

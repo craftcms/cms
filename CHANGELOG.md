@@ -34,6 +34,7 @@
 - The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
 - Save menus in slideouts now only offer “Save and continue editing”, so “Save and add another” no longer closes them. ([#21301](https://github.com/craftcms/cms/issues/21301), [#21325](https://github.com/craftcms/cms/pull/21325))
 - Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
+- `from`, `groupBy`, `having`, `indexBy`, `join`, `params`, `select`, `selectOption`, `union`, and `withQueries` are now reserved field handles. ([#21651](https://github.com/craftcms/cms/pull/21651))
 - Added the `craft:update-element-statuses` command. ([#9170](https://github.com/craftcms/cms/discussions/9170), [#21096](https://github.com/craftcms/cms/pull/21096))
 - Added the `--force` option to `craft:sections:create` and `craft:sections:delete`. ([#21247](https://github.com/craftcms/cms/pull/21247))
 - Craft now supports Guzzle 8. ([#21381](https://github.com/craftcms/cms/discussions/21381), [#21444](https://github.com/craftcms/cms/pull/21444))
@@ -51,6 +52,7 @@
 - Added `CraftCms\Cms\Section\Data\Section::getWorkflow()`. ([#21548](https://github.com/craftcms/cms/pull/21548))
 - Added `CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface`. Element deletion blockers that implement it are resolved by the `elements_delete` MCP tool’s `replaceRelationsWith` argument. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
 - Added `CraftCms\Cms\Mcp\Configuration\ConfigurationTypeInterface::deletionSubject()` and `fieldLayoutElementTypes()`, so plugin configuration types get deletion blockers from `configuration_delete` and condition warnings from `configuration_update`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- Added `CraftCms\Cms\Field\Concerns\ProvidesLinkField::supportsLinkLabelField()`. ([#21647](https://github.com/craftcms/cms/pull/21647))
 - `CraftCms\Cms\Element\Queries\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - `<craft-status>` now extends `<craft-indicator>`, and `<craft-indicator>` and `<craft-badge>` accept status fills. ([#21340](https://github.com/craftcms/cms/pull/21340))
 - Deprecated `statusColor()` and the status members of `Color`, such as `Color.Pending`, in `@craftcms/ui`. `statusFill()` should be used instead. ([#21340](https://github.com/craftcms/cms/pull/21340))
@@ -65,6 +67,11 @@
 - Updated enshrined/svg-sanitize to 1.1.1. ([#21535](https://github.com/craftcms/cms/pull/21535))
 - Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
 - Added `CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface`. ([#21617](https://github.com/craftcms/cms/pull/21617))
+- Users are now sent an email when their account gets locked due to too many failed login attempts. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Resetting a password now unlocks the account, even when `cooldownDuration` is `0`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- When `preventUserEnumeration` is enabled, failed logins, password reset requests, and passkey login failures that don’t identify a user now take a random 1–2 seconds in total, regardless of whether an email was sent. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
+- Improved the performance of wildcard, exact, and excluded search terms on PostgreSQL. Craft now adds a trigram index to the search index when the `pg_trgm` extension is installed or can be installed, database backups include the extension, and database restores install it first. ([#21609](https://github.com/craftcms/cms/pull/21609))
 - Fixed a bug where cached GraphQL results that queried releases, including drafts’ `release` field, weren’t updated when releases changed. ([#21622](https://github.com/craftcms/cms/pull/21622))
 - Fixed a bug where updating an address via a GraphQL mutation cleared the attributes it left out. ([#21605](https://github.com/craftcms/cms/pull/21605))
 - Fixed a bug where `inReverse` didn’t reverse element queries ordered by more than one column, including Structure sections’ default order. ([#21561](https://github.com/craftcms/cms/pull/21561))
@@ -285,6 +292,10 @@
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Template routes no longer accept template variables from the `variables` query string parameter.
 - Added `CraftCms\Cms\Image\ImageTransformHelper::allowedFormats()`.
+- Fixed a bug where the `craft:update` and `craft:update:info` commands prompted for a new license key on Craft Cloud projects. ([#21639](https://github.com/craftcms/cms/pull/21639))
+- Fixed a bug where Link fields’ allowed link types couldn’t be reordered, and Icon fields’ icon sets didn’t show in their saved order. ([#21644](https://github.com/craftcms/cms/pull/21644))
+- Fixed a bug where Link fields’ advanced fields couldn’t be reordered. ([#21648](https://github.com/craftcms/cms/pull/21648))
+- Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634), [#21636](https://github.com/craftcms/cms/pull/21636))
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)

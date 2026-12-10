@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Controllers\Auth;
 
 use CraftCms\Cms\Auth\AuthenticationViews;
 use CraftCms\Cms\Auth\AuthMethods;
+use CraftCms\Cms\Auth\Concerns\PadsEnumerationSensitiveResponses;
 use CraftCms\Cms\Auth\Enums\AuthError;
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
 use CraftCms\Cms\Auth\Events\InvalidUserToken;
@@ -34,6 +35,7 @@ use function CraftCms\Cms\craftAuth;
  */
 abstract readonly class AuthenticationController
 {
+    use PadsEnumerationSensitiveResponses;
     use RespondsWithFlash;
 
     public function __construct(
@@ -102,6 +104,10 @@ abstract readonly class AuthenticationController
             user: $user,
             credentials: $request->only('loginName', 'password'),
         ));
+
+        // Pad the response time after the `Failed` listeners have run, so it doesn't reveal whether the account
+        // exists, or whether this attempt locked it and sent an email
+        $this->padEnumerationSensitiveResponse($request);
 
         return $this->asFailure($message, ['errorCode' => $authError?->value]);
     }

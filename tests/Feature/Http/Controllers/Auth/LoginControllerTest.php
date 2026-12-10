@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
@@ -41,6 +42,10 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Sleep::fake();
+});
 
 test('showLogin redirects already authenticated users', function () {
     actingAs(User::findOne());
@@ -615,3 +620,42 @@ test('attemptLogin respects LoginUserRetrieved event', function () {
 
     expect(Auth::id())->toBe($replacement->id);
 });
+
+test('attemptLogin pads failed logins to a random total time with preventUserEnumeration', function (bool $userExists) {
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true) - 0.5;
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => $userExists ? User::findOne()->email : 'nobody@example.com',
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+})->with(['existing user' => true, 'unknown user' => false]);
+
+test('attemptLogin does not pad failed logins without preventUserEnumeration', function () {
+    Cms::config()->security->preventUserEnumeration = false;
+    $padding = fakeResponsePadding();
+    $start = microtime(true);
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => User::findOne()->email,
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect(($padding->respondedAt ?? microtime(true)) - $start)->toBeLessThan(0.5);
+});
+
+test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected) {
+    get(cp_url(CpAuthPath::Login->value, $query))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('showResetPasswordForm', $expected));
+})->with([
+    'resetPassword param' => [['resetPassword' => 1], true],
+    'no param' => [[], false],
+]);
