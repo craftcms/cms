@@ -833,13 +833,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
-        switch ($attribute) {
-            case 'authors':
-                $elementQuery->andWith(['authors', ['status' => null]]);
-                break;
-            default:
-                parent::prepElementQueryForTableAttribute($elementQuery, $attribute);
-        }
+        match ($attribute) {
+            'authors' => $elementQuery->andWith(['authors', ['status' => null]]),
+            default => parent::prepElementQueryForTableAttribute($elementQuery, $attribute),
+        };
     }
 
     /**
