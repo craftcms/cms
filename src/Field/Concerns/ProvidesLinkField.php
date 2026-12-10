@@ -14,7 +14,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
-use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Scope;
@@ -275,8 +274,7 @@ trait ProvidesLinkField
         $nodes[] = UiField::make(t('Advanced Fields'))
             ->instructions(t('Choose which advanced fields should be available when inserting links.'))
             ->control(Choice::make("{$prefix}advancedFields")
-                ->multiple()
-                ->presentation(ChoicePresentation::Checkboxes)
+                ->sortable()
                 ->options($this->linkAdvancedFieldOptions())
                 ->value($this->{$this->namespacedAttribute('advancedFields')}));
 

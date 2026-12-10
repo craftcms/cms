@@ -118,6 +118,17 @@ const formValueKeys = [
   ...(Object.keys(emptyAttributes) as Array<keyof LinkAttributes>),
 ] as const;
 
+const advancedFieldNames: readonly LinkAdvancedField[] = [
+  'urlSuffix',
+  'target',
+  'title',
+  'class',
+  'id',
+  'rel',
+  'ariaLabel',
+  'download',
+];
+
 let advancedPanelIndex = 0;
 
 /** The narrowest a live field shows the link type and its destination side by side; narrower, it's a chip. */
@@ -536,10 +547,6 @@ class CraftLinkField extends LitElement {
 
   private get selectedType(): LinkTypeConfig | undefined {
     return this.types.find((type) => type.id === this.typeId);
-  }
-
-  private hasAdvancedField(field: LinkAdvancedField): boolean {
-    return this.advancedFields.includes(field);
   }
 
   private get showAdvancedFields(): boolean {
@@ -1386,20 +1393,12 @@ class CraftLinkField extends LitElement {
     `;
   }
 
-  /** The label and advanced attribute inputs. */
+  /** The label, then the advanced attribute inputs in the order the field's settings list them. */
   private renderAdvancedFieldGroup(slot?: string): TemplateResult {
-    const fields = (
-      [
-        'urlSuffix',
-        'target',
-        'title',
-        'class',
-        'id',
-        'rel',
-        'ariaLabel',
-        'download',
-      ] as const
-    ).filter((field) => this.hasAdvancedField(field));
+    const fields = this.advancedFields.filter(
+      (field): field is LinkAdvancedField =>
+        (advancedFieldNames as readonly string[]).includes(field)
+    );
 
     return html`
       <craft-field-group slot=${slot ?? nothing}>

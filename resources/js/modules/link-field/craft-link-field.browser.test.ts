@@ -1267,6 +1267,28 @@ describe('live', () => {
       .toHaveValue('Read more');
   });
 
+  it('lists its label, then its attributes in the order they’re given', async () => {
+    linkField.advancedFields = ['title', 'download', 'urlSuffix'];
+    await linkField.updateComplete;
+    await page.getByRole('button', {name: 'Advanced'}).click();
+
+    const label = page.getByRole('textbox', {name: 'Label'}).element();
+    const title = page.getByRole('textbox', {name: 'Title Text'}).element();
+    const download = page.getByRole('switch', {name: 'Download'}).element();
+    const urlSuffix = page.getByRole('textbox', {name: 'URL Suffix'}).element();
+
+    for (const [before, after] of [
+      [label, title],
+      [title, download],
+      [download, urlSuffix],
+    ]) {
+      expect(
+        before!.compareDocumentPosition(after!) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  });
+
   it('sits in a pane, with its label and attributes under “Advanced”', async () => {
     expect(linkField.querySelector(':scope > craft-pane')).not.toBeNull();
 
