@@ -38,7 +38,7 @@
 - Fixed a bug where `elements/delete-all-of-type` didn’t fire element deletion events or delete nested elements. ([#21473](https://github.com/craftcms/cms/pull/21473))
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 - Fixed a bug where entry revisions recorded unchanged attributes as changed. ([#21485](https://github.com/craftcms/cms/pull/21485))
-- Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634))
+- Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634), [#21636](https://github.com/craftcms/cms/pull/21636))
 - Fixed a bug where saving an entry again after changing its authors recorded its authors as changed again. ([#21484](https://github.com/craftcms/cms/pull/21484))
 - Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21489](https://github.com/craftcms/cms/pull/21489))
 - Fixed a bug where entries transferred to another site when deleting a site didn’t show up in that site’s search results. ([#21488](https://github.com/craftcms/cms/pull/21488))
