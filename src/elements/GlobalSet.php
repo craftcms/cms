@@ -172,7 +172,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     public function __toString(): string
     {
         if ($this->name) {
-            return (string) $this->name;
+            return $this->name;
         }
 
         return parent::__toString();
