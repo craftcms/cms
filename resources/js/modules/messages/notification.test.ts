@@ -119,12 +119,12 @@ describe('Notification', () => {
 
     expect(announced()).toEqual([
       expect.stringMatching(
-        /^Notice: Possible duplicate upload\. Choose what to do in messages \((Option|Alt) Shift M\)\.$/
+        /^Notice: Possible duplicate upload\. This needs your choice\. Go to messages \((Option|Alt) Shift M\)\.$/
       ),
     ]);
   });
 
-  it('says to close an open dialog first, as the messages are behind it', async () => {
+  it('says it’ll remind of the choice once an open dialog closes, as the messages are behind it', async () => {
     const notice = await shown('notice', 'photo.png', {
       iconLabel: 'Notice',
       announce: false,
@@ -138,7 +138,7 @@ describe('Notification', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
 
     expect(dialog.querySelector('[role="status"]')!.textContent).toBe(
-      'Notice: Possible duplicate upload. Choose what to do in messages once this dialog closes.'
+      'Notice: Possible duplicate upload. This needs your choice. You’ll be reminded when the dialog closes.'
     );
   });
 

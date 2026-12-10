@@ -274,11 +274,15 @@ export class CpMessages extends HTMLElement {
       }
       // A modal hides the messages until it closes, and the shortcut with them
       if (isModalLayerOpen()) {
-        parts.push(t('Choose what to do in messages once this dialog closes.'));
+        parts.push(
+          t(
+            'This needs your choice. You’ll be reminded when the dialog closes.'
+          )
+        );
         this.#remindAfterDialog = true;
       } else {
         parts.push(
-          t('Choose what to do in messages ({shortcut}).', {
+          t('This needs your choice. Go to messages ({shortcut}).', {
             shortcut: shortcutWords(),
           })
         );
