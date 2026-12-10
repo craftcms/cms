@@ -91,8 +91,11 @@ return RectorConfig::configure()
             __DIR__ . '/src/queue/Queue.php',
             __DIR__ . '/src/records/Field.php',
             __DIR__ . '/src/services/Deprecator.php',
+            __DIR__ . '/src/services/ProjectConfig.php',
             __DIR__ . '/tests/unit/controllers/DashboardControllerTest.php',
             __DIR__ . '/tests/unit/services/NestedEntryDraftNewSiteTest.php',
+            // tests array callables on purpose
+            __DIR__ . '/tests/unit/web/twig/ExtensionTest.php',
         ],
 
         // promotion would rename constructor params, drop @since tags or section comments
