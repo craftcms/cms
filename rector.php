@@ -82,6 +82,19 @@ return RectorConfig::configure()
             __DIR__ . '/src/helpers/DateTimeHelper.php',
         ],
 
+        // event handlers - off() finds a handler by ===, each first-class callable is a new Closure
+        ArrayToFirstClassCallableRector::class => [
+            __DIR__ . '/src/behaviors/DraftBehavior.php',
+            __DIR__ . '/src/behaviors/RevisionBehavior.php',
+            __DIR__ . '/src/console/controllers/ProjectConfigController.php',
+            __DIR__ . '/src/fields/Matrix.php',
+            __DIR__ . '/src/queue/Queue.php',
+            __DIR__ . '/src/records/Field.php',
+            __DIR__ . '/src/services/Deprecator.php',
+            __DIR__ . '/tests/unit/controllers/DashboardControllerTest.php',
+            __DIR__ . '/tests/unit/services/NestedEntryDraftNewSiteTest.php',
+        ],
+
         // promotion would rename constructor params, drop @since tags or section comments
         ClassPropertyAssignToConstructorPromotionRector::class => [
             __DIR__ . '/src/base/MemoizableArray.php',
