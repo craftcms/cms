@@ -248,8 +248,7 @@ trait ProvidesLinkField
                 ->instructions(t('The link types that should be available when inserting links.'))
                 ->required()
                 ->control(Choice::make("{$prefix}types")
-                    ->multiple()
-                    ->presentation(ChoicePresentation::Checkboxes)
+                    ->sortable()
                     ->options($this->linkTypeOptions($types))
                     ->value($this->{$this->namespacedAttribute('types')})
                     ->reactive()),
