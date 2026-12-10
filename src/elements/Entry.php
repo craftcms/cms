@@ -2409,11 +2409,15 @@ JS, [
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
-        match ($plan->handle) {
-            /** @var User[] $elements */
-            'author', 'authors' => $this->setAuthors($elements),
-            default => $this->traitSetEagerLoadedElements($handle, $elements, $plan),
-        };
+        switch ($plan->handle) {
+            case 'author':
+            case 'authors':
+                /** @var User[] $elements */
+                $this->setAuthors($elements);
+                break;
+            default:
+                $this->traitSetEagerLoadedElements($handle, $elements, $plan);
+        }
     }
 
     // Indexes, etc.
