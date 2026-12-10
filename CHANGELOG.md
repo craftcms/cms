@@ -282,7 +282,7 @@
 - Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
 - Fixed a bug where restoring a deleted category whose descendants were deleted along with it could put it at the wrong level. ([#21615](https://github.com/craftcms/cms/pull/21615))
 - Fixed a bug where the `craft:update` and `craft:update:info` commands prompted for a new license key on Craft Cloud projects. ([#21639](https://github.com/craftcms/cms/pull/21639))
-- Fixed a bug where Link fields’ allowed link types couldn’t be reordered, and Icon fields’ icon sets didn’t show in their saved order.
+- Fixed a bug where Link fields’ allowed link types couldn’t be reordered, and Icon fields’ icon sets didn’t show in their saved order. ([#21644](https://github.com/craftcms/cms/pull/21644))
 
 ## 6.0.0-beta.3 - 2026-12-01
 
