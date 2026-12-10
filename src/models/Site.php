@@ -19,6 +19,7 @@ use craft\validators\UniqueValidator;
 use craft\validators\UrlValidator;
 use craft\web\twig\AllowedInSandbox;
 use DateTime;
+use Stringable;
 use yii\base\InvalidConfigException;
 
 /**
@@ -31,7 +32,7 @@ use yii\base\InvalidConfigException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class Site extends Model implements Chippable
+class Site extends Model implements Chippable, Stringable
 {
     public static function get(int|string $id): ?static
     {

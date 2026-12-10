@@ -17,6 +17,7 @@ use craft\fields\linktypes\BaseLinkType;
 use craft\helpers\Html;
 use craft\helpers\Template;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 use Twig\Markup;
 use yii\base\Arrayable;
 use yii\base\ArrayableTrait;
@@ -37,7 +38,7 @@ use yii\base\BaseObject;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.3.0
  */
-class LinkData extends BaseObject implements Serializable, Arrayable
+class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
 {
     use ArrayableTrait {
         fields as traitFields;

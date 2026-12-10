@@ -14,6 +14,7 @@ use craft\helpers\Json;
 use craft\web\twig\AllowableInSandbox;
 use craft\web\twig\AllowedInSandbox;
 use IteratorAggregate;
+use Stringable;
 use Traversable;
 use yii\base\BaseObject;
 use yii\base\InvalidCallException;
@@ -25,7 +26,7 @@ use yii\base\UnknownMethodException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.7.0
  */
-class JsonData extends BaseObject implements ArrayAccess, IteratorAggregate, Serializable, AllowableInSandbox
+class JsonData extends BaseObject implements ArrayAccess, IteratorAggregate, Serializable, AllowableInSandbox, Stringable
 {
     public function __construct(
         private mixed $value,

@@ -13,6 +13,7 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\PropagationMethod;
+use craft\helpers\Db;
 use craft\models\EntryType;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
@@ -158,6 +159,32 @@ class EntriesTest extends TestCase
         $this->tester->saveElement($entry);
 
         self::assertSame(['postDate'], $revisionAttributes($entry));
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/21634
+     * @throws \Throwable
+     */
+    public function testMergingCanonicalChangesKeepsTheDraftId(): void
+    {
+        $draft = Craft::$app->getDrafts()->createDraft($this->entryA, $this->userA->id);
+
+        // Reverting to a revision saved by an older Craft version could record `id` as changed on the canonical entry
+        Craft::$app->getDb()->createCommand()
+            ->upsert(Table::CHANGEDATTRIBUTES, [
+                'elementId' => $this->entryA->id,
+                'siteId' => $this->entryA->siteId,
+                'attribute' => 'id',
+                'dateUpdated' => Db::prepareDateForDb(new \DateTime()),
+                'propagated' => false,
+            ])
+            ->execute();
+
+        $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+        Craft::$app->getElements()->mergeCanonicalChanges($draft);
+
+        self::assertNotSame($this->entryA->id, $draft->id);
+        self::assertTrue(Entry::find()->id($this->entryA->id)->status(null)->exists());
     }
 
     /**

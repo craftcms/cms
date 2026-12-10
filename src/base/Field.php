@@ -31,6 +31,7 @@ use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
 use GraphQL\Type\Definition\Type;
+use Stringable;
 use yii\base\Arrayable;
 use yii\base\InvalidArgumentException;
 use yii\base\NotSupportedException;
@@ -43,7 +44,7 @@ use yii\db\Schema;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-abstract class Field extends SavableComponent implements FieldInterface, Iconic, Actionable
+abstract class Field extends SavableComponent implements FieldInterface, Iconic, Actionable, Stringable
 {
     use FieldTrait;
 
@@ -191,12 +192,17 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'fieldValue',
         'fieldValues',
         'firstSave',
+        'from',
+        'groupBy',
         'hardDelete',
         'hasMethods',
+        'having',
         'icon',
         'id',
+        'indexBy',
         'isNewForSite',
         'isProvisionalDraft',
+        'join',
         'language',
         'level',
         'lft',
@@ -208,6 +214,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'next',
         'nextSibling',
         'owner',
+        'params',
         'parent',
         'parents',
         'prev',
@@ -229,6 +236,8 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'scenario',
         'searchKeywords',
         'searchScore',
+        'select',
+        'selectOption',
         'siblings',
         'site',
         'siteId',
@@ -241,11 +250,13 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
         'title',
         'trashed',
         'uid',
+        'union',
         'updatingFromDerivative',
         'uri',
         'url',
         'viewMode',
         'where',
+        'withQueries',
     ];
 
     /**

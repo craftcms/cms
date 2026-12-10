@@ -239,7 +239,7 @@ class Cp
             while (true) {
                 try {
                     $tagInfo = Html::parseTag($alert['content'], $offset);
-                } catch (InvalidHtmlTagException $e) {
+                } catch (InvalidHtmlTagException) {
                     break;
                 }
 
