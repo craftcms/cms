@@ -5,6 +5,7 @@
 - The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
 - Improved the performance of creating and restoring revisions of elements with nested entries. ([#21645](https://github.com/craftcms/cms/pull/21645))
+- `from`, `groupBy`, `having`, `indexBy`, `join`, `params`, `select`, `selectOption`, `union`, and `withQueries` are now reserved field handles. ([#21650](https://github.com/craftcms/cms/pull/21650))
 - Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
 - `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
@@ -69,6 +70,7 @@
 - Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21626](https://github.com/craftcms/cms/pull/21626))
 - Fixed an n+1 query bug when querying for Matrix entries without their owners. ([#21606](https://github.com/craftcms/cms/issues/21606))
 - Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21637](https://github.com/craftcms/cms/pull/21637))
+- Fixed an error that occurred when using the `language` argument on nested element queries in GraphQL. ([#21641](https://github.com/craftcms/cms/issues/21641), [#21642](https://github.com/craftcms/cms/pull/21642))
 
 ## 5.12.5 - 2026-12-01
 

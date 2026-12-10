@@ -140,7 +140,7 @@ class MatrixController extends Controller
                     'draftId' => null,
                     'sortOrder' => null,
                 ]);
-            } catch (InvalidElementException $e) {
+            } catch (InvalidElementException) {
                 return $this->asFailure(Craft::t('app', 'Couldn’t duplicate {type}.', [
                     'type' => Entry::lowerDisplayName(),
                 ]));
