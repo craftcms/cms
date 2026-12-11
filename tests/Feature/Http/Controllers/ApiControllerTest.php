@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\ApiController;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\User\Elements\User;
@@ -49,6 +50,8 @@ test('processResponseHeaders only applies licensing headers for admins', functio
     $user = $admin ? UserModel::factory()->admin()->createElement() : UserModel::factory()->createElement();
     UserPermissions::saveUserPermissions($user->id, ['accessCp']);
     actingAs($user);
+    // Tests run as a console app, which caches the trial info under the control panel's host
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
 
     postJson(action([ApiController::class, 'processResponseHeaders']), [
         'headers' => [
@@ -57,7 +60,7 @@ test('processResponseHeaders only applies licensing headers for admins', functio
         ],
     ])->assertOk();
 
-    expect(Cache::has('editionTestableDomain@localhost'))->toBe($expectAllowTrials)
+    expect(Cache::has('editionTestableDomain@cms.example.com'))->toBe($expectAllowTrials)
         ->and(Cache::get('licensedDomain'))->toBe('example.com');
 })->with([
     'admin' => [true, true],

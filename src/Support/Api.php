@@ -252,9 +252,10 @@ class Api
         }
 
         $headers['X-Craft-Health'] = sprintf(
-            'devMode:%d,allowAdminChanges:%d',
+            'devMode:%d,allowAdminChanges:%d,disallowRobots:%d',
             $this->app->hasDebugModeEnabled(),
             Cms::config()->allowAdminChanges,
+            Cms::config()->disallowRobots,
         );
 
         return $headers;
@@ -280,6 +281,15 @@ class Api
         $host = parse_url(Url::baseCpUrl(), PHP_URL_HOST);
 
         return is_string($host) && $host !== '' ? strtolower($host) : null;
+    }
+
+    /**
+     * Returns the host that the Craft API’s response applies to: the request’s host, or the control panel’s host on
+     * console requests.
+     */
+    private function requestHost(): ?string
+    {
+        return $this->app->runningInConsole() ? $this->consoleCpHost() : request()->host();
     }
 
     /**
@@ -344,9 +354,8 @@ class Api
 
         // cache license info from the response
         $duration = now()->addYear();
-        if (isset($headers['x-craft-allow-trials'])) {
-            $cacheKey = sprintf('editionTestableDomain@%s', request()->host());
-            $this->cache->put($cacheKey, (int) reset($headers['x-craft-allow-trials']), $duration);
+        if (isset($headers['x-craft-allow-trials']) && ($host = $this->requestHost()) !== null) {
+            $this->cache->put("editionTestableDomain@$host", (int) reset($headers['x-craft-allow-trials']), $duration);
         }
 
         // did we just get a new license key?
@@ -440,7 +449,7 @@ class Api
             }
 
             $this->cache->put(License::CACHE_KEY_LICENSE_INFO, $licenseInfo, $duration);
-            $licenseInfoHost = $this->app->runningInConsole() ? $this->consoleCpHost() : request()->host();
+            $licenseInfoHost = $this->requestHost();
 
             if ($licenseInfoHost === null) {
                 $this->cache->forget(License::CACHE_KEY_LICENSE_INFO_HOST);
