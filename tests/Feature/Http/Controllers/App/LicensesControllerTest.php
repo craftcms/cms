@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Http\Controllers\App\LicensesController;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
@@ -61,7 +62,7 @@ test('set license shun cookie starts the count over when the old cookie is malfo
         ->postJson(action([LicensesController::class, 'setShunCookie']), ['hash' => 'new-hash'])
         ->assertOk();
 
-    $data = json_decode((string) $response->getCookie($cookieName)->getValue(), true, flags: JSON_THROW_ON_ERROR);
+    $data = Json::decode($response->getCookie($cookieName)->getValue());
 
     expect($data['hash'])->toBe('new-hash')
         ->and($data['count'])->toBe(1);
