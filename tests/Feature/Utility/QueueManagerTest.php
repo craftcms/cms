@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\QueueController;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\User\Elements\User;
@@ -39,6 +40,20 @@ it('lists jobs with the actions their status allows', function () {
                         action([QueueController::class, 'cancel'], ['id' => 'failed']),
                     ];
             })
+            ->etc());
+});
+
+it('links its pages with the page trigger', function () {
+    Cms::config()->routing->pageTrigger('?p=');
+    $progress = app(JobProgress::class);
+    $progress->queued('first', 'First Job');
+    $progress->queued('second', 'Second Job');
+
+    get('/admin/utilities/queue-manager?per_page=1&p=2')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.nodes.1.props.pagination.current_page', 2)
+            ->where('ui.nodes.1.props.pagination.prev_page_url', fn (string $url): bool => str_contains($url, 'p=1') && ! str_contains($url, 'page='))
             ->etc());
 });
 

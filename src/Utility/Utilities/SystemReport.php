@@ -91,7 +91,7 @@ class SystemReport extends Utility
                 Table::make('requirements-table')
                     ->columns([
                         ['key' => 'status', 'label' => t('Status'), 'headerSrOnly' => true, 'thin' => true],
-                        ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                        ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true, 'rowHeader' => true],
                         ['key' => 'memo', 'label' => t('Details'), 'headerSrOnly' => true, 'wrap' => true],
                     ])
                     ->rows(array_map(self::requirementRow(...), self::requirementResults()))
@@ -151,7 +151,7 @@ class SystemReport extends Utility
     {
         return Table::make("$uid-table")
             ->columns([
-                ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true],
+                ['key' => 'name', 'label' => t('Name'), 'headerSrOnly' => true, 'wrap' => true, 'rowHeader' => true],
                 ['key' => 'value', 'label' => t('Value'), 'headerSrOnly' => true, 'wrap' => true],
             ])
             ->rows($rows)

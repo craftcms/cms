@@ -529,6 +529,33 @@ class Table implements Node
         ]));
     }
 
+    /**
+     * Links to the previous and next pages of a server-paginated table, so its
+     * other pages can be reached without JavaScript.
+     *
+     * @param  array{total: int, current_page: int, last_page: int, next_page_url: ?string, prev_page_url: ?string, from: ?int, to: ?int}|null  $pagination
+     */
+    private static function paginationHtml(?array $pagination): string
+    {
+        if ($pagination === null || $pagination['last_page'] <= 1) {
+            return '';
+        }
+
+        return Html::tag('nav', implode(' ', array_filter([
+            $pagination['prev_page_url'] !== null
+                ? Html::a(Html::encode(t('Previous page')), $pagination['prev_page_url'], ['rel' => 'prev'])
+                : null,
+            Html::encode(t('{first}-{last} of {total}', [
+                'first' => $pagination['from'],
+                'last' => $pagination['to'],
+                'total' => $pagination['total'],
+            ])),
+            $pagination['next_page_url'] !== null
+                ? Html::a(Html::encode(t('Next page')), $pagination['next_page_url'], ['rel' => 'next'])
+                : null,
+        ])), ['aria-label' => t('Pagination'), 'class' => ['flex', 'gap-2']]);
+    }
+
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
     {
         $columns = $node->props['columns'];
@@ -604,7 +631,7 @@ class Table implements Node
 
             $table = Html::tag('table', Html::tag('thead', $head).Html::tag('tbody', $body), [
                 'class' => ['data', 'fullwidth'],
-            ]);
+            ]).self::paginationHtml($node->props['pagination']);
         }
 
         return Html::tag('div', $createAction.$table, [

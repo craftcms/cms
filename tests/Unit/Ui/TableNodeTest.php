@@ -144,3 +144,21 @@ it('renders a row header column’s cells as row headers without JavaScript', fu
     expect($row->filter('th[scope="row"]')->text())->toBe('memory_limit')
         ->and($row->filter('td')->text())->toBe('512M');
 });
+
+it('links to the other pages of a paginated table without JavaScript', function () {
+    $ui = Ui::make([
+        Table::make('jobs')
+            ->columns([['key' => 'name', 'label' => 'Name']])
+            ->rows([['name' => 'Second page job']])
+            ->pagination([
+                'total' => 120, 'per_page' => 50, 'current_page' => 2, 'last_page' => 3,
+                'next_page_url' => '/admin/queue?p=3', 'prev_page_url' => '/admin/queue?p=1', 'from' => 51, 'to' => 100,
+            ]),
+    ]);
+    $payload = app(UiResolver::class)->resolve($ui, new UiContext);
+    $nav = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('nav');
+
+    expect($nav->filter('a[rel="prev"]')->attr('href'))->toBe('/admin/queue?p=1')
+        ->and($nav->filter('a[rel="next"]')->attr('href'))->toBe('/admin/queue?p=3')
+        ->and($nav->text())->toContain('51–100 of 120');
+});

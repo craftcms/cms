@@ -101,9 +101,11 @@ class QueueManager extends Utility
     private static function indexUi(QueueTracker $tracker, JobProgress $progressService): Ui
     {
         $request = request();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $jobs = $progressService->jobsQuery()->paginate(
             $request->integer('per_page', self::PER_PAGE),
-            page: $request->integer(Cms::config()->routing->getPageTriggerParam(), 1),
+            pageName: $pageParam,
+            page: $request->integer($pageParam, 1),
         );
 
         return Ui::make([

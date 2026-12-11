@@ -172,12 +172,60 @@
     });
   }
 
+  /** The inputs a native form submits from when Enter is pressed in them. */
+  const IMPLICIT_SUBMIT_TYPES = new Set([
+    'text',
+    'search',
+    'url',
+    'tel',
+    'email',
+    'password',
+    'number',
+    'date',
+    'datetime-local',
+    'month',
+    'time',
+    'week',
+  ]);
+
+  /**
+   * Enter in a single-line field submits this form, as it would a native one,
+   * rather than the screen's form around it. Keys a control already handled,
+   * such as a combobox picking an option, and a nested form's, are left alone.
+   */
+  function onKeydown(event: KeyboardEvent): void {
+    if (
+      event.key !== 'Enter' ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.shiftKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    const target = event.composedPath()[0];
+
+    if (
+      !(target instanceof HTMLInputElement) ||
+      !IMPLICIT_SUBMIT_TYPES.has(target.type) ||
+      target.getAttribute('role') === 'combobox'
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    submit();
+  }
+
   provide(UiFormKey, {processing, submit});
 </script>
 
 <template>
-  <!-- Only gives the errors a scope to find their control in; it takes no part in layout. -->
-  <div ref="root" class="contents">
+  <!-- Scopes the errors to their controls, and Enter to this form; it takes no part in layout. -->
+  <div ref="root" class="contents" @keydown="onKeydown">
     <UiLayoutList
       :layout="node.props.layout ?? {direction: 'vertical'}"
       :data-ui-node="node.uid"
