@@ -592,6 +592,10 @@
     display: none;
   }
 
+  .dashboard-settings--in-panel {
+    padding-block-start: calc(var(--c-spacing-lg) - 1px);
+  }
+
   /* The first row of dots runs along the top of the hairline, or from
      `--dashboard-settings-dots-top` down, where the page has set it to line
      up with something beside the sidebar. A column falls a pixel before the
@@ -694,6 +698,10 @@
     margin-block-start: var(--c-spacing-sm);
   }
 
+  .dashboard-settings__new-widget craft-button {
+    --c-size-control-sm: calc(24rem / 16 + 1px);
+  }
+
   .dashboard-settings__footer {
     display: flex;
     align-items: center;
@@ -704,7 +712,9 @@
   /* Ringed like the tabs, keeping the dots clear of it, and its edge on the
      same grid line as theirs. */
   .dashboard-settings__new-tab {
+    --c-button-height: calc(var(--c-size-control-md) + 1px);
     margin-inline-start: -1px;
+    translate: 0 1px;
     border-radius: var(--c-button-radius, var(--c-form-control-radius));
     box-shadow: 0 0 0 3px var(--fld-halo);
   }
