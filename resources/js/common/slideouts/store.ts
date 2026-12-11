@@ -452,8 +452,10 @@ async function fetchInto(
     panel.href = href;
   }
 
-  // Without the spinner, which takes the screen's place and unmounts it.
-  if (preserveState) {
+  // Without the spinner, which takes the screen's place and unmounts it. A
+  // panel already showing a spinner or an error has no screen to keep, so it
+  // loads as usual, clearing them.
+  if (preserveState && !panel.loading && !panel.error) {
     const page = await loadSlideoutPage(panel.href, panel.containerId);
 
     if (superseded()) {
