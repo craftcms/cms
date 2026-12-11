@@ -107,6 +107,13 @@ export default css`
     block-size: 1lh;
   }
 
+  /* An action can make the first row taller than a line, centering the text
+     lower, so the button grows the same way to stay level with it. */
+  .callout--has-action .callout__dismiss {
+    block-size: auto;
+    min-block-size: 1lh;
+  }
+
   .callout__action {
     flex: 0 1 auto;
     min-width: 0;

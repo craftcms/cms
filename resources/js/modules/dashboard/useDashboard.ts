@@ -37,6 +37,8 @@ export function useDashboard(
     widgetTypes: Record<string, WidgetType>;
     /** The tab being shown, which new widgets go on. */
     selectedTab?: string;
+    /** Whether the dashboard differs from the one the user inherits. */
+    customized?: boolean;
   },
   options: {
     /**
@@ -60,6 +62,15 @@ export function useDashboard(
   const deleted = shallowRef<DashboardWidget>();
   /** Whether the dashboard was just reset, which Undo can take back. */
   const wasReset = shallowRef(false);
+  /**
+   * Whether there's anything to reset. Reloads bring it up to date; changes
+   * that don't reload anything set it themselves.
+   */
+  const customized = shallowRef(props.customized ?? false);
+  watch(
+    () => props.customized,
+    (value) => (customized.value = value ?? false)
+  );
   let nextId = -1;
   let grid: Grid;
   let mountedElement: HTMLElement;
@@ -492,6 +503,7 @@ export function useDashboard(
       await actionClient.post(reorderWidgets.url(), {
         ids: JSON.stringify(order.map((widget) => widget.id)),
       });
+      customized.value = true;
 
       const moved = order[to]!;
       announce(
@@ -515,6 +527,7 @@ export function useDashboard(
 
     try {
       await actionClient.post(updateColspan.url(), {id: widget.id, colspan});
+      customized.value = true;
 
       widgets.value = widgets.value.map((current) =>
         current.id === widget.id ? {...current, colspan} : current
@@ -546,6 +559,7 @@ export function useDashboard(
 
     try {
       await actionClient.post(updateColor.url(), {id: widget.id, color});
+      customized.value = true;
     } catch {
       show(widget.color);
       messages.error(t('Couldn’t save widget.'));
@@ -564,6 +578,7 @@ export function useDashboard(
       await actionClient.post(resetWidgets.url());
       deleted.value = undefined;
       wasReset.value = true;
+      customized.value = false;
       managing.value = false;
       reloadAfterReset();
     } catch {
@@ -606,6 +621,7 @@ export function useDashboard(
     columns,
     deleted,
     wasReset,
+    customized,
     actions,
     saved,
     cancel,

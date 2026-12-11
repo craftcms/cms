@@ -51,6 +51,8 @@
     widgetColors: CraftCms.Cms.Shared.Enums.Color[];
     dashboardTabs: DashboardTab[];
     selectedTab: string;
+    /** Whether the dashboard differs from the one the user inherits. */
+    customized: boolean;
   }>();
 
   useAppLayout({title: t('Dashboard')});
@@ -65,6 +67,7 @@
     columns,
     deleted,
     wasReset,
+    customized,
     actions,
     saved,
     cancel,
@@ -655,7 +658,8 @@
               inherit
               size="small"
               icon="xmark"
-              aria-label="Dismiss"
+              :aria-label="t('Dismiss')"
+              @click="wasReset = false"
             ></craft-button>
           </craft-callout>
           <craft-empty
@@ -703,6 +707,7 @@
       <DashboardSettings
         v-if="managing"
         in-panel
+        :resettable="customized"
         :tabs="settingsTabs"
         :selected-tab="selectedTab"
         :columns="columns"
