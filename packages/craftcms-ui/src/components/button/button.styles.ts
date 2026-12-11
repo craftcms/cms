@@ -410,8 +410,10 @@ export default css`
       --c-color-fill-quiet,
       var(--c-color-neutral-fill-quiet)
     );
-    border: 1px solid
-      color-mix(var(--c-fill-current) 90%, var(--c-color-border-loud));
+    border-color: color-mix(
+      var(--c-fill-current) 90%,
+      var(--c-color-border-loud, var(--c-color-neutral-border-loud))
+    );
     background-color: var(--c-fill-current);
     color: var(--c-color-on-normal, var(--c-color-neutral-on-normal));
   }
