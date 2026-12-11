@@ -54,7 +54,7 @@ it('renders a form with a CSRF token and its params in HTML', function () {
         ->toContain('<input type="hidden" name="return" value="utilities">')
         ->toContain('<input type="hidden" name="flags[force]" value="1">')
         ->toContain('<div class="ui-layout ui-layout--horizontal">')
-        ->toContain('<craft-button type="submit"');
+        ->toContain('<button type="submit" class="btn" data-ui-node="go">Go</button>');
 });
 
 it('sends a GET form without a CSRF token', function () {

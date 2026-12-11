@@ -35,6 +35,7 @@
   import UiModal from './UiModal.vue';
   import TableActionButton from './table/TableActionButton.vue';
   import {useInertiaTable} from './useInertiaTable';
+  import {useSlideout} from '@/common/slideouts/useSlideout';
   import {UiTableFlush, UiTableRefresh} from './runtime';
   import type {UiValues} from './types';
 
@@ -107,6 +108,7 @@
   }>();
   const adminTable = ref<AdminTableHandle>();
   const inertia = useInertiaTable(() => props.node);
+  const slideout = useSlideout();
   const deletePending = shallowRef(false);
   const deletable = computed(
     () => props.node.props.deletable ?? !!props.node.props.deleteUrl
@@ -654,6 +656,13 @@
   function refreshUi(): void {
     if (onRefresh) {
       onRefresh();
+
+      return;
+    }
+
+    // In a slideout, the table is on the panel's screen, not the page behind.
+    if (slideout) {
+      void slideout.reload({preserveState: true}).catch(() => {});
 
       return;
     }

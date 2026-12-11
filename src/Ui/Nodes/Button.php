@@ -146,6 +146,16 @@ class Button implements Node
     public static function renderHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer): string
     {
         $props = $node->props;
+
+        // Without JavaScript a craft-button is only text, so a form gets a native button to submit it.
+        if (($props['submit'] ?? false) && $props['url'] === null) {
+            return Html::tag('button', Html::encode($props['label']), [
+                'type' => 'submit',
+                'class' => ($props['variant'] ?? null) === 'primary' ? ['btn', 'submit'] : ['btn'],
+                'data-ui-node' => $node->uid,
+            ]);
+        }
+
         $icon = $props['icon'] !== null
             ? Html::tag('craft-icon', '', array_filter([
                 'name' => $props['icon'],
