@@ -60,7 +60,7 @@ class GeneralMutationResolverTest extends TestCase
         ];
         $valueNormalizers = [
             'reverseArgument' => fn(string $value): string => strrev($value),
-            'allCaps' => fn(string $value) => strtoupper($value),
+            'allCaps' => fn(string $value): string => strtoupper($value),
         ];
 
         $this->resolver = new EntryMutationResolver($testData, $valueNormalizers);
