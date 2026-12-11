@@ -28,22 +28,25 @@ it('renders a card’s label and actions across its top, and the rest as its bod
 
     expect($card->nodeName())->toBe('craft-card')
         ->and($card->filter('[slot="label"]')->text())->toBe('Subject')
+        ->and($button->nodeName())->toBe('a')
         ->and($button->attr('href'))->toBe('/edit')
-        ->and($button->filter('craft-icon')->attr('label'))->toBe('Edit')
+        ->and($button->filter('craft-icon')->attr('label'))->toBeNull()
+        ->and($button->filter('.visually-hidden')->text())->toBe('Edit')
         ->and($card->filter('craft-tooltip[invoker-relation="label"]')->attr('for'))->toBe($button->attr('id'))
         ->and($card->filter('craft-tooltip')->text())->toBe('Edit')
         ->and($body->filter('p')->text())->toBe('Hello');
 });
 
-it('renders a labeled button with its variant, a prefix icon, and as a download', function () {
+it('renders a URL button as a native link that downloads its file without JavaScript', function () {
     $payload = app(UiResolver::class)->resolve(Ui::make([
         Button::make('download', 'Download')->icon('download')->url('/download')->variant('accent')->download(),
     ]), new UiContext);
-    $button = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('craft-button');
+    $button = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('[data-ui-node="download"]');
 
-    expect($button->attr('variant'))->toBe('accent')
+    expect($button->nodeName())->toBe('a')
+        ->and($button->attr('href'))->toBe('/download')
         ->and($button->attr('download'))->not->toBeNull()
-        ->and($button->filter('craft-icon')->attr('slot'))->toBe('prefix')
+        ->and($button->filter('craft-icon')->attr('name'))->toBe('download')
         ->and($button->text())->toBe('Download')
         ->and($button->attr('id'))->toBeNull()
         ->and(new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('craft-tooltip')->count())->toBe(0);

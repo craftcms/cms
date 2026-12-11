@@ -306,6 +306,33 @@ it('downloads the file a slideout save sends back', async () => {
   vi.unstubAllGlobals();
 });
 
+it('asks before a nested reload control discards unsaved edits to its siblings', async () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  const reload = vi.fn().mockResolvedValue(undefined);
+  app = createApp(UiPage, {
+    ui: {...payload, values: {settings: {language: 'en', subject: 'Hi'}}},
+  });
+  app.provide(SlideoutControllerKey, {
+    instance: {containerId: 'slideout-1', href: '/admin/messages/edit'},
+    close: vi.fn(),
+    reload,
+    saved: vi.fn(() => true),
+  } as any);
+  app.mount(container);
+  await nextTick();
+
+  state.change!(
+    {kind: 'discrete', path: ['settings', 'language'], reloadsScreen: true},
+    {settings: {language: 'fr', subject: 'Edited'}}
+  );
+
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(reload).not.toHaveBeenCalled();
+
+  vi.unstubAllGlobals();
+});
+
 it.each([
   ['centers a form page', {}, [], true],
   [

@@ -171,6 +171,24 @@ class Button implements Node
             ? Html::tag('craft-tooltip', Html::encode($props['label']), ['for' => $id, 'invoker-relation' => 'label'])
             : '';
 
+        // Without JavaScript a craft-button with a URL is only text, so a URL gets a native link.
+        if ($props['url'] !== null) {
+            $label = $props['iconOnly']
+                ? Html::tag('span', Html::encode($props['label']), ['class' => 'visually-hidden'])
+                : Html::encode($props['label']);
+
+            // The link's text names it, so its icon is decorative.
+            $linkIcon = $props['icon'] !== null ? Html::tag('craft-icon', '', ['name' => $props['icon']]) : '';
+
+            return Html::a($linkIcon.$label, $props['url'], array_filter([
+                'id' => $id,
+                'class' => 'btn',
+                'download' => $props['download'] ?? null,
+                'data-slideout' => $props['slideout'] ?: null,
+                'data-ui-node' => $node->uid,
+            ])).$tooltip;
+        }
+
         return Html::tag('craft-button', $icon.($props['iconOnly'] ? '' : Html::encode($props['label'])), array_filter([
             'id' => $id,
             'type' => ($props['submit'] ?? false) ? 'submit' : null,

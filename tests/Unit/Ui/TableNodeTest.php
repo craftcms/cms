@@ -36,7 +36,7 @@ it('renders action cells as forms that post without JavaScript', function () {
                     'label' => 'Release',
                     'url' => 'https://example.com/release',
                     'confirm' => 'Release it?',
-                    'params' => ['force' => true],
+                    'params' => ['force' => true, 'quiet' => false, 'ids' => [3, 5]],
                     'context' => 'Import assets',
                 ]]],
             ]]),
@@ -48,6 +48,9 @@ it('renders action cells as forms that post without JavaScript', function () {
         ->and($form->attr('action'))->toBe('https://example.com/release')
         ->and($form->attr('data-confirm'))->toBe('Release it?')
         ->and($form->filter('input[name="force"]')->attr('value'))->toBe('1')
+        ->and($form->filter('input[name="quiet"]')->attr('value'))->toBe('0')
+        ->and($form->filter('input[name="ids[0]"]')->attr('value'))->toBe('3')
+        ->and($form->filter('input[name="ids[1]"]')->attr('value'))->toBe('5')
         ->and($form->filter('button')->text())->toBe('Release')
         ->and($form->filter('button')->attr('aria-label'))->toBe('Release Import assets');
 });

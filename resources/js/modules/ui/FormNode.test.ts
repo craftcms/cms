@@ -248,6 +248,24 @@ describe('in a slideout', () => {
     });
   });
 
+  it('visits the screen a navigating form responds with, closing the slideout', async () => {
+    const panel = {...slideout(), close: vi.fn()};
+    const container = await mount(
+      [form({navigates: true, params: {force: 1}}, [button('go')])],
+      {},
+      panel
+    );
+
+    buttonIn(container, 'go').click();
+
+    expect(request).not.toHaveBeenCalled();
+    expect(panel.close).toHaveBeenCalledWith({force: true});
+    expect(visit).toHaveBeenCalledWith(
+      '/admin/rebuild',
+      expect.objectContaining({method: 'post', data: {force: 1}})
+    );
+  });
+
   it('sends the browser to fetch a file the response points to', async () => {
     const panel = slideout();
     const assign = vi

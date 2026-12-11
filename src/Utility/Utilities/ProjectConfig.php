@@ -171,7 +171,8 @@ class ProjectConfig extends Utility
     private static function syncForm(string $uid, string $label, bool $force = false, string $variant = 'accent'): Form
     {
         return self::submitForm($uid, action([ConfigSyncController::class, 'index']), $label, $variant)
-            ->params(['return' => 'utilities/project-config', ...($force ? ['force' => 1] : [])]);
+            ->params(['return' => 'utilities/project-config', ...($force ? ['force' => 1] : [])])
+            ->navigates();
     }
 
     /**

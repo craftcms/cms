@@ -513,8 +513,8 @@ class Table implements Node
     {
         $inputs = Html::csrfInput();
 
-        foreach ($action['params'] ?? [] as $name => $value) {
-            $inputs .= Html::hiddenInput((string) $name, is_scalar($value) ? (string) $value : Json::encode($value));
+        foreach (Form::flatten($action['params'] ?? []) as $name => $value) {
+            $inputs .= Html::hiddenInput($name, $value);
         }
 
         return Html::tag('form', $inputs.Html::tag('button', Html::encode($action['label']), array_filter([

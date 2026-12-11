@@ -16,7 +16,7 @@
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
   import {useSlideout} from '@/common/slideouts';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
-  import {UiTableFlush, valueAt} from '@/modules/ui/runtime';
+  import {UiTableFlush, unsetValue, valueAt} from '@/modules/ui/runtime';
   import type {
     UiChange,
     UiChangeKind,
@@ -324,9 +324,13 @@
     }
 
     const baseline = shownUi.value.values;
-    const [key] = path;
-    const others = (source: UiPayload['values']) =>
-      JSON.stringify({...source, [key!]: undefined});
+    // Everything but the changed control, so unsaved edits to its siblings still prompt.
+    const others = (source: UiPayload['values']) => {
+      const rest = JSON.parse(JSON.stringify(source ?? {}));
+      unsetValue(rest, path);
+
+      return JSON.stringify(rest);
+    };
 
     if (
       others(values) !== others(baseline) &&

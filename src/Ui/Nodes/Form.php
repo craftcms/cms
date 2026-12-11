@@ -37,6 +37,8 @@ class Form extends Container
 
     private ?string $confirm = null;
 
+    private bool $navigates = false;
+
     /** @param list<Node> $children */
     public static function make(string $uid, array $children = []): self
     {
@@ -88,6 +90,17 @@ class Form extends Container
         return $this;
     }
 
+    /**
+     * Sends the request as a page visit, even from a slideout, for a form whose
+     * response is another screen, such as the project config updater.
+     */
+    public function navigates(bool $navigates = true): static
+    {
+        $this->navigates = $navigates;
+
+        return $this;
+    }
+
     public function component(): string
     {
         return 'craft:form';
@@ -104,6 +117,7 @@ class Form extends Container
             'method' => $this->method,
             ...($this->params !== [] ? ['params' => $this->params] : []),
             ...($this->confirm !== null ? ['confirm' => $this->confirm] : []),
+            ...($this->navigates ? ['navigates' => true] : []),
             ...$this->layoutProps(),
         ];
     }
@@ -141,10 +155,14 @@ class Form extends Container
     }
 
     /**
+     * Flattens params into input names and values, as a form posts them.
+     *
+     * @internal
+     *
      * @param  array<array-key, mixed>  $params
      * @return array<string, string>
      */
-    private static function flatten(array $params, ?string $prefix = null): array
+    public static function flatten(array $params, ?string $prefix = null): array
     {
         $inputs = [];
 

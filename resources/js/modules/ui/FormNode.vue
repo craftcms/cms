@@ -30,6 +30,7 @@
       method: 'get' | 'post' | 'put' | 'patch' | 'delete';
       params?: UiProperties;
       confirm?: string;
+      navigates?: boolean;
       layout?: UiLayout;
     }>;
     values: UiPayload['values'];
@@ -135,7 +136,7 @@
   }
 
   function submit(): void {
-    const {action, method, params, confirm} = props.node.props;
+    const {action, method, params, confirm, navigates} = props.node.props;
 
     if (processing.value || (confirm && !window.confirm(confirm))) {
       return;
@@ -143,11 +144,14 @@
 
     const data = {...controlValues(), ...params};
 
-    if (slideout) {
+    if (slideout && !navigates) {
       void submitInSlideout(data);
 
       return;
     }
+
+    // The response is another screen, which takes over the page.
+    slideout?.close({force: true});
 
     router.visit(action, {
       method,
