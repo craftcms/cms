@@ -9,6 +9,7 @@
 - Fixed a bug where `craft:up` continued after its licensing issues prompt was declined. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
+- Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
