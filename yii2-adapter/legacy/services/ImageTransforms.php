@@ -24,7 +24,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
 use CraftCms\Cms\Asset\Exceptions\InvalidAssetTransformException;
 use CraftCms\Cms\Image\Data\ImageTransform as ImageTransformData;
-use CraftCms\Cms\Image\Events\AssetTransformsInvalidating;
+use CraftCms\Cms\Image\Events\AssetTransformsInvalidated;
 use CraftCms\Cms\Image\Events\TransformDeleted;
 use CraftCms\Cms\Image\Events\TransformDeleting;
 use CraftCms\Cms\Image\Events\TransformDeletionApplying;
@@ -356,7 +356,7 @@ class ImageTransforms extends Component
             ]));
         });
 
-        EventFacade::listen(AssetTransformsInvalidating::class, function(AssetTransformsInvalidating $event) {
+        EventFacade::listen(AssetTransformsInvalidated::class, function(AssetTransformsInvalidated $event) {
             if (Craft::$app->getImageTransforms()->hasEventHandlers(self::EVENT_BEFORE_INVALIDATE_ASSET_TRANSFORMS)) {
                 Craft::$app->getImageTransforms()->trigger(self::EVENT_BEFORE_INVALIDATE_ASSET_TRANSFORMS, new AssetEvent([
                     'asset' => $event->asset,
@@ -409,19 +409,20 @@ class ImageTransforms extends Component
         string $transformer,
         ?bool $immediately = null,
     ): ?AssetTransformRequest {
-        // A transformer chosen by the disk, including an explicit `craft` one, takes precedence over the legacy one.
-        $disk = $asset->getVolume()->getResolvedFsTarget();
+        // A transformer chosen by the volume or its disk, including an explicit `craft` one, takes precedence over the legacy one.
+        $volume = $asset->getVolume();
+        $disk = $volume->getResolvedDisk();
 
-        if ($disk !== null && app(AssetTransformers::class)->configForDisk($disk) !== null) {
+        if ($volume->getAssetTransformer() !== null || ($disk !== null && app(AssetTransformers::class)->diskChoosesTransformer($disk))) {
             return null;
         }
 
-        $assetTransformer = new AssetTransformer(driver: $transformer);
+        $assetTransformer = new AssetTransformer(name: $transformer);
 
         return new AssetTransformRequest(
             asset: $asset,
             transformer: $assetTransformer,
-            parameters: $this->transformParameters($definition, $assetTransformer->driver),
+            parameters: $this->transformParameters($definition, $assetTransformer->name),
             immediately: $immediately ?? app(AssetTransformers::class)->immediateTransforms(),
         );
     }

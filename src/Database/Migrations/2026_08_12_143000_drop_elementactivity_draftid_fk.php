@@ -21,7 +21,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::ELEMENTACTIVITY, fn (Blueprint $table) => $table->dropForeign($foreignKey['name']));
+        Schema::table(Table::ELEMENTACTIVITY, fn (Blueprint $table) => $table->dropForeign($foreignKey['name'] ?? $foreignKey['columns']));
     }
 
     /**

@@ -125,7 +125,7 @@ export default css`
 
   .title {
     font-size: var(--c-text-sm);
-    font-weight: bold;
+    font-weight: 600;
     margin: 0;
   }
 
@@ -138,6 +138,7 @@ export default css`
     */
     min-block-size: 0;
     overflow: auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
     padding: var(--c-spacing-lg);
   }

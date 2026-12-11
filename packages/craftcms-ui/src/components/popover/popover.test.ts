@@ -20,7 +20,6 @@ async function createFixture(
   document.body.append(popover);
 
   await popover.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
   return {popover, button};
 }
 
@@ -129,10 +128,20 @@ describe('craft-popover', () => {
       popover.addEventListener(type, () => events.push(type));
     }
 
+    const shown = new Promise<void>((resolve) => {
+      popover.addEventListener('craft-after-show', () => resolve(), {
+        once: true,
+      });
+    });
     await popover.show();
-    await new Promise((resolve) => setTimeout(resolve));
+    await shown;
+    const hidden = new Promise<void>((resolve) => {
+      popover.addEventListener('craft-after-hide', () => resolve(), {
+        once: true,
+      });
+    });
     await popover.hide();
-    await new Promise((resolve) => setTimeout(resolve));
+    await hidden;
 
     expect(events).toEqual([
       'craft-show',
@@ -240,11 +249,11 @@ describe('craft-popover', () => {
     const {popover, button} = await createFixture();
 
     button.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await popover.updateComplete;
     expect(popover.open).toBe(true);
 
     button.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await popover.updateComplete;
     expect(popover.open).toBe(false);
   });
 });

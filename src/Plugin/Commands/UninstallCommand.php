@@ -15,6 +15,7 @@ class UninstallCommand extends Command
 {
     use CraftCommand;
     use PromptsForMissingHandle;
+    use UpdatesLicenseInfo;
 
     #[\Override]
     protected $signature = 'craft:plugin:uninstall {handle?} {--all} {--force}';
@@ -48,6 +49,8 @@ class UninstallCommand extends Command
 
         $this->uninstallPluginByHandle($handle);
 
+        $this->updateLicenseInfo();
+
         return self::SUCCESS;
     }
 
@@ -73,6 +76,8 @@ class UninstallCommand extends Command
             $this->uninstallPluginByHandle($handle);
             $this->newLine();
         });
+
+        $this->updateLicenseInfo();
 
         return self::SUCCESS;
     }

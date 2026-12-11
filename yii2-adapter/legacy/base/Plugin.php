@@ -167,7 +167,7 @@ class Plugin extends Module implements PluginInterface
     /**
      * @inheritdoc
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
 
@@ -188,6 +188,11 @@ class Plugin extends Module implements PluginInterface
 
     /** @internal */
     final public function publishAssets(): void
+    {
+    }
+
+    /** @internal */
+    final public function registerPublishables(): void
     {
     }
 

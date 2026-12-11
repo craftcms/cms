@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\McpOutputFieldInterface;
 use CraftCms\Cms\Mcp\Elements\ElementAdapterRegistry;
@@ -30,7 +31,7 @@ class ElementSerializer
     public const array FieldsSchema = [
         'type' => ['array', 'null'],
         'items' => ['type' => 'string'],
-        'description' => 'Custom-field handles. [] returns metadata; null returns all non-nested fields. Dot paths, such as "blocks.innerBlocks", also include nested fields of nested elements as summaries ({type, id, status}).',
+        'description' => 'Custom-field handles. [] returns metadata; null returns all non-nested fields. Dot paths, such as "blocks.innerBlocks", also include nested fields of nested elements as summaries ({type, id, status}, plus title and entryType when they have them).',
     ];
 
     private const int MaxNestedElements = 100;
@@ -92,7 +93,7 @@ class ElementSerializer
     /**
      * Serializes the nested elements within a value, such as an element type’s native nested field.
      *
-     * Elements are summarized as `{type, id, status}`, or fully serialized if their element type
+     * Elements are summarized as `{type, id, status}` plus their title and entry type, or fully serialized if their element type
      * can’t be fetched through MCP. Elements the user can’t view are omitted.
      *
      * @param  list<string>  $paths
@@ -110,9 +111,10 @@ class ElementSerializer
     }
 
     /**
-     * Returns a summary of an element.
+     * Returns a summary of an element, with its title and entry type when it has them, so nested elements can be told
+     * apart without reading each one.
      *
-     * @return array{type: class-string<ElementInterface>, id: int|null, status: string|null}
+     * @return array{type: class-string<ElementInterface>, id: int|null, status: string|null, title?: string, entryType?: string}
      */
     public function summarize(ElementInterface $element): array
     {
@@ -120,6 +122,10 @@ class ElementSerializer
             'type' => $element::class,
             'id' => $element->getId(),
             'status' => $element->getStatus(),
+            ...Arr::whereNotNull([
+                'title' => $element::hasTitles() ? $element->title : null,
+                'entryType' => $element instanceof Entry ? $element->getType()->handle : null,
+            ]),
         ];
     }
 
@@ -237,9 +243,19 @@ class ElementSerializer
      */
     private function defaultNestedSerializer(bool $public): Closure
     {
-        return fn (ElementInterface $nested, array $paths = [], bool $summary = false): ?array => ! $public && Gate::forUser($this->actor->user())->allows('view', $nested)
-            ? ($summary ? $this->summarize($nested) : $this->serialize($nested, nestedPaths: $paths))
-            : null;
+        return function (ElementInterface $nested, array $paths = [], bool $summary = false) use ($public): ?array {
+            if ($public || ! Gate::forUser($this->actor->user())->allows('view', $nested)) {
+                return null;
+            }
+
+            if (! $summary) {
+                return $this->serialize($nested, nestedPaths: $paths);
+            }
+
+            // A summary partway along a dot path, such as the columns in "sections.columns.blocks", also includes its
+            // non-nested fields and the next level, so a whole tree can be read in one call.
+            return $paths === [] ? $this->summarize($nested) : $this->serialize($nested, data: $this->summarize($nested), nestedPaths: $paths);
+        };
     }
 
     /**

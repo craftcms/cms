@@ -7,8 +7,10 @@ use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Auth\LoginRateLimiter;
 use CraftCms\Cms\Auth\TwoFactorRateLimiter;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken as AuthenticateGqlAccessToken;
 use CraftCms\Cms\Http\Controllers\AddressesController;
 use CraftCms\Cms\Http\Controllers\ApiController;
+use CraftCms\Cms\Http\Controllers\App\AboutCraftController;
 use CraftCms\Cms\Http\Controllers\App\CpAlertsController;
 use CraftCms\Cms\Http\Controllers\App\HealthCheckController;
 use CraftCms\Cms\Http\Controllers\App\LicensesController;
@@ -34,6 +36,7 @@ use CraftCms\Cms\Http\Controllers\ConditionsController;
 use CraftCms\Cms\Http\Controllers\Dashboard\Widgets\FeedController;
 use CraftCms\Cms\Http\Controllers\Dashboard\Widgets\NewUsersController;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
+use CraftCms\Cms\Http\Controllers\DeletionBlockersController;
 use CraftCms\Cms\Http\Controllers\EditionController;
 use CraftCms\Cms\Http\Controllers\Elements\ActivityCommentsController;
 use CraftCms\Cms\Http\Controllers\Elements\ActivityMentionSuggestionsController;
@@ -48,10 +51,12 @@ use CraftCms\Cms\Http\Controllers\Elements\ElementActivityController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexSourcesController;
+use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ElementIndexViewStateController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\ExportElementIndexController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\SaveElementIndexElementsController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementRevisionsController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
+use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalMatchController;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSourcesController;
 use CraftCms\Cms\Http\Controllers\Elements\PasteableElementsController;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
@@ -98,6 +103,7 @@ use CraftCms\Cms\Http\Middleware\RequireAdminChanges;
 use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RequireToken;
+use CraftCms\Cms\Http\Middleware\SendBroadcasts;
 use CraftCms\Cms\Http\Middleware\StartSessionWithoutPersistence;
 use CraftCms\Cms\Route\Routes as CraftRoutes;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -133,9 +139,11 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
 
         // App
         Route::allowDuringMaintenance()->get('app/health-check', HealthCheckController::class);
+        // Used by front-end screens too, such as two-step verification setup
+        Route::allowDuring2faSetup()->any('app/icon-svg', [IconController::class, 'svg']);
 
         // Auth
-        Route::allowDuringMaintenance()->group(function () use ($middleware) {
+        Route::allowDuringMaintenance()->allowDuring2faSetup()->group(function () {
             Route::middleware([EnsureTwoFactorChallengeIsRecent::class, 'throttle:'.TwoFactorRateLimiter::NAME])->group(function () {
                 Route::post('auth/verify-totp', [TwoFactorAuthenticationController::class, 'verify']);
                 Route::post('auth/verify-recovery-code', [TwoFactorAuthenticationController::class, 'verifyRecoveryCode']);
@@ -154,15 +162,19 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
             Route::post('users/renew-session', [SessionInfoController::class, 'renew'])
                 ->middleware('auth');
             Route::get('users/login-methods', [SessionInfoController::class, 'loginMethods']);
-            Route::middleware(
-                in_array('craft.cp', $middleware) ? null : 'throttle:password-reset'
-            )->post('users/send-password-reset-email', [PasswordController::class, 'sendPasswordResetEmail']);
         });
+        // Not allowed during 2FA setup, since signed-in users can send reset emails to other users
+        Route::allowDuringMaintenance()->middleware(
+            in_array('craft.cp', $middleware) ? null : 'throttle:password-reset'
+        )->post('users/send-password-reset-email', [PasswordController::class, 'sendPasswordResetEmail']);
         Route::any('users/get-elevated-session-timeout', [SessionInfoController::class, 'confirmTimeout'])
             ->middleware(StartSessionWithoutPersistence::class)
-            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+            ->allowDuring2faSetup();
+        // Front-end users need an elevated session to set up two-step verification
         Route::post('users/confirm-password', [SessionInfoController::class, 'confirmPassword'])
-            ->middleware(['auth', 'can:accessCp'])
+            ->allowDuring2faSetup()
+            ->middleware(in_array('craft.cp', $middleware, true) ? ['auth', 'can:accessCp'] : ['auth'])
             ->block();
         Route::post('users/save-user', SaveUserController::class);
 
@@ -170,7 +182,8 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::any('assets/generate-transform', [TransformController::class, 'generate']);
 
         // GQL API
-        Route::any('graphql/api', GqlApiController::class);
+        // Access tokens are authenticated before the control panel and maintenance mode checks
+        Route::allowDuringMaintenance()->middleware(AuthenticateGqlAccessToken::class)->any('graphql/api', GqlApiController::class);
 
         // Queue
         Route::any('queue/run', [QueueController::class, 'run']);
@@ -192,10 +205,20 @@ Route::prefix($routes->actionTriggerRoutePrefix())->group(function () {
         Route::post('entries/save-entry', StoreEntryController::class);
         Route::post('users/save-address', [CraftCms\Cms\Http\Controllers\Users\AddressesController::class, 'store']);
         Route::post('users/delete-address', [CraftCms\Cms\Http\Controllers\Users\AddressesController::class, 'destroy']);
+
+        // The current user’s own auth methods, which front-end users need to set up two-step verification
+        Route::allowDuring2faSetup()->group(function () {
+            Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
+            Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
+            Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
+            Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
+            Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
+        });
     });
 
     Route::middleware([RequireToken::class])->group(function () {
         Route::any('users/impersonate-with-token', [ImpersonationController::class, 'withToken']);
+        Route::any('assets/download-file', [AssetsActionController::class, 'downloadFile']);
     });
 });
 
@@ -203,10 +226,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
     /**
      * Actions not needing auth
      */
-    Route::any('app/api-headers', [ApiController::class, 'headers']);
-    Route::any('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
     Route::any('app/get-utilities-badge-count', [UtilitiesController::class, 'badgeCount']);
-    Route::any('app/icon-svg', [IconController::class, 'svg']);
     Route::any('app/icon-picker-options', [IconController::class, 'pickerOptions']);
 
     /**
@@ -217,30 +237,39 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('addresses/fields', [AddressesController::class, 'fields']);
 
         // App
+        Route::get('app/about', AboutCraftController::class);
+        Route::any('app/api-headers', [ApiController::class, 'headers']);
+        Route::any('app/process-api-response-headers', [ApiController::class, 'processResponseHeaders']);
         Route::post('app/get-cp-alerts', [CpAlertsController::class, 'index']);
         Route::post('app/shun-cp-alert', [CpAlertsController::class, 'destroy']);
         Route::post('app/set-license-shun-cookie', [LicensesController::class, 'setShunCookie']);
         Route::middleware(RequireAdmin::class)->post('app/get-plugin-license-info', [PluginsController::class, 'getLicenseInfo']);
         Route::middleware(RequireAdminChanges::class)->post('app/update-plugin-license', [PluginsController::class, 'updateLicense']);
-        Route::post('app/render-elements', [RenderController::class, 'elements']);
+        // Refetched whenever an element is saved, which can be before the save's redirect lands, so it reads the
+        // session without saving it, and leaves the messages and broadcasts queued for the page being redirected to.
+        Route::middleware(StartSessionWithoutPersistence::class)
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class])
+            ->post('app/render-elements', [RenderController::class, 'elements']);
         Route::post('app/render-components', [RenderController::class, 'components']);
         Route::post('app/render-markdown', [RenderController::class, 'markdown']);
 
         // Auth methods
-        Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
-        Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
-        Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
+        Route::allowDuring2faSetup()->group(function () {
+            Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
+            Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
+            Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
 
-        Route::post('auth/passkey-creation-options', [UserPasskeysController::class, 'creationOptions']);
-        Route::post('auth/verify-passkey-creation', [UserPasskeysController::class, 'verifyCreation']);
-        Route::post('auth/delete-passkey', [UserPasskeysController::class, 'delete']);
+            Route::post('auth/passkey-creation-options', [UserPasskeysController::class, 'creationOptions']);
+            Route::post('auth/verify-passkey-creation', [UserPasskeysController::class, 'verifyCreation']);
+            Route::post('auth/delete-passkey', [UserPasskeysController::class, 'delete']);
+
+            Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
+            Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
+        });
 
         Route::post('users/create-token', [PersonalAccessTokensController::class, 'store']);
         Route::post('users/update-token', [PersonalAccessTokensController::class, 'update']);
         Route::post('users/revoke-token', [PersonalAccessTokensController::class, 'destroy']);
-
-        Route::post('auth/generate-recovery-codes', [RecoveryCodesController::class, 'generate']);
-        Route::post('auth/download-recovery-codes', [RecoveryCodesController::class, 'download']);
 
         // Conditions
         Route::post('conditions/render', [ConditionsController::class, 'show']);
@@ -260,6 +289,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('delete-elements/replace-relations', [DeleteElementsController::class, 'replaceRelations']);
         Route::any('delete-elements/replace-references-modal', [DeleteElementsController::class, 'replaceReferencesModal']);
         Route::post('delete-elements/replace-references', [DeleteElementsController::class, 'replaceReferences']);
+        Route::post('deletion-blockers', DeletionBlockersController::class);
 
         Route::post('elements/create', CreateElementController::class);
         Route::any('elements/edit', EditElementController::class);
@@ -314,9 +344,11 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('element-indexes/element-table-html', [ElementIndexController::class, 'elementTableHtml']);
         Route::post('element-indexes/save-elements', SaveElementIndexElementsController::class);
         Route::post('element-indexes/export', ExportElementIndexController::class);
+        Route::post('element-indexes/view-state', ElementIndexViewStateController::class);
         Route::post('element-indexes/perform-action', PerformElementActionController::class);
         Route::post('element-search/search', ElementSearchController::class);
         Route::post('element-selector-modals/body', ElementSelectorModalController::class);
+        Route::post('element-selector-modals/matches', ElementSelectorModalMatchController::class);
         Route::post('element-selects/pasteable', PasteableElementsController::class);
         Route::middleware([RequireAdminChanges::class])->group(function () {
             Route::post('element-index-settings/get-customize-sources-modal-data', [ElementSourcesController::class, 'show']);
@@ -329,6 +361,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('entries/save-entry', StoreEntryController::class);
         Route::post('entries/move-to-section-modal-data', [MoveEntryToSectionController::class, 'showModal']);
         Route::post('entries/move-to-section', [MoveEntryToSectionController::class, 'move']);
+        Route::post('entries/section-entry-ids', [MoveEntryToSectionController::class, 'sectionEntryIds']);
         Route::any('entries/reassign-modal', [ReassignEntriesModalController::class, 'show']);
         Route::any('entries/reassign', [ReassignEntriesModalController::class, 'store']);
 
@@ -398,7 +431,10 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
 
         // Relational fields
         Route::post('relational-fields/structured-input-html', [RelationalFieldsController::class, 'structuredInputHtml']);
-        Route::post('relational-fields/structured-elements', [RelationalFieldsController::class, 'structuredElements']);
+        // Read without saving the session, as `app/render-elements` is
+        Route::middleware(StartSessionWithoutPersistence::class)
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class])
+            ->post('relational-fields/structured-elements', [RelationalFieldsController::class, 'structuredElements']);
 
         // Widgets
         Route::post('dashboard/create-widget', [WidgetsController::class, 'store']);
@@ -464,6 +500,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
             Route::post(BaseUpdaterController::ACTION_COMPOSER_INSTALL, [PluginStoreInstallController::class, 'composerInstall']);
             Route::post(BaseUpdaterController::ACTION_COMPOSER_REMOVE, [PluginStoreInstallController::class, 'composerRemove']);
             Route::post(BaseUpdaterController::ACTION_FINISH, [PluginStoreInstallController::class, 'finish']);
+            Route::post(BaseUpdaterController::ACTION_UPDATE_LICENSE_INFO, [PluginStoreInstallController::class, 'updateLicenseInfo']);
         });
 
     });

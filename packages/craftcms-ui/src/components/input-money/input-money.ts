@@ -284,7 +284,7 @@ export default class CraftInputMoney extends CraftInput {
         @mousedown=${(event: Event) => event.preventDefault()}
         @click=${this.#clear}
       >
-        <craft-icon name="xmark-large"></craft-icon>
+        <craft-icon name="xmark"></craft-icon>
       </craft-button>
     </div>`;
   }

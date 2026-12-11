@@ -8,6 +8,7 @@ use CraftCms\Cms\Database\Table;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Expression;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,6 +46,62 @@ class ModelLinks
             ->whereIn('modelKey', array_map(strval(...), $keys))
             ->pluck('modelKey')
             ->all();
+    }
+
+    /**
+     * @param  list<int|string>  $keys
+     * @return array<string, int> The elements linked to a model class's keys, indexed by key
+     */
+    public function elementIds(Model $model, array $keys): array
+    {
+        return DB::table(Table::ELEMENTS_MODELS)
+            ->useWritePdo()
+            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelKey', array_map(strval(...), $keys))
+            ->pluck('elementId', 'modelKey')
+            ->map(fn (mixed $elementId) => (int) $elementId)
+            ->all();
+    }
+
+    /**
+     * The elements linked to a model class's rows that no longer exist, such as rows
+     * deleted by a query builder or in SQL, which fire no model events.
+     *
+     * Rows hidden by global scopes or soft-deleted still count as existing.
+     *
+     * @return list<int>
+     */
+    public function orphanedElementIds(Model $model): array
+    {
+        $elementIds = [];
+
+        DB::table(Table::ELEMENTS_MODELS)
+            ->where('modelType', $model->getMorphClass())
+            ->chunkById(1000, function (Collection $links) use ($model, &$elementIds): void {
+                $existingKeys = array_flip(array_map(strval(...), $model->newQueryWithoutScopes()
+                    ->useWritePdo()
+                    ->whereKey($links->pluck('modelKey')->all())
+                    ->pluck($model->getKeyName())
+                    ->all()));
+
+                foreach ($links as $link) {
+                    if (! isset($existingKeys[$link->modelKey])) {
+                        $elementIds[] = (int) $link->elementId;
+                    }
+                }
+            }, 'elementId');
+
+        return $elementIds;
+    }
+
+    /**
+     * Whether the row an element is linked to exists, read from the write connections so a lagging read replica can't hide it.
+     */
+    public function linkedRowExists(Model $model, int $elementId): bool
+    {
+        $key = DB::table(Table::ELEMENTS_MODELS)->useWritePdo()->where('elementId', $elementId)->value('modelKey');
+
+        return $key !== null && $model->newQueryWithoutScopes()->useWritePdo()->whereKey($key)->exists();
     }
 
     /**

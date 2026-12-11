@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Auth\Models\WebAuthn;
 use CraftCms\Cms\Auth\OAuth\Data\ProviderDefinition;
 use CraftCms\Cms\Auth\OAuth\OAuth;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -24,7 +25,7 @@ use function Pest\Laravel\postJson;
 beforeEach(function () {
     Edition::set(Edition::Pro);
     FakeOAuthProvider::reset();
-    app(GeneralConfig::class)->oauthProviders([]);
+    app(GeneralConfig::class)->users->oauthProviders([]);
 
     actingAs(UserModel::first());
     Session::passwordConfirmed();
@@ -32,7 +33,7 @@ beforeEach(function () {
 
 function configureSignInProvider(array $config = []): void
 {
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => array_merge([
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -143,7 +144,7 @@ it('shows configured providers', function () {
 });
 
 it('shows brand icons for common socialite providers', function () {
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'company-github' => [
             'driver' => 'github',
             'clientId' => 'client-id',
@@ -231,7 +232,7 @@ it('connects a provider to the current user', function () {
         'email' => 'provider-user-1@example.com',
     ])
         ->assertRedirect(cp_url('myaccount/sign-in-providers'))
-        ->assertMessage('success');
+        ->assertCpMessage('success');
 
     expect(Auth::id())->toBe($user->id)
         ->and(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
@@ -249,7 +250,7 @@ it('does not duplicate an already connected provider identity', function () {
         'email' => 'provider-user-1@example.com',
     ])
         ->assertRedirect(cp_url('myaccount/sign-in-providers'))
-        ->assertMessage('success');
+        ->assertCpMessage('success');
 
     expect(signInProviderIdentityCount('provider-user-1'))->toBe(1);
 });
@@ -271,7 +272,7 @@ it('does not connect an identity that belongs to another user', function () {
         'email' => 'provider-user-1@example.com',
     ])
         ->assertRedirect(cp_url('myaccount/sign-in-providers'))
-        ->assertMessage('error');
+        ->assertCpMessage('error');
 
     expect(signInProviderHasIdentity('provider-user-1', $otherUser->id))->toBeTrue()
         ->and(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse();
@@ -289,7 +290,7 @@ it('does not replace a different identity for the same provider', function () {
         'email' => 'provider-user-2@example.com',
     ])
         ->assertRedirect(cp_url('myaccount/sign-in-providers'))
-        ->assertMessage('error');
+        ->assertCpMessage('error');
 
     expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue()
         ->and(signInProviderHasIdentity('provider-user-2', $user->id))->toBeFalse();
@@ -308,7 +309,7 @@ it('requires an elevated session to disconnect a provider', function () {
 
 it('disconnects only the current user provider identity', function () {
     configureSignInProvider();
-    $user = signInProviderRemoveCurrentPassword();
+    $user = signInProviderUser();
     $otherUser = UserModel::factory()->active()->createElement([
         'email' => 'other-disconnect-user@example.com',
         'username' => 'other-disconnect-user',
@@ -319,13 +320,13 @@ it('disconnects only the current user provider identity', function () {
 
     delete(cp_url('myaccount/sign-in-providers/test'))
         ->assertRedirect(cp_url('myaccount/sign-in-providers'))
-        ->assertMessage('success');
+        ->assertCpMessage('success');
 
     expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse()
         ->and(signInProviderHasIdentity('provider-user-2', $otherUser->id))->toBeTrue();
 });
 
-it('warns when disconnecting the last primary sign in method', function () {
+it('does not disconnect the last sign in method', function () {
     configureSignInProvider();
     $user = signInProviderRemoveCurrentPassword();
 
@@ -335,5 +336,33 @@ it('warns when disconnecting the last primary sign in method', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('providers.0.connected', true)
-            ->where('providers.0.disconnectWarning', fn (?string $warning) => str_contains($warning ?? '', 'without a password or connected sign-in provider')));
+            ->where('providers.0.canDisconnect', false)
+            ->where('providers.0.disabledReason', fn (?string $reason) => str_contains($reason ?? '', 'only way to sign in')));
+
+    delete(cp_url('myaccount/sign-in-providers/test'))
+        ->assertCpMessage('error');
+
+    expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeTrue();
+});
+
+it('disconnects the last provider when the user has a passkey', function () {
+    configureSignInProvider();
+    $user = signInProviderRemoveCurrentPassword();
+
+    app(OAuth::class)->linkIdentity($user, signInProviderDefinition(), 'provider-user-1');
+    WebAuthn::factory()->create([
+        'userId' => $user->id,
+        'credentialId' => 'test-credential-id',
+    ]);
+
+    get(cp_url('myaccount/sign-in-providers'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('providers.0.canDisconnect', true));
+
+    delete(cp_url('myaccount/sign-in-providers/test'))
+        ->assertRedirect(cp_url('myaccount/sign-in-providers'))
+        ->assertCpMessage('success');
+
+    expect(signInProviderHasIdentity('provider-user-1', $user->id))->toBeFalse();
 });

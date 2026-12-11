@@ -847,7 +847,7 @@ class EntrifyController extends Controller
                 if (!$this->interactive) {
                     throw new InvalidConfigException('The --author option is required when this command is run non-interactively.');
                 }
-                $what = Cms::config()->useEmailAsUsername ? 'email' : 'username or email';
+                $what = Cms::config()->users->useEmailAsUsername ? 'email' : 'username or email';
                 $usernameOrEmail = $this->prompt("Enter the $what of the author that the entries should have:", [
                     'required' => true,
                     'validator' => fn(string $value) => Users::getUserByUsernameOrEmail($value) !== null,
@@ -969,7 +969,7 @@ MD);
         $sourcesService = app(ElementSources::class);
 
         $sourceKey = sprintf('section:%s', $this->_section()->uid);
-        $sourceConfigs = Collection::make($sourcesService->getSources(Entry::class, withDisabled: true))
+        $sourceConfigs = Collection::make($sourcesService->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true))
             ->map(function(array $config) use ($sourceKey, $name) {
                 if (($config['key'] ?? null) === $sourceKey) {
                     $config['page'] = $name;

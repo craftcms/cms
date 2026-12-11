@@ -44,9 +44,6 @@ use UnitTester;
 
 class PrepareQueryTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private Volume $_volume;
@@ -245,7 +242,7 @@ class PrepareQueryTest extends TestCase
             'uid' => self::VOLUME_UID,
             'name' => Str::random(),
             'handle' => Str::random(),
-            'fs' => 'fake',
+            'disk' => 'fake',
         ]);
 
         $this->_volume->save();

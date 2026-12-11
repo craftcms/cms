@@ -117,6 +117,30 @@ it('replaces YAML exports in place, and keeps them when a write fails', function
         ->and(Cache::get(ProjectConfig::FILE_ISSUES_CACHE_KEY))->toBeTrue();
 })->skipOnWindows();
 
+it('reports project.yaml as missing when it or its folder doesn’t exist', function () {
+    $storage = new ConfigStorage;
+
+    expect($storage->exists('project'))->toBeFalse();
+
+    File::writeToFile($this->directory.'/project/fields/field.yaml', '{}');
+
+    expect($storage->exists('project'))->toBeFalse();
+});
+
+it('throws when project.yaml’s folder can’t be searched', function () {
+    $storage = new ConfigStorage;
+    File::writeToFile($this->directory.'/project/project.yaml', '{}');
+    chmod($this->directory.'/project', 0600);
+
+    try {
+        expect(fn () => $storage->exists('project'))->toThrow(RuntimeException::class);
+    } finally {
+        chmod($this->directory.'/project', 0775);
+    }
+
+    expect($storage->exists('project'))->toBeTrue();
+})->skipOnWindows();
+
 it('uses configured Unix permissions for export and delta directories', function () {
     $mode = Cms::config()->defaultDirMode;
     $mask = umask(0);

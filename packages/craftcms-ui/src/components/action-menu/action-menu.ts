@@ -245,7 +245,10 @@ export default class CraftActionMenu extends CraftPopover {
   private _setupInvoker() {
     const firstInvoker = this.invokerNodes[0];
     if (firstInvoker) {
-      firstInvoker.setAttribute('id', `invoker-${this.uid}`);
+      // Keep an invoker's own ID, which a tooltip may point to.
+      if (!firstInvoker.id) {
+        firstInvoker.id = `invoker-${this.uid}`;
+      }
       firstInvoker.setAttribute('aria-controls', `content-${this.uid}`);
     }
     this._syncInvokerDisabled();

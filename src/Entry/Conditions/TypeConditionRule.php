@@ -8,7 +8,7 @@ use CraftCms\Cms\Condition\BaseMultiSelectConditionRule;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionRuleInterface;
-use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface;
+use CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\EntryQuery;
@@ -27,7 +27,7 @@ use function CraftCms\Cms\t;
  *
  * @since 6.0.0
  */
-class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface, ElementQueryConditionRuleInterface
+class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementConditionRuleInterface, FieldLayoutConditionRuleInterface
 {
     public static function isSelectableForCondition(ConditionInterface $condition): bool
     {
@@ -63,7 +63,24 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        EntryQuery::applyTypeId($query, $this->paramIds(Table::ENTRYTYPES, fn ($uid) => EntryTypes::getEntryTypeByUid($uid)->id ?? null));
+        EntryQuery::applyTypeId($query, $this->typeIds());
+    }
+
+    public function modifyFieldLayoutQuery(ElementQueryInterface $elementQuery): bool
+    {
+        $typeIds = $this->typeIds();
+
+        if ($typeIds !== null && $elementQuery instanceof EntryQuery) {
+            $elementQuery->typeId($typeIds);
+        }
+
+        return $typeIds !== [];
+    }
+
+    /** @return int[]|null */
+    private function typeIds(): ?array
+    {
+        return $this->paramIds(Table::ENTRYTYPES, fn ($uid) => EntryTypes::getEntryTypeByUid($uid)->id ?? null);
     }
 
     public function matchElement(ElementInterface $element): bool

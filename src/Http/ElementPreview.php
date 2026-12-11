@@ -11,6 +11,8 @@ use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Crypt;
 
+use function CraftCms\Cms\currentUser;
+
 /**
  * An element's preview targets, and what's needed to load them on the front
  * end: as links that mint a preview token on the way, or as the payload Live
@@ -30,8 +32,13 @@ class ElementPreview
     /** @var array<string, mixed>|null */
     private ?array $tokenParams = null;
 
+    /**
+     * @param  int|null  $releaseId  The release the element is previewed with. Its other drafts stand in for the
+     *                               elements they'll replace once it's published.
+     */
     public function __construct(
         private readonly ElementInterface $element,
+        private readonly ?int $releaseId = null,
     ) {}
 
     /**
@@ -74,7 +81,7 @@ class ElementPreview
             $params = array_filter([
                 // Randomized so CDNs don't serve a cached page.
                 'x-craft-preview' => $isLive ? null : Crypt::encrypt(Str::random(10)),
-                Cms::config()->siteToken => $siteToken,
+                Cms::config()->routing->siteToken => $siteToken,
             ], fn (mixed $value): bool => $value !== null);
 
             if ($isLive) {
@@ -84,7 +91,7 @@ class ElementPreview
                 ];
             }
 
-            $params[Cms::config()->tokenParam] = $this->token();
+            $params[Cms::config()->routing->tokenParam] = $this->token();
 
             return [
                 'label' => (string) $target['label'],
@@ -126,9 +133,9 @@ class ElementPreview
             'tokenParams' => $this->tokenParams(),
             'token' => $this->token(),
             'tokenDuration' => app(RouteTokens::class)->previewTokenDuration(),
-            'tokenParam' => $config->tokenParam,
+            'tokenParam' => $config->routing->tokenParam,
             'paramValue' => Crypt::encrypt(Str::random(10)),
-            'siteTokenParam' => $config->siteToken,
+            'siteTokenParam' => $config->routing->siteToken,
             'siteToken' => $this->siteToken(),
         ];
     }
@@ -147,13 +154,13 @@ class ElementPreview
     private function siteToken(): ?string
     {
         return once(fn (): ?string => (app()->isDownForMaintenance() || ! $this->element->getSite()->getEnabled())
-            ? Crypt::encrypt((string) $this->element->siteId)
+            ? Crypt::encrypt(sprintf('%s:%s', $this->element->siteId, time()))
             : null);
     }
 
     private function token(): string
     {
-        return $this->token ??= Str::random(32, extendedChars: true);
+        return $this->token ??= Str::random(32);
     }
 
     /** @return array<string, mixed> */
@@ -167,7 +174,8 @@ class ElementPreview
             'siteId' => $element->siteId,
             'revisionId' => $element->revisionId,
             'draftId' => $element->isProvisionalDraft ? null : $element->draftId,
-            'previewToken' => Crypt::encrypt($this->token()),
+            'releaseId' => $this->releaseId,
+            'previewToken' => Crypt::encrypt(sprintf('preview:%s:%s', $this->token(), currentUser()?->getCraftUserId())),
         ], fn (mixed $value): bool => $value !== null);
     }
 }

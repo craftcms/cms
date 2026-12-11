@@ -1,7 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
-
 import {html} from 'lit';
 
 import './button.js';
@@ -14,13 +12,11 @@ const buttonVariants = Object.values(ButtonVariant);
 
 // More on how to set up stories at: https://storybook.js.org/docs/writing-stories
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `button.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `button.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} = getStorybookHelpers<CraftButton>('craft-button');
-
-type CraftButtonArgs = CraftButton & typeof args;
+type CraftButtonArgs = Partial<CraftButton> & Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Button',
@@ -28,8 +24,7 @@ const meta = {
   parameters: {
     layout: 'centered',
   },
-  args: {...args, label: 'Button', variant: ButtonVariant.Fill},
-  argTypes,
+  args: {'default-slot': 'Button', variant: ButtonVariant.Fill},
 } satisfies Meta<CraftButtonArgs>;
 
 export default meta;

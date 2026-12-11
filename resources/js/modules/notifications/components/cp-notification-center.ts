@@ -8,7 +8,7 @@ import {
   setNotifications,
 } from '../store';
 
-import '@craftcms/ui/components/badge-indicator/badge-indicator';
+import {badgeIndicatorCutoutStyles} from '@craftcms/ui/components/badge-indicator/badge-indicator';
 import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/icon/icon';
 import '@craftcms/ui/components/popover/popover';
@@ -27,17 +27,27 @@ class CpNotificationCenter extends LitElement {
     .notification-trigger {
       --c-icon-size: var(--cp-chrome-icon-size, 1em);
       position: relative;
+      margin-inline: -7.25px;
+    }
+
+    .notification-trigger__icon {
+      translate: 0 1.5px;
+    }
+
+    .notification-trigger__icon--indicated {
+      --c-badge-indicator-cutout-x: calc(100% - 2px);
+      --c-badge-indicator-cutout-y: -2px;
+      ${badgeIndicatorCutoutStyles}
+    }
+
+    .notification-trigger__icon--indicated:dir(rtl) {
+      --c-badge-indicator-cutout-x: 2px;
     }
 
     .notification-trigger__badge {
-      --badge-border-width: 2px;
       position: absolute;
       inset-block-start: 0;
-      inset-inline-end: 0;
-    }
-
-    .notification-trigger__badge::part(badge) {
-      background-color: var(--c-color-danger-fill-loud);
+      inset-inline-end: 2px;
     }
 
     craft-popover::part(popup) {
@@ -45,6 +55,13 @@ class CpNotificationCenter extends LitElement {
       max-width: none;
       max-height: none;
       overflow: hidden;
+      /* Edged like the content pane, with a ring rather than a border. The
+         outline shows in forced colors, which drop the shadow. */
+      border: none;
+      outline: 1px solid transparent;
+      box-shadow:
+        0 0 0 1px var(--c-color-neutral-border-quiet),
+        var(--c-shadow-overlay);
     }
 
     .notification-header {
@@ -58,7 +75,7 @@ class CpNotificationCenter extends LitElement {
 
     .notification-heading {
       margin: 0;
-      font-size: var(--c-text-lg);
+      font-size: var(--c-text-md);
       font-weight: var(--font-weight-semibold);
     }
 
@@ -128,7 +145,7 @@ class CpNotificationCenter extends LitElement {
     }
 
     return html`
-      <craft-popover placement="bottom-end" .distance=${8}>
+      <craft-popover placement="bottom-end" .distance=${4}>
         <craft-button
           slot="invoker"
           id="notification-trigger"
@@ -141,16 +158,22 @@ class CpNotificationCenter extends LitElement {
         >
           <span slot="prefix">
             <craft-icon
-              class="notification-trigger__icon"
+              class="notification-trigger__icon ${
+                this.#unread.length
+                  ? 'notification-trigger__icon--indicated'
+                  : ''
+              }"
               name="bell"
             ></craft-icon>
-            ${this.#unread.length
-              ? html`
-                  <craft-badge-indicator
-                    class="notification-trigger__badge"
-                  ></craft-badge-indicator>
-                `
-              : nothing}
+            ${
+              this.#unread.length
+                ? html`
+                    <craft-badge-indicator
+                      class="notification-trigger__badge"
+                    ></craft-badge-indicator>
+                  `
+                : nothing
+            }
           </span>
         </craft-button>
 
@@ -159,18 +182,20 @@ class CpNotificationCenter extends LitElement {
             <h2 class="notification-heading" tabindex="-1">
               ${t('Notifications')}
             </h2>
-            ${this.#unread.length
-              ? html`
-                  <craft-button
-                    type="button"
-                    size="small"
-                    variant="plain"
-                    @click=${() => this.#markAllRead()}
-                  >
-                    ${t('Mark all as read')}
-                  </craft-button>
-                `
-              : nothing}
+            ${
+              this.#unread.length
+                ? html`
+                    <craft-button
+                      type="button"
+                      size="small"
+                      variant="link"
+                      @click=${() => this.#markAllRead()}
+                    >
+                      ${t('Mark all as read')}
+                    </craft-button>
+                  `
+                : nothing
+            }
           </header>
           <cp-notification-list
             @cp-notification-navigate=${() => void this.popoverElement?.hide()}

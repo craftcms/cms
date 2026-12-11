@@ -23,12 +23,12 @@ beforeEach(function () {
 
     FakeOAuthProvider::reset();
 
-    app(GeneralConfig::class)->oauthProviders([]);
+    app(GeneralConfig::class)->users->oauthProviders([]);
 });
 
 function configureOAuthManagerProvider(array $config = []): void
 {
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => array_merge([
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -112,13 +112,39 @@ describe('provider configuration', function () {
         expect(app(OAuth::class)->getProviderDefinition('test')->trustsEmail)->toBeTrue();
     });
 
+    test('the deprecated activatesUsers setting still enables controlsAccess', function () {
+        configureOAuthManagerProvider([
+            'activatesUsers' => true,
+        ]);
+
+        expect(app(OAuth::class)->getProviderDefinition('test')->controlsAccess)->toBeTrue();
+    });
+
+    test('provider credentials are parsed for environment variables', function () {
+        $_SERVER['OAUTH_TEST_CLIENT_ID'] = 'env-client-id';
+        $_SERVER['OAUTH_TEST_CLIENT_SECRET'] = 'env-client-secret';
+
+        configureOAuthManagerProvider([
+            'clientId' => '$OAUTH_TEST_CLIENT_ID',
+            'clientSecret' => '$OAUTH_TEST_CLIENT_SECRET',
+        ]);
+
+        $oauth = app(OAuth::class);
+        $driver = $oauth->buildProvider($oauth->getProviderDefinition('test'));
+
+        unset($_SERVER['OAUTH_TEST_CLIENT_ID'], $_SERVER['OAUTH_TEST_CLIENT_SECRET']);
+
+        expect(new ReflectionProperty($driver, 'clientId')->getValue($driver))->toBe('env-client-id')
+            ->and(new ReflectionProperty($driver, 'clientSecret')->getValue($driver))->toBe('env-client-secret');
+    });
+
     test('named driver shorthands can inherit credentials from services config', function (array $providers) {
         Config::set('services.github', [
             'client_id' => 'services-github-client',
             'client_secret' => 'services-github-secret',
         ]);
 
-        app(GeneralConfig::class)->oauthProviders($providers);
+        app(GeneralConfig::class)->users->oauthProviders($providers);
 
         $provider = app(OAuth::class)->getProviderDefinition('github');
 
@@ -150,7 +176,7 @@ test('named aliases keep credentials scopes and cached drivers isolated', functi
         'first' => ['driver' => 'github', 'clientId' => 'first-id', 'scopes' => ['repo']],
         'second' => ['driver' => 'github', 'clientSecret' => 'second-secret', 'scopes' => []],
     ];
-    app(GeneralConfig::class)->oauthProviders($reverse ? array_reverse($providers, true) : $providers);
+    app(GeneralConfig::class)->users->oauthProviders($reverse ? array_reverse($providers, true) : $providers);
     $oauth = app(OAuth::class);
 
     foreach ([false, true, false] as $cp) {

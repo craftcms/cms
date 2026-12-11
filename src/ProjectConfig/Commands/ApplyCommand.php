@@ -141,9 +141,9 @@ class ApplyCommand extends Command
         }
 
         $label = match ($event::class) {
-            ItemAdded::class => 'adding',
-            ItemRemoved::class => 'removing',
-            ItemUpdated::class => 'updating',
+            ProjectConfigItemAdding::class => 'adding',
+            ProjectConfigItemRemoved::class => 'removing',
+            ProjectConfigItemUpdated::class => 'updating',
             default => '',
         };
 

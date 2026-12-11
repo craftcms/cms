@@ -126,6 +126,25 @@ abstract class EloquentElement extends Element
     }
 
     /**
+     * The name of the element type's GraphQL type.
+     *
+     * Defaults to the {@see refHandle()}, studly-cased (`Customer`, `OrderLine`). Override it if
+     * that clashes with another GraphQL type's name, such as `Site` or `Section`.
+     */
+    public static function gqlTypeName(): string
+    {
+        return Str::studly((string) static::refHandle());
+    }
+
+    /**
+     * The GraphQL schema component that lets a schema query the element type (`eloquent.customer`).
+     */
+    public static function gqlScope(): string
+    {
+        return 'eloquent.'.static::refHandle();
+    }
+
+    /**
      * The control panel path of the element type's index, or `null` for no index page.
      *
      * Defaults to the plural of {@see refHandle()} (`customers`, `order-lines`).
@@ -224,11 +243,14 @@ abstract class EloquentElement extends Element
     /**
      * The model attribute used as the element's label in the control panel.
      *
-     * Defaults to the model's `name` or `title` column, whichever it has first.
+     * Defaults to the model's `name` or `title` column, whichever it has first,
+     * skipping any in the model's `$hidden` property.
      */
     public static function labelAttribute(): ?string
     {
-        return array_find(['name', 'title'], fn (string $column) => in_array($column, self::modelColumns(), true));
+        $hidden = static::newModel()->getHidden();
+
+        return array_find(['name', 'title'], fn (string $column) => in_array($column, self::modelColumns(), true) && ! in_array($column, $hidden, true));
     }
 
     /**
@@ -305,13 +327,20 @@ abstract class EloquentElement extends Element
     }
 
     /**
-     * Returns the element linked to a model, including a trashed one.
+     * Returns the element linked to a model, including a trashed or archived one.
+     *
+     * A model that was never saved or loaded has none, even if its key is still linked to the element of a row
+     * deleted without events. A model that was just deleted still finds its element.
      */
     public static function findForModel(Model $model): ?static
     {
-        $elementId = app(ModelLinks::class)->elementId($model);
+        $elementId = $model->exists || $model->getOriginal($model->getKeyName()) !== null ? app(ModelLinks::class)->elementId($model) : null;
 
-        return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)->id($elementId)->status(null)->trashed(null)->one();
+        return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)
+            ->id($elementId)
+            ->status([static::STATUS_ENABLED, static::STATUS_DISABLED, static::STATUS_ARCHIVED])
+            ->trashed(null)
+            ->one();
     }
 
     /**
@@ -357,6 +386,12 @@ abstract class EloquentElement extends Element
     public static function editViewModelClass(): string
     {
         return EloquentElementEditViewModel::class;
+    }
+
+    #[Override]
+    public function getGqlTypeName(): string
+    {
+        return static::gqlTypeName();
     }
 
     /** @return TModel */
@@ -539,7 +574,6 @@ abstract class EloquentElement extends Element
         if (
             $this->ownsModel() &&
             ! static::isSyncing($model) &&
-            static::trashBehavior() === ModelTrashBehavior::SoftDelete &&
             method_exists($model, 'trashed') &&
             $model->trashed()
         ) {
@@ -572,7 +606,8 @@ abstract class EloquentElement extends Element
             return;
         }
 
-        $linkedElementId = $links->elementId($model);
+        // A new row's key can only be linked to the element of a row deleted without events, which `created` deletes
+        $linkedElementId = $model->exists ? $links->elementId($model) : null;
 
         // A duplicated element gets a row of its own
         if ($linkedElementId !== null && $linkedElementId !== $this->id) {
@@ -671,6 +706,17 @@ abstract class EloquentElement extends Element
         return $uri === null
             ? ElementHelper::elementEditorUrl($this, false)
             : Url::cpUrl("$uri/{$this->getCanonicalId()}");
+    }
+
+    /**
+     * The element type's index, or `null` to fall back to the post-login redirect when it has none.
+     */
+    #[Override]
+    public function getPostEditUrl(): ?string
+    {
+        $uri = static::cpIndexUri();
+
+        return $uri === null ? null : Url::cpUrl($uri);
     }
 
     #[Override]
@@ -820,7 +866,7 @@ abstract class EloquentElement extends Element
      */
     public static function canViewIndex(CraftUser $user): bool
     {
-        $gate = Gate::forUser($user);
+        $gate = Gate::forUser($user instanceof User ? self::policyUser($user) : $user);
 
         return Gate::getPolicyFor(static::modelClass()) === null
             ? $gate->check(static::permission('view'))

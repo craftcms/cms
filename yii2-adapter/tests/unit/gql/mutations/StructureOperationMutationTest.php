@@ -15,9 +15,6 @@ use UnitTester;
 
 class StructureOperationMutationTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -32,10 +29,6 @@ class StructureOperationMutationTest extends TestCase
      * Test structure operations
      *
      * @dataProvider structureOperationDataProvider
-     * @param array $elementProperties
-     * @param array $arguments
-     * @param string|null $requiredMethod
-     * @param string|null $exception
      */
     public function testStructureOperations(array $elementProperties, array $arguments, ?string $requiredMethod = null, ?string $exception = null): void
     {

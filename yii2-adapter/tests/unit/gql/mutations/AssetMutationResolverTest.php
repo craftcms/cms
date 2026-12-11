@@ -20,10 +20,8 @@ class AssetMutationResolverTest extends TestCase
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
-     * @param array $arguments
-     * @param string $exception
      * @throws Throwable
-     * @dataProvider testVariousExceptionsProvider
+     * @dataProvider variousExceptionsProvider
      */
     public function testVariousExceptions(array $arguments, string $exception): void
     {
@@ -50,7 +48,7 @@ class AssetMutationResolverTest extends TestCase
         $resolver->saveAsset(null, $arguments, null, $this->make(ResolveInfo::class));
     }
 
-    public function testVariousExceptionsProvider(): array
+    public function variousExceptionsProvider(): array
     {
         return [
             [['filename' => 'fake.jpg'], 'Impossible to create an asset without providing a file'],

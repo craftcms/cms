@@ -60,21 +60,55 @@
     </craft-callout>
 
     {% for section in sections %}
-      {% set headingId = "loose-ends-section-#{loop.index}" %}
+      {% set headingId = "loose-ends-#{section.key}" %}
       <section aria-labelledby="{{ headingId }}" class="grid gap-3">
         {% set count = section.items|length %}
         <div class="grid gap-1">
-          <h2 id="{{ headingId }}" class="flex flex-wrap items-center gap-2">
-            {{ section.label }}
-            {# Heading-sized: the badge’s own size and count font are set inside it, so they’re overridden here. #}
-            <craft-badge-indicator
-              class="[--c-text-xs:var(--c-text-base)] [&::part(badge)]:box-border [&::part(badge)]:min-h-6 [&::part(badge)]:py-0 [&::part(badge)]:min-w-7 [&::part(badge)]:px-2"
-              variant="inverse"
-              badge-count="{{ count }}"
-              max="Infinity"
-              alt-text="{{ '{count, number} {count, plural, =1{item} other{items}}'|t('yii2-adapter', {count: count}) }}"
-            ></craft-badge-indicator>
-          </h2>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 id="{{ headingId }}" class="flex flex-wrap items-center gap-2">
+              {{ section.label }}
+              {# Heading-sized: the badge’s own size and count font are set inside it, so they’re overridden here. #}
+              <craft-badge-indicator
+                class="[--c-text-xs:var(--c-text-base)] [&::part(badge)]:box-border [&::part(badge)]:min-h-6 [&::part(badge)]:py-0 [&::part(badge)]:min-w-7 [&::part(badge)]:px-2"
+                variant="inverse"
+                badge-count="{{ count }}"
+                max="Infinity"
+                alt-text="{{ '{count, number} {count, plural, =1{item} other{items}}'|t('yii2-adapter', {count: count}) }}"
+              ></craft-badge-indicator>
+            </h2>
+            {% if section.filters %}
+              {% set currentFilter = section.filters|filter(f => f.current)|first %}
+              {# The menu’s host doesn’t lay out as a box, so a wrapper pushes it to the end of the row. #}
+              <div class="ms-auto">
+              <craft-action-menu placement="bottom-end">
+                <craft-button slot="invoker" type="button" variant="outline" icon="chevron-down" icon-position="suffix">
+                  {% if currentFilter.iconSvg %}
+                    <span slot="prefix" class="size-4 [&>svg]:size-full" aria-hidden="true">{{ svg(currentFilter.iconSvg, sanitize=true, namespace=true) }}</span>
+                  {% else %}
+                    <craft-icon slot="prefix" name="{{ currentFilter.icon }}"></craft-icon>
+                  {% endif %}
+                  {{ currentFilter.label }}<span class="sr-only"> {{ 'Filter issues'|t('yii2-adapter') }}</span>
+                </craft-button>
+                <div slot="content">
+                  {% for filter in section.filters %}
+                    {# A divider sets the plugins apart from the options before them. #}
+                    {% if not loop.first and filter.icon is null and section.filters[loop.index0 - 1].icon is not null %}<hr>{% endif %}
+                    <craft-action-item href="{{ filter.url }}" type="checkbox"{% if filter.icon %} icon="{{ filter.icon }}"{% endif %}{% if filter.current %} checked current{% endif %}>
+                      {% if filter.iconSvg %}
+                        <span slot="icon" class="size-4 [&>svg]:size-full" aria-hidden="true">{{ svg(filter.iconSvg, sanitize=true, namespace=true) }}</span>
+                      {% endif %}
+                      {{ filter.label }}
+                      <span slot="suffix">
+                        <span aria-hidden="true">{{ filter.count|number }}</span>
+                        <span class="sr-only">{{ '{count, number} {count, plural, =1{item} other{items}}'|t('yii2-adapter', {count: filter.count}) }}</span>
+                      </span>
+                    </craft-action-item>
+                  {% endfor %}
+                </div>
+              </craft-action-menu>
+              </div>
+            {% endif %}
+          </div>
           <p>{{ section.intro }}</p>
         </div>
         <ul class="grid gap-3" role="list">
@@ -83,15 +117,16 @@
               {# The footer isn’t sticky here: in a list of panes, a footer pinned to the viewport would cover the next pane’s content. #}
               <craft-pane appearance="outline" class="[&::part(footer)]:static [&::part(footer)]:bg-[var(--c-surface-sunken)]">
                 <div class="grid gap-2">
+                  {# The title takes the room the badge leaves, so the badge only wraps below it once the title would be narrower than 16rem. #}
                   <div class="flex flex-wrap items-start justify-between gap-2">
-                    <div class="flex min-w-0 items-center gap-3">
+                    <div class="flex min-w-0 flex-1 basis-64 items-center gap-3">
                       {% if item.iconSvg %}
                         <span class="size-8 shrink-0 text-quiet [&>svg]:size-full" aria-hidden="true">{{ svg(item.iconSvg, sanitize=true, namespace=true) }}</span>
                       {% endif %}
                       <h3 class="min-w-0 [overflow-wrap:anywhere]">{{ _self.text(item.title) }}</h3>
                     </div>
                     {% set badge = item.status ?? item.severity %}
-                    <craft-badge fill="{{ badge.fill() }}">{{ badge.label() }}</craft-badge>
+                    <craft-badge class="shrink-0" fill="{{ badge.fill() }}">{{ badge.label() }}</craft-badge>
                   </div>
 
                   {% if item.detail %}
@@ -108,8 +143,22 @@
                   {% endif %}
 
                   {% if item.location %}
-                    <p class="text-sm [overflow-wrap:anywhere]">
-                      <span class="sr-only">{{ 'Location'|t('yii2-adapter') }}: </span><code>{{ item.location }}</code>
+                    <p class="flex flex-wrap items-baseline gap-x-2 text-sm [overflow-wrap:anywhere]">
+                      <span class="sr-only">{{ 'Location'|t('yii2-adapter') }}: </span>
+                      {# A plugin’s paths are relative to its folder, so the plugin leads them like a breadcrumb. #}
+                      {% if item.plugin ?? null %}
+                        {# Icons are centered on the line, and the text shares its baseline with the path. #}
+                        {% if item.plugin.iconSvg %}
+                          <span class="size-4 shrink-0 self-center [&>svg]:size-full" aria-hidden="true">{{ svg(item.plugin.iconSvg, sanitize=true, namespace=true) }}</span>
+                        {% endif %}
+                        <span class="-ms-1">{{ item.plugin.name }}</span>
+                        {# The breadcrumbs’ separator, a 1px chevron with 30° arms, scaled to the line height. #}
+                        <svg class="h-[1lh] w-auto shrink-0 self-center text-[var(--c-color-neutral-border-quiet)] rtl:-scale-x-100" viewBox="0 0 8 24" fill="none" aria-hidden="true" focusable="false">
+                          <path d="M0.5 0L7.43 12L0.5 24" stroke="currentColor" vector-effect="non-scaling-stroke"/>
+                        </svg>
+                        <span class="sr-only">/</span>
+                      {% endif %}
+                      <code>{{ item.location }}</code>
                     </p>
                   {% endif %}
 

@@ -14,6 +14,8 @@ use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementTypes;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -21,6 +23,7 @@ use CraftCms\Cms\Http\Controllers\Elements\SearchController;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
 
 use function Pest\Laravel\actingAs;
@@ -338,6 +341,8 @@ it('passes the reference element context into element conditions', function () {
 
     app()->instance(Conditions::class, $conditions);
     app()->instance(Elements::class, $elements);
+    // ElementIndexRequest loads the reference element through the facade
+    CraftCms\Cms\Support\Facades\Elements::swap($elements);
 
     $response = postJson(action(SearchController::class), [
         'elementType' => Entry::class,
@@ -357,4 +362,53 @@ it('passes the reference element context into element conditions', function () {
         ->and($elements->requestedElementId)->toBe($referenceEntry->id)
         ->and($elements->requestedSiteId)->toBe($referenceEntry->siteId)
         ->and($elements->requestedCriteria)->toBe(['ownerId' => 123]);
+});
+
+it('requires view access to the reference element', function () {
+    $referenceEntry = EntryModel::factory()
+        ->forSection($this->section)
+        ->forEntryType($this->entryType)
+        ->createElement(['title' => 'Private Reference']);
+
+    // Can access the control panel, but not view the section's entries
+    actingAs(UserModel::factory()->active()->withPermissions(['accessCp'])->create()->asElement());
+
+    postJson(action(SearchController::class), [
+        'elementType' => Entry::class,
+        'search' => 'Anything',
+        'condition' => ['class' => EntryCondition::class, 'elementType' => Entry::class],
+        'referenceElementId' => $referenceEntry->id,
+    ])->assertForbidden();
+});
+
+it('rejects unsigned element ID templates in posted conditions', function () {
+    postJson(action(SearchController::class), [
+        'elementType' => Entry::class,
+        'search' => 'Anything',
+        'condition' => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.photo.getNext({id: [currentUser.photo.id, 1]}).id }}'],
+            ],
+        ],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['condition']);
+});
+
+it('accepts element ID templates in signed conditions', function () {
+    $conditions = app(Conditions::class);
+    $condition = $conditions->createCondition([
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+        ],
+    ]);
+
+    postJson(action(SearchController::class), [
+        'elementType' => Entry::class,
+        'search' => 'Anything',
+        'condition' => $conditions->configForRequest($condition),
+    ])->assertOk();
 });

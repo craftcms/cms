@@ -616,6 +616,7 @@ trait Eagerloadable
         switch ($plan->handle) {
             case 'parent':
                 $this->_parent = $elements[0] ?? false;
+                $this->_parentSiteId = $this->siteId;
                 break;
             case 'currentRevision':
                 $this->currentRevision = $elements[0] ?? false;

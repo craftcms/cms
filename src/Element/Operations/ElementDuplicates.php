@@ -199,9 +199,8 @@ readonly class ElementDuplicates
 
                 $otherSiteIds = array_keys(Arr::except($supportedSites, $mainClone->siteId));
                 if ($element->id && ! empty($otherSiteIds)) {
-                    $siteElements = $element->getLocalizedQuery()
+                    $siteElements = $this->elementWrites->otherSiteElements($element)
                         ->siteId($otherSiteIds)
-                        ->status(null)
                         ->all();
 
                     foreach ($siteElements as $siteElement) {

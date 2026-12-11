@@ -12,7 +12,9 @@ use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Interfaces\Element as ElementInterface;
 use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Gql\Types\ObjectType;
+use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use GraphQL\Type\Definition\ResolveInfo;
 use Override;
 
@@ -78,7 +80,13 @@ class Element extends ObjectType
         }
 
         if ($fieldName === 'release') {
-            return $source->draftId ? app(Releases::class)->releaseForDraft($source->draftId) : null;
+            if (! $source->draftId) {
+                return null;
+            }
+
+            ElementCaches::collectCacheTags([Release::CACHE_TAG]);
+
+            return app(Releases::class)->releaseForDraft($source->draftId);
         }
 
         if ($fieldName === 'siteHandle') {
@@ -97,7 +105,7 @@ class Element extends ObjectType
      * element query for this type’s `prev` and `next` fields.
      *
      * Subclasses that add `prev`/`next` fields to their GraphQL interface (see
-     * [[\craft\gql\interfaces\elements\Entry]] for an example) should override this to
+     * [[\CraftCms\Cms\Gql\Interfaces\Elements\Entry]] for an example) should override this to
      * return the [[ElementResolver]] class used to resolve their own top-level queries,
      * so element navigation stays scoped to what the active schema is allowed to read.
      *

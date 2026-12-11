@@ -1,32 +1,28 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './switch.js';
 import type CraftSwitch from './switch.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `switch.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `switch.ts` surfaces it here without touching this file.
  *
  * `label` and `help-text` are slots as well as attributes, so the slots are
  * set through the `label-slot` and `help-text-slot` args.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftSwitch>('craft-switch');
-
-type SwitchArgs = CraftSwitch & typeof args;
+type SwitchArgs = Partial<CraftSwitch> &
+  Partial<Record<'on-label' | 'off-label', string>> &
+  Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Form Controls/Choice Controls/Switch',
   component: 'craft-switch',
-  args: {...args, size: 'medium', 'label-slot': 'Enable feature'},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  args: {size: 'medium', 'label-slot': 'Enable feature'},
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
 } satisfies Meta<SwitchArgs>;
 
 export default meta;

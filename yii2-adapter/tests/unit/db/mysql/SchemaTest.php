@@ -21,8 +21,6 @@ class SchemaTest extends TestCase
 {
     /**
      * @dataProvider sslDirectivesFromPrintDefaultsDataProvider
-     * @param string $expected
-     * @param string $output
      */
     public function testSslDirectivesFromPrintDefaults(string $expected, string $output): void
     {

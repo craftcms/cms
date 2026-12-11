@@ -56,7 +56,7 @@ beforeEach(function () {
         ->create(['type' => Asset::class]);
 
     $this->volume = Volume::factory()->create([
-        'fs' => 'asset-ingest-destination',
+        'disk' => 'asset-ingest-destination',
         'fieldLayoutId' => $fieldLayout->id,
     ]);
     app(Fields::class)->invalidateCaches();
@@ -198,6 +198,28 @@ it('sanitizes images while ingesting them under the create scenario', function (
 
     expect($result->status)->toBe(AssetIngestStatus::Saved)
         ->and(Storage::disk('asset-ingest-destination')->get($result->asset->getPath()))->not->toContain('<script');
+});
+
+it('removes a use element inside the element it references from uploaded SVGs', function () {
+    $svg = <<<'SVG'
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+            <g id="a"><rect width="10" height="10" /><use xlink:href="#a" /></g>
+        </svg>
+        SVG;
+
+    $result = app(AssetUploadHandler::class)->ingest(new AssetIngest(
+        source: ($this->source)('decoded/recursive.svg', $svg),
+        filename: 'recursive.svg',
+        mimeType: 'image/svg+xml',
+        folder: $this->folder,
+        sanitizeOnUpload: true,
+    ));
+
+    $stored = Storage::disk('asset-ingest-destination')->get($result->asset->getPath());
+
+    expect($result->status)->toBe(AssetIngestStatus::Saved)
+        ->and($stored)->toContain('<rect')
+        ->and($stored)->not->toContain('<use');
 });
 
 it('returns the existing asset when ingest resolves a filename conflict', function () {

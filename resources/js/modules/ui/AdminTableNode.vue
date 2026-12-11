@@ -31,6 +31,7 @@
   } from '@/modules/elements/types/actions';
   import {AdminTableCreateSlideout} from '@/modules/admin-table/create-slideout';
   import {useElementQuickEdit} from '@/modules/elements/composables/useElementQuickEdit';
+  import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
   import UiModal from './UiModal.vue';
   import {useInertiaTable} from './useInertiaTable';
   import {UiTableFlush, UiTableRefresh} from './runtime';
@@ -50,7 +51,11 @@
     TableNodePayload,
     TableRow,
   } from './table-types';
-  import {showError, showNotice} from '@/modules/messages/messages';
+  import {
+    showError,
+    showMessagesFromResponse,
+    showNotice,
+  } from '@/modules/messages/messages';
 
   const props = defineProps<{
     node: TableNodePayload;
@@ -503,7 +508,8 @@
     deletePending.value = true;
 
     try {
-      await actionClient.delete(url, {data});
+      const response = await actionClient.delete(url, {data});
+      showMessagesFromResponse(response.data);
 
       return true;
     } catch (error: any) {
@@ -526,6 +532,14 @@
     )
       return;
 
+    let blockersConfirmed = false;
+    const blockerType = props.node.props.deletionBlockerType;
+    if (blockerType && row.id !== undefined) {
+      const result = await DeletionBlockersModal.confirm(blockerType, row.id);
+      if (!result) return;
+      blockersConfirmed = result !== true;
+    }
+
     if (slots['delete-modal']) {
       deletingRow.value = row;
       return;
@@ -536,7 +550,7 @@
       props.node.props.deleteConfirmMessage ??
       t('Are you sure you want to delete “{name}”?', {name: rowLabel(row)});
 
-    if (!confirm(message)) {
+    if (!blockersConfirmed && !confirm(message)) {
       return;
     }
 
@@ -610,9 +624,8 @@
     return items;
   });
 
-  const statusActionItems = computed(
-    (): Array<BulkAction> =>
-      props.node.props.statusActions.map(bulkActionToItem)
+  const statusActionItems = computed((): Array<BulkAction> =>
+    props.node.props.statusActions.map(bulkActionToItem)
   );
 
   function onLoadFailed(): void {

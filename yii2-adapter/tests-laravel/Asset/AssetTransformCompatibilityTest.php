@@ -21,36 +21,48 @@ use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Data\Volume as VolumeData;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Events\AssetUrlResolving;
+use CraftCms\Cms\Asset\Events\TransformGenerating;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformFailedException;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Models\Element;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\Data\ImageTransformIndex;
+use CraftCms\Cms\Image\Events\AssetTransformsInvalidating;
 use CraftCms\Cms\Image\Events\DeletingTransformedImage;
 use CraftCms\Cms\Image\Events\ImageTransforming;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
+use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Yii2Adapter\Asset\ImageTransformers;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\Filesystem as Flysystem;
+use League\Flysystem\Local\LocalFilesystemAdapter;
 
 uses(DatabaseTestCase::class);
 
 beforeEach(function(): void {
     $this->driver = $driver = new CompatibilityAssetTransformDriver();
     app(AssetTransformers::class)->extend('compatibility-test', fn() => $driver);
-    // Disks without an asset_transformer key use `craft`, so this stands in for it without the disk choosing a
-    // transformer, which would take precedence over legacy transformers.
-    app(AssetTransformers::class)->extend('craft', fn() => $driver);
+    // The default transformer stands in for `craft` without the volume choosing a transformer, which would take
+    // precedence over legacy transformers.
+    app(AssetTransformers::class)->extend('compatibility-default', fn() => $driver);
+    Cms::config()->assets
+        ->addTransformer('compatibility-test', ['driver' => 'compatibility-test'])
+        ->addTransformer('compatibility-default', ['driver' => 'compatibility-default'])
+        ->defaultTransformer('compatibility-default');
     $this->asset = function(array $attributes = []): LegacyAsset {
         $model = AssetModel::factory()->create([
             ...$attributes,
@@ -216,7 +228,7 @@ it('accepts the legacy immediate URL argument', function(): void {
 
 it('reports legacy URL failures and returns null', function(): void {
     Exceptions::fake();
-    app(AssetTransformers::class)->forgetDrivers()->extend('craft', fn() => new FailingCompatibilityAssetTransformDriver());
+    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn() => new FailingCompatibilityAssetTransformDriver());
     $asset = ($this->asset)();
 
     expect($asset->getUrl(['width' => 320]))->toBeNull();
@@ -225,13 +237,13 @@ it('reports legacy URL failures and returns null', function(): void {
 
 it('returns the source URL for assets the transformer can’t transform', function(): void {
     Exceptions::fake();
-    app(AssetTransformers::class)->forgetDrivers()->extend('craft', fn() => new UnsupportedCompatibilityAssetTransformDriver());
+    app(AssetTransformers::class)->forgetTransformers()->extend('compatibility-default', fn() => new UnsupportedCompatibilityAssetTransformDriver());
     config()->set('filesystems.disks.uploads', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/asset-transform-compatibility'),
         'url' => 'https://example.test/uploads',
     ]);
-    $volume = Volume::factory()->create(['fs' => 'uploads', 'hasUrls' => true]);
+    $volume = Volume::factory()->create(['disk' => 'uploads', 'hasUrls' => true]);
     $attributes = [
         'volumeId' => $volume->id,
         'folderId' => VolumeFolder::factory()->create(['volumeId' => $volume->id])->id,
@@ -251,6 +263,40 @@ it('returns the source URL for assets the transformer can’t transform', functi
 
     expect($html)->toBe('https://example.test/uploads/clip.mp4 https://example.test/uploads/clip.mp4');
     Exceptions::assertNothingReported();
+});
+
+it('transforms legacy assets with an applied transform through the craft driver', function(): void {
+    Cms::config()->assets->defaultTransformer(null);
+    app(AssetTransformers::class)->forgetTransformers();
+    config()->set('filesystems.disks.uploads', [
+        'driver' => 'local',
+        'root' => storage_path('framework/testing/asset-transform-compatibility'),
+    ]);
+    $volume = Volume::factory()->create(['disk' => 'uploads']);
+    $asset = ($this->asset)([
+        'volumeId' => $volume->id,
+        'folderId' => VolumeFolder::factory()->create(['volumeId' => $volume->id])->id,
+        'filename' => 'source.jpg',
+        'kind' => 'image',
+        'width' => 960,
+        'height' => 640,
+    ]);
+    $asset->getVolume()->sourceDisk()->put(
+        $asset->getPath(),
+        file_get_contents(dirname(__DIR__, 3) . '/tests/_data/assets/files/background.jpg'),
+    );
+
+    $asset->setTransform(['width' => 100]);
+
+    expect($asset->getUrl())->toBeString()
+        ->and($asset->getWidth())->toBe(100)
+        ->and($asset->getHeight())->toBe(67);
+
+    $asset->setTransform(['width' => 200]);
+
+    expect($asset->getWidth())->toBe(200);
+
+    Storage::disk('uploads')->deleteDirectory('');
 });
 
 it('routes registered legacy image transformers through adapter drivers', function(): void {
@@ -293,7 +339,7 @@ it('routes registered legacy image transformers through adapter drivers', functi
     }
 });
 
-it('selects the volume before the legacy transformer candidate', function(string|array $diskTransformer): void {
+it('selects the volume’s or disk’s transformer before the legacy transformer candidate', function(?string $volumeTransformer, ?string $diskTransformer = null): void {
     Event::on(LegacyImageTransforms::class, LegacyImageTransforms::EVENT_REGISTER_IMAGE_TRANSFORMERS, function(RegisterComponentTypesEvent $event): void {
         $event->types[] = RegisteredLegacyImageTransformer::class;
     });
@@ -301,10 +347,11 @@ it('selects the volume before the legacy transformer candidate', function(string
     config()->set('filesystems.disks.legacy-precedence-source', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/legacy-precedence-source'),
-        'asset_transformer' => $diskTransformer,
+        ...($diskTransformer !== null ? ['asset_transformer' => $diskTransformer] : []),
     ]);
     $volume = Volume::factory()->create([
-        'fs' => 'legacy-precedence-source',
+        'disk' => 'legacy-precedence-source',
+        'assetTransformer' => $volumeTransformer,
     ]);
     $folder = VolumeFolder::factory()->create(['volumeId' => $volume->id]);
     $asset = ($this->asset)([
@@ -313,22 +360,18 @@ it('selects the volume before the legacy transformer candidate', function(string
     ]);
     $transform = new LegacyImageTransform(['width' => 320]);
     $transform->setTransformer(RegisteredLegacyImageTransformer::class);
-    $before = function(GenerateTransformEvent $event): void {
-        $event->url = '/legacy/event.jpg';
-    };
-    Event::on(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
 
     try {
         expect($asset->getUrl($transform))->toBe('/transforms/320x160.webp')
             ->and($this->driver->request)->not->toBeNull()
             ->and(Craft::$app->getImageTransforms()->getImageTransformer(RegisteredLegacyImageTransformer::class)->asset)->toBeNull();
     } finally {
-        Event::off(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
         Event::off(LegacyImageTransforms::class, LegacyImageTransforms::EVENT_REGISTER_IMAGE_TRANSFORMERS);
     }
 })->with([
     'another driver' => 'compatibility-test',
-    'explicit craft' => [['driver' => 'craft']],
+    'the default driver, named explicitly' => 'compatibility-default',
+    'a disk’s deprecated asset_transformer key' => [null, 'compatibility-test'],
 ]);
 
 it('does not use the legacy selector for typed transform calls', function(): void {
@@ -373,18 +416,127 @@ it('does not use the legacy selector for typed calls from URL listeners', functi
     }
 });
 
-it('lazily bridges a selected legacy transformer that was not registered', function(): void {
+it('lazily bridges a selected legacy transformer that was not registered', function(bool $cancel): void {
     $asset = ($this->asset)();
     $transform = new LegacyImageTransform(['width' => 320]);
     $transform->setTransformer(UnregisteredLegacyImageTransformer::class);
 
     expect($asset->getUrl($transform))->toBe('/legacy/320%20image.jpg');
+    if ($cancel) {
+        EventFacade::listen(AssetTransformsInvalidating::class, function(AssetTransformsInvalidating $event): void {
+            $event->isValid = false;
+        });
+    }
     app(AssetTransformers::class)->invalidate($asset);
 
     expect(app(ImageTransformers::class)->types())->toContain(UnregisteredLegacyImageTransformer::class)
         ->and($this->driver->request)->toBeNull()
         ->and(Craft::$app->getImageTransforms()->getImageTransformer(UnregisteredLegacyImageTransformer::class)->asset)->toBe($asset)
-        ->and(Craft::$app->getImageTransforms()->getImageTransformer(UnregisteredLegacyImageTransformer::class)->invalidatedAsset)->toBe($asset);
+        ->and(Craft::$app->getImageTransforms()->getImageTransformer(UnregisteredLegacyImageTransformer::class)->invalidatedAsset)->toBe($cancel ? null : $asset);
+})->with(['invalidation allowed' => [false], 'invalidation canceled' => [true]]);
+
+it('triggers legacy generate transform events for asset transform drivers', function(): void {
+    $asset = ($this->asset)([
+        'filename' => 'source.jpg',
+        'width' => 800,
+        'height' => 400,
+    ]);
+    $generated = [];
+    $before = function(GenerateTransformEvent $event): void {
+        if ($event->transform->width === 100) {
+            $event->url = '/legacy/event.jpg';
+        }
+    };
+    $after = function(GenerateTransformEvent $event) use (&$generated): void {
+        $generated[] = [$event->transform->width, $event->url];
+    };
+    Event::on(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+    Event::on(LegacyAsset::class, LegacyAsset::EVENT_AFTER_GENERATE_TRANSFORM, $after);
+
+    try {
+        expect($asset->transform(['width' => 320])->url)->toBe('/transforms/320x160.webp')
+            ->and($asset->transform(['width' => 100])->url)->toBe('/legacy/event.jpg')
+            ->and($generated)->toBe([[320, '/transforms/320x160.webp']]);
+    } finally {
+        Event::off(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+        Event::off(LegacyAsset::class, LegacyAsset::EVENT_AFTER_GENERATE_TRANSFORM, $after);
+    }
+});
+
+it('passes inline transform parameters to legacy generate transform handlers', function(): void {
+    $asset = ($this->asset)([
+        'filename' => 'source.jpg',
+        'width' => 800,
+        'height' => 400,
+    ]);
+    $zones = [];
+    $before = function(GenerateTransformEvent $event) use (&$zones): void {
+        $zones[] = $event->transform->getParameters()['zone'] ?? null;
+    };
+    Event::on(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+
+    try {
+        $asset->transform(['width' => 320, 'zone' => 'eu']);
+
+        expect($zones)->toBe(['eu']);
+    } finally {
+        Event::off(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+    }
+});
+
+it('only triggers legacy generate transform events for image files', function(): void {
+    $asset = ($this->asset)([
+        'filename' => 'document.pdf',
+        'kind' => 'pdf',
+    ]);
+    $legacy = 0;
+    $core = 0;
+    $before = function() use (&$legacy): void {
+        $legacy++;
+    };
+    Event::on(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+    EventFacade::listen(TransformGenerating::class, function() use (&$core): void {
+        $core++;
+    });
+
+    try {
+        $asset->transform(['width' => 320]);
+
+        expect($core)->toBe(1)
+            ->and($legacy)->toBe(0);
+    } finally {
+        Event::off(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+    }
+});
+
+it('only triggers legacy generate transform events for GIFs on site requests when transformGifs allows it', function(): void {
+    Cms::config()->images->transformGifs = false;
+    $asset = ($this->asset)([
+        'filename' => 'animation.gif',
+        'width' => 800,
+        'height' => 400,
+    ]);
+    $legacy = 0;
+    $before = function() use (&$legacy): void {
+        $legacy++;
+    };
+    Event::on(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+
+    try {
+        request()->attributes->set('isCpRequest', false);
+        $asset->transform(['width' => 320]);
+        $siteRequestCount = $legacy;
+
+        request()->attributes->set('isCpRequest', true);
+        $asset->transform(['width' => 320]);
+
+        expect($siteRequestCount)->toBe(0)
+            ->and($legacy)->toBe(1);
+    } finally {
+        Event::off(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
+        Cms::config()->images->transformGifs = true;
+        request()->attributes->remove('isCpRequest');
+    }
 });
 
 it('honors before-generate URLs before invoking a legacy transformer', function(): void {
@@ -402,6 +554,28 @@ it('honors before-generate URLs before invoking a legacy transformer', function(
     } finally {
         Event::off(LegacyAsset::class, LegacyAsset::EVENT_BEFORE_GENERATE_TRANSFORM, $before);
     }
+});
+
+it('resolves listener URLs for assets with an applied transform', function(): void {
+    $asset = ($this->asset)([
+        'filename' => 'source.jpg',
+        'width' => 800,
+        'height' => 400,
+    ]);
+    $calls = 0;
+    EventFacade::listen(TransformGenerating::class, function(TransformGenerating $event) use (&$calls): void {
+        if (++$calls > 10) {
+            throw new RuntimeException('The listener was called recursively.');
+        }
+
+        $event->url = 'https://cdn.test/source.jpg?w=100';
+    });
+
+    $asset->setTransform(['width' => 100]);
+
+    expect($asset->getUrl())->toBe('https://cdn.test/source.jpg?w=100')
+        ->and($asset->getWidth())->toBe(100)
+        ->and($asset->getHeight())->toBe(50);
 });
 
 it('keeps unexpected legacy transformer exceptions observable', function(): void {
@@ -489,7 +663,7 @@ it('bridges built-in transformed-image deletion events', function(): void {
 it('keeps deprecated transform destinations distinct per Volume', function(): void {
     $first = Volume::factory()->create();
     $second = Volume::factory()->create([
-        'fs' => $first->fs,
+        'disk' => $first->disk,
     ]);
     $volumes = app(Volumes::class);
     $firstVolume = $volumes->getVolumeById($first->id);
@@ -539,7 +713,7 @@ it('provides deprecated Volume transform filesystem methods through the adapter'
     $volume = new VolumeData([
         'name' => 'Legacy Volume',
         'handle' => 'legacyVolume',
-        'fs' => 'legacy-volume-source',
+        'disk' => 'legacy-volume-source',
         'transformFs' => 'legacy-volume-target',
         'transformSubpath' => 'transforms',
     ]);
@@ -549,6 +723,36 @@ it('provides deprecated Volume transform filesystem methods through the adapter'
         ->and($volume->transformHasUrls())->toBeTrue()
         ->and($volume->transformDisk()->put('image.jpg', 'image'))->toBeTrue()
         ->and(Storage::disk('legacy-volume-target')->exists('transforms/image.jpg'))->toBeTrue();
+});
+
+it('creates legacy editor thumbnails from remote originals and cleans temporary copies', function(): void {
+    Storage::extend('legacy-thumbnail-remote', function($app, array $config) {
+        $adapter = new LocalFilesystemAdapter($config['root']);
+
+        return new FilesystemAdapter(new Flysystem($adapter), $adapter, $config);
+    });
+    config()->set('filesystems.disks.legacy-thumbnail', [
+        'driver' => 'legacy-thumbnail-remote',
+        'root' => storage_path('framework/testing/legacy-thumbnail'),
+    ]);
+    $volume = Volume::factory()->create(['disk' => 'legacy-thumbnail']);
+    $folder = VolumeFolder::factory()->create(['volumeId' => $volume->id]);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'original.jpg',
+        'kind' => 'image',
+    ]);
+    $original = file_get_contents(dirname(__DIR__, 3) . '/tests/_data/assets/files/background.jpg');
+    $asset->getVolume()->sourceDisk()->put($asset->getPath(), $original);
+    File::deleteDirectory(Path::imageEditorSources());
+    $before = glob(Path::temp('original*.jpg'));
+
+    $thumbnail = \craft\helpers\Assets::getImageEditorSource($asset->id, 80);
+
+    expect(max(array_slice(getimagesize($thumbnail), 0, 2)))->toBe(80)
+        ->and($asset->getVolume()->sourceDisk()->get($asset->getPath()))->toBe($original)
+        ->and(glob(Path::temp('original*.jpg')))->toBe($before);
 });
 
 class CompatibilityAssetTransformDriver implements AssetTransformDriver

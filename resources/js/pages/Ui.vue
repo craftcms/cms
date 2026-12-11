@@ -26,6 +26,10 @@
   import {useInertiaUiRenderer} from '@/modules/ui/useInertiaUiRenderer';
   import {useSettingsSave} from '@/modules/settings/composables/useSettingsSave';
   import CpContainer from '@/common/components/CpContainer.vue';
+  import LayoutSlot from '@/common/components/LayoutSlot.vue';
+  import ErrorSummary from '@/common/form/ErrorSummary.vue';
+  import {useIsSlideout} from '@/common/composables/screen';
+  import type {FormSaveOptions} from '@/common/types';
 
   const props = withDefaults(
     defineProps<{
@@ -66,28 +70,42 @@
   const shownUi = shownPayload(() => props.ui);
   const shownSidebarUi = shownPayload(() => props.sidebarUi);
   const inertiaForm = useForm({});
-  const {advanceBaseline, errors, onMutation, renderer} = useInertiaUiRenderer(
-    inertiaForm,
-    () => shownUi.value
-  );
+  const {advanceBaseline, errorPath, errors, onMutation, renderer} =
+    useInertiaUiRenderer(inertiaForm, () => shownUi.value);
   const {
     advanceBaseline: advanceSidebarBaseline,
+    errorPath: sidebarErrorPath,
     errors: sidebarErrors,
     onMutation: onSidebarMutation,
     renderer: sidebarRenderer,
   } = useInertiaUiRenderer(inertiaForm, () => shownSidebarUi.value ?? null);
+
+  /** Where an error's field can be, for the summary to link to it. */
+  function errorPaths(key: string): (string[] | null)[] {
+    return [errorPath(key), sidebarErrorPath(key)];
+  }
   const elevatedBaseline = shallowRef(structuredClone(currentValues()));
+
+  // A slideout leaves out the page's own Save menu items, so there the
+  // layout's "Save and continue editing" stands in for the page's, and runs
+  // the page's Cmd/Ctrl+S action as the shortcut does.
+  const isSlideout = useIsSlideout();
+
+  /** The page's action for Cmd/Ctrl+S, or Cmd/Ctrl+Shift+S with `shift`. */
+  function shortcutAction(shift: boolean): FormSubmissionAction | undefined {
+    return submissionActions.value.find(
+      (item) =>
+        item.shortcut &&
+        !!item.shift === shift &&
+        !item.hidden &&
+        !item.disabled
+    );
+  }
 
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
         onSaveShortcut: (event) => {
-          const action = submissionActions.value.find(
-            (item) =>
-              item.shortcut &&
-              !!item.shift === event.shiftKey &&
-              !item.hidden &&
-              !item.disabled
-          );
+          const action = shortcutAction(event.shiftKey);
 
           if (action) {
             submitAction(action);
@@ -196,10 +214,13 @@
         ...(action.redirect ? {redirect: action.redirect} : {}),
       },
       preserveScroll: action.retainScroll ?? false,
+      // A slideout only offers the Cmd/Ctrl+S action, which continues editing.
       keepOpen:
-        !action.shift &&
-        !action.action &&
-        (!!action.shortcut || action.label === t('Save and continue editing')),
+        isSlideout ||
+        (!action.shift &&
+          !action.action &&
+          (!!action.shortcut ||
+            action.label === t('Save and continue editing'))),
     });
   }
 
@@ -215,11 +236,19 @@
   const contentSlot = computed(() => (isBareTable.value ? 'full' : 'default'));
   provide(UiTableFlush, isBareTable);
 
+  /** Whether the fields start with a tab strip, spaced from the header like an element editor's. */
+  const hasTabs = computed(
+    () =>
+      shownUi.value.nodes.filter((node) => node.component === 'craft:tab')
+        .length > 1
+  );
+
   useAppLayout(() => ({
     form: props.submit ? inertiaForm : null,
     defaultFormActions: props.formActionsInSidebar
       ? []
-      : submissionActions.value.some(
+      : !isSlideout &&
+          submissionActions.value.some(
             (action) =>
               !action.hidden &&
               ((action.shortcut && !action.shift) ||
@@ -231,8 +260,18 @@
     formAdditionalButtons: props.formAdditionalButtons,
     hideFooter: props.hideFooter,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
-    onSave: save,
+    onSave: isSlideout && save ? saveInSlideout : save,
   }));
+
+  function saveInSlideout(options?: FormSaveOptions): void {
+    const action = options?.redirect === false ? shortcutAction(false) : null;
+
+    if (action) {
+      submitAction(action);
+    } else {
+      save?.(options);
+    }
+  }
 
   function setValue(
     path: string[],
@@ -297,11 +336,19 @@
 
 <template>
   <component :is="submit ? 'form' : 'div'" @submit.prevent="save?.()">
+    <!-- The shell's own summary can't tell where a key's field is rendered. -->
+    <LayoutSlot v-if="submit && inertiaForm.hasErrors" name="error-summary">
+      <ErrorSummary :errors="inertiaForm.errors" :error-paths="errorPaths" />
+    </LayoutSlot>
     <CpContainer>
       <template #[contentSlot]>
         <component
           :is="isBareTable ? 'div' : 'craft-field-group'"
-          :class="isBareTable ? undefined : 'ui-page__fields py-lg'"
+          :class="
+            isBareTable
+              ? undefined
+              : ['ui-page__fields pb-lg', hasTabs ? 'pt-md' : 'pt-lg']
+          "
         >
           <UiRenderer
             ref="renderer"
@@ -351,10 +398,12 @@
 </template>
 
 <style scoped>
-  /* The tab strip spaces itself from the panels, so the group's gap would double it. */
+  /* The tab strip spaces itself from the panels (see UiNodeList.vue), so the
+     group's gap comes out of that space instead of adding to it. */
   .ui-page__fields > :deep(.ui-node-list__tabs) {
     margin-block-end: calc(
-      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+      var(--c-tabs-gap, var(--c-spacing-lg)) -
+        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
     );
   }
 </style>

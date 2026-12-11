@@ -39,6 +39,7 @@ export type TextControlProps = {
   max?: number | string;
   step?: number | string;
   maxLength?: number;
+  showCharsLeft?: boolean;
   placeholder?: string;
   inputMode?: string;
   autofocus?: boolean;
@@ -49,7 +50,11 @@ export type TextControlProps = {
   size?: number;
   dir?: string;
   monospace?: boolean;
+  enlarged?: boolean;
+  prefix?: string;
   suffix?: string;
+  /** The locale a number control's value is formatted in, posted alongside it. */
+  locale?: string;
   textExpanderTriggers?: TextExpanderTriggers;
 };
 
@@ -141,6 +146,13 @@ export type NestedUiPayload = {
   scope: string[];
   refreshable: boolean;
   nodes: UiNodePayload[];
+  /**
+   * A placeholder for a nested UI the request didn't change. The server sends
+   * one, with no nodes or values, only when the client asks for placeholders.
+   *
+   * @see withReusedUis
+   */
+  reused?: boolean;
 };
 
 export type UiChangeKind = 'discrete' | 'typing';

@@ -10,7 +10,6 @@ use CraftCms\Cms\Asset\Elements\Asset as AssetElement;
 use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\Events\AssetReplaced;
 use CraftCms\Cms\Asset\Events\AssetReplacing;
-use CraftCms\Cms\Asset\Exceptions\AssetDisallowedExtensionException;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -187,7 +186,7 @@ class Asset extends ElementMutationResolver
         $tempPath = null;
         $filename = null;
 
-        $allowedExtensions = Cms::config()->allowedFileExtensions;
+        $allowedExtensions = Cms::config()->assets->allowedFileExtensions;
 
         if (! empty($fileInformation['fileData'])) {
             $dataString = $fileInformation['fileData'];
@@ -218,7 +217,7 @@ class Asset extends ElementMutationResolver
                 }
 
                 if (! in_array($extension, $allowedExtensions, true)) {
-                    throw new AssetDisallowedExtensionException(t('“{extension}” is not an allowed file extension.', [
+                    throw new UserError(t('“{extension}” is not an allowed file extension.', [
                         'extension' => $extension,
                     ]));
                 }
@@ -239,7 +238,7 @@ class Asset extends ElementMutationResolver
 
             $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
             if (! in_array($extension, $allowedExtensions, true)) {
-                throw new AssetDisallowedExtensionException(t('“{extension}” is not an allowed file extension.', [
+                throw new UserError(t('“{extension}” is not an allowed file extension.', [
                     'extension' => $extension,
                 ]));
             }

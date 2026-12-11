@@ -20,6 +20,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Timebox;
@@ -48,7 +49,11 @@ readonly class LoginController extends AuthenticationController
 
         // should we be showing the 2FA form?
         if ($request->input('verify')) {
-            return redirect()->action([TwoFactorAuthenticationController::class, 'showForm']);
+            $params = array_filter(['returnUrl' => $request->query('returnUrl')]);
+
+            return redirect($request->isCpRequest()
+                ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+                : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
         }
 
         $oauthLoginButtons = array_map(
@@ -59,12 +64,13 @@ readonly class LoginController extends AuthenticationController
         return $this->renderViewWithFallback(
             inertiaComponent: 'auth/Login',
             inertiaProps: [
-                'username' => $generalConfig->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
+                'username' => $generalConfig->security->rememberUsernameDuration ? $authMethods->getRememberedUsername() : '',
                 'oauthLoginButtons' => $oauthLoginButtons,
                 'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
+                'showResetPasswordForm' => $request->boolean('resetPassword'),
             ],
             data: [
-                'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action([self::class, 'attemptLogin']),
+                'action' => $request->isCpRequest() ? route('craft.cp.login.attempt') : action_url('users/login'),
                 'oauthLoginButtons' => $oauthLoginButtons,
             ],
         );
@@ -84,7 +90,7 @@ readonly class LoginController extends AuthenticationController
             'loginName' => [
                 'required',
                 'string',
-                Rule::when($this->generalConfig->useEmailAsUsername, 'email'),
+                Rule::when($this->generalConfig->users->useEmailAsUsername, 'email'),
             ],
             'password' => Password::required(),
             'rememberMe' => ['nullable'],
@@ -106,10 +112,19 @@ readonly class LoginController extends AuthenticationController
                 return $this->handleLoginFailure($request, $this->auth->authError, $user);
             }
 
-            // Valid credentials
+            $passwordVerified = $this->auth->passwordVerified;
             $loginRateLimiter->clear($request);
 
-            if (config('hashing.rehash_on_login', true) && $user instanceof Model) {
+            if (
+                config('hashing.rehash_on_login', true) &&
+                $user instanceof Model &&
+                (
+                    $passwordVerified ||
+                    // A `UserAuthenticating` listener skipped the password check, so only save a new hash for the password the user already has.
+                    // Hashes from another algorithm can't be checked, and the hasher throws for them.
+                    (Hash::needsRehash($user->getAuthPassword()) && rescue(fn () => Hash::check($request->input('password'), $user->asElement()->getAuthPassword()), false, false))
+                )
+            ) {
                 $provider->rehashPasswordIfRequired($user, ['password' => $request->input('password')]);
             }
 
@@ -163,6 +178,6 @@ readonly class LoginController extends AuthenticationController
             return redirect(cp_url(CpAuthPath::Login->value));
         }
 
-        return redirect(site_url($this->generalConfig->getPostLogoutRedirect()));
+        return redirect(site_url($this->generalConfig->routing->getPostLogoutRedirect()));
     }
 }

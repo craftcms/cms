@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->volume = Volume::factory()->create([
         'name' => 'Uploads',
         'handle' => 'uploads',
-        'fs' => 'graphql-mutation-disk',
+        'disk' => 'graphql-mutation-disk',
     ]);
     $this->rootFolder = app(Folders::class)->getRootFolderByVolumeId($this->volume->id);
 
@@ -61,6 +61,23 @@ GRAPHQL)
             ],
         ]);
 });
+
+it('returns the disallowed extension message as a GraphQL error', function (string $file): void {
+    config()->set('app.debug', false);
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_uploads_Asset(_file: {$file}) {
+    filename
+  }
+}
+GRAPHQL)
+        ->assertOk()
+        ->assertJsonPath('errors.0.message', '“exe” is not an allowed file extension.');
+})->with([
+    'file data' => '{fileData: "data:text/plain;base64,SGVsbG8=", filename: "mutation.exe"}',
+    'url' => '{url: "http://files.example.test/mutation.exe"}',
+]);
 
 it('creates an asset from a remote URL with the save asset mutation', function (): void {
     app()->instance(UrlValidator::class, new UrlValidator(resolver: static fn (string $host): array => ['93.184.216.34']));

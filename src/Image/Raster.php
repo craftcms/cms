@@ -59,11 +59,13 @@ class Raster extends Image
 
     private string $_fill = 'ffffff00';
 
+    private bool $_letterboxed = false;
+
     public function __construct($config = [])
     {
         $generalConfig = Cms::config();
 
-        $this->_quality = $generalConfig->defaultImageQuality;
+        $this->_quality = $generalConfig->images->defaultQuality;
 
         parent::__construct($config);
     }
@@ -123,7 +125,7 @@ class Raster extends Image
 
         // Convert CMYK images to RGB.
         if (
-            ! Cms::config()->preserveCmykColorspace
+            ! Cms::config()->images->preserveCmykColorspace
             && $this->_image->colorspace() instanceof CmykColorspace
         ) {
             $native = $this->_image->core()->native();
@@ -141,6 +143,7 @@ class Raster extends Image
 
         $this->_imageSourcePath = $path;
         $this->_extension = mb_strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $this->_letterboxed = false;
 
         return $this;
     }
@@ -161,7 +164,7 @@ class Raster extends Image
         $width = $this->getWidth();
         $height = $this->getHeight();
 
-        $scaleIfSmaller ??= Cms::config()->upscaleImages;
+        $scaleIfSmaller ??= Cms::config()->images->upscale;
 
         if ($scaleIfSmaller || $width > $targetWidth || $height > $targetHeight) {
             // go with the provided target dimensions if they both check out
@@ -183,12 +186,13 @@ class Raster extends Image
     /** @param array{x:numeric,y:numeric}|string $position */
     public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static
     {
-        $upscale ??= Cms::config()->upscaleImages;
+        $upscale ??= Cms::config()->images->upscale;
 
         $this->normalizeDimensions($targetWidth, $targetHeight);
         $this->scaleToFit($targetWidth, $targetHeight, $upscale);
         $this->setFill($fill);
         $this->_image->resizeCanvas($targetWidth, $targetHeight, $this->_fill, $position);
+        $this->_letterboxed = true;
 
         return $this;
     }
@@ -291,7 +295,7 @@ class Raster extends Image
 
     public function rotate(float $degrees): self
     {
-        $this->_image->rotate((int) $degrees);
+        $this->_image->rotate($degrees);
 
         return $this;
     }
@@ -388,7 +392,9 @@ class Raster extends Image
         }
 
         // PNG should be the best fit for SVGs.
+        $this->_imageSourcePath = null;
         $this->_extension = 'png';
+        $this->_letterboxed = false;
 
         return $this;
     }
@@ -633,14 +639,14 @@ class Raster extends Image
 
     private function encoder(string $extension, int $quality): EncoderInterface
     {
-        $strip = ! Cms::config()->preserveExifData;
+        $strip = ! Cms::config()->images->preserveExifData;
         $interlaced = $this->_interlace !== 'none' && ! app(Images::class)->getIsImagick();
 
         return match ($extension) {
             'jpg', 'jpeg', 'pjpg', 'pjpeg' => new JpegEncoder($quality, $interlaced, $strip),
             'gif' => new GifEncoder($interlaced),
             'png' => new PngEncoder($interlaced),
-            'webp' => new WebpEncoder(Cms::config()->optimizeImageFilesize ? $quality : 100, $strip),
+            'webp' => new WebpEncoder(Cms::config()->images->optimizeFilesize ? $quality : 100, $strip),
             'avif' => new AvifEncoder($quality, $strip),
             'bmp' => new BmpEncoder,
             'heic', 'heif' => new HeicEncoder($quality, $strip),
@@ -723,8 +729,21 @@ class Raster extends Image
         // So 2 channel PNGs get converted to 4 channel.
         $format = $channels === 2 ? 'PNG32' : 'PNG'.(8 * $channels);
 
-        if ($format === 'PNG8') {
-            $output->quantizeImage(255, Imagick::COLORSPACE_YUV, 8, false, false);
+        if ($this->_letterboxed && is_array($pngInfo)) {
+            // The canvas may add colors or transparency the source PNG could not encode. Keep the source
+            // depth instead of the new canvas's depth, using at least 8 bits so PNG can write truecolor.
+            $output->setImageFormat('PNG');
+            $output->setOption('png:bit-depth', (string) max(8, $pngInfo['bit-depth']));
+        } elseif (is_array($pngInfo) && in_array($pngInfo['color'], [0, 4], true)) {
+            // PNG8 would quantize greyscale images and PNG32 has 8 bits per sample, so let Imagick keep their
+            // color type and bit depth.
+            $output->setImageFormat('PNG');
+        } elseif ($format === 'PNG8') {
+            // Quantizing merges similar colors even when the image already fits in a palette.
+            if ($output->getImageColors() > 256) {
+                $output->quantizeImage(255, Imagick::COLORSPACE_YUV, 8, false, false);
+            }
+
             $output->setImageFormat('PNG');
         } else {
             $output->setImageFormat($format);
@@ -738,7 +757,7 @@ class Raster extends Image
     {
         $native = $this->_image->core()->native();
         if ($native instanceof VipsImage) {
-            if (! Cms::config()->preserveExifData) {
+            if (! Cms::config()->images->preserveExifData) {
                 foreach (['exif-data', 'xmp-data', 'iptc-data', 'orientation'] as $field) {
                     if ($native->getType($field) !== 0) {
                         $native->remove($field);
@@ -746,7 +765,7 @@ class Raster extends Image
                 }
             }
 
-            if (! Cms::config()->preserveImageColorProfiles && $native->getType('icc-profile-data') !== 0) {
+            if (! Cms::config()->images->preserveColorProfiles && $native->getType('icc-profile-data') !== 0) {
                 $native->remove('icc-profile-data');
             }
 
@@ -754,7 +773,7 @@ class Raster extends Image
         }
 
         if (! $native instanceof Imagick) {
-            if (! Cms::config()->preserveImageColorProfiles) {
+            if (! Cms::config()->images->preserveColorProfiles) {
                 try {
                     $this->_image->removeProfile();
                 } catch (InterventionImageException) {
@@ -764,8 +783,8 @@ class Raster extends Image
             return;
         }
 
-        if (Cms::config()->preserveExifData) {
-            if (! Cms::config()->preserveImageColorProfiles) {
+        if (Cms::config()->images->preserveExifData) {
+            if (! Cms::config()->images->preserveColorProfiles) {
                 try {
                     $native->removeImageProfile('icc');
                 } catch (ImagickException) {
@@ -776,7 +795,7 @@ class Raster extends Image
         }
 
         try {
-            $profile = Cms::config()->preserveImageColorProfiles
+            $profile = Cms::config()->images->preserveColorProfiles
                 ? $native->getImageProfile('icc')
                 : '';
         } catch (ImagickException) {

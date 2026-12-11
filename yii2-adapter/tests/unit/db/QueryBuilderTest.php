@@ -22,10 +22,6 @@ class QueryBuilderTest extends TestCase
 {
     /**
      * @dataProvider createTableOptionsDataProvider
-     * @param bool $contains
-     * @param string $needle
-     * @param string|null $options
-     * @return void
      */
     public function testCreateTableOptions(bool $contains, string $needle, ?string $options = null): void
     {
@@ -44,9 +40,6 @@ class QueryBuilderTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function createTableOptionsDataProvider(): array
     {
         return [

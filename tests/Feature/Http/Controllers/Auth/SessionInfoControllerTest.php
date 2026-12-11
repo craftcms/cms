@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Impersonation;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Auth\SessionInfoController;
+use CraftCms\Cms\Route\Routes;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Tests\TestClasses\OAuth\FakeOAuthProvider;
 use CraftCms\Cms\User\Elements\User;
@@ -16,8 +18,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Session;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
@@ -54,11 +58,21 @@ test('password confirmation requires authentication', function () {
         ->assertUnauthorized();
 });
 
+test('site actions only send guests to the site’s login page', function () {
+    $url = '/'.app(Routes::class)->actionTriggerUriPrefix().'/users/confirm-password';
+
+    post($url)->assertUnauthorized()->assertHeaderMissing('Location');
+
+    Cms::config()->routing->loginPath('account/login');
+
+    post($url)->assertRedirect(site_url('account/login'));
+});
+
 test('password confirmation requires control panel access', function () {
     $user = UserModel::factory()->active()->create();
     actingAs($user);
 
-    postJson(action([SessionInfoController::class, 'confirmPassword']))
+    postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix().'/users/confirm-password')
         ->assertForbidden();
 });
 
@@ -146,7 +160,7 @@ test('password confirmation captures alternative login methods and assets', func
         return '<button>Alternative login</button>';
     });
 
-    postJson(action([SessionInfoController::class, 'confirmPassword']))
+    postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix().'/users/confirm-password')
         ->assertOk()
         ->assertJsonPath('alternativeLoginMethods.html', '<button>Alternative login</button>')
         ->assertJsonPath('alternativeLoginMethods.headHtml', fn (string $html): bool => str_contains($html, '/alternative-login.css'))
@@ -156,7 +170,7 @@ test('password confirmation captures alternative login methods and assets', func
 test('password confirmation includes configured OAuth buttons', function () {
     Edition::set(Edition::Pro);
     actingAs(User::findOne());
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => [
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -165,7 +179,7 @@ test('password confirmation includes configured OAuth buttons', function () {
         ],
     ]);
 
-    postJson(action([SessionInfoController::class, 'confirmPassword']))
+    postJson('/'.app(Routes::class)->cpActionTriggerUriPrefix().'/users/confirm-password')
         ->assertOk()
         ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, 'Continue with Test OAuth') &&
             str_contains($html, cp_url('oauth/test/redirect')));
@@ -182,7 +196,7 @@ test('password confirmation validates its options', function () {
 
 test('login methods are available to a signed-out user', function () {
     Edition::set(Edition::Pro);
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => [
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -199,4 +213,25 @@ test('login methods are available to a signed-out user', function () {
 test('login methods require a login name', function () {
     getJson(action([SessionInfoController::class, 'loginMethods']))
         ->assertJsonValidationErrors(['loginName']);
+});
+
+test('front-end users can confirm their password through the site action URL, without control panel URLs', function () {
+    Edition::set(Edition::Pro);
+    actingAs(UserModel::factory()->active()->create());
+    app(GeneralConfig::class)->users->oauthProviders([
+        'test' => [
+            'driver' => FakeOAuthProvider::class,
+            'clientId' => 'client-id',
+            'clientSecret' => 'client-secret',
+            'label' => 'Continue with Test OAuth',
+        ],
+    ]);
+    app(TemplateHooks::class)->register('cp.login.alternative-login-methods', fn (): string => '<button>Control panel login</button>');
+
+    postJson('/'.app(Routes::class)->actionTriggerUriPrefix().'/users/confirm-password')
+        ->assertOk()
+        ->assertJsonPath('confirmed', false)
+        ->assertJsonPath('alternativeLoginMethods.html', fn (string $html): bool => str_contains($html, site_url('oauth/test/redirect')) &&
+            ! str_contains($html, Cms::config()->routing->cpTrigger) &&
+            ! str_contains($html, 'Control panel login'));
 });

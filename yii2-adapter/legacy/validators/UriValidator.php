@@ -18,9 +18,6 @@ use function CraftCms\Cms\t;
  */
 class UriValidator extends Validator
 {
-    /**
-     * @var string
-     */
     public string $pattern = '/^\S+$/u';
 
     /**

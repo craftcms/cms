@@ -9,6 +9,12 @@
   import type CraftLoginForm from '@/modules/auth/components/login/login-form';
 
   const {state} = elevatedSessionManager;
+  const config = ConfigService.getInstance();
+  // Site pages, such as the front-end two-step verification setup screen,
+  // don't get `baseCpUrl`, so they sign in through the site's login action.
+  const loginAction = config.get('baseCpUrl')
+    ? config.getCpUrl('login')
+    : config.getActionUrl('users/login');
   let previouslyFocused: HTMLElement | null = null;
   const loginForm = useTemplateRef<CraftLoginForm | null>('loginForm');
 
@@ -67,11 +73,9 @@
       <craft-login-form
         ref="loginForm"
         tabindex="0"
-        :action="ConfigService.getInstance().getCpUrl('login')"
+        :action="loginAction"
         :static-email="state.loginName"
-        .useEmailAsUsername="
-          ConfigService.getInstance().get('useEmailAsUsername', false)
-        "
+        .useEmailAsUsername="config.get('useEmailAsUsername', false)"
         @craft:login:success="handleSuccess"
       >
         <HtmlFragmentRenderer

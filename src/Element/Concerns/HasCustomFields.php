@@ -482,7 +482,10 @@ trait HasCustomFields
     public function addInvalidNestedElementIds(array $ids): void
     {
         foreach ($ids as $id) {
-            $this->_invalidNestedElementIds[$id] = true;
+            // Unsaved nested elements have no ID for the control panel to flag.
+            if ($id) {
+                $this->_invalidNestedElementIds[$id] = true;
+            }
         }
     }
 

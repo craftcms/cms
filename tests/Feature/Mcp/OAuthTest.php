@@ -22,6 +22,7 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
@@ -57,11 +58,11 @@ function mcpAuthorizationParameters(string $clientId, array $overrides = []): ar
     ], $overrides);
 }
 
-function mcpExchangeAuthorizationCode(TestCase $test, string $clientId, string $location): void
+function mcpExchangeAuthorizationCode(TestCase $test, string $clientId, string $location): TestResponse
 {
     parse_str(parse_url($location, PHP_URL_QUERY), $callback);
 
-    $test->postJson(route('passport.token'), [
+    return $test->postJson(route('passport.token'), [
         'grant_type' => 'authorization_code',
         'client_id' => $clientId,
         'redirect_uri' => 'https://client.example/callback',
@@ -112,7 +113,7 @@ it('discovers and completes dynamic client registration and authorization', func
 
     $parameters = mcpAuthorizationParameters($registration['client_id']);
 
-    $this->actingAs(User::query()->firstOrFail(), Cms::config()->getAuthGuard());
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
     $this->get($metadata['authorization_endpoint'].'?'.http_build_query($parameters))
         ->assertOk()
         ->assertHeader('X-Frame-Options', 'DENY')
@@ -166,8 +167,8 @@ it('keeps the Passport consent page out of frames', function (): void {
 });
 
 it('uses configured base URLs rather than the request host in OAuth metadata', function (bool $cp): void {
-    $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
-    Cms::config()->baseCpUrl('https://cp.example.test');
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    Cms::config()->routing->baseCpUrl('https://cp.example.test');
     config()->set('app.url', 'https://site.example.test');
     $path = $cp ? "$cpTrigger/mcp" : 'mcp';
     enableMcp(['route' => "/$path", 'authorizationRoute' => "/$path"]);
@@ -188,9 +189,9 @@ it('uses configured base URLs rather than the request host in OAuth metadata', f
 })->with(['control panel endpoint' => true, 'site endpoint' => false]);
 
 it('keeps OAuth on the control panel’s own domain without a control panel trigger', function (): void {
-    $cpTrigger = Cms::config()->cpTrigger;
-    Cms::config()->cpTrigger = null;
-    Cms::config()->baseCpUrl('https://cp.example.test');
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+    Cms::config()->routing->cpTrigger = null;
+    Cms::config()->routing->baseCpUrl('https://cp.example.test');
     config()->set('app.url', 'https://site.example.test');
 
     try {
@@ -208,9 +209,51 @@ it('keeps OAuth on the control panel’s own domain without a control panel trig
             ->assertJsonPath('token_endpoint', 'https://cp.example.test/oauth/token')
             ->assertJsonPath('registration_endpoint', 'https://cp.example.test/mcp/auth/oauth/register');
     } finally {
-        Cms::config()->cpTrigger = $cpTrigger;
+        Cms::config()->routing->cpTrigger = $cpTrigger;
     }
 });
+
+it('renders the endpoint page and consent screen as control panel pages without a control panel trigger', function (): void {
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+    Cms::config()->routing->cpTrigger = null;
+
+    try {
+        enableMcp(['route' => '/mcp', 'authorizationRoute' => '/mcp/auth']);
+        $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+        $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+
+        $this->get('/mcp', ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+        $this->get(route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId)))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('accessOptions'));
+    } finally {
+        Cms::config()->routing->cpTrigger = $cpTrigger;
+    }
+});
+
+it('shows the control panel endpoint page to guests and users without control panel access', function (?array $permissions): void {
+    Edition::set(Edition::Pro);
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+    enableMcp(['route' => "/$cpTrigger/mcp", 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+
+    if ($permissions !== null) {
+        $user = User::query()->firstOrFail();
+        $user->admin = false;
+        $user->save();
+        app(UserPermissions::class)->saveUserPermissions($user->id, $permissions);
+        $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    }
+
+    $this->get("/$cpTrigger/mcp", ['Accept' => 'text/html'])
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+})->with([
+    'guest' => [null],
+    'no permissions' => [[]],
+    'control panel access' => [['accessCp']],
+]);
 
 it('challenges requests without access tokens when the OAuth signing keys are missing', function (array $headers): void {
     config()->set('passport.private_key');
@@ -281,6 +324,11 @@ it('rejects unconfigured native client redirects', function (string $redirect, a
 })->with([
     'unapproved scheme' => ['vscode://callback/complete', ['*'], ['cursor']],
     'unapproved loopback' => ['http://127.0.0.1:49152/callback', ['https://client.example'], []],
+    'loopback hostname as user info' => ['http://localhost:x@attacker.example/callback', ['http://localhost'], []],
+    'loopback hostname and port as user info' => ['http://localhost:49152@attacker.example/callback', ['http://localhost'], []],
+    'IPv4 loopback as user info' => ['http://127.0.0.1:x@attacker.example/callback', ['http://127.0.0.1'], []],
+    'user info on a loopback host' => ['http://attacker.example@localhost:49152/callback', ['http://localhost'], []],
+    'loopback hostname as a subdomain' => ['http://localhost.attacker.example/callback', ['http://localhost'], []],
 ]);
 
 it('returns OAuth errors for malformed registration metadata', function (array $metadata, string $error): void {
@@ -328,12 +376,26 @@ it('marks registered clients as authorized once they get a token', function (): 
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
     expect(Passport::client()->newQuery()->find($clientId)->updated_at)->toBeNull();
 
-    $this->actingAs(User::query()->firstOrFail(), Cms::config()->getAuthGuard());
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
     $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
     $location = $this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])->headers->get('Location');
     mcpExchangeAuthorizationCode($this, $clientId, $location);
 
     expect(Passport::client()->newQuery()->find($clientId)->updated_at)->not->toBeNull();
+});
+
+it('issues one-hour access tokens and 30-day refresh tokens', function (): void {
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->getAuthGuard());
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
+    $location = $this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])->headers->get('Location');
+    expect(mcpExchangeAuthorizationCode($this, $clientId, $location)->json('expires_in'))
+        ->toBeGreaterThan(3590)
+        ->toBeLessThanOrEqual(3600);
+
+    expect(Passport::refreshToken()->newQuery()->sole()->expires_at->diffInDays(now()->addDays(30), absolute: true))
+        ->toBeLessThan(1);
 });
 
 it('answers CORS preflight requests without authentication or collecting user instructions', function (bool $public): void {
@@ -361,6 +423,54 @@ it('answers CORS preflight requests without authentication or collecting user in
         ->and(explode(', ', $response->headers->get('Access-Control-Allow-Headers')))->toContain('Mcp-Session-Id', 'Mcp-Param-Cursor');
 })->with(['admin server' => false, 'public server' => true]);
 
+it('denies authorization to users without the MCP permission', function (): void {
+    Edition::set(Edition::Pro);
+    $user = User::query()->firstOrFail();
+    $user->admin = false;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
+    $authorizeUrl = route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId));
+    $callback = function (TestResponse $response): array {
+        $location = $response->assertRedirect()->headers->get('Location');
+        parse_str(parse_url($location, PHP_URL_QUERY), $query);
+
+        expect($location)->toStartWith('https://client.example/callback?');
+
+        return $query;
+    };
+
+    $this->actingAs($user, Cms::config()->security->getAuthGuard());
+    expect($callback($this->get($authorizeUrl)))->toMatchArray(['error' => 'access_denied', 'state' => 'client-state']);
+
+    // Losing it after seeing the consent screen denies the approval too
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
+    $this->get($authorizeUrl)->assertOk();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+
+    expect($callback($this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])))
+        ->toMatchArray(['error' => 'access_denied', 'state' => 'client-state'])
+        ->and(Passport::token()->newQuery()->exists())->toBeFalse();
+});
+
+it('stops accepting tokens when their user loses the MCP permission, unless the user is an admin', function (bool $admin): void {
+    Edition::set(Edition::Pro);
+    enableMcp(['route' => '/mcp', 'authorizationRoute' => '/mcp']);
+    $user = User::query()->firstOrFail();
+    $user->admin = $admin;
+    $user->save();
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessMcp']);
+    Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
+    $discover = fn (): TestResponse => $this->postJson('/mcp', McpRequest::payload('server/discover'), McpRequest::headers('server/discover'));
+
+    $discover()->assertOk();
+
+    app(UserPermissions::class)->saveUserPermissions($user->id, []);
+    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
+
+    $admin ? $discover()->assertOk() : $discover()->assertUnauthorized();
+})->with(['non-admin' => false, 'admin' => true]);
+
 it('requires the MCP scope', function (string $method): void {
     $user = User::query()->firstOrFail();
     Passport::actingAs($user, [], 'craft-mcp');
@@ -370,19 +480,19 @@ it('requires the MCP scope', function (string $method): void {
 
 it('requires control panel access only for endpoints in the control panel', function (bool $cp, string $method): void {
     Edition::set(Edition::Pro);
-    $path = $cp ? trim((string) Cms::config()->cpTrigger, '/').'/mcp' : 'mcp';
+    $path = $cp ? trim((string) Cms::config()->routing->cpTrigger, '/').'/mcp' : 'mcp';
     enableMcp(['route' => "/$path", 'authorizationRoute' => "/$path"]);
     $user = User::query()->firstOrFail();
     $user->admin = false;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, []);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessMcp']);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
     $headers = McpRequest::headers('server/discover');
 
     $response = $this->json($method, "/$path", McpRequest::payload('server/discover'), $headers);
     $cp ? $response->assertForbidden() : $response->assertStatus($method === 'POST' ? 200 : 400);
 
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
     Route::getRoutes()->getByName('craft.mcp.server')->flushController();
 
     $this->json($method, "/$path", McpRequest::payload('server/discover'), $headers)->assertStatus($method === 'POST' ? 200 : 400);
@@ -393,12 +503,12 @@ it('grants the access level chosen on the consent screen', function (bool $admin
     $user = User::query()->firstOrFail();
     $user->admin = $admin;
     $user->save();
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
 
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
     $parameters = mcpAuthorizationParameters($clientId);
 
-    $this->actingAs($user, Cms::config()->getAuthGuard());
+    $this->actingAs($user, Cms::config()->security->getAuthGuard());
     $this->get(route('craft.mcp.oauth.authorize').'?'.http_build_query($parameters))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -422,7 +532,7 @@ it('reuses the earlier access level when a client authorizes again', function ()
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
     $authorizeUrl = fn (string $scope): string => route('craft.mcp.oauth.authorize').'?'.http_build_query(mcpAuthorizationParameters($clientId, ['scope' => $scope]));
 
-    $this->actingAs(User::query()->firstOrFail(), Cms::config()->getAuthGuard());
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
     $this->get($authorizeUrl('mcp:read mcp:write mcp:admin'))->assertOk();
     $location = $this->post(route('craft.mcp.oauth.approve'), [
         'auth_token' => session('authToken'),
@@ -468,7 +578,7 @@ it('requires write access for upload sessions', function (array $scopes, int $st
 
     Passport::actingAs($user, $scopes, 'craft-mcp');
 
-    $this->getJson($upload['urls']['status'])->assertStatus($status);
+    $this->getJson(route('craft.mcp.uploads.status', ['upload' => $upload['id']]))->assertStatus($status);
 })->with([
     'read' => [['mcp:read'], 403],
     'write' => [['mcp:write'], 200],

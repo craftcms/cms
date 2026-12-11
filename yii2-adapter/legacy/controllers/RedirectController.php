@@ -32,7 +32,6 @@ class RedirectController extends Controller
      *
      * @param string $url The hashed redirect URL
      * @param int $statusCode The response status code
-     * @return Response
      */
     public function actionIndex(string $url, int $statusCode = 302): Response
     {

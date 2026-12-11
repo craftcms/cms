@@ -2,7 +2,7 @@
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
   import useCraftData from '@/common/composables/useCraftData';
-  import {useAssistantPanel} from '@/modules/ai/assistant/assistant';
+  import {useAssistantPopover} from '@/modules/ai/assistant/assistant';
   import {useWidgetColor} from '../useWidgetColor';
 
   /** Links to Craft's documentation, support, GitHub, and community. */
@@ -20,7 +20,7 @@
 
   const color = useWidgetColor();
   const {currentUser} = useCraftData();
-  const assistant = useAssistantPanel();
+  const assistant = useAssistantPopover();
 
   /** Whether the user can use the AI assistant, which the widget can open. */
   const assistantEnabled = computed(
@@ -43,7 +43,7 @@
             <craft-icon
               :name="link.icon"
               :family="link.iconFamily"
-              class="support-link__icon"
+              class="support-link__icon cp-item-icon"
             ></craft-icon>
             <span class="support-link__label">{{ link.label }}</span>
             <craft-icon
@@ -101,7 +101,6 @@
 
   .support-link__icon {
     flex: none;
-    color: var(--c-color-fill-loud, var(--c-text-link));
   }
 
   .support-link__label {

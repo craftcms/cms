@@ -2,14 +2,18 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\Commands\ClearCachesCommand;
 use CraftCms\Cms\Console\Commands\UpCommand;
+use CraftCms\Cms\License\LicenseInfoRefresh;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Utility\Utilities\ClearCaches;
 use Illuminate\Console\Command;
 use Illuminate\Console\View\Components\Factory;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\artisan;
 
@@ -92,3 +96,45 @@ it('succeeds when no compiled views directory is configured', function () {
         ->doesntExpectOutputToContain('Compiled views')
         ->assertSuccessful();
 });
+
+it('lists licensing issues and only continues if confirmed', function (bool $confirmed) {
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []], headers: [
+        'X-Craft-License-Info' => 'craft:1;pro;astray',
+    ])]);
+
+    $ran = false;
+    UpCommand::add('Tracking', function () use (&$ran) {
+        $ran = true;
+    });
+
+    $version = Cms::VERSION;
+
+    $command = artisan('craft:up', ['--noBackup' => true])
+        ->expectsOutputToContain("Craft isn’t licensed to run version $version")
+        ->expectsConfirmation('Continue anyway?', $confirmed ? 'yes' : 'no');
+
+    $confirmed ? $command->assertSuccessful() : $command->assertFailed();
+    $command->run();
+
+    expect($ran)->toBe($confirmed);
+})->with([
+    'confirmed' => true,
+    'declined' => false,
+]);
+
+it('updates the license info again at the end when something changed', function (bool $changed) {
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
+
+    if ($changed) {
+        // As a migration or a plugin installed from project config would
+        app(LicenseInfoRefresh::class)->queue();
+    }
+
+    expect(Artisan::call('craft:up', ['--noBackup' => true]))->toBe(0)
+        ->and(substr_count(Artisan::output(), 'Updating license info'))->toBe($changed ? 2 : 1);
+
+    Http::assertSentCount($changed ? 2 : 1);
+})->with([
+    'changed' => true,
+    'unchanged' => false,
+]);

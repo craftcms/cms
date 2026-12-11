@@ -3,10 +3,13 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\MessageBag;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Testing\AssertableInertia;
@@ -35,6 +38,15 @@ test('show returns invalid token response for invalid code', function () {
         'uid' => $user->uid,
         'code' => 'invalid-code',
     ]))->assertRedirect();
+});
+
+test('show redirects invalid site password reset links to the homepage when no redirect paths are configured', function () {
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $user = User::findOne();
+
+    get("/set-password?uid=$user->uid&code=invalid-code")
+        ->assertRedirect('https://localhost');
 });
 
 test('show renders set-password view for valid token', function () {
@@ -67,6 +79,12 @@ test('fallback template renders set-password web component', function () {
 test('store validates required fields', function () {
     postJson(action([SetPasswordController::class, 'store']), [])
         ->assertJsonValidationErrors(['uid', 'code', 'newPassword']);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => [User::findOne()->uid],
+        'code' => ['code'],
+        'newPassword' => 'NewPassword123!',
+    ])->assertJsonValidationErrors(['uid', 'code']);
 });
 
 test('store validates password meets requirements', function () {
@@ -142,4 +160,34 @@ test('store handles very long passwords', function () {
         'code' => $code,
         'newPassword' => $longPassword,
     ])->assertJsonValidationErrorFor('newPassword');
+});
+
+test('store unlocks a locked user, even when only an admin could unlock them', function () {
+    Cms::config()->security->cooldownDuration = 0;
+    $user = User::findOne();
+    UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);
+    $code = Users::setVerificationCodeOnUser($user);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => $code,
+        'newPassword' => 'newvalidpassword123!',
+    ])->assertOk();
+
+    expect(UserModel::findOrFail($user->id))
+        ->locked->toBeFalse()
+        ->lockoutDate->toBeNull();
+});
+
+test('store leaves a locked user locked when the code is invalid', function () {
+    $user = User::findOne();
+    UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => 'invalid-code',
+        'newPassword' => 'newvalidpassword123!',
+    ])->assertBadRequest();
+
+    expect(UserModel::findOrFail($user->id)->locked)->toBeTrue();
 });

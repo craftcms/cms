@@ -3,17 +3,15 @@ import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {
-  attachClosestEdge,
-  type Edge,
-  extractClosestEdge,
-} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
-import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/element/preserve-offset-on-source';
-import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import type {ElementDragPayload} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import {attachClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/attach-closest-edge';
+import {extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge/extract-closest-edge';
+import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
+import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/utils/preserve-offset-on-source';
+import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/utils/set-custom-native-drag-preview';
 import {getReorderDestinationIndex} from '@atlaskit/pragmatic-drag-and-drop-hitbox/util/get-reorder-destination-index';
-import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
+import {combine} from '@atlaskit/pragmatic-drag-and-drop/utils/combine';
 
 export type Axis = 'vertical' | 'horizontal';
 

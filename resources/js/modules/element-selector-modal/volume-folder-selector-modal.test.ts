@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import {nextTick} from 'vue';
 import {VolumeFolderSelectorModal} from './volume-folder-selector-modal';
 
 /**
@@ -52,15 +53,9 @@ function createModal(settings: Record<string, unknown> = {}) {
 
 /** Mounting imports the Vue modal, then loads the index into it. */
 async function settle(modal: VolumeFolderSelectorModal): Promise<void> {
-  await vi.waitFor(
-    () => {
-      if (!modal.element.querySelector('.modal-element-index')) {
-        throw new Error('Not mounted yet');
-      }
-    },
-    {timeout: 5000}
-  );
-  await new Promise((r) => setTimeout(r, 0));
+  await vi.dynamicImportSettled();
+  await nextTick();
+  expect(modal.element.querySelector('.modal-element-index')).not.toBeNull();
 }
 
 beforeEach(() => {

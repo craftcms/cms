@@ -6,9 +6,9 @@ namespace CraftCms\Cms\Http\Controllers\Elements;
 
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\DeletionBlocker\BlockerRegistry;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
-use CraftCms\Cms\Element\DeletionBlockers\Contracts\DeletionBlockerInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Elements;
@@ -56,7 +56,7 @@ readonly class DeleteElementsController
         $this->elements = $this->elements();
     }
 
-    public function deletionBlockers(PreviewHtml $previewHtml): JsonResponse
+    public function deletionBlockers(PreviewHtml $previewHtml, BlockerRegistry $blockerRegistry): JsonResponse
     {
         $elements = $this->elements->when(
             // filter out elements that primarily belong to a different element,
@@ -66,15 +66,9 @@ readonly class DeleteElementsController
             fn (ElementCollection $elements) => $elements->filter(fn (NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element)),
         );
 
-        $blockers = collect($this->elementType::deletionBlockers($elements, $this->hardDelete))
-            ->filter(fn (DeletionBlockerInterface $blocker) => $blocker->isActive())
-            ->map(fn (DeletionBlockerInterface $blocker) => [
-                'summary' => $blocker->getSummary(),
-                'details' => $blocker->getDetails(),
-                'actions' => $blocker->getActions(),
-            ])
-            ->values()
-            ->all();
+        $blockers = $blockerRegistry->blockerData(
+            $this->elementType::deletionBlockers($elements, $this->hardDelete),
+        );
 
         $elementPreview = $previewHtml->elementPreviewHtml(
             elements: $this->elements->all(),
@@ -96,7 +90,9 @@ readonly class DeleteElementsController
         $elementsToDelete = 0;
         $failureCount = 0;
 
-        foreach ($this->elements as $element) {
+        // Delete descendants before their ancestors. Otherwise each descendant moves up a level
+        // when its parent is deleted, and remembers the wrong parent for when it’s restored.
+        foreach ($this->elements->sortByDesc('lft') as $element) {
             if (
                 $element instanceof NestedElementInterface &&
                 ! $this->elementOwnedByPrimaryOwner($element)
@@ -191,27 +187,11 @@ readonly class DeleteElementsController
             ]));
         }
 
-        $oldTargetIds = $this->elements->ids()->all();
-        $sourceIds = $sourceElementType::find()
-            ->siteId('*')
-            ->unique()
-            ->relatedTo(['targetElement' => $oldTargetIds])
-            ->status(null)
-            ->drafts(null)
-            ->withProvisionalDrafts()
-            ->revisions(null)
-            ->ids();
-
-        dispatch(new ReplaceRelations(
-            sourceElementType: $sourceElementType,
-            targetElementType: $this->elementType,
-            sourceIds: $sourceIds,
-            oldTargetIds: $oldTargetIds,
-            newTargetId: $newTargetId,
-        ));
+        $job = ReplaceRelations::create($sourceElementType, $this->elementType, $this->elements->ids()->all(), $newTargetId);
+        dispatch($job);
 
         return $this->asSuccess(t('{numRelations, plural, =1{Relation} other{Relations}} queued to be replaced.', [
-            'numRelations' => count($sourceIds),
+            'numRelations' => count($job->sourceIds),
         ]));
     }
 
@@ -321,6 +301,8 @@ readonly class DeleteElementsController
             ->siteId($siteId ?? '*')
             ->unique()
             ->status(null)
+            // Elements in the trash can only be deleted permanently
+            ->trashed($this->hardDelete ? null : false)
             ->drafts(null)
             ->provisionalDrafts(null)
             ->savedDraftsOnly(false);
@@ -351,7 +333,9 @@ readonly class DeleteElementsController
         $elements = [];
         $elementIds = [];
 
-        foreach ($query->all() as $element) {
+        // Archived elements are only returned by a query for them alone, and an
+        // index source can list them
+        foreach ([...$query->all(), ...(clone $query)->archived()->all()] as $element) {
             if (! $element instanceof ElementInterface) {
                 continue;
             }

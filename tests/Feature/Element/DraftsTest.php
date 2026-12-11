@@ -16,9 +16,12 @@ use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -220,6 +223,29 @@ it('can load provisional changes onto canonical elements', function () {
         ->and($entry->getFieldValue('testField'))->toBe('draft field value');
 });
 
+it('loads provisional changes for elements in different sites', function () {
+    $user = User::findOne();
+    $secondSite = Site::factory()->create();
+    $primary = Entry::factory()->createElement(['title' => 'Primary']);
+    $secondary = EntryElement::find()
+        ->id(Entry::factory()->forSection(Section::factory()->withSites($secondSite)->create())->enabledForSites($secondSite)->createElement()->id)
+        ->siteId($secondSite->id)
+        ->status(null)
+        ->one();
+
+    foreach ([$primary, $secondary] as $entry) {
+        $draft = $this->drafts->createDraft($entry, $user->id, provisional: true);
+        $draft->title = "$entry->title, edited";
+        Elements::saveElement($draft);
+    }
+
+    $this->drafts->loadProvisionalChanges([$primary, $secondary], $user);
+
+    expect($primary->title)->toBe('Primary, edited')
+        ->and($secondary->hasProvisionalChanges)->toBeTrue()
+        ->and($secondary->title)->toEndWith(', edited');
+});
+
 it('preserves matrix nested field values through draft apply', function () {
     actingAs(User::findOne());
 
@@ -323,4 +349,36 @@ it('preserves matrix nested field values through draft apply', function () {
 
     expect($appliedBlock->getFieldValue('innerText'))
         ->toBe('Draft matrix value');
+});
+
+it('invalidates the canonical element’s caches once, after applying a draft commits', function () {
+    actingAs(User::findOne());
+
+    $entry = Entry::factory()->createElement(['title' => 'Old title']);
+    $cachedTitle = fn (): string => EntryElement::find()->id($entry->id)->cache()->one()->title;
+
+    expect($cachedTitle())->toBe('Old title');
+
+    $draft = $this->drafts->createDraft($entry, User::findOne()->id);
+    $draft->title = 'New title';
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    $outerLevel = DB::transactionLevel();
+    $invalidations = [];
+    Event::listen(TagsInvalidated::class, function (TagsInvalidated $event) use (&$invalidations) {
+        $invalidations[] = ['level' => DB::transactionLevel(), 'tags' => (array) $event->tags];
+    });
+
+    $titlesInListener = [];
+    Event::listen(DraftApplied::class, function () use ($cachedTitle, &$titlesInListener) {
+        $titlesInListener[] = $cachedTitle();
+    });
+
+    $this->drafts->applyDraft($draft);
+
+    expect($invalidations)->toHaveCount(1)
+        ->and($invalidations[0]['level'])->toBe($outerLevel)
+        ->and($invalidations[0]['tags'])->toContain("element::$entry->id")
+        ->and($titlesInListener)->toBe(['New title'])
+        ->and($cachedTitle())->toBe('New title');
 });

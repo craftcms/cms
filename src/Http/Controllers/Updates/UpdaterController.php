@@ -55,11 +55,11 @@ class UpdaterController extends BaseUpdaterController
     ) {
         parent::__construct($request, $generalConfig, $composer, $plugins, $updates);
 
-        if ($request->has('install') && $this->request->fullUrlIs(action([self::class, 'index']))) {
+        $action = $request->route()->getActionMethod();
+
+        if ($action === 'index' && $request->has('install')) {
             $this->requirePerformUpdates();
         }
-
-        $action = $request->route()->getActionMethod();
 
         if (
             in_array($action, ['composerInstall', 'composerRemove', 'revert'], true) &&
@@ -93,8 +93,8 @@ class UpdaterController extends BaseUpdaterController
             if (! empty($this->data['install'])) {
                 $firstAction = $this->actionOption(t('Revert the update'), self::ACTION_REVERT);
             } else {
-                $firstAction = $this->finishedState([
-                    'label' => t('Abort the update'),
+                // Go through the finish action so maintenance mode is turned off
+                $firstAction = $this->actionOption(t('Abort the update'), self::ACTION_FINISH, [
                     'status' => t('Update aborted.'),
                 ]);
             }
@@ -169,7 +169,7 @@ class UpdaterController extends BaseUpdaterController
         $pendingHandles = $this->updates->pendingMigrationHandles();
 
         if (! empty(array_intersect($pendingHandles, $installedHandles))) {
-            $backup = $this->generalConfig->getBackupOnUpdate();
+            $backup = $this->generalConfig->backups->shouldBackUpOnUpdate();
 
             return $this->sendNextAction($backup ? self::ACTION_BACKUP : self::ACTION_MIGRATE);
         }
@@ -186,13 +186,20 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        if ($response = $this->runMigrations($handles)) {
+            return $response;
+        }
+
+        // The update is done, so the site doesn't need to wait for the license info
+        app(Maintenance::class)->finishUpdate();
+
+        return $this->sendUpdateLicenseInfo();
     }
 
     #[Override]
     protected function pageTitle(): string
     {
-        return t('updater/Index');
+        return t('Updater');
     }
 
     #[Override]
@@ -284,7 +291,7 @@ class UpdaterController extends BaseUpdaterController
         if (! empty($this->data['install'])) {
             $nextAction = self::ACTION_COMPOSER_INSTALL;
         } else {
-            $backup = $this->generalConfig->getBackupOnUpdate();
+            $backup = $this->generalConfig->backups->shouldBackUpOnUpdate();
             $nextAction = $backup ? self::ACTION_BACKUP : self::ACTION_MIGRATE;
         }
 
@@ -310,7 +317,7 @@ class UpdaterController extends BaseUpdaterController
     #[Override]
     protected function returnUrl(): string
     {
-        return Url::cpUrl($this->data['returnUrl'] ?? $this->generalConfig->getPostCpLoginRedirect());
+        return Url::cpUrl($this->data['returnUrl'] ?? $this->generalConfig->routing->getPostCpLoginRedirect());
     }
 
     #[Override]

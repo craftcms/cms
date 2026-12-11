@@ -50,7 +50,7 @@ function renderChipWithActionItems(array $items): string
 it('renders a craft-action-menu instead of the legacy disclosure markup', function () {
     $html = renderChipWithActionItems([]);
 
-    expect($html)->toContain('<craft-action-menu icon="ellipsis">')
+    expect($html)->toContainTag('craft-action-menu', ['icon' => 'ellipsis'])
         ->and($html)->toContain('slot="invoker"')
         ->and($html)->toContain('slot="content"')
         ->and($html)->toContain('craft-icon')
@@ -59,10 +59,10 @@ it('renders a craft-action-menu instead of the legacy disclosure markup', functi
         ->and($html)->not->toContain('formsubmit');
 });
 
-it('always renders the menu, even with zero items, so JS can inject into it later', function () {
+it('always renders the menu, hidden while it has zero items, so JS can inject into it later', function () {
     $html = renderChipWithActionItems([]);
 
-    expect($html)->toContain('<craft-action-menu icon="ellipsis">')
+    expect($html)->toContain('<craft-action-menu hidden icon="ellipsis">')
         ->and($html)->toContain('<div slot="content"></div>');
 });
 

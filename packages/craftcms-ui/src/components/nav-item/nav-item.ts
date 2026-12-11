@@ -48,6 +48,8 @@ import {
  * @slot subnav - Nested `craft-nav-item`s, shown beneath the item or in a
  *   flyout beside it.
  *
+ * @csspart toggle-icon - The subnav or flyout chevron beside the label.
+ *
  * @cssproperty [--c-nav-item-size=--c-size-touch-target] - The row's height,
  *   and its width too when it's `icon-only`.
  * @cssproperty [--c-nav-item-color=inherit] - The label's color while the
@@ -159,6 +161,9 @@ export default class CraftNavItem extends LitElement {
   /** Whether an inline subnav is expanded. */
   @state()
   subnavState: 'open' | 'closed' = 'closed';
+
+  /** Whether the last render showed an expanded, indented subnav. */
+  #inlineSubnavOpen = false;
 
   /**
    * Whether the flyout is showing. Opened by hover or by the item's own
@@ -281,6 +286,13 @@ export default class CraftNavItem extends LitElement {
       this.setAttribute('role', 'listitem');
     }
 
+    // Inside another item's subnav or flyout, a heading is set off by less.
+    // An attribute rather than :host-context(), which Firefox lacks.
+    this.toggleAttribute(
+      'nested',
+      !!this.parentElement?.closest('craft-nav-item')
+    );
+
     // Default to open when the item is active, or when explicitly requested.
     this.subnavState =
       this.active || this.initialState === 'open' ? 'open' : 'closed';
@@ -295,6 +307,9 @@ export default class CraftNavItem extends LitElement {
   }
 
   override updated(changed: PropertyValues<this>) {
+    // Reflected so craft-nav-list can set off the row that follows.
+    this.toggleAttribute('subnav-open', this.#inlineSubnavOpen);
+
     if (changed.has('flyoutOpen')) {
       if (this.flyoutOpen) {
         this.#watchFlyoutFit();
@@ -585,16 +600,18 @@ export default class CraftNavItem extends LitElement {
         @craft-after-hide=${this.#stopOverlayEvent}
       >
         <div class="flyout" id="${this.subnavId}">
-          ${withLabel
-            ? html`<div class="flyout__label"><slot></slot></div>`
-            : nothing}
+          ${
+            withLabel
+              ? html`<div class="flyout__label"><slot></slot></div>`
+              : nothing
+          }
           <slot name="subnav"></slot>
         </div>
       </craft-popover>
     `;
   }
 
-  protected renderSubnavToggle() {
+  protected renderSubnavToggle(part?: string) {
     return html`
       <craft-button
         @click="${this.toggleSubnav}"
@@ -608,15 +625,18 @@ export default class CraftNavItem extends LitElement {
         aria-controls="${this.subnavId}"
         aria-expanded="${this.subnavState === 'open' ? 'true' : 'false'}"
         class="subnav-toggle"
-        aria-labelledby="${this.iconOnly
-          ? `${this.id}-toggle-icon`
-          : `${this.id}-toggle-icon ${this.id}-label`}"
+        aria-labelledby="${
+          this.iconOnly
+            ? `${this.id}-toggle-icon`
+            : `${this.id}-toggle-icon ${this.id}-label`
+        }"
       >
         <craft-icon
           id="${this.id}-toggle-icon"
-          name="${this.subnavState === 'closed'
-            ? 'chevron-down'
-            : 'chevron-up'}"
+          part="${ifDefined(part)}"
+          name="${
+            this.subnavState === 'closed' ? 'chevron-down' : 'chevron-up'
+          }"
           label="${t('Toggle subnavigation')}"
         ></craft-icon>
       </craft-button>
@@ -631,21 +651,30 @@ export default class CraftNavItem extends LitElement {
     }
 
     return html`
-      <span class="nav-item__prefix">
+      <span
+        class="${classMap({
+          'nav-item__prefix': true,
+          'nav-item__prefix--indicated': this.indicator,
+        })}"
+      >
         <slot name="prefix">
           <slot name="icon">
-            ${this.icon
-              ? html` <craft-icon
-                  name="${this.icon}"
-                  class="nav-icon"
-                ></craft-icon>`
-              : this.renderInitial()}
+            ${
+              this.icon
+                ? html` <craft-icon
+                    name="${this.icon}"
+                    class="nav-icon"
+                  ></craft-icon>`
+                : this.renderInitial()
+            }
           </slot>
-          ${this.indicator
-            ? html`<craft-badge-indicator
-                altText="${t('Has Notifications')}"
-              />`
-            : nothing}
+          ${
+            this.indicator
+              ? html`<craft-badge-indicator
+                  altText="${t('Has Notifications')}"
+                />`
+              : nothing
+          }
         </slot>
       </span>
     `;
@@ -662,7 +691,7 @@ export default class CraftNavItem extends LitElement {
    * every branch in the tab order, so tabbing past a branch would mean tabbing
    * through it.
    */
-  protected renderFlyoutToggle() {
+  protected renderFlyoutToggle(part?: string) {
     return html`
       <craft-button
         class="flyout-toggle"
@@ -680,6 +709,7 @@ export default class CraftNavItem extends LitElement {
       >
         <craft-icon
           class="flyout-indicator"
+          part="${ifDefined(part)}"
           name="chevron-right"
           aria-hidden="true"
         ></craft-icon>
@@ -719,27 +749,33 @@ export default class CraftNavItem extends LitElement {
   ) {
     return html`
       <div class="nav-item__suffix">
-        ${this.opensInNewTab && !this.iconOnly
-          ? html`<craft-icon
-              class="external-icon"
-              name="arrow-up-right-from-square"
-            ></craft-icon>`
-          : nothing}
-        ${this.iconOnly
-          ? nothing
-          : html`<slot
-              name="actions"
-              @mousedown="${this.#stopActionPressAtRow}"
-              @mouseup="${this.#stopActionPressAtRow}"
-              @click="${this.#stopActionPressAtRow}"
-              @keydown="${this.#stopActionPressAtRow}"
-              @keyup="${this.#stopActionPressAtRow}"
-            ></slot>`}
+        ${
+          this.opensInNewTab && !this.iconOnly
+            ? html`<craft-icon
+                class="external-icon"
+                name="arrow-up-right-from-square"
+              ></craft-icon>`
+            : nothing
+        }
+        ${
+          this.iconOnly
+            ? nothing
+            : html`<slot
+                name="actions"
+                @mousedown="${this.#stopActionPressAtRow}"
+                @mouseup="${this.#stopActionPressAtRow}"
+                @click="${this.#stopActionPressAtRow}"
+                @keydown="${this.#stopActionPressAtRow}"
+                @keyup="${this.#stopActionPressAtRow}"
+              ></slot>`
+        }
         <slot name="suffix">
-          ${showToggle && this.togglePosition === 'suffix'
-            ? this.renderSubnavToggle()
-            : nothing}
-          ${showFlyoutToggle ? this.renderFlyoutToggle() : nothing}
+          ${
+            showToggle && this.togglePosition === 'suffix'
+              ? this.renderSubnavToggle('toggle-icon')
+              : nothing
+          }
+          ${showFlyoutToggle ? this.renderFlyoutToggle('toggle-icon') : nothing}
         </slot>
       </div>
     `;
@@ -815,6 +851,8 @@ export default class CraftNavItem extends LitElement {
       this.indicator ||
       hasSlotted(this, 'prefix', 'icon');
     const subnavOpen = showToggle ? this.subnavState === 'open' : true;
+    this.#inlineSubnavOpen =
+      hasSubnav && !useFlyout && subnavOpen && !this.group && !this.iconOnly;
 
     // Collapsed, a heading has no room for its name and nothing to sit above
     // but icons, so it becomes the rule between one run of them and the next.
@@ -827,37 +865,45 @@ export default class CraftNavItem extends LitElement {
             class="rail-separator"
             aria-label="${this.labelText || nothing}"
           />
-          ${hasSubnav
-            ? html`<div class="subnav" id="${this.subnavId}">
-                <slot name="subnav"></slot>
-              </div>`
-            : nothing}
+          ${
+            hasSubnav
+              ? html`<div class="subnav" id="${this.subnavId}">
+                  <slot name="subnav"></slot>
+                </div>`
+              : nothing
+          }
         </li>
       `;
     }
 
     return html`
       <li role="presentation">
-        ${this.iconOnly
-          ? this.renderIconItem(hasSubnav, useFlyout)
-          : this.renderItem(showToggle, hasPrefix, useFlyout)}
-        ${this.iconOnly && showToggle
-          ? html`<div class="rail-toggle">${this.renderSubnavToggle()}</div>`
-          : nothing}
+        ${
+          this.iconOnly
+            ? this.renderIconItem(hasSubnav, useFlyout)
+            : this.renderItem(showToggle, hasPrefix, useFlyout)
+        }
+        ${
+          this.iconOnly && showToggle
+            ? html`<div class="rail-toggle">${this.renderSubnavToggle()}</div>`
+            : nothing
+        }
         ${!this.iconOnly && useFlyout ? this.renderFlyout(false) : nothing}
-        ${hasSubnav && !useFlyout
-          ? html`
-              <div
-                class="subnav"
-                id="${this.subnavId}"
-                style="${styleMap({
-                  display: subnavOpen ? 'block' : 'none',
-                })}"
-              >
-                <slot name="subnav"></slot>
-              </div>
-            `
-          : nothing}
+        ${
+          hasSubnav && !useFlyout
+            ? html`
+                <div
+                  class="subnav"
+                  id="${this.subnavId}"
+                  style="${styleMap({
+                    display: subnavOpen ? 'block' : 'none',
+                  })}"
+                >
+                  <slot name="subnav"></slot>
+                </div>
+              `
+            : nothing
+        }
       </li>
     `;
   }

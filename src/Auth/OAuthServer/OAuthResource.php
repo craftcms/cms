@@ -13,7 +13,8 @@ use League\OAuth2\Server\Entities\ScopeEntityInterface;
  * GraphQL API.
  *
  * Its scopes are access levels, ordered from narrowest to broadest. Each level includes the ones before it, and the
- * user chooses one on the consent screen. Scopes only narrow what the user’s permissions already allow.
+ * user chooses one on the consent screen. Scopes only narrow what the user’s permissions already allow, and users
+ * without the resource’s permissions can’t authorize clients for it or use its tokens.
  *
  * @since 6.0.0
  */
@@ -27,6 +28,7 @@ readonly class OAuthResource
      * @param  string  $baseUrl  The URL that `$authorizationRoute` and the endpoints are relative to.
      * @param  (Closure(CraftUser): list<string>)|null  $userLevels  Returns the scopes a user may grant. All of them by default.
      * @param  string  $routeName  The prefix for the OAuth route names.
+     * @param  list<string>  $permissions  The permissions users need to use the resource. Admins have them all.
      */
     public function __construct(
         public string $handle,
@@ -36,7 +38,14 @@ readonly class OAuthResource
         public string $baseUrl,
         public ?Closure $userLevels = null,
         public string $routeName = '',
+        public array $permissions = [],
     ) {}
+
+    /** Whether the user has the permissions the resource requires. */
+    public function allows(CraftUser $user): bool
+    {
+        return array_all($this->permissions, fn (string $permission): bool => $user->can($permission));
+    }
 
     /** @return list<string> */
     public function scopes(): array
@@ -57,6 +66,10 @@ readonly class OAuthResource
      */
     public function choices(array $requested, CraftUser $user): array
     {
+        if (! $this->allows($user)) {
+            return [];
+        }
+
         $allowed = $this->userLevels ? ($this->userLevels)($user) : $this->scopes();
 
         return array_values(array_filter(

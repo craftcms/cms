@@ -9,7 +9,9 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Users\SignInProvidersController;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Url;
@@ -23,6 +25,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
@@ -36,12 +39,12 @@ beforeEach(function () {
     CustomUserResolver::reset();
     CustomUserGroupResolver::reset();
 
-    app(GeneralConfig::class)->oauthProviders([]);
+    app(GeneralConfig::class)->users->oauthProviders([]);
 });
 
 function configureOAuthControllerProvider(array $config = []): void
 {
-    app(GeneralConfig::class)->oauthProviders([
+    app(GeneralConfig::class)->users->oauthProviders([
         'test' => array_merge([
             'driver' => FakeOAuthProvider::class,
             'clientId' => 'client-id',
@@ -67,15 +70,11 @@ function oauthControllerCallbackUrl(bool $isCpRequest = false, string $provider 
 
 function oauthControllerLoginUrl(bool $isCpRequest): string
 {
-    if (! $isCpRequest) {
-        $loginPath = app(GeneralConfig::class)->getLoginPath();
-
-        if ($loginPath !== false) {
-            return Url::siteUrl($loginPath);
-        }
+    if ($isCpRequest) {
+        return cp_url('login');
     }
 
-    return cp_url('login');
+    return Url::siteUrl(app(GeneralConfig::class)->routing->getLoginPath() ?: '');
 }
 
 function completeOAuthControllerCallback(
@@ -115,7 +114,15 @@ describe('redirect flow', function () {
             ->assertRedirect('https://provider.test/oauth/authorize');
 
         expect(session()->has('auth.context'))->toBeFalse()
-            ->and(session('url.intended'))->toContain(app(GeneralConfig::class)->getPostCpLoginRedirect());
+            ->and(session('url.intended'))->toContain(app(GeneralConfig::class)->routing->getPostCpLoginRedirect());
+    });
+
+    test('redirect sends inertia visits to the provider with a full page load', function () {
+        configureOAuthControllerProvider();
+
+        get(oauthControllerRedirectUrl(true), ['X-Inertia' => 'true'])
+            ->assertConflict()
+            ->assertHeader('X-Inertia-Location', 'https://provider.test/oauth/authorize');
     });
 
     test('unknown providers return 404', function () {
@@ -127,7 +134,7 @@ describe('callback flow', function () {
     test('callback rejects user creation without maintenance access', function (bool $isCpRequest) {
         configureOAuthControllerProvider([
             'createsUsers' => true,
-            'activatesUsers' => true,
+            'controlsAccess' => true,
         ]);
         app()->maintenanceMode()->activate([]);
 
@@ -141,6 +148,21 @@ describe('callback flow', function () {
         expect(User::find()->email('oauth-maintenance@example.com')->status(null)->first())->toBeNull()
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-maintenance', 1))->toBeFalse()
             ->and(Auth::guest())->toBeTrue();
+    })->with(['site' => false, 'CP' => true]);
+
+    test('redirect and callback work for users who still need to set up 2fa', function (bool $isCpRequest) {
+        $user = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        actingAs($user);
+        ProjectConfig::set('users.require2fa', 'all');
+        configureOAuthControllerProvider(['trustsEmail' => true]);
+
+        completeOAuthControllerCallback([
+            'id' => 'provider-user-pending-2fa',
+            'email' => $user->email,
+        ], $isCpRequest)->assertRedirect();
+
+        expect(Auth::id())->toBe($user->id)
+            ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 
     test('callback rejects identity connections without control panel maintenance access', function () {
@@ -162,9 +184,9 @@ describe('callback flow', function () {
 
         get(oauthControllerCallbackUrl(true))
             ->assertRedirect(action([SignInProvidersController::class, 'index']))
-            ->assertSessionHas('error', fn (mixed $message): bool => is_string($message)
-                && str_contains($message, 'control panel')
-                && str_contains($message, 'maintenance mode'));
+            ->assertCpMessage(fn (array $message): bool => $message['type'] === 'error'
+                && str_contains($message['message'], 'control panel')
+                && str_contains($message['message'], 'maintenance mode'));
 
         expect(oauthControllerHasLinkedIdentity('test', 'provider-connect-maintenance', $user->id))->toBeFalse()
             ->and(Auth::id())->toBe($user->id);
@@ -178,7 +200,7 @@ describe('callback flow', function () {
 
         configureOAuthControllerProvider([
             'groups' => [$group->handle],
-            'activatesUsers' => true,
+            'controlsAccess' => true,
         ]);
 
         completeOAuthControllerCallback([
@@ -196,6 +218,27 @@ describe('callback flow', function () {
             ->and(oauthControllerHasGroupAssignment($user->id, $group->id))->toBeTrue();
     });
 
+    test('redirect and callback work under the base path of a site', function () {
+        Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
+        Sites::refreshSites();
+        Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+        configureOAuthControllerProvider(['controlsAccess' => true]);
+        FakeOAuthProvider::$fakeUser = FakeOAuthProvider::fakeUser([
+            'id' => 'provider-user-fr',
+            'email' => 'oauth-fr@example.com',
+        ]);
+
+        get('https://localhost/fr/oauth/test/redirect')
+            ->assertRedirect('https://provider.test/oauth/authorize');
+        get('https://localhost/fr/oauth/test/callback')
+            ->assertRedirect();
+
+        $user = User::find()->email('oauth-fr@example.com')->status(null)->first();
+
+        expect(Auth::id())->toBe($user?->id)
+            ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-fr', $user->id))->toBeTrue();
+    });
+
     test('callback blocks new user creation when policy disallows it', function (array $scenario) {
         ProjectConfig::set('users.allowPublicRegistration', $scenario['allowPublicRegistration']);
 
@@ -206,7 +249,7 @@ describe('callback flow', function () {
             'email' => $scenario['email'],
         ])
             ->assertRedirect(oauthControllerLoginUrl(false))
-            ->assertSessionHas('error', $scenario['expectedError']);
+            ->assertCpMessage('error', $scenario['expectedError']);
 
         expect(User::find()->email($scenario['email'])->status(null)->first())->toBeNull()
             ->and(Auth::check())->toBeFalse();
@@ -232,7 +275,7 @@ describe('callback flow', function () {
 
         configureOAuthControllerProvider([
             'createsUsers' => true,
-            'activatesUsers' => true,
+            'controlsAccess' => true,
         ]);
 
         completeOAuthControllerCallback([
@@ -289,7 +332,7 @@ describe('callback flow', function () {
     });
 
     test('callback rejects unavailable users', function (array $elementAttributes, array $userAttributes, AuthError $error, ?int $cooldown, bool $isCpRequest) {
-        app(GeneralConfig::class)->cooldownDuration = $cooldown;
+        app(GeneralConfig::class)->security->cooldownDuration = $cooldown;
         $user = UserModel::factory()->active()->createElement([
             'email' => 'unavailable@example.com',
             'username' => 'unavailable-user',

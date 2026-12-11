@@ -15,7 +15,7 @@ class TestGqlTokenBehavior extends Behavior
 {
     private ?string $_foo = 'bar';
 
-    public function attach($owner)
+    public function attach($owner): void
     {
         if (!$owner instanceof LegacyGqlToken) {
             throw new RuntimeException('TestGqlTokenBehavior can only attach to legacy gql token instances.');

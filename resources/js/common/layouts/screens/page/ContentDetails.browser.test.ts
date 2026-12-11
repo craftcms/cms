@@ -60,8 +60,8 @@ function mount(
       setup() {
         const resizer = useResizable({
           target: null,
-          minWidth: 200,
-          maxWidth: 600,
+          minSize: 200,
+          maxSize: 600,
         });
         const registry = createScreenPanels();
         provide(ScreenPanelsKey, registry);

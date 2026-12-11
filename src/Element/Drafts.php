@@ -266,6 +266,41 @@ readonly class Drafts
     }
 
     /**
+     * Saves a draft as it will be published, before it’s applied.
+     *
+     * An enabled draft is validated in the live scenario, which also sets defaults
+     * such as an entry’s post date. When the save fails, the draft keeps its errors
+     * and the flags set for applying it.
+     *
+     * @return bool Whether the draft was saved
+     */
+    public function saveDraftForApplying(ElementInterface $draft, bool $crossSiteValidate, bool $saveContent = false): bool
+    {
+        if ($draft->enabled && $draft->getEnabledForSite()) {
+            $draft->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+        }
+
+        if ($draft->getIsUnpublishedDraft()) {
+            $draft->propagateRequired = true;
+        }
+
+        $draft->applyingDraft = true;
+
+        if (! $this->elements->saveElement(
+            element: $draft,
+            crossSiteValidate: $crossSiteValidate,
+            saveContent: $saveContent,
+        )) {
+            return false;
+        }
+
+        $draft->applyingDraft = false;
+        $draft->propagateRequired = false;
+
+        return true;
+    }
+
+    /**
      * Applies a draft to its canonical element, and deletes the draft.
      *
      * If an unpublished draft is passed, its draft data will simply be removed from it.
@@ -483,7 +518,7 @@ readonly class Drafts
      */
     public function purgeUnsavedDrafts(): void
     {
-        if (Cms::config()->purgeUnsavedDraftsDuration === 0) {
+        if (Cms::config()->garbageCollection->purgeUnsavedDraftsDuration === 0) {
             return;
         }
 
@@ -492,7 +527,7 @@ readonly class Drafts
             ->join(Table::DRAFTS.' as drafts', 'drafts.id', '=', 'elements.draftId')
             ->where('drafts.saved', false)
             ->whereNull('drafts.canonicalId')
-            ->where('elements.dateUpdated', '<', Query::prepareDateForDb(now()->subSeconds(Cms::config()->purgeUnsavedDraftsDuration)))
+            ->where('elements.dateUpdated', '<', Query::prepareDateForDb(now()->subSeconds(Cms::config()->garbageCollection->purgeUnsavedDraftsDuration)))
             ->get();
 
         foreach ($drafts as $draftInfo) {
@@ -557,11 +592,12 @@ readonly class Drafts
         $elementsWithDrafts = $elements;
 
         foreach ($elements as $index => $element) {
-            if (! isset($drafts[$element->id])) {
+            $draft = $drafts[$element->siteId][$element->id] ?? null;
+
+            if ($draft === null) {
                 continue;
             }
 
-            $draft = $drafts[$element->id];
             $draft->setCanonical($element);
 
             if ($element->structureId !== null) {
@@ -596,11 +632,12 @@ readonly class Drafts
         }
 
         foreach ($elements as $element) {
-            if (! isset($drafts[$element->id])) {
+            $draft = $drafts[$element->siteId][$element->id] ?? null;
+
+            if ($draft === null) {
                 continue;
             }
 
-            $draft = $drafts[$element->id];
             $element->hasProvisionalChanges = true;
 
             foreach ($draft->getModifiedAttributes() as $name) {
@@ -617,7 +654,7 @@ readonly class Drafts
 
     /**
      * @param  ElementInterface[]  $elements
-     * @return ElementInterface[]
+     * @return array<int, array<int, ElementInterface>> The drafts, indexed by site ID and canonical ID
      */
     private function provisionalDrafts(array $elements, ?User $user = null): array
     {
@@ -641,15 +678,22 @@ readonly class Drafts
             return [];
         }
 
-        $first = reset($canonicalElements);
+        // Each element’s draft is loaded in the element’s own site
+        $drafts = [];
 
-        return $first::find()
-            ->draftOf($canonicalElements)
-            ->draftCreator($user)
-            ->provisionalDrafts()
-            ->siteId($first->siteId)
-            ->status(null)
-            ->indexBy('canonicalId')
-            ->all();
+        foreach (collect($canonicalElements)->groupBy('siteId') as $siteId => $siteElements) {
+            $first = $siteElements->first();
+
+            $drafts[$siteId] = $first::find()
+                ->draftOf($siteElements->all())
+                ->draftCreator($user)
+                ->provisionalDrafts()
+                ->siteId($siteId)
+                ->status(null)
+                ->indexBy('canonicalId')
+                ->all();
+        }
+
+        return $drafts;
     }
 }

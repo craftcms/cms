@@ -1,6 +1,7 @@
 import {LitElement, html} from 'lit';
 import {afterEach, describe, expect, it} from 'vite-plus/test';
 import {HasSlotController} from './slot';
+import {mutate} from '../../test/mutations';
 
 class SlotHost extends LitElement {
   readonly hasSlot = new HasSlotController(
@@ -25,12 +26,6 @@ async function createHost(innerHTML = ''): Promise<SlotHost> {
   document.body.append(host);
   await host.updateComplete;
   return host;
-}
-
-/** Lets the `MutationObserver` deliver, then the host re-render. */
-async function settle(host: SlotHost): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
-  await host.updateComplete;
 }
 
 afterEach(() => {
@@ -73,13 +68,11 @@ describe('HasSlotController', () => {
 
     const footer = document.createElement('div');
     footer.slot = 'footer';
-    host.append(footer);
-    await settle(host);
+    await mutate(host, () => host.append(footer));
     expect(host.hasSlot.test('footer')).toBe(true);
     expect(host.renderCount).toBe(rendersBefore + 1);
 
-    footer.remove();
-    await settle(host);
+    await mutate(host, () => footer.remove());
     expect(host.hasSlot.test('footer')).toBe(false);
     expect(host.renderCount).toBe(rendersBefore + 2);
   });
@@ -88,8 +81,9 @@ describe('HasSlotController', () => {
     const host = await createHost('<div slot="other">Footer</div>');
     const rendersBefore = host.renderCount;
 
-    host.querySelector('div')!.slot = 'footer';
-    await settle(host);
+    await mutate(host, () => {
+      host.querySelector('div')!.slot = 'footer';
+    });
 
     expect(host.renderCount).toBe(rendersBefore + 1);
   });
@@ -98,9 +92,12 @@ describe('HasSlotController', () => {
     const host = await createHost('<div slot="footer">Footer</div>');
     const rendersBefore = host.renderCount;
 
-    host.querySelector('div')!.textContent = 'Updated';
-    host.append(Object.assign(document.createElement('div'), {slot: 'other'}));
-    await settle(host);
+    await mutate(host, () => {
+      host.querySelector('div')!.textContent = 'Updated';
+      host.append(
+        Object.assign(document.createElement('div'), {slot: 'other'})
+      );
+    });
 
     expect(host.renderCount).toBe(rendersBefore);
   });
@@ -110,8 +107,11 @@ describe('HasSlotController', () => {
     host.remove();
     const rendersBefore = host.renderCount;
 
-    host.append(Object.assign(document.createElement('div'), {slot: 'footer'}));
-    await settle(host);
+    await mutate(host, () => {
+      host.append(
+        Object.assign(document.createElement('div'), {slot: 'footer'})
+      );
+    });
 
     expect(host.renderCount).toBe(rendersBefore);
   });

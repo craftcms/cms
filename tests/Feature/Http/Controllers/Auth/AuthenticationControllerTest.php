@@ -5,6 +5,8 @@ declare(strict_types=1);
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Auth\LoginController;
+use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
@@ -15,7 +17,7 @@ use function Pest\Laravel\get;
 
 describe('renderViewWithFallback', function () {
     test('username prop is empty when rememberUsernameDuration is disabled', function () {
-        Cms::config()->rememberUsernameDuration = 0;
+        Cms::config()->security->rememberUsernameDuration = 0;
 
         get(action([LoginController::class, 'showLogin']))
             ->assertOk()
@@ -26,7 +28,7 @@ describe('renderViewWithFallback', function () {
 
     describe('front-end requests', function () {
         beforeEach(function () {
-            Cms::config()->loginPath = 'member/login';
+            Cms::config()->routing->loginPath = 'member/login';
 
             Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
 
@@ -46,7 +48,23 @@ describe('renderViewWithFallback', function () {
 
             get('/member/login')
                 ->assertOk()
-                ->assertSeeText('site-login-template '.action([LoginController::class, 'attemptLogin']));
+                ->assertSeeText('site-login-template '.action_url('users/login'));
+        });
+
+        test('renders the site template within each site’s base path, posting to that site', function () {
+            Site::factory()->create(['baseUrl' => 'https://localhost/fr']);
+            Sites::refreshSites();
+            Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+            File::ensureDirectoryExists($this->templatesDir.'/member');
+            File::put($this->templatesDir.'/member/login.twig', 'site-login-template {{ action }}');
+
+            get('https://localhost/member/login')
+                ->assertOk()
+                ->assertSeeText('site-login-template https://localhost/actions/users/login');
+
+            get('https://localhost/fr/member/login')
+                ->assertOk()
+                ->assertSeeText('site-login-template https://localhost/fr/actions/users/login');
         });
 
         test('falls back to the Inertia page with shared props when no site template exists', function () {

@@ -97,6 +97,9 @@ class Section extends Component implements Chippable, CpEditable, Iconic, String
     /** @var EntryType[]|null */
     private ?array $_entryTypes = null;
 
+    /** @var array{int, Workflow|null}|null The workflow ID it was loaded for, and the workflow */
+    private ?array $_workflow = null;
+
     public function __construct(
         array|object $config = [],
     ) {
@@ -214,6 +217,22 @@ class Section extends Component implements Chippable, CpEditable, Iconic, String
     /**
      * Returns whether entries in this section support multiple sites.
      */
+    /**
+     * Returns the section's workflow, if it has one.
+     */
+    public function getWorkflow(): ?Workflow
+    {
+        if ($this->workflowId === null) {
+            return null;
+        }
+
+        if ($this->_workflow === null || $this->_workflow[0] !== $this->workflowId) {
+            $this->_workflow = [$this->workflowId, Workflow::find($this->workflowId)];
+        }
+
+        return $this->_workflow[1];
+    }
+
     public function getHasMultiSiteEntries(): bool
     {
         return

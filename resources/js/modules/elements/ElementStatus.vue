@@ -1,6 +1,13 @@
 <script setup lang="ts">
   import {computed} from 'vue';
-  import {capitalize, colors, statusColor} from '@craftcms/ui';
+  import {
+    capitalize,
+    colors,
+    statusFill,
+    statusShape,
+    statusVariant,
+    variants,
+  } from '@craftcms/ui';
 
   type Color = string | {value: string};
 
@@ -14,70 +21,36 @@
     {mode: 'inline'}
   );
 
-  const variant = computed(() => {
-    if (props.color) {
-      return 'custom';
-    }
-
-    switch (props.value) {
-      case 'live':
-      case 'on':
-      case 'active':
-      case 'enabled':
-      case 'off':
-      case 'suspended':
-      case 'expired':
-      case 'pending':
-      case 'warning':
-        return statusColor(props.value);
-
-      case 'success':
-        return 'success';
-
-      case 'danger':
-      case 'red':
-        return 'danger';
-
-      case 'info':
-        return 'info';
-
-      case 'disabled':
-        return 'empty';
-
-      default:
-        return 'custom';
-    }
-  });
-
   /**
-   * `craft-indicator` colors itself from `fill` alone: a status variant or
-   * palette color name, or any CSS value. Empty string === all, which gets the
-   * gradient. Nothing is bound for a value it can't color, or the indicator's
-   * own fill would be overridden with nothing.
+   * What the dot is filled with, as `craft-indicator` takes it: a status, a
+   * variant or palette color name, or any CSS value. An empty value is “all”,
+   * which gets the gradient. Null for a value it can't color, so the
+   * indicator keeps its own fill.
    */
-  const indicatorBindings = computed(() => {
-    if (!props.value) {
-      return {fill: 'linear-gradient(60deg, #184cef, #e5422b) border-box'};
-    }
-
+  const fill = computed((): string | null => {
     if (props.color) {
-      return {
-        fill: typeof props.color === 'string' ? props.color : props.color.value,
-      };
-    }
-
-    if (variant.value === 'empty') {
-      return {appearance: 'outline'};
-    }
-
-    if (variant.value !== 'custom') {
-      return {fill: variant.value};
+      return typeof props.color === 'string' ? props.color : props.color.value;
     }
 
     const value = props.value.toString();
 
-    return (colors as string[]).includes(value) ? {fill: value} : {};
+    if (!value) {
+      return 'linear-gradient(60deg, #184cef, #e5422b) border-box';
+    }
+
+    if (value === 'red') {
+      return 'danger';
+    }
+
+    const named = ([...variants, ...colors] as string[]).includes(value);
+
+    return statusFill(value) ?? (named ? value : null);
   });
+
+  /** The badge's tint: the variant a status shares its colors with. */
+  const tint = computed(() =>
+    fill.value ? (statusVariant(fill.value) ?? fill.value) : undefined
+  );
 
   const computedLabel = computed(
     () => props.label ?? capitalize(props.value.toString())
@@ -86,7 +59,7 @@
 
 <template>
   <div
-    :data-color="mode === 'badge' ? variant : undefined"
+    :data-color="mode === 'badge' ? tint : undefined"
     :class="{
       'inline-flex border items-center': true,
       'gap-2 border-transparent': mode === 'inline',
@@ -94,7 +67,10 @@
       'gap-1 px-1.5 py-0.5 rounded-full text-xs': mode === 'badge',
     }"
   >
-    <craft-indicator v-bind="indicatorBindings"></craft-indicator>
+    <craft-indicator
+      v-bind="fill ? {fill} : {}"
+      :shape="statusShape(value.toString())"
+    ></craft-indicator>
     {{ computedLabel }}
   </div>
 </template>

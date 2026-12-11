@@ -10,8 +10,11 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
+use CraftCms\Cms\User\UserGroups;
 use CraftCms\Cms\User\UserPermissions;
+use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -185,6 +188,124 @@ it('does not expose or modify an inactive user when registration fails', functio
     expect($response->json('user.id'))->toBeNull()
         ->and($response->getContent())->not->toContain('Existing')
         ->and(app(UserPermissions::class)->getPermissionsByUserId($inactiveUser->id)->all())->toBe(['accessCp']);
+});
+
+it('does not remove an inactive user’s groups when registration fails', function () {
+    Edition::set(Edition::Pro);
+
+    $inactiveUser = UserFactory::new()->createElement([
+        'email' => 'inactive-failed-groups@example.com',
+        'active' => false,
+        'pending' => false,
+    ]);
+    $staffGroup = UserGroup::factory()->create();
+    app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
+
+    postJson(action(SaveUserController::class), [
+        'email' => $inactiveUser->email,
+        'password' => 'x',
+    ])->assertJsonValidationErrors(['password']);
+
+    expect(app(UserGroups::class)->getGroupsByUserId($inactiveUser->id)->pluck('id')->all())->toBe([$staffGroup->id]);
+});
+
+it('only leaves an inactive user in the default groups when registration takes it over', function (bool $requireEmailVerification, bool $useDefaultGroup) {
+    Notification::fake();
+    Edition::set(Edition::Pro);
+    ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
+    ProjectConfig::set('users.deactivateByDefault', false);
+
+    $staffGroup = UserGroup::factory()->create();
+    app(UserPermissions::class)->saveGroupPermissions($staffGroup->id, ['accessCp']);
+    $defaultGroup = $useDefaultGroup ? UserGroup::factory()->create() : null;
+    ProjectConfig::set('users.defaultGroup', $defaultGroup?->uid);
+
+    $inactiveUser = UserFactory::new()->createElement([
+        'email' => 'inactive-staff@example.com',
+        'active' => false,
+        'pending' => false,
+    ]);
+    app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
+
+    postJson(action(SaveUserController::class), [
+        'username' => 'registrant',
+        'email' => $inactiveUser->email,
+        'password' => 'newPassword123!',
+    ])->assertOk();
+
+    expect(DB::table(Table::USERS)->where('id', $inactiveUser->id)->value('username'))->toBe('registrant')
+        ->and(app(UserGroups::class)->getGroupsByUserId($inactiveUser->id)->pluck('id')->all())
+        ->toBe($defaultGroup ? [$defaultGroup->id] : [])
+        ->and(app(UserPermissions::class)->doesUserHavePermission($inactiveUser->id, 'accessCp'))->toBeFalse();
+
+    app()->forgetInstance(UserPermissions::class);
+
+    expect(app(UserPermissions::class)->doesUserHavePermission($inactiveUser->id, 'accessCp'))->toBeFalse();
+})->with([
+    'no verification, no default group' => [false, false],
+    'no verification, default group' => [false, true],
+    'verification required, no default group' => [true, false],
+    'verification required, default group' => [true, true],
+]);
+
+it('removes an inactive user’s groups before processing the registrant’s photo', function () {
+    Edition::set(Edition::Pro);
+    ProjectConfig::set('users.requireEmailVerification', false);
+    ProjectConfig::set('users.deactivateByDefault', false);
+
+    $staffGroup = UserGroup::factory()->create();
+    app(UserPermissions::class)->saveGroupPermissions($staffGroup->id, ['accessCp']);
+
+    $inactiveUser = UserFactory::new()->createElement([
+        'email' => 'inactive-photo@example.com',
+        'active' => false,
+        'pending' => false,
+    ]);
+    app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
+
+    post(action(SaveUserController::class), [
+        'email' => $inactiveUser->email,
+        'password' => 'newPassword123!',
+        'photo' => [
+            'data' => 'data:text/plain;base64,'.base64_encode('not an image'),
+            'filename' => 'photo.txt',
+        ],
+    ])->assertServerError();
+
+    app()->forgetInstance(UserPermissions::class);
+
+    expect(app(UserGroups::class)->getGroupsByUserId($inactiveUser->id)->all())->toBe([])
+        ->and(app(UserPermissions::class)->doesUserHavePermission($inactiveUser->id, 'accessCp'))->toBeFalse();
+});
+
+it('applies the default group’s permissions to a taken-over inactive user in the same request', function () {
+    Edition::set(Edition::Pro);
+    ProjectConfig::set('users.requireEmailVerification', false);
+    ProjectConfig::set('users.deactivateByDefault', false);
+
+    $staffGroup = UserGroup::factory()->create();
+    app(UserPermissions::class)->saveGroupPermissions($staffGroup->id, ['editUsers']);
+    $defaultGroup = UserGroup::factory()->create();
+    app(UserPermissions::class)->saveGroupPermissions($defaultGroup->id, ['accessCp']);
+    ProjectConfig::set('users.defaultGroup', $defaultGroup->uid);
+
+    $inactiveUser = UserFactory::new()->createElement([
+        'email' => 'inactive-default-permissions@example.com',
+        'active' => false,
+        'pending' => false,
+    ]);
+    app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
+
+    postJson(action(SaveUserController::class), [
+        'email' => $inactiveUser->email,
+        'password' => 'newPassword123!',
+    ])->assertOk();
+
+    $permissions = app(UserPermissions::class);
+
+    expect(app(UserGroups::class)->getGroupsByUserId($inactiveUser->id)->pluck('id')->all())->toBe([$defaultGroup->id])
+        ->and($permissions->doesUserHavePermission($inactiveUser->id, 'accessCp'))->toBeTrue()
+        ->and($permissions->doesUserHavePermission($inactiveUser->id, 'editUsers'))->toBeFalse();
 });
 
 it('does not expose an inactive user when registration succeeds', function () {
@@ -375,7 +496,7 @@ it('properly handles email with leading/trailing spaces', function () {
 });
 
 it('succeeds without password when deferPublicRegistrationPassword is true', function () {
-    Cms::config()->deferPublicRegistrationPassword = true;
+    Cms::config()->users->deferPublicRegistrationPassword = true;
     ProjectConfig::set('users.deactivateByDefault', true);
 
     $initialCount = User::find()->count();
@@ -394,7 +515,7 @@ it('succeeds without password when deferPublicRegistrationPassword is true', fun
 });
 
 it('logs user in after registration when autoLoginAfterAccountActivation is true', function () {
-    Cms::config()->autoLoginAfterAccountActivation = true;
+    Cms::config()->users->autoLoginAfterAccountActivation = true;
 
     post(action(SaveUserController::class), [
         'email' => 'autologin@example.com',
@@ -420,7 +541,7 @@ it('can upload a photo', function () {
     ]);
 
     $volume = Volume::factory()->create([
-        'fs' => 'test',
+        'disk' => 'test',
         'hasUrls' => true,
     ]);
 
@@ -472,7 +593,7 @@ it('can upload a photo with different image formats', function () {
         'url' => '/test',
     ]);
 
-    $volume = Volume::factory()->create(['fs' => 'test', 'hasUrls' => true]);
+    $volume = Volume::factory()->create(['disk' => 'test', 'hasUrls' => true]);
     ProjectConfig::set('users.photoVolumeUid', $volume->uid);
 
     $this->withoutExceptionHandling();
@@ -499,7 +620,7 @@ it('can upload a photo with base64 encoded data', function () {
         'url' => '/test',
     ]);
 
-    $volume = Volume::factory()->create(['fs' => 'test', 'hasUrls' => true]);
+    $volume = Volume::factory()->create(['disk' => 'test', 'hasUrls' => true]);
     ProjectConfig::set('users.photoVolumeUid', $volume->uid);
 
     $realImage = base64_encode(UploadedFile::fake()->image('avatar.jpg')->getContent());
@@ -518,7 +639,7 @@ it('can upload a photo with base64 encoded data', function () {
 });
 
 it('rejects oversized base64 encoded photos', function () {
-    Cms::config()->maxUploadFileSize = 10;
+    Cms::config()->assets->maxUploadFileSize = 10;
 
     post(action(SaveUserController::class), [
         'email' => 'oversized-photo@example.com',
@@ -531,7 +652,7 @@ it('rejects oversized base64 encoded photos', function () {
 });
 
 it('rejects oversized uploaded photos', function () {
-    Cms::config()->maxUploadFileSize = 10;
+    Cms::config()->assets->maxUploadFileSize = 10;
 
     post(action(SaveUserController::class), [
         'email' => 'oversized-upload@example.com',
@@ -577,7 +698,7 @@ it('handles base64 photo without filename extension', function () {
         'url' => '/test',
     ]);
 
-    $volume = Volume::factory()->create(['fs' => 'test', 'hasUrls' => true]);
+    $volume = Volume::factory()->create(['disk' => 'test', 'hasUrls' => true]);
     ProjectConfig::set('users.photoVolumeUid', $volume->uid);
 
     $realImage = base64_encode(UploadedFile::fake()->image('avatar.jpg')->getContent());
@@ -606,8 +727,8 @@ it('activates, notifies, and logs in public registrants based on user settings',
     Edition::set(Edition::Pro);
     ProjectConfig::set('users.deactivateByDefault', $deactivateByDefault);
     ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
-    Cms::config()->deferPublicRegistrationPassword = $deferPassword;
-    Cms::config()->autoLoginAfterAccountActivation = true;
+    Cms::config()->users->deferPublicRegistrationPassword = $deferPassword;
+    Cms::config()->users->autoLoginAfterAccountActivation = true;
 
     postJson(action(SaveUserController::class), array_filter([
         'username' => 'registrant',

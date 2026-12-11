@@ -21,6 +21,7 @@ use CraftCms\Cms\Validation\Rules\UriFormatRule;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Validator;
+use ReflectionMethod;
 
 use function CraftCms\Cms\t;
 
@@ -42,20 +43,20 @@ class Routes
             'handle' => '[^\/]+',
             'slug' => '[^\/]+',
             'tag' => '[^\/]+',
-            'cpTrigger' => preg_quote(trim((string) Cms::config()->cpTrigger, '/'), '#') ?: '(?!)',
-            'actionTrigger' => preg_quote(trim(Cms::config()->actionTrigger, '/'), '#') ?: '(?!)',
+            'cpTrigger' => preg_quote(trim((string) Cms::config()->routing->cpTrigger, '/'), '#') ?: '(?!)',
+            'actionTrigger' => preg_quote(trim(Cms::config()->routing->actionTrigger, '/'), '#') ?: '(?!)',
             '*' => '[^\/]+',
         ];
     }
 
     public function cpTriggerRoutePrefix(): string
     {
-        return trim((string) Cms::config()->cpTrigger, '/') === '' ? '' : '{cpTrigger}';
+        return trim((string) Cms::config()->routing->cpTrigger, '/') === '' ? '' : '{cpTrigger}';
     }
 
     public function actionTriggerRoutePrefix(): string
     {
-        return trim(Cms::config()->actionTrigger, '/') === '' ? '' : '{actionTrigger}';
+        return trim(Cms::config()->routing->actionTrigger, '/') === '' ? '' : '{actionTrigger}';
     }
 
     public function cpActionTriggerRoutePrefix(): string
@@ -68,13 +69,13 @@ class Routes
 
     public function actionTriggerUriPrefix(): string
     {
-        return trim(Cms::config()->actionTrigger, '/');
+        return trim(Cms::config()->routing->actionTrigger, '/');
     }
 
     public function cpActionTriggerUriPrefix(): string
     {
         return $this->joinRoutePrefix([
-            trim((string) Cms::config()->cpTrigger, '/'),
+            trim((string) Cms::config()->routing->cpTrigger, '/'),
             $this->actionTriggerUriPrefix(),
         ]);
     }
@@ -91,7 +92,7 @@ class Routes
     }
 
     /**
-     * @var array<string, Route>|null all the routes in project config for current site
+     * @var list<Route>|null all the routes in project config for current site
      */
     private ?array $projectConfigRoutes = null;
 
@@ -126,8 +127,30 @@ class Routes
             return collect($this->projectConfigRoutes);
         }
 
-        if (Cms::config()->headlessMode) {
+        try {
+            $currentSiteUid = $this->sites->getCurrentSite()->uid;
+        } catch (SiteNotFoundException) {
             return collect($this->projectConfigRoutes = []);
+        }
+
+        $this->projectConfigRoutes = $this->getAllProjectConfigRoutes()
+            ->filter(fn (Route $route) => empty($route->siteUid) || $route->siteUid === $currentSiteUid)
+            ->unique(fn (Route $route) => $route->getUri())
+            ->values()
+            ->all();
+
+        return collect($this->projectConfigRoutes);
+    }
+
+    /**
+     * Returns the routes defined in the project config for all sites, in their sort order.
+     *
+     * @return Collection<int, Route>
+     */
+    public function getAllProjectConfigRoutes(): Collection
+    {
+        if (Cms::config()->headlessMode) {
+            return collect();
         }
 
         $configRoutes = $this->projectConfig->get(ProjectConfig::PATH_ROUTES);
@@ -141,21 +164,16 @@ class Routes
             ->filter(fn (array $route) => array_key_exists('siteUid', $route))
             ->all();
 
-        try {
-            $currentSiteUid = $this->sites->getCurrentSite()->uid;
-        } catch (SiteNotFoundException) {
-            return collect($this->projectConfigRoutes = []);
-        }
-
-        $this->projectConfigRoutes = [];
+        $allRoutes = [];
 
         foreach ($routes as $uid => $route) {
             $route = new Route(
                 uriParts: $route['uriParts'] ?? [],
-                template: $route['template'],
+                template: $route['template'] ?? '',
                 siteUid: $route['siteUid'] ?? null,
                 uid: $uid,
                 sortOrder: isset($route['sortOrder']) ? (int) $route['sortOrder'] : null,
+                route: $route['route'] ?? null,
             );
 
             try {
@@ -164,20 +182,10 @@ class Routes
                 continue;
             }
 
-            $uri = $route->getUri();
-
-            if (isset($this->projectConfigRoutes[$uri])) {
-                continue;
-            }
-
-            if (empty($route->siteUid) || $route->siteUid === $currentSiteUid) {
-                $this->projectConfigRoutes[$uri] = $route;
-            }
+            $allRoutes[] = $route;
         }
 
-        return collect($this->projectConfigRoutes)
-            ->sortBy('sortOrder')
-            ->values();
+        return collect($allRoutes);
     }
 
     /**
@@ -190,6 +198,13 @@ class Routes
         event(new RouteSaving($route));
 
         $this->validateAndNormalize($route);
+
+        // Laravel reads braces in a route URI as parameters, so they can’t match literally
+        if (array_any($route->uriParts, fn (string|array $part) => is_string($part) && strpbrk($part, '{}') !== false)) {
+            throw new InvalidRouteException($route, [
+                'uriParts' => [t('Only tokens can be wrapped in braces.')],
+            ]);
+        }
 
         if ($route->uid !== null) {
             $sortOrder = $this->projectConfig->get(
@@ -223,9 +238,10 @@ class Routes
 
         event(new RouteDeleting(new Route(
             uriParts: $route['uriParts'] ?? [],
-            template: $route['template'],
+            template: $route['template'] ?? '',
             siteUid: $route['siteUid'],
             uid: $routeUid,
+            route: $route['route'] ?? null,
         )));
 
         $this->projectConfig->remove(
@@ -235,9 +251,10 @@ class Routes
 
         event(new RouteDeleted(new Route(
             uriParts: $route['uriParts'] ?? [],
-            template: $route['template'],
+            template: $route['template'] ?? '',
             siteUid: $route['siteUid'],
             uid: $routeUid,
+            route: $route['route'] ?? null,
         )));
 
         $this->projectConfigRoutes = null;
@@ -303,10 +320,24 @@ class Routes
 
         $validator = Validator::make([
             'template' => $route->template,
+            'route' => $route->route,
             'siteUid' => $route->siteUid,
             'uriParts' => $route->getUri(),
         ], [
-            'template' => ['required', 'string'],
+            'template' => ['required_without:route', 'string'],
+            'route' => ['nullable', 'string', function (string $attribute, string $value, callable $fail): void {
+                if (! RouteDestination::isValid($value) || ! RouteDestination::isController($value)) {
+                    $fail(t('Invalid controller action.'));
+
+                    return;
+                }
+
+                [$class, $method] = RouteDestination::controllerAction($value);
+
+                if (! class_exists($class) || ! method_exists($class, $method) || ! new ReflectionMethod($class, $method)->isPublic()) {
+                    $fail(t('Controller action {action} doesn’t exist.', ['action' => $value]));
+                }
+            }],
             'siteUid' => ['nullable', function (string $attribute, mixed $value, callable $fail): void {
                 try {
                     $this->sites->getSiteByUid((string) $value, true);

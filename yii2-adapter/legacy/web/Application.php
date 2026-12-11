@@ -35,6 +35,7 @@ use yii\base\ExitException as YiiExitException;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidRouteException;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\web\Response as BaseResponse;
 
@@ -465,11 +466,11 @@ class Application extends \yii\web\Application
      */
     private function _processResourceRequest(): void
     {
-        $generalConfig = Cms::config();
+        $generalConfig = \craft\config\GeneralConfig::current();
         $request = $this->getRequest();
 
         // Does this look like a resource request?
-        $resourceBaseUri = parse_url(Aliases::get($generalConfig->resourceBaseUrl ?? '@web/cpresources'), PHP_URL_PATH);
+        $resourceBaseUri = parse_url(Aliases::get($generalConfig->resourceBaseUrl), PHP_URL_PATH);
         $requestPath = $request->getFullPath();
         if (!str_starts_with('/' . $requestPath, $resourceBaseUri . '/')) {
             return;
@@ -562,7 +563,14 @@ class Application extends \yii\web\Application
     private function _processActionRequest(Request $request): ?BaseResponse
     {
         if ($request->getIsActionRequest()) {
-            $route = implode('/', $request->getActionSegments());
+            $actionSegments = $request->getActionSegments();
+
+            // Template routes can only be reached through URL rules, never requested directly
+            if (isset($actionSegments[0]) && strtolower($actionSegments[0]) === 'templates') {
+                throw new ForbiddenHttpException();
+            }
+
+            $route = implode('/', $actionSegments);
 
             try {
                 Log::debug("Route requested: '$route'", [__METHOD__]);
@@ -588,7 +596,7 @@ class Application extends \yii\web\Application
     /**
      * @inheritdoc
      */
-    public function end($status = 0, $response = null)
+    public function end($status = 0, $response = null): void
     {
         // If we're already sending a template response, just throw an exception
         if (

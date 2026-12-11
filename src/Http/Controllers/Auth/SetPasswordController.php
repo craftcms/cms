@@ -54,7 +54,7 @@ readonly class SetPasswordController extends AuthenticationController
                 'code' => $code,
                 'uid' => $uid,
                 'newUser' => ! $user->password,
-                'action' => $request->isCpRequest() ? action([self::class, 'store']) : action_url('users/set-password'),
+                'action' => $request->isCpRequest() ? route('craft.cp.set-password.store') : action_url('users/set-password'),
                 'passwordRules' => Password::defaults()->toPasswordRulesString(),
             ],
             data: [
@@ -69,8 +69,8 @@ readonly class SetPasswordController extends AuthenticationController
     public function store(Request $request, Users $users, Elements $elements): Response|View|InertiaResponse
     {
         $request->validate([
-            'code' => ['required'],
-            'uid' => ['required'],
+            'code' => ['required', 'string'],
+            'uid' => ['required', 'string'],
             'newPassword' => ['required', Password::default()],
         ]);
 
@@ -124,6 +124,16 @@ readonly class SetPasswordController extends AuthenticationController
             return $this->processInvalidToken($request, $user);
         }
 
+        // Resetting their password via a verification code proves they own the account,
+        // and invalidates whatever password someone was guessing
+        if ($user->locked) {
+            try {
+                $users->unlockUser($user);
+            } catch (InvalidElementException) {
+                // A listener kept them locked
+            }
+        }
+
         // If they're pending, try to activate them, and maybe treat this as an activation request
         if ($user->getStatus() === User::STATUS_PENDING) {
             try {
@@ -147,7 +157,7 @@ readonly class SetPasswordController extends AuthenticationController
             $url = Url::cpUrl(CpAuthPath::Login->value);
         } else {
             // Send them to the 'setPasswordSuccessPath' by default
-            $setPasswordSuccessPath = Cms::config()->getSetPasswordSuccessPath();
+            $setPasswordSuccessPath = Cms::config()->routing->getSetPasswordSuccessPath();
             $url = Url::siteUrl($setPasswordSuccessPath);
         }
 

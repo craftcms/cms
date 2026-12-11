@@ -81,6 +81,34 @@ it('preserves the rel advanced field label markup', function () {
     expect($relOption->filter('label code')->text())->toBe('rel');
 });
 
+it('lists allowed link types and advanced fields in their saved order, and lets them be reordered', function (string $type, array $config, string $path, array $advancedFields) {
+    $field = Fields::createField(['type' => $type, ...$config]);
+    $context = new UiContext(namespace: 'settings');
+    $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
+    $controls = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+        ->pluck('control')->filter()->keyBy(fn (array $control): string => implode('.', $control['path']));
+    $types = $controls["settings.{$path}types"];
+    $advanced = $controls["settings.{$path}advancedFields"];
+
+    expect($types['props']['sortable'] ?? false)->toBeTrue()
+        ->and(array_slice(array_column($types['props']['options'], 'value'), 0, 3))->toBe(['url', 'tel', 'asset'])
+        ->and($advanced['props']['sortable'] ?? false)->toBeTrue()
+        ->and(array_column($advanced['props']['options'], 'value'))->toBe($advancedFields);
+})->with([
+    'link' => [
+        Link::class,
+        ['types' => ['url', 'tel', 'asset'], 'advancedFields' => ['title', 'urlSuffix']],
+        '',
+        ['title', 'urlSuffix', 'target', 'class', 'id', 'rel', 'ariaLabel', 'download'],
+    ],
+    'markdown' => [
+        Markdown::class,
+        ['linkSettings' => ['types' => ['url', 'tel', 'asset'], 'advancedFields' => ['title', 'urlSuffix']]],
+        'linkSettings.',
+        ['title', 'urlSuffix'],
+    ],
+]);
+
 it('submits link settings together at the enclosing settings scope', function (string $type, string $path) {
     $field = Fields::createField($type);
     $context = new UiContext(namespace: 'settings', refreshable: true);
@@ -96,3 +124,22 @@ it('submits link settings together at the enclosing settings scope', function (s
     'link' => [Link::class, ''],
     'markdown' => [Markdown::class, 'linkSettings.'],
 ]);
+
+it('leaves out the label field setting when the field does not support it', function () {
+    $field = new class extends Link
+    {
+        protected function supportsLinkLabelField(): bool
+        {
+            return false;
+        }
+    };
+    $context = new UiContext(namespace: 'settings');
+    $payload = app(UiResolver::class)->resolve($field->settingsUi($context), $context);
+    $paths = collect(flattenUiNodes(array_map(fn ($node): array => $node->jsonSerialize(), $payload->nodes)))
+        ->pluck('control')->filter()->map(fn (array $control): string => implode('.', $control['path']));
+
+    expect($paths)->toContain('settings.types', 'settings.advancedFields')
+        ->not->toContain('settings.showLabelField')
+        ->and($field->getRules())->toHaveKeys(['types', 'advancedFields'])
+        ->not->toHaveKey('showLabelField');
+});

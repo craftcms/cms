@@ -3,6 +3,7 @@
   import {t} from '@craftcms/ui';
   import {compareElements} from '@/routes/craft/cp/elements';
   import {
+    checkDeletionBlockers,
     elementActionRequest,
     runElementAction,
   } from '@/modules/elements/index/element-actions';
@@ -95,8 +96,9 @@
    * Whether an action can be performed on the selection. Actions that can't
    * are left out: single-element actions with more than one selected, ones
    * that take another number of elements, too many elements for one that
-   * can't run from a queue job, or a client-side action that needs every
-   * selected row loaded.
+   * can't run from a queue job, or, with every result selected, a
+   * client-side action that needs every selected row loaded or one that
+   * shows the selected elements' deletion blockers, as Delete does.
    */
   function availableForSelection(item: BulkActionItem): boolean {
     if (item.bulk === false && selectedCount.value > 1) return false;
@@ -114,7 +116,10 @@
     )
       return false;
 
-    return !(props.selectsAll && item.action?.type === 'event');
+    return !(
+      props.selectsAll &&
+      (item.action?.type === 'event' || item.deletionBlockers)
+    );
   }
 
   const COMPARE_EVENT = 'craft:compare-elements';
@@ -196,7 +201,9 @@
    * spinner, and feedback — no bespoke code here.
    *
    * `event` actions run client-side instead: the selection merges into the
-   * event detail, and a listener (e.g. `craft:copy-elements`) handles it.
+   * event detail, and a listener (e.g. `craft:copy-elements`) handles it. The
+   * detail's `indexParams` are the ones `http` actions post, so a listener can
+   * send its own request to the perform endpoint within the index's scope.
    */
   const menuActions = computed<Array<ActionItem>>(() =>
     menuItems.value.map((item): ActionItem => {
@@ -257,13 +264,14 @@
               ...item.action.detail,
               elementType: props.elementType,
               elementIds: props.selectedIds,
+              indexParams: requestParams(),
             },
           },
         } satisfies ActionItem;
       }
 
       if (item.action.type === 'http' || item.action.type === 'download') {
-        if (!props.perform) {
+        if (!props.perform && !item.deletionBlockers) {
           return {
             type: 'button',
             label: item.label,
@@ -303,7 +311,7 @@
 
   async function execute(
     item: BulkActionItem,
-    overrides: BulkActionParams = {},
+    params: BulkActionParams,
     sourceEvent?: Event
   ): Promise<boolean> {
     performing.value = true;
@@ -314,7 +322,7 @@
           ? sourceEvent.currentTarget
           : undefined;
 
-      await runElementAction(item, requestParams(overrides), {
+      await runElementAction(item, params, {
         trigger,
         sourceEvent,
       });
@@ -336,8 +344,22 @@
       return;
     }
 
-    const run = (overrides?: BulkActionParams) =>
-      execute(item, overrides, sourceEvent);
+    // The selection can change while the deletion blockers are shown, so the
+    // action is performed on the elements that were checked. An embedded
+    // index's overrides name the owner it prepared, which is checked instead.
+    const params = requestParams();
+    const siteId = props.siteId;
+    const run = async (overrides: BulkActionParams = {}) => {
+      const request = {...params, ...overrides};
+      const checkedItem = await checkDeletionBlockers(item, {
+        elementType: request.elementType as string,
+        elementIds: request.elementIds as ReadonlyArray<string | number>,
+        siteId: siteId ?? request.ownerSiteId,
+        ownerId: request.ownerId,
+      });
+
+      return checkedItem ? execute(checkedItem, request, sourceEvent) : false;
+    };
 
     if (props.perform) {
       try {

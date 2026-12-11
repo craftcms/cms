@@ -167,7 +167,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
                     ->control(Lightswitch::make('allowCustomAlpha')->value($this->allowCustomAlpha)),
             ])->dependsOn('settings.allowCustomColors'),
         ))->when(
-            Cms::config()->enableGql,
+            Cms::config()->gql->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([
@@ -233,6 +233,14 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
             fn (string $color) => ['color' => $color, 'label' => null, 'default' => false],
             $presets,
         );
+    }
+
+    #[Override]
+    public function attributeLabels(): array
+    {
+        return array_merge(parent::attributeLabels(), [
+            'palette.*.color' => t('Color'),
+        ]);
     }
 
     #[Override]
@@ -311,14 +319,18 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            new ColorRule(allowAlpha: true),
-            function ($attribute, ColorData $value, $fail) {
+            function ($attribute, ?ColorData $value, $fail) {
+                if ($value === null) {
+                    return;
+                }
+                new ColorRule(allowAlpha: true)->validate(':attribute', $value, $fail);
+
                 if (
                     (! $this->allowCustomColors || (! $this->allowCustomAlpha && $value->getAlpha() < 1)) &&
                     Collection::make($this->palette)->doesntContain(fn (array $color) => $color['color'] === $value->getHex())
                 ) {
                     $fail(t('{attribute} is invalid.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },
@@ -333,14 +345,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
             return '';
         }
 
-        $html = Html::beginTag('div', ['class' => ['color', 'small', 'static']]).
-            Html::tag('div', attributes: [
-                'class' => 'color-preview',
-                'style' => [
-                    'background-color' => $value->getHex(),
-                ],
-            ]).
-            Html::endTag('div');
+        $html = Html::tag('craft-indicator', '', ['fill' => $value->getHex()]);
 
         if (isset($value->label)) {
             $html .= Html::tag('span', Html::encode($value->label), ['class' => 'colorhex']);
@@ -348,7 +353,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
             $html .= Html::tag('div', $value->getHex(), ['class' => ['colorhex', 'code']]);
         }
 
-        return $html;
+        return Html::tag('div', $html, ['class' => ['flex', 'flex-inline', 'items-center', 'gap-sm']]);
     }
 
     #[Override]

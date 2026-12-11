@@ -11,6 +11,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -91,14 +92,41 @@ it('lets action requests through, so the licensing screen’s own requests work'
     putenv('CRAFT_NO_TRIALS=true');
 
     $mockLicense = Mockery::mock(License::class)->makePartial();
-    $mockLicense->shouldReceive('issues')->andReturn([['Issue 1', 'Description 1', 'sku1']]);
+    $mockLicense->shouldReceive('issues')->andReturn([['Issue 1', 'Description 1', ['type' => 'cms-edition', 'edition' => 'pro', 'licenseId' => 1]]]);
     app()->instance(License::class, $mockLicense);
     actingAs(User::findOne());
-    $cpTrigger = Cms::config()->cpTrigger;
-    $actionTrigger = Cms::config()->actionTrigger;
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+    $actionTrigger = Cms::config()->routing->actionTrigger;
 
     get("/{$cpTrigger}/dashboard")->assertPaymentRequired();
     get("/{$cpTrigger}/{$actionTrigger}/app/api-headers")->assertOk();
 
     putenv('CRAFT_NO_TRIALS');
 });
+
+it('shows the licensing screen when the shun cookie is malformed', function (string $cookie) {
+    putenv('CRAFT_NO_TRIALS=true');
+
+    $licenseIssues = [['Issue 1', 'Description 1', ['type' => 'cms-edition', 'edition' => 'pro', 'licenseId' => 1]]];
+    $mockLicense = Mockery::mock(License::class)->makePartial();
+    $mockLicense->shouldReceive('issues')->andReturn($licenseIssues);
+    app()->instance(License::class, $mockLicense);
+    actingAs(User::findOne());
+    $cpTrigger = Cms::config()->routing->cpTrigger;
+    $cookie = str_replace('{hash}', $mockLicense->issuesHash($licenseIssues), $cookie);
+
+    $this->withCookie($mockLicense->shunCookieName(), $cookie)
+        ->get("/{$cpTrigger}/dashboard")
+        ->assertPaymentRequired()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('licensing/Issues', false)
+            ->where('duration', 21));
+
+    putenv('CRAFT_NO_TRIALS');
+})->with([
+    'not JSON' => 'not-json',
+    'JSON string' => '"a string"',
+    'JSON list' => '[1,2]',
+    'no hash' => '{"timestamp":"2026-01-01T00:00:00+00:00","count":3}',
+    'invalid timestamp' => '{"hash":"{hash}","timestamp":"not a date","count":3}',
+]);

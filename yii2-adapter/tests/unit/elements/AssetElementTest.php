@@ -40,13 +40,15 @@ class AssetElementTest extends TestCase
         $asset = $this->make(Asset::class, [
             'getVolume' => $this->make(Volume::class, [
                 'hasUrls' => true,
-                'getResolvedFsTarget' => 'asset-element-test',
+                'getResolvedDisk' => 'asset-element-test',
+                'getAssetTransformer' => 'test',
             ]),
             'folderId' => 2,
             'filename' => 'foo.jpg',
         ]);
 
-        config()->set('filesystems.disks.asset-element-test', ['driver' => 'local', 'asset_transformer' => 'test']);
+        config()->set('filesystems.disks.asset-element-test', ['driver' => 'local']);
+        \CraftCms\Cms\Cms::config()->assets->addTransformer('test', ['driver' => 'test']);
         app(AssetTransformers::class)->extend('test', fn() => new class() implements AssetTransformDriver {
             public function definition(): AssetTransformDriverDefinition
             {

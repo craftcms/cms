@@ -53,9 +53,11 @@ class RepairCommand extends Command
     {
         $this->components->info('Repairing all database tables ...');
 
-        $sql = $connection->isMysql()
-            ? 'OPTIMIZE TABLE %s'
-            : 'ANALYZE VERBOSE %s';
+        $sql = match (true) {
+            $connection->isMysql() => 'OPTIMIZE TABLE %s',
+            $connection->isSqlite() => 'ANALYZE %s',
+            default => 'ANALYZE VERBOSE %s',
+        };
 
         foreach ($this->tableNames($connection) as $tableName) {
             $this->components->task(

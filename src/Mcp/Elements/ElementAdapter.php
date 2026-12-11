@@ -74,7 +74,7 @@ interface ElementAdapter
     /**
      * @param  array<string, mixed>  $attributes  Values matching the `createAttributes` schema.
      * @param  array<string, mixed>  $fields  Custom field values keyed by field handle.
-     * @return array{element: array<string, mixed>}&array<string, mixed>
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
      */
     public function create(array $attributes, array $fields, CraftUser $actor): array;
 
@@ -83,7 +83,7 @@ interface ElementAdapter
      *
      * @param  array<string, mixed>  $attributes  Values matching the `createAttributes` schema.
      * @param  array<string, mixed>  $fields  Custom field values keyed by field handle.
-     * @return array{element: array<string, mixed>}&array<string, mixed>
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
      *
      * @throws ToolCallException if the type does not support unpublished drafts.
      */
@@ -92,7 +92,7 @@ interface ElementAdapter
     /**
      * @param  array<string, mixed>  $attributes  Values matching the `updateAttributes` schema.
      * @param  array<string, mixed>  $fields  Custom field values keyed by field handle.
-     * @return array{element: array<string, mixed>}&array<string, mixed>
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
      */
     public function update(ElementInterface $element, array $attributes, array $fields, CraftUser $actor): array;
 

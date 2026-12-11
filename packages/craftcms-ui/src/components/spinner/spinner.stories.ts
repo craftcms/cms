@@ -1,28 +1,22 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './spinner.js';
 import '../button/button.js';
 import type CraftSpinner from './spinner.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftSpinner>('craft-spinner');
-
-type SpinnerArgs = CraftSpinner & typeof args;
+type SpinnerArgs = Partial<CraftSpinner> & Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Spinner',
   component: 'craft-spinner',
-  args: {...args, 'default-slot': 'Loading entries'},
-  argTypes,
+  args: {'default-slot': 'Loading entries'},
   parameters: {layout: 'centered'},
-  render: (args) => template(args),
 } satisfies Meta<SpinnerArgs>;
 
 export default meta;

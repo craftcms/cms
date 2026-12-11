@@ -45,6 +45,8 @@ class Combobox extends ViewComponent
 
     protected bool $showSelectedHint = false;
 
+    protected bool $monospace = false;
+
     protected ?string $orientation = null;
 
     protected ?string $describedBy = null;
@@ -139,6 +141,14 @@ class Combobox extends ViewComponent
         return $this;
     }
 
+    /** Renders the textbox value in a monospace font. */
+    public function monospace(bool $monospace = true): static
+    {
+        $this->monospace = $monospace;
+
+        return $this;
+    }
+
     public function showSelectedHint(bool $showSelectedHint = true): static
     {
         $this->showSelectedHint = $showSelectedHint;
@@ -190,6 +200,7 @@ class Combobox extends ViewComponent
             'require-option-match' => $this->requireOptionMatch,
             'show-all-on-empty' => $this->showAllOnEmpty,
             'show-selected-hint' => $this->showSelectedHint,
+            'monospace' => $this->monospace,
             'dir' => $this->orientation,
             'aria' => [
                 'describedby' => $this->describedBy,

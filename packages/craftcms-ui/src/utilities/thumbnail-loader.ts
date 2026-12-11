@@ -33,7 +33,11 @@ export class ThumbnailLoader {
           }
         };
 
+        // Captured, so it hears any scroll container, such as the control
+        // panel's content column, and not just the document.
         document.addEventListener('scroll', handler, {
+          capture: true,
+          passive: true,
           signal: this.#abortController?.signal,
         });
         window.addEventListener('resize', handler, {

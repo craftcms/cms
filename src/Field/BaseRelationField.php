@@ -136,8 +136,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', ElementQueryInterface::class, ElementCollection::class,
-            ElementInterface::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', ElementQueryInterface::class, ElementCollection::class, static::elementType());
     }
 
     #[Override]
@@ -388,7 +387,12 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      *
      * @deprecated in 5.3.0
      */
-    public bool $localizeRelations = false;
+    public bool $localizeRelations {
+        get => $this->_translationMethod !== TranslationMethod::None;
+        set {
+            $this->translationMethod = $value ? TranslationMethod::Site : TranslationMethod::None;
+        }
+    }
 
     /**
      * @var bool Whether to allow multiple source selection in the settings
@@ -485,8 +489,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         if (isset($config['localizeRelations'])) {
             $config['translationMethod'] = $config['localizeRelations'] ? TranslationMethod::Site : TranslationMethod::None;
-        } else {
-            $config['localizeRelations'] = ($config['translationMethod'] ?? TranslationMethod::None) !== TranslationMethod::None;
         }
 
         $config['viewMode'] ??= self::VIEW_MODE_LIST;
@@ -1021,13 +1023,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $messages = array_filter([
             $attribute.'.min' => $this->minRelations
                 ? t('{attribute} should contain at least {min, number} {min, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'min' => $this->minRelations, // Need to pass this in now
                 ])
                 : null,
             $attribute.'.max' => $this->maxRelations
                 ? t('{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'max' => $this->maxRelations, // Need to pass this in now
                 ])
                 : null,
@@ -1196,8 +1198,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 if (
                     $this->sortable &&
                     ! $this->maintainHierarchy &&
-                    count($query->orderBy ?? []) === 1 &&
-                    ($query->orderBy[0]['column'] ?? null) instanceof OrderByPlaceholderExpression
+                    count($query->orders ?? []) === 1 &&
+                    ($query->orders[0]['column'] ?? null) instanceof OrderByPlaceholderExpression
                 ) {
                     $query->orderBy("$relationsAlias.sortOrder");
                 }
@@ -1467,7 +1469,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      * @return array{
      *     elementType:class-string<ElementInterface>,
      *     map:list<array{source:int, target:int}>,
-     *     criteria:array{siteId?:int, orderBy?:array{'structureelements.lft':int}},
+     *     criteria:array{siteId:int, orderBy?:string},
      * }|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -1512,16 +1514,9 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             array_push($map, ...$missingMappingsQuery);
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Sites::isMultiSite()) {
-            try {
-                $criteria['siteId'] = Sites::getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Log::warning($exception->getMessage(), [__METHOD__]);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = 'structureelements.lft';

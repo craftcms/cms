@@ -18,8 +18,7 @@
   import type {UiChangeKind, UiControlPayload} from './types';
   import {inputName} from './runtime';
   import {useUiPreview} from './uiPreview';
-  import {openSlideout} from '@/common/slideouts';
-  import EditElementController from '@/actions/CraftCms/Cms/Http/Controllers/Elements/EditElementController';
+  import {openElementEditor} from '@/modules/elements/open-element-editor';
   import SelectionToolbar from './element-select/SelectionToolbar.vue';
   import RelationSearch from './element-select/RelationSearch.vue';
   import {chipMenu, selectionMenu} from './element-select/chipMenu';
@@ -155,6 +154,12 @@
   );
   /** Elements fetched since the server last rendered the field. */
   const loaded = new Set<number>();
+  /**
+   * Elements chosen in the selector modal or found by the search input, which
+   * only report their labels, so they're fetched in full, such as with an
+   * “Edited” badge.
+   */
+  const labelOnly = new Set<number>();
   watch(
     () => props.control.props.elements,
     (elements, previous) => {
@@ -208,12 +213,16 @@
         (id) =>
           !loaded.has(id) &&
           !cached.get(id, siteOf(id)) &&
-          !providedPresentations.value.has(id) &&
-          !presentations.has(id)
+          // A hierarchy refetches what's chosen itself, in structure order
+          ((labelOnly.has(id) && !maintainHierarchy.value) ||
+            (!providedPresentations.value.has(id) && !presentations.has(id)))
       );
 
       if (missing.length) {
-        missing.forEach((id) => loaded.add(id));
+        missing.forEach((id) => {
+          loaded.add(id);
+          labelOnly.delete(id);
+        });
         cached
           .load(missing.map((id) => ({id, siteId: Number(siteOf(id)) || null})))
           .catch(() => {});
@@ -297,6 +306,7 @@
         elementIds: next,
         siteId: siteId ?? null,
         branchLimit: props.control.props.branchLimit ?? null,
+        viewMode: viewMode.value,
         thumbSize: props.control.props.thumbSize ?? null,
       });
       elements = data.elements ?? [];
@@ -313,6 +323,9 @@
     }
 
     updateValue(elements.map((element) => element.id));
+    // Drawn ahead of what the server rendered, which may be older. Only gaps are
+    // filled, as a refetch since the request was sent is newer still.
+    cached.seed(elements, siteId ?? props.control.props.criteria.siteId);
   }
 
   /** `remove`, plus the descendants of each, which can't stay without their ancestor. */
@@ -362,6 +375,7 @@
         label: String(element.label ?? id),
         siteId: (element.siteId as number | null) ?? null,
       });
+      labelOnly.add(id);
 
       return id;
     });
@@ -500,6 +514,7 @@
     }
 
     presentations.set(element.id, element);
+    labelOnly.add(element.id);
     void relate(
       withinLimit([...(replacesBranch.value ? [] : ids.value), element.id]),
       element.siteId
@@ -639,26 +654,16 @@
       return;
     }
 
-    const element = presentation(value);
-    const href =
-      element.cpEditUrl ??
-      EditElementController['/{cpTrigger?}/{actionTrigger?}/elements/edit'].url(
-        undefined,
-        {
-          query: {
-            elementType: props.control.props.elementType,
-            elementId: element.id,
-            siteId: element.siteId ?? null,
-          },
-        }
-      );
-
-    void openSlideout(href, {
-      // Registering a handler keeps a save from reloading the page behind,
-      // which would throw away the owner's unsaved edits.
-      onSaved: ({data}) =>
-        replaceAsset(data?.replacedAssetId, data?.newAssetId),
-    });
+    void openElementEditor(
+      presentation(value),
+      props.control.props.elementType,
+      {
+        // Registering a handler keeps a save from reloading the page behind,
+        // which would throw away the owner's unsaved edits.
+        onSaved: ({data}) =>
+          replaceAsset(data?.replacedAssetId, data?.newAssetId),
+      }
+    );
   }
 
   /** An image saved as a new asset takes the edited asset's place. */

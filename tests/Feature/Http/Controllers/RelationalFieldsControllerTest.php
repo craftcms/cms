@@ -155,6 +155,23 @@ it('applies the branch limit to structured elements', function () {
         ->not->toContain($secondRoot->title);
 });
 
+it('accepts a session CSRF token when fetching a user chip without origin headers', function () {
+    $this->app->instance('env', 'local');
+    $user = User::findOne();
+    $this->withSession(['_token' => 'session-token']);
+    session()->save();
+
+    $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+
+    $fetchChip = fn (string $token) => postJson(action([RelationalFieldsController::class, 'structuredElements']), [
+        'elementType' => User::class,
+        'elementIds' => [$user->id],
+    ], ['X-CSRF-TOKEN' => $token]);
+
+    $fetchChip('session-token')->assertOk()->assertJsonPath('elements.0.id', $user->id);
+    $fetchChip('wrong-token')->assertStatus(419);
+});
+
 it('returns a hierarchical selection in structure order with missing ancestors filled in', function () {
     $structure = Structure::factory()->create();
     $section = Section::factory()->create([
@@ -183,6 +200,41 @@ it('returns a hierarchical selection in structure order with missing ancestors f
         [$clubNews->id, 'Club news', 2],
         [$events->id, 'Events', 1],
     ]);
+});
+
+it('returns elements that aren’t in a structure', function () {
+    $first = EntryModel::factory()->createElement(['title' => 'First']);
+    $second = EntryModel::factory()->createElement(['title' => 'Second']);
+
+    $response = postJson(action([RelationalFieldsController::class, 'structuredElements']), [
+        'elementType' => EntryElement::class,
+        'elementIds' => [$first->id, $second->id],
+        'siteId' => Site::first()->id,
+    ])->assertOk();
+
+    expect(collect($response->json('elements'))->pluck('label')->sort()->values()->all())->toBe(['First', 'Second']);
+});
+
+it('fills in the ancestors of structured elements related alongside ones that aren’t in a structure', function () {
+    $structure = Structure::factory()->create();
+    $section = Section::factory()->create([
+        'type' => SectionType::Structure,
+        'structureId' => $structure->id,
+    ]);
+    Sections::refreshSections();
+    $news = EntryModel::factory()->forSection($section)->createElement(['title' => 'News']);
+    $clubNews = EntryModel::factory()->forSection($section)->createElement(['title' => 'Club news']);
+    StructuresFacade::appendToRoot($structure->id, $news);
+    StructuresFacade::append($structure->id, $clubNews, $news);
+    $channelEntry = EntryModel::factory()->createElement(['title' => 'Channel entry']);
+
+    $response = postJson(action([RelationalFieldsController::class, 'structuredElements']), [
+        'elementType' => EntryElement::class,
+        'elementIds' => [$channelEntry->id, $clubNews->id],
+        'siteId' => Site::first()->id,
+    ])->assertOk();
+
+    expect(collect($response->json('elements'))->pluck('label')->all())->toBe(['Channel entry', 'News', 'Club news']);
 });
 
 it('returns the parts a view mode draws its elements with', function () {

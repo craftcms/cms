@@ -66,7 +66,9 @@ it('saves the current values as a new entry type', async () => {
   app.mount(container);
   await nextTick();
 
-  state.uiProps.mock.calls[0]![0].formActions[0].onClick();
+  const saveAsNew = state.uiProps.mock.calls[0]![0].formActions[0];
+  expect(saveAsNew.label).toBe('Save as a new entry type');
+  saveAsNew.onClick();
 
   expect(state.save).toHaveBeenCalledWith({
     data: {saveAsNew: true},

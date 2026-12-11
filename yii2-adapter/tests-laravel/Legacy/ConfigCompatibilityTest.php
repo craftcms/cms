@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use craft\config\GeneralConfig;
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Cms;
 use CraftCms\Yii2Adapter\Config\GeneralConfigCompatibility;
 use CraftCms\Yii2Adapter\Config\MultiEnvironmentConfigCompatibility;
 use Illuminate\Container\Container;
@@ -14,6 +15,12 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Context;
+
+it('doesn’t change the Laravel config’s settings objects through the legacy config', function(): void {
+    Craft::$app->getConfig()->getGeneral()->gql->maxDepth(3);
+
+    expect(Cms::config()->gql->maxDepth)->not->toBe(3);
+});
 
 it('preserves callable config values', function(): void {
     $originalConfigPath = $this->app->configPath();
@@ -87,6 +94,14 @@ it('accepts the deprecated system live setting without changing maintenance mode
     } finally {
         app()->maintenanceMode()->deactivate();
     }
+});
+
+it('accepts the removed maxCachedCloudImageSize setting from fluent and array configs', function(): void {
+    $fluent = GeneralConfig::create()->maxCachedCloudImageSize(2000);
+    $array = new GeneralConfigCompatibility()->convert(['maxCachedCloudImageSize' => 2000]);
+
+    expect($fluent->getDeprecatedSettings())->toHaveKey('maxCachedCloudImageSize')
+        ->and($array->maxCachedCloudImageSize)->toBe(2000);
 });
 
 it('supports the deprecated application live status', function(): void {
@@ -197,6 +212,56 @@ it('applies array general configs through the legacy settings', function(): void
         ->and($config->defaultCookieDomain)->toBe('.example.test')
         ->and($config->usePathInfo)->toBeTrue();
 });
+
+it('maps the Craft 5 GraphQL settings to the gql setting', function(): void {
+    $config = new GeneralConfigCompatibility()->convert([
+        'enableGraphQlCaching' => false,
+        'gqlTypePrefix' => 'site_',
+    ]);
+
+    expect($config)->toBeInstanceOf(GeneralConfig::class)
+        ->and($config->gql->enableCaching)->toBeFalse()
+        ->and($config->gql->typePrefix)->toBe('site_');
+});
+
+it('passes the deprecated proxy settings to the Yii request', function(\CraftCms\Cms\Config\GeneralConfig $config): void {
+    Config::set('craft.general', $config);
+    app()->instance(\CraftCms\Cms\Config\GeneralConfig::class, $config);
+
+    try {
+        $request = Craft::createObject(\craft\helpers\App::webRequestConfig());
+
+        expect($request->ipHeaders)->toBe(['CF-Connecting-IP'])
+            ->and($request->secureHeaders)->toBe(['X-Forwarded-For'])
+            ->and($request->secureProtocolHeaders)->toBe(['X-Forwarded-Proto' => ['https']])
+            ->and($request->trustedHosts)->toBe(['10.0.0.1'])
+            ->and(GeneralConfig::current()->getDeprecatedSettings())->toHaveKeys(['ipHeaders', 'secureHeaders', 'secureProtocolHeaders', 'trustedHosts']);
+    } finally {
+        foreach (['CRAFT_IP_HEADERS', 'CRAFT_SECURE_HEADERS', 'CRAFT_SECURE_PROTOCOL_HEADERS', 'CRAFT_TRUSTED_HOSTS'] as $name) {
+            putenv($name);
+        }
+    }
+})->with([
+    'core config with environment overrides' => function() {
+        putenv('CRAFT_IP_HEADERS=CF-Connecting-IP');
+        putenv('CRAFT_SECURE_HEADERS=X-Forwarded-For');
+        putenv('CRAFT_SECURE_PROTOCOL_HEADERS={"X-Forwarded-Proto":["https"]}');
+        putenv('CRAFT_TRUSTED_HOSTS=10.0.0.1');
+
+        return \CraftCms\Cms\Config\GeneralConfig::create();
+    },
+    'fluent config' => fn() => GeneralConfig::create()
+        ->ipHeaders(['CF-Connecting-IP'])
+        ->secureHeaders(['X-Forwarded-For'])
+        ->secureProtocolHeaders(['X-Forwarded-Proto' => ['https']])
+        ->trustedHosts(['10.0.0.1']),
+    'array config' => fn() => new GeneralConfigCompatibility()->convert([
+        'ipHeaders' => ['CF-Connecting-IP'],
+        'secureHeaders' => ['X-Forwarded-For'],
+        'secureProtocolHeaders' => ['X-Forwarded-Proto' => ['https']],
+        'trustedHosts' => ['10.0.0.1'],
+    ]),
+]);
 
 it('maps the renamed temp asset upload setting', function(): void {
     expect(GeneralConfig::create()->tempAssetUploadFs('uploads')->tempAssetUploadDisk)->toBe('uploads');

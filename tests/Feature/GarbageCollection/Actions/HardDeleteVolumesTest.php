@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 it('deletes trashed volumes and their folders', function () {
     createVolume(['dateDeleted' => null]);
     createVolume(['dateDeleted' => now()]);
-    createVolume(['dateDeleted' => now()->subSeconds(Cms::config()->softDeleteDuration + 1)]);
+    createVolume(['dateDeleted' => now()->subSeconds(Cms::config()->garbageCollection->softDeleteDuration + 1)]);
 
     expect(DB::table(Table::VOLUMES)->count())->toBe(3);
     expect(DB::table(Table::VOLUMEFOLDERS)->count())->toBe(3);
@@ -26,7 +26,7 @@ function createVolume(array $overrides = [])
     $volumeId = DB::table(Table::VOLUMES)->insertGetId(array_merge([
         'name' => fake()->words(3, true),
         'handle' => fake()->slug(1),
-        'fs' => 'local',
+        'disk' => 'local',
         'dateCreated' => now(),
         'dateUpdated' => now(),
     ], $overrides));

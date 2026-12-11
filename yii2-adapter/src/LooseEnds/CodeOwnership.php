@@ -6,6 +6,8 @@ namespace CraftCms\Yii2Adapter\LooseEnds;
 
 use Composer\InstalledVersions;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
 use ReflectionClass;
@@ -17,8 +19,9 @@ use Twig\Template as TwigTemplate;
 /**
  * Decides whether code belongs to the project, as opposed to Craft, the adapter, a framework, or an installed package.
  *
- * The Yii2 Loose Ends utility only reports project code. Anything that belongs to a plugin or other Composer package is left out,
- * because the fix is a package update rather than work in the project.
+ * The Yii2 Loose Ends utility reports project code, along with the runtime usage of plugins installed from a local path,
+ * such as a Composer `path` repository, since those are developed alongside the project. Anything that belongs to
+ * another plugin or Composer package is left out, because the fix is a package update rather than work in the project.
  *
  * @internal
  */
@@ -47,15 +50,19 @@ class CodeOwnership
     /** @var list<string>|null */
     private ?array $passThroughPaths = null;
 
+    /** @var array<string, string>|null Handles of plugins installed from a local path, keyed by package name. */
+    private ?array $localPlugins = null;
+
     /**
-     * Finds the project file and line that triggered a compatibility path.
+     * Finds the project or local plugin file and line that triggered a compatibility path, and the plugin’s handle if
+     * it was a plugin installed from a local path.
      *
-     * Returns `null` when the call came from a plugin or other package, or from nowhere in the project.
+     * Returns `null` when the call came from any other plugin or package, or from nowhere in the project.
      *
      * @param list<array<string, mixed>> $frames `debug_backtrace()` frames, with objects
-     * @return array{0: string, 1: int|null}|null
+     * @return array{0: string, 1: int|null, 2: string|null}|null
      */
-    public function projectOrigin(array $frames): ?array
+    public function origin(array $frames): ?array
     {
         foreach ($frames as $i => $frame) {
             $file = $frame['file'] ?? null;
@@ -76,17 +83,34 @@ class CodeOwnership
 
                 // A template is where the call was written, so it decides ownership, even when it’s Craft’s or the
                 // adapter’s own. Scanning past it would reach whatever rendered it, such as the front controller.
-                return $this->isProjectFile($path) ? [$path, $this->templateLine($template, $line)] : null;
+                return $this->fileOrigin($path, $this->templateLine($template, $line));
             }
 
             if ($this->isPassThrough($file)) {
                 continue;
             }
 
-            return $this->isProjectFile($file) ? [$file, $line] : null;
+            return $this->fileOrigin($file, $line);
         }
 
         return null;
+    }
+
+    /**
+     * Returns a file and line, with the handle of the plugin it belongs to, if the file belongs to the project or to a
+     * plugin installed from a local path.
+     *
+     * @return array{0: string, 1: int|null, 2: string|null}|null
+     */
+    public function fileOrigin(string $file, ?int $line): ?array
+    {
+        if ($this->isProjectFile($file)) {
+            return [$file, $line, null];
+        }
+
+        $plugin = $this->localPluginForFile($file);
+
+        return $plugin !== null ? [$file, $line, $plugin] : null;
     }
 
     /**
@@ -125,6 +149,39 @@ class CodeOwnership
     }
 
     /**
+     * Returns the handle of the plugin a file belongs to, if the plugin is installed from a local path, such as a
+     * Composer `path` repository, rather than downloaded into `vendor/`.
+     */
+    public function localPluginForFile(string $file): ?string
+    {
+        $package = $this->packageForFile($file);
+
+        return $package !== null ? ($this->localPlugins()[$package] ?? null) : null;
+    }
+
+    /**
+     * Returns the packages Composer installed, as listed in `vendor/composer/installed.json`.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function installedPackages(): array
+    {
+        $installedJson = dirname(new ReflectionClass(InstalledVersions::class)->getFileName()) . '/installed.json';
+
+        if (!is_file($installedJson)) {
+            return [];
+        }
+
+        try {
+            $installed = Json::decodeFromFile($installedJson);
+        } catch (Throwable) {
+            return [];
+        }
+
+        return array_values(array_filter($installed['packages'] ?? $installed, is_array(...)));
+    }
+
+    /**
      * Returns where a callable is defined.
      *
      * @return array{0: string, 1: int|null}|null
@@ -152,14 +209,19 @@ class CodeOwnership
     }
 
     /**
-     * Returns a file path relative to the project root, for display.
+     * Returns a file path relative to the installed package it belongs to, or else to the project root, for display.
      */
     public function relativePath(string $file): string
     {
         $file = $this->normalize($file);
-        $basePath = $this->basePath();
 
-        return str_starts_with($file, $basePath . '/') ? substr($file, strlen($basePath) + 1) : $file;
+        foreach ([...array_keys($this->packagePaths()), $this->basePath()] as $root) {
+            if (str_starts_with($file, $root . '/')) {
+                return substr($file, strlen($root) + 1);
+            }
+        }
+
+        return $file;
     }
 
     /**
@@ -272,6 +334,34 @@ class CodeOwnership
         uksort($paths, fn(string $a, string $b) => strlen($b) <=> strlen($a));
 
         return $this->packagePaths = $paths;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function localPlugins(): array
+    {
+        if ($this->localPlugins !== null) {
+            return $this->localPlugins;
+        }
+
+        $localPackages = [];
+
+        foreach ($this->installedPackages() as $package) {
+            if (isset($package['name']) && ($package['dist']['type'] ?? null) === 'path') {
+                $localPackages[$package['name']] = true;
+            }
+        }
+
+        $plugins = [];
+
+        foreach (app(Plugins::class)->getComposerPluginInfo() as $handle => $info) {
+            if (isset($localPackages[$info['packageName']])) {
+                $plugins[$info['packageName']] = $handle;
+            }
+        }
+
+        return $this->localPlugins = $plugins;
     }
 
     private function basePath(): string

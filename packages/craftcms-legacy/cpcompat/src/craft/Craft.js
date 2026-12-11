@@ -747,7 +747,7 @@ $.extend(Craft, {
 
     var arr = str.split(',');
     for (var i = 0; i < arr.length; i++) {
-      arr[i] = $.trim(arr[i]);
+      arr[i] = arr[i].trim();
     }
     return arr;
   },
@@ -1763,17 +1763,30 @@ $.extend(Craft, {
    * @param {string} [options.action] The `action` param value override
    * @param {string} [options.redirect] The `redirect` param value override
    * @param {string} [options.confirm] A confirmation message that should be shown to the user before submit
+   * @param {Object} [options.deletionBlockers] The subject `type` and `id` that `Craft.DeletionBlockersModal` should check before submit. If it shows any blockers, `confirm` isn’t shown.
    * @param {Object} [options.params] Additional params that should be added to the form, defined as name/value pairs
    * @param {Object} [options.data] Additional data to be passed to the submit event
    * @param {boolean} [options.retainScroll] Whether the scroll position should be stored and reapplied on the next page load
    * @param {boolean} [options.requireElevatedSession] Whether an elevated session is required
    */
-  submitForm: function ($form, options) {
+  submitForm: async function ($form, options) {
     if (typeof options === 'undefined') {
       options = {};
     }
 
-    if (options.confirm && !confirm(options.confirm)) {
+    let confirmed = false;
+    if (options.deletionBlockers) {
+      const modal = new Craft.DeletionBlockersModal(
+        options.deletionBlockers.type,
+        options.deletionBlockers.id
+      );
+      if (!(await modal.run())) {
+        return;
+      }
+      confirmed = modal.confirmed;
+    }
+
+    if (!confirmed && options.confirm && !confirm(options.confirm)) {
       return;
     }
 
@@ -1855,12 +1868,13 @@ $.extend(Craft, {
   filterInputVal: function (input, regex) {
     const $input = $(input);
     const val = $input.val();
-    let selectionStart = $input[0].selectionStart;
+    const start = $input[0].selectionStart;
+    let selectionStart = start;
     let newVal = '';
     for (let i = 0; i < val.length; i++) {
       if (val[i].match(regex)) {
         newVal += val[i];
-      } else if (i < selectionStart) {
+      } else if (i < start) {
         selectionStart--;
       }
     }
@@ -1873,10 +1887,16 @@ $.extend(Craft, {
   /**
    * Reduces an input’s value to numeric characters.
    * @param {jQuery|HTMLElement} input
-   * @param {RegExp} regex
+   * @param {boolean} [localized=false] Whether the value is formatted for a locale, which may write it with its own
+   * digits, spaces, separators, minus signs, and direction marks
    */
-  filterNumberInputVal: function (input) {
-    this.filterInputVal(input, /[0-9.,\-]/);
+  filterNumberInputVal: function (input, localized = false) {
+    this.filterInputVal(
+      input,
+      localized
+        ? /[\p{Nd}\p{Zs}.,'’\u066b\u066c\u061c\u200e\u200f\u2212-]/u
+        : /[0-9.,\-]/
+    );
   },
 
   /**
@@ -2157,6 +2177,7 @@ $.extend($.fn, {
 
       Craft.submitForm($form, {
         confirm: $btn.data('confirm'),
+        deletionBlockers: $btn.data('deletion-blockers'),
         action: $btn.data('action'),
         redirect: $btn.data('redirect'),
         retainScroll: Garnish.hasAttr($btn, 'data-retain-scroll'),

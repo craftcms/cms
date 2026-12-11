@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser';
 import '../../styles/cp.css';
 import './select-rich.js';
@@ -10,6 +10,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   delete document.documentElement.dataset.theme;
 });
 
@@ -21,7 +22,7 @@ async function fixture(): Promise<CraftSelectRich> {
     </craft-select-rich>`;
   const select = document.querySelector<CraftSelectRich>('craft-select-rich')!;
   await select.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await select.querySelector('craft-select-invoker')!.updateComplete;
 
   return select;
 }
@@ -66,12 +67,12 @@ it.each([
     const select =
       document.querySelector<CraftSelectRich>('craft-select-rich')!;
     await select.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await select.querySelector('craft-select-invoker')!.updateComplete;
 
     select.open = true;
+    await select.updateComplete;
     const listbox =
       select.shadowRoot!.querySelector<HTMLElement>('[role="listbox"]')!;
-    await new Promise((resolve) => setTimeout(resolve, 300));
 
     const invoker = select
       .querySelector<HTMLElement>('craft-select-invoker')!
@@ -120,7 +121,7 @@ async function formFixture(): Promise<{
     </form>`;
   const select = document.querySelector<CraftSelectRich>('craft-select-rich')!;
   await select.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await select.querySelector('craft-select-invoker')!.updateComplete;
 
   return {form: document.querySelector('form')!, select};
 }
@@ -219,11 +220,11 @@ it('is a select-only combobox that keeps focus while its listbox is open', async
       <craft-option value="live" selected>Live</craft-option>
       <craft-option value="draft" disabled>Draft</craft-option>
     </craft-select-rich>`;
-  await new Promise((r) => setTimeout(r, 100));
+  await document.querySelector('craft-select-rich')!.updateComplete;
   const box = page.getByRole('combobox', {name: 'Status', expanded: false});
   await expect.element(box).toBeInTheDocument();
   await expect.element(box).toHaveAccessibleDescription('Pick one');
-  await expect.element(box).toHaveTextContent('Live');
+  await expect.element(box).toMatchTextContent('Live');
   await userEvent.click(box);
   await expect
     .element(page.getByRole('combobox', {name: 'Status', expanded: true}))
@@ -259,7 +260,7 @@ async function keyboardFixture(): Promise<CraftSelectRich> {
     <button type="button">After</button>`;
   const select = document.querySelector<CraftSelectRich>('craft-select-rich')!;
   await select.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await select.querySelector('craft-select-invoker')!.updateComplete;
   document.querySelector<HTMLElement>('craft-select-invoker')!.focus();
 
   return select;
@@ -282,14 +283,15 @@ it('leaves hidden options out of keyboard selection, but still shows one that is
   const form = document.querySelector('form')!;
   const select = document.querySelector<CraftSelectRich>('craft-select-rich')!;
   await select.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await select.querySelector('craft-select-invoker')!.updateComplete;
   const invoker = select.querySelector<HTMLElement>('craft-select-invoker')!;
   invoker.focus();
 
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   await userEvent.keyboard('b');
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  await vi.runOnlyPendingTimersAsync();
   await userEvent.keyboard('d');
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  await vi.runOnlyPendingTimersAsync();
   expect(select.value).toBe('apple');
 
   await userEvent.keyboard('{ArrowDown}');
@@ -400,7 +402,7 @@ it('keeps its role with a single option, read-only with nothing to open', async 
     </craft-select-rich>`;
   const select = document.querySelector<CraftSelectRich>('craft-select-rich')!;
   await select.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await select.querySelector('craft-select-invoker')!.updateComplete;
 
   const field = page.getByRole('combobox', {name: 'Site'});
   await expect.element(field).toHaveAttribute('aria-readonly', 'true');

@@ -8,7 +8,9 @@ use CraftCms\Cms\Field\Date;
 use CraftCms\Cms\Field\Field;
 use CraftCms\Cms\Field\FieldTypes;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
+use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Query;
@@ -23,6 +25,8 @@ class NumericQueryField extends Field
         return self::$columnType;
     }
 }
+
+class TextQueryField extends Field {}
 
 test('numeric custom fields compare and sort by their declared type', function (string $fieldType, array $settings, string $columnType, bool $fractional = false) {
     NumericQueryField::$columnType = $columnType;
@@ -43,7 +47,7 @@ test('numeric custom fields compare and sort by their declared type', function (
 
     $field = $entry->getFieldLayout()->getFieldByHandle('numericValue');
     $query = fn () => Entry::find()->id($ids)->orderBy('id');
-    $notIds = $fieldType === Number::class ? [$ids[1], $ids[3]] : [$ids[1], $ids[3], $ids[4]];
+    $notIds = $fieldType === NumericQueryField::class ? [$ids[1], $ids[3], $ids[4]] : [$ids[1], $ids[3]];
 
     expect($query()->numericValue('>= 4')->ids())->toBe([$ids[0], $ids[2]])
         ->and($query()->numericValue('< 4')->ids())->toBe([$ids[1], $ids[3]])
@@ -55,14 +59,47 @@ test('numeric custom fields compare and sort by their declared type', function (
 })->with([
     'native integer' => [Number::class, ['min' => null], Query::TYPE_INTEGER],
     'native decimal' => [Number::class, ['min' => null, 'decimals' => 3], Query::TYPE_DECIMAL, true],
+    'fractional range' => [Range::class, ['min' => -10, 'max' => 20, 'step' => 0.125], Query::TYPE_DECIMAL, true],
     'plugin tinyint' => [NumericQueryField::class, [], Query::TYPE_TINYINT],
     'plugin smallint' => [NumericQueryField::class, [], Query::TYPE_SMALLINT],
     'plugin integer' => [NumericQueryField::class, [], Query::TYPE_INTEGER],
     'plugin bigint' => [NumericQueryField::class, [], Query::TYPE_BIGINT],
     'plugin decimal' => [NumericQueryField::class, [], 'decimal(12,2)', true],
+    'plugin decimal without precision' => [NumericQueryField::class, [], Query::TYPE_DECIMAL, true],
     'plugin float' => [NumericQueryField::class, [], Query::TYPE_FLOAT, true],
     'plugin double' => [NumericQueryField::class, [], Query::TYPE_DOUBLE, true],
 ]);
+
+test('text custom fields match stored numbers and booleans as text', function () {
+    app(FieldTypes::class)->register(TextQueryField::class);
+    $result = EntryModel::factory()
+        ->withField('textValue', TextQueryField::class, value: 7)
+        ->createElementWithFields();
+    $entry = $result->element;
+    $ids = [$entry->id];
+
+    foreach (['7', true, 'abc'] as $value) {
+        $next = EntryModel::factory()->createElement(['typeId' => $entry->typeId, 'sectionId' => $entry->sectionId]);
+        $next->setFieldValue('textValue', $value);
+        expect(Elements::saveElement($next))->toBeTrue();
+        $ids[] = $next->id;
+    }
+
+    $other = EntryModel::factory()
+        ->withFieldLayout(FieldLayout::factory()->forField($result->fields->get('textValue')))
+        ->createElement();
+    $other->setFieldValue('textValue', 7);
+    expect(Elements::saveElement($other))->toBeTrue();
+
+    $query = fn () => Entry::find()->id($ids)->orderBy('id');
+    $allQuery = fn () => Entry::find()->id([...$ids, $other->id])->orderBy('id');
+
+    expect($query()->textValue('7')->ids())->toBe([$ids[0], $ids[1]])
+        ->and($query()->textValue(7)->ids())->toBe([$ids[0], $ids[1]])
+        ->and($query()->textValue('true')->ids())->toBe([$ids[2]])
+        ->and($allQuery()->textValue('7')->ids())->toBe([$ids[0], $ids[1], $other->id])
+        ->and($allQuery()->textValue([7])->ids())->toBe([$ids[0], $ids[1], $other->id]);
+});
 
 test('numeric field comparisons retain their type across field layouts', function () {
     $result = EntryModel::factory()
@@ -79,6 +116,28 @@ test('numeric field comparisons retain their type across field layouts', functio
     expect($query()->numericValue('>= 4')->ids())->toBe([$result->element->id])
         ->and($query()->numericValue('< 4')->ids())->toBe([$other->id])
         ->and($query()->numericValue('2.75')->ids())->toBe([$other->id]);
+});
+
+test('money fields compare and sort amounts above 99,999,999.99', function () {
+    $entry = EntryModel::factory()
+        ->withField('moneyValue', Money::class, ['currency' => 'USD'], value: '20000000000')
+        ->createElementWithFields()->element;
+    $ids = [$entry->id];
+
+    foreach (['1000', '15000000000', '5000'] as $value) {
+        $next = EntryModel::factory()->createElement(['typeId' => $entry->typeId, 'sectionId' => $entry->sectionId]);
+        $next->setFieldValue('moneyValue', $value);
+        expect(Elements::saveElement($next))->toBeTrue();
+        $ids[] = $next->id;
+    }
+
+    $field = $entry->getFieldLayout()->getFieldByHandle('moneyValue');
+    $query = fn () => Entry::find()->id($ids)->orderBy('id');
+
+    expect($query()->moneyValue('>= 100000000')->ids())->toBe([$ids[0], $ids[2]])
+        ->and($query()->moneyValue('< 100000000')->ids())->toBe([$ids[1], $ids[3]])
+        ->and($query()->moneyValue('150000000')->ids())->toBe([$ids[2]])
+        ->and($query()->reorder()->orderBy($field->getValueSql())->ids())->toBe([$ids[1], $ids[3], $ids[2], $ids[0]]);
 });
 
 test('SQLite bigint fields preserve integers beyond floating point precision', function () {

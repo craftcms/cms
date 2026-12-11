@@ -46,6 +46,7 @@ beforeEach(function (): void {
     $this->editor = UserModel::factory()
         ->withPermissions([
             'accessCp',
+            'accessGraphql',
             "viewEntries:{$this->section->uid}",
             "saveEntries:{$this->section->uid}",
             "deleteEntries:{$this->section->uid}",
@@ -77,7 +78,7 @@ it('only returns the entries the token’s user can view', function (): void {
 });
 
 it('varies cached results by the user’s permissions', function (): void {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
     actingAs(UserModel::findOrFail($this->editor->id));
     $gql = app(Gql::class);
     $query = '{ entries(section: "news") { id } }';
@@ -138,7 +139,7 @@ it('rejects invalid access tokens and tokens without a GraphQL scope', function 
 ]);
 
 it('keeps the request’s site token out of its OAuth discovery metadata', function (): void {
-    $headers = ['X-Craft-Site-Token' => Crypt::encrypt((string) Sites::getPrimarySite()->id)];
+    $headers = ['X-Craft-Site-Token' => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time())];
 
     $resource = $this->getJson('https://localhost/.well-known/oauth-protected-resource/actions/graphql/api', $headers)
         ->assertOk()
@@ -168,7 +169,7 @@ it('lets OAuth clients discover, register for, and use the API with the access l
         'redirect_uris' => ['https://client.example/callback'],
     ])->assertCreated()->assertJsonPath('scope', 'graphql:read graphql:write')->json('client_id');
 
-    actingAs(UserModel::findOrFail($this->editor->id), Cms::config()->getAuthGuard());
+    actingAs(UserModel::findOrFail($this->editor->id), Cms::config()->security->getAuthGuard());
     $this->get($metadata['authorization_endpoint'].'?'.http_build_query([
         'response_type' => 'code',
         'client_id' => $clientId,
@@ -211,14 +212,39 @@ it('lets OAuth clients discover, register for, and use the API with the access l
     'read and write' => ['graphql:write', ['graphql:read', 'graphql:write'], true],
 ]);
 
+it('lets OAuth clients discover the API’s OAuth endpoints', function (bool $headlessMode, bool $cpRequest): void {
+    Cms::config()->headlessMode = $headlessMode;
+    $apiPath = ($cpRequest ? Cms::config()->routing->cpTrigger.'/' : '').'actions/graphql/api';
+
+    $challenge = $this->postJson("/$apiPath", ['query' => '{ __typename }'], ['Authorization' => 'Bearer not.a.jwt'])
+        ->assertUnauthorized()
+        ->headers->get('WWW-Authenticate');
+    preg_match('/resource_metadata="([^"]+)"/', $challenge, $match);
+
+    $resource = $this->getJson($match[1])->assertOk()->json();
+    $issuer = parse_url($resource['authorization_servers'][0]);
+    $metadata = $this->getJson("{$issuer['scheme']}://{$issuer['host']}/.well-known/oauth-authorization-server{$issuer['path']}")
+        ->assertOk()
+        ->json();
+
+    expect($resource['resource'])->toEndWith('://localhost/actions/graphql/api')
+        ->and($metadata['issuer'])->toBe($resource['authorization_servers'][0]);
+    $this->postJson($metadata['token_endpoint'])->assertStatus(400);
+    $this->postJson($metadata['registration_endpoint'])->assertStatus(400);
+    $this->get($metadata['authorization_endpoint'])->assertStatus(400);
+})->with([
+    'in headless mode' => [true, false],
+    'from its control panel action URL' => [false, true],
+]);
+
 it('pairs X-Craft-Gql-Token headers with the user’s access token or session', function (): void {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
     $schema = new GqlSchema(['name' => 'Front end', 'scope' => GqlHelper::createFullAccessSchema()->scope]);
     GqlFacade::saveSchema($schema);
     GqlFacade::saveToken(new GqlToken(['name' => 'Front end', 'schemaId' => $schema->id, 'accessToken' => 'front-end', 'enabled' => true]));
 
-    // The user has no permissions, so the schema can only come from the GraphQL token
-    $user = UserModel::factory()->createElement(['admin' => false]);
+    // The user can only use the API, so the schema can only come from the GraphQL token
+    $user = UserModel::factory()->withPermissions(['accessGraphql'])->createElement(['admin' => false]);
     $draft = app(Drafts::class)->createDraft($this->peer, $user->id, provisional: true);
     $draft->title = 'Unsaved changes';
     Elements::saveElement($draft);
@@ -247,7 +273,7 @@ it('pairs X-Craft-Gql-Token headers with the user’s access token or session', 
     ])->assertOk()->json('data.entries');
     app(Factory::class)->forgetGuards();
     expect($editable())->toBe([]);
-    app(UserPermissions::class)->saveUserPermissions($user->id, ["viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}"]);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessGraphql', "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}"]);
     app(Factory::class)->forgetGuards();
     expect($editable())->toEqualCanonicalizing([['id' => (string) $this->own->id], ['id' => (string) $this->peer->id]]);
 
@@ -258,8 +284,64 @@ it('pairs X-Craft-Gql-Token headers with the user’s access token or session', 
 
     // The same goes for users authenticated by their session
     app(Factory::class)->forgetGuards();
-    actingAs(UserModel::findOrFail($user->id), Cms::config()->getAuthGuard());
+    actingAs(UserModel::findOrFail($user->id), Cms::config()->security->getAuthGuard());
     graphQL("{ entry(id: {$this->peer->id}, withProvisionalDrafts: true) { title } }", ['X-Craft-Gql-Token' => 'front-end'])
         ->assertOk()
         ->assertJsonPath('data.entry.title', 'Unsaved changes');
+});
+
+it('requires control panel access for access tokens sent to the control panel’s action URL', function (): void {
+    $cpPath = '/'.Cms::config()->routing->cpTrigger.'/actions/graphql/api';
+    $request = function (string $token, string $path = '/actions/graphql/api'): TestResponse {
+        app(Factory::class)->forgetGuards();
+
+        return $this->postJson($path, ['query' => '{ ping }'], ['Authorization' => "Bearer $token"]);
+    };
+    $siteUser = UserModel::factory()->withPermissions(['accessGraphql'])->createElement(['admin' => false]);
+
+    $request(gqlUserToken($siteUser), $cpPath)->assertForbidden();
+    $request(gqlUserToken($this->editor), $cpPath)->assertOk()->assertJsonPath('data.ping', 'pong');
+    $request(gqlUserToken($siteUser))->assertOk()->assertJsonPath('data.ping', 'pong');
+});
+
+it('requires offline access for access tokens while the system is offline', function (): void {
+    $cpPath = '/'.Cms::config()->routing->cpTrigger.'/actions/graphql/api';
+    $request = function (string $token, string $path = '/actions/graphql/api'): TestResponse {
+        app(Factory::class)->forgetGuards();
+
+        return $this->postJson($path, ['query' => '{ ping }'], ['Authorization' => "Bearer $token"]);
+    };
+    $user = fn (array $permissions) => UserModel::factory()->withPermissions(['accessGraphql', ...$permissions])->createElement(['admin' => false]);
+    $tokens = [
+        'none' => gqlUserToken($user([])),
+        'site' => gqlUserToken($user(['accessSiteWhenSystemIsOff'])),
+        'cp' => gqlUserToken($user(['accessCp'])),
+        'cpOffline' => gqlUserToken($user(['accessCp', 'accessCpWhenSystemIsOff'])),
+    ];
+    app()->maintenanceMode()->activate([]);
+
+    try {
+        $request($tokens['none'])->assertServiceUnavailable();
+        $request($tokens['site'])->assertOk()->assertJsonPath('data.ping', 'pong');
+        $request($tokens['cp'], $cpPath)->assertServiceUnavailable();
+        $request($tokens['cpOffline'], $cpPath)->assertOk()->assertJsonPath('data.ping', 'pong');
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
+it('requires the GraphQL permission for access tokens, unless the user is an admin', function (): void {
+    $user = UserModel::factory()->withPermissions(['accessCp'])->createElement(['admin' => false]);
+
+    expect(app(PersonalAccessTokens::class)->scopeGroupsFor($user)->has('graphql'))->toBeFalse()
+        ->and(fn () => gqlUserToken($user))->toThrow(InvalidArgumentException::class);
+
+    $admin = UserModel::factory()->createElement(['admin' => true]);
+    gqlAsUser(gqlUserToken($admin), '{ ping }')->assertOk()->assertJsonPath('data.ping', 'pong');
+
+    // Tokens stop working when their user loses it
+    $token = gqlUserToken($this->editor);
+    gqlAsUser($token, '{ ping }')->assertOk()->assertJsonPath('data.ping', 'pong');
+    app(UserPermissions::class)->saveUserPermissions($this->editor->id, ['accessCp']);
+    gqlAsUser($token, '{ ping }')->assertUnauthorized();
 });

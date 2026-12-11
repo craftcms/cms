@@ -91,7 +91,6 @@ class Paginator extends BaseObject
      * Constructor
      *
      * @param QueryInterface $query The query that should be paginated
-     * @param array $config
      */
     public function __construct(QueryInterface $query, array $config = [])
     {
@@ -123,8 +122,6 @@ class Paginator extends BaseObject
 
     /**
      * Returns the total number of query results
-     *
-     * @return int|float
      */
     public function getTotalResults(): float|int
     {
@@ -133,8 +130,6 @@ class Paginator extends BaseObject
 
     /**
      * Returns the total number of pages
-     *
-     * @return int
      */
     public function getTotalPages(): int
     {
@@ -143,8 +138,6 @@ class Paginator extends BaseObject
 
     /**
      * Returns the current page
-     *
-     * @return int
      */
     public function getCurrentPage(): int
     {
@@ -153,8 +146,6 @@ class Paginator extends BaseObject
 
     /**
      * Sets the current page
-     *
-     * @param int $currentPage
      */
     public function setCurrentPage(int $currentPage): void
     {
@@ -170,8 +161,6 @@ class Paginator extends BaseObject
 
     /**
      * Returns the results for the current page
-     *
-     * @return array
      */
     public function getPageResults(): array
     {
@@ -181,7 +170,6 @@ class Paginator extends BaseObject
     /**
      * Sets the results for the current page.
      *
-     * @param array $pageResults
      * @since 3.1.22
      */
     public function setPageResults(array $pageResults): void
@@ -192,8 +180,6 @@ class Paginator extends BaseObject
 
     /**
      * Returns the offset of the first result returned by [[getPageResults()]]
-     *
-     * @return int|float
      */
     public function getPageOffset(): float|int
     {
@@ -237,7 +223,7 @@ class Paginator extends BaseObject
         $this->totalResults = $totalResults;
         $this->totalPages = $totalPages;
         $this->_pageResults = $pageResults;
-        $pageParam = Cms::config()->getPageTriggerParam();
+        $pageParam = Cms::config()->routing->getPageTriggerParam();
         $this->paginator = new LengthAwarePaginator(
             items: $pageResults,
             total: $totalResults,

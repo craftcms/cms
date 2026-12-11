@@ -7,12 +7,14 @@
   import UpdaterController from '@actions/Updates/UpdaterController';
   import UpdatesController from '@actions/Updates/UpdatesController';
   import type {UiValues} from '@/modules/ui/types';
+  import type {SecurityAdvisory} from '@/common/types';
 
   interface Release extends UiValues {
     version: string;
     date: string | null;
     critical: boolean;
     notes: string | null;
+    securityAdvisories?: SecurityAdvisory[];
   }
 
   interface UpdateInfo extends UiValues {
@@ -57,6 +59,7 @@
       params: {
         forceRefresh: true,
         includeDetails: true,
+        includeSecurityAdvisories: 1,
       },
     });
 
@@ -203,7 +206,7 @@
   <!-- Error State -->
   <craft-empty
     v-if="isError"
-    icon="alert-circle"
+    icon="triangle-exclamation"
     :label="t('Unable to fetch updates at this time.')"
   ></craft-empty>
 
@@ -212,7 +215,7 @@
     <!-- No Updates Available -->
     <craft-empty
       v-if="!showUpdates"
-      icon="check"
+      icon="circle-check"
       :label="t('You’re all up to date!')"
     ></craft-empty>
 

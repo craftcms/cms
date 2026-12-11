@@ -703,7 +703,7 @@
                 <craft-button
                   v-if="editable && control.props.allowDelete"
                   type="button"
-                  icon="trash"
+                  icon="xmark"
                   variant="plain"
                   size="small"
                   .disabled="!canDelete"

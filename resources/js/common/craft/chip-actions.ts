@@ -163,6 +163,9 @@ async function addActionsToActionMenu(
   } else {
     content.append(...nodes);
   }
+
+  // The server hides a menu it rendered without items
+  actionMenu.removeAttribute('hidden');
 }
 
 /** Chips with no action container at all, from very old or custom markup. */

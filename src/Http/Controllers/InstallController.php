@@ -93,7 +93,7 @@ readonly class InstallController
         $defaultSiteUrl = $this->defaultSiteUrl();
         $defaultSiteLanguage = $this->defaultSiteLanguage();
         $dbConfig = DB::getConfig();
-        $postCpLoginRedirect = Cms::config()->postCpLoginRedirect;
+        $postCpLoginRedirect = Cms::config()->routing->postCpLoginRedirect;
 
         return Inertia::render('install/Install', [
             'showDbScreen' => $showDbScreen,
@@ -110,16 +110,24 @@ readonly class InstallController
                 'label' => $locale->getDisplayName(app()->getLocale()),
                 'selected' => $locale->id === $defaultSiteLanguage,
             ])),
-            'timezone' => Inertia::defer(function () {
+            'timezoneOptions' => Inertia::defer(function () {
                 $timezoneOptions = SelectOptions::getTimeZoneOptions();
+                $envOptions = SelectOptions::getEnvOptions(array_column($timezoneOptions, 'value'));
 
-                return array_merge($timezoneOptions, SelectOptions::getEnvOptions(array_column($timezoneOptions, 'value')));
+                // Put the city in the label, so it can be searched for and still shows once selected
+                $timezoneOptions = array_map(fn (array $option) => [
+                    'value' => $option['value'],
+                    'label' => isset($option['data']['hint']) ? "{$option['label']} – {$option['data']['hint']}" : $option['label'],
+                ], $timezoneOptions);
+
+                return array_merge($timezoneOptions, $envOptions);
             }),
             'baseUrlTextExpanderTriggers' => SelectOptions::getEnvTextExpanderTriggers(true, fn ($value) => Str::isUrl($value)),
             'defaultSystemName' => $defaultSystemName,
             'defaultSiteUrl' => $defaultSiteUrl,
             'defaultSiteLanguage' => $defaultSiteLanguage,
-            'useEmailAsUsername' => $generalConfig->useEmailAsUsername,
+            'defaultTimezone' => $this->defaultTimezone(),
+            'useEmailAsUsername' => $generalConfig->users->useEmailAsUsername,
             'dbConfig' => [
                 'driver' => $this->dbDriver($dbConfig['driver'] ?? null),
             ],
@@ -168,7 +176,7 @@ readonly class InstallController
     {
         $request->validate([
             'email' => ['required', 'email:strict'],
-            'username' => [Rule::excludeIf($generalConfig->useEmailAsUsername), 'required', 'string', 'max:255', 'alpha_num'],
+            'username' => [Rule::excludeIf($generalConfig->users->useEmailAsUsername), 'required', 'string', 'max:255', 'alpha_num'],
             'password' => ['required', Password::default()],
         ]);
 
@@ -238,7 +246,8 @@ readonly class InstallController
         $username = $request->input('account.username', $email);
         $siteUrl = $request->input('site.baseUrl');
 
-        if (! in_array($siteUrl[0], ['@', '$']) && ! app()->isEphemeral()) {
+        // Laravel doesn’t load .env while the config is cached, so `$APP_URL` wouldn’t resolve to what we write
+        if ($siteUrl && ! in_array($siteUrl[0], ['@', '$']) && ! app()->configurationIsCached()) {
             try {
                 Env::writeVariable('APP_URL', $siteUrl, $path, overwrite: true);
                 $siteUrl = '$APP_URL';
@@ -283,26 +292,16 @@ readonly class InstallController
             $this->writeDbEnv($dbData, $path);
         }
 
-        $redirect = Cms::config()->postCpLoginRedirect;
+        $redirect = Cms::config()->routing->postCpLoginRedirect;
 
         return new JsonResponse(['redirect' => Url::cpUrl($redirect)]);
     }
 
     private function canControlDbConfig(): bool
     {
-        // If this is ephemeral storage, then we can't be writing to a .env file
-        if (app()->isEphemeral()) {
-            return false;
-        }
-
-        // If the .env file doesn't exist or isn't writable, we definitely can't do anything about it
-        $path = app()->environmentFilePath();
-        if (! file_exists($path) || ! is_writable($path)) {
-            return false;
-        }
-
-        // Nothing else to worry about, thanks to `CRAFT_X` environment variable overrides
-        return true;
+        return ! app()->configurationIsCached()
+            && is_file(app()->environmentFilePath())
+            && is_writable(app()->environmentFilePath());
     }
 
     /**

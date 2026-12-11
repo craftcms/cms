@@ -544,6 +544,23 @@ test('traverse data array supports escaped periods in paths', function () {
     expect($data['foo.bar'])->toBe([]);
 });
 
+test('diff reflects YAML changes made after it was cached', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set('diffTest.value', 'loaded');
+    $projectConfig->regenerateExternalConfig();
+    $projectConfig->reset();
+
+    expect(ProjectConfigHelper::diff())->not->toContain('diffTest');
+
+    $path = Path::projectConfigFile();
+    File::put($path, str_replace('value: loaded', 'value: pending', File::get($path)));
+    $projectConfig->reset();
+
+    expect(ProjectConfigHelper::diff())
+        ->toMatch('/^-\s+loaded$/m')
+        ->toMatch('/^\+\s+pending$/m');
+});
+
 test('path claims prevent recursive processing and reset every category', function (string $method, array $paths) {
     $projectConfig = Mockery::mock(ProjectConfig::class, [Cms::config()])->makePartial();
     $this->instance(ProjectConfig::class, $projectConfig);

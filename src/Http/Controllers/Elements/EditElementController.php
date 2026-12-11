@@ -181,7 +181,7 @@ class EditElementController
             ];
         }
 
-        $previewToken = $previewTargets ? Str::random(32, extendedChars: true) : null;
+        $previewToken = $previewTargets ? Str::random(32) : null;
 
         $notice = match (true) {
             $element->isProvisionalDraft => $this->draftNotice(...),
@@ -237,14 +237,14 @@ class EditElementController
                         'isUnpublishedDraft' => $isUnpublishedDraft,
                         'previewTargets' => $previewTargets,
                         'previewToken' => $previewToken,
-                        'hashedPreviewToken' => $previewToken ? Crypt::encrypt($previewToken) : null,
+                        'hashedPreviewToken' => $previewToken ? Crypt::encrypt(sprintf('preview:%s:%s', $previewToken, $this->request->craftUser()?->getCraftUserId())) : null,
                         'previewParamValue' => $previewTargets ? Crypt::encrypt(Str::random(10)) : null,
                         'revisionId' => $element->revisionId,
                         'fieldId' => $element instanceof NestedElementInterface ? $element->getField()?->id : null,
                         'ownerId' => $element instanceof NestedElementInterface ? $element->getOwnerId() : null,
                         'siteId' => $element->siteId,
                         'siteStatuses' => $siteStatuses,
-                        'siteToken' => (app()->isDownForMaintenance() || ! $element->getSite()->getEnabled()) ? Crypt::encrypt((string) $element->siteId) : null,
+                        'siteToken' => (app()->isDownForMaintenance() || ! $element->getSite()->getEnabled()) ? Crypt::encrypt(sprintf('%s:%s', $element->siteId, time())) : null,
                         'updatedTimestamp' => $element->dateUpdated?->getTimestamp(),
                         'canonicalUpdatedTimestamp' => $canonical->dateUpdated?->getTimestamp(),
                         'isStatic' => $isRevision || ! $canSave,
@@ -315,7 +315,7 @@ class EditElementController
             Html::tag('div', '', [
                 'class' => ['content-notice-icon'],
                 'aria' => ['hidden' => 'true'],
-                'data' => ['icon' => 'lightbulb'],
+                'data' => ['icon' => 'circle-info'],
             ]).
             Html::tag('p', t('You’re viewing a revision. None of the {type}’s fields are editable.', [
                 'type' => $elementType,

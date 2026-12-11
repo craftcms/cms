@@ -74,7 +74,7 @@ class UserGroup extends Component implements Actionable, Chippable, CpEditable, 
             return null;
         }
 
-        return "settings/users/groups/$this->id";
+        return Url::cpUrl("settings/users/groups/$this->id");
     }
 
     public function getActionMenuItems(): array
@@ -157,7 +157,7 @@ class UserGroup extends Component implements Actionable, Chippable, CpEditable, 
         ];
 
         if ($withPermissions && $this->id) {
-            $config['permissions'] = UserPermissions::getPermissionsByGroupId($this->id)->sort()->all();
+            $config['permissions'] = UserPermissions::getPermissionsByGroupId($this->id)->sort()->values()->all();
         }
 
         return $config;

@@ -289,13 +289,14 @@ it('returns different filtered and unfiltered counts when filters are applied', 
         ->assertJsonPath('unfilteredTotal', 2);
 });
 
-it('requires owner scope for embedded index routes', function () {
+it('requires the whole owner scope for embedded index routes that name an owner', function () {
     EntryModel::factory()->create();
 
     ($this->postIndexAction)('get-elements', [
         'context' => ElementSources::CONTEXT_EMBEDDED_INDEX,
+        'attribute' => 'addresses',
     ])->assertUnprocessable()
-        ->assertJsonValidationErrors(['ownerElementType', 'ownerId', 'ownerSiteId', 'attribute']);
+        ->assertJsonValidationErrors(['ownerElementType', 'ownerId', 'ownerSiteId']);
 });
 
 it('returns filter hud html with asset payloads', function () {
@@ -342,8 +343,8 @@ it('preserves the legacy action route contract for get-elements', function () {
     EntryModel::factory()->create();
 
     postJson('/'.implode('/', array_filter([
-        Cms::config()->cpTrigger,
-        Cms::config()->actionTrigger,
+        Cms::config()->routing->cpTrigger,
+        Cms::config()->routing->actionTrigger,
         'element-indexes/get-elements',
     ])), [
         'context' => ElementSources::CONTEXT_INDEX,
@@ -746,3 +747,21 @@ it('uses the validated owner site for embedded Matrix rows', function () {
                 ! str_contains($titles, 'Primary site child');
         });
 });
+
+it('rejects element ID templates in filter hud conditions', function (bool $serialized) {
+    $config = [
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'conditionRules' => [
+            ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+        ],
+    ];
+
+    ($this->postIndexAction)('filter-hud', [
+        'id' => 'filters',
+        ...($serialized ? ['serialized' => http_build_query(['condition' => $config])] : ['conditionConfig' => $config]),
+    ])->assertJsonValidationErrorFor('conditionConfig');
+})->with([
+    'conditionConfig' => [false],
+    'serialized' => [true],
+]);

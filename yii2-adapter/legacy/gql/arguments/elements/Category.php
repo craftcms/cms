@@ -43,6 +43,11 @@ class Category extends StructureElementArguments
                 'type' => Type::listOf(QueryArgument::getType()),
                 'description' => 'Narrows the query results based on the category groups the categories belong to, per the groups’ IDs.',
             ],
+            'ref' => [
+                'name' => 'ref',
+                'type' => Type::listOf(Type::string()),
+                'description' => 'Narrows the query results based on a reference string.',
+            ],
         ]);
     }
 

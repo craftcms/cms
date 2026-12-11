@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Element\Events\ElementEditorPayloadResolving;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\SavesElement;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\ViewModels\AssetEditViewModel;
@@ -45,10 +46,14 @@ class EditAssetController
 
         $this->applyParamsToElement($element);
 
-        return Inertia::render('assets/Edit', new AssetEditViewModel(
+        $viewModel = new AssetEditViewModel(
             asset: $element,
             request: $this->request,
             canSave: $this->canSave($element, $this->request->craftUser()),
-        ));
+        );
+
+        event($event = new ElementEditorPayloadResolving($element, $viewModel->toArray(), 'main-form'));
+
+        return Inertia::render('assets/Edit', $event->data);
     }
 }

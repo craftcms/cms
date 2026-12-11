@@ -1,6 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import {expect} from 'storybook/test';
 import {html} from 'lit';
 
@@ -8,20 +7,15 @@ import './disclosure.js';
 import type CraftDisclosure from './disclosure.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `disclosure.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `disclosure.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftDisclosure>('craft-disclosure');
-
-type CraftDisclosureArgs = CraftDisclosure & typeof args;
+type CraftDisclosureArgs = Partial<CraftDisclosure>;
 
 const meta = {
   title: 'Components/Disclosure',
   component: 'craft-disclosure',
-  args,
-  argTypes,
   render: (args) => html`
     <craft-disclosure state="${args.state || 'collapsed'}">
       <button type="button" aria-controls="disclosure-target">

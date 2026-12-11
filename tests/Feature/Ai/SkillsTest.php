@@ -49,7 +49,7 @@ function mcpUser(array $permissions): void
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
-    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'editSite:'.Sites::getPrimarySite()->uid, ...$permissions])->create(['admin' => false]);
+    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'accessMcp', 'editSite:'.Sites::getPrimarySite()->uid, ...$permissions])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 }
 
@@ -218,7 +218,7 @@ it('only links MCP clients to edit skills if the user can use the control panel'
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
-    $user = UserModel::factory()->withPermissions(['useCraftMcp', 'accessUtilities', 'utility:ai-guidance'])->create(['admin' => false]);
+    $user = UserModel::factory()->withPermissions(['useCraftMcp', 'accessMcp', 'accessUtilities', 'utility:ai-guidance'])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 
     McpRequest::send($this, 'tools/call', ['name' => 'skills_create', 'arguments' => ['title' => 'Teaser', 'description' => 'Use for teasers.', 'instructions' => 'Write a teaser.']])
@@ -231,7 +231,7 @@ it('only offers MCP clients the skills to manage, and links to edit them, if the
     mcpUser([]);
     skill('Voice');
 
-    $tools = McpRequest::send($this, 'tools/list')->assertOk()->json('result.tools.*.name');
+    $tools = array_column(McpRequest::tools($this), 'name');
 
     McpRequest::send($this, 'tools/call', ['name' => 'skills_list', 'arguments' => []])
         ->assertOk()

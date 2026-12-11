@@ -39,11 +39,7 @@
     </div>
 
     <div v-else class="grid gap-xl">
-      <craft-callout
-        v-if="sectionsFailed"
-        variant="danger"
-        icon="triangle-exclamation"
-      >
+      <craft-callout v-if="sectionsFailed" variant="danger">
         {{ t('Couldn’t load featured plugins.') }}
       </craft-callout>
 

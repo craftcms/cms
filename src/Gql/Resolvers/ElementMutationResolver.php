@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers;
 
+use CraftCms\Cms\Element\Attributes\ElementProperty;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Enums\ElementPropertyType;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Gql\Events\ElementPopulated;
 use CraftCms\Cms\Gql\Events\ElementPopulating;
@@ -92,6 +94,14 @@ abstract class ElementMutationResolver extends MutationResolver
                     $element->setFieldValueFromRequest($argument, $value);
                 }
             } elseif ($element->canSetProperty($argument)) {
+                // GraphQL passes `ID` arguments as strings, but element ID properties are typed as integers
+                if (
+                    is_string($value) &&
+                    (ElementProperty::all($element::class)[$argument] ?? null)?->type === ElementPropertyType::Id &&
+                    ($id = filter_var($value, FILTER_VALIDATE_INT)) !== false
+                ) {
+                    $value = $id;
+                }
                 $element->{$argument} = $value;
             }
         }

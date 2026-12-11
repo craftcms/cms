@@ -390,7 +390,7 @@ class NestedElementManager extends Component
         bool $prevalidate = false,
     ): string {
         // Nested elements are edited in an `elements/edit` slideout, whether or not they also have an edit page.
-        return Url::cpUrl(Cms::config()->actionTrigger.'/elements/edit', array_filter([
+        return Url::cpUrl(Cms::config()->routing->actionTrigger.'/elements/edit', array_filter([
             'elementId' => $element->isProvisionalDraft ? $element->getCanonicalId() : $element->id,
             'siteId' => $element->siteId,
             'fieldId' => $fieldId,
@@ -450,7 +450,6 @@ class NestedElementManager extends Component
         return [
             'context' => 'field',
             'showActionMenu' => true,
-            'showStatus' => true,
             'showNestedActions' => ! $config['static'],
             'selectable' => $config['selectable'],
             'sortable' => $config['sortable'],
@@ -894,6 +893,10 @@ class NestedElementManager extends Component
 
     private function propagateRequired(ElementInterface $owner, ?ElementInterface $localizedOwner = null): bool
     {
+        if (! $owner->propagateRequired) {
+            return false;
+        }
+
         foreach ($this->fieldInstances($owner) as $instance) {
             if (
                 $instance->layoutElement->required &&
@@ -1488,8 +1491,11 @@ class NestedElementManager extends Component
                 ->ignorePlaceholders()
                 ->all();
 
+            // The query factory may scope the query to the owner's site, so use the owner from that site
+            $localizedOwner = $localizedOwners[$canonicalOwner->siteId];
+
             /** @var NestedElementInterface[] $derivativeElements */
-            $derivativeElements = $this->nestedElementQuery($owner)
+            $derivativeElements = $this->nestedElementQuery($localizedOwner)
                 ->siteId($canonicalOwner->siteId)
                 ->status(null)
                 ->trashed(null)
@@ -1497,9 +1503,24 @@ class NestedElementManager extends Component
                 ->indexBy('canonicalId')
                 ->all();
 
+            // Keep the derivative's own sort order if it was modified for this site
+            $mergeSortOrder = ! $this->isModified($localizedOwner);
+
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
                     $derivativeElement = $derivativeElements[$canonicalElement->id];
+
+                    if (
+                        $mergeSortOrder &&
+                        ! $canonicalElement->trashed &&
+                        $derivativeElement->getSortOrder() !== $canonicalElement->getSortOrder()
+                    ) {
+                        DB::table(Table::ELEMENTS_OWNERS)
+                            ->where('elementId', $derivativeElement->id)
+                            ->where('ownerId', $owner->id)
+                            ->update(['sortOrder' => $canonicalElement->getSortOrder()]);
+                        $derivativeElement->setSortOrder($canonicalElement->getSortOrder());
+                    }
 
                     if ($canonicalElement->trashed) {
                         if ($derivativeElement->dateUpdated == $derivativeElement->dateCreated) {

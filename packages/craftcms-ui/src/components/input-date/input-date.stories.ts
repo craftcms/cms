@@ -1,29 +1,24 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './input-date.js';
 import type CraftInputDate from './input-date.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-date.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-date.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftInputDate>('craft-input-date');
-
-type InputDateArgs = CraftInputDate & typeof args;
+type InputDateArgs = Partial<CraftInputDate> &
+  Record<`${string}-${string}`, unknown>;
 
 const meta = {
   title: 'Form Controls/Text Controls/Input Date',
   component: 'craft-input-date',
-  args: {...args, 'label-slot': 'Post Date'},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {'label-slot': 'Post Date'},
 } satisfies Meta<InputDateArgs>;
 
 export default meta;
@@ -57,7 +52,7 @@ export const Disabled: Story = {
 };
 
 export const Readonly: Story = {
-  args: {readonly: true},
+  args: {readOnly: true},
 };
 
 /**

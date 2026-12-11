@@ -42,9 +42,9 @@
 <template>
   <AppLayout fill-viewport>
     <template #page-main>
-      <main id="main" tabindex="-1" class="cp-graphiql">
+      <main id="content-main" tabindex="-1" class="cp-graphiql">
         <div class="cp-graphiql__header">
-          <h1>{{ t('Explore the GraphQL API') }}</h1>
+          <h1 class="cp-h1">{{ t('Explore the GraphQL API') }}</h1>
           <form method="get" :action="exploreUrl" class="schema-selector">
             <Select
               :label="t('Select Schema')"
@@ -91,11 +91,6 @@
     padding-inline: var(--c-spacing-lg);
     border-block-end: var(--c-border-width, 1px) solid
       var(--c-color-neutral-border-quiet);
-  }
-
-  .cp-graphiql__header h1 {
-    margin: 0;
-    font-size: var(--c-text-xl);
   }
 
   .schema-selector {

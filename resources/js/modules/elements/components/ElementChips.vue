@@ -255,6 +255,7 @@
           <craft-indicator
             v-else
             :fill="element.status.fill"
+            :shape="element.status.shape"
             :label="`${t('Status:')} ${element.status.label}`"
           ></craft-indicator>
         </div>
@@ -266,6 +267,11 @@
           >{{ labelFor(element) }}</CpLink
         >
         <template v-else>{{ labelFor(element) }}</template>
+        <!-- As `ElementHtml::elementChipHtml()` adds it to the label -->
+        <craft-badge v-if="element.edited" fill="violet">
+          <craft-icon name="pen-circle" slot="prefix"></craft-icon>
+          {{ t('Edited') }}
+        </craft-badge>
         <slot name="append" :element="element" :index="index"></slot>
 
         <div slot="suffix" class="element-chips__suffix flex items-center">

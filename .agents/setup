@@ -23,6 +23,27 @@ step() {
     time "$@"
 }
 
+# A snapshot keeps generated files from the last setup, so cached_step skips a
+# step when the hash of its inputs matches the one it stored after its last
+# success. Keep a step's stamp beside its output, so deleting the output reruns
+# it. `tracked_contents` lists the content of the files under the given Git
+# pathspecs, uncommitted changes included, for those hashes.
+tracked_contents() {
+    git ls-files --stage -- "$@"
+    git diff HEAD --binary -- "$@"
+}
+cached_step() {
+    local stamp=$1 inputs=$2 name=$3
+    shift 3
+    if [[ $(cat "$stamp" 2>/dev/null || true) == "$inputs" ]]; then
+        printf '\n==> %s: inputs unchanged, skipped\n' "$name"
+        return
+    fi
+    step "$name" "$@"
+    mkdir -p "$(dirname "$stamp")"
+    echo "$inputs" > "$stamp"
+}
+
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 
@@ -61,10 +82,17 @@ if [[ -z $pg_major ]]; then
     pg_major=$(pg_major)
 fi
 
+# Debian 13 renamed libvips42 to libvips42t64. The check below doesn't follow
+# Provides, so with the old name every run would refresh apt and reinstall.
+libvips=libvips42t64
+if [[ $VERSION_CODENAME == bookworm ]]; then
+    libvips=libvips42
+fi
+
 # Backups shell out to the sqlite3 CLI. intl is installed below instead.
 packages=(php8.5-cli php8.5-bcmath php8.5-curl php8.5-gd
     php8.5-mbstring php8.5-mysql php8.5-pgsql php8.5-sqlite3 php8.5-xml
-    php8.5-zip php8.5-soap php8.5-imagick libvips42 unzip sqlite3 zstd fonts-noto-core
+    php8.5-zip php8.5-soap php8.5-imagick "$libvips" unzip sqlite3 zstd fonts-noto-core
     mysql-community-server-core mysql-community-client-core "postgresql-$pg_major")
 missing=()
 for package in "${packages[@]}"; do
@@ -79,9 +107,11 @@ fi
 
 # So the fonts we install (e.g. Noto Sans, for the control panel's system-ui
 # stack) resolve for every user of the orb. Runs even when nothing was just
-# installed, in case the base image's fontconfig state changed.
+# installed, in case the base image's fontconfig state changed. `fc-cache -s`
+# only rescans font folders that changed; reconfiguring the fontconfig package
+# would force a full rebuild, which takes seconds.
 sudo env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure fontconfig-config
-sudo env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure fontconfig
+sudo fc-cache -s
 
 sudo update-alternatives --set php /usr/bin/php8.5
 
@@ -154,22 +184,18 @@ if [[ $(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true) != "$
     sudo rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack
     sudo tar -xJf "$scratch/$archive" -C /usr/local --strip-components=1
 fi
-pnpm_version=$(node -p 'require("./package.json").packageManager.split("@")[1]')
-if [[ $(pnpm --version 2>/dev/null || true) != "$pnpm_version" ]]; then
+# Compare the installed package, not `pnpm --version`: a newer pnpm reports the
+# pinned version by switching to it, which adds a second to every pnpm command.
+read -r pnpm_version installed_pnpm_version < <(node -e '
+    let installed = "";
+    try { installed = require("/usr/local/lib/node_modules/pnpm/package.json").version; } catch {}
+    console.log(require("./package.json").packageManager.split("@")[1], installed);
+')
+if [[ $installed_pnpm_version != "$pnpm_version" ]]; then
     step 'Install pinned pnpm' sudo npm install --global "pnpm@$pnpm_version"
 fi
-if ! command -v composer >/dev/null; then
-    curl -fsSL https://getcomposer.org/installer -o "$scratch/composer-setup.php"
-    expected=$(curl -fsSL https://composer.github.io/installer.sig)
-    actual=$(php -r 'echo hash_file("sha384", $argv[1]);' "$scratch/composer-setup.php")
-    [[ "$actual" == "$expected" ]] || { echo 'Composer installer checksum mismatch' >&2; exit 1; }
-    php "$scratch/composer-setup.php" --2 --install-dir="$scratch" --filename=composer
-    sudo install -m 755 "$scratch/composer" /usr/local/bin/composer
-fi
 
-step 'Install core PHP dependencies' composer install --prefer-dist --no-interaction --no-progress
-step 'Install adapter PHP dependencies' composer --working-dir=yii2-adapter install --prefer-dist --no-interaction --no-progress
-
+# The rest of setup needs node_modules, and the browser download overlaps it.
 # Keep registry credentials out of the repository. Supply
 # CRAFT_FONTAWESOME_TOKEN as an Amp project secret for cold installs.
 if [[ -n ${CRAFT_FONTAWESOME_TOKEN:-} ]]; then
@@ -187,6 +213,23 @@ if [[ -n ${CRAFT_FONTAWESOME_TOKEN:-} && ! -f node_modules/@awesome.me/kit-ddaed
     step 'Retry private kit installation' pnpm --config.optimisticRepeatInstall=false install --prefer-offline --frozen-lockfile --trust-lockfile
 fi
 
+# The browser download is network-bound, so overlap it with everything below.
+# Its output is printed once it finishes.
+step 'Install test browser' pnpm exec playwright install --with-deps --only-shell chromium > "$scratch/browser.log" 2>&1 &
+browser_pid=$!
+
+if ! command -v composer >/dev/null; then
+    curl -fsSL https://getcomposer.org/installer -o "$scratch/composer-setup.php"
+    expected=$(curl -fsSL https://composer.github.io/installer.sig)
+    actual=$(php -r 'echo hash_file("sha384", $argv[1]);' "$scratch/composer-setup.php")
+    [[ "$actual" == "$expected" ]] || { echo 'Composer installer checksum mismatch' >&2; exit 1; }
+    php "$scratch/composer-setup.php" --2 --install-dir="$scratch" --filename=composer
+    sudo install -m 755 "$scratch/composer" /usr/local/bin/composer
+fi
+
+step 'Install core PHP dependencies' composer install --prefer-dist --no-interaction --no-progress
+step 'Install adapter PHP dependencies' composer --working-dir=yii2-adapter install --prefer-dist --no-interaction --no-progress
+
 # SQLite needs no daemon and these files survive snapshot activation/resume.
 [[ -f tests/.env ]] || cp tests/.env.example.sqlite tests/.env
 [[ -f database/craft_tests.sqlite ]] || touch database/craft_tests.sqlite
@@ -196,7 +239,13 @@ if [[ ! -f node_modules/@awesome.me/kit-ddaed3f5c5/icons/metadata/icons.json ]];
     echo 'Missing Font Awesome kit. Add CRAFT_FONTAWESOME_TOKEN to Amp project secrets, then rerun setup.' >&2
     exit 1
 fi
-step 'Copy icons' composer copy-icons
+# The icons only change with the Font Awesome kit, the script, or the
+# repository's own custom icons, which the script also writes.
+icon_inputs=$({
+    cat node_modules/@awesome.me/kit-ddaed3f5c5/package.json
+    tracked_contents scripts/copyicons.php src/Support/Search.php cms-assets/resources/icons
+} | sha256sum)
+cached_step cms-assets/resources/icons/.setup-inputs "$icon_inputs" 'Copy icons' composer copy-icons
 
 # Snapshots from before the Craft 5 worktree was dropped still carry it and its
 # agent guidance; remove both so agents don't use a stale 5.x checkout. Orbs
@@ -211,18 +260,32 @@ if [[ -f ~/.config/amp/AGENTS.md ]]; then
     cat "$scratch/AGENTS.md" > ~/.config/amp/AGENTS.md
 fi
 
-# The browser download is network-bound, so overlap it with the CPU-bound
-# builds below. Its output is printed once it finishes.
-step 'Install test browser' pnpm exec playwright install --with-deps --only-shell chromium > "$scratch/browser.log" 2>&1 &
-browser_pid=$!
-
 # Build hooks format tracked source; setup should only generate build artifacts,
 # so invoke packages directly to disable hooks. `pnpm run build` builds
 # @craftcms/ui (including its manifest) and the CP; the legacy bundles import
 # @craftcms/ui's dist, so they come last.
-step 'Build @craftcms/garnish' pnpm --config.enablePrePostScripts=false --filter @craftcms/garnish run build
-step 'Build @craftcms/ui and control panel' pnpm --config.enablePrePostScripts=false run build
-step 'Build @craftcms/legacy' pnpm --config.enablePrePostScripts=false --filter @craftcms/legacy run build
+#
+# Like cached_step, but for three builds with outputs in several places. The
+# CP's Tailwind sources and PHP codegen read most of the repository, so the
+# hash covers every file except tests and docs. Deleting node_modules (above)
+# also deletes the stamp.
+frontend_fingerprint=$({
+    node --version
+    tracked_contents . ':(exclude)tests' ':(exclude)tests-playwright' \
+        ':(exclude)docs' ':(exclude,glob)**/*.md'
+} | sha256sum)
+frontend_stamp=node_modules/.cache/craft-setup/frontend-build
+if [[ $(cat "$frontend_stamp" 2>/dev/null || true) == "$frontend_fingerprint" &&
+    -f packages/craftcms-garnish/dist/index.js && -f packages/craftcms-ui/dist/cp.mjs &&
+    -f cms-assets/resources/build/manifest.json && -f cms-assets/resources/legacy/jquery/dist/jquery.js ]]; then
+    printf '\n==> Frontend sources unchanged since the last build; skipping it\n'
+else
+    step 'Build @craftcms/garnish' pnpm --config.enablePrePostScripts=false --filter @craftcms/garnish run build
+    step 'Build @craftcms/ui and control panel' pnpm --config.enablePrePostScripts=false run build
+    step 'Build @craftcms/legacy' pnpm --config.enablePrePostScripts=false --filter @craftcms/legacy run build
+    mkdir -p "$(dirname "$frontend_stamp")"
+    echo "$frontend_fingerprint" > "$frontend_stamp"
+fi
 
 browser_status=0
 wait "$browser_pid" || browser_status=$?

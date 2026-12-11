@@ -229,7 +229,8 @@ trait DisplayedInIndex
             }
         }
 
-        if ($viewState['mode'] === 'table') {
+        // Structure view shows the same columns as table view
+        if (in_array($viewState['mode'], [ElementIndexViewMode::Table->value, ElementIndexViewMode::Structure->value], true)) {
             // Get the table columns
             $variables['attributes'] = ElementSources::getTableAttributes(
                 elementType: static::class,
@@ -576,7 +577,7 @@ trait DisplayedInIndex
     {
         return match ($attribute['value']) {
             'link', 'uri' => $attribute['placeholder'],
-            default => app(ElementAttributeRenderer::class)->attributeHtml(is_callable($attribute['placeholder'] ?? null)
+            default => app(ElementAttributeRenderer::class)->attributeHtml(! is_string($attribute['placeholder'] ?? null) && is_callable($attribute['placeholder'] ?? null)
                 ? $attribute['placeholder']()
                 : $attribute['placeholder'] ?? $attribute['label'],
             ),

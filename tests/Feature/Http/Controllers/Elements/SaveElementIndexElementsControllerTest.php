@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
@@ -18,6 +19,7 @@ use CraftCms\Cms\Element\ElementTypes;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\FieldContext;
 use CraftCms\Cms\Field\Matrix;
@@ -27,7 +29,12 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\ElementIndex\SaveElementIndexElementsController;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Section\Sections;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Fields as FieldsFacade;
+use CraftCms\Cms\Support\Facades\InputNamespace;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Conditions\EmailConditionRule;
 use CraftCms\Cms\User\Conditions\UserCondition;
@@ -35,6 +42,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Symfony\Component\DomCrawler\Crawler;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -183,6 +191,48 @@ it('saves inline-edited elements in a batch', function () {
         ->and(Entry::find()->id($secondEntry->id)->status(null)->one()?->title)->toBe('Second After Save');
 });
 
+it('saves inline-edited Content Block fields under the block’s handle', function () {
+    $headline = Field::factory()->create(['handle' => 'headline', 'type' => PlainText::class]);
+    FieldsFacade::refreshFields();
+    $headlineUid = Str::uuid()->toString();
+    $entry = EntryModel::factory()->withField('hero', ContentBlock::class, [
+        'fieldLayouts' => [
+            Str::uuid()->toString() => [
+                'tabs' => [[
+                    'name' => 'Content',
+                    'elements' => [[
+                        'uid' => $headlineUid,
+                        'type' => CustomField::class,
+                        'fieldUid' => $headline->uid,
+                    ]],
+                ]],
+            ],
+        ],
+    ], value: ['fields' => ['headline' => 'Old headline']])->createElementWithFields()->element;
+    $heroUid = $entry->getFieldLayout()->getCustomFieldElements()[0]->uid;
+
+    // Render the input the way the element index does, and post to the path it names
+    $html = InputNamespace::with('inline', fn () => InputNamespace::namespaceInputs(
+        fn () => $entry->getInlineAttributeInputHtml("contentBlock:$heroUid.field:$headline->uid"),
+        "element-$entry->id[fields]",
+    ));
+    $payload = Json::decode(new Crawler($html)->filter('craft-inline-attribute-ui')->attr('data-payload'));
+    $path = $payload['nodes'][0]['control']['path'];
+
+    expect($path)->toBe(['inline', "element-$entry->id", 'fields', 'hero', 'fields', 'headline']);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'inline',
+        'modifiedDeltaNames' => ["inline[element-$entry->id]"],
+        ...Arr::undot([implode('.', $path) => 'New headline']),
+    ])->assertOk();
+
+    $saved = Entry::find()->id($entry->id)->status(null)->one();
+
+    expect($saved->getFieldValue('hero')->getFieldValue('headline'))->toBe('New headline');
+});
+
 it('saves embedded inline fields on an owner-specific clone without locked fields', function () {
     $fixture = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
@@ -321,7 +371,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
     $fixture = embeddedInlineEditFixture();
     $unrelated = embeddedInlineEditFixture();
     $manager = $fixture['control']->props()['manager'];
-    $postedUid = (string) Str::uuid();
 
     ($this->postSaveElements)([
         ...$manager,
@@ -332,8 +381,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
         'elementindex-test' => [
             "element-{$fixture['nested']->id}" => [
                 'title' => 'Safely updated',
-                'uid' => $postedUid,
-                'canonicalId' => $unrelated['nested']->id,
                 'draftId' => $unrelated['draft']->draftId,
                 'revisionId' => 999999,
                 'fieldId' => $unrelated['field']->id,
@@ -352,7 +399,6 @@ it('ignores embedded ownership and derivative identity attributes from inline ed
 
     expect($draftNested)->not->toBeNull()
         ->and($draftNested->title)->toBe('Safely updated')
-        ->and($draftNested->uid)->not->toBe($postedUid)
         ->and($draftNested->getCanonicalId())->toBe($fixture['nested']->id)
         ->and($draftNested->draftId)->toBeNull()
         ->and($draftNested->revisionId)->toBeNull()
@@ -537,8 +583,8 @@ it('preserves the legacy action route contract for save-elements', function () {
     ]);
 
     postJson('/'.implode('/', array_filter([
-        Cms::config()->cpTrigger,
-        Cms::config()->actionTrigger,
+        Cms::config()->routing->cpTrigger,
+        Cms::config()->routing->actionTrigger,
         'element-indexes/save-elements',
     ])), [
         'elementType' => Entry::class,
@@ -553,3 +599,49 @@ it('preserves the legacy action route contract for save-elements', function () {
 
     expect(Entry::find()->id($entry->id)->status(null)->one()?->title)->toBe('After Save');
 });
+
+it('rejects inline edits that post an element ID', function (string $attribute) {
+    Edition::set(Edition::Pro);
+    $allowedSection = Section::factory()->create();
+    $deniedSection = Section::factory()->create();
+    $editor = UserModel::factory()->withPermissions([
+        'accessCp',
+        "viewEntries:$allowedSection->uid",
+        "saveEntries:$allowedSection->uid",
+        "viewPeerEntries:$allowedSection->uid",
+        "savePeerEntries:$allowedSection->uid",
+    ])->createElement();
+    app(Sections::class)->refreshSections();
+    $entry = EntryModel::factory()->forSection($allowedSection)->createElement(['title' => 'Editable entry']);
+    $target = EntryModel::factory()->forSection($deniedSection)->createElement(['title' => 'Protected entry']);
+    actingAs($editor);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$target->id" => ['title' => 'Changed'],
+        ],
+    ])->assertForbidden();
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => [
+                $attribute => $attribute === 'uid' ? $target->uid : $target->id,
+                'title' => 'Changed',
+            ],
+        ],
+    ])->assertBadRequest();
+
+    $savedEntry = Entry::find()->id($entry->id)->status(null)->one();
+    $savedTarget = Entry::find()->id($target->id)->status(null)->one();
+
+    expect($savedTarget->title)->toBe('Protected entry')
+        ->and($savedTarget->sectionId)->toBe($deniedSection->id)
+        ->and($savedTarget->uid)->toBe($target->uid)
+        ->and($savedEntry->title)->toBe('Editable entry')
+        ->and($savedEntry->uid)->toBe($entry->uid)
+        ->and($savedEntry->getCanonicalId())->toBe($entry->id);
+})->with(['id', 'uid', 'canonicalId']);

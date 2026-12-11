@@ -112,17 +112,18 @@ Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(func
     Route::post(BaseUpdaterController::ACTION_COMPOSER_INSTALL, [UpdaterController::class, 'composerInstall'])->name('composer-install');
     Route::post(BaseUpdaterController::ACTION_COMPOSER_REMOVE, [UpdaterController::class, 'composerRemove'])->name('composer-remove');
     Route::post(BaseUpdaterController::ACTION_FINISH, [UpdaterController::class, 'finish'])->name('finish');
+    Route::post(BaseUpdaterController::ACTION_UPDATE_LICENSE_INFO, [UpdaterController::class, 'updateLicenseInfo'])->name('update-license-info');
 });
 
 Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function () {
     Route::get(CpAuthPath::Login->value, [LoginController::class, 'showLogin']);
-    Route::post(CpAuthPath::Login->value, [LoginController::class, 'attemptLogin'])->middleware('throttle:'.LoginRateLimiter::NAME)->name('login.attempt');
-    Route::match(['get', 'post'], CpAuthPath::Logout->value, [LoginController::class, 'logout'])->name('logout');
+    Route::post(CpAuthPath::Login->value, [LoginController::class, 'attemptLogin'])->middleware('throttle:'.LoginRateLimiter::NAME)->name('login.attempt')->allowDuring2faSetup();
+    Route::match(['get', 'post'], CpAuthPath::Logout->value, [LoginController::class, 'logout'])->name('logout')->allowDuring2faSetup();
     Route::get(CpAuthPath::TwoFactorChallenge->value, [TwoFactorAuthenticationController::class, 'showForm'])->middleware(EnsureTwoFactorChallengeIsRecent::class);
-    Route::get(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'show']);
-    Route::post(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'store']);
-    Route::get(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'show']);
-    Route::post(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'store']);
+    Route::get(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'show'])->allowDuring2faSetup();
+    Route::post(CpAuthPath::SetPassword->value, [SetPasswordController::class, 'store'])->name('set-password.store')->allowDuring2faSetup();
+    Route::get(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'show'])->allowDuring2faSetup();
+    Route::post(CpAuthPath::VerifyEmail->value, [VerifyEmailController::class, 'store'])->name('verify-email.store')->allowDuring2faSetup();
 });
 
 /**
@@ -235,7 +236,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
      */
     $idSlugParams = [
         'id' => '\d+',
-        'slug' => '(?:-[^\/]*)',
+        'slug' => '(?:-[^\/]*)?',
     ];
 
     Route::get('preview/{id}{slug?}', PreviewElementController::class)->where($idSlugParams);

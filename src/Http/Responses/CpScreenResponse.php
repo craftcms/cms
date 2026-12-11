@@ -8,6 +8,7 @@ use CraftCms\Cms\Cp\Components\ActionMenu;
 use CraftCms\Cms\Cp\Components\Button;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\MenuHtml;
 use CraftCms\Cms\Cp\LegacyTabsShim;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
@@ -300,6 +301,8 @@ class CpScreenResponse implements Responsable
 
     /**
      * Sets the control panel edit URL for this screen.
+     *
+     * A slideout links to it from "Open in a new tab", falling back to its own URL.
      */
     public function editUrl(?string $value): self
     {
@@ -840,7 +843,7 @@ class CpScreenResponse implements Responsable
 
         return $request->inertia()
             ? $this->slideoutInertiaResponse($request, $parts)
-            : $this->slideoutJsonResponse($parts);
+            : $this->slideoutJsonResponse($request, $parts);
     }
 
     /**
@@ -853,7 +856,7 @@ class CpScreenResponse implements Responsable
      */
     private function prepareSlideout(Request $request): array
     {
-        $namespace = Str::random(10);
+        $namespace = Str::random(10, extendedChars: false);
         $containerId = $request->header('X-Craft-Container-Id');
 
         if ($this->prepareScreen) {
@@ -862,7 +865,7 @@ class CpScreenResponse implements Responsable
             InputNamespace::with($namespace, fn () => call_user_func($this->prepareScreen, $this, $containerId));
         }
 
-        $extraToolbarItems = is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;
+        $extraToolbarItems = ! is_string($this->toolbarHtml) && is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;
         $notice = $this->noticeHtml ? InputNamespace::namespaceInputs($this->noticeHtml, $namespace) : null;
 
         $tabs = count($this->tabs) > 1 ? InputNamespace::namespaceInputs(fn () => template('_includes/tabs', [
@@ -873,7 +876,7 @@ class CpScreenResponse implements Responsable
             $components = [];
 
             if ($this->contentHtml) {
-                $components[] = is_callable($this->contentHtml) ? call_user_func($this->contentHtml) : $this->contentHtml;
+                $components[] = ! is_string($this->contentHtml) && is_callable($this->contentHtml) ? call_user_func($this->contentHtml) : $this->contentHtml;
             }
 
             if ($this->action) {
@@ -912,10 +915,10 @@ class CpScreenResponse implements Responsable
      *
      * @param  array<string, mixed>  $parts
      */
-    private function slideoutJsonResponse(array $parts): JsonResponse
+    private function slideoutJsonResponse(Request $request, array $parts): JsonResponse
     {
         return new JsonResponse([
-            'editUrl' => $this->editUrl ? Url::cpUrl($this->editUrl) : null,
+            'editUrl' => $this->slideoutEditUrl($request),
             'namespace' => $parts['namespace'],
             'title' => $this->title,
             'notice' => $parts['notice'],
@@ -953,13 +956,13 @@ class CpScreenResponse implements Responsable
     private function slideoutInertiaResponse(Request $request, array $parts): Response
     {
         $props = $parts['inertiaProps'];
-        $props['formActions'] = array_merge($this->resolvedAltActions(), $props['formActions'] ?? []);
+        $props['formActions'] = $this->formActions(null, $props['formActions'] ?? []);
 
         return Inertia::render($this->inertiaPage ?? 'cp/Screen', $props)
             ->with($this->screenProps('slideout', [
                 'containerId' => $parts['containerId'],
                 'namespace' => $parts['namespace'],
-                'editUrl' => $this->editUrl ? Url::cpUrl($this->editUrl) : null,
+                'editUrl' => $this->slideoutEditUrl($request),
                 'bodyClass' => $this->slideoutBodyClass,
                 'action' => $this->action,
                 'formAttributes' => $this->formAttributes,
@@ -981,6 +984,25 @@ class CpScreenResponse implements Responsable
                 'errorSummary' => $parts['errorSummary'],
             ])
             ->toResponse($request);
+    }
+
+    /**
+     * Where the slideout's "Open in a new tab" link goes.
+     *
+     * Falls back to the screen's own URL, since a CP route renders the same
+     * screen as a full page when visited directly. Action URLs aren't pages.
+     */
+    private function slideoutEditUrl(Request $request): ?string
+    {
+        if ($this->editUrl) {
+            return Url::cpUrl($this->editUrl);
+        }
+
+        if (! $request->isMethod('GET') || ! $request->isCpRequest() || $request->isActionRequest()) {
+            return null;
+        }
+
+        return $request->fullUrl();
     }
 
     /**
@@ -1014,14 +1036,14 @@ class CpScreenResponse implements Responsable
 
         $docTitle = $this->docTitle ?? strip_tags($this->title ?? '');
         $crumbs = (is_callable($this->crumbs) ? call_user_func($this->crumbs) : $this->crumbs) ?? [];
-        $toolbar = is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;
-        $addlButtons = is_callable($this->additionalButtonsHtml) ? call_user_func($this->additionalButtonsHtml) : $this->additionalButtonsHtml;
+        $toolbar = ! is_string($this->toolbarHtml) && is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;
+        $addlButtons = ! is_string($this->additionalButtonsHtml) && is_callable($this->additionalButtonsHtml) ? call_user_func($this->additionalButtonsHtml) : $this->additionalButtonsHtml;
         $altActions = is_callable($this->altActions) ? call_user_func($this->altActions) : $this->altActions;
-        $notice = is_callable($this->noticeHtml) ? call_user_func($this->noticeHtml) : $this->noticeHtml;
-        $content = is_callable($this->contentHtml) ? call_user_func($this->contentHtml) : ($this->contentHtml ?? '');
-        $sidebar = is_callable($this->metaSidebarHtml) ? call_user_func($this->metaSidebarHtml) : $this->metaSidebarHtml;
-        $pageSidebar = is_callable($this->pageSidebarHtml) ? call_user_func($this->pageSidebarHtml) : $this->pageSidebarHtml;
-        $errorSummary = is_callable($this->errorSummary) ? call_user_func($this->errorSummary) : $this->errorSummary;
+        $notice = ! is_string($this->noticeHtml) && is_callable($this->noticeHtml) ? call_user_func($this->noticeHtml) : $this->noticeHtml;
+        $content = ! is_string($this->contentHtml) && is_callable($this->contentHtml) ? call_user_func($this->contentHtml) : ($this->contentHtml ?? '');
+        $sidebar = ! is_string($this->metaSidebarHtml) && is_callable($this->metaSidebarHtml) ? call_user_func($this->metaSidebarHtml) : $this->metaSidebarHtml;
+        $pageSidebar = ! is_string($this->pageSidebarHtml) && is_callable($this->pageSidebarHtml) ? call_user_func($this->pageSidebarHtml) : $this->pageSidebarHtml;
+        $errorSummary = ! is_string($this->errorSummary) && is_callable($this->errorSummary) ? call_user_func($this->errorSummary) : $this->errorSummary;
 
         if ($this->action) {
             $content .= Html::actionInput($this->action, [
@@ -1059,7 +1081,6 @@ class CpScreenResponse implements Responsable
             'mainAttributes' => $this->mainAttributes,
             'mainFormAttributes' => $this->formAttributes,
             'redirectUrl' => $this->redirectUrl ? Crypt::encrypt($this->redirectUrl) : null,
-            'formActions' => $this->resolvedAltActions($altActions ?? []),
             'saveShortcutRedirect' => $this->saveShortcutRedirectUrl,
             'contentNotice' => $notice,
             'content' => $content,
@@ -1123,6 +1144,11 @@ class CpScreenResponse implements Responsable
              * unset, so the badge marks exactly what's still unported.
              */
             $templateProps['bridged'] = 'screen';
+
+            // Posted back as the `redirect` param, which must be encrypted.
+            $templateProps['saveShortcutRedirect'] = $this->saveShortcutRedirectUrl
+                ? Crypt::encrypt($this->saveShortcutRedirectUrl)
+                : null;
         }
 
         /**
@@ -1133,15 +1159,27 @@ class CpScreenResponse implements Responsable
             ? $this->inertiaProps->toArray()
             : $this->inertiaProps;
 
-        $templateProps['formActions'] = array_merge(
-            $templateProps['formActions'],
-            $props['formActions'] ?? [],
-        );
+        $templateProps['formActions'] = $this->formActions($altActions ?? [], $props['formActions'] ?? []);
 
         return Inertia::render($page, $props)
             ->with($templateProps)
             ->with($this->screenProps('page', withAssets: $request->inertia()))
             ->toResponse($request);
+    }
+
+    /**
+     * The Save menu's actions: the screen's alternate actions, then the page's
+     * own, as {@see FormActionsResolving} listeners leave them.
+     *
+     * @param  list<array<string, mixed>>|null  $altActions
+     * @param  list<array<string, mixed>>  $pageActions
+     * @return list<array<string, mixed>>
+     */
+    private function formActions(?array $altActions, array $pageActions): array
+    {
+        event($event = new FormActionsResolving(array_merge($this->resolvedAltActions($altActions), $pageActions)));
+
+        return $event->formActions;
     }
 
     /**

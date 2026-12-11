@@ -1,23 +1,21 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {expect} from 'storybook/test';
 
 import './input-money.js';
 import type CraftInputMoney from './input-money.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-money.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-money.ts` surfaces it here without touching this file.
  *
- * The template is written out rather than generated: the value is the
- * `value` property rather than an attribute, and the label is a slot.
+ * The template is written out rather than left to the default render so the
+ * label is slotted as a `<label>` element.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftInputMoney>('craft-input-money');
-
-type CraftInputMoneyArgs = CraftInputMoney & typeof args;
+type CraftInputMoneyArgs = Partial<CraftInputMoney> &
+  Record<`${string}-${string}`, unknown>;
 
 /** The shell every story shares, so each one only supplies its args. */
 const field = (args: Record<string, unknown>) => html`
@@ -30,9 +28,11 @@ const field = (args: Record<string, unknown>) => html`
     .value="${args.value ?? ''}"
   >
     <label slot="label">${args['label-slot']}</label>
-    ${args['help-text-slot']
-      ? html`<span slot="help-text">${args['help-text-slot']}</span>`
-      : ''}
+    ${
+      args['help-text-slot']
+        ? html`<span slot="help-text">${args['help-text-slot']}</span>`
+        : ''
+    }
   </craft-input-money>
 `;
 
@@ -40,13 +40,11 @@ const meta = {
   title: 'Form Controls/Text Controls/Input Money',
   component: 'craft-input-money',
   args: {
-    ...args,
     'label-slot': 'Price',
     value: '1,234.56',
     currency: 'USD',
     locale: 'en-US',
   },
-  argTypes,
   render: (args) => field(args),
 } satisfies Meta<CraftInputMoneyArgs>;
 
@@ -72,6 +70,12 @@ export const JapaneseYen: Story = {
  */
 export const WithoutAffordances: Story = {
   args: {'show-currency': false, clearable: false},
+  play: async ({canvasElement}) => {
+    const input =
+      canvasElement.querySelector<CraftInputMoney>('craft-input-money')!;
+    await expect(input.showCurrency).toBe(false);
+    await expect(input.clearable).toBe(false);
+  },
 };
 
 export const Disabled: Story = {

@@ -40,6 +40,7 @@ use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use Override;
 
 use function CraftCms\Cms\t;
@@ -233,6 +234,8 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
     #[Override]
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
+        $htmlSanitizerMissing = $this->htmlSanitizer !== null && ! HtmlSanitizers::has($this->htmlSanitizer);
+
         return Ui::make([
             UiField::make(t('Markdown Flavor'))
                 ->instructions(t('The Markdown flavor that should be used when rendering this field.'))
@@ -294,9 +297,12 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
                         ->warning(t('Disable this at your own risk!'))
                         ->control(Lightswitch::make('sanitizeHtml')->value($this->sanitizeHtml)),
                     UiField::make(t('HTML Sanitizer'))
+                        ->warning($htmlSanitizerMissing
+                            ? t('The “{name}” HTML sanitizer isn’t registered anymore, so the default sanitizer is used instead.', ['name' => $this->htmlSanitizer])
+                            : null)
                         ->control(Choice::make('htmlSanitizer')
                             ->options($this->htmlSanitizerOptions()->all())
-                            ->value($this->htmlSanitizer ?? 'default')),
+                            ->value($htmlSanitizerMissing ? 'default' : ($this->htmlSanitizer ?? 'default'))),
                 ), 'markdown-advanced-settings');
     }
 
@@ -403,6 +409,14 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
         ];
     }
 
+    #[Override]
+    public function afterValidate(?Validator $validator = null): void
+    {
+        parent::afterValidate($validator);
+
+        $this->moveLinkSettingsErrorsToFormPaths($validator);
+    }
+
     protected function linkSettingsNamespace(): ?string
     {
         return 'linkSettings';
@@ -451,7 +465,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
                 if ($this->byteLimit && mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->byteLimit,
                     ]));
 
@@ -460,7 +474,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
 
                 if ($this->charLimit && mb_strlen($value) > $this->charLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                         'max' => $this->charLimit,
                     ]));
                 }

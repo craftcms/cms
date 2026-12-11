@@ -10,9 +10,12 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use Illuminate\Console\Command;
+use Illuminate\Console\View\TaskResult;
 use Illuminate\Contracts\Console\PromptsForMissingInput;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Override;
 
@@ -43,7 +46,7 @@ final class DeleteAllOfTypeCommand extends Command implements PromptsForMissingI
         $type = (string) $this->argument('type');
         $query = DB::table(Table::ELEMENTS)
             ->where('type', $type)
-            ->select('id');
+            ->select(['id', 'archived', 'canonicalId']);
 
         if ($type === Entry::class) {
             $singleSections = Sections::getSectionsByType(SectionType::Single);
@@ -80,24 +83,72 @@ final class DeleteAllOfTypeCommand extends Command implements PromptsForMissingI
             return self::SUCCESS;
         }
 
-        $query->eachById(function (object $element) use ($type, $isValidType): void {
+        $failed = 0;
+        $failedCanonicalIds = [];
+
+        $deleteElement = function (object $row) use ($type, $isValidType, &$failed, &$failedCanonicalIds): void {
             $message = sprintf(
                 'Deleting %s %s',
                 $isValidType ? $type::lowerDisplayName() : 'element',
-                $element->id,
+                $row->id,
             );
 
-            $this->components->task($message, function () use ($element): void {
+            $this->components->task($message, function () use ($row, $type, $isValidType, &$failed, &$failedCanonicalIds): TaskResult {
                 if ($this->option('dry-run')) {
-                    return;
+                    return TaskResult::Success;
                 }
 
-                DB::table(Table::ELEMENTS)->delete($element->id);
-                DB::table(Table::SEARCHINDEX)
-                    ->where('elementId', $element->id)
-                    ->delete();
+                if (isset($failedCanonicalIds[$row->id])) {
+                    $failed++;
+
+                    return TaskResult::Failure;
+                }
+
+                $element = $isValidType ? Elements::getElementById($row->id, $type, criteria: [
+                    'siteId' => '*',
+                    'unique' => true,
+                    'trashed' => null,
+                    'archived' => (bool) $row->archived,
+                ]) : null;
+
+                if (! $element) {
+                    DB::table(Table::ELEMENTS)->delete($row->id);
+                    DB::table(Table::SEARCHINDEX)
+                        ->where('elementId', $row->id)
+                        ->delete();
+
+                    return TaskResult::Success;
+                }
+
+                if (! Elements::deleteElement($element, hardDelete: true)) {
+                    $failed++;
+
+                    if ($row->canonicalId) {
+                        $failedCanonicalIds[$row->canonicalId] = true;
+                    }
+
+                    return TaskResult::Failure;
+                }
+
+                return TaskResult::Success;
             });
-        });
+        };
+
+        // Delete drafts and revisions before their canonical elements, which would cascade-delete them without
+        // running their deletion hooks.
+        (clone $query)
+            ->where(fn (Builder $query) => $query->whereNotNull('draftId')->orWhereNotNull('revisionId'))
+            ->eachById($deleteElement);
+        (clone $query)
+            ->whereNull('draftId')
+            ->whereNull('revisionId')
+            ->eachById($deleteElement);
+
+        if ($failed) {
+            $this->components->error("$failed of $total $typeLabel couldn’t be deleted.");
+
+            return self::FAILURE;
+        }
 
         $prefix = $this->option('dry-run') ? '[DRY RUN] ' : '';
         $this->components->success("{$prefix}{$total} $typeLabel deleted.");

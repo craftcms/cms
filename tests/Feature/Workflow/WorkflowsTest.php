@@ -290,7 +290,7 @@ it('completes a pending automated stage and advances the workflow', function () 
         ->and($stageData->statusLabel)->toBe('Approved')
         ->and($stageData->events[0]->actor['label'])->toBe('Craft CMS')
         ->and($stageData->events[0]->decision)->toBe('approved')
-        ->and($stageData->events[0]->icon)->toBe('check')
+        ->and($stageData->events[0]->icon)->toBe('circle-check')
         ->and($stageData->events[0]->description)->toBe('approved')
         ->and($stageData->events[0]->noteHtml)->toContain('Automated check approved');
 });
@@ -405,7 +405,8 @@ it('fails on a change request and restores the current stage when review is requ
         'stage' => $stage->uid,
     ]), elementIdentity($this->entry, $this->draft))
         ->assertUnprocessable()
-        ->assertJsonPath('message', 'This stage cannot be requested again.');
+        ->assertJsonPath('message', 'This stage cannot be requested again.')
+        ->assertJsonPath('errors.workflow.0', 'This stage cannot be requested again.');
 
     $this->flushSession();
     actingAs($this->author);
@@ -432,6 +433,26 @@ it('fails on a change request and restores the current stage when review is requ
         ->and(collect($review->runs)->first()->stages[0]->events[2]->description)->toBe('requested another review')
         ->and($this->workflows->reviewData($this->draft, $this->reviewers[0])->actionProps['canReview'])->toBeTrue()
         ->and($this->reviewers[0]->notifications()->count())->toBe(2);
+
+    reviewStageAs(
+        $this->workflows,
+        $this->reviewers[0],
+        $resetRun,
+        $stage,
+        UserReviewDecision::Rejected,
+        'Still unclear.',
+    );
+    postJson(action([UserReviewController::class, 'requestReview'], [
+        'workflowRun' => $firstRun,
+        'stage' => $stage->uid,
+    ]), elementIdentity($this->entry, $this->draft))
+        ->assertOk();
+    $secondReset = collect($this->workflows->reviewData($this->draft, $this->author)->runs)->first()->stages[0];
+
+    expect($secondReset->events)->toHaveCount(5)
+        ->and($secondReset->events[4]->description)->toBe('requested another review')
+        ->and($secondReset->status)->toBe('pending')
+        ->and($secondReset->statusLabel)->toBe('Awaiting approval');
 });
 
 it('presents workflow activity as a grouped review and snapshots the workflow definition', function () {

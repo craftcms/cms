@@ -43,7 +43,7 @@ Three steps are always required:
 ### 1. Install Passport
 
 ```bash
-php artisan install:api --passport
+php vendor/bin/testbench install:api --passport
 ```
 
 This publishes migrations, generates encryption keys, and registers routes.
@@ -94,11 +94,11 @@ Matching the right grant to the use case is the most important Passport decision
 Create clients with the appropriate flag for the grant type:
 
 ```bash
-php artisan passport:client              # Authorization code
-php artisan passport:client --public     # PKCE (no secret)
-php artisan passport:client --client     # Client credentials
-php artisan passport:client --personal   # Personal access tokens
-php artisan passport:client --device     # Device authorization
+php vendor/bin/testbench passport:client              # Authorization code
+php vendor/bin/testbench passport:client --public     # PKCE (no secret)
+php vendor/bin/testbench passport:client --client     # Client credentials
+php vendor/bin/testbench passport:client --personal   # Personal access tokens
+php vendor/bin/testbench passport:client --device     # Device authorization
 ```
 
 Additional flags: `--name=`, `--redirect_uri=`, `--provider=`.
@@ -176,9 +176,9 @@ Passport::actingAsClient($client, ['scope1']);
 ## Token Maintenance
 
 ```bash
-php artisan passport:purge              # Purge revoked & expired
-php artisan passport:purge --revoked    # Only revoked
-php artisan passport:purge --expired    # Only expired
+php vendor/bin/testbench passport:purge              # Purge revoked & expired
+php vendor/bin/testbench passport:purge --revoked    # Only revoked
+php vendor/bin/testbench passport:purge --expired    # Only expired
 ```
 
 Schedule `passport:purge` for regular expired token clean-up.

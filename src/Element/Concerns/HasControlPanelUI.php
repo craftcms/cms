@@ -34,6 +34,7 @@ use CraftCms\Cms\Http\ViewModels\ElementEditViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\DeltaRegistry;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -48,10 +49,13 @@ use CraftCms\Cms\Ui\Controls\ElementSites;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Textarea;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiHtmlRenderer;
+use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -217,7 +221,7 @@ trait HasControlPanelUI
             $viewId = sprintf('action-view-%s', mt_rand());
             $items[] = [
                 'id' => $viewId,
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'label' => t('View in a new tab'),
                 'url' => $url,
                 'attributes' => [
@@ -351,7 +355,7 @@ JS, [
         if ($url = $this->getUrl()) {
             $items[] = [
                 'label' => t('View in a new tab'),
-                'icon' => 'share',
+                'icon' => 'arrow-up-right-from-square',
                 'behavior' => ['type' => 'link', 'href' => $url, 'newTab' => true],
             ];
         }
@@ -415,7 +419,7 @@ JS, [
 
             $items[] = [
                 'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => $type])),
-                'icon' => 'remove',
+                'icon' => 'trash',
                 'destructive' => true,
                 'behavior' => [
                     'type' => 'submit',
@@ -456,7 +460,7 @@ JS, [
             if ($canDeleteForSite) {
                 $items[] = [
                     'label' => mb_ucfirst(t('Delete {type} for this site', ['type' => t('draft')])),
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'destructive' => true,
                     'behavior' => [
                         'type' => 'submit',
@@ -617,7 +621,7 @@ JS, [
         if ($isCurrent) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => $isUnpublishedDraft ? t('draft') : static::lowerDisplayName(),
                     ])),
@@ -657,7 +661,7 @@ JS, [
         } elseif ($isDraft && $canDeleteDraft) {
             if ($canDeleteForSite) {
                 $items[] = [
-                    'icon' => 'remove',
+                    'icon' => 'trash',
                     'label' => mb_ucfirst(t('Delete {type} for this site', [
                         'type' => t('draft'),
                     ])),
@@ -804,7 +808,9 @@ JS, [
     {
         $components = [];
 
-        $metaFieldsHtml = trim($this->metaFieldsHtml($static));
+        $metaFieldsHtml = trim((string) ($this->hasMetaFieldsNodes()
+            ? $this->metaFieldsNodesHtml($static)
+            : $this->metaFieldsHtml($static)));
         if ($metaFieldsHtml !== '') {
             $components[] = Html::tag('div', $metaFieldsHtml, ['class' => 'meta'])
                 .Html::tag('h2', t('Metadata'), ['class' => 'visually-hidden']);
@@ -1002,6 +1008,36 @@ JS, [
     }
 
     /**
+     * Returns whether the element's meta fields come from
+     * {@see metaFieldsNodes()}. An element type that overrides
+     * {@see metaFieldsHtml()} without overriding `metaFieldsNodes()` alongside it
+     * keeps its HTML, so its fields aren't lost.
+     */
+    private function hasMetaFieldsNodes(): bool
+    {
+        return new ReflectionMethod($this, 'metaFieldsHtml')->getDeclaringClass()->getName()
+            === new ReflectionMethod($this, 'metaFieldsNodes')->getDeclaringClass()->getName();
+    }
+
+    /**
+     * Renders {@see metaFieldsNodes()} as HTML for the HTML editor, followed by
+     * the HTML that {@see ElementMetaFieldsHtmlResolving} listeners add.
+     */
+    private function metaFieldsNodesHtml(bool $static): string
+    {
+        // Delta tracking is on so attributes such as an entry's dates register
+        // their names, which the HTML editor uses to submit only changed values.
+        $nodes = DeltaRegistry::withActive(true, fn () => $this->metaFieldsNodes($static));
+        $html = $nodes === [] ? '' : app(UiHtmlRenderer::class)->render(
+            app(UiResolver::class)->resolve(Ui::make($nodes), new UiContext(errors: $this->uiErrors())),
+        );
+
+        event($event = new ElementMetaFieldsHtmlResolving($this, $static));
+
+        return $html."\n".$event->html;
+    }
+
+    /**
      * Returns the element's validation errors keyed the way the editor's UIs
      * address them.
      *
@@ -1169,6 +1205,9 @@ JS, [
         }
 
         ['sites' => $sites, 'withStatuses' => $withStatuses, 'siteStatuses' => $siteStatuses] = $sitesPane;
+        $siteStatus = fn (Site $site) => $site->id === $this->siteId
+            ? $this->enabled && $this->getEnabledForSite()
+            : ($siteStatuses[$site->id] ?? false);
 
         $cpEditUrl = $this->getCpEditUrl();
         [$currentSites, $otherSites] = $sites->partition(fn (Site $site) => $site->id === $this->siteId);
@@ -1201,9 +1240,7 @@ JS, [
                 ? Html::tag('div', FormFields::lightswitchFromConfig([
                     'id' => "$idPrefix-$site->id-status",
                     'name' => "enabledForSite[$site->id]",
-                    'on' => $site->id === $this->siteId
-                        ? $this->enabled && $this->getEnabledForSite()
-                        : ($siteStatuses[$site->id] ?? false),
+                    'on' => $siteStatus($site),
                     'labelledBy' => "$idPrefix-$site->id-name",
                     'small' => true,
                 ])->toHtml(), [
@@ -1242,8 +1279,35 @@ JS, [
 
         $siteFields .= $otherSites->map($siteField)->implode('');
 
-        return Html::beginTag('fieldset')
+        // Let authors enable or disable the element for all of its sites at once
+        // (hidden until there are 2+ sites, which element-editor.js keeps up to date as sites are added)
+        $statusActions = '';
+        if ($withStatuses) {
+            $statuses = $sites->map($siteStatus);
+            $statusActions = Html::tag('div', app(MenuHtml::class)->disclosureMenu([
+                [
+                    'label' => t('Enable for all sites'),
+                    'disabled' => ! $statuses->contains(false),
+                    'attributes' => ['data' => ['site-statuses' => 'on']],
+                ],
+                [
+                    'label' => t('Disable for all sites'),
+                    'disabled' => ! $statuses->contains(true),
+                    'attributes' => ['data' => ['site-statuses' => 'off']],
+                ],
+            ], [
+                'hiddenLabel' => t('Actions'),
+            ]), [
+                'class' => array_filter([
+                    'element-sites-status-actions',
+                    $sites->count() < 2 ? 'hidden' : null,
+                ]),
+            ]);
+        }
+
+        return Html::beginTag('fieldset', ['class' => 'element-sites-fieldset'])
             .Html::tag('legend', t('Sites'), ['class' => 'h6'])
+            .$statusActions
             .Html::tag('div', $siteFields, [
                 'class' => ['meta', 'element-sites-pane'],
                 'data' => ['statuses' => $withStatuses],
@@ -1301,9 +1365,25 @@ JS, [
             }
         }
 
+        // Let authors enable or disable the element for all of its sites at once. ElementSitesControl.vue keeps the
+        // items up to date as statuses change and sites are added, and hides them until there are 2+ sites.
+        $statusActions = $withStatuses ? [
+            ActionMenu::make('element-sites:status-actions', array_map(fn (bool $enabled) => [
+                'label' => $enabled ? t('Enable for all sites') : t('Disable for all sites'),
+                'action' => [
+                    'type' => 'event',
+                    'name' => 'craft:set-element-site-statuses',
+                    'detail' => ['enabled' => $enabled],
+                ],
+                'disabled' => ! in_array(! $enabled, $value, true),
+                'hidden' => count($value) < 2,
+            ], [true, false]))->label(t('Actions')),
+        ] : [];
+
         return [
             Field::make(t('Sites'))
                 ->fieldset()
+                ->actions(...$statusActions)
                 ->control(
                     ElementSites::make('enabledForSite')
                         ->value($value)

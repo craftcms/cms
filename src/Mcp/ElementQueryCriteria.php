@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Mcp\Attributes\Mcp;
 use CraftCms\Cms\Mcp\Schema\ElementSchemaTypes;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Typecast;
 use LogicException;
 use Mcp\Exception\ToolCallException;
@@ -110,9 +111,23 @@ class ElementQueryCriteria
      */
     public function apply(ElementQueryInterface $query, array $criteria): array
     {
+        $orderBy = Arr::pull($criteria, 'orderBy');
+        $with = Arr::pull($criteria, 'with');
+
+        // Element queries also accept query builder methods and properties, such as `where`, `orders`, and `tap`, so
+        // only keep declared query params and custom field handles
+        $criteria = array_intersect_key($criteria, [
+            ...ElementQueryParam::all($query::class),
+            ...Fields::allFieldHandles(),
+            ...Fields::allGeneratedFieldHandles(),
+        ]);
         $criteria['limit'] = $this->limit($criteria['limit'] ?? self::DefaultLimit);
         $criteria['offset'] = $this->offset($criteria['offset'] ?? 0);
-        $orderBy = Arr::pull($criteria, 'orderBy');
+
+        // Eager-loading handles can't contain SQL, but nested criteria could
+        if (is_array($with) && array_is_list($with) && array_filter($with, is_string(...)) === $with) {
+            $criteria['with'] = $with;
+        }
 
         Typecast::configure($query, $criteria);
 
@@ -134,10 +149,21 @@ class ElementQueryCriteria
             throw new ToolCallException('Element query criteria.orderBy must be a string.');
         }
 
+        $columns = [];
+
         foreach (explode(',', $orderBy) as $column) {
-            if (preg_match('/^\s*(\S.*?)(?:\s+(asc|desc))?\s*$/i', $column, $matches)) {
-                $query->orderBy($matches[1], strtolower($matches[2] ?? 'asc'));
+            if (! preg_match('/^\s*(\w+(?:\.\w+)?)(?:\s+(asc|desc))?\s*$/i', $column, $matches)) {
+                throw new ToolCallException('Element query criteria.orderBy must be a comma-separated list of column names, each optionally followed by asc or desc.');
             }
+
+            $columns[] = [$matches[1], strtolower($matches[2] ?? 'asc')];
+        }
+
+        // Replace the query's default order rather than adding to it
+        $query->reorder();
+
+        foreach ($columns as [$column, $direction]) {
+            $query->orderBy($column, $direction);
         }
     }
 

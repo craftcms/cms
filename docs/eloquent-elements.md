@@ -48,7 +48,7 @@ That's all that's required. Registering the type:
 - registers its permissions under **Settings → Users**
 - lets templates query it as `craft.customers()`
 
-Without a second element class to name, each model can only be registered once. Registering another element type for the same model throws an `InvalidArgumentException`.
+A model can only be represented by one element type. Registering a second element type for the same model throws an `InvalidArgumentException`.
 
 ## What Craft derives
 
@@ -59,16 +59,17 @@ Everything else has a default, derived from the model. Override a method on the 
 | `displayName()` | The model's class name, in words | Customer | Order Line |
 | `pluralDisplayName()` | The plural of `displayName()` | Customers | Order Lines |
 | `refHandle()` | The model's class name, kebab-cased | `customer` | `order-line` |
-| `labelAttribute()` | The model's `name` column, or else its `title` column | `name` | — |
+| `labelAttribute()` | The model's `name` column, or else its `title` column, unless it's in the model's `$hidden` property | `name` | — |
 | `modelAttributes()` | Every column but the primary key, the timestamps, the soft-delete column, and any named like one of the element's own properties | `name`, `email`, `company` | |
 | `cpIndexUri()` | The plural of `refHandle()` | `customers` | `order-lines` |
 | `cpNavIcon()` | `database` | | |
+| `gqlTypeName()` | `refHandle()`, studly-cased | `Customer` | `OrderLine` |
 
 The template query is named after `refHandle()`, pluralized and camel-cased: `craft.customers()`, `craft.orderLines()`.
 
 Override `refHandle()` when the derived handle clashes with another element type's. A `User` or `Entry` model derives the same handle as Craft's own users or entries, so registering it throws until you do.
 
-The element's label is used for its title in the index, its editor heading, its cards and its chips. Without a label attribute, an element is labeled "Customer 123".
+Craft uses the element's label as its title in the index, its editor heading, its cards and its chips. Without a label attribute, an element is labeled "Customer 123".
 
 ## How the bridge works
 
@@ -83,7 +84,7 @@ Request input is assigned to model attributes only when the model allows them to
 
 A column named like one of the element's own properties, such as `title`, `enabled`, `slug` or `uri`, isn't exposed, because the element's property would always win. Read it from the model: `$customer->getModel()->title`. A `title` column can still be the label, and is still searchable.
 
-Attributes in the model's `$hidden` property are left out when the element is serialized or looped over, as they are from the model itself. They aren't offered as index columns or sort options, and aren't added to the search index.
+Attributes in the model's `$hidden` property are left out when the element is serialized or looped over, as they are from the model itself. They aren't offered as index columns or sort options, aren't used as the element's label, and aren't added to the search index.
 
 ### Validation
 
@@ -117,11 +118,11 @@ If the model's own observers cancel a save, delete or restore by returning `fals
 
 Custom fields can be queried by handle, as with any element: `Customer::find()->notes('Prefers email')`.
 
-The join applies the model's global scopes, so a tenant scope, say, limits element queries — the control panel's index, Twig queries and all — as it limits the model's own queries. Elements whose models the scopes hide aren't found. The `SoftDeletes` scope is the exception: the element's own trash already mirrors it. To ignore them, construct the query yourself: `new EloquentElementQuery(Customer::class, modelScopes: false)`. That isn't a query method, so a request's query criteria can't turn the scopes off.
+The join applies the model's global scopes, so a tenant scope (for example) limits element queries the same way it limits the model's own queries, including those behind the control panel's index and in Twig. Elements whose models the scopes hide aren't found. The `SoftDeletes` scope is the exception, because the element's own trash already mirrors it. To ignore the global scopes, construct the query yourself: `new EloquentElementQuery(Customer::class, modelScopes: false)`. That isn't a query method, so a request's query criteria can't turn the scopes off.
 
 Two more helpers work from a model instance:
 
-- `Customer::findForModel($model)` returns the model's element, including a trashed one, or `null`. It ignores the model's global scopes.
+- `Customer::findForModel($model)` returns the model's element, including a trashed or archived one, or `null`. It ignores the model's global scopes.
 - `Customer::fromModel($model)` returns the model's element, or a new unsaved one.
 
 ## Writes from the app
@@ -136,7 +137,7 @@ Craft listens to the model's own Eloquent events, so writes the app makes outsid
 | restores a model | is restored |
 | deletes a model for good | is hard-deleted |
 
-These saves skip validation, so app writes are never rejected by `modelRules()`. Each save syncs the element once, even if nothing changed.
+These saves skip validation, so `modelRules()` never rejects app writes. Each save syncs the element once, even if nothing changed.
 
 Craft follows the model's `saved` event, which `increment()` and `decrement()` on a model instance don't fire. After those, save the model or run the sync command below to bring its element up to date.
 
@@ -144,12 +145,14 @@ When the element writes the model, or the model's event updates the element, the
 
 Every model write also saves its element. For bulk imports of many rows, consider how much work that adds.
 
-The model is written first, and its element is saved after. If saving the element fails, the model's write stays unless the app made it inside a database transaction, and the model row is left without an element. So is any row written while its events were muted (`withoutEvents()`, `saveQuietly()`, query builder updates), or before its element type was registered. Create the missing elements with:
+The model is written first, and its element is saved after. If saving the element fails, the model's write stays unless the app made it inside a database transaction, and the model row is left without an element. So is any row written while its events were muted (`withoutEvents()`, `saveQuietly()`, query builder updates), or before its element type was registered. Likewise, a row deleted without its events, by a query builder `delete()` or in SQL, leaves its element behind, out of element queries. A new row created with the deleted row's key gets an element of its own, and the old one is deleted. A query builder `delete()` or `restore()` on a soft-deleting model doesn't trash or restore the element either. Create the missing elements, trash and restore elements to match their rows, and delete the ones whose rows are gone with:
 
 ```sh
 php artisan craft:eloquent-elements:sync
 php artisan craft:eloquent-elements:sync customer
 ```
+
+The command only restores elements whose `trashBehavior()` is `ModelTrashBehavior::SoftDelete`. With `Keep`, a live row's element can be in the trash on purpose.
 
 ## Deleting and the trash
 
@@ -158,9 +161,9 @@ What happens to the model when the element is moved to the trash depends on `tra
 | Behavior | Element trashed | Element restored | Element hard-deleted |
 | --- | --- | --- | --- |
 | `ModelTrashBehavior::SoftDelete` | Model soft-deleted | Model restored | Model force-deleted |
-| `ModelTrashBehavior::Keep` | Model left alone | — | Model deleted |
+| `ModelTrashBehavior::Keep` | Model left alone | Model restored, if the app soft-deleted it | Model deleted |
 
-The default is `SoftDelete` when the model uses `SoftDeletes`, and `Keep` otherwise. With `Keep`, a trashed customer stays visible to the app until the element is hard-deleted.
+The default is `SoftDelete` when the model uses `SoftDeletes`, and `Keep` otherwise. With `Keep`, a trashed customer stays visible to the app until the element is hard-deleted. If the model uses `SoftDeletes` and the app soft-deletes it, the element still moves to the trash, and restoring either one restores the other.
 
 Garbage collection hard-deletes trashed elements once their soft-delete duration is up, and deletes their models with them.
 
@@ -176,9 +179,9 @@ Registering a type adds three routes beneath its `cpIndexUri()`. Their names sta
 | `customers/new` | Creates a new element's draft, then opens its editor |
 | `customers/{id}` | The element's editor |
 
-The editor sits beneath the index, so its nav item stays selected and its breadcrumbs lead back to the index. The edit route only opens elements of its own type.
+The editor sits beneath the index, so its nav item stays selected and its breadcrumbs lead back to the index. Saving or deleting an element returns to the index it was opened from, or else to the type’s own index. The edit route only opens elements of its own type.
 
-Return `null` from `cpIndexUri()` for a type without an index page or nav item. Its elements are then edited at the generic `edit/{id}` URL.
+Return `null` from `cpIndexUri()` for a type without an index page or nav item. Its elements are then edited at the generic `edit/{id}` URL, and saving or deleting one returns to the `postCpLoginRedirect` page, the dashboard by default.
 
 Registering a type whose index URI another control panel route already answers throws, such as `users` for a model named `User`. Override `cpIndexUri()` to give it another.
 
@@ -204,7 +207,7 @@ Once there's more than one source, the nav item lists them beneath it, and admin
 
 ### Activity
 
-The editor has an **Activity** panel, which shows the element's activity timeline and comments. As for assets, there's no full activity page.
+The editor has an **Activity** panel, which shows the element's activity timeline and comments. As with assets, there's no full activity page.
 
 The timeline records these events:
 
@@ -288,7 +291,7 @@ Query a type from Twig like Craft's own element types, with or without criteria:
 
 Model attributes read like any other element property, and custom fields by their handle. The model itself is available as `customer.getModel()`.
 
-Templates written in the control panel are rendered sandboxed, such as object templates and generated fields. In those, an element's model attributes can be read except the ones listed in the model's `$hidden` property, so a column the app keeps out of serialization, like an API token, also stays out of those templates. Sandboxed templates can't call `getModel()`.
+Craft renders templates written in the control panel, such as object templates and generated fields, in a sandbox. Those templates can read any of an element's model attributes except the ones listed in the model's `$hidden` property, so a column the app keeps out of serialization (like an API token) also stays out of them. Sandboxed templates can't call `getModel()`.
 
 ## Relating elements to records
 
@@ -331,7 +334,42 @@ Eager-load the field with `.with(['customers'])` like any other relation field.
 
 Craft stores a field's type by its class name. Renaming the field type class breaks the fields that use it.
 
-These fields aren't available in GraphQL, because Eloquent element types have no GraphQL types.
+In GraphQL, the field returns the type's elements in schemas that can query the type. See [GraphQL](#graphql).
+
+## GraphQL
+
+Registering a type adds a **Query for customers** component to GraphQL schemas, under **Customers**. A schema with it gets three queries, named after `refHandle()`:
+
+```graphql
+{
+  customers(search: "grace", limit: 10) { id name email }
+  customer(id: 123) { name }
+  customerCount
+}
+```
+
+The queries take the arguments every element query takes, plus one per custom field. Model attributes can't be used as arguments.
+
+The elements' GraphQL type is named after `gqlTypeName()`, `Customer`. It implements `ElementInterface`, and has a field per custom field and per model attribute. It leaves out model attributes listed in the model's `$hidden` property, those missing from its `$visible` property when it has one, and those whose names GraphQL doesn't allow (such as `external-id`).
+
+A model attribute named like an element field doesn't get a field of its own. A custom field named like a model attribute is left out, because the element's property by that name returns the model attribute.
+
+Model attributes are typed by their casts, or by their columns when they don't have one:
+
+| Cast or column | GraphQL type |
+| --- | --- |
+| `timestamp` cast, `int` or `integer` cast on a `bigint`, unsigned `int` or SQLite integer column, or one of those columns | `Number` |
+| `int` or `integer` cast, or another integer column | `Int` |
+| `float`, `double` or `real` cast, or a floating-point column | `Float` |
+| `bool` or `boolean` cast, or a boolean column | `Boolean` |
+| `date`, `datetime`, `immutable_date` or `immutable_datetime` cast | `DateTime` |
+| Anything else | `String` |
+
+MySQL and SQLite store booleans as integers, so cast boolean columns to `boolean` to get a `Boolean`. A `String` field returns an enum cast's value, and an `array`, `json` or `collection` cast's value as JSON.
+
+Requests authenticated as a user get the component when the user can see the type's index: the **View** permission, or the model policy's `viewAny` ability. The queries return every element the type's query finds, as the index does.
+
+A handle whose plural is the same, such as `species`, gets `speciesList` for its list query. Override `refHandle()` if a query name clashes with another, and `gqlTypeName()` if the type name clashes with another GraphQL type, such as `Site` or `Section`.
 
 ## Permissions
 
@@ -348,7 +386,7 @@ Registering a type registers a permission group for it, named after the type. It
 
 **Create**, **Edit** and **Delete** sit under **View**, as they do for users. Grant them to user groups or users under **Settings → Users**.
 
-Without **View**, a user sees neither the index nor its nav item. The type offers them no sources either, even sources an element class defines itself, the way Entries only offers the sections a user can edit, so the endpoints behind an element index (fetching, counting, exporting and acting on elements, and element selection modals) find no customers in its sources. As for Craft's own element types, an index request for the implicit source (`__IMP__`) isn't checked against the user's sources. A custom source an admin adds through **Customize sources** is offered to the user groups it's configured for, as it is for other element types.
+Without **View**, a user sees neither the index nor its nav item. The type offers them no sources either, not even sources the element class defines itself (in the same way, Entries only offers the sections a user can edit). So the endpoints behind an element index (fetching, counting, exporting and acting on elements, and element selection modals) find no customers in its sources. As with Craft's own element types, an index request for the implicit source (`__IMP__`) isn't checked against the user's sources. A custom source an admin adds through **Customize sources** is offered to the user groups it's configured for, as it is for other element types.
 
 ### Model policies
 
@@ -384,4 +422,5 @@ A listener for the `ElementAuthorizing` event runs before any of these checks an
 - There's no settings page for designing an element type's field layout or card in the control panel.
 - Code-defined layouts don't support generated fields.
 - `increment()` and `decrement()` on a model instance don't sync its element.
-- Eloquent elements aren't exposed to GraphQL or the MCP server.
+- Eloquent elements can't be saved or deleted through GraphQL.
+- Eloquent elements aren't exposed to the MCP server.

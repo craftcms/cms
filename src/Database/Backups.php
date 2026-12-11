@@ -126,6 +126,12 @@ final readonly class Backups
 
         $command = $this->resolveRestoreCommand($connection, $filePath, $restoreFormat);
 
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($connection->isPgsql()) {
+            TrigramExtension::ensure($connection);
+        }
+
         $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql');
 
         event(new BackupRestored(
@@ -140,7 +146,7 @@ final readonly class Backups
         return $this->resolveCommand(
             connection: $connection,
             filePath: $filePath,
-            configCommand: $this->generalConfig->backupCommand,
+            configCommand: $this->generalConfig->backups->command,
             defaultCommandGenerator: fn () => $this->defaultBackupCommand(
                 connection: $connection,
                 filePath: $filePath,
@@ -156,7 +162,7 @@ final readonly class Backups
         return $this->resolveCommand(
             connection: $connection,
             filePath: $filePath,
-            configCommand: $this->generalConfig->restoreCommand,
+            configCommand: $this->generalConfig->backups->restoreCommand,
             defaultCommandGenerator: fn () => $this->defaultRestoreCommand(
                 connection: $connection,
                 filePath: $filePath,
@@ -317,7 +323,7 @@ final readonly class Backups
 
     private function cycleBackups(Connection $connection, ?string $backupFormat): void
     {
-        $maxBackups = $this->generalConfig->maxBackups;
+        $maxBackups = $this->generalConfig->backups->max;
         if (! $maxBackups) {
             return;
         }
@@ -341,7 +347,7 @@ final readonly class Backups
     private function dumpExtension(Connection $connection, ?string $backupFormat): string
     {
         $format = $connection->isPgsql()
-            ? ($backupFormat ?? $this->generalConfig->backupCommandFormat)
+            ? ($backupFormat ?? $this->generalConfig->backups->commandFormat)
             : null;
 
         return match ($format) {
@@ -360,7 +366,7 @@ final readonly class Backups
             'port' => (string) ($connection->getConfig('port') ?? ''),
             'username' => (string) ($connection->getConfig('username') ?? ''),
             'password' => (string) ($connection->getConfig('password') ?? ''),
-            'schema' => (string) ($connection->getConfig('schema') ?? 'public'),
+            'schema' => $connection->isPgsql() ? (string) ($connection->getConfig('schema') ?? 'public') : '',
         ];
     }
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Data\IconData;
+use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
@@ -153,3 +155,17 @@ it('shows the entry type icon faintly in the entry type’s color, and falls thr
     'icon without a color' => ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>', null],
     'no icon' => [null, null],
 ]);
+
+it('shows an Icon field’s value as an icon thumbnail, as the entry type icon is shown', function () {
+    $entry = Entry::factory()->withField('icon', Icon::class)
+        ->createElementWithFields(save: false)->element;
+    $entry->setFieldValue('icon', new IconData('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>', []));
+    $layout = $entry->getFieldLayout();
+    $layout->thumbSources = ['layoutElement:'.$layout->getCustomFieldElements()[0]->uid];
+
+    $thumb = new Crawler($entry->getThumbHtml(120))->filter('.thumb.icon-thumb');
+
+    expect($thumb->count())->toBe(1)
+        ->and($thumb->filter('svg')->count())->toBe(1)
+        ->and($thumb->attr('data-color'))->toBeNull();
+});

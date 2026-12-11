@@ -144,7 +144,7 @@ trait QueriesUserProperties
      *
      * ```twig
      * {# Get the requested username #}
-     * {% set requestedUsername = craft.app.request.getSegment(2) %}
+     * {% set requestedUsername = Request.segment(2) %}
      *
      * {# Fetch that user #}
      * {% set {element-var} = {twig-method}
@@ -154,15 +154,17 @@ trait QueriesUserProperties
      *
      * ```php
      * // Get the requested username
-     * $requestedUsername = \Craft::$app->request->getSegment(2);
+     * $requestedUsername = request()->segment(2);
      *
      * // Fetch that user
      * ${element-var} = {php-method}
-     *     ->username(\craft\helpers\Db::escapeParam($requestedUsername))
+     *     ->username(\CraftCms\Cms\Support\Query::escapeParam($requestedUsername))
      *     ->one();
      * ```
      *
      * @param  mixed  $value  The property value
+     *
+     * @phpstan-return static
      *
      * @uses $username
      */
@@ -202,6 +204,8 @@ trait QueriesUserProperties
      *
      * @param  mixed  $value  The property value
      *
+     * @phpstan-return static
+     *
      * @uses $fullName
      */
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the users’ full names.')]
@@ -240,6 +244,8 @@ trait QueriesUserProperties
      *
      * @param  mixed  $value  The property value
      *
+     * @phpstan-return static
+     *
      * @uses $firstName
      */
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the users’ first names.')]
@@ -277,6 +283,8 @@ trait QueriesUserProperties
      * ```
      *
      * @param  mixed  $value  The property value
+     *
+     * @phpstan-return static
      *
      * @uses $lastName
      */
@@ -317,6 +325,8 @@ trait QueriesUserProperties
      * ```
      *
      * @param  mixed  $value  The property value
+     *
+     * @phpstan-return static
      *
      * @uses $email
      */
@@ -362,6 +372,8 @@ trait QueriesUserProperties
      *
      * @param  mixed  $value  The property value
      *
+     * @phpstan-return static
+     *
      * @uses $lastLoginDate
      */
     #[ElementQueryParam(ElementQueryParamType::String, 'Narrows the query results based on the users’ last login dates.')]
@@ -393,6 +405,8 @@ trait QueriesUserProperties
      * ```
      *
      * @uses $hasPhoto
+     *
+     * @phpstan-return static
      */
     #[ElementQueryParam(ElementQueryParamType::Boolean, 'Narrows the query results to only users that have (or don’t have) a user photo.')]
     public function hasPhoto(bool $value = true): self

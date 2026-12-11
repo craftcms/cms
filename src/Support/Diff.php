@@ -34,7 +34,7 @@ class Diff
                     for ($j = max($i - $contextLines, 0); $j < $i; $j++) {
                         $diff .= '  '.$lines[$j][1]."\n";
                     }
-                } elseif ($lastChange < $i - $contextLines * 2 + 2) {
+                } elseif ($i - $lastChange - 1 > $contextLines * 2) {
                     // More than 2X the context size
                     for ($j = $lastChange + 1; $j < $lastChange + $contextLines + 1; $j++) {
                         $diff .= '  '.$lines[$j][1]."\n";
@@ -58,7 +58,7 @@ class Diff
         // Remaining context
         if ($lastChange !== null && $contextLines > 0) {
             $max = min($lastChange + $contextLines, count($lines) - 1);
-            for ($i = $lastChange + 1; $i < $max; $i++) {
+            for ($i = $lastChange + 1; $i <= $max; $i++) {
                 $diff .= '  '.$lines[$i][1]."\n";
             }
         }

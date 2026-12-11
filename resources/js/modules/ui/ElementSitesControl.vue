@@ -8,11 +8,20 @@
   import {actionClient, ButtonVariant} from '@craftcms/ui';
   import {t} from '@craftcms/ui/utilities/translate';
   import {router} from '@inertiajs/vue3';
-  import {computed, ref, useId, useTemplateRef} from 'vue';
+  import {useEventListener} from '@vueuse/core';
+  import {
+    computed,
+    inject,
+    onBeforeUnmount,
+    ref,
+    useId,
+    useTemplateRef,
+  } from 'vue';
   import {destroyForSite} from '@/actions/CraftCms/Cms/Http/Controllers/Elements/DeleteElementController';
   import {useSlideout} from '@/common/slideouts/useSlideout';
+  import type {ActionItems} from '@/common/types';
   import type {UiControlPayload} from './types';
-  import {inputName} from './runtime';
+  import {FieldActionItems, inputName} from './runtime';
   import {showError} from '@/modules/messages/messages';
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
 
@@ -109,6 +118,84 @@
       (site) => !Object.hasOwn(statuses.value, String(site.id))
     )
   );
+
+  /**
+   * The field's “Enable for all sites” and “Disable for all sites” actions
+   * (see `HasControlPanelUI::sitesNodes()`) fire this event.
+   */
+  const SET_STATUSES_EVENT = 'craft:set-element-site-statuses';
+
+  // The sites listed with a status switch
+  const statusSiteIds = computed(() =>
+    props.control.props.withStatuses
+      ? [...orderedSites.value, ...addedSites.value].map((site) => site.id)
+      : []
+  );
+
+  /** Whether the item is one of the status actions, and which one. */
+  function statusActionEnables(item: ActionItems[number]): boolean | null {
+    const action = (item as {action?: unknown}).action as
+      | {name?: string; detail?: {enabled?: unknown}}
+      | undefined;
+
+    return action?.name === SET_STATUSES_EVENT
+      ? action.detail?.enabled === true
+      : null;
+  }
+
+  // Shows the status actions once there are 2+ sites, and disables the ones
+  // that wouldn't change anything
+  const fieldActionItems = inject(FieldActionItems, undefined);
+  if (fieldActionItems) {
+    fieldActionItems.value = (items) =>
+      items.map((item) => {
+        const enables = statusActionEnables(item);
+
+        if (enables === null) {
+          return item;
+        }
+
+        const siteIds = statusSiteIds.value;
+        const onCount = siteIds.filter((id) => statuses.value[id]).length;
+
+        return {
+          ...item,
+          hidden: !props.editable || siteIds.length < 2,
+          disabled: enables ? onCount === siteIds.length : onCount === 0,
+        };
+      }) as ActionItems;
+  }
+  onBeforeUnmount(() => {
+    if (fieldActionItems) {
+      fieldActionItems.value = undefined;
+    }
+  });
+
+  useEventListener(window, SET_STATUSES_EVENT, (event: Event) => {
+    const detail = (
+      event as CustomEvent<{enabled?: unknown; trigger?: unknown}>
+    ).detail;
+    const field = root.value?.closest('craft-field');
+
+    if (
+      !props.editable ||
+      !field ||
+      !(detail?.trigger instanceof HTMLElement) ||
+      detail.trigger.closest('craft-field') !== field
+    ) {
+      return;
+    }
+
+    const enabled = detail.enabled === true;
+    emit(
+      'update:value',
+      {
+        ...statuses.value,
+        ...Object.fromEntries(statusSiteIds.value.map((id) => [id, enabled])),
+      },
+      'discrete'
+    );
+  });
 
   function rowId(site: {id: number}): string {
     return `${idPrefix}-${site.id}`;
@@ -261,7 +348,7 @@
           <craft-button
             v-if="editable && site.removable"
             type="button"
-            icon="xmark-large"
+            icon="xmark"
             variant="plain"
             size="small"
             :flush="
@@ -315,7 +402,7 @@
         </span>
         <craft-button
           type="button"
-          icon="xmark-large"
+          icon="xmark"
           variant="plain"
           size="small"
           :flush="control.props.withStatuses ? undefined : 'inline-end'"

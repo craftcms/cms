@@ -379,7 +379,7 @@ class UpdateCommand extends Command
         $this->call(MigrateCommand::class, [
             '--no-backup' => true,
             '--no-content' => true,
-            '--force' => $this->option('force'),
+            '--force' => true,
         ]);
 
         return true;

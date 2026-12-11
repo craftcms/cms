@@ -109,7 +109,7 @@ it('renders grouped inputs’ sub-labels smaller, lighter, and semibold', async 
     parseFloat(label(outer).fontSize)
   );
   expect(label(inner).color).not.toBe(label(outer).color);
-  expect(label(outer).fontWeight).toBe('700');
+  expect(label(outer).fontWeight).toBe('600');
   // A <span> label sits as tightly as a <label> one.
   const subLabel = inner.querySelector('[slot="label"]');
   expect(subLabel).toBeInstanceOf(HTMLSpanElement);
@@ -236,4 +236,64 @@ it('drops a required sub-field’s asterisk in a required fieldset, leaving no g
   const asterisk = required!.querySelector('craft-icon[name="asterisk"]')!;
   expect(getComputedStyle(asterisk).display).toBe('none');
   expect(actionsOffset(required!)).toBeCloseTo(actionsOffset(optional!), 0);
+});
+
+it('draws a modified indicator on the hairline before a field that follows another in its row', async () => {
+  await import('../field/field.js');
+  const container = document.createElement('div');
+  // As a page's main column does: the indicator runs along its padding.
+  container.style.setProperty('--c-field-indicator-inset', '32px');
+  container.style.paddingInline = '32px';
+  container.innerHTML = `
+    <craft-field-group separated style="width: 900px; --c-field-group-separator-spacing: 16px">
+      <craft-field class="width-50" status="modified" label="Start"><input slot="input"></craft-field>
+      <craft-field class="width-50" status="modified" label="End"><input slot="input"></craft-field>
+    </craft-field-group>
+  `;
+  document.body.append(container);
+  const [start, end] = container.querySelectorAll('craft-field');
+  await Promise.all([start!.updateComplete, end!.updateComplete]);
+  await new Promise((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
+  );
+  const indicatorLeft = (field: Element) =>
+    field
+      .shadowRoot!.querySelector('.form-field__status-indicator')!
+      .getBoundingClientRect().left;
+
+  expect(end!.hasAttribute('data-follows-column')).toBe(true);
+  const hairlineLeft =
+    end!.getBoundingClientRect().left +
+    parseFloat(getComputedStyle(end!, '::before').left);
+  expect(indicatorLeft(end!)).toBeCloseTo(hairlineLeft, 0);
+  expect(indicatorLeft(start!)).toBeCloseTo(
+    container.getBoundingClientRect().left,
+    0
+  );
+});
+
+it('starts a new row after a line break, with one row gap above it', async () => {
+  const fieldGroup = document.createElement('craft-field-group');
+  fieldGroup.style.width = '900px';
+  fieldGroup.style.setProperty('--c-spacing-lg', '24px');
+  fieldGroup.innerHTML = `
+    <div id="title">Title</div>
+    <div class="line-break"></div>
+    <div id="summary">Summary</div>
+    <div id="start" class="width-50">Start</div>
+    <div class="line-break"></div>
+    <div id="end" class="width-50">End</div>
+    <div id="beside" class="width-50">Beside</div>
+  `;
+  document.body.append(fieldGroup);
+  await fieldGroup.updateComplete;
+  const rect = (id: string) =>
+    fieldGroup.querySelector(`#${id}`)!.getBoundingClientRect();
+
+  expect(rect('summary').top - rect('title').bottom).toBe(24);
+  expect(rect('start').top - rect('summary').bottom).toBe(24);
+  expect(rect('end').top - rect('start').bottom).toBe(24);
+  expect(rect('end').left).toBe(rect('start').left);
+  expect(rect('end').width).toBe(rect('start').width);
+  expect(rect('beside').top).toBe(rect('end').top);
 });

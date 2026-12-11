@@ -84,7 +84,10 @@ class PropagateElements extends BatchedElementJob
         foreach ($elementSiteIds as $siteId) {
             if ($siteId !== $element->siteId) {
                 // Make sure the site element wasn't updated more recently than the main one
-                $siteElement = Elements::getElementById($element->id, $element::class, $siteId);
+                $siteElement = Elements::getElementById($element->id, $element::class, $siteId, [
+                    'archived' => $element->archived,
+                    'trashed' => null,
+                ]);
 
                 if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
                     $siteElements[$siteId] = Elements::propagateElement($element, $siteId, $siteElement ?? false);

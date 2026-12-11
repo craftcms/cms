@@ -111,8 +111,9 @@ class LegacyElementEditorScreen
     /**
      * Returns where `additionalButtonsHtml()` was given its value.
      *
-     * A closure is attributed to where it’s written, unless that’s outside the project, as with the one
-     * `additionalButtonsTemplate()` creates. Then the value is attributed to the `prepareEditScreen()` method that set it.
+     * A closure is attributed to where it’s written, unless that’s outside the project and its local path plugins, as
+     * with the one `additionalButtonsTemplate()` creates. Then the value is attributed to the `prepareEditScreen()`
+     * method that set it.
      *
      * @return array{string|null, int|null}
      */
@@ -121,7 +122,7 @@ class LegacyElementEditorScreen
         if ($html instanceof Closure) {
             $location = $this->location(new ReflectionFunction($html));
 
-            if ($location[0] !== null && app(CodeOwnership::class)->isProjectFile($location[0])) {
+            if ($location[0] !== null && app(CodeOwnership::class)->fileOrigin($location[0], $location[1]) !== null) {
                 return $location;
             }
         }
@@ -152,6 +153,6 @@ class LegacyElementEditorScreen
 
     private function resolveHtml(mixed $html): string
     {
-        return (string) (is_callable($html) ? $html() : $html);
+        return (string) (!is_string($html) && is_callable($html) ? $html() : $html);
     }
 }

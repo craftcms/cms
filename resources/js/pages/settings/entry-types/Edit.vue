@@ -24,7 +24,7 @@
     ...(!props.brandNew
       ? [
           {
-            label: t('Save as a new {type}', {type: props.lowerTypeName}),
+            label: t('Save as a new entry type'),
             onClick: () =>
               uiPage.value?.save({
                 data: {saveAsNew: true},

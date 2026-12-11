@@ -82,7 +82,7 @@
         slot="header-actions"
         v-if="!root && editor.editable()"
         type="button"
-        icon="xmark-large"
+        icon="xmark"
         variant="danger-plain"
         size="small"
         flush="inline-end"

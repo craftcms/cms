@@ -291,7 +291,7 @@
         {{ tab.props.label }}
         <craft-icon
           v-if="tabHasErrors(tab)"
-          name="circle-exclamation"
+          name="triangle-exclamation"
           :label="t('Errors')"
           slot="suffix"
         />
@@ -361,14 +361,15 @@
     margin-inline-start: auto;
   }
 
+  /* The labels start where a first field would, as if there were no tabs. The
+     panels follow the strip rather than sit in it, so it spaces them itself. */
   .ui-node-list__tabs {
-    /* A page's main column sets this (see PageScreen.vue). */
-    --c-tabs-gap: var(--cp-content-tabs-gap, var(--c-spacing-lg));
+    margin-block-start: calc(-1 * var(--c-tab-padding-block, 0.5em));
+    margin-block-end: var(--c-tabs-gap, var(--c-spacing-lg));
   }
 
   .ui-node-list__tabs::part(strip) {
     box-sizing: border-box;
-    block-size: calc(var(--cp-header-height) + 1px);
     align-items: stretch;
   }
 
@@ -378,7 +379,6 @@
 
   .ui-node-list__tabs craft-tab {
     align-items: center;
-    padding-block: 0;
   }
 
   /* A step back from the label, but the selected tab's icon keeps its color. */

@@ -18,14 +18,8 @@ use function CraftCms\Cms\t;
  */
 class HandleValidator extends Validator
 {
-    /**
-     * @var string
-     */
     public static string $handlePattern = '[a-zA-Z][a-zA-Z0-9_]*';
 
-    /**
-     * @var array
-     */
     public static array $baseReservedWords = [
         'attribute',
         'attributeLabels',
@@ -49,9 +43,6 @@ class HandleValidator extends Validator
         'yes',
     ];
 
-    /**
-     * @var array
-     */
     public array $reservedWords = [];
 
     /**

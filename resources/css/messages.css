@@ -25,15 +25,7 @@
     var(--cp-messages-inset) + var(--cp-debug-bar-height, 0px)
   );
   inset-inline-start: var(--cp-messages-inset);
-  width: calc(356rem / 16);
-  max-width: calc(100% - 2 * var(--cp-messages-inset));
-
-  @media (width < calc(600rem / 16)) {
-    --cp-messages-inset: calc(16rem / 16);
-    width: auto;
-    max-width: none;
-    inset-inline: var(--cp-messages-inset);
-  }
+  inline-size: min(calc(356rem / 16), 100% - 2 * var(--cp-messages-inset));
 
   &:not(:has(.notification)) {
     pointer-events: none;
@@ -48,14 +40,20 @@
   /* right */
   &[position$='-end'] {
     inset-inline: auto var(--cp-messages-inset);
+  }
 
-    @media (width < calc(600rem / 16)) {
+  /* full width */
+  @media (width < calc(600rem / 16)) {
+    --cp-messages-inset: calc(16rem / 16);
+    &,
+    &[position$='-end'] {
       inset-inline: var(--cp-messages-inset);
+      inline-size: auto;
     }
   }
 }
 
-.cp-messages .messages-stack {
+.messages-stack {
   position: relative;
   isolation: isolate;
   block-size: calc(
@@ -63,156 +61,171 @@
       var(--cp-messages-lift)
   );
   transition: block-size var(--cp-messages-duration) ease;
+
+  .cp-messages[data-expanded] & {
+    block-size: calc(
+      var(--cp-messages-height, 0px) + max(var(--cp-messages-count, 1) - 1, 0) *
+        var(--cp-messages-gap)
+    );
+  }
 }
 
-.cp-messages[data-expanded] .messages-stack {
-  block-size: calc(
-    var(--cp-messages-height, 0px) + max(var(--cp-messages-count, 1) - 1, 0) *
-      var(--cp-messages-gap)
+/* Each card's distance from the screen edge is `--cp-message-y`: lifted a
+   little per card while stacked, its full offset while expanded, and its own
+   height away while entering or leaving. */
+.notification {
+  --cp-message-y: calc(
+    var(--cp-messages-direction) * var(--cp-message-index, 0) *
+      var(--cp-messages-lift)
   );
-}
-
-.cp-messages .notification {
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
   transform-origin: center bottom;
-  transform: translateY(var(--swipe-amount, 0px))
-    translateY(
-      calc(
-        var(--cp-messages-direction) * var(--cp-message-index, 0) *
-          var(--cp-messages-lift)
-      )
-    )
-    scale(calc(1 - var(--cp-message-index, 0) * 0.05));
-  transition:
-    transform var(--cp-messages-duration) ease,
-    opacity var(--cp-messages-duration) ease,
-    block-size var(--cp-messages-duration) ease;
+  translate: 0 calc(var(--swipe-amount, 0px) + var(--cp-message-y));
+  scale: calc(1 - var(--cp-message-index, 0) * 0.05);
+  transition-property: translate, scale, opacity, block-size;
+  transition-duration: var(--cp-messages-duration);
   border-radius: var(--c-radius-lg);
   background-color: var(--c-surface-overlay);
   box-shadow:
     0 0 0 1px var(--c-color-neutral-border-quiet),
     var(--c-shadow-overlay);
+  /* forced colors drop the box shadow; this edge shows in its place */
+  outline: 1px solid transparent;
   color: var(--c-text-default);
+
+  > * {
+    transition: opacity var(--cp-messages-duration) ease;
+  }
 
   .cp-messages[position^='start-'] & {
     inset-block: 0 auto;
     transform-origin: center top;
   }
 
-  .notification-inner {
-    display: flex;
-    padding-block: calc(var(--c-spacing) * 2.5);
-    padding-inline: calc(var(--c-spacing) * 3.5);
-  }
+  /* collapsed behind the front card, at its height */
+  .cp-messages:not([data-expanded]) &[data-stack-behind] {
+    block-size: var(--cp-messages-front-height);
+    overflow: hidden;
 
-  .notification-body {
-    display: grid;
-    grid-template-columns: calc(20rem / 16) 1fr;
-    gap: var(--c-spacing-md);
-    width: 100%;
-  }
-
-  .notification-icon {
-    font-size: calc(20rem / 16);
-    color: var(--c-color-info-on-quiet);
-
-    svg {
-      fill: currentcolor;
+    > * {
+      opacity: 0;
     }
   }
 
-  &[data-type='success'] .notification-icon {
-    color: var(--c-color-success-on-quiet);
-  }
-
-  &[data-type='error'] .notification-icon {
-    color: var(--c-color-danger-on-quiet);
-  }
-
-  .notification-main {
-    margin: calc(var(--c-spacing) * -2.5);
-    padding: calc(var(--c-spacing) * 2.5);
-    overflow: hidden;
-  }
-
-  .notification-message {
-    font-weight: var(--font-weight-bold);
-    word-break: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .notification-details {
-    margin-block-start: var(--c-spacing-xs);
-  }
-
-  .notification-close-btn {
-    margin-block-start: calc(var(--c-spacing) * -1);
-    margin-inline: calc(var(--c-spacing) * 2) calc(var(--c-spacing) * -1.5);
-  }
-}
-
-.cp-messages:not([data-expanded]) .notification[data-stack-behind] {
-  block-size: var(--cp-messages-front-height);
-  overflow: hidden;
-
-  > * {
+  &[data-stack-hidden] {
     opacity: 0;
+    pointer-events: none;
+  }
+
+  &[data-swiping] {
+    transition: none;
   }
 }
 
-.cp-messages .notification > * {
-  transition: opacity var(--cp-messages-duration) ease;
-}
-
-.cp-messages .notification[data-stack-hidden] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.cp-messages[data-expanded] .notification {
-  transform: translateY(var(--swipe-amount, 0px))
-    translateY(
-      calc(
-        var(--cp-messages-direction) *
-          (var(--cp-message-offset, 0px) + var(--cp-message-index, 0) *
-            var(--cp-messages-gap))
+/* `:where()` so entering and leaving win over expanded */
+:where(.cp-messages[data-expanded]) .notification {
+  --cp-message-y: calc(
+    var(--cp-messages-direction) *
+      (
+        var(--cp-message-offset, 0px) + var(--cp-message-index, 0) *
+          var(--cp-messages-gap)
       )
-    );
+  );
+  scale: 1;
 }
 
-.cp-messages .notification[data-swiping] {
-  transition: none;
-}
-
-.cp-messages .notification.notification--entering,
-.cp-messages[data-expanded] .notification.notification--entering {
+.notification:is(.notification--entering, .notification--leaving) {
+  --cp-message-y: calc(var(--cp-messages-direction) * -100%);
   opacity: 0;
-  transform: translateY(calc(var(--cp-messages-direction) * -100%));
+  scale: 1;
 }
 
-.cp-messages .notification.notification--leaving,
-.cp-messages[data-expanded] .notification.notification--leaving {
-  opacity: 0;
-  transform: translateY(var(--swipe-amount, 0px))
-    translateY(calc(var(--cp-messages-direction) * -100%));
+.notification.notification--leaving {
   transition-duration: 200ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cp-messages .messages-stack,
-  .cp-messages .notification,
-  .cp-messages .notification > * {
+  :is(.messages-stack, .notification, .notification > *) {
     transition: none;
   }
+}
+
+/* One grid for the whole card: the icon, the message with any details under
+   it, and the close button. The body and main wrappers drop out of the
+   layout. */
+.notification-inner {
+  display: grid;
+  grid-template-columns: calc(20rem / 16) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon message close'
+    '.    details .';
+  column-gap: var(--c-spacing-md);
+  align-items: start;
+  padding-block: calc(var(--c-spacing) * 2.5);
+  padding-inline: calc(var(--c-spacing) * 3.5);
+  overflow: hidden;
+
+  :is(.notification-body, .notification-main) {
+    display: contents;
+  }
+
+  .notification-body > :first-child {
+    grid-area: icon;
+  }
+
+  > :last-child {
+    grid-area: close;
+  }
+}
+
+/* as tall as the message's first line, with the icon centered in it */
+.notification-icon-line {
+  display: grid;
+  place-items: center;
+  block-size: 1lh;
+}
+
+.notification-icon {
+  font-size: 1.125em;
+  color: var(--c-color-info-on-quiet);
+
+  svg {
+    fill: currentcolor;
+  }
+
+  [data-type='success'] & {
+    color: var(--c-color-success-on-quiet);
+  }
+
+  [data-type='error'] & {
+    color: var(--c-color-danger-on-quiet);
+  }
+}
+
+.notification-message {
+  grid-area: message;
+  font-weight: var(--font-weight-bold);
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.notification-details {
+  grid-area: details;
+  margin-block-start: var(--c-spacing-sm);
+}
+
+.notification-close-btn {
+  margin-block-start: calc(var(--c-spacing) * -1);
+  margin-inline-end: calc(var(--c-spacing) * -1.5);
 }
 
 /* A "copied" card: a gradient frame around a preview of what's copied, which
    runs under the Cancel button, and off the card's right and bottom edges
    when it's too big for the card, fading out as it reaches them.
    `copied-notification.ts` says which edges it runs off. */
-.cp-messages .copied-notification {
+.copied-notification {
   padding: 2px;
   background: linear-gradient(
     135deg,
@@ -226,47 +239,27 @@
   }
 
   .notification-inner {
-    border-radius: var(--c-radius-sm);
+    border-radius: calc(var(--c-radius-lg) - 2px);
     background-color: var(--c-surface-overlay);
   }
-}
 
-.cp-messages .copied-notification.copied-notification--value {
-  .notification-inner {
-    display: grid;
-    grid-template-columns: calc(20rem / 16) 1fr auto;
-    column-gap: var(--c-spacing-md);
-    align-items: start;
-    overflow: hidden;
-  }
+  &.copied-notification--value {
+    .notification-inner {
+      grid-template-areas:
+        'icon message close'
+        '.    details details';
+    }
 
-  .notification-body,
-  .notification-main {
-    display: contents;
-  }
-
-  .notification-icon,
-  .notification-message,
-  .notification-inner > :last-child {
-    grid-row: 1;
-  }
-
-  .notification-close-btn {
-    margin-inline-start: 0;
-  }
-
-  .notification-details {
-    grid-row: 2;
-    grid-column: 2 / -1;
-    margin-block-start: var(--c-spacing-md);
-    margin-block-end: calc(var(--c-spacing) * -2.5);
-    margin-inline-end: calc(var(--c-spacing) * -3.5);
+    .notification-details {
+      margin-block: var(--c-spacing-md) calc(var(--c-spacing) * -2.5);
+      margin-inline-end: calc(var(--c-spacing) * -3.5);
+    }
   }
 }
 
 /* Content that fits keeps the card's padding; content that doesn't runs
    through it to the edge. */
-.cp-messages .copied-notification-value {
+.copied-notification-value {
   --fade-inline: linear-gradient(#000, #000);
   --fade-block: linear-gradient(#000, #000);
 
@@ -295,21 +288,21 @@
   }
 }
 
-.cp-messages .copied-notification-text {
+.copied-notification-text {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 /* Copied text, such as a value's, a link's, or code, in an outlined pane
    as wide as its text, which wraps within the card. */
-.cp-messages .copied-notification-pane {
+.copied-notification-pane {
   inline-size: fit-content;
   max-inline-size: 100%;
 }
 
 /* Code whose lines shouldn't wrap, such as JSON, widens its pane past the
    card's edge, where it fades out. */
-.cp-messages .copied-notification-pane--nowrap {
+.copied-notification-pane--nowrap {
   max-inline-size: none;
 
   .copied-field-value-code {
@@ -318,19 +311,19 @@
 }
 
 /* A copied link's label, above its URL, each on one line, cut short. */
-.cp-messages .copied-field-value-link > * {
+.copied-field-value-link > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.cp-messages .copied-field-value-link-url {
+.copied-field-value-link-url {
   color: var(--c-text-quiet);
   font-size: var(--c-text-sm);
 }
 
 /* Copied code, such as JSON or Markdown, with its indentation. */
-.cp-messages .copied-field-value-code {
+.copied-field-value-code {
   margin: 0;
   font-family: var(--c-font-mono);
   font-size: var(--c-text-sm);
@@ -340,14 +333,14 @@
 
 /* Copied elements' chips, and a copied value's items, such as selected
    options, or a color or an icon, as badges, side by side. */
-.cp-messages :is(.copied-chips, .copied-field-value-badges) {
+:is(.copied-chips, .copied-field-value-badges) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--c-spacing-sm);
 }
 
 /* A copied table's first rows, with long cells cut short. */
-.cp-messages .copied-field-value-table {
+.copied-field-value-table {
   border: 1px solid var(--c-color-neutral-border-quiet);
   border-radius: var(--c-radius-md);
   border-spacing: 0;
@@ -407,6 +400,6 @@
   }
 }
 
-body:not(:has(.cp-messages .notification)) [data-messages-skip-link] {
+:root:not([data-cp-messages]) [data-messages-skip-link] {
   display: none;
 }

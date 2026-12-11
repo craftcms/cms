@@ -1,7 +1,7 @@
-export type MixedInputPart = string | [string, string];
+export type RouteUriPart = string | [string, string];
 
 export interface RouteData extends CraftCms.Cms.Route.Data.Route {
-  uriParts: Array<MixedInputPart>;
+  uriParts: Array<RouteUriPart>;
   uriDisplayHtml: string;
 }
 
@@ -10,8 +10,8 @@ export interface RouteIndexData extends Omit<RouteData, 'siteUid'> {
 }
 
 export interface RouteFormData {
-  uriParts: Array<MixedInputPart>;
-  template: string;
+  uri: string;
+  destination: string;
   siteUid: string;
   redirect?: string;
 }

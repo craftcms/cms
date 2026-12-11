@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Auth\Events;
 
 use CraftCms\Cms\Auth\Enums\AuthError;
+use CraftCms\Cms\User\Elements\User;
 use SensitiveParameter;
 
 /**
@@ -23,5 +24,8 @@ class UserAuthenticating
          *           to prevent Craft from considering the user to be authenticated.
          */
         public bool $performAuthentication = true,
+
+        /** @var User|null The user who is authenticating. */
+        public ?User $user = null,
     ) {}
 }

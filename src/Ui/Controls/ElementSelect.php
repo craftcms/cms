@@ -10,10 +10,12 @@ use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\FormFields;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\ElementActionContext;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -266,7 +268,8 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
 
     public function selectionCondition(?ElementConditionInterface $condition): static
     {
-        $this->selectionCondition = $condition?->getConfig();
+        // Signed, so the condition's element ID templates are trusted when the browser posts it back
+        $this->selectionCondition = $condition ? app(Conditions::class)->configForRequest($condition) : null;
 
         return $this;
     }
@@ -534,6 +537,9 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
             'draftId' => $element->draftId,
             'revisionId' => $element->revisionId,
             'status' => self::statusPayload($element),
+            // Whether the user has unsaved edits to the element, which the chip shows with an “Edited” badge,
+            // as `ElementHtml::elementChipHtml()` does
+            'edited' => $element->isProvisionalDraft || $element->hasProvisionalChanges,
             // The chip takes the element's color (an entry's type color, say), as element index chips do.
             'color' => $element instanceof Colorable ? $element->getColor()?->value : null,
             // How deep the element sits in its structure, for fields that maintain hierarchy.
@@ -546,12 +552,12 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
      * The chip's status dot, resolved the way an element index chip resolves
      * it — see `Cp\Html\ElementHtml::chipHtml()`, which shows the indicator
      * only for a draft or an element whose type opts in, and colors it from
-     * the status definition falling back to {@see Color::tryFromStatus()}.
+     * the status definition falling back to {@see StatusHtml::indicatorFill()}.
      *
      * Resolved here rather than on the client because the status definitions,
      * their labels and their colors are all element-type concerns.
      *
-     * @return array{fill: string, label: string, draft: bool}|null
+     * @return array{fill: string, shape?: string, label: string, draft: bool}|null
      */
     private static function statusPayload(ElementInterface $element): ?array
     {
@@ -572,10 +578,12 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
         $definition = $element::statuses()[$status] ?? [];
         $definition = is_string($definition) ? ['label' => $definition] : $definition;
 
-        $color = $definition['color'] ?? Color::tryFromStatus($status) ?? Color::Gray;
+        $statusHtml = app(StatusHtml::class);
+        $color = $definition['color'] ?? $statusHtml->indicatorFill($status);
 
         return [
             'fill' => $color instanceof Color ? $color->value : (string) $color,
+            'shape' => $statusHtml->statusShape($status),
             'label' => (string) ($definition['label'] ?? ucfirst($status)),
             'draft' => false,
         ];
@@ -598,7 +606,7 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
             $query->withStructure();
         }
 
-        return $query
+        $elements = $query
             ->site('*')
             ->preferSites(array_filter([app(RequestedSite::class)->get()?->id]))
             ->unique()
@@ -606,6 +614,11 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
             ->id(array_values($value))
             ->fixedOrder()
             ->all();
+
+        // Show the user’s unsaved edits, as the elements’ own edit screens do
+        app(Drafts::class)->loadProvisionalChanges($elements);
+
+        return $elements;
     }
 
     /**

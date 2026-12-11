@@ -9,23 +9,33 @@
    * The regions themselves live in `./page/`; this component lays them out and
    * forwards each one its slots.
    *
-   * The document scrolls, not the main column, so `CpSidebar` is a sticky,
-   * viewport-tall flex child of `.cp__main`.
+   * Below the `lg` breakpoint the document scrolls. From it up, the shell is
+   * as tall as the viewport, and the content panel's columns scroll on their
+   * own, between the header bar and the global footer.
    */
   import {
     computed,
     defineAsyncComponent,
+    onBeforeUnmount,
     provide,
+    shallowRef,
     useTemplateRef,
     watch,
   } from 'vue';
   import {Head, usePage} from '@inertiajs/vue3';
+  import {Garnish} from '@craftcms/garnish';
+  import {useCpBreakpoints} from '@/common/composables/useCpBreakpoints';
   import {useElementBounding, useElementSize} from '@vueuse/core';
-  import {useVisibleHeight} from '@/common/composables/useVisibleHeight';
   import {useDebugBarHeight} from '@/common/composables/useDebugBarHeight';
   import {useDetailsOverlay} from '@/common/composables/useDetailsOverlay';
   import CalloutReadOnly from '@/common/components/CalloutReadOnly.vue';
+  import CpAlerts from '@/common/components/CpAlerts.vue';
   import CpSidebar from '@/common/components/CpSidebar.vue';
+  import GlobalSidebarToggle from '@/common/components/GlobalSidebarToggle.vue';
+  import GlobalFooterStatus from '@/common/components/GlobalFooterStatus.vue';
+  import AssistantHistoryButton from '@/modules/ai/assistant/AssistantHistoryButton.vue';
+  import AssistantToggle from '@/modules/ai/assistant/AssistantToggle.vue';
+  import {useConversations} from '@/modules/ai/assistant/history';
   import CpTopBar from '@/common/components/CpHeaderBar.vue';
   import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
   import type {BreadcrumbItem} from '@/common/components/Breadcrumbs.vue';
@@ -55,6 +65,7 @@
   import ContentToolbar from './page/ContentToolbar.vue';
   import ScreenOverlays from './page/ScreenOverlays.vue';
   import ScreenSkipLinks from './page/ScreenSkipLinks.vue';
+  import {t} from '@craftcms/ui/utilities/translate';
   import {
     ScreenPanelsKey,
     screenPanels,
@@ -125,10 +136,17 @@
   // switcher is the same on its index and on the pages beneath it.
   const {nav, siteCrumb, currentUser} = useCraftData();
 
-  // Loaded once it's shown, so the chat's modules, which open slideouts, aren't
-  // imported by every screen, slideouts included.
-  const AssistantPanel = defineAsyncComponent(
-    () => import('@/modules/ai/assistant/AssistantPanel.vue')
+  // Loaded once they're shown, so the chat's modules, which open slideouts,
+  // aren't imported by every screen, slideouts included.
+  const AssistantPopover = defineAsyncComponent(
+    () => import('@/modules/ai/assistant/AssistantPopover.vue')
+  );
+  const {conversations: chatHistory} = useConversations();
+  /** Whether the footer has the chat history menu, after Ask AI. */
+  const hasChatHistory = computed(() => chatHistory.value.length > 0);
+
+  const AssistantMinimizedChats = defineAsyncComponent(
+    () => import('@/modules/ai/assistant/AssistantMinimizedChats.vue')
   );
 
   /** Whether the user can use the AI assistant. */
@@ -199,12 +217,40 @@
     (props.subnavActions?.length ?? 0) > 0 ||
     subnav.value.length > 0;
 
-  // The top bar scrolls away with the page, so the sidebar and the details
-  // pane are only as tall as the viewport below whatever's still showing of it.
-  const topBar = useTemplateRef<{$el: HTMLElement}>('topBar');
-  const topBarVisibleHeight = useVisibleHeight(() => topBar.value?.$el);
-  // The details pane and the sidebar both stop short of Laravel Debugbar.
+  // The details pane stops short of Laravel Debugbar.
   const debugBarHeight = useDebugBarHeight();
+  // From `lg` up the document doesn't scroll: the content column does, or the
+  // panel itself when a page takes over `page-main`. Garnish's menus and HUDs
+  // and legacy element indexes listen to whichever that is. Set as each one
+  // renders, before the page's own scripts start up and look for it.
+  const isLarge = useCpBreakpoints().greaterOrEqual('lg');
+  const panelElement = shallowRef<HTMLElement | null>(null);
+  const contentMainElement = shallowRef<HTMLElement | null>(null);
+
+  function setScrollContainer(container: HTMLElement | Window): void {
+    Garnish.scrollContainer = container;
+
+    // Legacy Garnish, which legacy Craft scripts use, keeps its own.
+    const legacyGarnish = window.Garnish as
+      | {$scrollContainer?: JQuery<HTMLElement | Window>}
+      | undefined;
+
+    if (legacyGarnish && window.jQuery) {
+      legacyGarnish.$scrollContainer = window.jQuery(container);
+    }
+  }
+
+  watch(
+    [isLarge, panelElement, contentMainElement],
+    () =>
+      setScrollContainer(
+        (isLarge.value && (contentMainElement.value ?? panelElement.value)) ||
+          window
+      ),
+    {flush: 'sync', immediate: true}
+  );
+  onBeforeUnmount(() => setScrollContainer(window));
+
   const contentLayout = useTemplateRef<HTMLElement>('contentLayout');
   const {width: contentLayoutWidth} = useElementSize(contentLayout);
   // Where the details column sits in the viewport: how far down it starts until
@@ -226,8 +272,14 @@
     updateDetailsBounds()
   );
 
-  const pageScreenStyle = computed(() => ({
-    '--cp-top-bar-visible-height': `${topBarVisibleHeight.value}px`,
+  // Scroll-driven values go on the details aside, which uses them, not the
+  // page: a custom property changed on the page restyles every element on it.
+  const pageScreenStyle = computed(() =>
+    debugBarHeight.value === null
+      ? {}
+      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}
+  );
+  const detailsStyle = computed(() => ({
     '--cp-visible-viewport-top': `${visibleViewport.top.value}px`,
     '--cp-visible-viewport-height': `${visibleViewport.height.value}px`,
     '--cp-details-offset': `${Math.max(
@@ -241,9 +293,6 @@
         (debugBarHeight.value ?? 0) -
         detailsColumnBottom.value
     )}px`,
-    ...(debugBarHeight.value === null
-      ? {}
-      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}),
   }));
 
   // Lets content decide when it's cramped — the element details panels fold away
@@ -297,11 +346,10 @@
     :class="{'page-screen': true, 'page-screen--fill-viewport': fillViewport}"
     :style="pageScreenStyle"
   >
-    <CpTopBar
-      ref="topBar"
-      :crumbs="crumbs"
-      :has-context-menu="hasContextMenu()"
-    />
+    <div class="page-screen__header">
+      <CpAlerts />
+      <CpTopBar :crumbs="crumbs" :has-context-menu="hasContextMenu()" />
+    </div>
     <div class="cp">
       <div class="cp__sidebar">
         <!-- No props: the sidebar reads the shared store directly, and renders
@@ -321,9 +369,15 @@
             >
               <!-- Wraps the `page-main` slot, so a page that takes it over still
               sits in the panel. -->
-              <div class="cp-body__panel">
+              <div
+                :ref="(el) => (panelElement = el as HTMLElement | null)"
+                class="cp-body__panel"
+                scroll-region
+              >
                 <slot name="page-main">
-                  <main id="main" tabindex="-1">
+                  <!-- `#main` is what legacy `Craft.cp.$main` looks for. The landmark is `#content-main`, so the
+                  secondary nav and details beside it are landmarks of their own. -->
+                  <div id="main">
                     <form
                       method="post"
                       accept-charset="UTF-8"
@@ -339,6 +393,9 @@
                         :class="{
                           'cp-content--sidebar': hasSidebar(),
                           'cp-content--details': regions.hasDetails(),
+                          'cp-content--details-folded':
+                            screenPanels.panels.value.length > 0 &&
+                            screenPanels.openPanelId.value === null,
                         }"
                         :style="detailsResizer.style.value"
                       >
@@ -354,6 +411,7 @@
                         <div
                           v-show="hasSidebar()"
                           id="content-sidebar"
+                          scroll-region
                           tabindex="-1"
                           class="cp-content__sidebar"
                         >
@@ -378,8 +436,14 @@
                           </LayoutSlotOutlet>
                         </div>
 
-                        <div
+                        <main
+                          :ref="
+                            (el) =>
+                              (contentMainElement = el as HTMLElement | null)
+                          "
                           id="content-main"
+                          scroll-region
+                          tabindex="-1"
                           class="cp-content__main"
                           :style="contentMainStyle"
                         >
@@ -437,7 +501,7 @@
                             </slot>
 
                             <CpContainer v-show="hasTabs()">
-                              <div>
+                              <div class="pt-md pb-lg">
                                 <LayoutSlotOutlet name="content-tabs">
                                   <slot name="content-tabs"></slot>
                                 </LayoutSlotOutlet>
@@ -498,10 +562,11 @@
                               </ContentFooter>
                             </div>
                           </div>
-                        </div>
+                        </main>
                         <!-- Paired ids for the legacy editor's `$('#details .details')`. -->
                         <ContentDetailsAside
                           ref="detailsAside"
+                          :style="detailsStyle"
                           v-show="regions.hasDetails()"
                           :panels="screenPanels"
                           :resizer="detailsResizer"
@@ -516,14 +581,17 @@
                         </ContentDetailsAside>
                       </div>
                     </form>
-                  </main>
+                  </div>
                 </slot>
               </div>
-              <div
+              <!-- Holds only the buttons that open each panel, which DetailsPanels teleports in. The panels
+                themselves are in the details aside. -->
+              <nav
                 v-show="regions.hasDetails()"
                 id="cp-details-rail"
                 class="cp-details-rail"
-              ></div>
+                :aria-label="t('Panels')"
+              ></nav>
             </div>
           </div>
 
@@ -536,7 +604,25 @@
           </footer>
         </div>
       </div>
-      <AssistantPanel v-if="assistantEnabled" />
+      <AssistantPopover v-if="assistantEnabled" />
+    </div>
+    <div
+      class="cp-global-footer"
+      :class="{
+        'cp-global-footer--history': assistantEnabled && hasChatHistory,
+      }"
+    >
+      <div class="cp-global-footer__start">
+        <GlobalSidebarToggle />
+        <span class="cp-global-footer__separator" aria-hidden="true"></span>
+      </div>
+      <GlobalFooterStatus v-if="isLarge" />
+      <!-- Only while the footer shows; the header bar has Ask AI otherwise. -->
+      <div v-if="assistantEnabled && isLarge" class="cp-global-footer__end">
+        <AssistantMinimizedChats />
+        <AssistantToggle labelled />
+        <AssistantHistoryButton v-if="hasChatHistory" />
+      </div>
     </div>
   </div>
 
@@ -562,10 +648,85 @@ Shell
     display: flex;
     flex-direction: column;
     min-height: calc(100dvh - var(--cp-debug-bar-height, 0px));
+
+    /* The viewport's height exactly, so the panel's columns scroll rather
+       than the document. */
+    @media (width >= var(--breakpoint-lg)) {
+      height: calc(100dvh - var(--cp-debug-bar-height, 0px));
+      min-height: 0;
+      /* No page scrollbar to keep clear of. */
+      --cp-scrollbar-width: 0px;
+    }
+  }
+
+  .page-screen__header {
+    flex: none;
+  }
+
+  /* Below the panel, as the header bar is above it, wherever there's room. */
+  .cp-global-footer {
+    display: none;
+
+    @media (width >= var(--breakpoint-lg)) {
+      display: grid;
+      /* The version follows the sidebar toggle, as far from it as the badges
+         after it are from each other. It and its badges keep their room, and
+         the assistant's buttons take what's left, the minimized chats
+         scrolling within it. */
+      grid-template-columns: max-content max-content minmax(0, 1fr);
+      column-gap: var(--c-spacing-md);
+      align-items: center;
+      flex: none;
+      box-sizing: border-box;
+      /* As tall as the header bar. */
+      block-size: var(--cp-rail-width);
+      padding-inline-end: var(--c-spacing-md);
+      background-color: var(--c-surface-page);
+    }
+  }
+
+  .cp-global-footer__start {
+    display: flex;
+    align-items: center;
+    /* Puts the sidebar toggle's icon, pulled out to its edge, under the
+       sidebar's own icons, each centered in a rail item. An icon's box is
+       1.25 times its size across. */
+    padding-inline: calc(
+        var(--cp-sidebar-padding) +
+          (var(--cp-rail-item-size) - var(--cp-chrome-icon-size) * 1.25) / 2
+      )
+      0;
+  }
+
+  /* As slideouts' is between their actions. As far from the toggle's label,
+     past its padding and border, as from the version after it. */
+  .cp-global-footer__separator {
+    inline-size: 1px;
+    block-size: 1rem;
+    margin-inline-start: calc(var(--c-spacing-md) - var(--c-spacing-sm) - 1px);
+    background: var(--c-color-border-quiet);
+  }
+
+  /* The assistant's chats, with Ask AI and the chat history menu at the end,
+     spaced only by their padding. */
+  .cp-global-footer__end {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+
+  /* With the chat history menu at the end, the footer's end padding centers
+     its button where the avatar is, in a cell as wide as the details rail. */
+  .cp-global-footer--history {
+    padding-inline-end: calc(
+      (var(--cp-rail-width) - var(--c-size-control-sm)) / 2
+    );
   }
 
   .cp {
     flex: 1;
+    min-height: 0;
     display: grid;
     padding-inline-end: var(--cp-scrollbar-width, 0px);
     /* The floating sidebar's row stays empty, so the main row takes the room. */
@@ -573,13 +734,16 @@ Shell
     background-color: var(--c-surface-page);
 
     @media (width >= var(--breakpoint-lg)) {
-      grid-template-rows: none;
+      /* No taller than the room it has, however long the sidebar's nav is:
+         that scrolls inside the sidebar. */
+      grid-template-rows: minmax(0, 1fr);
       grid-template-columns: auto minmax(0, 1fr);
     }
   }
 
   .cp__main {
     container: cp-shell / inline-size;
+    min-height: 0;
   }
 
   /* No taller than the viewport, either. */
@@ -619,16 +783,32 @@ Body: the inset panel holding `page-main`, and the details rail beside it
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     padding-block: 0 var(--cp-body-inset);
+
+    /* The panel sits right on the global footer, and is no taller than the
+       room between it and the header bar. */
+    @media (width >= var(--breakpoint-lg)) {
+      grid-template-rows: minmax(0, 1fr);
+      padding-block-end: 0;
+    }
   }
 
   .cp-body__panel {
-    margin-inline-end: var(--cp-body-inset);
+    margin-inline: var(--cp-body-inset);
     background-color: var(--c-surface-default);
-    border: var(--cp-body-border-width) solid
-      var(--c-color-neutral-border-quiet);
     border-radius: var(--c-radius-xl);
-    box-shadow: var(--c-shadow-xs), var(--c-shadow-lg);
+    /* A ring rather than a border, so the panel's content starts at its edge. */
+    box-shadow:
+      0 0 0 1px var(--c-color-neutral-border-quiet),
+      var(--c-shadow-xs),
+      var(--c-shadow-lg);
     overflow: clip;
+
+    /* What `page-main` puts in it scrolls inside it. The panel's own columns
+       fill it, and scroll on their own. */
+    @media (width >= var(--breakpoint-lg)) {
+      position: relative;
+      overflow: auto;
+    }
   }
 
   /* The details rail stands in for the trailing inset. */
@@ -636,7 +816,15 @@ Body: the inset panel holding `page-main`, and the details rail beside it
     margin-inline-end: 0;
   }
 
-  main,
+  /* As the docked sidebar does for the leading one, so a collapsed sidebar
+     reads as a rail as wide as the details rail. */
+  @media (width >= var(--breakpoint-lg)) {
+    .cp-body__panel {
+      margin-inline-start: 0;
+    }
+  }
+
+  #main,
   .cp-main {
     height: 100%;
   }
@@ -688,11 +876,13 @@ Content: the secondary nav, content, and details panes
        nothing once the panel is overlaying rather than sharing the row. */
     --cp-content-main-min: 0px;
 
+    /* As tall as the panel, with its columns scrolling inside it. */
     @media (width >= var(--breakpoint-lg)) {
+      height: 100%;
       grid-template-areas:
         'header header header'
         'sidebar main details';
-      grid-template-rows: auto 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
     }
   }
 
@@ -713,7 +903,8 @@ Content: the secondary nav, content, and details panes
     --cp-content-details-max: 40cqi;
   }
 
-  .cp-body:has(.cp-details-rail [data-open='false']) .cp-content--details {
+  /* Repeats `.cp-content` to outweigh the narrow-width fold rules below. */
+  .cp-content.cp-content--details.cp-content--details-folded {
     /* Definite widths, not `max-content` — see the container note above. The
        track goes with it, or its range would keep reserving the minimum. */
     --cp-content-details-width: 0px !important;
@@ -746,6 +937,8 @@ Content: the secondary nav, content, and details panes
        to divide it from. */
     @media (width >= var(--breakpoint-lg)) {
       border-inline-end: 1px solid var(--c-color-border-quiet);
+      position: relative;
+      overflow-y: auto;
     }
   }
 
@@ -766,12 +959,32 @@ Content: the secondary nav, content, and details panes
   .cp-content__main {
     grid-area: main;
     overflow: clip;
+
+    /* Scrolls both ways, edge to edge, so a table wider than the pane scrolls
+       with it rather than in a box of its own; tables read
+       `--cp-table-overflow-x` for that. Positioned, so what's absolutely
+       positioned inside it, such as visually hidden text, scrolls with it
+       rather than stretching the document. */
+    @media (width >= var(--breakpoint-lg)) {
+      position: relative;
+      overflow: auto;
+      --cp-table-overflow-x: visible;
+      /* The content takes the room it doesn't fill, so the footer below it
+         sits at the bottom of the pane. */
+      display: flex;
+      flex-direction: column;
+
+      /* Full width, as a block would be, which its auto margins would
+         otherwise shrink to fit its content when it's constrained. */
+      & > .cp-content-view {
+        flex: 1 0 auto;
+        inline-size: 100%;
+      }
+    }
+
     /* For the gutters below. Its track is a definite `minmax(…, 1fr)`, so
        containment can't collapse it. */
     container: cp-content-main / inline-size;
-    /* The field layout's tabs sit a little further from the first field
-       here than in slideouts. See UiNodeList.vue. */
-    --cp-content-tabs-gap: calc(var(--c-spacing-lg) + var(--c-spacing-md));
     /* Fields here are further apart than elsewhere, such as in slideouts,
        the details pane and the content sidebar. */
     --c-field-group-gap: calc(var(--c-spacing) * 6);
@@ -829,23 +1042,17 @@ Content: the secondary nav, content, and details panes
     min-height: calc(var(--cp-footer-height) + 1px);
   }
 
-  /* Once the global nav stops docking beside it, the panel runs edge to edge.
-     The border goes transparent rather than away, so the panel's width
-     doesn't move when it flips. */
-  @media (width < var(--breakpoint-lg)) {
+  @media (width < var(--breakpoint-sm)) {
     .cp-body {
       --cp-body-inset: 0px;
     }
 
     .cp-body__panel {
-      border-color: transparent;
       border-radius: 0;
-      box-shadow: none;
     }
 
-    /* The border still divides the panel from the details rail. */
     .cp-body--details .cp-body__panel {
-      border-inline-end-color: var(--c-color-neutral-border-quiet);
+      border-start-end-radius: var(--c-radius-xl);
     }
   }
 
@@ -889,27 +1096,6 @@ Folds
   }
 
   @media (width >= var(--breakpoint-lg)) {
-    /* With the global nav docked, the panel still floats only while there'd be
-       room for a details pane beside the content, on every page alike. Below
-       that it goes edge to edge as it does below this breakpoint, keeping a
-       dividing line beside the sidebar. */
-    @container cp-shell (width < 932px) {
-      .cp-body {
-        --cp-body-inset: 0px;
-      }
-
-      .cp-body__panel {
-        border-color: transparent;
-        border-inline-start-color: var(--c-color-neutral-border-quiet);
-        border-radius: 0;
-        box-shadow: none;
-      }
-
-      .cp-body--details .cp-body__panel {
-        border-inline-end-color: var(--c-color-neutral-border-quiet);
-      }
-    }
-
     /* The same fold 250px sooner, for the one case where a third column shares
        the row: a secondary nav beside the content, counted from its minimum. */
     @container cp-shell (width < 1182px) {

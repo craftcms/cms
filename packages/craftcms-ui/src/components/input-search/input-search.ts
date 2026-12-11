@@ -249,7 +249,7 @@ export default class CraftInputSearch extends CraftInput {
     button.addEventListener('click', () => this.clear());
 
     const icon = document.createElement('craft-icon');
-    icon.setAttribute('name', 'xmark-large');
+    icon.setAttribute('name', 'xmark');
     icon.setAttribute('label', t('Clear search'));
     button.append(icon);
 

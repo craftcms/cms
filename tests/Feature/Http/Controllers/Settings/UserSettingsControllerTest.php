@@ -115,8 +115,8 @@ it('uses the control panel route for saving settings', function () {
 
     post(sprintf(
         '/%s/%s/user-settings/save-user-settings',
-        Cms::config()->cpTrigger,
-        Cms::config()->actionTrigger,
+        Cms::config()->routing->cpTrigger,
+        Cms::config()->routing->actionTrigger,
     ))->assertNotFound();
 });
 
@@ -124,12 +124,12 @@ it('exposes all user photo volumes', function () {
     $publicVolume = Volume::factory()->create([
         'name' => 'Public Photos',
         'handle' => 'publicPhotos',
-        'fs' => 'user-photo-public',
+        'disk' => 'user-photo-public',
     ]);
     $privateVolume = Volume::factory()->create([
         'name' => 'Private Photos',
         'handle' => 'privatePhotos',
-        'fs' => 'user-photo-private',
+        'disk' => 'user-photo-private',
     ]);
     app(Volumes::class)->reset();
 
@@ -196,7 +196,7 @@ it('can save a user photo volume uid', function () {
     $privateVolume = Volume::factory()->create([
         'name' => 'Private Photos',
         'handle' => 'privatePhotos',
-        'fs' => 'user-photo-private',
+        'disk' => 'user-photo-private',
     ]);
     app(Volumes::class)->reset();
 

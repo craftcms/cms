@@ -166,7 +166,7 @@ JS, [
                     [
                         'descendants',
                         [
-                            'orderByDesc' => 'structureelements.lft',
+                            'orderBy' => ['structureelements.lft' => SORT_DESC],
                             'status' => null,
                         ],
                     ],

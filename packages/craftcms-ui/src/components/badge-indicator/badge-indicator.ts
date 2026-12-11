@@ -4,6 +4,8 @@ import styles from './badge-indicator.styles.js';
 import {classMap} from 'lit/directives/class-map.js';
 import '@shoelace-style/shoelace/dist/components/visually-hidden/visually-hidden.js';
 
+export {badgeIndicatorCutoutStyles} from './badge-indicator.styles.js';
+
 /**
  * @summary A small marker showing that something is new or has changed, with
  * an optional count.
@@ -67,19 +69,23 @@ export default class CraftBadgeIndicator extends LitElement {
 
   private renderBadgeContents() {
     return html`
-      ${this.showCount()
-        ? html`
-            <span class="number">${this.truncatedNumber()}</span>
-            <sl-visually-hidden>${this.badgeCountSuffix}</sl-visually-hidden>
-          `
-        : nothing}
-      ${this.altText
-        ? html`
-            <sl-visually-hidden id=${this.#labelId}
-              >${this.altText}</sl-visually-hidden
-            >
-          `
-        : nothing}
+      ${
+        this.showCount()
+          ? html`
+              <span class="number">${this.truncatedNumber()}</span>
+              <sl-visually-hidden>${this.badgeCountSuffix}</sl-visually-hidden>
+            `
+          : nothing
+      }
+      ${
+        this.altText
+          ? html`
+              <sl-visually-hidden id=${this.#labelId}
+                >${this.altText}</sl-visually-hidden
+              >
+            `
+          : nothing
+      }
     `;
   }
 

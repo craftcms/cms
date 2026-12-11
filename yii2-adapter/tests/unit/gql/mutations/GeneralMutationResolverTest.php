@@ -33,14 +33,8 @@ use yii\base\InvalidConfigException;
 
 class GeneralMutationResolverTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var MutationResolver
-     */
     protected MutationResolver $resolver;
 
     protected function _before(): void
@@ -115,8 +109,6 @@ class GeneralMutationResolverTest extends TestCase
     /**
      * Test whether populating an element with data behaves as expected.
      *
-     * @param array $contentFields
-     * @param array $arguments
      * @throws ReflectionException
      * @dataProvider populatingElementWithDataProvider
      */
@@ -242,7 +234,7 @@ class GeneralMutationResolverTest extends TestCase
 
         /// Setting values on an entry will store this for us.
         $entry = $this->make(Entry::class, [
-            'setFieldValueFromRequest' => function($name, $value) use (&$values) {
+            'setFieldValueFromRequest' => function($name, $value) use (&$values): void {
                 $values[$name] = $value;
             },
         ]);

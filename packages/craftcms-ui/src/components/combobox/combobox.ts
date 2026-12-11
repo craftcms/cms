@@ -15,8 +15,7 @@ import {formControlStyles, type SlotFactory} from '@src/mixins/FormControl';
 import {FormControl} from '@src/mixins/FormControl';
 import {FormAssociated, type FormValue} from '@src/mixins/FormAssociated';
 import visuallyHiddenStyles from '@src/styles/visually-hidden.styles.js';
-import {colors} from '@src/constants/colors';
-import {variants} from '@src/constants/variants';
+import {markColor} from '@src/utilities/mark-color';
 import {claimEscape} from '@src/utilities/overlay-escape';
 import {claimOutsidePress} from '@src/utilities/overlay-outside-press';
 import {layerStyles} from '@src/utilities/overlay-layer';
@@ -66,17 +65,6 @@ export interface ComboboxOptGroup {
 export type ComboboxItem = ComboboxOption | ComboboxOptGroup;
 
 export type ComboboxValue = string | string[];
-
-/**
- * Resolves a palette or variant name to its loud fill token, as
- * `craft-indicator` does, and passes any other color through.
- */
-function iconColor(color: string): string {
-  return (colors as string[]).includes(color) ||
-    (variants as string[]).includes(color)
-    ? `var(--c-color-${color}-fill-loud)`
-    : color;
-}
 
 /** A `value` attribute or property, read as a list of values. */
 function toList(value: unknown): string[] {
@@ -178,6 +166,9 @@ export default class CraftCombobox extends FormAssociated(
    */
   @property({type: Boolean, attribute: 'show-all-on-empty'})
   showAllOnEmpty = false;
+
+  /** Renders the textbox value in a monospace font. */
+  @property({reflect: true, type: Boolean}) monospace = false;
 
   /** Whether the form refuses to submit without a value. */
   @property({type: Boolean}) required = false;
@@ -569,6 +560,10 @@ export default class CraftCombobox extends FormAssociated(
 
     if (!this.multiple && !this.requireOptionMatch) {
       this.#setValue(this.#parse(query));
+    } else if (!this.multiple && query === '') {
+      // Text that matches no option keeps the selected one, but an emptied
+      // textbox clears it.
+      this.#setValue('');
     }
 
     this.open = this.#shouldOpen();
@@ -1024,26 +1019,30 @@ export default class CraftCombobox extends FormAssociated(
         .hint=${data.hint ?? null}
         ?disabled=${option.disabled ?? false}
       >
-        ${this.#decorationTemplate(data)}${isEnv
-          ? html`<code>${label}</code>`
-          : label}
+        ${this.#decorationTemplate(data)}${
+          isEnv ? html`<code>${label}</code>` : label
+        }
       </craft-option>
     `;
   }
 
   /** The option's dot and icon, which only repeat what its label says. */
   #decorationTemplate(data: ComboboxOptionData) {
-    return html`${data.indicator
-      ? html`<craft-indicator
-          fill=${data.indicator.fill ?? nothing}
-          appearance=${data.indicator.appearance ?? nothing}
-        ></craft-indicator>`
-      : nothing}${data.icon
-      ? html`<craft-icon
-          name="${data.icon}"
-          style=${data.color ? `color: ${iconColor(data.color)}` : nothing}
-        ></craft-icon>`
-      : nothing}`;
+    return html`${
+      data.indicator
+        ? html`<craft-indicator
+            fill=${data.indicator.fill ?? nothing}
+            appearance=${data.indicator.appearance ?? nothing}
+          ></craft-indicator>`
+        : nothing
+    }${
+      data.icon
+        ? html`<craft-icon
+            name="${data.icon}"
+            style=${data.color ? `color: ${markColor(data.color)}` : nothing}
+          ></craft-icon>`
+        : nothing
+    }`;
   }
 
   #hasValue(): boolean {
@@ -1154,35 +1153,39 @@ export default class CraftCombobox extends FormAssociated(
       <div class="input-group__input">
         <slot name="selection"></slot>
         <div class="combobox__textbox">
-          ${icon
-            ? html`<craft-icon
-                class="prefix"
-                name=${icon}
-                style=${color ? `color: ${iconColor(color)}` : nothing}
-              ></craft-icon>`
-            : indicator
-              ? html`<span class="prefix prefix--indicator">
-                  <craft-indicator
-                    fill=${indicator.fill ?? nothing}
-                    appearance=${indicator.appearance ?? nothing}
-                  ></craft-indicator>
-                </span>`
-              : nothing}
+          ${
+            icon
+              ? html`<craft-icon
+                  class="prefix"
+                  name=${icon}
+                  style=${color ? `color: ${markColor(color)}` : nothing}
+                ></craft-icon>`
+              : indicator
+                ? html`<span class="prefix prefix--indicator">
+                    <craft-indicator
+                      fill=${indicator.fill ?? nothing}
+                      appearance=${indicator.appearance ?? nothing}
+                    ></craft-indicator>
+                  </span>`
+                : nothing
+          }
           <slot name="input"></slot>
-          ${this.clearable && this.#hasValue() && !this.#inactive
-            ? html`<craft-button
-                class="clear"
-                type="button"
-                variant="plain"
-                size="small"
-                icon
-                aria-label=${t('Clear')}
-                @mousedown=${(e: Event) => e.preventDefault()}
-                @click=${this.#clear}
-              >
-                <craft-icon name="xmark-large"></craft-icon>
-              </craft-button>`
-            : nothing}
+          ${
+            this.clearable && this.#hasValue() && !this.#inactive
+              ? html`<craft-button
+                  class="clear"
+                  type="button"
+                  variant="plain"
+                  size="small"
+                  icon
+                  aria-label=${t('Clear')}
+                  @mousedown=${(e: Event) => e.preventDefault()}
+                  @click=${this.#clear}
+                >
+                  <craft-icon name="xmark"></craft-icon>
+                </craft-button>`
+              : nothing
+          }
           <craft-icon
             class="indicator"
             name="chevron-down"
@@ -1194,14 +1197,16 @@ export default class CraftCombobox extends FormAssociated(
       <div class="overlay-layer" role="none" popover="manual">
         <div id="overlay-content-node-wrapper">
           <slot name="listbox"></slot>
-          ${this.overflowTotal
-            ? html`<div class="combobox__footer" aria-hidden="true">
-                ${t(
-                  'Showing {shown} of {total} — keep typing to narrow results.',
-                  {shown: this.limit, total: this.overflowTotal}
-                )}
-              </div>`
-            : nothing}
+          ${
+            this.overflowTotal
+              ? html`<div class="combobox__footer" aria-hidden="true">
+                  ${t(
+                    'Showing {shown} of {total} — keep typing to narrow results.',
+                    {shown: this.limit, total: this.overflowTotal}
+                  )}
+                </div>`
+              : nothing
+          }
         </div>
       </div>
       <div class="cp-visually-hidden" aria-live="polite" aria-atomic="true">

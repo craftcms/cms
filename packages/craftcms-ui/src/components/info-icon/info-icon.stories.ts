@@ -1,31 +1,24 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './info-icon.js';
 import type CraftInfoIcon from './info-icon.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftInfoIcon>('craft-info-icon');
-
-type InfoIconArgs = CraftInfoIcon & typeof args;
+type InfoIconArgs = Partial<CraftInfoIcon> & Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Info Icon',
   component: 'craft-info-icon',
   args: {
-    ...args,
     'default-slot':
       'Entries in this section are only available on the sites you select.',
   },
-  argTypes,
   parameters: {layout: 'centered'},
-  render: (args) => template(args),
 } satisfies Meta<InfoIconArgs>;
 
 export default meta;

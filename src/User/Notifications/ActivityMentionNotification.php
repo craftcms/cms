@@ -37,7 +37,7 @@ class ActivityMentionNotification extends CpNotification implements ShouldQueueA
                 ->notificationText($event, $notifiable->asElement()),
         );
 
-        $this->queue = Cms::config()->queueName;
+        $this->queue = Cms::config()->queue->name;
         $this
             ->title('comment_mention_subject')
             ->byline($event->data['author']['label'])
@@ -62,6 +62,7 @@ class ActivityMentionNotification extends CpNotification implements ShouldQueueA
 
         return $recipient !== null
             && $subject !== null
+            && ($channel !== MailChannel::class || $subject->getCpEditUrl() !== null)
             && app(ActivityComments::class)->canMention($recipient, $subject);
     }
 

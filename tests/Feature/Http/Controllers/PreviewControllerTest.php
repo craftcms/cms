@@ -3,15 +3,22 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\SessionAuth;
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Events\ElementPreviewTargetsResolving;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\PreviewController;
+use CraftCms\Cms\Http\ElementPreview;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\RouteToken\Model\RouteToken;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\actingAs;
@@ -19,7 +26,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
-    actingAs(User::find()->one());
+    actingAs($this->user = User::find()->one());
 
     $this->entry = Entry::factory()->create();
 
@@ -65,13 +72,73 @@ test('canonicalId is required without sourceId', function () {
     ])->assertOk();
 });
 
-it('redirects when a redirect is passed', function () {
+it('redirects to a URL with the pre-generated token', function () {
+    $token = Str::random(32);
+    $redirect = "https://headless.test/preview?uri=foo&token=$token";
+
     postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
-        'redirect' => 'https://example.com',
-    ])->assertRedirect('https://example.com');
+        'previewToken' => Crypt::encrypt("preview:$token:{$this->user->id}"),
+        'redirect' => $redirect,
+    ])->assertRedirect($redirect);
+});
+
+it('redirects from the element editor’s preview links', function () {
+    Event::listen(function (ElementPreviewTargetsResolving $event) {
+        $event->previewTargets = [['label' => 'Preview', 'url' => 'https://headless.test/preview']];
+    });
+
+    $entry = Elements::getElementById($this->entry->id, CraftCms\Cms\Entry\Elements\Entry::class);
+    $entry->enabled = false;
+
+    $url = new ElementPreview($entry)->links()[0]['url'];
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $params);
+
+    get(action([PreviewController::class, 'createToken'], $params))->assertRedirect($params['redirect']);
+    expect(RouteToken::count())->toBe(1);
+});
+
+it('rejects redirects to URLs without the pre-generated token', function (bool $withToken) {
+    get(action([PreviewController::class, 'createToken'], array_filter([
+        'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
+        'siteId' => Site::firstOrFail()->id,
+        'canonicalId' => $this->entry->id,
+        'previewToken' => $withToken ? Crypt::encrypt('preview:'.Str::random(32).":{$this->user->id}") : null,
+        'redirect' => 'https://example.test/away',
+    ])))->assertBadRequest();
+
+    expect(RouteToken::count())->toBe(0);
+})->with([
+    'without a pre-generated token' => false,
+    'with a pre-generated token' => true,
+]);
+
+it('rejects pre-generated tokens signed for another user', function () {
+    postJson(action([PreviewController::class, 'createToken']), [
+        'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
+        'siteId' => Site::firstOrFail()->id,
+        'canonicalId' => $this->entry->id,
+        'previewToken' => Crypt::encrypt('preview:'.Str::random(32).':'.($this->user->id + 1)),
+    ])->assertBadRequest();
+
+    expect(RouteToken::count())->toBe(0);
+});
+
+it('rejects other encrypted values as pre-generated tokens', function () {
+    // Such as a 32-character URL encrypted for a front-end form's redirect input
+    $url = 'https://example.test/thanks-done';
+
+    get(action([PreviewController::class, 'createToken'], [
+        'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
+        'siteId' => Site::firstOrFail()->id,
+        'canonicalId' => $this->entry->id,
+        'previewToken' => Crypt::encrypt($url),
+        'redirect' => 'https://example.test/away?token='.urlencode($url),
+    ]))->assertBadRequest();
+
+    expect(RouteToken::count())->toBe(0);
 });
 
 test('preview token targets are not directly routable', function () {
@@ -100,23 +167,29 @@ test('it can preview elements', function () {
 });
 
 it('accepts token params from the query string', function () {
+    $token = Str::random(32);
+
     get(action([PreviewController::class, 'createToken'], [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
-        'redirect' => 'https://example.com',
-    ]))->assertRedirect('https://example.com');
+        'previewToken' => Crypt::encrypt("preview:$token:{$this->user->id}"),
+        'redirect' => "https://example.com?token=$token",
+    ]))->assertRedirect("https://example.com?token=$token");
 });
 
 it('ignores params that are not part of the token', function () {
+    $token = Str::random(32);
+
     get(action([PreviewController::class, 'createToken'], [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
-        'redirect' => 'https://example.com',
+        'previewToken' => Crypt::encrypt("preview:$token:{$this->user->id}"),
+        'redirect' => "https://example.com?token=$token",
         // Control panel URLs carry this; it isn't a token property.
         'site' => 'default',
-    ]))->assertRedirect('https://example.com');
+    ]))->assertRedirect("https://example.com?token=$token");
 });
 
 it('reuses a pre-generated token that already exists', function () {
@@ -124,17 +197,45 @@ it('reuses a pre-generated token that already exists', function () {
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
-        'previewToken' => Crypt::encrypt($token = Str::random(32)),
+        'previewToken' => Crypt::encrypt('preview:'.($token = Str::random(32)).":{$this->user->id}"),
     ];
 
     postJson(action([PreviewController::class, 'createToken']), $params)
         ->assertOk()
         ->assertJson(['token' => $token]);
 
-    get(action([PreviewController::class, 'createToken'], [...$params, 'redirect' => 'https://example.com']))
-        ->assertRedirect('https://example.com');
+    get(action([PreviewController::class, 'createToken'], [...$params, 'redirect' => "https://example.com?token=$token"]))
+        ->assertRedirect("https://example.com?token=$token");
 
     expect(RouteToken::count())->toBe(1);
+});
+
+it('reuses a pre-generated token that another request created after it looked', function () {
+    $params = [
+        'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
+        'siteId' => Site::firstOrFail()->id,
+        'canonicalId' => $this->entry->id,
+        'previewToken' => Crypt::encrypt('preview:'.($token = Str::random(32)).":{$this->user->id}"),
+    ];
+
+    postJson(action([PreviewController::class, 'createToken']), $params)->assertOk();
+    $row = RouteToken::where('token', $token)->firstOrFail()->getAttributes();
+    RouteToken::where('token', $token)->delete();
+
+    // Another request creates the token right after this one finds it missing
+    $competed = false;
+    DB::listen(function (QueryExecuted $query) use (&$competed, $row) {
+        if (! $competed && str_contains($query->sql, 'routetokens') && str_starts_with($query->sql, 'select')) {
+            $competed = true;
+            DB::table(Table::ROUTETOKENS)->insert(Arr::except($row, 'id'));
+        }
+    });
+
+    postJson(action([PreviewController::class, 'createToken']), $params)
+        ->assertOk()
+        ->assertJson(['token' => $token]);
+
+    expect(RouteToken::where('token', $token)->count())->toBe(1);
 });
 
 it('keeps a reused token alive, and recreates it once it has expired', function () {
@@ -142,7 +243,7 @@ it('keeps a reused token alive, and recreates it once it has expired', function 
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
-        'previewToken' => Crypt::encrypt($token = Str::random(32)),
+        'previewToken' => Crypt::encrypt('preview:'.($token = Str::random(32)).":{$this->user->id}"),
     ];
 
     postJson(action([PreviewController::class, 'createToken']), $params)->assertOk();
@@ -169,7 +270,7 @@ it('rejects a pre-generated token that routes somewhere else', function () {
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
         'canonicalId' => $this->entry->id,
-        'previewToken' => Crypt::encrypt(Str::random(32)),
+        'previewToken' => Crypt::encrypt('preview:'.Str::random(32).":{$this->user->id}"),
     ];
 
     postJson(action([PreviewController::class, 'createToken']), $params)->assertOk();

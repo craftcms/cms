@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Database\BackupCommands;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\TrigramExtension;
 use Illuminate\Database\Connection;
 
 /**
@@ -42,12 +43,18 @@ class PostgresBackupCommand extends BackupCommand
             '--schema='.escapeshellarg((string) $config['schema']),
         ];
 
+        // Schema-only dumps leave out extensions, so include pg_trgm for the search index’s trigram index.
+        // (`--extension` requires pg_dump 14+, which is guaranteed for PostgreSQL 14+ servers.)
+        if ((int) $this->connection->getServerVersion() >= 14 && TrigramExtension::schema($this->connection) !== null) {
+            $parts[] = '--extension='.escapeshellarg('pg_trgm');
+        }
+
         foreach ($this->ignoreTables as $table) {
             $table = $this->tableName($table);
             $parts[] = '--exclude-table-data='.escapeshellarg("{$config['schema']}.$table");
         }
 
-        $format = $this->backupFormat ?? Cms::config()->backupCommandFormat;
+        $format = $this->backupFormat ?? Cms::config()->backups->commandFormat;
 
         if ($format) {
             $parts[] = '--format='.escapeshellarg($format);

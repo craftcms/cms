@@ -44,14 +44,7 @@ class AssetRules extends ElementRules
 
         $rules = parent::rules();
 
-        $rules['title'] = [
-            'nullable',
-            Rule::when($this->inScenarios(self::SCENARIO_CREATE), [
-                'string',
-                'max:255',
-                new DisallowMb4,
-            ]),
-        ];
+        $rules['title'] = ['nullable', 'string', 'max:255', new DisallowMb4];
 
         $rules['volumeId'] = ['nullable', 'integer'];
         $rules['folderId'] = ['nullable', 'integer'];

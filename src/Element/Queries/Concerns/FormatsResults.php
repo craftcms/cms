@@ -212,7 +212,7 @@ trait FormatsResults
 
             $elementQuery->query->reorder();
 
-            foreach (array_reverse($orders) as $order) {
+            foreach ($orders as $order) {
                 // If it's an expression we can't reverse it
                 if ($order['column'] instanceof Expression) {
                     $elementQuery->query->orderBy($order['column']);

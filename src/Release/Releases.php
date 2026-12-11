@@ -12,6 +12,8 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Models\Draft;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Release\Activity\ReleaseOperation;
@@ -37,7 +39,9 @@ use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -140,7 +144,10 @@ class Releases
             ]);
 
             // A scheduled release was ready when it was scheduled, so it shouldn't take on a draft that would stop it from publishing.
-            if ($release->status === ReleaseStatus::Scheduled && ($errors = $this->itemReadiness($release, $item)['errors']) !== []) {
+            $errors = $release->status === ReleaseStatus::Scheduled
+                ? $this->itemsReadiness(collect([$release]), new Collection([$item]), $release->items()->get())[$item->id]['errors']
+                : [];
+            if ($errors !== []) {
                 throw new ReleaseException(t('The draft can’t be added to a scheduled release until it’s ready to publish: {errors}', [
                     'errors' => implode(' ', $errors),
                 ]));
@@ -168,6 +175,8 @@ class Releases
             if ($deleted !== 1) {
                 throw new ReleaseException(t('The draft is not attached to this release.'));
             }
+
+            Release::invalidateCaches();
 
             $this->unscheduleIfEmpty($release);
         });
@@ -232,6 +241,11 @@ class Releases
                     $deleted = $delete();
                     if ($deleted) {
                         ReleaseItem::query()->whereIn('draftId', $currentDraftIds)->delete();
+
+                        // Hard-deleted drafts' items are already gone, through a cascading foreign key
+                        if ($currentReleaseIds !== []) {
+                            Release::invalidateCaches();
+                        }
                         foreach ($releases as $release) {
                             $this->unscheduleIfEmpty($release);
                         }
@@ -294,11 +308,130 @@ class Releases
 
     public function checkReadiness(Release $release, CraftUser $actor): ReleaseReadiness
     {
+        return $this->checkReadinessOfMany([$release], $actor)[$release->id];
+    }
+
+    /**
+     * Checks several releases’ readiness at once, loading all their drafts together.
+     *
+     * @param  iterable<Release>  $releases
+     * @return array<int, ReleaseReadiness> indexed by release ID
+     */
+    public function checkReadinessOfMany(iterable $releases, CraftUser $actor): array
+    {
         if (! $actor->can('manageReleases') && ! $actor->can('publishReleases')) {
             throw new ReleaseException(t('You are not allowed to publish releases.'), Response::HTTP_FORBIDDEN);
         }
 
-        return $this->buildReadiness($release);
+        return $this->buildReadiness(collect($releases));
+    }
+
+    /**
+     * Loads release items’ elements in all their sites, with a few queries per element type rather than per item:
+     * each item’s draft, or the element it was published to once its draft is gone. Drafts come with their
+     * canonical elements, and entries with their authors.
+     *
+     * @internal
+     *
+     * @param  iterable<ReleaseItem>  $items
+     * @return array<int, list<ElementInterface>> indexed by release item ID
+     */
+    public function itemElements(iterable $items): array
+    {
+        $items = collect($items);
+        $draftIds = $items->pluck('draftId')->filter()->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        $elementIds = $items->whereNull('draftId')
+            ->map(fn (ReleaseItem $item): int => (int) ($item->publishedElementId ?? $item->canonicalId))
+            ->unique()->values()->all();
+
+        if ($draftIds === [] && $elementIds === []) {
+            return [];
+        }
+
+        $rows = DB::table(Table::ELEMENTS)
+            ->where(fn (Builder $query) => $query->whereIn('draftId', $draftIds)->orWhereIn('id', $elementIds))
+            ->get(['id', 'draftId', 'type']);
+        $elementsByDraftId = [];
+        $elementsById = [];
+
+        foreach ($rows->groupBy('type') as $type => $typeRows) {
+            if (! is_a($type, ElementInterface::class, true)) {
+                continue;
+            }
+
+            $typeDraftIds = $typeRows->pluck('draftId')->filter()->map(fn ($id): int => (int) $id)->intersect($draftIds)->unique()->values()->all();
+            $typeElementIds = $typeRows->pluck('id')->map(fn ($id): int => (int) $id)->intersect($elementIds)->values()->all();
+
+            if ($typeDraftIds !== []) {
+                $drafts = $this->withAuthors($type::find()
+                    ->drafts()
+                    ->provisionalDrafts(null)
+                    ->whereIn('elements.draftId', $typeDraftIds)
+                    ->site('*')
+                    ->status(null))
+                    ->all();
+                $this->setCanonicals($type, $drafts);
+
+                foreach ($drafts as $draft) {
+                    $elementsByDraftId[$draft->draftId][] = $draft;
+                }
+            }
+
+            if ($typeElementIds !== []) {
+                foreach ($type::find()->id($typeElementIds)->drafts(null)->revisions(null)->site('*')->status(null)->all() as $element) {
+                    $elementsById[$element->id][] = $element;
+                }
+            }
+        }
+
+        return $items
+            ->mapWithKeys(fn (ReleaseItem $item): array => [$item->id => $item->draftId !== null
+                ? $elementsByDraftId[$item->draftId] ?? []
+                : $elementsById[$item->publishedElementId ?? $item->canonicalId] ?? []])
+            ->all();
+    }
+
+    /**
+     * @template TQuery of ElementQueryInterface
+     *
+     * @param  TQuery  $query
+     * @return TQuery
+     */
+    private function withAuthors(ElementQueryInterface $query): ElementQueryInterface
+    {
+        return $query instanceof EntryQuery ? $query->andWith(['authors', ['status' => null]]) : $query;
+    }
+
+    /**
+     * Gives drafts the canonical elements they’d otherwise query one at a time, in their own sites.
+     *
+     * @param  class-string<ElementInterface>  $type
+     * @param  list<ElementInterface>  $drafts
+     */
+    private function setCanonicals(string $type, array $drafts): void
+    {
+        $derivatives = array_filter($drafts, fn (ElementInterface $draft): bool => ! $draft->getIsCanonical());
+        $canonicals = [];
+
+        foreach (collect($derivatives)->groupBy(fn (ElementInterface $draft): string => (string) $draft->structureId) as $structureDrafts) {
+            $query = $this->withAuthors($type::find()
+                ->id($structureDrafts->map(fn (ElementInterface $draft): int => (int) $draft->getCanonicalId())->unique()->values()->all())
+                ->structureId($structureDrafts->first()->structureId)
+                ->site('*')
+                ->status(null)
+                ->trashed(null)
+                ->ignorePlaceholders());
+
+            foreach ($query->all() as $canonical) {
+                $canonicals[$canonical->id][$canonical->siteId] = $canonical;
+            }
+        }
+
+        foreach ($derivatives as $draft) {
+            if ($canonical = $canonicals[$draft->getCanonicalId()][$draft->siteId] ?? null) {
+                $draft->setCanonical($canonical);
+            }
+        }
     }
 
     public function schedule(Release $release, DateTimeInterface $publishAt, CraftUser $actor): Release
@@ -319,7 +452,7 @@ class Releases
 
             $release->publishedAt = Date::instance($publishAt);
             $this->lockRootIds(...$items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->all());
-            $readiness = $this->buildReadiness($release, lockWorkflowRun: true);
+            $readiness = $this->buildReadiness(collect([$release]), lockWorkflowRun: true)[$release->id];
             if (! $readiness->ready) {
                 throw new ReleaseException(t('The release is not ready to be scheduled.'));
             }
@@ -359,12 +492,18 @@ class Releases
         return $this->publishRelease($release, false, $actor);
     }
 
+    /**
+     * Returns whether any scheduled releases are due to be published.
+     */
+    public function hasDue(): bool
+    {
+        return $this->dueQuery()->exists();
+    }
+
     public function publishDue(): int
     {
         $published = 0;
-        $releaseIds = Release::query()
-            ->where('status', ReleaseStatus::Scheduled)
-            ->where('publishedAt', '<=', Query::prepareDateForDb(now()))
+        $releaseIds = $this->dueQuery()
             ->orderBy('publishedAt')
             ->pluck('id');
 
@@ -503,7 +642,9 @@ class Releases
                 }
 
                 $release->refresh();
+                // A failed release isn't scheduled anymore, so it drops the publication time it missed.
                 $release->transitionTo(ReleaseStatus::Failed, [
+                    'publishedAt' => null,
                     'lastError' => $exception->getMessage(),
                     'publishAttempts' => $release->publishAttempts + 1,
                 ]);
@@ -529,7 +670,10 @@ class Releases
         }
 
         try {
-            $release->transitionTo(ReleaseStatus::Failed, ['lastError' => $exception->getMessage()]);
+            $release->transitionTo(ReleaseStatus::Failed, [
+                'publishedAt' => null,
+                'lastError' => $exception->getMessage(),
+            ]);
         } catch (Throwable $transitionException) {
             report($transitionException);
 
@@ -588,37 +732,52 @@ class Releases
         return $release->refresh()->load('items');
     }
 
+    /**
+     * @param  SupportCollection<int, Release>  $releases
+     * @return array<int, ReleaseReadiness> indexed by release ID
+     */
     private function buildReadiness(
-        Release $release,
+        SupportCollection $releases,
         bool $lockWorkflowRun = false,
-    ): ReleaseReadiness {
-        $errors = [];
-        $warnings = [];
-        $itemErrors = [];
-        $itemWarnings = [];
-        $items = $release->items()->orderBy('draftId')->get();
+    ): array {
+        $releaseItems = ReleaseItem::query()
+            ->whereIn('releaseId', $releases->pluck('id')->all())
+            ->orderBy('draftId')
+            ->get();
+        $itemReadiness = $this->itemsReadiness($releases, $releaseItems, $releaseItems, $lockWorkflowRun);
+        $itemsByRelease = $releaseItems->groupBy('releaseId');
+        $readiness = [];
 
-        if ($items->isEmpty()) {
-            $errors[] = t('The release has no drafts.');
+        foreach ($releases as $release) {
+            $errors = [];
+            $itemErrors = [];
+            $itemWarnings = [];
+            $items = $itemsByRelease->get($release->id, collect());
+
+            if ($items->isEmpty()) {
+                $errors[] = t('The release has no drafts.');
+            }
+
+            foreach ($items as $item) {
+                ['errors' => $errorsForItem, 'warnings' => $warningsForItem] = $itemReadiness[$item->id];
+                if ($errorsForItem !== []) {
+                    $itemErrors[$item->id] = $errorsForItem;
+                }
+                if ($warningsForItem !== []) {
+                    $itemWarnings[$item->id] = $warningsForItem;
+                }
+            }
+
+            $readiness[$release->id] = new ReleaseReadiness(
+                ready: $errors === [] && $itemErrors === [],
+                errors: $errors,
+                warnings: [],
+                itemErrors: $itemErrors,
+                itemWarnings: $itemWarnings,
+            );
         }
 
-        foreach ($items as $item) {
-            ['errors' => $errorsForItem, 'warnings' => $warningsForItem] = $this->itemReadiness($release, $item, $lockWorkflowRun);
-            if ($errorsForItem !== []) {
-                $itemErrors[$item->id] = $errorsForItem;
-            }
-            if ($warningsForItem !== []) {
-                $itemWarnings[$item->id] = $warningsForItem;
-            }
-        }
-
-        return new ReleaseReadiness(
-            ready: $errors === [] && $itemErrors === [],
-            errors: $errors,
-            warnings: $warnings,
-            itemErrors: $itemErrors,
-            itemWarnings: $itemWarnings,
-        );
+        return $readiness;
     }
 
     /**
@@ -629,109 +788,164 @@ class Releases
      */
     public function draftBlockers(Release $release, ElementInterface $draft): array
     {
-        $item = $release->items()->where('draftId', $this->draftId($draft))->first();
+        $releaseItems = $release->items()->orderBy('draftId')->get();
+        $item = $releaseItems->firstWhere('draftId', $this->draftId($draft));
 
-        return $item !== null ? $this->itemReadiness($release, $item, siteId: $draft->siteId)['errors'] : [];
+        return $item !== null
+            ? $this->itemsReadiness(collect([$release]), new Collection([$item]), $releaseItems, siteId: $draft->siteId)[$item->id]['errors']
+            : [];
     }
 
     /**
+     * Checks release items with a fixed number of queries, however many there are, apart from what validating
+     * each draft queries.
+     *
+     * @param  SupportCollection<int, Release>  $releases  the items’ releases
+     * @param  Collection<int, ReleaseItem>  $items  the items to check
+     * @param  Collection<int, ReleaseItem>  $releaseItems  all the releases’ items
      * @param  int|null  $siteId  The only site to validate, or `null` for all of them.
-     * @return array{errors: list<string>, warnings: list<string>}
+     * @return array<int, array{errors: list<string>, warnings: list<string>}> indexed by item ID
      */
-    private function itemReadiness(Release $release, ReleaseItem $item, bool $lockWorkflowRun = false, ?int $siteId = null): array
-    {
-        $errors = [];
-        $warnings = [];
+    private function itemsReadiness(
+        SupportCollection $releases,
+        Collection $items,
+        Collection $releaseItems,
+        bool $lockWorkflowRun = false,
+        ?int $siteId = null,
+    ): array {
+        $releases = $releases->keyBy('id');
+        $items = $items->keyBy('id');
+        $itemElements = $this->itemElements($items->whereNotNull('draftId'));
+        $primarySiteId = Sites::getPrimarySite()->id;
+        $readiness = [];
+        /** @var array<int, ElementInterface> $drafts indexed by item ID */
+        $drafts = [];
+        /** @var array<int, list<ElementInterface>> $approvalDrafts indexed by item ID */
+        $approvalDrafts = [];
 
-        if ($item->draftId === null) {
-            return ['errors' => [t('The draft no longer exists.')], 'warnings' => []];
-        }
+        foreach ($items as $item) {
+            if ($item->draftId === null) {
+                $readiness[$item->id] = ['errors' => [t('The draft no longer exists.')], 'warnings' => []];
 
-        try {
-            $draft = $this->freshDraft((int) $item->draftId);
-        } catch (ReleaseException $exception) {
-            return ['errors' => [$exception->getMessage()], 'warnings' => []];
-        }
-
-        // Deleting an element, or the section it's in, leaves its drafts
-        // behind, so the draft loads but there's nothing left to apply it to.
-        if (! $draft->getIsUnpublishedDraft() && $draft->getCanonical(true)->trashed) {
-            return ['errors' => [t('The {type} has been deleted.', ['type' => $draft::lowerDisplayName()])], 'warnings' => []];
-        }
-
-        if (ElementHelper::isOutdated($draft)) {
-            if ($draft::trackChanges()) {
-                $warnings[] = t('Live changes will be merged into this draft before publication.');
-            } else {
-                $errors[] = t('The live element changed after this draft was prepared.');
-            }
-        }
-
-        try {
-            $this->ensureReadyWorkflow($draft, $lockWorkflowRun);
-        } catch (ReleaseException $exception) {
-            $errors[] = $exception->getMessage();
-        }
-
-        $siteDraftQuery = $draft::find()
-            ->draftId($draft->draftId)
-            ->status(null);
-        $siteDrafts = ($siteId !== null ? $siteDraftQuery->siteId($siteId) : $siteDraftQuery->site('*'))->all();
-
-        foreach ($siteDrafts as $siteDraft) {
-            $candidate = clone $siteDraft;
-            if ($siteDraft instanceof Entry && $candidate instanceof Entry) {
-                $candidate->setAuthorIds($siteDraft->getAuthorIds());
-            }
-            if ($candidate::trackChanges() && ElementHelper::isOutdated($candidate)) {
-                $candidate->mergeCanonicalChanges();
-            }
-            if ($candidate->enabled && $candidate->getEnabledForSite()) {
-                $candidate->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
-            }
-            if (! $candidate->validate()) {
-                array_push($errors, ...$candidate->errors()->all());
-            }
-        }
-
-        $target = $release->publishedAt ?? now();
-        foreach ($siteDrafts as $siteDraft) {
-            if (! $siteDraft instanceof Entry) {
                 continue;
             }
-            if ($siteDraft->postDate !== null && $siteDraft->postDate > $target) {
+
+            $siteDrafts = $itemElements[$item->id] ?? [];
+            if ($siteDrafts === []) {
+                $readiness[$item->id] = ['errors' => [t('The release draft no longer exists.')], 'warnings' => []];
+
+                continue;
+            }
+
+            // Draft::findElement() prefers the primary site's draft, then the first site's.
+            $draft = collect($siteDrafts)->firstWhere('siteId', $primarySiteId)
+                ?? collect($siteDrafts)->sortBy('siteSettingsId')->first();
+
+            // Deleting an element, or the section it's in, leaves its drafts
+            // behind, so the draft loads but there's nothing left to apply it to.
+            if (! $draft->getIsUnpublishedDraft() && $draft->getCanonical(true)->trashed) {
+                $readiness[$item->id] = ['errors' => [t('The {type} has been deleted.', ['type' => $draft::lowerDisplayName()])], 'warnings' => []];
+
+                continue;
+            }
+
+            $drafts[$item->id] = $draft;
+            $approvalDrafts[$item->id] = array_values(array_filter($siteDrafts, $this->workflows->requiresApproval(...)));
+        }
+
+        $workflowRuns = $this->latestWorkflowRuns(
+            collect($approvalDrafts)->filter()->keys()->map(fn (int $itemId): int => (int) $items[$itemId]->draftId)->all(),
+            $lockWorkflowRun,
+        );
+        $linksToUnpublishedContent = $this->linksToUnpublishedContent($items->filter(fn (ReleaseItem $item): bool => isset($drafts[$item->id])), $drafts, $releaseItems);
+
+        foreach ($drafts as $itemId => $draft) {
+            $item = $items[$itemId];
+            $errors = [];
+            $warnings = [];
+
+            if (ElementHelper::isOutdated($draft)) {
+                if ($draft::trackChanges()) {
+                    $warnings[] = t('Live changes will be merged into this draft before publication.');
+                } else {
+                    $errors[] = t('The live element changed after this draft was prepared.');
+                }
+            }
+
+            try {
+                $this->readyWorkflowDraft($approvalDrafts[$itemId], fn (): ?WorkflowRun => $workflowRuns[$item->draftId] ?? null);
+            } catch (ReleaseException $exception) {
+                $errors[] = $exception->getMessage();
+            }
+
+            $siteDrafts = array_values(array_filter(
+                $itemElements[$itemId],
+                fn (ElementInterface $siteDraft): bool => $siteId === null || $siteDraft->siteId === $siteId,
+            ));
+
+            foreach ($siteDrafts as $siteDraft) {
+                $candidate = clone $siteDraft;
+                if ($siteDraft instanceof Entry && $candidate instanceof Entry) {
+                    $candidate->setAuthorIds($siteDraft->getAuthorIds());
+                }
+                if ($candidate::trackChanges() && ElementHelper::isOutdated($candidate)) {
+                    $candidate->mergeCanonicalChanges();
+                }
+                if ($candidate->enabled && $candidate->getEnabledForSite()) {
+                    $candidate->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+                }
+                if (! $candidate->validate()) {
+                    array_push($errors, ...$candidate->errors()->all());
+                }
+            }
+
+            // Values shared across sites fail validation the same way in each one.
+            $errors = array_values(array_unique($errors));
+
+            $target = $releases[$item->releaseId]->publishedAt ?? now();
+            $siteEntries = array_filter($siteDrafts, fn ($siteDraft) => $siteDraft instanceof Entry);
+            if (array_any($siteEntries, fn (Entry $entry) => $entry->postDate !== null && $entry->postDate > $target)) {
                 $warnings[] = t('This entry will remain pending in at least one site at the release time.');
             }
-            if ($siteDraft->expiryDate !== null && $siteDraft->expiryDate <= $target) {
+            if (array_any($siteEntries, fn (Entry $entry) => $entry->expiryDate !== null && $entry->expiryDate <= $target)) {
                 $warnings[] = t('This entry will be expired in at least one site at the release time.');
+            }
+
+            if ($linksToUnpublishedContent[$itemId]) {
+                $warnings[] = t('This draft links to unpublished content that is not part of the release.');
+            }
+
+            $readiness[$itemId] = ['errors' => $errors, 'warnings' => $warnings];
+        }
+
+        return $readiness;
+    }
+
+    /**
+     * Returns which drafts, or the elements they own, relate to disabled elements or unpublished drafts outside
+     * the draft's release.
+     *
+     * @param  Collection<int, ReleaseItem>  $items
+     * @param  array<int, ElementInterface>  $drafts  indexed by item ID
+     * @param  Collection<int, ReleaseItem>  $releaseItems  all the items’ releases’ items
+     * @return array<int, bool> indexed by item ID
+     */
+    private function linksToUnpublishedContent(Collection $items, array $drafts, Collection $releaseItems): array
+    {
+        $draftElementIds = array_map(fn (ElementInterface $draft): int => (int) $draft->id, $drafts);
+        $draftsBySource = $this->ownersByElementId(array_values(array_unique($draftElementIds)));
+        $targetsByDraft = [];
+
+        if ($draftsBySource !== []) {
+            foreach (DB::table(Table::RELATIONS)->whereIn('sourceId', array_keys($draftsBySource))->get(['sourceId', 'targetId']) as $relation) {
+                foreach (array_keys($draftsBySource[(int) $relation->sourceId]) as $draftElementId) {
+                    $targetsByDraft[$draftElementId][(int) $relation->targetId] = true;
+                }
             }
         }
 
-        if ($this->hasUnpublishedRelationTargetsOutsideRelease($draft, $release)) {
-            $warnings[] = t('This draft links to unpublished content that is not part of the release.');
-        }
-
-        return ['errors' => $errors, 'warnings' => $warnings];
-    }
-
-    private function hasUnpublishedRelationTargetsOutsideRelease(ElementInterface $draft, Release $release): bool
-    {
-        $sourceIds = $this->ownedElementIds([(int) $draft->id]);
-
-        $targetIds = DB::table(Table::RELATIONS)
-            ->whereIn('sourceId', $sourceIds)
-            ->pluck('targetId')
-            ->unique();
-
-        if ($targetIds->isEmpty()) {
-            return false;
-        }
-
-        $releaseItems = $release->items()->get(['draftId', 'canonicalId']);
-
-        return DB::table(Table::ELEMENTS)
-            ->whereIn('id', $targetIds)
-            ->whereNotIn('id', $releaseItems->pluck('canonicalId'))
+        $unpublishedTargets = $targetsByDraft === [] ? collect() : DB::table(Table::ELEMENTS)
+            ->whereIn('id', array_keys(array_replace(...array_values($targetsByDraft))))
             ->where(function (Builder $query) {
                 $query
                     ->where('enabled', false)
@@ -739,13 +953,58 @@ class Releases
                         $query->whereNotNull('draftId')->whereNull('canonicalId');
                     });
             })
-            ->where(function (Builder $query) use ($releaseItems) {
-                $draftIds = $releaseItems->pluck('draftId')->filter();
-                if ($draftIds->isNotEmpty()) {
-                    $query->whereNull('draftId')->orWhereNotIn('draftId', $draftIds);
+            ->get(['id', 'draftId'])
+            ->keyBy('id');
+
+        $releaseMembers = [];
+        foreach ($releaseItems as $releaseItem) {
+            $releaseMembers[$releaseItem->releaseId]['canonicalIds'][(int) $releaseItem->canonicalId] = true;
+            if ($releaseItem->draftId !== null) {
+                $releaseMembers[$releaseItem->releaseId]['draftIds'][(int) $releaseItem->draftId] = true;
+            }
+        }
+
+        return $items->mapWithKeys(function (ReleaseItem $item) use ($draftElementIds, $targetsByDraft, $unpublishedTargets, $releaseMembers): array {
+            $members = $releaseMembers[$item->releaseId];
+
+            return [$item->id => collect(array_keys($targetsByDraft[$draftElementIds[$item->id]] ?? []))
+                ->contains(fn (int $targetId): bool => ($target = $unpublishedTargets->get($targetId)) !== null
+                    && ! isset($members['canonicalIds'][$targetId])
+                    && ($target->draftId === null || ! isset($members['draftIds'][(int) $target->draftId])))];
+        })->all();
+    }
+
+    /**
+     * Returns the given elements and every element they own, nested or not, with the given elements that own them.
+     *
+     * @param  list<int>  $ownerIds
+     * @return array<int, array<int, true>> owner IDs indexed by element ID
+     */
+    private function ownersByElementId(array $ownerIds): array
+    {
+        $owners = [];
+        foreach ($ownerIds as $ownerId) {
+            $owners[$ownerId][$ownerId] = true;
+        }
+        $unresolvedOwnerIds = $ownerIds;
+
+        while ($unresolvedOwnerIds !== []) {
+            $next = [];
+
+            foreach (DB::table(Table::ELEMENTS_OWNERS)->whereIn('ownerId', $unresolvedOwnerIds)->get(['ownerId', 'elementId']) as $row) {
+                $elementId = (int) $row->elementId;
+                foreach (array_keys($owners[(int) $row->ownerId]) as $ownerId) {
+                    if (! isset($owners[$elementId][$ownerId])) {
+                        $owners[$elementId][$ownerId] = true;
+                        $next[$elementId] = true;
+                    }
                 }
-            })
-            ->exists();
+            }
+
+            $unresolvedOwnerIds = array_keys($next);
+        }
+
+        return $owners;
     }
 
     private function lockRootIds(int ...$rootIds): void
@@ -764,63 +1023,49 @@ class Releases
             ->get(['id']);
     }
 
-    /**
-     * @param  list<int>  $ownerIds
-     * @return list<int>
-     */
-    private function ownedElementIds(array $ownerIds): array
-    {
-        $elementIds = $ownerIds;
-        $unresolvedOwnerIds = $ownerIds;
-
-        while ($unresolvedOwnerIds !== []) {
-            $nestedIds = DB::table(Table::ELEMENTS_OWNERS)
-                ->whereIn('ownerId', $unresolvedOwnerIds)
-                ->orderBy('ownerId')
-                ->orderBy('sortOrder')
-                ->orderBy('elementId')
-                ->pluck('elementId')
-                ->map(fn ($id): int => (int) $id)
-                ->all();
-            $unresolvedOwnerIds = array_values(array_diff($nestedIds, $elementIds));
-            array_push($elementIds, ...$unresolvedOwnerIds);
-        }
-
-        sort($elementIds);
-
-        return array_values(array_unique($elementIds));
-    }
-
     private function ensureReadyWorkflow(ElementInterface $draft, bool $lockRun = false): ?ElementInterface
     {
-        $approvalDrafts = array_values(array_filter(
-            $this->localizedDrafts($draft),
-            $this->workflows->requiresApproval(...),
-        ));
+        return $this->readyWorkflowDraft(
+            array_values(array_filter($this->localizedDrafts($draft), $this->workflows->requiresApproval(...))),
+            fn (): ?WorkflowRun => $this->latestWorkflowRuns([(int) $draft->draftId], $lockRun)[$draft->draftId] ?? null,
+        );
+    }
 
+    /**
+     * Returns the site draft a workflow approved, or `null` when none of them needs approval.
+     *
+     * @param  list<ElementInterface>  $approvalDrafts  the draft's sites that need approval
+     * @param  Closure(): ?WorkflowRun  $latestRun
+     */
+    private function readyWorkflowDraft(array $approvalDrafts, Closure $latestRun): ?ElementInterface
+    {
         if ($approvalDrafts === []) {
             return null;
         }
 
-        $run = $this->latestWorkflowRun($draft, $lockRun);
-        if ($run?->status !== WorkflowStatus::Approved) {
+        if ($latestRun()?->status !== WorkflowStatus::Approved) {
             throw new ReleaseException(t('The draft must complete its approval workflow before it can be added or published.'));
         }
 
         return $approvalDrafts[0];
     }
 
-    private function latestWorkflowRun(ElementInterface $draft, bool $lockForUpdate): ?WorkflowRun
+    /**
+     * @param  list<int>  $draftIds
+     * @return array<int, WorkflowRun> each draft's latest workflow run, indexed by draft ID
+     */
+    private function latestWorkflowRuns(array $draftIds, bool $lockForUpdate): array
     {
-        if (! $lockForUpdate) {
-            return $this->workflows->latestRun($draft);
+        if ($draftIds === []) {
+            return [];
         }
 
         return WorkflowRun::query()
-            ->where('draftId', $draft->draftId)
-            ->latest('id')
-            ->lockForUpdate()
-            ->first();
+            ->whereIn('id', WorkflowRun::query()->selectRaw('max(id)')->whereIn('draftId', $draftIds)->groupBy('draftId'))
+            ->when($lockForUpdate, fn (EloquentBuilder $query) => $query->lockForUpdate())
+            ->get()
+            ->keyBy('draftId')
+            ->all();
     }
 
     private function ensureAttachableDraft(ElementInterface $draft): void
@@ -877,6 +1122,14 @@ class Releases
         }
     }
 
+    /** @return EloquentBuilder<Release> */
+    private function dueQuery(): EloquentBuilder
+    {
+        return Release::query()
+            ->where('status', ReleaseStatus::Scheduled)
+            ->where('publishedAt', '<=', Query::prepareDateForDb(now()));
+    }
+
     private function lockRelease(int $releaseId): Release
     {
         return Release::query()->lockForUpdate()->find($releaseId)
@@ -894,21 +1147,9 @@ class Releases
             ->first($this->workflows->requiresApproval(...));
         $draftToApply = $workflowDraft !== null ? clone $workflowDraft : $draft;
 
-        if ($draftToApply->enabled && $draftToApply->getEnabledForSite()) {
-            $draftToApply->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
-        }
+        $drafts = app(Drafts::class);
 
-        if ($draftToApply->getIsUnpublishedDraft()) {
-            $draftToApply->propagateRequired = true;
-        }
-
-        $draftToApply->applyingDraft = true;
-        $saved = app(Elements::class)->saveElement(
-            element: $draftToApply,
-            crossSiteValidate: Sites::isMultiSite(),
-        );
-
-        if (! $saved) {
+        if (! $drafts->saveDraftForApplying($draftToApply, Sites::isMultiSite())) {
             // Cross-site errors link to the invalid site for the element editor;
             // a release reports them as text in its error, notifications and MCP.
             $errors = array_map(
@@ -921,10 +1162,7 @@ class Releases
             );
         }
 
-        $draftToApply->applyingDraft = false;
-        $draftToApply->propagateRequired = false;
-
-        return app(Drafts::class)->applyDraft($draftToApply);
+        return $drafts->applyDraft($draftToApply);
     }
 
     /** @return list<ElementInterface> */

@@ -14,7 +14,7 @@ const LEGACY_NAMES = new Map(
     desc: 'arrow-down-wide-short',
     disabled: 'circle-dashed',
     done: 'circle-check',
-    downangle: 'angle-down',
+    downangle: 'chevron-down',
     draft: 'scribble',
     edit: 'pencil',
     enabled: 'circle',
@@ -27,7 +27,7 @@ const LEGACY_NAMES = new Map(
     insecure: 'unlock',
     larr: 'arrow-left',
     layout: 'table-layout',
-    leftangle: 'angle-left',
+    leftangle: 'chevron-left',
     listrtl: 'list-flip',
     location: 'location-dot',
     mail: 'envelope',
@@ -38,8 +38,8 @@ const LEGACY_NAMES = new Map(
     plugin: 'plug',
     rarr: 'arrow-right',
     refresh: 'arrows-rotate',
-    remove: 'xmark-large',
-    rightangle: 'angle-right',
+    remove: 'xmark',
+    rightangle: 'chevron-right',
     rotate: 'rotate-left',
     routes: 'signs-post',
     search: 'magnifying-glass',
@@ -57,7 +57,7 @@ const LEGACY_NAMES = new Map(
     time: 'clock',
     tool: 'wrench',
     uarr: 'arrow-up',
-    upangle: 'angle-up',
+    upangle: 'chevron-up',
     view: 'eye',
     wand: 'wand-magic-sparkles',
   })
@@ -76,6 +76,9 @@ const FLIPPED_NAMES = new Map(
     'sidebar-nav-flip-light': 'custom-icons/sidebar-nav-light',
   })
 );
+
+/** Icons drawn only in the regular style, as `scripts/copyicons.php` lists them in `$styles`. */
+const REGULAR_NAMES = new Set(['globe']);
 
 function normalizeIconName(
   name: string,
@@ -121,7 +124,12 @@ export function configureIcons(
       // A flipped icon's name says where its original is, whatever family the old name was given.
       return icon.flip
         ? {url: getIconUrl(icon.name, 'classic', 'solid', baseUrl), flip: true}
-        : getIconUrl(icon.name, family, variant, baseUrl);
+        : getIconUrl(
+            icon.name,
+            family,
+            REGULAR_NAMES.has(icon.name) ? 'regular' : variant,
+            baseUrl
+          );
     })
   );
 }

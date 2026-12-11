@@ -46,6 +46,8 @@
         columnHelper.display({
           id: 'details',
           header: t('Plugin'),
+          // Descriptions wrap, or the longest would set the table's width.
+          meta: {wrap: true},
           cell: ({row}) => h(PluginDetails, {plugin: row.original}),
         }),
         columnHelper.display({

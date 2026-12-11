@@ -79,6 +79,7 @@ it.each([
     document.body.innerHTML = markup;
     const callout = document.querySelector<CraftCallout>('craft-callout')!;
     await callout.updateComplete;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
 
     const icon = callout
       .shadowRoot!.querySelector('craft-icon')!
@@ -122,6 +123,47 @@ it.each([
   expect(action.top >= body.bottom).toBe(below);
 });
 
+it('sits its action as far from the end edge as from the top', async () => {
+  document.body.innerHTML = `
+    <craft-callout>
+      Showing your unsaved changes.
+      <craft-button slot="action" size="small">Review</craft-button>
+    </craft-callout>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const box = callout
+    .shadowRoot!.querySelector('.callout')!
+    .getBoundingClientRect();
+  const action = callout
+    .querySelector('[slot="action"]')!
+    .getBoundingClientRect();
+
+  expect(Math.round(box.right - action.right)).toBe(
+    Math.round(box.bottom - action.bottom)
+  );
+});
+
+it('keeps a dismiss button beside the first line, however narrow', async () => {
+  document.body.innerHTML = `
+    <div style="inline-size: 12rem">
+      <craft-callout icon="info">
+        Changing this handle breaks every template that uses it.
+        <craft-button slot="dismiss" size="small" icon="xmark" aria-label="Dismiss"></craft-button>
+      </craft-callout>
+    </div>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const body = callout
+    .shadowRoot!.querySelector('.callout__body')!
+    .getBoundingClientRect();
+  const dismiss = callout
+    .shadowRoot!.querySelector('.callout__dismiss')!
+    .getBoundingClientRect();
+
+  expect(dismiss.left).toBeGreaterThanOrEqual(body.right);
+  expect(dismiss.top).toBe(body.top);
+});
+
 it('adds no space for an empty action, however narrow', async () => {
   document.body.innerHTML = `
     <div style="inline-size: 8rem">
@@ -140,11 +182,49 @@ it('adds no space for an empty action, however narrow', async () => {
   );
 
   expect(
-    Math.round(
-      base.bottom -
-        body.bottom -
-        parseFloat(paddingBlockEnd) -
-        parseFloat(borderBlockEndWidth)
-    )
-  ).toBe(0);
+    base.bottom -
+      body.bottom -
+      parseFloat(paddingBlockEnd) -
+      parseFloat(borderBlockEndWidth)
+  ).toBeCloseTo(0, 0);
+});
+
+it.each([
+  // Taller than the gap between wrapped lines.
+  ['', '14px', '8px'],
+  // Scales with the text.
+  ['', '28px', '16px'],
+  // An inline pill's line height sets its height.
+  ['inline', '14px', '0px'],
+  // An explicit padding still wins, inline too.
+  ['inline padding="sm"', '14px', '2px'],
+  // An explicit padding still wins.
+  ['padding="sm"', '14px', '2px'],
+])('pads the block axis (%s at %s)', async (attrs, fontSize, expected) => {
+  document.body.innerHTML = `
+    <div style="--c-spacing: 4px; --c-spacing-sm: 2px; font-size: ${fontSize}">
+      <craft-callout ${attrs}>Showing your unsaved changes.</craft-callout>
+    </div>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const {paddingBlockStart, paddingBlockEnd} = getComputedStyle(
+    callout.shadowRoot!.querySelector('.callout')!
+  );
+
+  expect([paddingBlockStart, paddingBlockEnd]).toEqual([expected, expected]);
+});
+
+it('flows with the text around it when inline', async () => {
+  document.body.innerHTML = `
+    <p style="inline-size: 30rem">
+      Before <craft-callout inline>Unsaved</craft-callout> after.
+    </p>`;
+  const callout = document.querySelector<CraftCallout>('craft-callout')!;
+  await callout.updateComplete;
+  const base = callout.shadowRoot!.querySelector('.callout')!;
+
+  expect(getComputedStyle(base).display).toBe('inline-flex');
+  expect(base.getBoundingClientRect().width).toBeLessThan(
+    document.querySelector('p')!.getBoundingClientRect().width / 2
+  );
 });

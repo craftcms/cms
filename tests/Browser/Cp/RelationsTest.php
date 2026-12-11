@@ -48,7 +48,7 @@ beforeEach(function () {
  */
 function openCpTab(AwaitableWebpage $page, string $path): AwaitableWebpage
 {
-    $url = ComputeUrl::from('/'.trim((string) Cms::config()->cpTrigger, '/').'/'.ltrim($path, '/'));
+    $url = ComputeUrl::from('/'.trim((string) Cms::config()->routing->cpTrigger, '/').'/'.ltrim($path, '/'));
 
     return new AwaitableWebpage($page->page()->context()->newPage()->goto($url), $url)->assertPresent('main[id]');
 }
@@ -64,8 +64,11 @@ function relatedTitles(EntryElement $entry): array
 it('relates entries chosen in the element selector', function () {
     $home = $this->entries['Home'];
 
-    visitCp("content/entries/articles/$home->id")
+    $page = visitCp("content/entries/articles/$home->id")
         ->click('#main >> role=button[name="Add an entry"]')
+        ->assertVisible('craft-element-selector-modal >> role=checkbox[name="Select Bravo"]');
+
+    assertNoAccessibilityIssues($page)
         ->click('craft-element-selector-modal >> role=checkbox[name="Select Bravo"]')
         ->click('craft-element-selector-modal >> role=checkbox[name="Select Alpha"]')
         ->click('craft-element-selector-modal >> role=button[name="Add an entry"]')
@@ -101,13 +104,36 @@ it('updates a related entry’s chip when the entry is saved in a slideout', fun
     $home->setFieldValue('related', [$this->entries['Alpha']->id]);
     Elements::saveElement($home);
 
-    visitCp("content/entries/articles/$home->id")
+    $page = visitCp("content/entries/articles/$home->id")
         ->click('role=group[name="Related"] >> craft-chip:has-text("Alpha") >> role=button[name="Actions"]')
         ->click('role=button[name="Edit entry"]')
+        ->assertVisible('role=dialog >> input[name="title"]');
+
+    assertNoAccessibilityIssues($page)
         ->type('role=dialog >> input[name="title"]', 'Alpha Prime')
         ->click('role=dialog >> role=button[name="Save"]')
         ->assertMissing('role=dialog')
         ->assertSeeIn('role=group[name="Related"] >> craft-chip', 'Alpha Prime');
+});
+
+it('shows a related entry’s unsaved changes on its chip', function () {
+    $home = $this->entries['Home'];
+    $alpha = $this->entries['Alpha'];
+    $home->setFieldValue('related', [$alpha->id]);
+    Elements::saveElement($home);
+    // The page behind the slideout is hidden from the accessibility tree, so the chip is found by its ID
+    $chip = "#main craft-chip[data-id=\"$alpha->id\"]";
+
+    visitCp("content/entries/articles/$home->id")
+        ->click('role=group[name="Related"] >> craft-chip:has-text("Alpha") >> role=button[name="Actions"]')
+        ->click('role=button[name="Edit entry"]')
+        ->type('role=dialog >> input[name="title"]', 'Alpha Prime')
+        ->assertSeeIn('role=dialog', 'Showing your unsaved changes.')
+        ->assertSeeIn($chip, 'Alpha Prime')
+        ->assertSeeIn($chip, 'Edited')
+        ->refresh()
+        ->assertSeeIn($chip, 'Alpha Prime')
+        ->assertSeeIn($chip, 'Edited');
 });
 
 it('refreshes a server-rendered chip in place when its entry is saved', function () {

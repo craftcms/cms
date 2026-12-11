@@ -1,4 +1,4 @@
-import {beforeEach, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import type CraftTooltip from './tooltip.js';
 import '../../styles/cp.css';
 import '../shortcut/shortcut.js';
@@ -7,6 +7,12 @@ import {contrast} from '../../../test/contrast';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
 });
 
 async function render(): Promise<{
@@ -28,30 +34,38 @@ async function render(): Promise<{
   };
 }
 
-const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const advanceHoverDelay = () => vi.advanceTimersByTimeAsync(200);
+
+function slotChanged(tooltip: CraftTooltip, name: string): Promise<Event> {
+  return new Promise((resolve) =>
+    tooltip
+      .shadowRoot!.querySelector(`slot[name="${name}"]`)!
+      .addEventListener('slotchange', resolve, {once: true})
+  );
+}
 
 it('hides when its invoker is pressed, until the pointer leaves and comes back', async () => {
   const {userEvent} = await import('vite-plus/test/browser');
   const {invoker, elsewhere, tooltip} = await render();
 
   await userEvent.hover(invoker);
-  await after(300);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(true);
 
   await userEvent.click(invoker);
-  await after(300);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(false);
 
   await userEvent.hover(elsewhere);
-  await after(100);
+  await advanceHoverDelay();
 
   expect(document.activeElement).toBe(invoker);
   expect(tooltip.open).toBe(false);
 
   await userEvent.hover(invoker);
-  await after(300);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(true);
 });
@@ -76,7 +90,7 @@ it('stays hidden when its invoker is tapped', async () => {
       new MouseEvent(type, {bubbles: type !== 'mouseenter'})
     );
   }
-  await after(300);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(false);
 });
@@ -87,12 +101,12 @@ it('stays open while the invoker has keyboard focus', async () => {
 
   await userEvent.hover(elsewhere);
   await userEvent.tab();
-  await after(300);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(true);
 
   await userEvent.hover(elsewhere);
-  await after(100);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(true);
 });
@@ -112,24 +126,28 @@ it('shows for a keyboard-focused slotted invoker and hides on Escape, keeping fo
   await userEvent.hover(document.querySelector('p')!);
   await userEvent.tab();
   expect(document.activeElement).toBe(invoker);
-  await expect.poll(() => tooltip.open).toBe(true);
+  await advanceHoverDelay();
+  expect(tooltip.open).toBe(true);
 
   await userEvent.keyboard('{Escape}');
-  await expect.poll(() => tooltip.open).toBe(false);
+  await tooltip.updateComplete;
+  expect(tooltip.open).toBe(false);
   expect(document.activeElement).toBe(invoker);
 });
 
-it('wraps long content at a readable width', async () => {
+it('wraps long content at a readable width, even in a container that doesn’t wrap', async () => {
   document.body.innerHTML = `
-    <button id="invoker" type="button">Info</button>
-    <craft-tooltip for="invoker">${'Words that go on and on. '.repeat(20)}</craft-tooltip>
-    <craft-tooltip for="invoker">Short</craft-tooltip>`;
+    <div style="white-space: nowrap">
+      <button id="invoker" type="button">Info</button>
+      <craft-tooltip for="invoker">${'Words that go on and on. '.repeat(20)}</craft-tooltip>
+      <craft-tooltip for="invoker">Short</craft-tooltip>
+    </div>`;
   const [long, short] = document.querySelectorAll('craft-tooltip');
   await long!.updateComplete;
   await short!.updateComplete;
   long!.open = true;
   short!.open = true;
-  await after(100);
+  await Promise.all([long!.updateComplete, short!.updateComplete]);
 
   const longContent = long!.querySelector<HTMLElement>('[slot="content"]')!;
   const shortContent = short!.querySelector<HTMLElement>('[slot="content"]')!;
@@ -153,7 +171,7 @@ it('shows in full beside an invoker in a blurred backdrop that clips', async () 
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.updateComplete;
   tooltip.open = true;
-  await after(100);
+  await tooltip.updateComplete;
 
   const invoker = document.querySelector('button')!.getBoundingClientRect();
   const content = tooltip.querySelector<HTMLElement>('[slot="content"]')!;
@@ -178,7 +196,6 @@ async function renderWithTwoInvokers(trigger: string): Promise<{
     <craft-tooltip for="first" trigger="${trigger}">Help</craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.updateComplete;
-  await after(0);
 
   return {
     first: document.querySelector<HTMLButtonElement>('#first')!,
@@ -200,11 +217,11 @@ it('moves its wiring and click toggle to the new invoker when for changes', asyn
   );
 
   second.click();
-  await after(50);
+  await tooltip.updateComplete;
   expect(tooltip.open).toBe(true);
 
   first.click();
-  await after(50);
+  await tooltip.updateComplete;
   expect(tooltip.open).toBe(true);
 
   second.click();
@@ -220,7 +237,7 @@ it('opens on click rather than hover once its trigger changes to click', async (
   await tooltip.updateComplete;
 
   await userEvent.hover(first);
-  await after(300);
+  await advanceHoverDelay();
   expect(tooltip.open).toBe(false);
 
   first.click();
@@ -236,15 +253,15 @@ it('binds an invoker slotted in after it renders, in place of the old one', asyn
     </craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.updateComplete;
-  await after(0);
   const old = tooltip.querySelector('button')!;
   const replacement = document.createElement('button');
   replacement.type = 'button';
   replacement.slot = 'invoker';
   replacement.textContent = 'New';
 
+  const changed = slotChanged(tooltip, 'invoker');
   old.replaceWith(replacement);
-  await after(50);
+  await changed;
 
   expect(old.hasAttribute('aria-describedby')).toBe(false);
   expect(replacement.getAttribute('aria-describedby')).toBe(
@@ -263,11 +280,9 @@ it('moves beside the new invoker when for changes while open', async () => {
     <craft-tooltip for="first" placement="right">Help</craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.show();
-  await after(50);
 
   tooltip.for = 'second';
   await tooltip.updateComplete;
-  await after(50);
 
   const second = document.querySelector('#second')!.getBoundingClientRect();
   const content = tooltip
@@ -287,7 +302,7 @@ it('closes and lets go of its invoker when removed before show() settles', async
   tooltip.remove();
 
   await expect(shown).resolves.toBeUndefined();
-  await after(0);
+  await tooltip.updateComplete;
   expect(tooltip.open).toBe(false);
   expect(invoker.hasAttribute('aria-describedby')).toBe(false);
 });
@@ -299,14 +314,13 @@ it('rebinds to the element for names in the shadow root it moves into', async ()
     <section></section>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.updateComplete;
-  await after(0);
   const outside = document.querySelector('button')!;
   const root = document.querySelector('section')!.attachShadow({mode: 'open'});
   root.innerHTML = '<button id="invoker" type="button">Inside</button>';
   const inside = root.querySelector('button')!;
 
   root.append(tooltip);
-  await after(50);
+  await tooltip.updateComplete;
 
   expect(outside.hasAttribute('aria-describedby')).toBe(false);
   expect(inside.getAttribute('aria-describedby')).toBe(
@@ -324,7 +338,6 @@ it('uses a slot="content" child as its content, keeping its id', async () => {
     <craft-tooltip for="invoker"><div slot="content" id="own">Help</div></craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.show();
-  await after(50);
   const own = document.querySelector<HTMLElement>('#own')!;
 
   expect(tooltip.querySelectorAll('[slot="content"]')).toHaveLength(1);
@@ -339,15 +352,15 @@ it('moves beside an invoker slotted in while open', async () => {
     <craft-tooltip placement="right" trigger="manual">Help</craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.show();
-  await after(50);
   const invoker = document.createElement('button');
   invoker.type = 'button';
   invoker.slot = 'invoker';
   invoker.textContent = 'Late';
   invoker.style.margin = '200px 0 0 100px';
 
+  const changed = slotChanged(tooltip, 'invoker');
   tooltip.prepend(invoker);
-  await after(50);
+  await changed;
 
   const button = invoker.getBoundingClientRect();
   const content = tooltip
@@ -374,13 +387,15 @@ it('follows a new invoker as its own scrolling container scrolls', async () => {
     <craft-tooltip for="first" placement="right" trigger="manual">Help</craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.show();
-  await after(50);
 
   tooltip.for = 'second';
   await tooltip.updateComplete;
-  await after(50);
-  document.querySelector('#scroller')!.scrollTop = 60;
-  await after(50);
+  const scroller = document.querySelector('#scroller')!;
+  const scrolled = new Promise((resolve) =>
+    scroller.addEventListener('scroll', resolve, {once: true})
+  );
+  scroller.scrollTop = 60;
+  await scrolled;
 
   const second = document.querySelector('#second')!.getBoundingClientRect();
   const content = tooltip
@@ -410,18 +425,15 @@ it('hides while open if for names no element, and shows beside the next one it n
   const tooltip = document.querySelector('craft-tooltip')!;
   const content = tooltip.querySelector<HTMLElement>('[slot="content"]')!;
   await tooltip.show();
-  await after(50);
 
   tooltip.for = 'missing';
   await tooltip.updateComplete;
-  await after(50);
 
   expect(content.checkVisibility()).toBe(false);
   expect(tooltip.open).toBe(true);
 
   tooltip.for = 'second';
   await tooltip.updateComplete;
-  await after(50);
 
   expectBeside(content, document.querySelector<HTMLElement>('#second')!);
 });
@@ -435,10 +447,10 @@ it('hides while open once its slotted invoker is removed, and shows beside the n
   const tooltip = document.querySelector('craft-tooltip')!;
   const content = tooltip.querySelector<HTMLElement>('[slot="content"]')!;
   await tooltip.show();
-  await after(50);
 
+  const removed = slotChanged(tooltip, 'invoker');
   tooltip.querySelector('button')!.remove();
-  await after(50);
+  await removed;
 
   expect(content.checkVisibility()).toBe(false);
   expect(tooltip.open).toBe(true);
@@ -448,8 +460,9 @@ it('hides while open once its slotted invoker is removed, and shows beside the n
   replacement.slot = 'invoker';
   replacement.textContent = 'New';
   replacement.style.margin = '200px 0 0 100px';
+  const added = slotChanged(tooltip, 'invoker');
   tooltip.prepend(replacement);
-  await after(50);
+  await added;
 
   expectBeside(content, replacement);
 });
@@ -459,7 +472,6 @@ it('stays hidden when shown while for names no element', async () => {
     <craft-tooltip for="missing" trigger="manual">Help</craft-tooltip>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.show();
-  await after(50);
 
   expect(
     tooltip.querySelector<HTMLElement>('[slot="content"]')!.checkVisibility()
@@ -474,12 +486,11 @@ it('stays closed when craft-before-show is canceled, on hover or show()', async 
   );
 
   await userEvent.hover(invoker);
-  await after(300);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(false);
 
   await tooltip.show();
-  await after(50);
 
   expect(tooltip.open).toBe(false);
   expect(
@@ -498,9 +509,9 @@ it('stays open when craft-before-hide is canceled, on hover out, Escape or hide(
   });
 
   await userEvent.hover(invoker);
-  await after(300);
+  await advanceHoverDelay();
   await userEvent.hover(elsewhere);
-  await after(100);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(true);
 
@@ -533,14 +544,14 @@ async function renderWithSuppliedContent(): Promise<{
     <p style="margin-top: 200px">Elsewhere</p>`;
   const tooltip = document.querySelector('craft-tooltip')!;
   await tooltip.updateComplete;
-  await after(0);
   const replacement = document.createElement('div');
   replacement.slot = 'content';
   replacement.id = 'replacement';
   replacement.textContent = 'New help';
 
+  const changed = slotChanged(tooltip, 'content');
   document.querySelector('#own')!.replaceWith(replacement);
-  await after(50);
+  await changed;
 
   return {
     invoker: document.querySelector('button')!,
@@ -560,12 +571,11 @@ it('hides once the pointer leaves a slot="content" child that replaced the suppl
   const {userEvent} = await import('vite-plus/test/browser');
   const {replacement, tooltip} = await renderWithSuppliedContent();
   await tooltip.show();
-  await after(50);
 
   await userEvent.hover(replacement);
-  await after(50);
+  await advanceHoverDelay();
   await userEvent.hover(document.querySelector('p')!);
-  await after(100);
+  await advanceHoverDelay();
 
   expect(tooltip.open).toBe(false);
 });
@@ -576,19 +586,20 @@ it('stays open for a keyboard-focused invoker after its content is replaced', as
 
   await userEvent.hover(elsewhere);
   await userEvent.tab();
-  await after(300);
+  await advanceHoverDelay();
   expect(tooltip.open).toBe(true);
 
   const replacement = document.createElement('div');
   replacement.slot = 'content';
   replacement.textContent = 'New activity';
+  const changed = slotChanged(tooltip, 'content');
   tooltip.querySelector('[slot="content"]')!.replaceWith(replacement);
-  await after(50);
+  await changed;
 
   await userEvent.hover(invoker);
-  await after(50);
+  await advanceHoverDelay();
   await userEvent.hover(elsewhere);
-  await after(100);
+  await advanceHoverDelay();
 
   expect(document.activeElement).toBe(invoker);
   expect(tooltip.open).toBe(true);
@@ -610,7 +621,7 @@ it('still opens when its content is replaced while it waits to show', async () =
 
   await userEvent.hover(elsewhere);
   await userEvent.tab();
-  await after(300);
+  await advanceHoverDelay();
 
   expect(document.activeElement).toBe(invoker);
   expect(tooltip.open).toBe(true);
@@ -628,7 +639,6 @@ it('refers its invoker to content replaced while it was out of the document', as
   tooltip.querySelector('[slot="content"]')!.replaceWith(replacement);
   document.body.append(tooltip);
   await tooltip.updateComplete;
-  await after(0);
 
   expect(invoker.getAttribute('aria-describedby')).toBe('replacement');
 });

@@ -30,6 +30,8 @@ class RouteToken extends Component
 
     public ?int $userId = null;
 
+    public ?int $releaseId = null;
+
     public ?string $previewToken = null;
 
     public ?string $redirect = null;
@@ -45,6 +47,7 @@ class RouteToken extends Component
             'draftId' => ['nullable', 'integer'],
             'revisionId' => ['nullable', 'integer'],
             'userId' => ['nullable', 'integer', Rule::exists(Table::USERS, 'id')],
+            'releaseId' => ['nullable', 'integer'],
             'previewToken' => ['nullable', 'string'],
             'redirect' => ['nullable', 'string'],
         ];

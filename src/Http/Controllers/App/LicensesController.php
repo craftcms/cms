@@ -22,14 +22,12 @@ class LicensesController
 
     public function setShunCookie(Request $request, License $license): Response
     {
-        $cookieName = $license->shunCookieName();
-        $oldCookie = Cookie::get($cookieName);
-        $data = $oldCookie ? Json::decode($oldCookie) : [];
+        $data = $license->shunCookieData($request);
 
         $hash = $request->validate(['hash' => ['required', 'string']])['hash'];
 
         Cookie::queue(
-            $cookieName,
+            $license->shunCookieName(),
             Json::encode([
                 'hash' => $hash,
                 'timestamp' => DateTimeHelper::toIso8601(now()),

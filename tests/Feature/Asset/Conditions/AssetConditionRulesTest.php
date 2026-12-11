@@ -20,10 +20,12 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -227,6 +229,64 @@ describe('FileSizeConditionRule', function () {
         expect($query->count())->toBe(1)
             ->and($query->one()->size)->toBe(1024);
     });
+
+    it('modifyQuery and matchElement agree', function (string $unit, string $operator, string|array $value, string $maxValue, array $expected) {
+        $asset = AssetModel::factory()->createElement();
+
+        $condition = new AssetCondition(Asset::class);
+        $rule = $condition->createConditionRule(FileSizeConditionRule::class);
+        $rule->unit = $unit;
+        $rule->operator = $operator;
+        $rule->value = $value;
+        $rule->maxValue = $maxValue;
+
+        $queried = [];
+        $matched = [];
+
+        foreach (array_keys($expected) as $size) {
+            DB::table(Table::ASSETS)->where('id', $asset->id)->update(['size' => $size === 'null' ? null : $size]);
+
+            $query = Asset::find()->id($asset->id);
+            $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+            $queried[$size] = $query->exists();
+            $matched[$size] = $rule->matchElement(Asset::find()->id($asset->id)->one());
+        }
+
+        expect($queried)->toBe($expected)
+            ->and($matched)->toBe($expected);
+    })->with([
+        '= 2 MB' => ['MB', '=', '2', '', [1_499_999 => false, 1_500_000 => true, 2_499_999 => true, 2_500_000 => false, 'null' => false]],
+        '!= 2 MB' => ['MB', '!=', '2', '', [1_499_999 => true, 1_500_000 => false, 2_499_999 => false, 2_500_000 => true, 'null' => false]],
+        '< 2 MB' => ['MB', '<', '2', '', [1_499_999 => true, 1_500_000 => false, 2_499_999 => false, 2_500_000 => false, 'null' => false]],
+        '<= 2 MB' => ['MB', '<=', '2', '', [1_499_999 => true, 1_500_000 => true, 2_499_999 => true, 2_500_000 => false, 'null' => false]],
+        '> 2 MB' => ['MB', '>', '2', '', [1_499_999 => false, 1_500_000 => false, 2_499_999 => false, 2_500_000 => true, 'null' => false]],
+        '>= 2 MB' => ['MB', '>=', '2', '', [1_499_999 => false, 1_500_000 => true, 2_499_999 => true, 2_500_000 => true, 'null' => false]],
+        '< 1 KB' => ['KB', '<', '1', '', [0 => true, 499 => true, 500 => false, 'null' => false]],
+        'between 2 and 3 MB' => ['MB', 'between', '2', '3', [1_499_999 => false, 1_500_000 => true, 3_499_999 => true, 3_500_000 => false, 'null' => false]],
+        'between 2 MB and no max' => ['MB', 'between', '2', '', [1_499_999 => false, 1_500_000 => true, 9_000_000 => true, 'null' => false]],
+        'between no min and 3 MB' => ['MB', 'between', '', '3', [1 => true, 3_499_999 => true, 3_500_000 => false, 'null' => false]],
+        'in 1 KB or 3 KB' => ['KB', 'in', ['1', '3'], '', [499 => false, 500 => true, 1_499 => true, 1_500 => false, 2_499 => false, 2_500 => true, 3_499 => true, 3_500 => false, 'null' => false]],
+        'not in 1 KB or 3 KB' => ['KB', 'ni', ['1', '3'], '', [499 => true, 500 => false, 1_499 => false, 1_500 => true, 2_499 => true, 2_500 => false, 3_499 => false, 3_500 => true, 'null' => false]],
+        'empty KB' => ['KB', 'empty', '', '', [0 => false, 1_000 => false, 'null' => true]],
+        'not empty KB' => ['KB', 'notempty', '', '', [0 => true, 1_000 => true, 'null' => false]],
+        '= 1024 B' => ['B', '=', '1024', '', [1_023 => false, 1_024 => true, 1_025 => false, 'null' => false]],
+        '<= 1024 B' => ['B', '<=', '1024', '', [1_024 => true, 1_025 => false, 'null' => false]],
+        'between no min and 1024 B' => ['B', 'between', '', '1024', [1_024 => true, 1_025 => false, 'null' => false]],
+        'in 1024 B or 2048 B' => ['B', 'in', ['1024', '2048'], '', [1_023 => false, 1_024 => true, 2_048 => true, 'null' => false]],
+        'in 1024 B or a nonnumeric value' => ['B', 'in', ['1024 bytes', '2048'], '', [1_024 => false, 2_048 => true, 'null' => false]],
+        'not in 1024 B or a nonnumeric value' => ['B', 'ni', ['1024 bytes', '2048'], '', [1_024 => true, 2_048 => false, 'null' => false]],
+        'in only nonnumeric values' => ['KB', 'in', ['1 KB'], '', [500 => false, 1_000 => false, 'null' => false]],
+        'not in only nonnumeric values' => ['KB', 'ni', ['1 KB'], '', [500 => true, 1_000 => true, 'null' => false]],
+        'in 1.5 B or 2048 B' => ['B', 'in', ['1.5', '2048'], '', [1 => false, 2 => false, 2_048 => true, 'null' => false]],
+        '= 1.5 KB' => ['KB', '=', '1.5', '', [999 => false, 1_000 => true, 1_999 => true, 2_000 => false, 'null' => false]],
+        '= 2.007 KB' => ['KB', '=', '2.007', '', [1_506 => false, 1_507 => true, 2_506 => true, 2_507 => false, 'null' => false]],
+        '> the largest integer B' => ['B', '>', (string) PHP_INT_MAX, '', [1 => false, PHP_INT_MAX => false, 'null' => false]],
+        '<= more GB than an integer holds' => ['GB', '<=', '99999999999999', '', [1 => true, PHP_INT_MAX => true, 'null' => false]],
+        '>= more GB than an integer holds' => ['GB', '>=', '99999999999999', '', [1 => false, PHP_INT_MAX => false, 'null' => false]],
+        '>= 1e19 B' => ['B', '>=', '1e19', '', [1 => false, PHP_INT_MAX => false, 'null' => false]],
+        'empty B' => ['B', 'empty', '', '', [0 => false, 1_024 => false, 'null' => true]],
+        'not empty B' => ['B', 'notempty', '', '', [0 => true, 1_024 => true, 'null' => false]],
+    ]);
 });
 
 describe('DateModifiedConditionRule', function () {
@@ -347,7 +407,7 @@ describe('HeightConditionRule', function () {
 
 describe('VolumeConditionRule', function () {
     it('matchElement returns true when the asset’s volume is in the selected values', function () {
-        $volume1 = Volume::factory()->create(['fs' => 'test-disk']);
+        $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder1 = VolumeFolderModel::factory()->create(['volumeId' => $volume1->id]);
         $asset = AssetModel::factory()->createElement(['volumeId' => $volume1->id, 'folderId' => $folder1->id]);
 
@@ -362,8 +422,8 @@ describe('VolumeConditionRule', function () {
     });
 
     it('matchElement returns false when the asset’s volume is not in the selected values', function () {
-        $volume1 = Volume::factory()->create(['fs' => 'test-disk']);
-        $volume2 = Volume::factory()->create(['fs' => 'test-disk']);
+        $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
+        $volume2 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder2 = VolumeFolderModel::factory()->create(['volumeId' => $volume2->id]);
         $asset = AssetModel::factory()->createElement(['volumeId' => $volume2->id, 'folderId' => $folder2->id]);
 
@@ -378,8 +438,8 @@ describe('VolumeConditionRule', function () {
     });
 
     it('modifyQuery filters assets by volume', function () {
-        $volume1 = Volume::factory()->create(['fs' => 'test-disk']);
-        $volume2 = Volume::factory()->create(['fs' => 'test-disk']);
+        $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
+        $volume2 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder1 = VolumeFolderModel::factory()->create(['volumeId' => $volume1->id]);
         $folder2 = VolumeFolderModel::factory()->create(['volumeId' => $volume2->id]);
         AssetModel::factory()->create(['volumeId' => $volume1->id, 'folderId' => $folder1->id]);
@@ -400,8 +460,8 @@ describe('VolumeConditionRule', function () {
     });
 
     it('modifyQuery excludes assets in the selected volumes', function () {
-        $volume1 = Volume::factory()->create(['fs' => 'test-disk']);
-        $volume2 = Volume::factory()->create(['fs' => 'test-disk']);
+        $volume1 = Volume::factory()->create(['disk' => 'test-disk']);
+        $volume2 = Volume::factory()->create(['disk' => 'test-disk']);
         $folder1 = VolumeFolderModel::factory()->create(['volumeId' => $volume1->id]);
         $folder2 = VolumeFolderModel::factory()->create(['volumeId' => $volume2->id]);
         AssetModel::factory()->create(['volumeId' => $volume1->id, 'folderId' => $folder1->id]);

@@ -73,7 +73,7 @@ test('authenticate without CP access', function () {
         'admin' => false,
     ]);
 
-    Cms::config()->cpTrigger = '/';
+    Cms::config()->routing->cpTrigger = '/';
 
     $result = $this->auth->authenticate($user, ['password' => 'password']);
 
@@ -90,7 +90,7 @@ test('authenticate without maintenance access', function (bool $isCpRequest, Aut
 
     if ($isCpRequest) {
         UserPermissions::saveUserPermissions($user->id, ['accessCp']);
-        Cms::config()->cpTrigger = '/';
+        Cms::config()->routing->cpTrigger = '/';
     }
 
     app()->maintenanceMode()->activate([]);
@@ -119,8 +119,8 @@ test('authenticating event can block auth', function () {
 test('authenticating event can skip password check', function () {
     $user = UserModel::factory()->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
-        $event->performAuthentication = false;
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user) {
+        $event->performAuthentication = $event->user?->id !== $user->id;
     });
 
     $result = $this->auth->authenticate($user, ['password' => 'wrongpassword']);

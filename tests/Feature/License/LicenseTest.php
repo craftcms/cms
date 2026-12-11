@@ -38,6 +38,7 @@ it('can get key from file', function () {
     File::delete($this->license->keyPath());
     expect($this->license->key())->toBeNull();
 
+    File::ensureDirectoryExists(dirname($this->license->keyPath()));
     File::put(
         $this->license->keyPath(),
         $key = Str::random(250),
@@ -46,6 +47,17 @@ it('can get key from file', function () {
     expect($this->license->key())->toBe($key);
     File::delete($this->license->keyPath());
     expect($this->license->key())->toBeNull();
+});
+
+it('can get key from the CRAFT_LICENSE_KEY environment variable', function () {
+    File::delete($this->license->keyPath());
+    putenv('CRAFT_LICENSE_KEY='.($key = Str::random(250)));
+
+    try {
+        expect($this->license->key())->toBe($key);
+    } finally {
+        putenv('CRAFT_LICENSE_KEY');
+    }
 });
 
 it('can get key from constant', function () {
@@ -161,8 +173,9 @@ it('can get mismatched license issues for craft', function () {
     expect($this->license->issues())->toBe([
         [
             'Craft',
-            'The Craft CMS license located at '.$keyPath.' belongs to <a rel="noopener" target="_blank" href="http://craftcms.com">craftcms.com</a>. <a class="go" href="https://craftcms.com/support/resolving-mismatched-licenses">Learn more</a>',
+            'The Craft CMS license located at '.$keyPath.' belongs to <a rel="noopener" target="_blank" href="http://craftcms.com">craftcms.com</a>.',
             null,
+            [['label' => 'Learn more', 'url' => 'https://craftcms.com/support/resolving-mismatched-licenses']],
         ],
     ]);
 });

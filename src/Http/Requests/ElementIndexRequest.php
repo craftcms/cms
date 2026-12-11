@@ -9,14 +9,21 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Element\EmbeddedElementIndex;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Http\Contracts\EmbeddedIndexScope;
+use CraftCms\Cms\Http\EmbeddedElementIndexScope;
+use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -45,6 +52,33 @@ class ElementIndexRequest extends FormRequest
     public function context(): string
     {
         return $this->input('context', ElementSources::CONTEXT_INDEX);
+    }
+
+    /**
+     * Returns whether the request is for an embedded index that lists elements by fixed criteria rather than by owner.
+     */
+    public function hasEmbeddedIndexToken(): bool
+    {
+        return $this->filled('embeddedIndexToken');
+    }
+
+    /**
+     * Returns the scope of an embedded index: the one in its token, its owner, or the `embeddedCriteria` the request posts.
+     *
+     * Posted criteria come from the browser, so their scope only shapes the list; only a token's criteria and
+     * read-only state are enforced.
+     */
+    public function embeddedIndexScope(): EmbeddedIndexScope
+    {
+        if ($this->hasEmbeddedIndexToken()) {
+            return EmbeddedElementIndexScope::fromToken((string) $this->input('embeddedIndexToken'));
+        }
+
+        if ($this->hasAny(['ownerElementType', 'ownerId', 'ownerSiteId', 'attribute'])) {
+            return new EmbeddedNestedElementScope($this);
+        }
+
+        return new EmbeddedElementIndexScope(EmbeddedElementIndex::make($this->elementType())->criteria($this->array('embeddedCriteria')));
     }
 
     public function isAdministrative(?string $context = null): bool
@@ -99,7 +133,11 @@ class ElementIndexRequest extends FormRequest
             return null;
         }
 
-        $condition = Conditions::createCondition($conditionConfig);
+        try {
+            $condition = app(\CraftCms\Cms\Condition\Conditions::class)->createConditionFromRequest($conditionConfig);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([$param => $e->getMessage()]);
+        }
 
         if ($condition instanceof ElementCondition) {
             $condition->forQuery = true;
@@ -115,11 +153,18 @@ class ElementIndexRequest extends FormRequest
                     $criteria['ownerId'] = $ownerId;
                 }
 
-                $condition->referenceElement = Elements::getElementById(
+                $referenceElement = Elements::getElementById(
                     (int) $referenceElementId,
                     siteId: $siteId,
                     criteria: $criteria,
                 );
+
+                // Condition rules can render Twig templates with the reference element
+                if ($referenceElement) {
+                    Gate::authorize('view', $referenceElement);
+                }
+
+                $condition->referenceElement = $referenceElement;
             }
         }
 
@@ -233,6 +278,17 @@ class ElementIndexRequest extends FormRequest
             $config = $parsed['condition'] ?? null;
         }
 
-        return is_array($config) ? $config : null;
+        if (! is_array($config)) {
+            return null;
+        }
+
+        // Filters come from the request, so their element select rules can't be set to templates
+        try {
+            app(\CraftCms\Cms\Condition\Conditions::class)->requireNoElementIdTemplates(Conditions::createCondition($config));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['filterConfig' => $e->getMessage()]);
+        }
+
+        return $config;
     }
 }

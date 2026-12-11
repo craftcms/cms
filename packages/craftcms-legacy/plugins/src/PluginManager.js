@@ -182,7 +182,7 @@ import './plugins.scss';
 
           disclosureMenu.addItems([
             {
-              icon: async () => await Craft.ui.icon('clipboard'),
+              icon: async () => await Craft.ui.icon('clone-dashed'),
               label: Craft.t('app', 'Copy plugin handle'),
               onActivate: () => {
                 Craft.ui.createCopyTextPrompt({
@@ -192,7 +192,7 @@ import './plugins.scss';
               },
             },
             {
-              icon: async () => await Craft.ui.icon('clipboard'),
+              icon: async () => await Craft.ui.icon('clone-dashed'),
               label: Craft.t('app', 'Copy package name'),
               onActivate: () => {
                 Craft.ui.createCopyTextPrompt({

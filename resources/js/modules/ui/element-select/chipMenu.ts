@@ -63,7 +63,7 @@ function elementActions(
 
   if (element.url) {
     actions.push({
-      icon: 'share',
+      icon: 'arrow-up-right-from-square',
       label: t('View in a new tab'),
       onClick: () => window.open(element.url!, '_blank', 'noopener'),
     });
@@ -104,6 +104,9 @@ export function chipMenu(
     edit?: {label: string; open: () => void};
     replace: () => void;
     remove: () => void;
+    /** More of the field's own actions, after Replace. */
+    fieldActions?: ActionItem[];
+    removeLabel?: string;
   }
 ): ActionItem[] {
   // What the element itself offers — server-described, so an element type's
@@ -132,15 +135,17 @@ export function chipMenu(
   if (field.editable) {
     if (field.elementType) {
       fieldSection.push({
-        icon: 'arrows-rotate',
+        icon: 'arrow-right-arrow-left',
         label: t('Replace'),
         onClick: handlers.replace,
       });
     }
 
+    fieldSection.push(...(handlers.fieldActions ?? []));
+
     removeSection.push({
       icon: 'remove',
-      label: t('Remove'),
+      label: handlers.removeLabel ?? t('Remove'),
       variant: 'danger',
       onClick: handlers.remove,
     });

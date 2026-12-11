@@ -7,6 +7,7 @@ namespace CraftCms\Cms\User;
 use Closure;
 use CraftCms\Cms\Ai\Tasks\Assistant;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Edition\Exceptions\WrongEditionException;
@@ -581,6 +582,19 @@ class UserPermissions
                 break;
         }
 
+        $generalPermissions->add(new Permission(
+            key: 'accessMcp',
+            label: t('Access the authenticated MCP server'),
+        ));
+
+        if (Cms::config()->gql->enabled) {
+            $generalPermissions->add(new Permission(
+                key: 'accessGraphql',
+                label: t('Access the authenticated GraphQL API'),
+                info: t('Lets users query the GraphQL API with access tokens tied to their account. GraphQL tokens aren’t affected.'),
+            ));
+        }
+
         $permissions->add(new PermissionGroup(
             handle: 'general',
             heading: t('General'),
@@ -969,11 +983,10 @@ class UserPermissions
         }
 
         return $permissions->map(function (Permission $permission) use ($currentUser, $user) {
-            if ($currentUser !== null && ! Gate::check($permission->key)) {
-                return null;
-            }
-
-            if ($user !== null && ! $user->can($permission->key)) {
+            if (
+                ! ($currentUser !== null && Gate::check($permission->key)) &&
+                ! ($user !== null && $user->can($permission->key))
+            ) {
                 return null;
             }
 

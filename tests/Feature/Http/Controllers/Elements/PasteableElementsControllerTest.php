@@ -12,6 +12,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Http\Controllers\Elements\PasteableElementsController;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -74,13 +75,31 @@ it('leaves out saved drafts', function () {
     expect(collect($elements)->pluck('id')->all())->toBe([$entry->id]);
 });
 
+it('shows the user’s unsaved changes', function () {
+    $section = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = ($this->entryIn)($section, $entryType, 'Canonical');
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), provisional: true);
+    $draft->title = 'Unsaved';
+    Elements::saveElement($draft);
+
+    $elements = ($this->pasteable)([
+        'elementType' => Entry::class,
+        'elementIds' => [$entry->id],
+    ]);
+
+    expect($elements[0])->toMatchArray(['id' => $entry->id, 'label' => 'Unsaved', 'edited' => true]);
+});
+
 it('finds assets in a volume’s subfolders, which the selector can open', function () {
     config()->set('filesystems.disks.test-disk', [
         'driver' => 'local',
         'root' => storage_path('framework/testing/pasteable-elements-test/test-disk'),
     ]);
 
-    $volume = Volumes::getVolumeById(Volume::factory()->create(['fs' => 'test-disk'])->id);
+    $volume = Volumes::getVolumeById(Volume::factory()->create(['disk' => 'test-disk'])->id);
     $folder = Folders::ensureFolderByFullPathAndVolume('nested/deeper', $volume);
     $asset = AssetModel::factory()->createElement([
         'volumeId' => $volume->id,

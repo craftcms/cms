@@ -200,7 +200,7 @@ trait QueriesNestedElements
      * | - | -
      * | `'foo'` | in a field with a handle of `foo`.
      * | `['foo', 'bar']` | in a field with a handle of `foo` or `bar`.
-     * | a [[craft\fields\Matrix]] object | in a field represented by the object.
+     * | a [[\CraftCms\Cms\Field\Matrix]] object | in a field represented by the object.
      *
      * ---
      *
@@ -221,6 +221,12 @@ trait QueriesNestedElements
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the field the {elements} are contained by.')]
     public function field(mixed $value): static
     {
+        if ($value === false) {
+            $this->fieldId = false;
+
+            return $this;
+        }
+
         if (Query::normalizeParam($value, function ($item) {
             if (is_string($item)) {
                 $item = Fields::getFieldByHandle($item);
@@ -230,7 +236,8 @@ trait QueriesNestedElements
         })) {
             $this->fieldId = $value;
         } else {
-            $this->fieldId = false;
+            // Unknown handles match nothing; only `false` means “not in a field”.
+            $this->fieldId = [];
         }
 
         return $this;

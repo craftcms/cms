@@ -620,6 +620,11 @@ describe('WorkflowReviewPanel', () => {
         {
           message:
             'Every stage needs enough eligible reviewers to meet its approval threshold.',
+          errors: {
+            workflow: [
+              'Every stage needs enough eligible reviewers to meet its approval threshold.',
+            ],
+          },
         },
         422
       )
@@ -712,7 +717,7 @@ describe('WorkflowReviewPanel', () => {
                   }),
                   timelineItem({
                     id: 'change-request',
-                    icon: 'xmark-large',
+                    icon: 'xmark',
                     description: 'requested changes',
                     actor: activityTarget('Grace'),
                     decision: 'rejected',
@@ -729,7 +734,7 @@ describe('WorkflowReviewPanel', () => {
                   }),
                   timelineItem({
                     id: 'automated-failure',
-                    icon: 'xmark-large',
+                    icon: 'xmark',
                     description: 'failed the stage',
                     actor: activityTarget('Craft CMS'),
                     decision: 'failed',

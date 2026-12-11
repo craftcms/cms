@@ -32,19 +32,12 @@ use yii\base\InvalidConfigException;
  */
 class ComponentHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * @dataProvider validateComponentClassDataProvider
-     * @param bool $expected
-     * @param string $class
      * @phpstan-param class-string $class
-     * @param string|null $instanceOf
      * @phpstan-param class-string|null $instanceOf
-     * @param string $exceptionClass
      * @phpstan-param class-string $exceptionClass
      */
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void
@@ -60,7 +53,6 @@ class ComponentHelperTest extends TestCase
      * Tests whether the $callback will evaluate to an instance of the componentInterface.
      *
      * @dataProvider successfulComponentCreationDataProvider
-     * @param callable $callback
      */
     public function testSuccessfulComponentCreation(callable $callback): void
     {
@@ -72,15 +64,12 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider failingComponentCreationDataProvider
-     * @param array $settings
-     * @param string|null $desiredParent
-     * @param string $requiredException
      */
     public function testFailedComponentExceptions(array $settings, ?string $desiredParent, string $requiredException): void
     {
         $this->tester->expectThrowable(
             $requiredException,
-            function() use ($settings, $desiredParent) {
+            function() use ($settings, $desiredParent): void {
                 Component::createComponent($settings, $desiredParent);
             }
         );
@@ -95,8 +84,6 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider mergeSettingsDataProvider
-     * @param array $expected
-     * @param array $config
      */
     public function testMergeSettings(array $expected, array $config): void
     {
@@ -105,9 +92,6 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider iconSvgDataProvider
-     * @param string $needle
-     * @param string|null $icon
-     * @param string $label
      */
     public function testIconSvg(string $needle, ?string $icon, string $label): void
     {
@@ -120,17 +104,12 @@ class ComponentHelperTest extends TestCase
 
     /**
      * @dataProvider cleanseConfigDataProvider
-     * @param array $expected
-     * @param array $config
      */
-    public function testCleanseConfig(array $expected, array $config)
+    public function testCleanseConfig(array $expected, array $config): void
     {
         self::assertSame($expected, Component::cleanseConfig($config));
     }
 
-    /**
-     * @return array
-     */
     public static function validateComponentClassDataProvider(): array
     {
         return [
@@ -143,9 +122,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function successfulComponentCreationDataProvider(): array
     {
         return [
@@ -181,8 +157,6 @@ class ComponentHelperTest extends TestCase
     /**
      * Returns data for failed component creations. Defines settings, the required exception
      * and if the 'type' class must have a class as parent.
-     *
-     * @return array
      */
     public static function failingComponentCreationDataProvider(): array
     {
@@ -227,9 +201,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mergeSettingsDataProvider(): array
     {
         $mergedComponentArray = [
@@ -296,9 +267,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function iconSvgDataProvider(): array
     {
         return [
@@ -311,9 +279,6 @@ class ComponentHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function cleanseConfigDataProvider(): array
     {
         return [

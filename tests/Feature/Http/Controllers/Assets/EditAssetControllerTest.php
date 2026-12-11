@@ -6,6 +6,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Element\Events\ElementEditorPayloadResolving;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
@@ -13,6 +14,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
@@ -40,7 +42,7 @@ beforeEach(function () {
     $layout = FieldLayoutModel::factory()->create(['type' => Asset::class, 'config' => $config]);
 
     $this->volume = Volume::factory()->create([
-        'fs' => 'edit-asset-test',
+        'disk' => 'edit-asset-test',
         'fieldLayoutId' => $layout->id,
     ]);
     $this->folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id]);
@@ -87,6 +89,18 @@ it('ends the breadcrumbs with an unlinked chip for the asset', function () {
                     && ! str_contains($chip, '<a ');
             })
             ->etc()
+        );
+});
+
+it('lets listeners modify the payload', function () {
+    Event::listen(function (ElementEditorPayloadResolving $event) {
+        $event->data['title'] = "Changed for {$event->element->id} in {$event->containerId}";
+    });
+
+    get($this->asset->getCpEditUrl())
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('assets/Edit')
+            ->where('title', "Changed for {$this->asset->id} in main-form")
         );
 });
 

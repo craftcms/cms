@@ -33,6 +33,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -45,11 +46,11 @@ beforeEach(function () {
     Storage::fake('upload-parts');
     Storage::fake('temp-assets');
     Storage::fake('upload-destination');
-    Cms::config()->tempAssetUploadDisk = 'temp-assets';
-    Cms::config()->uploadSessionDisk = 'upload-parts';
-    Cms::config()->uploadChunkSize = 3;
+    Cms::config()->assets->tempUploadDisk = 'temp-assets';
+    Cms::config()->assets->uploadSessionDisk = 'upload-parts';
+    Cms::config()->assets->uploadChunkSize = 3;
 
-    $this->volume = Volume::factory()->create(['fs' => 'upload-destination']);
+    $this->volume = Volume::factory()->create(['disk' => 'upload-destination']);
     $this->folder = VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'path' => '']);
 });
 
@@ -78,7 +79,7 @@ it('authorizes the destination before accepting bytes', function () {
 
 it('allows per-upload storage and uploader selection without changing config', function (?string $uploader) {
     app(Uploaders::class)->extend('custom', fn () => app(TusUploader::class));
-    Cms::config()->uploader = $uploader === null ? null : 'invalid-configured-uploader';
+    Cms::config()->assets->uploader = $uploader === null ? null : 'invalid-configured-uploader';
     $calls = 0;
 
     Event::listen(UploadSessionStarting::class, function (UploadSessionStarting $event) use ($uploader, &$calls) {
@@ -100,8 +101,8 @@ it('allows per-upload storage and uploader selection without changing config', f
     $stored = UploadSession::findOrFail($session['id']);
     expect($stored->disk)->toBe('upload-destination')
         ->and($stored->uploader)->toBe($uploader ?? 'tus')
-        ->and(Cms::config()->uploadSessionDisk)->toBe('upload-parts')
-        ->and(Cms::config()->tempAssetUploadDisk)->toBe('temp-assets');
+        ->and(Cms::config()->assets->uploadSessionDisk)->toBe('upload-parts')
+        ->and(Cms::config()->assets->tempUploadDisk)->toBe('temp-assets');
 
     $this->call('PATCH', $session['transport']['options']['url'], server: [
         'CONTENT_TYPE' => 'application/offset+octet-stream',
@@ -116,7 +117,7 @@ it('allows per-upload storage and uploader selection without changing config', f
 it('preserves configured upload defaults when the event does not override them', function () {
     Event::fake([UploadSessionStarting::class]);
     app(Uploaders::class)->extend('custom', fn () => app(TusUploader::class));
-    Cms::config()->uploader = 'custom';
+    Cms::config()->assets->uploader = 'custom';
 
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
@@ -126,6 +127,28 @@ it('preserves configured upload defaults when the event does not override them',
     expect($stored->disk)->toBe('upload-parts')
         ->and($stored->uploader)->toBe('custom');
     Event::assertDispatchedTimes(UploadSessionStarting::class, 1);
+});
+
+it('does not keep a session or the uploaders resources when starting fails', function () {
+    $uploader = Mockery::mock(Uploader::class);
+    $uploader->shouldReceive('start')->once()->andThrow(new RuntimeException('CreateMultipartUpload failed.'));
+    $uploader->shouldReceive('start')->once()->andReturn(new UploadSetup(
+        chunkSize: 0,
+        state: ['uploadId' => 'multipart-id'],
+        transportType: 'custom',
+        transportOptions: [],
+    ));
+    $uploader->shouldReceive('abort')->once()->withArgs(fn (UploadSession $session) => $session->state === ['uploadId' => 'multipart-id']);
+    app(Uploaders::class)->extend('custom', fn () => $uploader);
+    Cms::config()->assets->uploader = 'custom';
+    $this->withoutExceptionHandling();
+
+    $request = ['filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id];
+    expect(fn () => postJson(action([UploadSessionController::class, 'store']), $request))
+        ->toThrow(RuntimeException::class, 'CreateMultipartUpload failed.')
+        ->and(fn () => postJson(action([UploadSessionController::class, 'store']), $request))
+        ->toThrow(HttpException::class, 'The uploader returned an invalid chunk size.')
+        ->and(UploadSession::count())->toBe(0);
 });
 
 it('negotiates tus, resumes short requests, and completes idempotently', function () {
@@ -211,8 +234,8 @@ it('rechecks permissions before resuming an upload', function () {
 });
 
 it('allows a five gib asset when configured regardless of PHP request limits', function () {
-    Cms::config()->maxUploadFileSize = 5368709120;
-    Cms::config()->uploadChunkSize = 2097152;
+    Cms::config()->assets->maxUploadFileSize = 5368709120;
+    Cms::config()->assets->uploadChunkSize = 2097152;
 
     postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'archive.zip', 'size' => 5368709120, 'folderId' => $this->folder->id,
@@ -286,7 +309,7 @@ it('binds guest uploads to application-defined destinations and limits', functio
 it('preserves image dimensions through chunk assembly and asset processing', function () {
     $image = UploadedFile::fake()->image('photo.png', 13, 17);
     $bytes = file_get_contents($image->getRealPath());
-    Cms::config()->uploadChunkSize = 1048576;
+    Cms::config()->assets->uploadChunkSize = 1048576;
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'photo.png', 'size' => strlen($bytes), 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
@@ -300,7 +323,7 @@ it('preserves image dimensions through chunk assembly and asset processing', fun
 
 describe('what the uploader read from the file', function () {
     beforeEach(function () {
-        Cms::config()->uploadChunkSize = 1048576;
+        Cms::config()->assets->uploadChunkSize = 1048576;
 
         $this->uploadImage = function (array $parameters, array $completion = []): array {
             $image = UploadedFile::fake()->image('photo.png', 13, 17);
@@ -360,6 +383,25 @@ describe('what the uploader read from the file', function () {
             ->and($copy['duplicates'][0]['url'])->toContain((string) $original['assetId'])
             // Shown as the image’s chip, linked to its edit page
             ->and($copy['duplicates'][0]['chipHtml'])->toContain('<craft-chip', 'data-id="'.$original['assetId'].'"', 'href="'.$copy['duplicates'][0]['url'].'"');
+    });
+
+    it('lists copies in the volume a temporary upload will be moved to', function () {
+        $field = Entry::factory()
+            ->withField('attachment', Assets::class, [
+                'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
+                'defaultUploadLocationSubpath' => '{id}',
+            ])->createElementWithFields(save: false)->fields->get('attachment');
+        $otherVolume = Volume::factory()->create(['disk' => 'upload-destination']);
+        $otherFolder = VolumeFolder::factory()->create(['volumeId' => $otherVolume->id, 'path' => '']);
+
+        $original = ($this->uploadImage)(['folderId' => $this->folder->id]);
+        ($this->uploadImage)(['folderId' => $otherFolder->id]);
+        $staged = ($this->uploadImage)(['fieldId' => $field->id]);
+        $copy = ($this->uploadImage)(['fieldId' => $field->id]);
+
+        expect(Asset::findOne($copy['assetId'])->volumeId)->toBeNull()
+            ->and(array_column($staged['duplicates'], 'id'))->toBe([$original['assetId']])
+            ->and(array_column($copy['duplicates'], 'id'))->toBe([$original['assetId']]);
     });
 
     it('only lists copies the uploader can view', function () {
@@ -498,7 +540,7 @@ it('keeps the staged bytes when required processing fails and retries completion
 
 it('replaces the existing asset without creating a second asset', function (string $subpath) {
     config()->set('filesystems.disks.upload-destination.root', Storage::disk('upload-destination')->path(''));
-    $this->volume = Volume::factory()->create(['fs' => 'upload-destination', 'subpath' => $subpath]);
+    $this->volume = Volume::factory()->create(['disk' => 'upload-destination', 'subpath' => $subpath]);
     $this->folder = VolumeFolder::factory()->create(['volumeId' => $this->volume->id, 'path' => '']);
 
     $upload = function (string $bytes, array $parameters): array {
@@ -597,7 +639,7 @@ it('binds custom S3 signatures to the authorized sessions key and multipart id',
     $uploader->shouldReceive('sign')->once()->withArgs(fn (UploadSession $session, string $method, ?int $part) => $method === 'PUT' && $part === 1)
         ->andReturn(['url' => 'https://storage.example/signed']);
     app(Uploaders::class)->extend('s3-test', fn () => $uploader);
-    Cms::config()->uploader = 's3-test';
+    Cms::config()->assets->uploader = 's3-test';
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->assertJsonPath('transport.type', 's3')->json();
@@ -635,7 +677,7 @@ it('delegates custom protocol requests to the uploader and persists its state', 
         return new JsonResponse(['received' => $session->state['received']]);
     });
     app(Uploaders::class)->extend('custom', fn () => $uploader);
-    Cms::config()->uploader = 'custom';
+    Cms::config()->assets->uploader = 'custom';
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id,
     ])->assertCreated()->assertJsonPath('transport.type', 'custom')->json();

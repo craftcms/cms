@@ -17,7 +17,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class PicturefillAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\PicturefillAsset::class);
     }

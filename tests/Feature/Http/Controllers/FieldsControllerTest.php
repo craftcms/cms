@@ -10,24 +10,33 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Events\FieldSaving;
+use CraftCms\Cms\Field\Markdown;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field as FieldModel;
+use CraftCms\Cms\Field\Money;
+use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\RadioButtons;
+use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\TableCells\TableCell;
 use CraftCms\Cms\Field\TableCellTypes;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AssetTitleField;
+use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Http\Controllers\FieldsController;
 use CraftCms\Cms\Route\CurrentElement;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
@@ -181,7 +190,7 @@ it('searches, sorts, and paginates fields through the index route', function (ar
     foreach ([['Article Alpha', 'zebra'], ['Article Zulu', 'apple'], ['Other', 'other']] as [$name, $handle]) {
         Fields::saveField(Fields::createField(['type' => PlainText::class, 'name' => $name, 'handle' => $handle]));
     }
-    Cms::config()->pageTrigger('p');
+    Cms::config()->routing->pageTrigger('p');
 
     $response = $this->withHeaders([
         'X-Inertia' => 'true',
@@ -274,7 +283,7 @@ it('renders the edit screen read-only without admin changes', function () {
 
     Cms::config()->allowAdminChanges(false);
 
-    $this->get(sprintf('/%s/settings/fields/edit/%d', Cms::config()->cpTrigger, $field->id))
+    $this->get(sprintf('/%s/settings/fields/edit/%d', Cms::config()->routing->cpTrigger, $field->id))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('settings/fields/Edit')
             ->where('refreshUrl', null)
@@ -491,6 +500,30 @@ it('renders field layout and generated field values at their root submission pat
         ->and($generatedFields['nodes'][0]['control']['path'])->toBe(['generatedFields']);
 });
 
+it('prefixes the designer’s ids, but not its input names, with the requested id namespace', function () {
+    $html = $this->postJson(action([FieldsController::class, 'renderFieldLayoutDesigner']), [
+        'value' => [],
+        'elementType' => Entry::class,
+        'name' => 'fieldLayout',
+        'disabled' => false,
+        'customizableTabs' => true,
+        'withGeneratedFields' => true,
+        'withCardViewDesigner' => true,
+        'idNamespace' => 'slideout-4',
+    ])->assertOk()->json('html');
+    $crawler = new Crawler($html);
+    $ids = $crawler->filter('[id]')->each(fn (Crawler $element): string => $element->attr('id'));
+    $labelTargets = $crawler->filter('label[for]')->each(fn (Crawler $label): string => $label->attr('for'));
+    $generatedFields = Json::decode($crawler->filter('craft-generated-fields-table')->attr('data-payload'));
+
+    expect($ids)->toContain('slideout-4-thumb-style')
+        ->and(array_filter($ids, fn (string $id): bool => ! str_starts_with($id, 'slideout-4-')))->toBe([])
+        ->and($labelTargets)->not->toBeEmpty()
+        ->and(array_diff($labelTargets, $ids))->toBe([])
+        ->and($crawler->filter('[data-config-input][name="fieldLayout"]'))->toHaveCount(1)
+        ->and($generatedFields['nodes'][0]['control']['path'])->toBe(['generatedFields']);
+});
+
 it('rejects non-condition classes from the condition builder endpoint', function () {
     $this->postJson(action([FieldsController::class, 'renderConditionBuilder']), [
         'value' => [],
@@ -674,6 +707,68 @@ it('saves complete atomic UI groups', function () {
         ->and($saved->byteLimit)->toBe(25);
 });
 
+it('saves Money amount settings as the edit form shows them', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => Money::class,
+        'name' => 'Price',
+        'handle' => 'price',
+        'currency' => 'USD',
+        'min' => '525',
+        'max' => '100000',
+    ]));
+
+    $settings = $this->get(action([FieldsController::class, 'edit'], ['fieldId' => $field->id]))
+        ->inertiaProps('ui.values.settings');
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'fieldId' => $field->id,
+        'type' => Money::class,
+        'name' => $field->name,
+        'handle' => $field->handle,
+        'settings' => Arr::only($settings, ['min', 'max']),
+    ])->assertOk();
+
+    $saved = Fields::getFieldById($field->id);
+
+    expect($saved->min)->toBe(525)
+        ->and($saved->max)->toBe(100000)
+        ->and($settings['min']['value'])->toBe('5.25');
+});
+
+it('refreshes Money amount settings when the currency changes', function () {
+    $nodes = collect(flattenUiNodes($this->get(action([FieldsController::class, 'create'], ['type' => Money::class]))
+        ->inertiaProps('ui.nodes')));
+
+    $currency = $nodes->first(fn (array $node): bool => data_get($node, 'control.path') === ['settings', 'currency']);
+    $amounts = $nodes->first(fn (array $node): bool => data_get($node, 'props.dependsOn') === ['settings', 'currency']);
+    $amountPaths = collect(flattenUiNodes($amounts['children'] ?? []))->pluck('control.path')->filter()->values()->all();
+
+    expect(data_get($currency, 'control.reactive'))->toBeTrue()
+        ->and($amountPaths)->toBe([['settings', 'defaultValue'], ['settings', 'min'], ['settings', 'max']]);
+});
+
+it('rejects Money amount settings it can’t read with a validation error', function (array $settings, string $key, string $message) {
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Money::class,
+        'name' => 'Price',
+        'handle' => 'price',
+        'settings' => ['currency' => 'USD', ...$settings],
+    ])->assertUnprocessable()->assertJsonValidationErrors([$key => $message]);
+})->with([
+    'fractional minor units' => [['min' => '5.25'], 'settings.min', 'Min Value is invalid.'],
+    'minor units beyond the integer range' => [['min' => 1e20], 'settings.min', 'Min Value is invalid.'],
+    'amount beyond the integer range' => [
+        ['min' => ['value' => '1000000000000000000', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
+        'settings.min',
+        'Min Value is invalid.',
+    ],
+    'max below min' => [
+        ['min' => ['value' => '5.25', 'locale' => 'en-US'], 'max' => ['value' => '1', 'locale' => 'en-US']],
+        'settings.max',
+        'Max Value must be no less than $5.25.',
+    ],
+]);
+
 it('returns UI setting validation errors at their submitted paths', function () {
     $this->postJson(action([FieldsController::class, 'store']), [
         'type' => PlainText::class,
@@ -683,6 +778,82 @@ it('returns UI setting validation errors at their submitted paths', function () 
     ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('settings.initialRows');
+});
+
+it('returns Markdown link setting errors at the paths their controls post', function () {
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Markdown::class,
+        'name' => 'Body',
+        'handle' => 'body',
+        'settings' => ['linkSettings' => ['types' => [], 'advancedFields' => ['invalid']]],
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))->toBe([
+        'settings.linkSettings.types' => ['The Allowed Link Types field is required.'],
+        'settings.linkSettings.advancedFields' => ['Invalid link advanced field.'],
+    ]);
+});
+
+it('returns saved Markdown link setting errors at their control paths when only other settings change', function () {
+    Fields::saveField($field = Fields::createField([
+        'type' => Markdown::class,
+        'name' => 'Body',
+        'handle' => 'body',
+    ]));
+    $model = FieldModel::findOrFail($field->id);
+    $model->update(['settings' => [...$model->settings, 'linkSettingsTypes' => ['unavailable']]]);
+    Fields::refreshFields();
+
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Markdown::class,
+        'fieldId' => $field->id,
+        'name' => 'Body',
+        'handle' => 'body',
+        'settings' => ['placeholder' => 'Write something'],
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))->toBe([
+        'settings.linkSettings.types' => ['Invalid link type.'],
+    ]);
+});
+
+it('rejects number settings that aren’t numbers', function (string $type, array $settings, array $errors) {
+    $currentCount = FieldModel::count();
+
+    $response = $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => $type,
+        'name' => 'My number field',
+        'handle' => 'myNumberField',
+        'settings' => $settings,
+    ])->assertUnprocessable();
+
+    expect($response->json('errors'))->toBe($errors)
+        ->and(FieldModel::count())->toBe($currentCount);
+})->with([
+    'Range step' => [Range::class, ['step' => 'abc'], ['settings.step' => ['The step field must be a number.']]],
+    'Range min and max' => [Range::class, ['min' => 'abc', 'max' => 'def'], [
+        'settings.min' => ['The min field must be a number.'],
+        'settings.max' => ['The max field must be a number.'],
+    ]],
+    'Range max below min' => [Range::class, ['min' => '10', 'max' => '5'], ['settings.max' => ['The max field must be greater than or equal to 10.']]],
+    'Range step array' => [Range::class, ['step' => ['abc']], ['settings.step' => ['The step field must be a number.']]],
+    'Number step' => [Number::class, ['step' => 'abc'], ['settings.step' => ['The step field must be a number.']]],
+    'Money default value' => [Money::class, ['defaultValue' => 'abc'], ['settings.defaultValue' => ['The default value field must be a number.']]],
+    'Number localized step' => [Number::class, ['step' => ['locale' => 'en', 'value' => 'abc']], ['settings.step' => ['The step field must be a number.']]],
+    'Money localized min' => [Money::class, ['min' => ['locale' => 'en', 'value' => 'abc']], ['settings.min' => ['The min field must be a number.']]],
+]);
+
+it('saves number settings that are corrected before validation', function () {
+    Event::listen(FieldSaving::class, fn (FieldSaving $event) => $event->field->step = 2);
+
+    $this->postJson(action([FieldsController::class, 'store']), [
+        'type' => Range::class,
+        'name' => 'My range field',
+        'handle' => 'myRangeField',
+        'settings' => ['step' => 'abc'],
+    ])->assertOk();
+
+    expect(FieldModel::query()->where('handle', 'myRangeField')->firstOrFail()->settings['step'])->toBe(2);
 });
 
 it('keeps host and UI validation errors at their submitted paths', function () {
@@ -929,6 +1100,45 @@ class RetiredFieldSettingsTableCell extends FieldSettingsTableCell
         return self::$selectable;
     }
 }
+
+it('offers entry and layout field rules in component settings', function (string $uid, array $conditionPaths) {
+    Fields::saveField($field = Fields::createField([
+        'type' => PlainText::class,
+        'name' => 'Condition notes',
+        'handle' => 'conditionNotes',
+    ]));
+
+    $response = $this->postJson(action([FieldsController::class, 'renderLayoutComponentSettings']), [
+        'uid' => $uid,
+        'elementType' => Entry::class,
+        'layoutConfig' => [
+            'tabs' => [[
+                'uid' => 'tab-content',
+                'name' => 'Content',
+                'elements' => [[
+                    'uid' => 'field-notes',
+                    'type' => CustomField::class,
+                    'fieldUid' => $field->uid,
+                ]],
+            ]],
+        ],
+    ])->assertOk();
+
+    $builders = collect($response->json('ui.nodes'))
+        ->flatMap(fn (array $node) => $node['children'] ?? [])
+        ->pluck('control.props.builder', 'control.path.1');
+
+    foreach ($conditionPaths as $path) {
+        $builder = $builders[$path];
+
+        expect(array_column($builder['ruleTypes'], 'label'))
+            ->toContain('Status', 'Title', 'URI', 'Has URL', 'Condition notes')
+            ->and($builder['config']['elementType'])->toBe(Entry::class);
+    }
+})->with([
+    'tab visibility' => ['tab-content', ['elementCondition']],
+    'field visibility and editability' => ['field-notes', ['elementCondition', 'elementEditCondition']],
+]);
 
 it('returns applied tab settings in the layout config format', function () {
     $this->postJson(action([FieldsController::class, 'applyLayoutTabSettings']), [

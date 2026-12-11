@@ -71,7 +71,7 @@ trait NestedElement
      * @var bool Whether the search index should be updated for the owner element, alongside this element.
      *
      * This will only be checked if [[fieldId]] is set, and `false` isn’t passed to the `updateSearchIndex`
-     * argument of [[\craft\services\Elements::saveElement()]].
+     * argument of [[\CraftCms\Cms\Element\Elements::saveElement()]].
      *
      * @since 5.2.0
      */
@@ -202,9 +202,9 @@ trait NestedElement
             ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
             : [];
 
-        if (! empty($sameSiteElements)) {
-            // Eager-load the primary owner for each of the elements in the result,
-            // as we're probably going to end up needing them too
+        if (in_array($this, $sameSiteElements, true)) {
+            // A clone can retain the original query result without being part of it.
+            // Eager loading that result would only populate the original elements.
             Elements::eagerLoadElements($this::class, $sameSiteElements, [
                 [
                     'path' => 'primaryOwner',
@@ -275,7 +275,7 @@ trait NestedElement
                 ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
                 : [];
 
-            if (! empty($sameSiteElements)) {
+            if (in_array($this, $sameSiteElements, true)) {
                 // Eager-load the owner for each of the elements in the result,
                 // as we're probably going to end up needing them too
                 Elements::eagerLoadElements($this::class, $sameSiteElements, [

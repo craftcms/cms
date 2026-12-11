@@ -1,10 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import type CraftThumbnail from './thumbnail.js';
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import {expect} from 'storybook/test';
-const {events, args, argTypes, template} =
-  getStorybookHelpers('craft-thumbnail');
 import './thumbnail.js';
 import '../chip/chip.js';
 import '../card/card.js';
@@ -33,25 +30,19 @@ const transparentImage =
     </svg>`
   );
 
-const meta: Meta<CraftThumbnail> = {
+type ThumbnailArgs = Partial<CraftThumbnail> & Record<`${string}-slot`, string>;
+
+const meta: Meta<ThumbnailArgs> = {
   title: 'Components/Thumbnail',
   component: 'craft-thumbnail',
   args: {
-    ...args,
     src: transparentImage,
     alt: 'Sample thumbnail',
-  },
-  argTypes,
-  render: (args) => template(args),
-  parameters: {
-    actions: {
-      handles: events,
-    },
   },
 };
 
 export default meta;
-type Story = StoryObj<CraftThumbnail & typeof args>;
+type Story = StoryObj<ThumbnailArgs>;
 
 export const Default: Story = {
   args: {},

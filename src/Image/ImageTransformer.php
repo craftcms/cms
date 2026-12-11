@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Image;
 use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetTransformers;
-use CraftCms\Cms\Asset\Data\AssetTransformer;
+use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
 use CraftCms\Cms\Cms;
@@ -26,6 +26,7 @@ use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
@@ -39,6 +40,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use LogicException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -62,24 +64,24 @@ class ImageTransformer
         Asset $asset,
         ImageTransform $imageTransform,
         bool $immediately,
-        ?AssetTransformer $transformer = null,
+        ?CraftAssetTransformDriver $driver = null,
     ): string {
-        $transformer ??= $this->currentTransformer($asset);
+        $driver ??= $this->currentDriver($asset->getVolume());
         $mimeType = $asset->getMimeType();
         $generalConfig = Cms::config();
 
-        if ($mimeType === 'image/gif' && ! $generalConfig->transformGifs) {
+        if ($mimeType === 'image/gif' && ! $generalConfig->images->transformGifs) {
             throw new NotSupportedException('GIF files shouldn’t be transformed.');
         }
 
-        if ($mimeType === 'image/svg+xml' && ! $generalConfig->transformSvgs) {
+        if ($mimeType === 'image/svg+xml' && ! $generalConfig->images->transformSvgs) {
             throw new NotSupportedException('SVG files shouldn’t be transformed.');
         }
 
         $index = $this->getTransformIndex($asset, $imageTransform);
-        $disk = $this->transformDisk($asset, $transformer);
-        $transformHasUrls = $this->transformHasUrls($asset, $transformer);
-        $uri = str_replace('\\', '/', $this->getTransformBasePath($asset)).$this->getTransformUri($asset, $index);
+        $disk = $this->transformDisk($asset, $driver);
+        $transformHasUrls = $this->transformHasUrls($asset->getVolume(), $driver);
+        $uri = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformUri($asset, $index);
 
         // If it's a local filesystem, make sure `fileExists` is accurate
         if ($disk instanceof LocalFilesystemAdapter) {
@@ -120,7 +122,7 @@ class ImageTransformer
                     description: I18N::prep('Generating image transform for {file}', [
                         'file' => $asset->getFilename(),
                     ]),
-                ))->onQueue(Cms::config()->lowPriorityQueueName);
+                ))->onQueue(Cms::config()->queue->lowPriorityName);
 
                 // Prevent the page from being cached
                 if (! app()->runningInConsole()) {
@@ -151,7 +153,7 @@ class ImageTransformer
             if (! $index->fileExists) {
                 // Generate the transform
                 try {
-                    $this->generateTransform($index, $asset, $transformer);
+                    $this->generateTransform($index, $asset, $driver);
                 } catch (Exception $e) {
                     $index->markFailed();
                     $this->storeTransformIndexData($index);
@@ -166,20 +168,13 @@ class ImageTransformer
             }
         }
 
-        $url = $transformHasUrls
-            ? $disk->url($uri)
-            : $this->privateTransformUrl($index);
-
-        $dateUpdated = Arr::get($asset, 'dateUpdated');
-        if (is_string($dateUpdated) || is_numeric($dateUpdated)) {
-            $dateUpdated = DateTimeHelper::toDateTime($dateUpdated);
+        // A private transform’s token already differs on every request, so only stored files’ URLs are revved
+        if (! $transformHasUrls) {
+            return $this->privateTransformUrl($index);
         }
 
-        if (! $dateUpdated instanceof DateTimeInterface || ($index->dateUpdated && $index->dateUpdated > $dateUpdated)) {
-            $dateUpdated = $index->dateUpdated;
-        }
-
-        return AssetsHelper::revUrl($url, $asset, $dateUpdated);
+        // The index is recreated whenever its image changes, so the date it was created revs the URL
+        return AssetsHelper::revUrl($disk->url($uri), $asset, $index->dateIndexed);
     }
 
     public function getTransformUrlForIndex(Asset $asset, ImageTransformIndex $index, bool $immediately): string
@@ -189,15 +184,15 @@ class ImageTransformer
 
     public function transformHasUrlsForIndex(Asset $asset, ImageTransformIndex $index): bool
     {
-        return $this->transformHasUrls($asset, $this->currentTransformer($asset));
+        return $this->transformHasUrls($asset->getVolume(), $this->currentDriver($asset->getVolume()));
     }
 
     public function getTransformResponse(Asset $asset, ImageTransformIndex $index): StreamedResponse
     {
-        $transformer = $this->currentTransformer($asset);
-        $this->getTransformUrl($asset, $index->getTransform(), true, $transformer);
-        $path = $this->getTransformBasePath($asset).$this->getTransformSubpath($asset, $index);
-        $stream = $this->transformDisk($asset, $transformer)->readStream($path);
+        $driver = $this->currentDriver($asset->getVolume());
+        $this->getTransformUrl($asset, $index->getTransform(), true, $driver);
+        $path = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformSubpath($asset, $index);
+        $stream = $this->transformDisk($asset, $driver)->readStream($path);
 
         if (! is_resource($stream)) {
             throw new ImageTransformException('Unable to read generated transform.');
@@ -238,18 +233,32 @@ class ImageTransformer
     public function deleteImageTransformFile(
         Asset $asset,
         ImageTransformIndex $transformIndex,
-        ?AssetTransformer $transformer = null,
+        ?CraftAssetTransformDriver $driver = null,
     ): void {
-        $transformer ??= $this->currentTransformer($asset);
-        $diskPath = $this->getTransformBasePath($asset).$this->getTransformSubpath($asset, $transformIndex);
+        $driver ??= $this->currentDriver($asset->getVolume());
+        $folderPath = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath);
+        // Disk paths use forward slashes on every OS
+        $diskPath = $folderPath.$this->getTransformUri($asset, $transformIndex);
 
         try {
+            // Only a generated transform was served from its own URL. It’s built as getTransformUrl() served it,
+            // revved with when the transform was generated.
+            $url = $transformIndex->fileExists && $this->transformHasUrls($asset->getVolume(), $driver)
+                ? Html::encodeSpaces(AssetsHelper::revUrl(
+                    $this->transformDisk($asset, $driver)->url($diskPath),
+                    $asset,
+                    $transformIndex->dateIndexed,
+                ))
+                : null;
+
             event(new DeletingTransformedImage(
                 asset: $asset,
                 imageTransformIndex: $transformIndex,
                 path: $diskPath,
+                disk: $this->outputDisk($asset->getVolume(), $driver),
+                url: $url,
             ));
-            $this->transformDisk($asset, $transformer)->delete($diskPath);
+            $this->transformDisk($asset, $driver)->delete($diskPath);
         } catch (Throwable) {
             $this->reportCleanupFailure($asset);
         }
@@ -368,14 +377,14 @@ class ImageTransformer
     private function generateTransformedImage(
         Asset $asset,
         ImageTransformIndex $index,
-        AssetTransformer $transformer,
+        CraftAssetTransformDriver $driver,
     ): void {
         if (! ImageHelper::canManipulateAsImage($asset->getExtension())) {
             return;
         }
 
-        $transformDisk = $this->transformDisk($asset, $transformer);
-        $transformPath = $this->getTransformBasePath($asset).$this->getTransformSubpath($asset, $index);
+        $transformDisk = $this->transformDisk($asset, $driver);
+        $transformPath = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformSubpath($asset, $index);
 
         if ($transformDisk->exists($transformPath)) {
             $dateModified = $transformDisk->lastModified($transformPath);
@@ -439,7 +448,7 @@ class ImageTransformer
     private function generateTransform(
         ImageTransformIndex $index,
         ?Asset $asset = null,
-        ?AssetTransformer $transformer = null,
+        ?CraftAssetTransformDriver $driver = null,
     ): void {
         $asset ??= app(Assets::class)->getAssetById($index->assetId);
 
@@ -447,19 +456,19 @@ class ImageTransformer
             throw new ImageTransformException('Asset not found - '.$index->assetId);
         }
 
-        $transformer ??= $this->currentTransformer($asset);
+        $driver ??= $this->currentDriver($asset->getVolume());
         $index->detectedFormat = $index->format ?: ImageTransformHelper::detectTransformFormat($asset);
         $transformFilename = pathinfo($asset->getFilename(), PATHINFO_FILENAME).'.'.$index->detectedFormat;
         $index->filename = $transformFilename;
 
         $matchFound = $this->getSimilarTransformIndex($asset, $index);
-        $disk = $this->transformDisk($asset, $transformer);
+        $disk = $this->transformDisk($asset, $driver);
 
-        $target = $this->getTransformBasePath($asset).$this->getTransformSubpath($asset, $index);
+        $target = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformSubpath($asset, $index);
 
         // If we have a match, copy the file.
         if ($matchFound) {
-            $from = $this->getTransformBasePath($asset).$this->getTransformSubpath($asset, $matchFound);
+            $from = $this->getTransformFolderPath($asset->getVolume(), $asset->folderPath).$this->getTransformSubpath($asset, $matchFound);
 
             // Sanity check
             try {
@@ -474,7 +483,7 @@ class ImageTransformer
                 throw new ImageTransformException('There was a problem re-using an existing transform.', 0, $exception);
             }
         } else {
-            $this->generateTransformedImage($asset, $index, $transformer);
+            $this->generateTransformedImage($asset, $index, $driver);
         }
 
         if (! $disk->exists($target)) {
@@ -750,47 +759,65 @@ class ImageTransformer
         return $tempPath;
     }
 
-    private function getTransformBasePath(Asset $asset): string
+    /**
+     * Returns the directory on the transform disk that holds the transforms of a volume folder’s assets.
+     */
+    public function getTransformFolderPath(Volume $volume, ?string $folderPath): string
     {
-        return '_'.$asset->getVolume()->uid.DIRECTORY_SEPARATOR.($asset->folderPath ?? '');
-    }
-
-    private function transformDisk(Asset $asset, AssetTransformer $transformer): FilesystemAdapter
-    {
-        return Storage::disk($this->outputDisk($asset, $transformer));
+        return '_'.$volume->uid.'/'.($folderPath ?? '');
     }
 
     /**
-     * Returns the `craft` driver’s `has_urls`. It defaults to the volume’s setting when transforms are stored on the
-     * volume’s own disk, and to `false` on any other disk.
+     * Returns the URL of the directory that holds the transforms of a volume folder’s assets, or null if transforms
+     * don’t have public URLs.
      */
-    private function transformHasUrls(Asset $asset, AssetTransformer $transformer): bool
+    public function getTransformFolderUrl(Volume $volume, ?string $folderPath): ?string
     {
-        $hasUrls = $transformer->settings['has_urls'] ?? null;
-
-        if (is_bool($hasUrls)) {
-            return $hasUrls;
+        if (! $this->transformHasUrls($volume, $this->currentDriver($volume))) {
+            return null;
         }
 
-        $volume = $asset->getVolume();
-
-        return $this->outputDisk($asset, $transformer) === $volume->getResolvedFsTarget() && $volume->sourceHasUrls();
+        // Built like getTransformUrl() builds transform URLs, so it’s a prefix of them
+        return Html::encodeSpaces($this->getTransformDisk($volume)->url($this->getTransformFolderPath($volume, $folderPath)));
     }
 
     /**
-     * Returns the name of the disk the `craft` driver stores transforms on: its `output_disk`, or the volume’s own disk.
+     * Returns the disk that a volume’s transforms are stored on.
      */
-    private function outputDisk(Asset $asset, AssetTransformer $transformer): string
+    public function getTransformDisk(Volume $volume): FilesystemAdapter
     {
-        $disk = $transformer->settings['output_disk'] ?? null;
+        return Storage::disk($this->outputDisk($volume, $this->currentDriver($volume)));
+    }
 
-        if ($disk !== null && ! is_string($disk)) {
-            throw new FilesystemException('The configured asset transform output disk is invalid.');
+    private function transformDisk(Asset $asset, CraftAssetTransformDriver $driver): FilesystemAdapter
+    {
+        return Storage::disk($this->outputDisk($asset->getVolume(), $driver));
+    }
+
+    /**
+     * Returns whether transforms get direct URLs on their output disk: when the source volume has public URLs, unless a
+     * disk’s deprecated `asset_transformer` key sets `has_urls`. Other transforms are served through Craft’s action URL.
+     */
+    private function transformHasUrls(Volume $volume, CraftAssetTransformDriver $driver): bool
+    {
+        // Temporary uploads ignore the output disk, so they ignore its has_urls too
+        if ($driver->hasUrls !== null && ! $volume->isTemporary()) {
+            return $driver->hasUrls;
         }
 
-        $volume = $asset->getVolume();
-        $diskName = $disk === null || $disk === ''
-            ? $volume->getResolvedFsTarget()
+        return $volume->sourceHasUrls();
+    }
+
+    /**
+     * Returns the name of the disk the `craft` driver stores transforms on: the driver instance’s output disk, or the
+     * volume’s own disk. Temporary uploads always use their own disk, since they have no setting to opt out of a public
+     * output disk.
+     */
+    private function outputDisk(Volume $volume, CraftAssetTransformDriver $driver): string
+    {
+        $disk = $volume->isTemporary() ? null : $driver->outputDisk;
+        $diskName = $disk === null
+            ? $volume->getResolvedDisk()
             : $volume->resolveStorageTargetKey($disk, parse: false);
 
         if ($diskName === null) {
@@ -813,14 +840,20 @@ class ImageTransformer
     }
 
     /**
-     * Returns the `craft` transformer for an asset’s disk. A disk that uses another driver gets the `craft` defaults,
-     * for when that driver hands a file to `craft` or a caller uses this class directly.
+     * Returns the `craft` driver instance for a volume: its transformer’s, when that uses the `craft` driver, or the
+     * `craft` transformer’s, for when another driver hands a file to `craft` or a caller uses this class directly.
      */
-    private function currentTransformer(Asset $asset): AssetTransformer
+    private function currentDriver(Volume $volume): CraftAssetTransformDriver
     {
-        $transformer = app(AssetTransformers::class)->forDisk($asset->getVolume()->getResolvedFsTarget());
+        $transformers = app(AssetTransformers::class);
+        $driver = $transformers->transformer($transformers->forVolume($volume)->name);
+        $driver = $driver instanceof CraftAssetTransformDriver ? $driver : $transformers->transformer('craft');
 
-        return $transformer->driver === 'craft' ? $transformer : new AssetTransformer('craft');
+        if (! $driver instanceof CraftAssetTransformDriver) {
+            throw new LogicException('The craft asset transform driver is invalid.');
+        }
+
+        return $driver;
     }
 
     /**

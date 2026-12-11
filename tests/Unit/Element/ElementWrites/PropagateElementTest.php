@@ -40,7 +40,7 @@ beforeEach(function () {
         'elements' => $this->elements,
         'drafts' => Mockery::mock(Drafts::class),
         'elementUris' => $this->uris,
-        'elementCaches' => Mockery::mock(ElementCaches::class),
+        'elementCaches' => Mockery::mock(ElementCaches::class)->makePartial(),
         'search' => Mockery::mock(Search::class),
         'sites' => $this->sites,
         'workflows' => Mockery::mock(Workflows::class),
@@ -123,7 +123,10 @@ it('clones a new site element and saves it with propagated state', function () {
         ->and($siteElement->getDirtyAttributes())->toContain('enabled')
         ->and($element->newSiteIds)->toBe([2]);
 
-    expect($this->elements->getElementByIdCalls)->toHaveCount(1)
+    expect(array_column($this->elements->getElementByIdCalls, 'criteria'))->toBe([
+        ['archived' => false, 'trashed' => null],
+        ['archived' => true, 'trashed' => null],
+    ])
         ->and($this->uris->setElementUriCalls)->toHaveCount(1)
         ->and($this->executor->saveCalls)->toHaveCount(1)
         ->and($this->executor->saveCalls[0]['siteElement'])->toBe($siteElement)
@@ -291,11 +294,11 @@ it('adds a plain validation error when a propagated save fails', function () {
 
     expect($result)->toBeFalse()
         ->and($element->errors()->get('global'))->toHaveCount(1)
-        ->and($element->errors()->first('global'))->toContain('Validation errors for site: “Secondary“');
+        ->and($element->errors()->first('global'))->toContain('Validation errors for site: “Secondary”');
 });
 
 it('adds a linked validation error when the current user can fix the propagated site', function () {
-    Cms::config()
+    Cms::config()->routing
         ->cpTrigger('admin')
         ->baseCpUrl('https://example.test/admin');
 
@@ -331,7 +334,7 @@ it('adds a linked validation error when the current user can fix the propagated 
         ->and($message)->toContain('class="cross-site-validate"')
         ->and($message)->toContain('target="_blank"')
         ->and($message)->toContain(str_replace('&', '&amp;', Url::url('/admin/entries/108', ['foo' => 'bar', 'prevalidate' => 1])))
-        ->and($message)->toContain('Validation errors for site: “Secondary“');
+        ->and($message)->toContain('Validation errors for site: “Secondary”');
 });
 
 it('logs site errors and throws when the propagated save fails without validation messages', function () {

@@ -813,26 +813,25 @@ export class EditableTable extends Base<EditableTableSettings> {
             combobox.name = name;
             combobox.label = col.heading ?? colId;
             combobox.options = Array.isArray(col.options)
-              ? col.options.map(
-                  (option): ComboboxItem =>
-                    isOptionGroup(option)
-                      ? {
-                          type: 'optgroup',
-                          label: option.label ?? '',
-                          options: option.options.map((groupedOption) => {
-                            const value = String(
-                              (groupedOption.value as
-                                | string
-                                | number
-                                | undefined) ?? ''
-                            );
-                            return {label: groupedOption.label ?? value, value};
-                          }),
-                        }
-                      : {
-                          label: option.label ?? String(option.value ?? ''),
-                          value: String(option.value ?? ''),
-                        }
+              ? col.options.map((option): ComboboxItem =>
+                  isOptionGroup(option)
+                    ? {
+                        type: 'optgroup',
+                        label: option.label ?? '',
+                        options: option.options.map((groupedOption) => {
+                          const value = String(
+                            (groupedOption.value as
+                              | string
+                              | number
+                              | undefined) ?? ''
+                          );
+                          return {label: groupedOption.label ?? value, value};
+                        }),
+                      }
+                    : {
+                        label: option.label ?? String(option.value ?? ''),
+                        value: String(option.value ?? ''),
+                      }
                 )
               : [];
             combobox.value = String(value ?? '');
@@ -906,7 +905,7 @@ export class EditableTable extends Base<EditableTableSettings> {
         .append(
           $('<craft-button/>', {
             type: 'button',
-            icon: 'xmark-large',
+            icon: 'xmark',
             size: 'small',
             variant: 'danger-plain',
             'aria-label': t('Delete'),
@@ -1035,7 +1034,12 @@ export class Row extends Base {
           {tdIndex: i, type: col.type},
           'handleKeypress'
         );
-        this.addListener($input, 'input', {type: col.type}, 'validateValue');
+        this.addListener(
+          $input,
+          'input',
+          {type: col.type, localized: !!col.locale},
+          'validateValue'
+        );
         $input.each((_: number, el: HTMLElement) => {
           el.dispatchEvent(new Event('input', {bubbles: true}));
         });
@@ -1324,7 +1328,7 @@ export class Row extends Base {
     }
 
     if (ev.data.type === 'number') {
-      Craft.filterNumberInputVal(ev.currentTarget);
+      Craft.filterNumberInputVal(ev.currentTarget, ev.data.localized);
       return;
     }
 

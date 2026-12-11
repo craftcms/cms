@@ -15,7 +15,7 @@ vi.mock('@/common/composables/useCraftData', async () => {
   };
 });
 vi.mock('@/modules/ai/assistant/assistant', () => ({
-  useAssistantPanel: () => ({show: state.show}),
+  useAssistantPopover: () => ({show: state.show}),
 }));
 
 let app: App;

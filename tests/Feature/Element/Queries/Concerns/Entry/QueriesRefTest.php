@@ -18,6 +18,22 @@ it('can query entries by ref', function () {
     expect(entryQuery()->ref("{$element->section->handle}/{$element->slug}")->count())->toBe(1);
 });
 
+it('matches any of several section/slug refs', function () {
+    $first = Elements::getElementById(Entry::factory()->create()->id);
+    $second = Elements::getElementById(Entry::factory()->create()->id);
+    $third = Elements::getElementById(Entry::factory()->create()->id);
+
+    $ids = entryQuery()
+        ->ref([
+            "{$first->section->handle}/{$first->slug}",
+            "{$second->section->handle}/{$second->slug}",
+            "{$second->section->handle}/{$third->slug}",
+        ])
+        ->ids();
+
+    expect($ids)->toEqualCanonicalizing([$first->id, $second->id]);
+});
+
 it('treats falsy refs as explicit filters', function (mixed $ref) {
     $matchingEntry = Entry::factory()->slug('0')->create();
     Entry::factory()->slug('other-entry')->create();

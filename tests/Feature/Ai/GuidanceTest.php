@@ -165,7 +165,7 @@ it('returns the guidance to MCP clients, for a site the user can edit', function
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
-    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'editSite:'.Sites::getPrimarySite()->uid])->create(['admin' => false]);
+    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'accessMcp', 'editSite:'.Sites::getPrimarySite()->uid])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:read'], 'craft-mcp');
 
     $guidance = app(Guidance::class);
@@ -197,7 +197,7 @@ it('lets MCP clients save the guidance for the sites the user can edit, and the 
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     Site::factory()->create();
     Sites::refreshSites();
-    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'accessUtilities', 'utility:ai-guidance', 'editSite:'.Sites::getPrimarySite()->uid])->create(['admin' => false]);
+    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'accessMcp', 'accessUtilities', 'utility:ai-guidance', 'editSite:'.Sites::getPrimarySite()->uid])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
     $guidance = app(Guidance::class);
 
@@ -226,10 +226,10 @@ it('only offers MCP clients the site guidance to save if the user can use the ut
     enableMcp();
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
-    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'editSite:'.Sites::getPrimarySite()->uid])->create(['admin' => false]);
+    $user = UserModel::factory()->withPermissions(['accessCp', 'useCraftMcp', 'accessMcp', 'editSite:'.Sites::getPrimarySite()->uid])->create(['admin' => false]);
     Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
 
-    $tools = McpRequest::send($this, 'tools/list')->assertOk()->json('result.tools.*.name');
+    $tools = array_column(McpRequest::tools($this), 'name');
 
     expect($tools)->toContain('guidance_update_personal')
         ->not->toContain('guidance_update');

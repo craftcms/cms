@@ -68,7 +68,7 @@
                 $hasErrors = fn (array $prefixes) => collect($errorKeys)->contains(
                     fn (string $key) => \Illuminate\Support\Str::startsWith($key, $prefixes),
                 );
-                $errorIcon = '<craft-icon name="circle-exclamation" slot="suffix" data-fld-tab-error label="'.e(\CraftCms\Cms\t('Errors')).'"></craft-icon>';
+                $errorIcon = '<craft-icon name="triangle-exclamation" slot="suffix" data-fld-tab-error label="'.e(\CraftCms\Cms\t('Errors')).'"></craft-icon>';
             @endphp
             <craft-tabs class="fld-view-tabs" label="{{ \CraftCms\Cms\t('Field Layout') }}">
                 <craft-tab slot="tab" data-fld-tab="content">

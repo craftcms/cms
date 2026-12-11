@@ -22,8 +22,6 @@ interface UtilityInterface extends ComponentInterface
      * Returns the utility’s unique identifier.
      *
      * The ID should be in `kebab-case`, as it will be visible in the URL (`admin/utilities/the-handle`).
-     *
-     * @return string
      */
     public static function id(): string;
 
@@ -35,7 +33,6 @@ interface UtilityInterface extends ComponentInterface
      *
      * System icons can be found in `src/icons/solid/`.
      *
-     * @return string|null
      * @since 5.0.0
      */
     public static function icon(): ?string;
@@ -44,22 +41,17 @@ interface UtilityInterface extends ComponentInterface
      * Returns the number that should be shown in the utility’s nav item badge.
      *
      * If `0` is returned, no badge will be shown
-     *
-     * @return int
      */
     public static function badgeCount(): int;
 
     /**
      * Returns the utility's content HTML.
-     *
-     * @return string
      */
     public static function contentHtml(): string;
 
     /**
      * Returns the utility’s toolbar HTML.
      *
-     * @return string
      * @since 3.4.0
      */
     public static function toolbarHtml(): string;
@@ -67,7 +59,6 @@ interface UtilityInterface extends ComponentInterface
     /**
      * Returns the utility’s footer HTML.
      *
-     * @return string
      * @since 3.4.0
      */
     public static function footerHtml(): string;

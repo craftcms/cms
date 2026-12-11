@@ -14,14 +14,14 @@ class LaravelTransaction extends Transaction
         return DB::transactionLevel() > 0;
     }
 
-    public function begin($isolationLevel = null)
+    public function begin($isolationLevel = null): void
     {
         Log::debug('Begin transaction' . ($isolationLevel ? ' with isolation level ' . $isolationLevel : ''), [__METHOD__]);
         $this->db->trigger(Connection::EVENT_BEGIN_TRANSACTION);
         DB::beginTransaction();
     }
 
-    public function commit()
+    public function commit(): void
     {
         if (DB::transactionLevel() === 0) {
             return;
@@ -32,7 +32,7 @@ class LaravelTransaction extends Transaction
         DB::commit();
     }
 
-    public function rollBack()
+    public function rollBack(): void
     {
         if (!$this->getIsActive()) {
             // do nothing if transaction is not active: this could be the transaction is committed

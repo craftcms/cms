@@ -65,7 +65,7 @@
         align-items: center;
         opacity: 0;
         cursor: pointer;
-        @include right(12px);
+        inset-inline-end: 12px;
         inset-block-start: 12px;
         transition: opacity linear 200ms;
         position: absolute;

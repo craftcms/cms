@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\DeletionBlockers;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface;
 use CraftCms\Cms\Element\ElementCollection;
+use CraftCms\Cms\Element\Jobs\ReplaceRelations;
 use CraftCms\Cms\Support\Html;
 
 use function CraftCms\Cms\t;
@@ -13,7 +15,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class RelationDeletionBlocker extends BaseDeletionBlocker
+class RelationDeletionBlocker extends BaseDeletionBlocker implements ReplaceableDeletionBlockerInterface
 {
     /**
      * @var array<string, mixed>
@@ -50,6 +52,12 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
     public function isActive(): bool
     {
         return $this->relationCount !== 0;
+    }
+
+    /** @return list<ReplaceRelations> */
+    public function getReplacementJobs(ElementInterface $replacement): array
+    {
+        return [ReplaceRelations::create($this->sourceElementType, $this->elements->first()::class, $this->elements->ids()->all(), $replacement->id)];
     }
 
     public function getSummary(): string
@@ -123,7 +131,7 @@ JS, [
                 ]),
             ],
             [
-                'icon' => 'xmark-large',
+                'icon' => 'xmark',
                 'label' => t('Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),

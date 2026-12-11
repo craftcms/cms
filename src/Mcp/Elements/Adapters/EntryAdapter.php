@@ -5,13 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Mcp\Elements\Adapters;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\ElementActivity;
-use CraftCms\Cms\Element\Elements;
-use CraftCms\Cms\Element\Enums\ElementActivityType;
-use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\UserInitiatedElementSave;
-use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Mcp\ElementLifecycle;
 use CraftCms\Cms\Mcp\Elements\BaseElementAdapter;
@@ -21,7 +15,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\Workflow\Workflows;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Mcp\Exception\ToolCallException;
 use RuntimeException;
@@ -40,9 +33,6 @@ class EntryAdapter extends BaseElementAdapter
         UserInitiatedElementSave $userInitiatedElementSave,
         ElementLifecycle $lifecycle,
         private readonly Sites $sites,
-        private readonly Drafts $drafts,
-        private readonly Elements $elements,
-        private readonly ElementActivity $elementActivity,
         private readonly Workflows $workflows,
     ) {
         parent::__construct($elementSerializer, $userInitiatedElementSave, $lifecycle);
@@ -140,32 +130,26 @@ class EntryAdapter extends BaseElementAdapter
         return $this->lifecycle->duplicate($element, asUnpublishedDraft: $mode === 'unpublished');
     }
 
-    public function createUnpublishedDraft(array $attributes, array $fields, CraftUser $actor, ?string $draftName = null, ?string $draftNotes = null): array
+    public function create(array $attributes, array $fields, CraftUser $actor): array
     {
+        /** @var Entry $entry */
         $entry = $this->prepareCreate($attributes, $fields, $actor);
 
-        if (! Gate::forUser($actor)->allows('createDrafts', $entry)) {
-            throw new ToolCallException('You are not authorized to create drafts of this entry.');
+        // “Create entries” only allows creating drafts of new entries. Saving a new entry live
+        // takes the same permissions as applying an unpublished draft of it. Sections that
+        // require approval save new entries as unpublished drafts instead.
+        if (! $this->workflows->requiresApproval($entry)) {
+            $section = $entry->getSection();
+
+            if (
+                ! $actor->can("saveEntries:$section->uid") ||
+                (! in_array($actor->getCraftUserId(), $entry->getAuthorIds(), true) && ! $actor->can("savePeerEntries:$section->uid"))
+            ) {
+                throw new ToolCallException('You are not authorized to create live entries in this section. Set asUnpublishedDraft to create an unpublished draft instead.');
+            }
         }
 
-        $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-
-        if (! $this->drafts->saveElementAsDraft($entry, $actor->getCraftUserId(), $draftName, $draftNotes, markAsSaved: true)) {
-            throw $this->saveFailed($entry);
-        }
-
-        $this->elementActivity->trackActivity($entry, ElementActivityType::Save, $actor->asElement());
-
-        return $this->draftResult(
-            $entry,
-            "The entry was saved as an unpublished draft (ID {$entry->id}). It is not live until the draft is applied.",
-            suggestSubmit: true,
-        );
-    }
-
-    protected function findQuery(): ElementQueryInterface
-    {
-        return Entry::find()->drafts(null)->status(null);
+        return $this->save($entry, $actor);
     }
 
     protected function newElement(array $context, CraftUser $actor): ElementInterface
@@ -227,13 +211,7 @@ class EntryAdapter extends BaseElementAdapter
     protected function save(ElementInterface $element, CraftUser $actor): array
     {
         if ($element->getIsDraft()) {
-            $this->saveDraft($element, $actor);
-
-            $summary = $element->getIsUnpublishedDraft()
-                ? "Your changes were saved to unpublished draft {$element->id}. It is not live until the draft is applied."
-                : "Your changes were saved to draft {$element->id}. Entry {$element->getCanonicalId()} is unchanged until the draft is applied.";
-
-            return $this->draftResult($element, $summary, suggestSubmit: false);
+            return parent::save($element, $actor);
         }
 
         $saved = $this->saveElement($element, $actor);
@@ -246,57 +224,30 @@ class EntryAdapter extends BaseElementAdapter
             ? "This section requires approval, so the entry was saved as an unpublished draft (ID {$saved->id}) instead of being published."
             : "This section requires approval, so your changes were saved as a new draft (ID {$saved->id}). Entry {$saved->getCanonicalId()} is unchanged until the draft is approved and applied.";
 
-        return $this->draftResult($saved, $summary, suggestSubmit: true);
+        return $this->savedDraftResult($saved, $summary, isNewDraft: true);
     }
 
     /**
-     * Saves changes to an existing draft without creating another draft, as the control panel does.
-     */
-    private function saveDraft(ElementInterface $draft, CraftUser $actor): void
-    {
-        $mutex = Cache::lock("element:{$draft->id}", 15);
-
-        if (! $mutex->get()) {
-            throw new ToolCallException('Could not acquire a lock to save the entry.');
-        }
-
-        try {
-            $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-            $saved = $this->elements->saveElement($draft);
-        } finally {
-            $mutex->release();
-        }
-
-        if (! $saved) {
-            throw $this->saveFailed($draft);
-        }
-
-        $this->elementActivity->trackActivity($draft, ElementActivityType::Save, $actor->asElement());
-    }
-
-    /**
+     * Adds the workflow steps to the result for a draft in a section with an approval workflow.
+     *
      * @return array{element: array<string, mixed>, savedAsDraft: true, instructions: string, nextToolCall?: array<string, mixed>}
      */
-    private function draftResult(ElementInterface $draft, string $summary, bool $suggestSubmit): array
+    protected function savedDraftResult(ElementInterface $draft, string $summary, bool $isNewDraft = false): array
     {
+        if (! $this->workflows->requiresApproval($draft)) {
+            return parent::savedDraftResult($draft, $summary, $isNewDraft);
+        }
+
         $result = [
             'element' => $this->serialize($draft),
             'savedAsDraft' => true,
+            'instructions' => "{$summary} Use the draft ID with elements_get, elements_update, and the drafts_* and workflows_* tools. "
+                .($isNewDraft
+                    ? 'Submit the draft for review with workflows_submit, then publish it with drafts_apply once it is approved.'
+                    : 'Check its review state with workflows_review, and publish it with drafts_apply once it is approved.'),
         ];
 
-        if (! $this->workflows->requiresApproval($draft)) {
-            return [
-                ...$result,
-                'instructions' => "{$summary} Use the draft ID with elements_get, elements_update, and the drafts_* tools. Publish it with drafts_apply when it is ready.",
-            ];
-        }
-
-        $result['instructions'] = "{$summary} Use the draft ID with elements_get, elements_update, and the drafts_* and workflows_* tools. "
-            .($suggestSubmit
-                ? 'Submit the draft for review with workflows_submit, then publish it with drafts_apply once it is approved.'
-                : 'Check its review state with workflows_review, and publish it with drafts_apply once it is approved.');
-
-        if ($suggestSubmit) {
+        if ($isNewDraft) {
             $result['nextToolCall'] = [
                 'name' => 'workflows_submit',
                 'arguments' => ['type' => self::handle(), 'id' => $draft->id, 'siteId' => $draft->siteId],

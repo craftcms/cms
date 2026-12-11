@@ -17,7 +17,7 @@ class GlobalSetPolicy extends ElementPolicy
 
     public function save(CraftUser $user, GlobalSet $globalSet): bool
     {
-        return true;
+        return $user->can("editGlobalSet:$globalSet->uid");
     }
 
     public function duplicate(CraftUser $user, GlobalSet $globalSet): bool

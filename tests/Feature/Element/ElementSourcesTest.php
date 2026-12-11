@@ -8,7 +8,11 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
+use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
+use CraftCms\Cms\Entry\Conditions\TypeConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Money;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
@@ -18,7 +22,9 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections as SectionsFacade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
@@ -243,6 +249,141 @@ it('rejects invalid custom source conditions before writing project config', fun
         ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:test', 'condition' => $condition],
     ]))->toThrow(ValidationException::class);
     expect(app(ProjectConfig::class)->get($path))->toBe($original);
+});
+
+it('limits a custom source’s field layouts to the ones its section or entry type rule allows', function (string $ruleClass) {
+    $includedType = EntryType::factory()->withFieldLayout()->create();
+    $otherType = EntryType::factory()->withFieldLayout()->create();
+    $includedSection = Section::factory()->withEntryTypes($includedType)->create();
+    Section::factory()->withEntryTypes($otherType)->create();
+
+    $condition = new EntryCondition(Entry::class);
+    $condition->addConditionRule($condition->createConditionRule([
+        'class' => $ruleClass,
+        'values' => [$ruleClass === SectionConditionRule::class ? $includedSection->uid : $includedType->uid],
+    ]));
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:limited', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:limited')->pluck('id')->all())
+        ->toBe([$includedType->fieldLayoutId]);
+})->with([
+    'section rule' => SectionConditionRule::class,
+    'entry type rule' => TypeConditionRule::class,
+]);
+
+it('limits a custom source’s field layouts to the ones all of its section and entry type rules allow', function (bool $typeRule) {
+    $includedType = EntryType::factory()->withFieldLayout()->create();
+    $excludedType = EntryType::factory()->withFieldLayout()->create();
+    $otherType = EntryType::factory()->withFieldLayout()->create();
+    $includedSection = Section::factory()->withEntryTypes($includedType, $excludedType)->create();
+    $otherSection = Section::factory()->withEntryTypes($otherType)->create();
+
+    $condition = new EntryCondition(Entry::class);
+    $condition->addConditionRule($condition->createConditionRule([
+        'class' => SectionConditionRule::class,
+        'values' => [$includedSection->uid],
+    ]));
+    $condition->addConditionRule($condition->createConditionRule($typeRule ? [
+        'class' => TypeConditionRule::class,
+        'values' => [$includedType->uid, $otherType->uid],
+    ] : [
+        'class' => SectionConditionRule::class,
+        'values' => [$includedSection->uid, $otherSection->uid],
+    ]));
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:limited', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:limited')->pluck('id')->sort()->values()->all())
+        ->toBe($typeRule ? [$includedType->fieldLayoutId] : [$includedType->fieldLayoutId, $excludedType->fieldLayoutId]);
+})->with([
+    'section and entry type rules' => true,
+    'two section rules' => false,
+]);
+
+it('offers no field layouts to a custom source whose rule excludes every section or entry type', function (string $ruleClass) {
+    $entryType = EntryType::factory()->withFieldLayout()->create();
+    Section::factory()->withEntryTypes($entryType)->create();
+    // Saving an entry type through its service clears the memoized layouts; the factory doesn't
+    Fields::invalidateCaches();
+
+    $condition = new EntryCondition(Entry::class);
+    $condition->addConditionRule($condition->createConditionRule([
+        'class' => $ruleClass,
+        'operator' => 'ni',
+        'values' => $ruleClass === SectionConditionRule::class
+            ? SectionsFacade::getAllSections()->pluck('uid')->all()
+            : EntryTypes::getAllEntryTypes()->pluck('uid')->all(),
+    ]));
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:none', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:none')->all())->toBe([]);
+})->with([
+    'section rule' => SectionConditionRule::class,
+    'entry type rule' => TypeConditionRule::class,
+]);
+
+it('keeps the field layouts of every branch of an “or” group in a custom source', function () {
+    $includedType = EntryType::factory()->withFieldLayout()->create();
+    $siblingType = EntryType::factory()->withFieldLayout()->create();
+    $otherType = EntryType::factory()->withFieldLayout()->create();
+    $includedSection = Section::factory()->withEntryTypes($includedType, $siblingType)->create();
+    Section::factory()->withEntryTypes($otherType)->create();
+
+    $condition = new EntryCondition(Entry::class);
+    $condition->setConditionRules([
+        'operator' => 'and',
+        'rules' => [
+            ['class' => SectionConditionRule::class, 'values' => [$includedSection->uid]],
+            ['operator' => 'or', 'rules' => [
+                ['class' => TypeConditionRule::class, 'values' => [$includedType->uid]],
+                ['class' => TypeConditionRule::class, 'values' => [$otherType->uid]],
+            ]],
+        ],
+    ]);
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:nested', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:nested')->pluck('id')->sort()->values()->all())
+        ->toBe([$includedType->fieldLayoutId, $siblingType->fieldLayoutId]);
+
+    $condition->setConditionRules([
+        'operator' => 'or',
+        'rules' => [
+            ['class' => TypeConditionRule::class, 'values' => [$includedType->uid]],
+            ['class' => TypeConditionRule::class, 'values' => [$otherType->uid]],
+        ],
+    ]);
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, Entry::class), [
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:either', 'condition' => $condition->getConfig()],
+    ]);
+
+    expect($this->elementSources->getFieldLayoutsForSource(Entry::class, 'custom:either')->pluck('id')->all())
+        ->toContain($includedType->fieldLayoutId, $siblingType->fieldLayoutId, $otherType->fieldLayoutId);
+});
+
+it('offers named generated fields as table columns', function () {
+    $layout = FieldLayout::createFromConfig(['type' => Entry::class])->generatedFields([
+        ['uid' => 'generated-named', 'name' => 'Status label', 'handle' => 'statusLabel', 'template' => '{title|upper}'],
+        ['uid' => 'generated-unnamed', 'name' => '', 'handle' => 'unnamed', 'template' => '{title}'],
+    ]);
+
+    $attributes = $this->elementSources->getTableAttributes(
+        Entry::class,
+        'section:any',
+        ['generatedField:generated-named', 'generatedField:generated-unnamed'],
+        [$layout],
+    );
+
+    expect($attributes->all())->toBe([
+        ['title', ['label' => 'Entry']],
+        ['generatedField:generated-named', ['label' => 'Status label']],
+    ]);
 });
 
 it('aligns field columns to the end for quantities', function () {

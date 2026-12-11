@@ -103,7 +103,7 @@
         <craft-button
           v-if="editable"
           slot="suffix"
-          icon="xmark-large"
+          icon="xmark"
           type="button"
           size="small"
           @click="removeGroup(group.id)"

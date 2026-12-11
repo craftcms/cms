@@ -21,13 +21,17 @@ use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Utils;
 use CraftCms\Cms\Validation\Rules\ColorRule;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Filesystem\LocalFilesystemAdapter;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use InvalidArgumentException;
 use Throwable;
+use WeakMap;
 
 use function CraftCms\Cms\t;
+use function Illuminate\Support\defer;
 
 /**
  * @since 6.0.0
@@ -70,6 +74,16 @@ class ImageTransformHelper
             'fill' => $fill ?? null,
             'upscale' => ($matches['upscale'] ?? null) !== 'ns',
         ]);
+    }
+
+    /**
+     * Returns the formats that image transforms can be saved as.
+     *
+     * @return string[]
+     */
+    public static function allowedFormats(): array
+    {
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'heic', 'ico', 'jp2', 'jxl', 'tiff', 'svg'];
     }
 
     /**
@@ -128,67 +142,36 @@ class ImageTransformHelper
     }
 
     /**
+     * Downloaded remote image sources by volume ID and path, for each request, command, or queued job.
+     * Laravel gives each of them its own deferred callback collection.
+     *
+     * @var WeakMap<DeferredCallbackCollection, array<string, string>>|null
+     */
+    private static ?WeakMap $remoteSources = null;
+
+    /**
      * Get a local image source to use for transforms.
+     *
+     * Remote sources are downloaded once per request, command, or queued job, and deleted when it ends.
      *
      * @throws FsObjectNotFoundException If the file cannot be found.
      */
     public static function getLocalImageSource(Asset $asset): string
     {
-        $volume = $asset->getVolume();
-        $imageSourcePath = $asset->getImageTransformSourcePath();
-
         try {
-            $disk = $volume->sourceDisk();
-            $isLocalFs = $disk instanceof LocalFilesystemAdapter;
+            $disk = $asset->getVolume()->sourceDisk();
 
-            if (! $isLocalFs) {
-                // This is a non-local fs
-                $remoteDateModified = null;
-                if (is_file($imageSourcePath) && filesize($imageSourcePath) !== 0) {
-                    try {
-                        $remoteDateModified = $disk->lastModified($asset->getPath());
-                    } catch (Throwable) {
-                        // Can't tell whether the cache is still fresh; assume it is rather than
-                        // re-downloading on every request just because the fs is being flaky.
-                    }
-                }
+            if ($disk instanceof LocalFilesystemAdapter) {
+                $imageSourcePath = $asset->getImageTransformSourcePath();
+            } else {
+                $deferred = app(DeferredCallbackCollection::class);
+                self::$remoteSources ??= new WeakMap;
+                $key = "{$asset->volumeId}:{$asset->getPath()}";
+                $imageSourcePath = self::$remoteSources[$deferred][$key] ?? null;
 
-                // Stale if the remote object has been modified more recently than our local copy.
-                $sourceIsStale = $remoteDateModified !== null && filemtime($imageSourcePath) < $remoteDateModified;
-
-                if (! is_file($imageSourcePath) || filesize($imageSourcePath) === 0 || $sourceIsStale) {
-                    if (is_file($imageSourcePath)) {
-                        // Delete since it's either a 0-byter or stale
-                        File::delete($imageSourcePath);
-                    }
-
-                    $prefix = pathinfo($asset->getFilename(), PATHINFO_FILENAME).'.delimiter.';
-                    $extension = $asset->getExtension();
-                    $tempFilename = uniqid($prefix, true).'.'.$extension;
-                    $tempFilePath = Path::temp($tempFilename);
-
-                    try {
-                        AssetsHelper::downloadFile($disk, $asset->getPath(), $tempFilePath);
-
-                        if (! is_file($tempFilePath) || filesize($tempFilePath) === 0) {
-                            throw new FilesystemException(t('Tried to download the source file for image “{file}”, but it was 0 bytes long.', [
-                                'file' => $asset->getFilename(),
-                            ]));
-                        }
-
-                        self::storeLocalSource($tempFilePath, $imageSourcePath);
-
-                        // And delete it after the request, if nobody wants it.
-                        if (Cms::config()->maxCachedCloudImageSize === 0) {
-                            app()->terminating(function () use ($imageSourcePath) {
-                                File::delete($imageSourcePath);
-                            });
-                        }
-                    } finally {
-                        if (is_file($tempFilePath) && ! File::delete($tempFilePath)) {
-                            Log::warning("Unable to delete the file \"$tempFilePath\".", [__METHOD__]);
-                        }
-                    }
+                if ($imageSourcePath === null || ! is_file($imageSourcePath)) {
+                    $imageSourcePath = self::downloadRemoteSource($asset, $disk);
+                    self::$remoteSources[$deferred] = [$key => $imageSourcePath] + (self::$remoteSources[$deferred] ?? []);
                 }
             }
         } catch (AssetException) {
@@ -201,6 +184,57 @@ class ImageTransformHelper
         }
 
         return $imageSourcePath;
+    }
+
+    /**
+     * Stops using the local copy of an asset’s remote image source that was downloaded earlier in the request, so the
+     * next call to {@see getLocalImageSource()} downloads it again. The copy is still deleted when the request ends.
+     *
+     * @internal
+     */
+    public static function forgetLocalImageSource(Asset $asset): void
+    {
+        if (self::$remoteSources === null) {
+            return;
+        }
+
+        $deferred = app(DeferredCallbackCollection::class);
+
+        if (! isset(self::$remoteSources[$deferred])) {
+            return;
+        }
+
+        $sources = self::$remoteSources[$deferred];
+        unset($sources["{$asset->volumeId}:{$asset->getPath()}"]);
+        self::$remoteSources[$deferred] = $sources;
+    }
+
+    /**
+     * Downloads a remote image source to a file of its own, so another request or job can't delete it while it's in use.
+     */
+    private static function downloadRemoteSource(Asset $asset, Filesystem $disk): string
+    {
+        $prefix = pathinfo($asset->getFilename(), PATHINFO_FILENAME).'.delimiter.';
+        $path = Path::temp(uniqid($prefix, true).'.'.$asset->getExtension());
+
+        try {
+            AssetsHelper::downloadFile($disk, $asset->getPath(), $path);
+
+            if (! is_file($path) || filesize($path) === 0) {
+                throw new FilesystemException(t('Tried to download the source file for image “{file}”, but it was 0 bytes long.', [
+                    'file' => $asset->getFilename(),
+                ]));
+            }
+        } catch (Throwable $e) {
+            File::delete($path);
+
+            throw $e;
+        }
+
+        // Laravel runs deferred callbacks after each request, command, and queued job.
+        defer(fn () => File::delete($path), always: true);
+
+        return $path;
     }
 
     /**
@@ -306,6 +340,15 @@ class ImageTransformHelper
                 }
             }
 
+            if (
+                isset($transform['format']) &&
+                $transform['format'] !== '' &&
+                (! is_string($transform['format']) || ! in_array(strtolower($transform['format']), self::allowedFormats(), true))
+            ) {
+                Log::warning('Invalid transform format: '.(is_string($transform['format']) ? $transform['format'] : gettype($transform['format'])), [__METHOD__]);
+                $transform['format'] = null;
+            }
+
             if (array_key_exists('transform', $transform)) {
                 $baseTransform = self::normalizeTransform(Arr::pull($transform, 'transform'));
 
@@ -338,22 +381,7 @@ class ImageTransformHelper
      */
     public static function storeLocalSource(string $source, string $destination = ''): void
     {
-        if (! $destination) {
-            $destination = $source;
-        }
-
-        $maxCachedImageSize = Cms::config()->maxCachedCloudImageSize;
-
-        // Resize if constrained by maxCachedImageSizes setting
-        if ($maxCachedImageSize > 0 && ImageHelper::canManipulateAsImage(pathinfo($source, PATHINFO_EXTENSION))) {
-            $image = app(Images::class)->loadImage($source);
-
-            if ($image instanceof Raster) {
-                $image->setQuality(100);
-            }
-
-            $image->scaleToFit($maxCachedImageSize, $maxCachedImageSize, false)->saveAs($destination);
-        } elseif ($source !== $destination) {
+        if ($destination !== '' && $source !== $destination) {
             copy($source, $destination);
         }
     }
@@ -384,6 +412,10 @@ class ImageTransformHelper
             throw new ImageTransformException("Transforming .$ext files is not supported.");
         }
 
+        if ($transform->format && ! in_array(strtolower($transform->format), self::allowedFormats(), true)) {
+            throw new ImageTransformException("The `$transform->format` format is not a valid transform format.");
+        }
+
         $format = $transform->format ?: self::detectTransformFormat($asset);
         $imagesService = app(Images::class);
 
@@ -403,7 +435,7 @@ class ImageTransformHelper
         }
 
         if ($image instanceof Raster) {
-            $image->setQuality($transform->quality ?: Cms::config()->defaultImageQuality);
+            $image->setQuality($transform->quality ?: Cms::config()->images->defaultQuality);
             $image->setHeartbeatCallback($heartbeat);
         }
 
@@ -455,5 +487,33 @@ class ImageTransformHelper
         clearstatcache(true, $tempPath);
 
         return $tempPath;
+    }
+
+    /**
+     * Returns the width and height an asset will have after a transform, or `null`s when the asset’s own size is unknown.
+     *
+     * @return array{?int, ?int}
+     */
+    public static function transformedDimensions(Asset $asset, ImageTransform $transform): array
+    {
+        $source = clone $asset;
+        if (method_exists($source, 'setTransform')) {
+            $source->setTransform(null);
+        }
+        $sourceWidth = $source->getWidth();
+        $sourceHeight = $source->getHeight();
+
+        if (! $sourceWidth || ! $sourceHeight) {
+            return [null, null];
+        }
+
+        return ImageHelper::targetDimensions(
+            $sourceWidth,
+            $sourceHeight,
+            $transform->width !== null ? (int) $transform->width : null,
+            $transform->height !== null ? (int) $transform->height : null,
+            $transform->mode,
+            $transform->upscale,
+        );
     }
 }

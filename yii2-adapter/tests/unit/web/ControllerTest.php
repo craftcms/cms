@@ -35,14 +35,8 @@ use yii\web\ForbiddenHttpException;
  */
 class ControllerTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var TestController
-     */
     private TestController $controller;
 
     /**
@@ -54,7 +48,7 @@ class ControllerTest extends TestCase
         Auth::logout();
         Craft::$app->getUser()->setIdentity(null);
 
-        $this->tester->expectThrowable(ForbiddenHttpException::class, function() {
+        $this->tester->expectThrowable(ForbiddenHttpException::class, function(): void {
             // AllowAnonymous should redirect and Craft::$app->exit(); I.E. An exit exception
             $this->controller->beforeAction(new Action('not-allow-anonymous', $this->controller));
         });

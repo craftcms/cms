@@ -7,6 +7,8 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Entry\Data\EntryType;
+use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Data\GqlToken;
@@ -28,24 +30,31 @@ use CraftCms\Cms\Gql\Queries\Query as BaseQuery;
 use CraftCms\Cms\Gql\TypeLoader;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Facades\Volumes;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\Gql\MockDirective;
 use CraftCms\Cms\Tests\TestClasses\Gql\MockType;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Schema;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+
+use function Pest\Laravel\travelTo;
 
 beforeEach(function () {
     app(Gql::class)->flushCaches();
     app(Gql::class)->setActiveSchema(new GqlSchema);
-    Cms::config()->enableGraphqlCaching = false;
+    Cms::config()->gql->enableCaching = false;
 });
 
 it('creates a schema definition', function () {
@@ -190,7 +199,7 @@ it('allows post-execution listeners to replace the result', function () {
 });
 
 it('fills the cache when querying through the new service', function () {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
 
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
@@ -211,7 +220,7 @@ it('fills the cache when querying through the new service', function () {
 });
 
 it('does not create cache keys for mutations', function (string $query, ?string $operationName) {
-    Cms::config()->enableGraphqlCaching = true;
+    Cms::config()->gql->enableCaching = true;
 
     $gql = app(Gql::class);
     $schema = $gql->getPublicSchema();
@@ -487,6 +496,48 @@ it('exposes the expected element arguments and fields', function () {
     expect(json_encode($snapshot, JSON_PRETTY_PRINT))->toMatchSnapshot();
 });
 
+it('only offers the ref argument to element queries that can narrow by it', function () {
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
+    Entry::factory()->forSection($section)->forEntryType($entryType)->slug('hello')->create();
+    Entry::factory()->forSection($section)->forEntryType($entryType)->slug('other')->create();
+    Volume::factory()->create();
+    gqlActivateFullAccessSchema();
+
+    graphQL('{ entries(ref: ["news/hello"]) { slug } }')
+        ->assertOk()
+        ->assertExactJson(['data' => ['entries' => [['slug' => 'hello']]]]);
+
+    foreach (['assets', 'users', 'addresses'] as $query) {
+        graphQL("{ $query(ref: [\"news/hello\"]) { id } }")
+            ->assertJsonPath('errors.0.message', "Unknown argument \"ref\" on field \"$query\" of type \"Query\".");
+    }
+});
+
+it('reverses each order column with inReverse', function () {
+    $structure = Structure::factory()->create();
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'page']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'pages', 'type' => SectionType::Structure->value, 'structureId' => $structure->id]);
+    [$a1, $b, $a2] = collect(['A', 'B', 'A'])
+        ->map(fn (string $title) => Entry::factory()->forSection($section)->forEntryType($entryType)->title($title)->createElement())
+        ->all();
+    Structures::appendToRoot($structure->id, $a2);
+    Structures::appendToRoot($structure->id, $a1);
+    Structures::appendToRoot($structure->id, $b);
+    gqlActivateFullAccessSchema();
+
+    $ids = fn (string $args) => collect(graphQL("{ entries($args) { id } }")->assertOk()->json('data.entries'))
+        ->map(fn (array $entry) => (int) $entry['id'])
+        ->all();
+
+    expect($ids('section: "pages", inReverse: true'))->toBe([$b->id, $a1->id, $a2->id])
+        ->and($ids('section: "pages", orderBy: "title asc, id desc", inReverse: true'))->toBe([$b->id, $a1->id, $a2->id]);
+});
+
 class ThrowingMockQuery extends BaseQuery
 {
     public static function getQueries(bool $checkToken = true): array
@@ -500,3 +551,95 @@ class ThrowingMockQuery extends BaseQuery
         ];
     }
 }
+
+it('does not read or write cached results with pending invalidations', function () {
+    $gql = app(Gql::class);
+    $tag = 'element::'.EntryElement::class;
+    $gql->setCachedResult('pendingInvalidationResult', ['data' => 'cached'], new TagDependency([$tag]));
+
+    expect($gql->getCachedResult('pendingInvalidationResult'))->toBe(['data' => 'cached']);
+
+    ElementCaches::deferInvalidations(function () use ($gql, $tag) {
+        ElementCaches::invalidateForElementType(EntryElement::class);
+
+        expect($gql->getCachedResult('pendingInvalidationResult'))->toBeNull();
+
+        $gql->setCachedResult('newPendingInvalidationResult', ['data' => 'new'], new TagDependency([$tag]));
+
+        expect(DependencyCache::get('newPendingInvalidationResult'))->toBeNull();
+    });
+});
+
+it('refreshes cached results when a pending entry goes live', function () {
+    Cms::config()->gql->enableCaching = true;
+    travelTo(Date::parse('2026-01-01 09:30:00'));
+
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
+    Entry::factory()->forSection($section)->forEntryType($entryType)->create([
+        'postDate' => Date::parse('2026-01-01 10:00:30'),
+    ]);
+    $gql = app(Gql::class);
+    $gql->flushCaches();
+    $schema = GqlHelper::createFullAccessSchema();
+    $query = '{ entries(section: "news") { id } entryCount(section: "news") }';
+
+    expect($gql->executeQuery($schema, $query)['data'])->toBe(['entries' => [], 'entryCount' => 0]);
+
+    // Publish the entry without invalidating caches, so only a cached result still leaves it out
+    travelTo(Date::parse('2026-01-01 09:59:59'));
+    DB::table(Table::ENTRIES)->update(['postDate' => Query::prepareDateForDb(Date::parse('2026-01-01 09:00:00'))]);
+    expect($gql->executeQuery($schema, $query)['data']['entryCount'])->toBe(0);
+
+    travelTo(Date::parse('2026-01-01 10:00:00'));
+    expect($gql->executeQuery($schema, $query)['data']['entryCount'])->toBe(1);
+});
+
+it('only looks up when entries go live when results are cached', function (bool $caching, ?int $cacheDuration) {
+    Cms::config()->gql->enableCaching = $caching;
+    travelTo(Date::parse('2026-01-01 09:30:00'));
+
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
+    Entry::factory()->forSection($section)->forEntryType($entryType)->create([
+        'postDate' => Date::parse('2026-01-01 10:00:30'),
+    ]);
+    $gql = app(Gql::class);
+    $gql->flushCaches();
+    Event::listen(ExecutedGqlQuery::class, function (ExecutedGqlQuery $event) {
+        $this->executed = $event;
+    });
+
+    $gql->executeQuery(GqlHelper::createFullAccessSchema(), '{ entryCount(section: "news") }');
+
+    expect($this->executed->cacheTags)->toContain('element::'.EntryElement::class)
+        ->and($this->executed->cacheDuration)->toBe($cacheDuration);
+})->with([
+    'caching enabled' => [true, 1800],
+    'caching disabled' => [false, null],
+]);
+
+it('looks up when entries go live for an enclosing cache when results are not cached', function () {
+    Cms::config()->gql->enableCaching = false;
+    travelTo(Date::parse('2026-01-01 09:30:00'));
+
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
+    Entry::factory()->forSection($section)->forEntryType($entryType)->create([
+        'postDate' => Date::parse('2026-01-01 10:00:30'),
+    ]);
+    $gql = app(Gql::class);
+    $gql->flushCaches();
+
+    ElementCaches::startCollectingCacheInfo();
+    $gql->executeQuery(GqlHelper::createFullAccessSchema(), '{ entryCount(section: "news") }');
+    [, $cacheDuration] = ElementCaches::stopCollectingCacheInfo();
+
+    expect($cacheDuration)->toBe(1800);
+});

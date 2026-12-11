@@ -5,8 +5,10 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Events\ElementEditorPayloadResolving;
 use CraftCms\Cms\Http\Controllers\Users\UsersController;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia;
 
@@ -25,8 +27,8 @@ beforeEach(function () {
 it('requires login', function () {
     auth()->logout();
 
-    get(action([UsersController::class, 'create']))->assertRedirect(Cms::config()->cpTrigger.'/login');
-    get(action([UsersController::class, 'edit']))->assertRedirect(Cms::config()->cpTrigger.'/login');
+    get(action([UsersController::class, 'create']))->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
+    get(action([UsersController::class, 'edit']))->assertRedirect(Cms::config()->routing->cpTrigger.'/login');
 });
 
 describe('create', function () {
@@ -95,6 +97,19 @@ describe('edit', function () {
                 ->component('users/Edit')
                 ->where('userId', $other->id)
                 ->where('title', $other->getUiLabel()));
+    });
+
+    test('edit lets listeners modify the payload', function () {
+        $other = UserFactory::new()->createElement();
+
+        Event::listen(function (ElementEditorPayloadResolving $event) {
+            $event->data['title'] = "Changed for {$event->element->id} in {$event->containerId}";
+        });
+
+        get(cp_url("users/$other->id"))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('users/Edit')
+                ->where('title', "Changed for $other->id in main-form"));
     });
 
     test('edit posts to the user save action', function () {

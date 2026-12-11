@@ -96,7 +96,7 @@ class AssetsHelper
         $path = implode('/', array_map(rawurlencode(...), $pathParts));
         $url = $volume->sourceDisk()->url($path);
 
-        if (Cms::config()->revAssetUrls) {
+        if (Cms::config()->assets->revUrls) {
             return self::revUrl($url, $asset, $dateUpdated);
         }
 
@@ -207,14 +207,14 @@ class AssetsHelper
         }
 
         $generalConfig = Cms::config();
-        $separator = $generalConfig->filenameWordSeparator;
+        $separator = $generalConfig->assets->filenameWordSeparator;
 
         if (! is_string($separator)) {
             $separator = null;
         }
 
         $baseName = File::sanitizeFilename($originalBaseName, [
-            'asciiOnly' => $generalConfig->convertFilenamesToAscii,
+            'asciiOnly' => $generalConfig->assets->convertFilenamesToAscii,
             'separator' => $separator,
         ]);
 
@@ -279,7 +279,7 @@ class AssetsHelper
 
                 // Any and all parent folders should be already mirrored
                 $folder->parentId = ($folderIdChanges[$sourceFolder->parentId] ?? $destinationFolder->id);
-                Folders::createFolder($folder);
+                Folders::createFolderForMove($folder);
 
                 $folderIdChanges[$sourceFolder->id] = $folder->id;
             }
@@ -332,7 +332,7 @@ class AssetsHelper
     public static function getAllowedFileKinds(): array
     {
         $allowedFileKinds = [];
-        $allowedExtensions = array_flip(Cms::config()->allowedFileExtensions);
+        $allowedExtensions = array_flip(Cms::config()->assets->allowedFileExtensions);
 
         foreach (static::getFileKinds() as $kind => $info) {
             foreach ($info['extensions'] as $extension) {
@@ -409,7 +409,7 @@ class AssetsHelper
             $uploadInBytes = min($uploadInBytes, $memoryLimit);
         }
 
-        $configLimit = Cms::config()->maxUploadFileSize;
+        $configLimit = Cms::config()->assets->maxUploadFileSize;
 
         if ($configLimit) {
             return min($uploadInBytes, $configLimit);
@@ -421,7 +421,7 @@ class AssetsHelper
     /** The asset limit, independent of the size of individual upload requests. */
     public static function getMaxAssetUploadSize(): int
     {
-        $limit = PHP::sizeToBytes(Cms::config()->maxUploadFileSize);
+        $limit = PHP::sizeToBytes(Cms::config()->assets->maxUploadFileSize);
 
         return $limit > 0 ? $limit : PHP_INT_MAX;
     }
@@ -510,17 +510,21 @@ class AssetsHelper
      * radius, outline and shadow are in pixels, so they look the same at any
      * size. The outline's outer corners match the image thumbnails and chips
      * around it, through `--c-thumbnail-image-radius`.
+     *
+     * An empty extension, for files without one, returns the paper without a label.
      */
     public static function iconSvg(string $extension, ?bool $dark = null): string
     {
-        if (! preg_match('/^\w+$/', $extension)) {
-            throw new InvalidArgumentException("$extension isn’t a valid file extension.");
-        }
+        if ($extension !== '') {
+            if (! preg_match('/^\w+$/', $extension)) {
+                throw new InvalidArgumentException("$extension isn’t a valid file extension.");
+            }
 
-        $path = Path::assetsIcons(strtolower($extension));
+            $path = Path::assetsIcons(strtolower($extension));
 
-        if (file_exists($path)) {
-            return $path;
+            if (file_exists($path)) {
+                return $path;
+            }
         }
 
         $dark ??= Theme::resolveFor(currentUserElement()) === Theme::Dark;
@@ -802,7 +806,7 @@ class AssetsHelper
             // Sanitize the subpath
             $segments = array_filter(explode('/', $renderedSubpath), fn (string $segment): bool => $segment !== ':ignore:');
             $segments = array_map(fn (string $segment): string => File::sanitizeFilename($segment, [
-                'asciiOnly' => Cms::config()->convertFilenamesToAscii,
+                'asciiOnly' => Cms::config()->assets->convertFilenamesToAscii,
             ]), $segments);
             $subpath = implode('/', $segments);
         }

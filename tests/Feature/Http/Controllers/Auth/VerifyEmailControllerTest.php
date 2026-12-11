@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Http\Controllers\Auth\VerifyEmailController;
 use CraftCms\Cms\Support\Facades\Users;
@@ -10,10 +11,13 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users as UsersService;
 use CraftCms\Cms\View\TemplateMode;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\MessageBag;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\site_url;
+use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
@@ -21,7 +25,7 @@ test('show redirects for invalid user uid', function () {
     get(cp_url(CpAuthPath::VerifyEmail->value, [
         'uid' => 'invalid-uuid',
         'code' => 'some-code',
-    ]))->assertRedirect(CpAuthPath::Login->value);
+    ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
 test('show redirects for invalid code', function () {
@@ -30,10 +34,10 @@ test('show redirects for invalid code', function () {
     get(cp_url(CpAuthPath::VerifyEmail->value, [
         'uid' => $user->uid,
         'code' => 'invalid-code',
-    ]))->assertRedirect(CpAuthPath::Login->value);
+    ]))->assertRedirect(cp_url(CpAuthPath::Login->value));
 });
 
-test('show renders verify-email view for valid token', function () {
+test('show renders the control panel verification form with a control panel action for a valid token', function () {
     $user = User::findOne();
     $code = Users::setVerificationCodeOnUser($user);
 
@@ -44,7 +48,24 @@ test('show renders verify-email view for valid token', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('auth/VerifyEmail')
             ->where('uid', $user->uid)
-            ->where('code', $code));
+            ->where('code', $code)
+            ->where('action', cp_url(CpAuthPath::VerifyEmail->value)));
+});
+
+test('show doesn’t reveal the control panel URL to a signed-in user on the site', function () {
+    $user = User::findOne();
+    $code = Users::setVerificationCodeOnUser($user);
+    actingAs($user);
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $response = get(site_url('verifyemail', ['uid' => $user->uid, 'code' => $code]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/VerifyEmail')
+            ->where('craft.currentUser.id', $user->id));
+
+    expect(str_replace('\/', '/', $response->getContent()))
+        ->not->toContain('/'.Cms::config()->routing->cpTrigger);
 });
 
 test('fallback template renders verify-email web component', function () {
@@ -61,6 +82,11 @@ test('fallback template renders verify-email web component', function () {
 test('store validates required fields', function () {
     postJson(action([VerifyEmailController::class, 'store']), [])
         ->assertJsonValidationErrors(['code', 'uid']);
+
+    postJson(action([VerifyEmailController::class, 'store']), [
+        'code' => ['code'],
+        'uid' => [User::findOne()->uid],
+    ])->assertJsonValidationErrors(['code', 'uid']);
 });
 
 test('store aborts for invalid user uid', function () {

@@ -22,9 +22,6 @@ class AuthorizationCheckEvent extends Event
 {
     /**
      * Constructor
-     *
-     * @param User $user
-     * @param array $config
      */
     public function __construct(User $user, array $config = [])
     {

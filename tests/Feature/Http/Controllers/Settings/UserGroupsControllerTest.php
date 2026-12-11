@@ -9,6 +9,8 @@ use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\User\Data\Permission;
+use CraftCms\Cms\User\Data\PermissionGroup;
 use CraftCms\Cms\User\Data\UserGroup as UserGroupData;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Events\UserGroupPermissionsSaved;
@@ -125,7 +127,7 @@ test('index lists linked groups and copyable handles with actions allowed by adm
 
     if ($allowAdminChanges) {
         expect($row['_deleteUrl'])->toBe(action([UserGroupsController::class, 'destroy'], $group->id))
-            ->and($row['_deleteConfirmMessage'])->toBe('Are you sure you want to delete "Editors"?');
+            ->and($row['_deleteConfirmMessage'])->toBe('Are you sure you want to delete “Editors”?');
 
         return;
     }
@@ -141,6 +143,25 @@ test('edit renders team page when edition is team', function () {
     get(action([UserGroupsController::class, 'edit'], $group->id))
         ->assertSee('User Permissions')
         ->assertDontSee($group->name);
+});
+
+test('team page posts stored permissions that aren’t registered', function () {
+    Edition::set(Edition::Team);
+    $group = UserGroups::getTeamGroup();
+    UserPermissions::registerPermissionGroup('plugin:probe', fn () => new PermissionGroup(
+        handle: 'plugin:probe',
+        heading: 'Probe',
+        permissions: collect([new Permission('probe:view', 'View')]),
+    ));
+    UserPermissions::saveGroupPermissions($group->id, ['accessCp', 'probe:view']);
+    UserPermissions::removePermissionGroups('plugin:probe');
+
+    $response = get(action([UserGroupsController::class, 'edit'], $group->id))->assertOk();
+
+    $postedPermissions = new Crawler($response->inertiaProps('content'))
+        ->filter('#permissions input[type="hidden"][name="permissions[]"]')
+        ->each(fn (Crawler $input) => $input->attr('value'));
+    expect($postedPermissions)->toBe(['probe:view']);
 });
 
 test('edit renders user group page when edition is pro or higher', function () {
@@ -194,6 +215,20 @@ test('store validates on unique handle and name', function () {
         ->assertJsonPath('group.name', 'Another group')
         ->assertJsonPath('group.handle', 'anotherGroup');
     expect(UserPermissions::getPermissionsByGroupId($newGroup->id)->all())->toEqualCanonicalizing(['viewUsers', 'editUsers', "assignUserGroup:$newGroup->uid"]);
+});
+
+test('store 404s when the group does not exist', function () {
+    Edition::set(Edition::Pro);
+
+    postJson(action([UserGroupsController::class, 'store']), [
+        'id' => 9999,
+        'name' => 'X',
+        'handle' => 'x',
+    ])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'Invalid user group ID: 9999');
+
+    expect(UserGroup::count())->toBe(0);
 });
 
 it('lands on a new group when saved without a redirect', function () {

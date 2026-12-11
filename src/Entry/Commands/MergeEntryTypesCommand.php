@@ -62,6 +62,12 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
             return self::FAILURE;
         }
 
+        if ($entryTypeA->id === $entryTypeB->id) {
+            $this->components->error("Can’t merge an entry type into itself: $handleA\n");
+
+            return self::FAILURE;
+        }
+
         $usagesA = $entryTypeA->findUsages();
         $usagesB = $entryTypeB->findUsages();
 

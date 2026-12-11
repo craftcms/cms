@@ -15,7 +15,7 @@ class TestGqlSchemaBehavior extends Behavior
 {
     private ?string $_foo = 'bar';
 
-    public function attach($owner)
+    public function attach($owner): void
     {
         if (!$owner instanceof LegacyGqlSchema) {
             throw new RuntimeException('TestGqlSchemaBehavior can only attach to legacy gql schema instances.');

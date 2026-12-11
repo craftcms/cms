@@ -22,12 +22,36 @@ driven by attributes.
 
 ## Fill
 
-`fill` sets the dot's color. A recognized **status variant** (`default`,
-`success`, `warning`, `danger`, `info`) or **palette swatch** (`red`, `orange`,
+`fill` sets the dot's color. A **status** (`live`, `enabled`, `pending`,
+`expired`, `disabled`) draws the dot in that status's `--c-status-*` fill and
+border, including the ring a selected card's header gives it. `<craft-status>`
+is this, taking only a status.
+
+`statusFill()` is the one place a status name becomes a fill. It maps `on` and
+`active` to `enabled`, `off` and `suspended` to `expired`, `inactive` to
+`disabled` and `warning` to the warning variant, and returns `null` for any
+other status.
+
+The variants that share a status's meaning draw that status's dot: `success`
+as `enabled`, `info` as `pending` and `danger` as `expired`. A `warning` dot
+takes the warning solid, the same yellow as a solid warning callout, ringed in
+the darker `--c-color-warning-border-loud`, since the solid alone falls short
+of 3:1 in the light theme.
+
+<Canvas of={IndicatorStories.Statuses} />
+
+```ts
+import {statusFill} from '@craftcms/ui';
+
+indicator.fill = statusFill(entry.status) ?? 'gray';
+```
+
+Any other **variant** (`neutral`, `accent`) or **palette swatch** (`red`, `orange`,
 `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`,
 `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, `gray`, `white`,
-`black`) resolves to the matching `--c-color-<name>-fill-loud` design token. Any
-other value — a hex code, `rgb()`, a gradient, or a custom property — is used
+`black`) resolves to the matching `--c-color-<name>-border-normal` design token,
+which keeps 3:1 against the page in every color (`white` and `black` keep their
+`fill-loud`). Any other value — a hex code, `rgb()`, a gradient, or a custom property — is used
 verbatim.
 
 Prefer the variant and swatch names so indicators stay consistent with the rest
@@ -43,6 +67,23 @@ of the palette; reach for an arbitrary value only when a color falls outside it.
 - `outline-fill` (default for `white` and `black` fills) — filled dot with a
   subtle outline: dark, or white on a black dot.
 - `outline` — hollow dot: a ring in the fill color over a transparent center.
+
+## Shape
+
+`shape` (`circle`, `square`, `triangle` or `diamond`) is the shape the dot takes
+when the user turns on the "Use shapes to represent statuses" preference, which
+adds `use-shapes` to `<body>`. Without it, every dot is a circle. For a status
+dot, set it with `statusShape()`, which gives `pending` a triangle, `expired`,
+`suspended` and `off` a square, an empty status (“all”) a diamond, and
+everything else a circle.
+
+<Canvas of={IndicatorStories.Shapes} sourceState="shown" />
+
+```ts
+import {statusShape} from '@craftcms/ui';
+
+indicator.shape = statusShape(entry.status); // 'pending' → 'triangle'
+```
 
 ## Sizing
 
@@ -65,9 +106,11 @@ wrapper to fine-tune it.
   status apart by color alone, which fails WCAG 1.4.1 Use of Color, so pair a
   meaningful dot with visible text that names the status. A tooltip isn't
   enough, because it only appears on hover or focus. Varying `appearance`
-  (`solid` or `outline`) also helps, since it changes the dot's shape.
-- A `solid` dot has no ring, so it relies on its fill for contrast. The palette
-  and variant fills reach 3:1 on the default, sunken and selected-row surfaces.
+  (`solid` or `outline`) also helps, since it changes the dot's shape, and so
+  does setting `shape` on a status dot, for users who turn on shapes.
+- A `solid` dot has no ring, so it relies on its fill for contrast. A status
+  fill takes its status's border, and the ring a selected card's header sets,
+  as `<craft-status>` does. The palette and variant fills reach 3:1 on the default, sunken and selected-row surfaces.
   Check any custom color
   passed to `fill`, such as a plugin's status color, reaches 3:1 against the
   surface it sits on.

@@ -23,16 +23,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ResponseTest extends TestCase
 {
-    /**
-     * @var Response
-     */
     public Response $response;
 
     /**
      * @dataProvider getContentTypeDataProvider
-     * @param string|null $expected
-     * @param string|null $format
-     * @param string|null $contentType
      */
     public function testGetContentType(?string $expected, ?string $format = null, ?string $contentType = null): void
     {
@@ -77,9 +71,7 @@ class ResponseTest extends TestCase
     }
 
     /**
-     * @param string $expected
-     * @param mixed $url
-     * @dataProvider testRedirectDataProvider
+     * @dataProvider redirectDataProvider
      */
     public function testRedirect(string $expected, mixed $url): void
     {
@@ -131,9 +123,6 @@ class ResponseTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function getContentTypeDataProvider(): array
     {
         return [
@@ -156,10 +145,7 @@ class ResponseTest extends TestCase
         $this->response = new Response();
     }
 
-    /**
-     * @return array
-     */
-    public static function testRedirectDataProvider(): array
+    public static function redirectDataProvider(): array
     {
         return [
             ['https://localhost', ''],

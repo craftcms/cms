@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser';
 import type CraftButton from '../button/button.js';
 import type CraftSelectRich from '../select-rich/select-rich.js';
@@ -9,6 +9,53 @@ import './popover.js';
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+});
+
+it('opens toward the start of the line in right-to-left layouts', async () => {
+  document.body.innerHTML = `
+    <div dir="rtl" style="position: fixed; top: 100px; left: 200px;">
+      <craft-popover placement="bottom-start" open>
+        <craft-button slot="invoker" type="button">Open</craft-button>
+        <div slot="content" style="width: 100px; height: 40px;">Menu</div>
+      </craft-popover>
+    </div>
+  `;
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  const invoker = document
+    .querySelector('craft-button')!
+    .getBoundingClientRect();
+  const popup = popover
+    .shadowRoot!.querySelector('[part~="popup"]')!
+    .getBoundingClientRect();
+
+  expect(popup.right).toBeCloseTo(invoker.right, 0);
+  expect(popup.left).toBeLessThan(invoker.left);
+});
+
+it('hides its invoker along with itself when hidden', async () => {
+  document.body.innerHTML = `
+    <craft-popover hidden>
+      <craft-button slot="invoker" type="button">Open</craft-button>
+      <div slot="content">Menu</div>
+    </craft-popover>
+  `;
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+  const invoker = document.querySelector('craft-button')!;
+
+  expect(invoker.getBoundingClientRect().width).toBe(0);
+
+  popover.hidden = false;
+
+  expect(invoker.getBoundingClientRect().width).toBeGreaterThan(0);
 });
 
 it('gives the panel itself no role', async () => {
@@ -160,6 +207,7 @@ describe('when focus moves', () => {
 });
 
 it('leaves a click outside a select’s open list to close only the list', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   document.body.innerHTML = `
     <main tabindex="-1"><p>Outside</p></main>
     <craft-popover>
@@ -182,13 +230,71 @@ it('leaves a click outside a select’s open list to close only the list', async
   await select.updateComplete;
 
   await userEvent.click(page.getByText('Outside'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(select.open).toBe(false);
   expect(popover.open).toBe(true);
 
   await userEvent.click(page.getByText('Outside'));
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runOnlyPendingTimersAsync();
+
+  expect(popover.open).toBe(false);
+});
+
+it('leaves a click outside a nested popover to close only the nested one', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  document.body.innerHTML = `
+    <main tabindex="-1"><p>Outside</p></main>
+    <craft-popover class="outer">
+      <craft-button slot="invoker" type="button">Outer</craft-button>
+      <div slot="content">
+        <craft-popover class="inner">
+          <craft-button slot="invoker" type="button">Inner</craft-button>
+          <div slot="content"><button type="button">Deep</button></div>
+        </craft-popover>
+      </div>
+    </craft-popover>
+  `;
+  const outer = document.querySelector<CraftPopover>('.outer')!;
+  const inner = document.querySelector<CraftPopover>('.inner')!;
+  await outer.updateComplete;
+  await userEvent.click(page.getByRole('button', {name: 'Outer'}));
+  await userEvent.click(page.getByRole('button', {name: 'Inner'}));
+  await inner.updateComplete;
+  expect(inner.open).toBe(true);
+
+  await userEvent.click(page.getByText('Outside'));
+  await vi.runOnlyPendingTimersAsync();
+
+  expect(inner.open).toBe(false);
+  expect(outer.open).toBe(true);
+
+  await userEvent.click(page.getByText('Outside'));
+  await vi.runOnlyPendingTimersAsync();
+
+  expect(outer.open).toBe(false);
+});
+
+it('closes on a click outside whose pointerdown is canceled, as a drag handle’s is', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  document.body.innerHTML = `
+    <p class="handle">Drag me</p>
+    <craft-popover>
+      <craft-button slot="invoker" type="button">Open</craft-button>
+      <div slot="content"><button type="button">Pick</button></div>
+    </craft-popover>
+  `;
+  document
+    .querySelector('.handle')!
+    .addEventListener('pointerdown', (event) => event.preventDefault());
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+  await userEvent.click(page.getByRole('button', {name: 'Open'}));
+  await popover.updateComplete;
+  expect(popover.open).toBe(true);
+
+  await userEvent.click(page.getByText('Drag me'));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(popover.open).toBe(false);
 });
@@ -396,6 +502,39 @@ it('flips to the side with more room when its content grows after it opens', asy
   expect(pane.scrollHeight).toBe(pane.clientHeight);
 });
 
+it('settles on its size when its content overflows a pane with no room on its side', async () => {
+  document.body.innerHTML = `
+    <div style="position: fixed; inset-block-start: 40px; inset-inline-start: 8px">
+      <craft-popover placement="top-start">
+        <craft-button slot="invoker" type="button">Open</craft-button>
+        <div slot="content" style="position: relative; block-size: 0">
+          <div style="position: absolute; inset-block-start: 0; block-size: 8px; inline-size: 40px"></div>
+        </div>
+      </craft-popover>
+    </div>`;
+  const setProperty = CSSStyleDeclaration.prototype.setProperty;
+  let fits = 0;
+  vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty').mockImplementation(
+    function (this: CSSStyleDeclaration, property: string, ...rest) {
+      if (property === '--_popover-available-block-size' && ++fits > 50) {
+        throw new Error('The popover kept refitting itself.');
+      }
+
+      return setProperty.call(this, property, ...rest);
+    }
+  );
+  const popover = document.querySelector<CraftPopover>('craft-popover')!;
+  await popover.updateComplete;
+
+  await popover.show();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  expect(fits).toBeGreaterThan(0);
+  expect(fits).toBeLessThan(10);
+  vi.restoreAllMocks();
+});
+
 it('keeps to an explicit --popover-max-block-size', async () => {
   const {pane} = await openTallPopover(
     'padding: 8px',
@@ -541,6 +680,7 @@ it('opens without an error when removed before a pending show() updates', async 
 });
 
 it('treats a click on an invoker linked while open as inside, with manual set', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   document.body.innerHTML = `
     <button type="button" id="first">First</button>
     <button type="button" id="second">Second</button>
@@ -553,7 +693,8 @@ it('treats a click on an invoker linked while open as inside, with manual set', 
   popover.for = 'second';
   await popover.updateComplete;
   await userEvent.click(page.getByRole('button', {name: 'Second'}));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await vi.runOnlyPendingTimersAsync();
+  await popover.updateComplete;
 
   expect(popover.open).toBe(true);
 });

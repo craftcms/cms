@@ -64,7 +64,7 @@ const CARRY_WINDOW = 3000;
 
 const DEFAULT_ICONS: Record<MessageType, [string, string]> = {
   notice: ['info', 'Notice'],
-  success: ['check', 'Success'],
+  success: ['circle-check', 'Success'],
   error: ['alert', 'Error'],
 };
 

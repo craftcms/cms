@@ -32,7 +32,7 @@ class FindAndReplace extends Utility
     #[Override]
     public static function icon(): string
     {
-        return 'wand-magic-sparkles';
+        return 'magnifying-glass-arrows-rotate';
     }
 
     #[Override]

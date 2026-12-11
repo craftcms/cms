@@ -32,7 +32,7 @@ beforeEach(function () {
         'uid' => ASSET_POLICY_VOLUME_UID,
         'name' => 'Test Volume',
         'handle' => 'testVolume',
-        'fs' => 'asset-policy-test',
+        'disk' => 'asset-policy-test',
     ]);
 
     $this->volume = new Volume([
@@ -402,7 +402,8 @@ function createAssetTestAsset(
         'handle' => $volume->handle,
     ]);
 
-    $asset = new class extends Asset
+    // Set the volume ID when constructing, like a loaded asset, so it doesn't count as a volume change
+    $asset = new class(['volumeId' => $volume->id]) extends Asset
     {
         public ?Volume $mockVolume = null;
 
@@ -414,7 +415,6 @@ function createAssetTestAsset(
 
     $asset->id = 100;
     $asset->siteId = null;
-    $asset->volumeId = $volume->id;
     $asset->uploaderId = $uploaderId;
     $asset->isFolder = $isFolder;
     $asset->mockVolume = $mockVolume;
@@ -426,8 +426,8 @@ function createAssetTestAssetWithTempFs(
     Volume $volume,
     ?int $uploaderId = null,
 ): Asset {
+    // Temporary uploads have no volume ID; volumes that share the temporary upload disk need normal permissions
     $mockVolume = new Volume([
-        'id' => $volume->id,
         'uid' => $volume->uid,
         'name' => $volume->name,
         'handle' => $volume->handle,
@@ -446,7 +446,6 @@ function createAssetTestAssetWithTempFs(
 
     $asset->id = 100;
     $asset->siteId = null;
-    $asset->volumeId = $volume->id;
     $asset->uploaderId = $uploaderId;
     $asset->isFolder = false;
     $asset->mockVolume = $mockVolume;

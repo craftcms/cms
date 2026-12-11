@@ -1,30 +1,22 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
-
 import './empty.js';
 import type CraftEmpty from './empty.js';
 import '../button/button.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `empty.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `empty.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftEmpty>('craft-empty');
-
-type EmptyArgs = CraftEmpty & typeof args;
+type EmptyArgs = Partial<CraftEmpty> & Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Empty',
   component: 'craft-empty',
-  args: {...args, label: 'Nothing yet.', icon: 'magnifying-glass'},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {label: 'Nothing yet.', icon: 'magnifying-glass'},
 } satisfies Meta<EmptyArgs>;
 
 export default meta;

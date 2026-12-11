@@ -13,11 +13,9 @@ use CraftCms\Cms\Gql\Commands\CreateTokenCommand;
 use CraftCms\Cms\Gql\Commands\DumpSchemaCommand;
 use CraftCms\Cms\Gql\Commands\ListSchemasCommand;
 use CraftCms\Cms\Gql\Commands\PrintSchemaCommand;
-use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 
-use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\t;
 
 /**
@@ -39,25 +37,21 @@ class GqlServiceProvider extends ServiceProvider
             Gql::SCOPE_WRITE => t('Create, edit, and delete content you have access to.'),
         ];
 
-        // Users can create personal access tokens for the GraphQL API while it’s enabled
-        $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => Cms::config()->enableGql ? new ScopeGroup(
+        // Users with the GraphQL API’s permission can create personal access tokens for it while it’s enabled
+        $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => Cms::config()->gql->enabled ? new ScopeGroup(
             handle: 'graphql',
             label: t('GraphQL API'),
             scopes: $scopes(),
+            userScopes: fn (User $user, array $scopes): array => $oauthResources->get('graphql')?->allows($user) ? $scopes : [],
         ) : null);
 
         // …and authorize OAuth clients to access it on their behalf
         $oauthResources->register('graphql', function () use ($scopes): ?OAuthResource {
-            if (! Cms::config()->enableGql) {
+            if (! Cms::config()->gql->enabled) {
                 return null;
             }
 
-            $actionTrigger = trim(Cms::config()->actionTrigger, '/');
-            // Action URLs carry over the request’s site and preview tokens, which must stay out of public discovery
-            // metadata and the resource’s identifier
-            $resourceUrl = Url::stripQueryString(action_url('graphql/api'));
-            $path = "/$actionTrigger/graphql/api";
-            $baseUrl = str_ends_with($resourceUrl, $path) ? Str::beforeLast($resourceUrl, $path) : (string) config('app.url');
+            $actionTrigger = trim(Cms::config()->routing->actionTrigger, '/');
 
             return new OAuthResource(
                 handle: 'graphql',
@@ -65,14 +59,17 @@ class GqlServiceProvider extends ServiceProvider
                     Gql::SCOPE_READ => ['label' => t('Read only'), 'description' => $scopes()[Gql::SCOPE_READ]],
                     Gql::SCOPE_WRITE => ['label' => t('Read and write'), 'description' => $scopes()[Gql::SCOPE_WRITE]],
                 ],
-                resourceUrl: $resourceUrl,
+                resourceUrl: url("$actionTrigger/graphql/api"),
                 authorizationRoute: ltrim("$actionTrigger/graphql", '/'),
-                baseUrl: $baseUrl,
+                // Build URLs on the app’s root rather than with `action_url()`, which adds the control panel trigger on
+                // control panel requests and in headless mode, and the request’s site and preview tokens
+                baseUrl: url('/'),
                 routeName: 'craft.graphql.oauth',
+                permissions: ['accessGraphql'],
             );
         });
 
-        if (Cms::config()->enableGql && ! $this->app->routesAreCached()) {
+        if (Cms::config()->gql->enabled && ! $this->app->routesAreCached()) {
             $oauthResources->routes('graphql');
         }
     }

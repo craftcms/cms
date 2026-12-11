@@ -16,6 +16,7 @@ use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Contracts\ThumbableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
 use CraftCms\Cms\Field\FieldContext;
+use CraftCms\Cms\Field\Icon;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
@@ -86,8 +87,6 @@ class CustomField extends BaseField
     public ?string $oldFieldUid = null;
 
     private ?FieldInterface $_field = null;
-
-    private ?FieldInterface $_sourceField = null;
 
     private ?string $_fieldUid = null;
 
@@ -317,10 +316,11 @@ class CustomField extends BaseField
             $label = $this->selectorLabel();
             $nestedOptions = app(CardDesigner::class)->previewOptions($field->getFieldLayout(), false);
             foreach ($nestedOptions as $key => $option) {
-                $options[] = [
+                $options[] = array_filter([
                     'label' => "$label → {$option['label']}",
                     'value' => "contentBlock:{uid}.$key",
-                ];
+                    'icon' => $option['icon'] ?? false,
+                ]);
             }
 
             return $options;
@@ -367,10 +367,12 @@ class CustomField extends BaseField
         }
 
         return [
-            [
+            array_filter([
                 'label' => $this->selectorLabel() ?? $this->attribute(),
                 'value' => 'layoutElement:{uid}',
-            ],
+                // Icon fields' thumbnails are icons, which never cover the card.
+                'icon' => $field instanceof Icon,
+            ]),
         ];
     }
 
@@ -495,7 +497,6 @@ class CustomField extends BaseField
      */
     public function setField(FieldInterface $field): void
     {
-        $this->_sourceField = $field;
         $this->_field = clone $field;
         $this->_fieldUid = $this->_field->uid;
         $this->_field->layoutElement = $this;
@@ -530,7 +531,6 @@ class CustomField extends BaseField
     {
         $this->_fieldUid = $uid;
         $this->_field = null;
-        $this->_sourceField = null;
 
         $this->getLayout()?->reset();
     }
@@ -642,7 +642,7 @@ class CustomField extends BaseField
     public function fields(): array
     {
         return [
-            ...parent::fields(),
+            ...Arr::except(parent::fields(), 'oldFieldUid'),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
             'editCondition' => fn () => $this->getEditCondition()?->getConfig(),
@@ -907,12 +907,10 @@ class CustomField extends BaseField
     protected function uiControl(FieldLayoutElementContext $context): ?Control
     {
         try {
-            $this->getField();
+            $field = $this->getField();
         } catch (FieldNotFoundException) {
             return null;
         }
-
-        $field = $this->_sourceField;
 
         if ($field instanceof MissingField) {
             return MissingControl::make(['fields', $this->attribute()])

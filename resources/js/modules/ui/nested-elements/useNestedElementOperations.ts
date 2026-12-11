@@ -20,6 +20,7 @@ import type {
   NestedOwnerContext,
   NestedOwnerEditor,
 } from '@/modules/elements/nested-owner';
+import {refreshPreviews} from '@/modules/elements/live-preview/previews';
 import {useCopiedElements} from '@/modules/matrix/copied-elements';
 import {pasteElements} from '@/modules/elements/clipboard';
 import {ELEMENT_QUICK_EDIT_CONTROL_SELECTOR} from '@/modules/elements/composables/useElementQuickEdit';
@@ -222,7 +223,7 @@ export function useNestedElementOperations(
         if (refresh) {
           await refreshOwner();
           await options.refresh(completed && mutationOptions.reset);
-          window.Craft?.Preview?.refresh();
+          refreshPreviews();
         }
       }
     } catch (cause) {
@@ -244,7 +245,7 @@ export function useNestedElementOperations(
   );
 
   function onChildSaved(draft = false, reset = false): void {
-    window.Craft?.Preview?.refresh();
+    refreshPreviews();
     draftRefresh.stop();
     resetAfterChildSave ||= reset;
 
@@ -470,7 +471,7 @@ export function useNestedElementOperations(
       });
       await openSlideout(editUrl, {
         opener,
-        onSaved: ({draft} = {}) => onSaved(Boolean(draft)),
+        onSaved: ({draft}: SlideoutSaveResult = {}) => onSaved(Boolean(draft)),
       });
 
       return options.refreshCreatedElementOnOpen === false ? false : undefined;

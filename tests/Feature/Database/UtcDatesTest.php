@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Models\Element;
+use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Elements;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
@@ -27,6 +29,16 @@ it('stores model timestamps in UTC and reads them back as the same moment', func
 
     expect(DB::table(Table::SITES)->where('id', $site->id)->value('dateCreated'))->toBe('2026-08-25 19:00:00')
         ->and(Site::findOrFail($site->id)->dateCreated->getTimestamp())->toBe(now()->getTimestamp());
+});
+
+it('stores element site settings timestamps in UTC and reads them back as the same moment', function () {
+    $duplicate = Elements::duplicateElement(EntryModel::factory()->createElement());
+
+    $siteSettings = DB::table(Table::ELEMENTS_SITES)->where('elementId', $duplicate->id)->first(['dateCreated', 'dateUpdated']);
+
+    expect($siteSettings->dateCreated)->toBe('2026-08-25 19:00:00')
+        ->and($siteSettings->dateUpdated)->toBe('2026-08-25 19:00:00')
+        ->and(ElementSiteSettings::where('elementId', $duplicate->id)->firstOrFail()->dateCreated->getTimestamp())->toBe(now()->getTimestamp());
 });
 
 it('stores soft-delete dates in UTC', function () {

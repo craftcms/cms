@@ -628,6 +628,7 @@
     width="5xl"
     height="40rem"
     resizable
+    storage-key="CustomizeSourcesModal.size"
     @close="emit('close')"
     @submit="save"
   >
@@ -729,7 +730,7 @@
           @back="showScreen('sources')"
         >
           <div ref="settingsPane">
-            <template v-for="source in sources" :key="source.key">
+            <template v-for="source in sources" :key="source.key ?? undefined">
               <craft-field-group
                 v-if="source.mounted && source.ui && source.key"
                 v-show="source.key === selectedKey"

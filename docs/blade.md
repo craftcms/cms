@@ -2,9 +2,9 @@
 
 Craft 6 can render Laravel Blade templates through the same template lifecycle used by Twig page templates.
 
-Blade support is outcome parity with Twig, not a clone of Twig syntax. Use native Blade and Laravel features where they already exist, and use Craft's Blade directives for Craft-specific template behavior such as page lifecycle placeholders, resource registration, template caches, hooks, namespacing, and response control.
+Blade support aims to match what Twig templates can do, without copying Twig's syntax. Use native Blade and Laravel features where they already exist, and Craft's Blade directives for Craft-specific behavior such as page lifecycle placeholders, resource registration, template caches, hooks, namespacing, and response control.
 
-Blade templates are trusted PHP-backed templates. They are compiled to PHP and are not sandboxed. Use sandboxed Twig rendering for untrusted template strings.
+Blade templates are trusted code. Laravel compiles them to PHP, and they are not sandboxed. Use sandboxed Twig rendering for untrusted template strings.
 
 ## Template Discovery
 
@@ -14,23 +14,25 @@ Front-end site templates can use `.blade.php` files. The default front-end templ
 - `html`
 - `blade.php`
 
-That means `templates/news.twig` will be chosen before `templates/news.blade.php` when both exist. Change `defaultTemplateExtensions` if a project needs a different order:
+When both exist, Craft chooses `templates/news.twig` over `templates/news.blade.php`. Change `templates.defaultExtensions` if a project needs a different order:
 
 ```php
 <?php
 
 return [
-    'defaultTemplateExtensions' => ['blade.php', 'twig', 'html'],
+    'templates' => [
+        'defaultExtensions' => ['blade.php', 'twig', 'html'],
+    ],
 ];
 ```
 
-Craft's template resolver still owns template lookup before either engine renders anything. Public/private template filtering, path containment, localized site template lookup, index template lookup, and registered template roots all apply before Craft decides whether the resolved file should be rendered by Twig or Blade.
+Craft's template resolver still finds the template before either engine renders anything. Public/private template filtering, path containment, localized site template lookup, index template lookup, and registered template roots all apply before Craft decides whether Twig or Blade should render the resolved file.
 
 Control panel template lookup supports `twig`, `html`, and `blade.php`. Blade application and plugin views can also be rendered directly through Laravel's view system.
 
 ## Rendering Templates
 
-The engine-neutral renderer resolves a Craft template name and then chooses Twig or Blade based on the resolved file extension.
+The engine-neutral renderer resolves a Craft template name, then chooses Twig or Blade based on the extension of the resolved file:
 
 ```php
 <?php
@@ -101,9 +103,9 @@ Use `view()->file($path, $variables)` when you intentionally want to render a co
 
 ## Renderers
 
-`TemplateManager` is a scoped Laravel manager. Its built-in renderer names are `twig` and `blade`, represented by `TemplateEngine`. Custom renderers implement `TemplateRendererInterface`, including file support, resolved-template rendering, and inline-string rendering. A replacement for the built-in Twig renderer must implement `TwigRendererInterface`.
+`TemplateManager` is a scoped Laravel manager. Its built-in renderer names are `twig` and `blade`, represented by `TemplateEngine`. Custom renderers implement `TemplateRendererInterface`, which covers checking whether a file is supported, rendering a resolved template, and rendering an inline string. A replacement for the built-in Twig renderer must implement `TwigRendererInterface`.
 
-Register renderers once, typically from a service provider’s `boot()` method, through the `Template` facade. The registration is replayed whenever Laravel creates a new manager scope:
+Register renderers once through the `Template` facade, typically from the `boot()` method of a service provider. Craft replays the registration whenever Laravel creates a new manager scope:
 
 ```php
 <?php
@@ -127,13 +129,13 @@ class PluginServiceProvider extends ServiceProvider
 
 New renderer names are appended after the built-in renderers. Re-registering an existing name replaces its creator without changing its selection position. Like other Laravel managers, an already-resolved renderer remains cached in the current scope until `forgetRenderers()` is called. New manager scopes receive the latest creator automatically and resolve their own renderer instances.
 
-Don’t wrap `extend()` in `callAfterResolving()`, because the manager registers its own scope replay. Renderer creators should resolve scoped dependencies from the supplied container rather than capturing request-specific instances.
+Don't wrap `extend()` in `callAfterResolving()`, because the manager registers its own scope replay. Renderer creators should resolve scoped dependencies from the supplied container rather than capturing request-specific instances.
 
 ## Routes
 
-Dynamic template routes now render Blade templates through the shared renderer. Template routes still resolve the Craft template first, then render the resolved `.blade.php` file as a page template.
+Dynamic template routes render Blade templates through the shared renderer. Template routes still resolve the Craft template first, then render the resolved `.blade.php` file as a page template.
 
-This means routed Blade site templates respect:
+Routed Blade site templates respect:
 
 - public/private template filtering
 - project-config and element route variables
@@ -310,7 +312,7 @@ Use `@craftHook` to invoke Craft template hooks from Blade:
 @craftHook('cp.elements.toolbar')
 ```
 
-The current Blade scope is passed to hook handlers by reference. If a hook mutates the context, the mutated values are extracted back into the Blade scope after the hook runs.
+Hook handlers receive the current Blade scope by reference. If a hook changes the context, the changed values are extracted back into the Blade scope after the hook runs:
 
 ```blade
 @php($label = 'Original')
@@ -426,7 +428,7 @@ Craft exposes engine-neutral rendering events for both Twig and Blade:
 - `CraftCms\Cms\View\Events\PageTemplateRendering`
 - `CraftCms\Cms\View\Events\PageTemplateRendered`
 
-Before events run before template resolution, so listeners can mutate the template name, variables, or template mode before a renderer is selected. After events expose the final renderer name as a string:
+The `*Rendering` events run before template resolution, so listeners can change the template name, variables, or template mode before Craft selects a renderer. The `*Rendered` events expose the final renderer name as a string:
 
 ```php
 <?php
@@ -444,7 +446,7 @@ Event::listen(TemplateRendered::class, function (TemplateRendered $event) {
 });
 ```
 
-`TemplateRendering` and `PageTemplateRendering` can cancel rendering by setting the event invalid. `TemplateRendered` and `PageTemplateRendered` can mutate the rendered output.
+`TemplateRendering` and `PageTemplateRendering` can cancel rendering by setting the event invalid. `TemplateRendered` and `PageTemplateRendered` can change the rendered output.
 
 ## Native Blade Features
 

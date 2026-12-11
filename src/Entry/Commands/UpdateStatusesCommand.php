@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Entry\Commands;
 
 use CraftCms\Cms\Console\CraftCommand;
-use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Commands\UpdateElementStatusesCommand;
 use CraftCms\Cms\Element\Events\ElementResaved;
 use CraftCms\Cms\Element\Events\ElementResaving;
-use CraftCms\Cms\Element\Events\ElementsResaved;
-use CraftCms\Cms\Element\Events\ElementsResaving;
-use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Queries\EntryQuery;
-use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Query;
 use DateTimeInterface;
@@ -25,7 +22,12 @@ use Override;
 use Throwable;
 
 /**
+ * Re-saves entries whose stored statuses no longer match their dates, for the deprecated `staticStatuses` config
+ * setting.
+ *
  * @since 6.0.0
+ * @deprecated in 6.0.0. Turn off `staticStatuses` and run Laravel’s scheduler, which runs
+ *             {@see UpdateElementStatusesCommand} every minute.
  */
 final class UpdateStatusesCommand extends Command implements Isolatable
 {
@@ -35,7 +37,7 @@ final class UpdateStatusesCommand extends Command implements Isolatable
     protected $signature = 'craft:update-statuses';
 
     #[Override]
-    protected $description = 'Updates statically-stored entry statuses.';
+    protected $description = 'Updates statically-stored entry statuses. Deprecated along with the `staticStatuses` config setting.';
 
     #[Override]
     protected $aliases = ['update-statuses', 'update-statuses:index', 'update-statuses/index'];
@@ -45,7 +47,10 @@ final class UpdateStatusesCommand extends Command implements Isolatable
 
     public function handle(): int
     {
-        $now = Query::prepareDateForDb(now());
+        Deprecator::log('craft:update-statuses', 'The `craft:update-statuses` command and the `staticStatuses` config setting are deprecated. Turn `staticStatuses` off and run Laravel’s scheduler. Entry queries will get statuses from post and expiry dates, and Craft will clear caches and dispatch `ElementStatusChanged` when those dates pass.');
+
+        // Entry queries and saves consider “now” to be the end of the current minute
+        $now = Query::prepareDateForDb(now()->endOfMinute());
 
         foreach ($this->conditions($now) as $status => $condition) {
             $this->components->task(
@@ -76,6 +81,7 @@ final class UpdateStatusesCommand extends Command implements Isolatable
      */
     private function conditions(string $now): array
     {
+        // An entry without a post date is pending, whatever its expiry date, as in Entry::getStatus()
         return [
             Entry::STATUS_LIVE => function (Builder $query) use ($now) {
                 $query->where('entries.postDate', '<=', $now)
@@ -85,10 +91,11 @@ final class UpdateStatusesCommand extends Command implements Isolatable
                     });
             },
             Entry::STATUS_PENDING => function (Builder $query) use ($now) {
-                $query->where('entries.postDate', '>', $now);
+                $query->whereNull('entries.postDate')
+                    ->orWhere('entries.postDate', '>', $now);
             },
             Entry::STATUS_EXPIRED => function (Builder $query) use ($now) {
-                $query->whereNotNull('entries.expiryDate')
+                $query->where('entries.postDate', '<=', $now)
                     ->where('entries.expiryDate', '<=', $now);
             },
         ];
@@ -131,59 +138,6 @@ final class UpdateStatusesCommand extends Command implements Isolatable
         Event::listen(fn (ElementResaving $event) => $beforeCallback($event));
         Event::listen(fn (ElementResaved $event) => $afterCallback($event));
 
-        $this->resaveQuery($query);
-    }
-
-    /** @param EntryQuery<Entry> $query */
-    private function resaveQuery(EntryQuery $query): void
-    {
-        event(new ElementsResaving($query));
-
-        $position = 0;
-
-        foreach ($query->cursor() as $entry) {
-            $position++;
-            $entry->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-            $entry->resaving = true;
-
-            event(new ElementResaving($query, $entry, $position));
-
-            $exception = null;
-
-            try {
-                $this->ensureEntryCanBeResaved($entry);
-                Elements::saveElement(
-                    element: $entry,
-                    updateSearchIndex: false,
-                    saveContent: true,
-                );
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-
-            event(new ElementResaved($query, $entry, $position, $exception));
-        }
-
-        event(new ElementsResaved($query));
-    }
-
-    private function ensureEntryCanBeResaved(Entry $entry): void
-    {
-        $label = $entry->getUiLabel();
-        $label = $label !== '' ? "$label ($entry->id)" : sprintf('%s %s', $entry::lowerDisplayName(), $entry->id);
-
-        try {
-            $isRevision = ElementHelper::isRevision($entry);
-        } catch (Throwable $exception) {
-            throw new InvalidElementException(
-                $entry,
-                "Skipped resaving $label due to an error obtaining its root element: {$exception->getMessage()}",
-                previous: $exception,
-            );
-        }
-
-        if ($isRevision) {
-            throw new InvalidElementException($entry, "Skipped resaving $label because it's a revision.");
-        }
+        Elements::resaveElements($query, continueOnError: true, updateSearchIndex: false);
     }
 }

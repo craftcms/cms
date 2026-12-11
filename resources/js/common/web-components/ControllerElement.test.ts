@@ -24,6 +24,7 @@ function root(): HTMLElement {
 afterEach(() => {
   created.mockReset();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
@@ -35,17 +36,22 @@ it('boots once its root is added after it connects', async () => {
   expect(created).not.toHaveBeenCalled();
 
   const controllerRoot = root();
+  const booted = new Promise<HTMLElement>((resolve) => {
+    created.mockImplementationOnce(resolve);
+  });
   element.append(controllerRoot);
 
-  await vi.waitFor(() => expect(created).toHaveBeenCalledOnce());
+  expect(await booted).toBe(controllerRoot);
+  expect(created).toHaveBeenCalledOnce();
   expect(created).toHaveBeenCalledWith(controllerRoot);
 });
 
 it('waits for a root that never arrives without scheduling frames', async () => {
+  vi.useFakeTimers();
   const requestFrame = vi.spyOn(window, 'requestAnimationFrame');
 
   document.body.append(document.createElement('test-controller-element'));
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await vi.runAllTimersAsync();
 
   expect(requestFrame).not.toHaveBeenCalled();
   expect(created).not.toHaveBeenCalled();
@@ -57,7 +63,12 @@ it('keeps waiting for its root after it is moved', async () => {
   document.body.append(element, sibling);
 
   sibling.after(element);
-  element.append(root());
+  const controllerRoot = root();
+  const booted = new Promise<HTMLElement>((resolve) => {
+    created.mockImplementationOnce(resolve);
+  });
+  element.append(controllerRoot);
 
-  await vi.waitFor(() => expect(created).toHaveBeenCalledOnce());
+  expect(await booted).toBe(controllerRoot);
+  expect(created).toHaveBeenCalledOnce();
 });

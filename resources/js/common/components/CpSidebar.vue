@@ -3,13 +3,15 @@
   import SystemInfo from '@/common/components/SystemInfo.vue';
   import MainNav from '@/common/components/MainNav.vue';
   import EditionInfo from '@/common/components/EditionInfo.vue';
-  import {computed, nextTick, ref, useTemplateRef, watch} from 'vue';
-  import {useResizeObserver} from '@vueuse/core';
+  import {computed, nextTick, useTemplateRef, watch} from 'vue';
   import {useGlobalSidebar} from '@/common/composables/useGlobalSidebar';
   import {type CraftData} from '@/common/composables/useCraftData';
   import {usePage} from '@inertiajs/vue3';
   import {cpBreakpoints} from '@/common/composables/useCpBreakpoints';
   import {usePageClickOutside} from '@/common/composables/usePageClickOutside';
+  import {useAnnouncer} from '@/common/composables/useAnnouncer';
+  import {useShortcut} from '@/common/shortcuts';
+  import {topStackedPanel} from '@/common/slideouts/panel-stack';
 
   const isLarge = cpBreakpoints.greaterOrEqual('lg');
 
@@ -49,41 +51,54 @@
     closeSidebar
   );
 
-  const collapseItem = useTemplateRef<HTMLElement>('collapseItem');
+  const {announce} = useAnnouncer();
 
-  // Whether the nav overflows its body, so the footer can show it's floating
-  // above more of it. Watching the nav as well as the body catches branches
-  // expanding, which grow the nav without resizing the body.
-  const body = useTemplateRef<HTMLElement>('body');
-  const scrolling = ref(false);
-  useResizeObserver(
-    () =>
-      body.value
-        ? [
-            body.value,
-            ...Array.from(body.value.children).filter(
-              (child): child is HTMLElement => child instanceof HTMLElement
-            ),
-          ]
-        : [],
+  /**
+   * Docked, collapsing or expanding re-renders the nav's items, which drops
+   * focus to the page when it was on one. Focus goes back to that element, or,
+   * when it's no longer shown, such as a subnav item that moved into a flyout,
+   * to the toggle in the global footer.
+   */
+  async function restoreNavFocus(element: HTMLElement): Promise<void> {
+    await nextTick();
+    await (element as HTMLElement & {updateComplete?: Promise<unknown>})
+      .updateComplete;
+
+    if (element.isConnected && element.checkVisibility()) {
+      element.focus();
+    } else {
+      document.getElementById('global-sidebar-toggle')?.focus();
+    }
+  }
+
+  // Pressed from wherever focus is, such as a field, so focus stays there and
+  // the change is announced instead. Left alone while a slideout is open.
+  useShortcut(
+    'Mod+[Backslash]',
     () => {
-      scrolling.value =
-        !!body.value && body.value.scrollHeight > body.value.clientHeight;
+      const focused = document.activeElement;
+      const focusedInNav =
+        sidebar.mode === 'docked' &&
+        focused instanceof HTMLElement &&
+        !!nav.value?.contains(focused);
+
+      toggleSidebar();
+
+      if (focusedInNav) {
+        void restoreNavFocus(focused);
+      }
+
+      announce(
+        sidebar.visibility === 'visible'
+          ? t('Global navigation expanded')
+          : t('Global navigation collapsed')
+      );
+    },
+    {
+      description: () => t('Collapse or expand the global navigation'),
+      isAvailable: () => !topStackedPanel(),
     }
   );
-
-  // The item re-renders as a different element when the nav collapses, which
-  // would otherwise drop focus to the page.
-  async function toggleCollapsed() {
-    toggleSidebar();
-    await nextTick();
-    await (
-      collapseItem.value as
-        | (HTMLElement & {updateComplete?: Promise<unknown>})
-        | null
-    )?.updateComplete;
-    collapseItem.value?.focus();
-  }
 </script>
 
 <template>
@@ -94,7 +109,6 @@
     :data-mode="sidebar.mode"
     :class="{
       'cp-sidebar--collapsed': collapsed,
-      'cp-sidebar--scrolling': scrolling,
     }"
     :inert="sidebar.mode === 'floating' && sidebar.visibility === 'hidden'"
     :aria-label="t('Primary')"
@@ -113,26 +127,13 @@
       >
       </craft-button>
     </div>
-    <div ref="body" class="cp-sidebar__body cp-inner-scroller">
+    <div class="cp-sidebar__body cp-inner-scroller">
       <!-- Floating, the sidebar overlays the page and there's nowhere for a
         flyout to go, so every branch expands in place instead. -->
       <MainNav
         :icon-only="collapsed"
         :mode="sidebar.mode === 'floating' ? 'inline' : 'trail'"
       />
-    </div>
-    <div v-if="sidebar.mode === 'docked'" class="cp-sidebar__footer">
-      <craft-nav-list>
-        <craft-nav-item
-          ref="collapseItem"
-          :button="true"
-          :icon="icon"
-          :icon-only="collapsed || undefined"
-          @click="toggleCollapsed"
-        >
-          {{ collapsed ? t('Expand') : t('Collapse') }}
-        </craft-nav-item>
-      </craft-nav-list>
     </div>
   </nav>
 </template>
@@ -151,16 +152,12 @@
 
   .cp-sidebar[data-mode='docked'] {
     --badge-border-color: var(--c-surface-page);
-    height: calc(
-      100dvh - var(--cp-top-bar-visible-height, 0px) - var(
-          --cp-debug-bar-height,
-          0px
-        )
-    );
-    max-height: 100%;
+    height: 100%;
     transform: none;
-    position: sticky;
-    inset-block-start: 0;
+
+    .cp-sidebar__body {
+      padding-inline: var(--cp-sidebar-padding);
+    }
   }
 
   .cp-sidebar[data-mode='floating'] {
@@ -170,17 +167,30 @@
     inset-block-end: 0;
     inset-inline-start: 0;
     inset-inline-end: auto;
-    border-radius: 0 var(--c-radius-md) var(--c-radius-md) 0;
+    border-start-end-radius: var(--c-radius-md);
+    border-end-end-radius: var(--c-radius-md);
     transform: translateX(0);
     width: clamp(calc(240rem / 16), 60dvw, calc(320rem / 16));
-    transition: transform 200ms cubic-bezier(0, 0.55, 0.45, 1);
+    transition:
+      transform 200ms cubic-bezier(0, 0.55, 0.45, 1),
+      visibility 0s;
     background-color: var(--c-surface-overlay);
     box-shadow: var(--c-shadow-overlay);
   }
 
-  /* Only a floating sidebar leaves; a docked one narrows to the icon rail. */
+  /* Only a floating sidebar leaves; a docked one narrows to the icon rail.
+     It slides out past its own edge, then hides once it's gone, so its
+     shadow doesn't reach back into the page. */
   .cp-sidebar[data-mode='floating'][data-visibility='hidden'] {
+    visibility: hidden;
     transform: translateX(-100%);
+    transition:
+      transform 200ms cubic-bezier(0, 0.55, 0.45, 1),
+      visibility 0s 200ms;
+
+    &:dir(rtl) {
+      transform: translateX(100%);
+    }
   }
 
   .cp-sidebar--collapsed {
@@ -203,11 +213,8 @@
 
   .cp-sidebar__body {
     padding-block: var(--c-spacing-md);
-    /* Centers the first item on the content's header bar, which starts below
-       the body's border. */
-    padding-block-start: calc(
-      var(--cp-body-border-width) + var(--cp-header-touch-target-offset)
-    );
+    /* Centers the first item on the content's header bar. */
+    padding-block-start: var(--cp-header-touch-target-offset);
     padding-inline: var(--c-spacing-md);
     flex: 1 1 auto;
     min-height: 0;
@@ -218,23 +225,5 @@
     .cp-sidebar__body {
       padding-block-start: calc(var(--c-spacing-md) + 2px);
     }
-  }
-
-  .cp-sidebar__footer {
-    flex: 0 0 auto;
-    display: grid;
-    align-items: center;
-    margin-block-start: auto;
-    padding-block: var(--c-spacing-sm);
-    padding-inline: var(--c-spacing-md);
-    min-height: calc(var(--cp-footer-height) + 1px);
-    position: sticky;
-    z-index: 1;
-    border-block-start: 1px solid transparent;
-    inset-block-end: var(--cp-debug-bar-height, 0px);
-  }
-
-  .cp-sidebar--scrolling .cp-sidebar__footer {
-    border-block-start-color: var(--c-color-border-quiet);
   }
 </style>

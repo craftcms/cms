@@ -28,11 +28,12 @@ class CpAsset implements LegacyAssetInterface
             'arrow-down',
             'arrow-left',
             'arrow-right',
+            'arrow-right-arrow-left',
             'arrow-up',
+            'arrow-up-right-from-square',
             'arrows-rotate',
             'asterisk',
             'asterisk-slash',
-            'clipboard',
             'clone',
             'clone-dashed',
             'duplicate',
@@ -44,10 +45,8 @@ class CpAsset implements LegacyAssetInterface
             'pencil',
             'plus',
             'remove',
-            'share',
             'trash',
             'xmark',
-            'xmark-large',
         ]);
     }
 }

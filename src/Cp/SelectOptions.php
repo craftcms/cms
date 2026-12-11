@@ -11,7 +11,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Route\CurrentElement;
-use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Env;
@@ -636,7 +636,7 @@ class SelectOptions
                 ! in_array('GET', $route->methods(), true) ||
                 str_starts_with($name, 'craft.') ||
                 ! self::isAppRoute($route, $action, $appNamespace) ||
-                ! ElementRoute::isValid($name) ||
+                ! RouteDestination::isValid($name) ||
                 ($elementType !== null && ! self::routeAcceptsElementType($route, $action, $elementType))
             ) {
                 continue;
@@ -678,6 +678,30 @@ class SelectOptions
                 'label' => t('Routes'),
                 'type' => 'optgroup',
                 'options' => array_values(Arr::sort($suggestions, 'label')),
+            ],
+        ];
+    }
+
+    /**
+     * Returns the application’s controller actions, for Settings → Routes destination autosuggestions.
+     *
+     * @phpstan-return list<array{label: string, type: 'optgroup', options: list<array{label: string, value: string}>}>
+     */
+    public static function getControllerActionSuggestions(): array
+    {
+        $actions = self::controllerActions(app()->getNamespace());
+
+        if ($actions === []) {
+            return [];
+        }
+
+        sort($actions);
+
+        return [
+            [
+                'label' => t('Controllers'),
+                'type' => 'optgroup',
+                'options' => array_map(fn (string $action): array => ['label' => $action, 'value' => $action], $actions),
             ],
         ];
     }

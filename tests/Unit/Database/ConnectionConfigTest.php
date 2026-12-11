@@ -129,6 +129,23 @@ it('builds requirement checker dsn values from read/write connection config', fu
     DB::purge('pgsql_dsn_test');
 });
 
+it('builds requirement checker dsn values with the PDO MySQL driver for MariaDB connections', function () {
+    config()->set('database.connections.mariadb_dsn_test', [
+        'driver' => 'mariadb',
+        'host' => '10.0.0.1',
+        'port' => 3307,
+        'database' => 'craft',
+        'username' => 'craft',
+        'password' => 'secret',
+    ]);
+
+    $connection = DB::connection('mariadb_dsn_test');
+
+    expect(ConnectionConfig::dsn($connection))->toBe('mysql:host=10.0.0.1;port=3307;dbname=craft;user=craft;password=secret');
+
+    DB::purge('mariadb_dsn_test');
+});
+
 it('uses the current sqlite connection for bulk operations after boot', function (bool $explicitConnection) {
     $original = DB::getDefaultConnection();
     config()->set('database.connections.bulk_ops_after_boot', ['driver' => 'sqlite', 'database' => ':memory:']);

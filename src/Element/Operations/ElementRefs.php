@@ -4,13 +4,20 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Eloquent\EloquentElement;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
+use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -20,11 +27,18 @@ use Throwable;
  * @since 6.0.0
  */
 #[Singleton]
-readonly class ElementRefs
+class ElementRefs
 {
+    /**
+     * @var array<string,true> Keys of the element attributes whose values are being parsed for reference tags
+     *
+     * @see getRefTokenReplacement()
+     */
+    private array $parsingRefAttributes = [];
+
     public function __construct(
-        private Elements $elements,
-        private Sites $sites,
+        private readonly Elements $elements,
+        private readonly Sites $sites,
     ) {}
 
     public function parseRefs(string $str, ?int $defaultSiteId = null): string
@@ -58,7 +72,7 @@ readonly class ElementRefs
 
                 $refType = is_numeric($ref) ? 'id' : 'ref';
                 $token = '{'.Str::random(9).'}';
-                $allRefTagTokens[$siteId][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
+                $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
                 return $token;
             },
@@ -74,12 +88,15 @@ readonly class ElementRefs
         $search = [];
         $replace = [];
 
+        // When parsing on behalf of an authenticated GraphQL user, only resolve elements they can view
+        $user = GqlHelper::getSchemaUser();
+
         foreach ($allRefTagTokens as $siteId => $siteTokens) {
             foreach ($siteTokens as $elementType => $tokensByType) {
                 foreach ($tokensByType as $refType => $tokensByName) {
                     $refNames = array_keys($tokensByName);
                     $elementQuery = $this->elements->createElementQuery($elementType)
-                        ->siteId($siteId)
+                        ->siteId($siteId === '*' ? null : $siteId)
                         ->status(null);
 
                     if ($refType === 'id') {
@@ -90,6 +107,10 @@ readonly class ElementRefs
 
                     $elements = [];
                     foreach ($elementQuery->all() as $element) {
+                        if ($user && ! $this->canView($element, $user)) {
+                            continue;
+                        }
+
                         $ref = $refType === 'id' ? $element->id : $element->getRef();
                         $elements[$ref] = $element;
 
@@ -103,7 +124,15 @@ readonly class ElementRefs
 
                         foreach ($tokens as [$token, $attribute, $fallback, $fullMatch]) {
                             $search[] = $token;
-                            $replace[] = $this->getRefTokenReplacement($element, $attribute, $fallback, $fullMatch);
+
+                            // Custom fields hidden from the user by field layout conditions get the fallback too
+                            if ($user && $element && $attribute && $this->isFieldHidden($element, $attribute, $user)) {
+                                $replace[] = $fallback;
+
+                                continue;
+                            }
+
+                            $replace[] = $this->getRefTokenReplacement($element, $attribute, $fallback, $fullMatch, $user);
                         }
                     }
                 }
@@ -267,22 +296,107 @@ readonly class ElementRefs
         return $site === null ? false : $site->id;
     }
 
+    /**
+     * Returns whether a user can view an element, including, for nested elements, whether the field that contains
+     * them is visible to the user on each owner in the chain.
+     */
+    private function canView(ElementInterface $element, User $user): bool
+    {
+        if (! Gate::forUser($user)->allows('view', $element)) {
+            return false;
+        }
+
+        while ($element instanceof NestedElementInterface) {
+            $owner = $element->getOwner();
+            $field = $element->getField();
+
+            if (! $owner || ! $field) {
+                break;
+            }
+
+            if ($this->isFieldHidden($owner, "field:$field->handle", $user)) {
+                return false;
+            }
+
+            $element = $owner;
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns whether a reference tag’s attribute is a custom field that the element’s field layout conditions hide
+     * from the user.
+     */
+    private function isFieldHidden(ElementInterface $element, string $attribute, User $user): bool
+    {
+        // Elements read `field:handle` as the field with that handle
+        if (str_starts_with($attribute, 'field:')) {
+            $attribute = substr($attribute, 6);
+        } elseif ($element instanceof EloquentElement && $element->isModelAttribute($attribute)) {
+            // Model attributes take precedence over same-named custom fields
+            return false;
+        }
+
+        $layout = $element->getFieldLayout();
+        $field = $layout?->getFieldByHandle($attribute);
+
+        if (! $field) {
+            return false;
+        }
+
+        // Check user conditions against the schema user, as the schema does, whoever the current user is
+        if (! GqlHelper::isFieldVisibleToUser($field, $user)) {
+            return true;
+        }
+
+        return array_all($layout->getVisibleCustomFields($element), fn (FieldInterface $field): bool => $field->handle !== $attribute);
+    }
+
+    /**
+     * @param  User|null  $user  The authenticated GraphQL user, whose permissions element values are checked against
+     */
     private function getRefTokenReplacement(
         ?ElementInterface $element,
         ?string $attribute,
         string $fallback,
         string $fullMatch,
+        ?User $user = null,
     ): string {
         if ($element === null) {
             return $fallback;
         }
 
-        if (empty($attribute) || ! isset($element->$attribute)) {
+        // {asset:123:transform:handle} references a transform of the asset
+        $transform = $element instanceof Asset && $attribute !== null && str_starts_with($attribute, 'transform:')
+            ? substr($attribute, 10)
+            : null;
+
+        // Default to the URL if no attribute was given, or the element doesn't have it.
+        // (Attributes that exist but are null resolve to an empty string.)
+        if (
+            empty($attribute) ||
+            ($transform === null && ! isset($element->$attribute) && ! $element->canGetProperty($attribute))
+        ) {
             return (string) $element->getUrl();
         }
 
+        // A value that references an attribute already being parsed would loop forever
+        $key = "$element->id:$element->siteId:$attribute";
+
+        if (isset($this->parsingRefAttributes[$key])) {
+            return $fallback;
+        }
+
+        $this->parsingRefAttributes[$key] = true;
+
         try {
-            $value = $element->$attribute;
+            $value = $transform !== null ? $element->transform($transform)->url : $element->$attribute;
+
+            // Elements returned by the attribute (e.g. `parent` or `author`) must be viewable too
+            if ($user && $value instanceof ElementInterface && ! $this->canView($value, $user)) {
+                return $fallback;
+            }
 
             if (is_object($value) && ! method_exists($value, '__toString')) {
                 throw new Exception('Object of class '.$value::class.' could not be converted to string');
@@ -293,6 +407,8 @@ readonly class ElementRefs
             Log::error("An exception was thrown when parsing the ref tag \"$fullMatch\":\n".$throwable->getMessage(), [__METHOD__]);
 
             return $fallback;
+        } finally {
+            unset($this->parsingRefAttributes[$key]);
         }
     }
 }

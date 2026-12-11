@@ -3,10 +3,10 @@ import {
   draggable,
   dropTargetForElements,
   monitorForElements,
-} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
-import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
-import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/element/preserve-offset-on-source';
-import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
+} from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import {combine} from '@atlaskit/pragmatic-drag-and-drop/utils/combine';
+import {preserveOffsetOnSource} from '@atlaskit/pragmatic-drag-and-drop/utils/preserve-offset-on-source';
+import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/utils/set-custom-native-drag-preview';
 import {
   attachInstruction,
   extractInstruction,

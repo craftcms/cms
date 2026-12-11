@@ -26,6 +26,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ beforeEach(function (): void {
             'driver' => 'local', 'root' => storage_path('framework/testing/lifecycle-assets'),
         ]);
         Storage::fake('lifecycle-assets');
-        $volume = Volume::factory()->create(['fs' => 'lifecycle-assets']);
+        $volume = Volume::factory()->create(['disk' => 'lifecycle-assets']);
         $folder = VolumeFolder::factory()->create(['volumeId' => $volume->id, 'path' => '']);
         $asset = AssetModel::factory()->createElement([
             'volumeId' => $volume->id, 'folderId' => $folder->id, 'filename' => 'original.txt', 'kind' => 'text',
@@ -101,7 +102,7 @@ it('returns live validation errors for proposed changes without persisting them'
 
 it('allows viewers to validate saved state but requires update permissions for proposals and restore', function (): void {
     $viewer = User::factory()->withPermissions([
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}",
     ])->create(['admin' => false]);
 
@@ -132,7 +133,7 @@ it('restores discoverable deleted elements and leaves active elements unchanged 
             'driver' => 'local', 'root' => storage_path('framework/testing/lifecycle-trashed-assets'),
         ]);
         Storage::fake('lifecycle-trashed-assets');
-        Cms::config()->trashedAssetDisk('lifecycle-trashed-assets');
+        Cms::config()->assets->trashDisk('lifecycle-trashed-assets');
     }
 
     app(Elements::class)->deleteElement($element);
@@ -189,7 +190,7 @@ it('duplicates canonical entries and saved drafts as independent content in the 
 
 it('lets creators duplicate as unpublished content without granting canonical duplication', function (): void {
     $creator = User::factory()->withPermissions([
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}",
         "createEntries:{$this->section->uid}",
     ])->create(['admin' => false]);
@@ -208,7 +209,7 @@ it('validates saved drafts without exposing peer drafts to unauthorized viewers'
     $canonical = app(Elements::class)->getElementById($this->entry['id'], Entry::class);
     $draft = app(Drafts::class)->createDraft($canonical, $this->actor->id);
     $viewer = User::factory()->withPermissions([
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}",
         "createEntries:{$this->section->uid}",
     ])->create(['admin' => false]);
@@ -254,7 +255,7 @@ it('duplicates addresses without changing ownership and validates owner changes 
         ->assertJsonStructure(['result' => ['structuredContent' => ['errors' => ['countryCode']]]]);
     expect(Address::find()->id($address['id'])->one()->countryCode)->toBe('BE');
 
-    $editor = User::factory()->withPermissions(['accessCp', 'viewUsers'])->create(['admin' => false]);
+    $editor = User::factory()->withPermissions(['accessCp', 'accessMcp', 'viewUsers'])->create(['admin' => false]);
     $ownAddress = app(ElementCapabilities::class)->create('addresses', [
         'ownerId' => $editor->id, 'countryCode' => 'BE', 'title' => 'Work',
         'locality' => 'Brussels', 'postalCode' => '1000', 'addressLine1' => 'Example Street 2',
@@ -277,7 +278,7 @@ it('preserves user identity during uniqueness validation and enforces restricted
         ->assertJsonPath('result.structuredContent.valid', false)
         ->assertJsonStructure(['result' => ['structuredContent' => ['errors' => ['email']]]]);
 
-    $editor = User::factory()->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+    $editor = User::factory()->withPermissions(['accessCp', 'accessMcp', 'viewUsers', 'editUsers'])
         ->create(['admin' => false]);
     ($this->callLifecycle)('elements_validate', ['type' => 'users',
         'id' => $other->id, 'attributes' => ['admin' => true],
@@ -303,7 +304,7 @@ it('validates proposed asset attributes without moving files and still requires 
 
     $volume = $asset->getVolume();
     $editor = User::factory()->withPermissions([
-        'accessCp', "viewAssets:$volume->uid", "viewPeerAssets:$volume->uid",
+        'accessCp', 'accessMcp', "viewAssets:$volume->uid", "viewPeerAssets:$volume->uid",
         "saveAssets:$volume->uid", "savePeerAssets:$volume->uid",
     ])->create(['admin' => false]);
     ($this->callLifecycle)('elements_validate', ['type' => 'assets',
@@ -356,6 +357,50 @@ it('restores all supported site variants when loading the deleted entry in one s
         ->and(Entry::find()->id($entry['id'])->siteId('*')->trashed(true)->status(null)->exists())->toBeFalse();
 });
 
+it('only deletes entries and drafts through a site the user can edit', function (): void {
+    $otherSite = Site::factory()->create();
+    $type = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($type)->withSites($otherSite)->create();
+    EntryTypes::refreshEntryTypes();
+
+    $entryId = app(ElementCapabilities::class)->create('entries', [
+        'sectionId' => $section->id, 'title' => 'Multisite entry', 'enabled' => true,
+    ])['element']['id'];
+    $draft = app(Drafts::class)->createDraft(Entry::find()->id($entryId)->one(), $this->actor->id);
+
+    $user = User::factory()->withPermissions([
+        'accessCp',
+        'accessMcp',
+        'editSite:'.Sites::getPrimarySite()->uid,
+        "viewEntries:$section->uid",
+        "deleteEntries:$section->uid",
+        "viewPeerEntries:$section->uid",
+        "deletePeerEntries:$section->uid",
+        "viewPeerEntryDrafts:$section->uid",
+        "deletePeerEntryDrafts:$section->uid",
+    ])->create(['admin' => false]);
+
+    $call = function (string $tool, int $id, int $siteId) use ($user): TestResponse {
+        Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
+
+        return McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => ['type' => 'entries', 'id' => $id, 'siteId' => $siteId]]);
+    };
+
+    // The user can't edit the other site, so neither the draft nor the entry can be deleted through it
+    $call('drafts_delete', $draft->id, $otherSite->id)->assertOk()->assertJsonPath('result.isError', true);
+    $call('elements_delete', $entryId, $otherSite->id)->assertOk()->assertJsonPath('result.isError', true);
+
+    expect(Entry::find()->id($entryId)->siteId('*')->status(null)->count())->toBe(2)
+        ->and(Entry::find()->drafts()->id($draft->id)->siteId('*')->status(null)->count())->toBe(2);
+
+    // Through the primary site, which the user can edit, deleting still works as it does in the control panel
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $call('drafts_delete', $draft->id, $primarySiteId)->assertOk()->assertJsonPath('result.structuredContent.deleted', true);
+    $call('elements_delete', $entryId, $primarySiteId)->assertOk()->assertJsonPath('result.structuredContent.deleted', true);
+
+    expect(Entry::find()->id($entryId)->siteId('*')->status(null)->exists())->toBeFalse();
+});
+
 it('reports an asset restore failure when deletion removed its file', function (): void {
     $asset = ($this->newAsset)();
     ($this->callLifecycle)('elements_delete', ['type' => 'assets', 'id' => $asset->id])
@@ -383,6 +428,7 @@ it('validates proposed nested content without saving or deleting nested entries'
         'fields' => ['blocks' => [
             'entries' => [['proposedBlock' => ['title' => str_repeat('x', 256)]]],
             'sortOrder' => ['new:1'],
+            'delete' => [$source->id],
         ]],
     ])->assertOk()->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.valid', false)
@@ -394,6 +440,7 @@ it('validates proposed nested content without saving or deleting nested entries'
         'fields' => ['blocks' => [
             'entries' => [['proposedBlock' => ['title' => 'Proposed block']]],
             'sortOrder' => ['new:1'],
+            'delete' => [$source->id],
         ]],
     ])->assertOk()->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.valid', true);

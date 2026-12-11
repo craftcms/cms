@@ -1,4 +1,6 @@
 import {t} from '@craftcms/ui/utilities/translate';
+import {html, LitElement} from 'lit';
+import {property, state} from 'lit/decorators.js';
 import type {Notification} from '../notification';
 
 const POSITIONS = ['start-start', 'start-end', 'end-start', 'end-end'];
@@ -25,19 +27,69 @@ interface Timed {
  * focus expands it. Timers pause while it's expanded or the page is hidden.
  *
  * Light DOM on purpose: notifications are added straight into the regions,
- * and `resources/css/messages.css` styles them.
+ * and `resources/css/messages.css` styles them. The template has no bindings
+ * inside the regions, so rendering never touches what's been added to them.
  *
  * @attr position - Which corner the stack sits in: `start-start`,
  *   `start-end`, `end-start` or `end-end`, block axis first. Defaults to the
  *   user's preference (`Craft.notificationPosition`).
  */
-export class CpMessages extends HTMLElement {
+export class CpMessages extends LitElement {
+  /** Whether the stack is spread out. `messages.css` styles it by the attribute. */
+  @property({type: Boolean, reflect: true, attribute: 'data-expanded'})
+  expanded = false;
+
+  /** How many notifications are on screen, for the heading. */
+  @state() private count = 0;
+
   #instances = new Map<Element, Timed>();
   #resizeObserver?: ResizeObserver;
   #hovered = false;
   #interacting = false;
   #focusBefore: Element | null = null;
-  #listening = false;
+
+  constructor() {
+    super();
+
+    this.addEventListener('mouseenter', () => {
+      this.#hovered = true;
+      this.#updateExpanded();
+    });
+    this.addEventListener('mousemove', () => {
+      if (!this.#hovered) {
+        this.#hovered = true;
+        this.#updateExpanded();
+      }
+    });
+    this.addEventListener('mouseleave', () => {
+      // A press that drags off the stack (a swipe) keeps it open
+      if (!this.#interacting) {
+        this.#hovered = false;
+        this.#updateExpanded();
+      }
+    });
+    this.addEventListener('pointerdown', () => {
+      this.#interacting = true;
+      this.#updateExpanded();
+    });
+    this.addEventListener('focusin', (event) => {
+      if (!this.contains(event.relatedTarget as Node | null)) {
+        this.#focusBefore = event.relatedTarget as Element | null;
+      }
+      this.#updateExpanded();
+    });
+    this.addEventListener('focusout', () => {
+      // Wait for focus to land, so moving between notifications doesn't
+      // briefly collapse the stack
+      setTimeout(() => this.#updateExpanded());
+    });
+    this.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        this.#restoreFocus();
+        this.#updateExpanded();
+      }
+    });
+  }
 
   get position(): string {
     const position = this.getAttribute('position') ?? '';
@@ -48,9 +100,13 @@ export class CpMessages extends HTMLElement {
     this.setAttribute('position', position);
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
     this.id ||= 'messages';
     this.classList.add('cp-messages');
+    this.setAttribute('role', 'region');
+    this.setAttribute('aria-label', t('Messages'));
+    this.tabIndex = -1;
 
     if (!this.hasAttribute('position')) {
       const preferred = (window.Craft as {notificationPosition?: string})
@@ -58,8 +114,48 @@ export class CpMessages extends HTMLElement {
       this.position = preferred ?? 'end-start';
     }
 
-    this.#render();
-    this.#listen();
+    document.addEventListener('pointerup', this.#onPointerUp);
+    document.addEventListener('visibilitychange', this.#syncTimers);
+    this.updateStack();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    document.removeEventListener('pointerup', this.#onPointerUp);
+    document.removeEventListener('visibilitychange', this.#syncTimers);
+    this.#resizeObserver?.disconnect();
+    this.#resizeObserver = undefined;
+  }
+
+  protected override createRenderRoot(): HTMLElement {
+    return this;
+  }
+
+  protected override render() {
+    return html`
+      <h2
+        id="cp-notification-heading"
+        class="sr-only ${this.count === 0 ? 'hidden' : ''}"
+      >
+        ${t('Messages')}
+      </h2>
+      <div class="messages-stack">
+        <div class="message-region" role="alert"></div>
+        <div class="message-region" role="status"></div>
+      </div>
+    `;
+  }
+
+  protected override firstUpdated(): void {
+    // Anything shown before the regions were rendered landed on the element
+    // itself; move it into its region.
+    for (const card of this.querySelectorAll<HTMLElement>(
+      ':scope > .notification'
+    )) {
+      this.#region(card.dataset.type ?? '').append(card);
+    }
+
+    this.updateStack();
     this.#connectLegacyNotifier();
   }
 
@@ -159,9 +255,11 @@ export class CpMessages extends HTMLElement {
       '--cp-messages-count',
       String(Math.min(notifications.length, VISIBLE_COUNT))
     );
-    this.querySelector('#cp-notification-heading')?.classList.toggle(
-      'hidden',
-      notifications.length === 0
+    this.count = notifications.length;
+    // Shows the "Skip to messages" link (see messages.css).
+    document.documentElement.toggleAttribute(
+      'data-cp-messages',
+      notifications.length > 0
     );
 
     this.#updateExpanded();
@@ -174,7 +272,7 @@ export class CpMessages extends HTMLElement {
   timersPaused(): boolean {
     return (
       document.visibilityState === 'hidden' ||
-      this.hasAttribute('data-expanded') ||
+      this.expanded ||
       this.#interacting
     );
   }
@@ -193,79 +291,25 @@ export class CpMessages extends HTMLElement {
     }
   }
 
-  #listen(): void {
-    if (this.#listening) {
-      return;
+  #onPointerUp = (): void => {
+    if (this.#interacting) {
+      this.#interacting = false;
+      this.#hovered = this.matches(':hover');
+      this.#updateExpanded();
     }
-
-    this.#listening = true;
-    this.setAttribute('role', 'region');
-    this.setAttribute('aria-label', t('Messages'));
-    this.tabIndex = -1;
-
-    this.addEventListener('mouseenter', () => {
-      this.#hovered = true;
-      this.#updateExpanded();
-    });
-    this.addEventListener('mousemove', () => {
-      if (!this.#hovered) {
-        this.#hovered = true;
-        this.#updateExpanded();
-      }
-    });
-    this.addEventListener('mouseleave', () => {
-      // A press that drags off the stack (a swipe) keeps it open
-      if (!this.#interacting) {
-        this.#hovered = false;
-        this.#updateExpanded();
-      }
-    });
-    this.addEventListener('pointerdown', () => {
-      this.#interacting = true;
-      this.#updateExpanded();
-    });
-    document.addEventListener('pointerup', () => {
-      if (this.#interacting) {
-        this.#interacting = false;
-        this.#hovered = this.matches(':hover');
-        this.#updateExpanded();
-      }
-    });
-    this.addEventListener('focusin', (event) => {
-      if (!this.contains(event.relatedTarget as Node | null)) {
-        this.#focusBefore = event.relatedTarget as Element | null;
-      }
-      this.#updateExpanded();
-    });
-    this.addEventListener('focusout', () => {
-      // Wait for focus to land, so moving between notifications doesn't
-      // briefly collapse the stack
-      setTimeout(() => this.#updateExpanded());
-    });
-    this.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') {
-        this.#restoreFocus();
-        this.#updateExpanded();
-      }
-    });
-    document.addEventListener('visibilitychange', () => this.#syncTimers());
-  }
+  };
 
   #updateExpanded(): void {
-    const expanded =
+    this.expanded =
       this.#stacked().length > 0 &&
       (this.#hovered ||
         this.#interacting ||
         this.contains(document.activeElement));
 
-    if (this.hasAttribute('data-expanded') !== expanded) {
-      this.toggleAttribute('data-expanded', expanded);
-    }
-
     this.#syncTimers();
   }
 
-  #syncTimers(): void {
+  #syncTimers = (): void => {
     const paused = this.timersPaused();
 
     for (const element of this.#stacked()) {
@@ -276,7 +320,7 @@ export class CpMessages extends HTMLElement {
         notification?.resumeTimer();
       }
     }
-  }
+  };
 
   /** The notification shown in `element`, including legacy ones. */
   #instance(element: Element): Timed | undefined {
@@ -303,39 +347,6 @@ export class CpMessages extends HTMLElement {
     } else {
       (document.activeElement as HTMLElement | null)?.blur();
     }
-  }
-
-  #render(): void {
-    if (this.querySelector(':scope > .messages-stack')) {
-      return;
-    }
-
-    const heading = document.createElement('h2');
-    heading.id = 'cp-notification-heading';
-    heading.className = 'sr-only';
-    heading.textContent = t('Messages');
-
-    const alerts = document.createElement('div');
-    alerts.className = 'message-region';
-    alerts.setAttribute('role', 'alert');
-
-    const statuses = document.createElement('div');
-    statuses.className = 'message-region';
-    statuses.setAttribute('role', 'status');
-
-    // Anything shown before the element was upgraded lands on the element
-    // itself; move it into its region.
-    for (const card of this.querySelectorAll(':scope > .notification')) {
-      (card.getAttribute('data-type') === 'error' ? alerts : statuses).append(
-        card
-      );
-    }
-
-    const stack = document.createElement('div');
-    stack.className = 'messages-stack';
-    stack.append(alerts, statuses);
-
-    this.append(heading, stack);
   }
 
   /**

@@ -19,13 +19,31 @@ class ElementPlaceholders
     /** @var array<int, array<int, ElementInterface>>|null */
     private ?array $elements = null;
 
+    /** @var array<int, array<int, ElementInterface>> */
+    private array $replacements = [];
+
     /** @var array<string, array<int, ElementInterface>> */
     private array $uris = [];
 
-    public function setPlaceholderElement(ElementInterface $element): void
+    /**
+     * Stores a placeholder element.
+     *
+     * Element queries return a placeholder in place of the element it stands
+     * in for, even when the element itself wouldn't match the query, and URI
+     * lookups return it for its URI. With `$replaceOnly`, element queries only
+     * return it in place of the element when the element matches, and URI
+     * lookups only find it through the element.
+     */
+    public function setPlaceholderElement(ElementInterface $element, bool $replaceOnly = false): void
     {
         if (! $element->id || ! $element->siteId) {
             throw new InvalidArgumentException('Placeholder element is missing an ID');
+        }
+
+        if ($replaceOnly) {
+            $this->replacements[$element->getCanonicalId()][$element->siteId] = $element;
+
+            return;
         }
 
         $this->elements[$element->getCanonicalId()][$element->siteId] = $element;
@@ -36,6 +54,9 @@ class ElementPlaceholders
     }
 
     /**
+     * The placeholders element queries return even when the elements they
+     * stand in for don't match.
+     *
      * @return ElementInterface[]
      */
     public function getPlaceholderElements(): array
@@ -49,7 +70,7 @@ class ElementPlaceholders
 
     public function getPlaceholderElement(int $sourceId, int $siteId): ?ElementInterface
     {
-        return $this->elements[$sourceId][$siteId] ?? null;
+        return $this->elements[$sourceId][$siteId] ?? $this->replacements[$sourceId][$siteId] ?? null;
     }
 
     public function getPlaceholderByUri(string $uri, int $siteId): ?ElementInterface

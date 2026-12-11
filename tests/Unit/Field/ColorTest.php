@@ -78,6 +78,35 @@ GQL)->toArray();
         ->and($result['data']['color']['contrastRatio'])->toEqualWithDelta(8.59, 0.005);
 });
 
+it('returns HSL data for achromatic colors in GraphQL', function (string $hex, int $lightness) {
+    $schema = new Schema([
+        'query' => new ObjectType([
+            'name' => 'Query',
+            'fields' => [
+                'color' => [
+                    'type' => new Color()->getContentGqlType(),
+                    'resolve' => fn () => new ColorData($hex),
+                ],
+            ],
+        ]),
+    ]);
+
+    $result = GraphQL::executeQuery($schema, '{ color { hue saturation lightness hsl hsla } }')->toArray();
+
+    expect($result)->not->toHaveKey('errors')
+        ->and($result['data']['color'])->toBe([
+            'hue' => 0,
+            'saturation' => 0,
+            'lightness' => $lightness,
+            'hsl' => "hsl(0,0%,$lightness%)",
+            'hsla' => "hsla(0,0%,$lightness%,1)",
+        ]);
+})->with([
+    'gray' => ['#808080', 50],
+    'black' => ['#000000', 0],
+    'white' => ['#ffffff', 100],
+]);
+
 it('offers opacity in the color picker only when custom alpha is allowed', function () {
     $field = new Color(['allowCustomColors' => true, 'allowCustomAlpha' => true]);
     $control = $field->uiControl(new FieldContext('color', $field->normalizeValue('#ff000080', null)));
@@ -165,3 +194,11 @@ it('shows the custom opacity setting only when custom colors are allowed', funct
     expect($crawler->filter('[name="settings[allowCustomAlpha]"]')->count() > 0)->toBe($allowCustomColors)
         ->and($crawler->filter('[name="settings[graphqlMode]"]')->count())->toBeGreaterThan(0);
 })->with([true, false]);
+
+it('names the palette color in its errors', function () {
+    $field = new Color(['validateHandleUniqueness' => false, 'name' => 'Brand', 'handle' => 'brand', 'palette' => [['color' => 'not-a-color', 'label' => 'Broken']]]);
+
+    $field->validate();
+
+    expect($field->errors()->first('palette.0.color'))->toBe('Color is invalid.');
+});

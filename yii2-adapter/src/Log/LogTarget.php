@@ -14,7 +14,7 @@ class LogTarget extends Target
     /**
      * {@inheritdoc}
      */
-    public function export()
+    public function export(): void
     {
         foreach ($this->messages as $message) {
             [$text, $level, $category, $timestamp] = $message;

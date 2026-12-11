@@ -18,7 +18,7 @@ use function Laravel\Prompts\info;
  * @since 6.0.0
  */
 #[Aliases(['users/activation-url', 'users:activationUrl', 'users/activationUrl'])]
-#[Description('Creates a new user.')]
+#[Description('Generates an activation URL for a pending user.')]
 #[Signature('craft:users:activation-url {user}')]
 class ActivationUrlCommand extends Command implements PromptsForMissingInput
 {

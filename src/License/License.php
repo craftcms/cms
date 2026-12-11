@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\License;
 
+use Carbon\CarbonInterface;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -22,7 +23,11 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Uri;
+use Throwable;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -31,7 +36,7 @@ use function CraftCms\Cms\t;
  * @internal
  *
  * @phpstan-type Resolution array{type: string, plugin?: string, licenseId: string|int|null, edition?: string}
- * @phpstan-type Issue array{string, string, Resolution|null}
+ * @phpstan-type Issue array{0: string, 1: string, 2: Resolution|null, 3?: list<array{label: string, url: string}>}
  * @phpstan-type LicenseInfo array{id: string|int|null, edition: string|null, status: string|LicenseKeyStatus, timestamp?: int|null}
  *
  * @since 6.0.0
@@ -50,9 +55,9 @@ readonly class License
 
     public function key(): ?string
     {
-        if (defined('CRAFT_LICENSE_KEY')) {
-            $licenseKey = CRAFT_LICENSE_KEY;
-        } else {
+        $licenseKey = $this->environmentKey();
+
+        if ($licenseKey === null) {
             $path = $this->keyPath();
 
             // Check to see if the key exists
@@ -73,6 +78,16 @@ readonly class License
     }
 
     /**
+     * Returns the license key set by the `CRAFT_LICENSE_KEY` environment variable or PHP constant, if any.
+     */
+    public function environmentKey(): ?string
+    {
+        $licenseKey = defined('CRAFT_LICENSE_KEY') ? CRAFT_LICENSE_KEY : Env::get('CRAFT_LICENSE_KEY');
+
+        return is_string($licenseKey) && $licenseKey !== '' ? $licenseKey : null;
+    }
+
+    /**
      * Returns the path to the license key file.
      */
     public function keyPath(): string
@@ -89,6 +104,37 @@ readonly class License
     }
 
     /**
+     * Returns the data in the request’s license_shun cookie, or `null` if the request has none or it’s malformed.
+     *
+     * @return array{hash: string, timestamp: CarbonInterface, count: int}|null
+     */
+    public function shunCookieData(Request $request): ?array
+    {
+        $data = JsonHelper::decodeIfJson($request->cookie($this->shunCookieName()));
+
+        if (
+            ! is_array($data) ||
+            ! is_string($data['hash'] ?? null) ||
+            ! is_string($data['timestamp'] ?? null) ||
+            ! is_int($data['count'] ?? null)
+        ) {
+            return null;
+        }
+
+        try {
+            $timestamp = Date::parse($data['timestamp']);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return [
+            'hash' => $data['hash'],
+            'timestamp' => $timestamp,
+            'count' => $data['count'],
+        ];
+    }
+
+    /**
      * Returns a hash of the given licensing issues.
      *
      * @param  array<Issue|string>  $issues
@@ -100,6 +146,68 @@ readonly class License
         sort($resolveItems);
 
         return md5(implode('', $resolveItems));
+    }
+
+    /**
+     * Returns info about the active trials of Craft and plugins, from their licensing issues: a message naming them,
+     * and the URL of a Craft Console cart to buy them with. Returns null if there are none.
+     *
+     * Issues are only known once license info has been fetched, so this returns null until then.
+     *
+     * @return array{message: string, cartUrl: string}|null
+     */
+    public function trialInfo(): ?array
+    {
+        $issues = collect($this->issues([
+            LicenseKeyStatus::Trial->value,
+            LicenseKeyStatus::Astray->value,
+            'wrong_edition',
+        ]));
+
+        if ($issues->isEmpty()) {
+            return null;
+        }
+
+        $cmsIssues = $issues->filter(fn ($issue) => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
+        $pluginEditionIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-edition');
+        $pluginRenewalIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-renewal');
+
+        $names = $cmsIssues->map(fn ($issue) => $issue[0])->all();
+        foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {
+            $count = $group->count();
+            if ($count === 1) {
+                $names[] = $group->first()[0];
+            } elseif ($count !== 0) {
+                if ($group->first()[2]['type'] === 'plugin-edition') {
+                    $name = t('{count, spellout} {count, plural, =1{plugin} other{plugins}}', [
+                        'count' => $count,
+                    ]);
+                } else {
+                    $name = t('{count, spellout} plugin {count, plural, =1{update} other{updates}}', [
+                        'count' => $count,
+                    ]);
+                }
+                if (empty($names)) {
+                    $name = ucfirst($name);
+                }
+                $names[] = $name;
+            }
+        }
+
+        $message = t('{names} {total, plural, =1{is installed as a trial} other{are installed as trials}}.', [
+            'names' => collect($names)->sentence(),
+            'total' => $issues->count(),
+        ]);
+
+        $consoleUrl = rtrim(Api::craftIdEndpoint(), '/');
+        $cartUrl = Uri::of("$consoleUrl/cart/new")
+            ->withQuery(['items' => $issues->map(fn ($issue) => $issue[2])->all()])
+            ->value();
+
+        return [
+            'message' => $message,
+            'cartUrl' => $cartUrl,
+        ];
     }
 
     /**
@@ -314,7 +422,7 @@ readonly class License
             'target' => '_blank',
         ]);
 
-        if (defined('CRAFT_LICENSE_KEY')) {
+        if ($this->environmentKey() !== null) {
             $message = t('The Craft CMS license key in use belongs to {domain}', [
                 'domain' => $domainLink,
             ]);
@@ -333,18 +441,11 @@ readonly class License
             ]);
         }
 
-        $learnMoreLink = Html::a(
-            text: t('Learn more'),
-            url: 'https://craftcms.com/support/resolving-mismatched-licenses',
-            options: [
-                'class' => 'go',
-            ],
-        );
-
         return [
             $licenseData->name,
-            "$message $learnMoreLink",
+            $message,
             null,
+            [['label' => t('Learn more'), 'url' => 'https://craftcms.com/support/resolving-mismatched-licenses']],
         ];
     }
 

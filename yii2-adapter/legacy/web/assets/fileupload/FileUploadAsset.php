@@ -18,7 +18,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class FileUploadAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Yii2Adapter\View\LegacyAssets\FileUploadAsset::class);
     }

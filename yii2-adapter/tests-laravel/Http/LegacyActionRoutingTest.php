@@ -38,6 +38,19 @@ it('accepts null responses from plugin default controller action shorthand', fun
     expect($response)->toBeNull();
 });
 
+it('ignores the X-Rewrite-Url header', function() {
+    $request = IlluminateRequest::create('/foo/bar', 'GET', server: [
+        'HTTP_X_REWRITE_URL' => '/actions/users/session-info',
+    ]);
+    app()->instance('request', $request);
+
+    $yiiRequest = Craft::createObject(\craft\helpers\App::webRequestConfig());
+
+    expect($yiiRequest->getUrl())->toBe('/foo/bar')
+        ->and($yiiRequest->getFullPath())->toBe('foo/bar')
+        ->and($yiiRequest->getIsActionRequest())->toBeFalse();
+});
+
 it('preserves the original URI for legacy action param requests', function() {
     $request = IlluminateRequest::create('/contact?site=en', 'POST', [
         'action' => 'test-plugin/fail',
@@ -90,7 +103,7 @@ it('renders template routes from legacy url rules', function() {
     app(TemplateRoots::class)->register(TemplateMode::Cp, 'example-plugin', $templateRoot);
 
     TemplateMode::set(TemplateMode::Cp);
-    app()->instance('request', IlluminateRequest::create('/' . Cms::config()->cpTrigger . '/example-plugin'));
+    app()->instance('request', IlluminateRequest::create('/' . Cms::config()->routing->cpTrigger . '/example-plugin'));
 
     try {
         $response = Craft::$app->runAction('templates/render', [

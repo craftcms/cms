@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Queries\AssetQuery;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Database\Query\Builder as BaseBuilder;
 
 /**
  * @internal
@@ -85,9 +86,36 @@ trait QueriesSizes
         $query->whereNumericParam('assets.height', $value);
     }
 
-    public static function applySize(Builder $query, mixed $value): void
+    /**
+     * Applies a `size` param value, which may contain nested param values.
+     */
+    public static function applySize(Builder $query, mixed $value, string $boolean = 'and'): void
     {
-        $query->whereNumericParam('assets.size', $value, '=', Query::TYPE_BIGINT);
+        if (! is_array($value) || array_filter($value, is_array(...)) === []) {
+            $query->whereNumericParam('assets.size', $value, '=', Query::TYPE_BIGINT, $boolean);
+
+            return;
+        }
+
+        $first = reset($value);
+        $operator = 'or';
+
+        if (is_string($first) && in_array(strtolower(trim($first)), ['and', 'or', 'not'], true)) {
+            $operator = strtolower(trim($first));
+            array_shift($value);
+        }
+
+        $nested = function (BaseBuilder $query) use ($value, $operator): void {
+            foreach ($value as $item) {
+                static::applySize($query, $item, $operator === 'and' ? 'and' : 'or');
+            }
+        };
+
+        if ($operator === 'not') {
+            $query->whereNot($nested, null, null, $boolean);
+        } else {
+            $query->where($nested, null, null, $boolean);
+        }
     }
 
     /**
@@ -178,6 +206,7 @@ trait QueriesSizes
      * | `1000` | with a size of 1,000 bytes (1KB).
      * | `'< 1000000'` | with a size of less than 1,000,000 bytes (1MB).
      * | `['>= 1000', '< 1000000']` | with a size between 1KB and 1MB.
+     * | `['or', ['and', '>= 500', '< 1500'], ['and', '>= 2500', '< 3500']]` | with a size between 500 and 1,499 bytes, or 2,500 and 3,499 bytes.
      *
      * ---
      *

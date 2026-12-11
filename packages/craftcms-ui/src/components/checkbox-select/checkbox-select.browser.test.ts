@@ -17,9 +17,14 @@ beforeEach(() => {
 });
 
 const settle = async (element: CraftCheckboxSelect) => {
-  await element.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
-  await element.updateComplete;
+  do {
+    await element.updateComplete;
+  } while (element.isUpdatePending);
+  await Promise.all(
+    [...element.querySelectorAll('craft-checkbox')].map(
+      (checkbox) => checkbox.updateComplete
+    )
+  );
 };
 
 async function create(
@@ -154,6 +159,17 @@ it('posts only the “All” value while “All” is checked in single-value mo
   expect(all.checked).toBe(false);
   expect(posted(form, 'sources[]')).toEqual(['title', 'postDate']);
   expect(element.value).toEqual(['title', 'postDate']);
+
+  // Every option checked by hand doesn't ask for options added later.
+  await userEvent.click(input(element, 'author'));
+  await settle(element);
+
+  expect(all.checked).toBe(false);
+  expect(
+    element.querySelector<CraftCheckbox>('.all craft-checkbox')!.indeterminate
+  ).toBe(true);
+  expect(posted(form, 'sources[]')).toEqual(['title', 'author', 'postDate']);
+  expect(element.value).toEqual(['title', 'author', 'postDate']);
 });
 
 it('takes the “All” value as its model value before its first render', async () => {
@@ -198,6 +214,16 @@ it('checks every option from “All” in each-value mode, posting their values'
   await settle(element);
   expect(allCheckbox.indeterminate).toBe(true);
 
+  await userEvent.click(input(element, 'author'));
+  await userEvent.click(input(element, 'postDate'));
+  await settle(element);
+  expect(element.querySelector<HTMLInputElement>('.all input')!.checked).toBe(
+    true
+  );
+
+  await userEvent.click(input(element, 'author'));
+  await userEvent.click(input(element, 'postDate'));
+  await settle(element);
   await userEvent.click(element.querySelector<HTMLInputElement>('.all input')!);
   await settle(element);
 

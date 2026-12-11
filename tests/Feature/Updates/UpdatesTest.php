@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Dashboard\Widgets\Updates as UpdatesWidget;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\AboutCraft;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Shared\Models\Info;
@@ -13,17 +14,21 @@ use CraftCms\Cms\Update\Data\UpdateRelease;
 use CraftCms\Cms\Update\Data\Updates as UpdatesData;
 use CraftCms\Cms\Update\Events\CriticalUpdateReleased;
 use CraftCms\Cms\Update\Updates;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
+
 beforeEach(function () {
     $this->updates = app(Updates::class);
 
     Http::fake([
-        Api::craftApiEndpoint().'/updates' => [
+        Api::craftApiEndpoint().'/updates*' => [
             'cms' => [],
             'plugins' => [],
         ],
@@ -44,6 +49,26 @@ it('explains why package commands cannot run without Composer', function (string
     'update' => ['craft:update', ['handle' => ['craft'], '--force' => true]],
     'install' => ['craft:update:composer-install', []],
 ]);
+
+it('does not request a license key for Craft Cloud projects', function () {
+    $this->mock(License::class, function ($mock) {
+        $mock->shouldReceive('key')->andReturnNull();
+        $mock->shouldReceive('environmentKey')->andReturnNull();
+    });
+    $this->mock(Api::class, function ($mock) {
+        $mock->shouldNotReceive('getLicenseInfo');
+        $mock->shouldReceive('getUpdates')->andReturn(['cms' => ['status' => 'eligible'], 'plugins' => []]);
+    });
+    putenv('CRAFT_CLOUD_PROJECT_ID=test-project');
+
+    try {
+        $this->artisan('craft:update:info')
+            ->doesntExpectOutput('No license key found.')
+            ->assertExitCode(0);
+    } finally {
+        putenv('CRAFT_CLOUD_PROJECT_ID');
+    }
+});
 
 it('can check if update info is cached', function () {
     expect($this->updates->isUpdateInfoCached())->toBe(false);
@@ -99,16 +124,17 @@ it('can get updates', function () {
     expect($this->updates->totalAvailableUpdates())->toBe(0);
 });
 
-it('records when it fetched updates, and passes it to the Updates widget', function () {
+it('records when it fetched updates, and passes it to the About Craft CMS widget', function () {
+    actingAs(User::find()->one());
     $this->freezeSecond();
     $this->mock(Api::class)->shouldReceive('getUpdates')->andReturn(['cms' => ['status' => 'eligible'], 'plugins' => []]);
     app()->forgetInstance(Updates::class);
     $updates = app(Updates::class);
 
-    expect(app(UpdatesWidget::class)->props()['dateFetched'])->toBeNull();
+    expect(app(AboutCraft::class)->toArray()['updates']['dateFetched'])->toBeNull();
 
     expect($updates->getUpdates(true)->dateFetched?->getTimestamp())->toBe(now()->getTimestamp())
-        ->and(app(UpdatesWidget::class)->props()['dateFetched'])->toBe(now()->format(DATE_ATOM));
+        ->and(app(AboutCraft::class)->toArray()['updates']['dateFetched'])->toBe(now()->format(DATE_ATOM));
 });
 
 it('leaves out when it fetched updates that it couldn’t fetch', function () {
@@ -130,6 +156,18 @@ it('can return if a craft update is pending', function () {
 
     expect($this->updates->isCraftUpdatePending())->toBe(true);
     expect($this->updates->isUpdatePending())->toBe(true);
+});
+
+it('reports a new Craft version to the Craft API once, after the response', function () {
+    Info::fetch()->update(['version' => '5.0.0']);
+
+    get('/');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    expect(Info::fetch()->version)->toBe(Cms::VERSION);
+
+    get('/');
+    Http::assertSentCount(1);
 });
 
 it('can return if migrations are pending', function () {

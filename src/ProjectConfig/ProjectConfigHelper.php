@@ -11,7 +11,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json as JsonHelper;
 use CraftCms\Cms\Support\Str;
-use CraftCms\DependencyAwareCache\Dependency\AllDependencies;
+use CraftCms\DependencyAwareCache\Dependency\AnyDependency;
 use CraftCms\DependencyAwareCache\Dependency\CallbackDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Support\Facades\Log;
@@ -304,9 +304,9 @@ class ProjectConfigHelper
      * ];
      *
      * // "Pack" the array so it doesn't get reordered to [bar=>2,foo=>1]
-     * $packedArray = \craft\helpers\ProjectConfig::packAssociativeArray($myArray);
+     * $packedArray = \CraftCms\Cms\ProjectConfig\ProjectConfigHelper::packAssociativeArray($myArray);
      *
-     * Craft::$app->projectConfig->set($configKey, $packedArray);
+     * \CraftCms\Cms\Support\Facades\ProjectConfig::set($configKey, $packedArray);
      * ```
      *
      * @param  bool  $recursive  Whether to process nested associative arrays as well
@@ -567,7 +567,7 @@ class ProjectConfigHelper
             }
 
             return Diff::diff($currentConfig, $pendingConfig);
-        }, new AllDependencies([
+        }, new AnyDependency([
             $projectConfig->getCacheDependency(),
             new CallbackDependency(fn (): string => md5(JsonHelper::encode(app(ProjectConfig::class)->get(null, true)))),
         ]));

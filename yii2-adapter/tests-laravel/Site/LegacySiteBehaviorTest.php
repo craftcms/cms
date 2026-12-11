@@ -15,7 +15,7 @@ class TestSiteBehavior extends Behavior
 {
     private ?string $_foo = 'bar';
 
-    public function attach($owner)
+    public function attach($owner): void
     {
         if (!$owner instanceof LegacySite) {
             throw new RuntimeException('TestSiteBehavior can only attach to legacy site instances.');

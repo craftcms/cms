@@ -25,8 +25,6 @@ use function Laravel\Prompts\select;
 
 trait IndexesAssets
 {
-    private bool $cacheRemoteImages;
-
     private bool $deleteEmptyFolders;
 
     private bool $deleteMissingAssets;
@@ -34,6 +32,8 @@ trait IndexesAssets
     private bool $createMissingAssets;
 
     private bool $analyzeImages;
+
+    private bool $skippedListings;
 
     private function parseBooleanOption(string|int|bool $value): bool
     {
@@ -46,25 +46,38 @@ trait IndexesAssets
     /** @param list<Volume> $volumes */
     protected function indexAssets(array $volumes, string $path = '', int $startAt = 0): void
     {
-        $this->cacheRemoteImages = $this->hasOption('cacheRemoteImages') && $this->parseBooleanOption($this->option('cacheRemoteImages'));
         $this->deleteEmptyFolders = $this->parseBooleanOption($this->option('deleteEmptyFolders'));
         $this->deleteMissingAssets = $this->parseBooleanOption($this->option('deleteMissingAssets'));
         $this->createMissingAssets = $this->parseBooleanOption($this->option('createMissingAssets'));
         $this->analyzeImages = $this->hasOption('analyzeImages') && $this->parseBooleanOption($this->option('analyzeImages'));
 
+        $this->skippedListings = false;
+
         $this->newLine();
 
         $session = AssetIndexer::createIndexingSession(
             volumeList: $volumes,
-            cacheRemoteImages: $this->cacheRemoteImages,
             isCli: true,
             listEmptyFolders: $this->deleteEmptyFolders,
             analyzeImages: $this->analyzeImages,
         );
 
-        $missingRecordsByFilename = collect($volumes)
-            ->flatMap(fn (Volume $volume) => $this->processVolume($volume, $path, $startAt, $session))
-            ->all();
+        $missingRecordsByFilename = [];
+
+        foreach ($volumes as $volume) {
+            $missingRecordsByFilename = [
+                ...$missingRecordsByFilename,
+                ...$this->processVolume($volume, $path, $startAt, $session),
+            ];
+        }
+
+        if ($this->skippedListings) {
+            // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
+            $this->warn('Skipped checking for missing assets and folders, because some files weren’t indexed.');
+            AssetIndexer::stopIndexingSession($session);
+
+            return;
+        }
 
         // Manually close the indexing session.
         $session->actionRequired = true;
@@ -108,7 +121,7 @@ trait IndexesAssets
             $totalMissingFiles = count($remainingMissingFiles);
 
             $this->components->task(
-                'Deleting the'.($totalMissingFiles > 1 ? ' '.$totalMissingFiles : '').' missing asset record'.Str::plural('record', $totalMissingFiles),
+                'Deleting the'.($totalMissingFiles > 1 ? ' '.$totalMissingFiles : '').' missing asset '.Str::plural('record', $totalMissingFiles),
                 function () use ($assetIds) {
                     $assets = Asset::find()->id($assetIds)->site('*')->unique()->get();
 
@@ -135,7 +148,11 @@ trait IndexesAssets
         AssetIndexer::stopIndexingSession($session);
     }
 
-    /** @return array<string, list<MissingAssetException>> */
+    /**
+     * @return array<string, list<MissingAssetException>>
+     *
+     * @phpstan-impure
+     */
     private function processVolume(
         Volume $volume,
         string $path,
@@ -155,6 +172,7 @@ trait IndexesAssets
             $description = "#{$count}: <fg=cyan>{$item->getUri()}".($item->getIsDir() ? '/' : '').'</>';
 
             if ($count < $startAt) {
+                $this->skippedListings = true;
                 $this->components->twoColumnDetail($description, '<fg=yellow;options=bold>SKIPPED</>');
 
                 continue;
@@ -163,7 +181,7 @@ trait IndexesAssets
             try {
                 $item->getIsDir()
                     ? AssetIndexer::indexFolderByListing($volume, $item, $session->id, $this->createMissingAssets)
-                    : AssetIndexer::indexFileByListing($volume, $item, $session->id, $this->cacheRemoteImages, $this->createMissingAssets, $this->analyzeImages);
+                    : AssetIndexer::indexFileByListing($volume, $item, $session->id, $this->createMissingAssets, $this->analyzeImages);
             } catch (MissingAssetException|MissingVolumeFolderException $e) {
                 $missingRecords->add($e);
 
@@ -287,7 +305,7 @@ trait IndexesAssets
                             'dateUpdated' => Query::prepareDateForDb(now()),
                         ]);
 
-                    AssetIndexer::indexFileByEntry($e->indexEntry, $this->cacheRemoteImages, false, $this->analyzeImages);
+                    AssetIndexer::indexFileByEntry($e->indexEntry, false, $this->analyzeImages);
                 }
             );
         }

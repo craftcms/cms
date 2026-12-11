@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Condition\Contracts\ConditionComponentInterface;
+use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Database\Expressions\JsonExtract;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
+use CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
@@ -33,6 +37,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
 use function CraftCms\Cms\currentUserElement;
@@ -439,7 +444,8 @@ class ElementSources
             return true;
         }));
 
-        return collect($pages)->keys();
+        // Numeric page names, such as “2026”, are integer array keys.
+        return collect(array_keys($pages))->map(fn (int|string $page): string => (string) $page);
     }
 
     /**
@@ -736,10 +742,47 @@ class ElementSources
         /** @var ElementConditionInterface $condition */
         $condition = Conditions::createCondition($source['condition']);
         $condition->forQuery = true;
-        $query = $elementType::find();
-        $condition->modifyQuery($query);
+        $fieldLayouts = null;
 
-        return collect($this->fieldLayouts[$elementType][$sourceKey] = $query->getFieldLayouts());
+        // Each rule gets its own query, since a query only applies one of its section and entry type params
+        foreach ($this->fieldLayoutRules($condition->getConditionRules()) as $rule) {
+            $query = $elementType::find();
+
+            try {
+                $ruleFieldLayouts = collect($rule->modifyFieldLayoutQuery($query) ? $query->getFieldLayouts() : [])->keyBy('uid');
+            } catch (RuntimeException) {
+                // The rule is misconfigured
+                continue;
+            }
+
+            $fieldLayouts = $fieldLayouts?->intersectByKeys($ruleFieldLayouts) ?? $ruleFieldLayouts;
+        }
+
+        return collect($this->fieldLayouts[$elementType][$sourceKey] = ($fieldLayouts?->values() ?? collect($elementType::find()->getFieldLayouts()))->all());
+    }
+
+    /**
+     * Returns the rules in a condition group that limit field layouts and that every matching element must match.
+     *
+     * Rules in an “or” group with other rules don’t count, since elements can match one of the others instead.
+     *
+     * @return FieldLayoutConditionRuleInterface[]
+     */
+    private function fieldLayoutRules(ConditionGroupInterface $group): array
+    {
+        $rules = $group->getRules();
+
+        if ($group->operator !== GroupOperator::And && count($rules) > 1) {
+            return [];
+        }
+
+        return collect($rules)
+            ->flatMap(fn (ConditionComponentInterface $rule) => match (true) {
+                $rule instanceof ConditionGroupInterface => $this->fieldLayoutRules($rule),
+                $rule instanceof FieldLayoutConditionRuleInterface => [$rule],
+                default => [],
+            })
+            ->all();
     }
 
     /**
@@ -918,6 +961,14 @@ class ElementSources
                             }
                         }
                     }
+                }
+            }
+
+            foreach ($fieldLayout->getGeneratedFields() as $field) {
+                if (($field['name'] ?? '') !== '') {
+                    $attributes["generatedField:{$field['uid']}"] = [
+                        'label' => t($field['name'], category: 'site'),
+                    ];
                 }
             }
         }

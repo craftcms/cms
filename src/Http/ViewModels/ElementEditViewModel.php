@@ -990,7 +990,8 @@ class ElementEditViewModel extends ViewModel
         // Keep every other query param so switching sites doesn't drop the
         // draft, revision, or return URL the editor was opened with.
         $params = Arr::except($this->request->query(), ['fresh', 'site']);
-        $path = $this->request->craftPath();
+        // Not the request's path: actions such as autosave rebuild this payload too.
+        $editUrl = $this->element->getCpEditUrl() ?? ElementHelper::elementEditorUrl($this->element);
 
         $items = [];
 
@@ -1011,7 +1012,7 @@ class ElementEditViewModel extends ViewModel
             $items[] = [
                 'type' => 'link',
                 'label' => t($site->getName(), category: 'site'),
-                'href' => Url::cpUrl($path, ['site' => $site->handle] + $siteParams),
+                'href' => Url::cpUrl($editUrl, ['site' => $site->handle] + $siteParams),
                 'selected' => $site->id === $currentSite->id,
             ];
         }

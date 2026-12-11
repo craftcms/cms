@@ -9,6 +9,7 @@ use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Gql\Contracts\ArgumentHandlerInterface;
 use CraftCms\Cms\Gql\Exceptions\GqlException;
 use CraftCms\Cms\Gql\Handlers\RelationArgumentHandler;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Str;
 use InvalidArgumentException;
 
@@ -85,6 +86,13 @@ class ArgumentManager extends Component
         }
 
         $this->createHandlers();
+
+        if (isset($arguments['relatedToAll'])) {
+            Deprecator::log('graphql.arguments.relatedToAll', 'The `relatedToAll` argument has been deprecated. Use the `relatedTo` argument with the `["and", ...ids]` syntax instead.');
+            $ids = array_map(fn (mixed $value) => ['element' => $value], (array) $arguments['relatedToAll']);
+            $arguments['relatedTo'] = ['and', ...$ids];
+            unset($arguments['relatedToAll']);
+        }
 
         foreach ($this->_argumentHandlers as $argumentName => $handler) {
             if (! empty($arguments[$argumentName]) && $handler instanceof ArgumentHandlerInterface) {

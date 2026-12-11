@@ -20,6 +20,7 @@
     formatReleaseDate,
     type ReleasePreviewPayload,
   } from '@/modules/releases/types';
+  import type {FormAction} from '@/common/types';
   import type {UiPayload} from '@/modules/ui/types';
 
   type ReleaseViewModel = CraftCms.Cms.Http.ViewModels.ReleaseViewModel;
@@ -28,12 +29,13 @@
     release: ReleaseViewModel['release'];
     readOnly: boolean;
     actionMenu: ReleaseViewModel['actionMenu'];
-    formActions: ReleaseViewModel['formActions'];
+    formActions: FormAction[];
     readiness: ReleaseViewModel['readiness'];
     ui: UiPayload;
     editUi: UiPayload | null;
     metadataHtml: string | null;
     publishDisabledReason: ReleaseViewModel['publishDisabledReason'];
+    schedulerWarning: ReleaseViewModel['schedulerWarning'];
     previewUrl: ReleaseViewModel['previewUrl'];
     /** Set when the release preview is open over the screen. */
     preview?: ReleasePreviewPayload | null;
@@ -96,7 +98,19 @@
     void openUiModal({
       modalUrl: scheduleModal.url({release: props.release.id}),
       actionUrl: schedule.url({release: props.release.id}),
-      onSubmitted: () => router.reload(),
+      // The server sends the release's state and controls with every
+      // response. These are the other props that scheduling changes.
+      onSubmitted: () =>
+        router.reload({
+          only: [
+            'ui',
+            'editUi',
+            'metadataHtml',
+            'publishDisabledReason',
+            'schedulerWarning',
+            'previewUrl',
+          ],
+        }),
     });
   }
 
@@ -228,7 +242,6 @@
     <craft-callout
       v-if="blockingSummary"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >
@@ -236,9 +249,17 @@
     </craft-callout>
 
     <craft-callout
+      v-if="schedulerWarning"
+      variant="warning"
+      rounded="none"
+      appearance="fill"
+    >
+      {{ schedulerWarning }}
+    </craft-callout>
+
+    <craft-callout
       v-if="release.lastError"
       variant="danger"
-      icon="triangle-exclamation"
       rounded="none"
       appearance="fill"
     >

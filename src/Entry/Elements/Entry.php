@@ -27,6 +27,7 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\ExpirableElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\Contracts\SchedulableElementInterface;
 use CraftCms\Cms\Element\CurrentElementIndex;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
@@ -66,9 +67,12 @@ use CraftCms\Cms\Section\Data\SectionSiteSettings;
 use CraftCms\Cms\Section\Enums\DefaultPlacement;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
@@ -81,6 +85,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -97,13 +102,18 @@ use CraftCms\Cms\Workflow\Contracts\WorkflowableInterface;
 use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use DateTimeInterface;
+use Deprecated;
 use GraphQL\Type\Definition\Type;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Normalizer;
 use Override;
 use RuntimeException;
+use Tpetry\QueryExpressions\Value\Value;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\currentUserElement;
@@ -122,7 +132,7 @@ use function CraftCms\Cms\t;
  * @since 6.0.0
  */
 #[Ruleset(EntryRules::class)]
-class Entry extends Element implements Colorable, ExpirableElementInterface, Iconic, NestedElementInterface, WorkflowableInterface
+class Entry extends Element implements Colorable, ExpirableElementInterface, Iconic, NestedElementInterface, SchedulableElementInterface, WorkflowableInterface
 {
     use LegacyConstants;
     use NestedElement {
@@ -163,7 +173,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      * @var DateTimeInterface|null Post date
      *                             ---
      *                             ```php
-     *                             echo Craft::$app->formatter->asDate($entry->postDate, 'short');
+     *                             echo \CraftCms\Cms\Support\Facades\I18N::getFormatter()->asDate($entry->postDate, 'short');
      *                             ```
      *                             ```twig
      *                             {{ entry.postDate|date('short') }}
@@ -178,7 +188,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      *                             ---
      *                             ```php
      *                             if ($entry->expiryDate) {
-     *                             echo Craft::$app->formatter->asDate($entry->expiryDate, 'short');
+     *                             echo \CraftCms\Cms\Support\Facades\I18N::getFormatter()->asDate($entry->expiryDate, 'short');
      *                             }
      *                             ```
      *                             ```twig
@@ -200,6 +210,13 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      * @var self::STATUS_LIVE|self::STATUS_PENDING|self::STATUS_EXPIRED
      */
     private string $status;
+
+    /**
+     * @var array{replaced: string|null, written: string}|null
+     *
+     * @see getStoredStatusWrite()
+     */
+    private ?array $storedStatusWrite = null;
 
     /**
      * @var bool Whether the entry was deleted along with its entry type
@@ -626,8 +643,8 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $elementQuery = app(CurrentElementIndex::class)->isActive()
             ? app(CurrentElementIndex::class)->query()
             : null;
-        $site = $elementQuery && $elementQuery->siteId
-            ? Sites::getSiteById($elementQuery->siteId)
+        $site = $elementQuery && is_numeric($elementQuery->siteId)
+            ? Sites::getSiteById((int) $elementQuery->siteId)
             : Sites::getCurrentSite();
 
         // Get the section we need to check permissions on
@@ -1568,6 +1585,155 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /**
+     * Returns whether an entry with the given post and expiry dates is pending, live or expired right now.
+     *
+     * “Now” is the end of the current minute, as in entry queries, so an entry’s status, its stored status and the
+     * results of entry queries all change in the same minute.
+     *
+     * @return self::STATUS_LIVE|self::STATUS_PENDING|self::STATUS_EXPIRED
+     */
+    private static function statusForDates(?DateTimeInterface $postDate, ?DateTimeInterface $expiryDate): string
+    {
+        $now = now()->endOfMinute();
+
+        return match (true) {
+            ! $postDate || $postDate > $now => self::STATUS_PENDING,
+            $expiryDate && $expiryDate <= $now => self::STATUS_EXPIRED,
+            default => self::STATUS_LIVE,
+        };
+    }
+
+    /**
+     * Returns the lock that saves and scheduled status updates take on an entry’s `entries` row. On PostgreSQL,
+     * `FOR NO KEY UPDATE` still makes them wait for each other, without blocking inserts that reference the entry
+     * by foreign key.
+     */
+    private static function rowLock(): string
+    {
+        return DB::getDriverName() === 'pgsql' ? 'for no key update' : 'for update';
+    }
+
+    /**
+     * @return Builder A query for the `entries` rows of entries that aren’t drafts, revisions or deleted
+     */
+    private static function canonicalEntryRows(): Builder
+    {
+        return DB::table(Table::ENTRIES, 'entries')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', '=', 'entries.id')
+            ->whereNull('elements.draftId')
+            ->whereNull('elements.revisionId')
+            ->whereNull('elements.dateDeleted');
+    }
+
+    /**
+     * Returns nothing while the deprecated `staticStatuses` config setting is on. Entry queries then read the stored
+     * statuses, and `craft:update-statuses` keeps them up to date by re-saving entries.
+     *
+     * @internal
+     */
+    public static function findIdsWithOutdatedStatus(): array
+    {
+        if (Cms::config()->staticStatuses) {
+            return [];
+        }
+
+        $now = Query::prepareDateForDb(now()->endOfMinute());
+
+        // Saving an entry stores whether its dates make it pending, live or expired. After that, its stored status
+        // only goes out of date when its post date or expiry date passes. So this only looks for pending entries
+        // whose post date passed and live entries whose expiry date passed. Each runs as its own query on `entries`
+        // alone, so it can use the (status, postDate) or (status, expiryDate) index.
+        $ids = DB::table(Table::ENTRIES)
+            ->where('status', self::STATUS_PENDING)
+            ->where('postDate', '<=', $now)
+            ->pluck('id')
+            ->merge(DB::table(Table::ENTRIES)
+                ->where('status', self::STATUS_LIVE)
+                ->where('expiryDate', '<=', $now)
+                ->pluck('id'));
+
+        return $ids
+            ->chunk(1000)
+            ->flatMap(fn (Collection $chunk) => DB::table(Table::ELEMENTS)
+                ->whereIn('id', $chunk->all())
+                ->whereNull('draftId')
+                ->whereNull('revisionId')
+                ->whereNull('dateDeleted')
+                ->pluck('id'))
+            ->map(fn (mixed $id): int => (int) $id)
+            ->sort()
+            ->values()
+            ->all();
+    }
+
+    /** @internal */
+    public static function updateStoredStatus(int $elementId): ?array
+    {
+        return DB::transaction(function () use ($elementId): ?array {
+            // Saves lock the same row. If a save or another run updated the status first, this finds nothing to
+            // change, so only one of them dispatches the change.
+            $row = DB::table(Table::ENTRIES)
+                ->where('id', $elementId)
+                ->lock(self::rowLock())
+                ->first(['status', 'postDate', 'expiryDate']);
+
+            if ($row === null) {
+                return null;
+            }
+
+            $dateStatus = self::statusForDates(
+                $row->postDate !== null ? (DateTimeHelper::toDateTime($row->postDate) ?: null) : null,
+                $row->expiryDate !== null ? (DateTimeHelper::toDateTime($row->expiryDate) ?: null) : null,
+            );
+
+            if ($row->status === $dateStatus) {
+                return null;
+            }
+
+            $before = self::storedStatuses([$elementId])[$elementId] ?? [];
+
+            DB::table(Table::ENTRIES)
+                ->where('id', $elementId)
+                ->update(['status' => $dateStatus]);
+
+            return ['before' => $before, 'status' => $dateStatus];
+        });
+    }
+
+    /** @internal */
+    public function getStoredStatusWrite(): ?array
+    {
+        return $this->storedStatusWrite;
+    }
+
+    /** @internal */
+    public static function storedStatuses(array $elementIds): array
+    {
+        if ($elementIds === []) {
+            return [];
+        }
+
+        $statuses = [];
+
+        self::canonicalEntryRows()
+            ->join(Table::ELEMENTS_SITES.' as elements_sites', 'elements_sites.elementId', '=', 'entries.id')
+            // A deleted site keeps its `elements_sites` rows until the entry is saved again
+            ->join(Table::SITES.' as sites', 'sites.id', '=', 'elements_sites.siteId')
+            ->whereNull('sites.dateDeleted')
+            ->whereIn('entries.id', $elementIds)
+            ->get(['entries.id', 'elements_sites.siteId', 'entries.status', 'elements.archived', 'elements.enabled', 'elements_sites.enabled as enabledForSite'])
+            ->each(function (object $row) use (&$statuses): void {
+                $statuses[(int) $row->id][(int) $row->siteId] = match (true) {
+                    (bool) $row->archived => self::STATUS_ARCHIVED,
+                    ! $row->enabled || ! $row->enabledForSite => self::STATUS_DISABLED,
+                    default => $row->status,
+                };
+            });
+
+        return $statuses;
+    }
+
+    /**
      * Returns the entry’s section.
      *
      * ---
@@ -1684,9 +1850,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
     public function workflow(): ?Workflow
     {
-        $workflowId = $this->getSection()?->workflowId;
-
-        return $workflowId === null ? null : Workflow::find($workflowId);
+        return $this->getSection()?->getWorkflow();
     }
 
     /**
@@ -1899,13 +2063,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
      */
     private function _status(): string
     {
-        $now = now();
-
-        return match (true) {
-            ! $this->postDate || $this->postDate > $now => self::STATUS_PENDING,
-            $this->expiryDate && $this->expiryDate <= $now => self::STATUS_EXPIRED,
-            default => self::STATUS_LIVE,
-        };
+        return self::statusForDates($this->postDate, $this->expiryDate);
     }
 
     /**
@@ -2229,16 +2387,16 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     }
 
     /**
-     * The Ui-system counterpart to {@see metaFieldsHtml()}. Mirrors the same
-     * visibility rules so the Inertia editor shows exactly the fields the
-     * legacy editor does.
+     * The entry's editor sidebar fields, for both the Inertia editor and the
+     * HTML editor. Dispatches {@see EntryMetaFieldsResolving} so listeners can
+     * change them.
      *
      * @return list<Node>
      */
     #[Override]
     protected function metaFieldsNodes(bool $static): array
     {
-        $nodes = [];
+        $fields = [];
         $section = $this->getSection();
         $user = currentUserElement();
 
@@ -2248,7 +2406,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         }
 
         if (count($entryTypes) > 1 || ! $this->isEntryTypeAllowed($entryTypes)) {
-            $nodes[] = Field::make(t('Entry Type'))
+            $fields['type'] = Field::make(t('Entry Type'))
                 ->control(
                     Choice::make('typeId')
                         ->options(array_map(fn (EntryType $entryType) => [
@@ -2269,19 +2427,20 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 $slug
                     ->source('title')
                     ->autoGenerate(
-                        $this->isProvisionalDraft
-                        || $this->slug === null
-                        || ElementHelper::isTempSlug($this->slug),
+                        $this->slug === null
+                        || ElementHelper::isTempSlug($this->slug)
+                        // A new entry's autosave stores the generated slug, which mustn't stop generation.
+                        || ($this->getIsUnpublishedDraft() && $this->slugMatchesTitle()),
                     );
             }
 
-            $nodes[] = Field::make(t('Slug'))
+            $fields['slug'] = Field::make(t('Slug'))
                 ->icon('link')
                 ->control($slug);
         }
 
         if ($section?->type === SectionType::Structure && $section->maxLevels !== 1) {
-            $nodes[] = Field::make(t('Parent'))
+            $fields['parent'] = Field::make(t('Parent'))
                 ->icon('sitemap')
                 ->control(
                     ElementSelect::make('parentId')
@@ -2298,7 +2457,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         if ($section && $section->type !== SectionType::Single) {
             if ($section->maxAuthors !== 0 && Edition::get() !== Edition::Solo) {
-                $nodes[] = Field::make(t('{max, plural, =1{Author} other {Authors}}', [
+                $fields['authors'] = Field::make(t('{max, plural, =1{Author} other {Authors}}', [
                     'max' => $section->maxAuthors ?? PHP_INT_MAX,
                 ]))
                     ->icon('user')
@@ -2316,8 +2475,12 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             }
         }
 
+        // Only registered while delta tracking is active, which getSidebarHtml() turns on for the HTML editor.
+        DeltaRegistry::registerName('postDate');
+        DeltaRegistry::registerName('expiryDate');
+
         if ($this->getType()->showPostDateField) {
-            $nodes[] = Field::make(t('Post Date'))
+            $fields['postDate'] = Field::make(t('Post Date'))
                 ->icon('calendar')
                 ->control(
                     DateTime::make('postDate')
@@ -2334,7 +2497,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         }
 
         if ($this->getType()->showExpiryDateField) {
-            $nodes[] = Field::make(t('Expiry Date'))
+            $fields['expiryDate'] = Field::make(t('Expiry Date'))
                 ->icon('calendar-xmark')
                 ->control(
                     DateTime::make('expiryDate')
@@ -2350,7 +2513,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 );
         }
 
-        return $nodes;
+        event($event = new EntryMetaFieldsResolving($this, $static, $fields));
+
+        return array_values(array_filter($event->fields, fn (mixed $field) => $field instanceof Node));
     }
 
     /**
@@ -2366,6 +2531,55 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'time' => $value?->format('H:i') ?? '',
             'timezone' => $value?->getTimezone()->getName() ?? Cms::timezone(),
         ];
+    }
+
+    /**
+     * Returns whether the entry's slug is the one the Slug field generates from its title.
+     *
+     * Mirrors `generateSlug()` in `resources/js/modules/input-generators/slug-generator.ts`, which
+     * differs from {@see ElementHelper::generateSlug()}: it lowercases without language rules, only
+     * strips complete HTML tags, and drops characters outside the Basic Multilingual Plane.
+     */
+    private function slugMatchesTitle(): bool
+    {
+        $config = Cms::config()->slugs;
+        $title = (string) preg_replace(['/<(.*?)>/u', '/[\'"‘’“”ʻ\[\](){}:]/u'], '', (string) $this->title);
+
+        if ($config->limitAutoToAscii) {
+            $title = strtr(
+                (string) Normalizer::normalize($title, Normalizer::FORM_C),
+                Str::asciiCharMap(true, $this->getSite()->getLanguage()),
+            );
+        }
+
+        if (! $config->allowUppercase) {
+            $title = mb_strtolower($title);
+        }
+
+        preg_match_all('/(?:(?![\x{10000}-\x{10FFFF}])[\p{L}\p{N}\p{M}])+/u', $title, $words);
+        $generatedSlug = implode($config->wordSeparator, $words[0]);
+
+        if ($this->slug === $generatedSlug) {
+            return true;
+        }
+
+        // Saving may have shortened the generated slug or appended a number to make the URI unique.
+        $unsuffixedSlug = preg_replace(sprintf('/%s\d+$/', preg_quote($config->wordSeparator, '/')), '', (string) $this->slug);
+
+        if (! str_starts_with($generatedSlug, (string) $unsuffixedSlug)) {
+            return false;
+        }
+
+        $entry = clone $this;
+        $entry->slug = $generatedSlug;
+
+        try {
+            ElementHelper::setUniqueUri($entry);
+        } catch (OperationAbortedException) {
+            return false;
+        }
+
+        return $entry->slug === $this->slug;
     }
 
     /**
@@ -2393,7 +2607,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         return $parent?->id;
     }
 
+    /**
+     * @deprecated in 6.0.0. The editor sidebar is built from {@see metaFieldsNodes()}, including the HTML editor's.
+     */
     #[Override]
+    #[Deprecated(message: 'in 6.0.0. [[metaFieldsNodes()]] should be used instead.')]
     public function metaFieldsHtml(bool $static): string
     {
         $fields = [];
@@ -2779,12 +2997,17 @@ JS;
     #[Override]
     public function afterSave(bool $isNew): void
     {
+        $this->storedStatusWrite = null;
+
         if (! $this->propagating) {
             $section = $this->getSection();
 
-            // Get the entry record
+            $replacedStatus = null;
+
+            // Lock the entry’s row so a scheduled status update can’t change it until this save commits
             if (! $isNew) {
-                $model = EntryModel::findOrFail($this->id);
+                $model = EntryModel::query()->lock(self::rowLock())->findOrFail($this->id);
+                $replacedStatus = $model->status;
             } else {
                 $model = new EntryModel;
                 $model->id = (int) $this->id;
@@ -2799,13 +3022,14 @@ JS;
 
             $status = $this->_status();
             $model->status = $status;
+            $this->storedStatusWrite = ['replaced' => $replacedStatus, 'written' => $status];
             // only update $this->status if it's already set, indicating that staticStatuses is enabled
             if (isset($this->status)) {
                 $this->status = $status;
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($model->getDirty());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys(Arr::only($model->getDirty(), ['typeId', 'postDate', 'expiryDate']));
             $model->save();
 
             // save authors
@@ -2813,9 +3037,12 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (! $isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);
@@ -2924,6 +3151,18 @@ JS;
         ];
 
         if ($this->structureId) {
+            // Deleting other entries in the same batch may have shifted this one's position since it was loaded
+            $node = StructureElementModel::query()
+                ->where('structureId', $this->structureId)
+                ->where('elementId', $this->id)
+                ->first();
+
+            if ($node) {
+                $this->lft = $node->lft;
+                $this->rgt = $node->rgt;
+                $this->level = $node->level;
+            }
+
             // Remember the parent ID, in case the entry needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)
@@ -3091,7 +3330,7 @@ JS;
             $templates[] = [
                 'template' => sprintf(
                     '%s/%s/%s',
-                    Cms::config()->partialTemplatesPath,
+                    Cms::config()->templates->partialsPath,
                     self::refHandle(),
                     $entryType->original->handle,
                 ),

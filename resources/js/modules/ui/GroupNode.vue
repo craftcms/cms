@@ -225,7 +225,7 @@
   /* A section heading over the group's fields. */
   .group-container > legend {
     margin-block-end: var(--c-spacing-md);
-    font-size: var(--c-text-lg);
+    font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
   }
 

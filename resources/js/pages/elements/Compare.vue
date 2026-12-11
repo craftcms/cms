@@ -26,6 +26,13 @@
     watch,
   } from 'vue';
   import CpButtonLink from '@/common/components/CpButtonLink.vue';
+  import ImageComparison from '@/common/components/ImageComparison.vue';
+  import type {
+    ComparedDetail,
+    ComparedImage,
+    ImageComparisonView,
+  } from '@/common/components/imageComparison';
+  import ImageComparisonViews from '@/common/components/ImageComparisonViews.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import type {ActionItems} from '@/common/types';
   import {useAppLayout} from '@/common/composables/useAppLayout';
@@ -102,8 +109,17 @@
     fromElementChip?: string | null;
     /** The same comparison with the two sides swapped. */
     reverseUrl: string | null;
+    /** Both sides' images and their files' details, when both are image assets. */
+    images?: {
+      from: ComparedImage;
+      to: ComparedImage;
+      details: ComparedDetail[];
+    } | null;
     title: string;
   }>();
+
+  const imageComparison = useTemplateRef('imageComparison');
+  const imageView = shallowRef<ImageComparisonView>('sideBySide');
 
   // Each side's values are its own, not the page's.
   provideUiValueGroup();
@@ -567,10 +583,15 @@
     return {from: sideBadges('from'), to: sideBadges('to')};
   });
 
+  /** The badge on a changed field: two separate elements differ, rather than one changing the other. */
+  const changedBadge = computed(() =>
+    props.fromElementChip ? t('Different') : t('Changed')
+  );
+
   /** Each read-only side's form, badged as the comparison stands. */
   const sideForms = computed(() => ({
-    from: readOnlyPane(props.from.ui, badges.value.from),
-    to: readOnlyPane(props.to.ui, badges.value.to),
+    from: readOnlyPane(props.from.ui, badges.value.from, changedBadge.value),
+    to: readOnlyPane(props.to.ui, badges.value.to, changedBadge.value),
   }));
 
   /**
@@ -932,12 +953,17 @@
       <div class="compare__title">
         <h1
           v-if="headingHtml"
-          class="compare__heading text-xl"
+          class="compare__heading cp-h1"
           v-html="headingHtml"
         ></h1>
         <h1 v-else class="compare__heading cp-h1">{{ title }}</h1>
 
-        <div v-if="closeUrl" class="compare__close text-xl">
+        <ImageComparisonViews
+          v-if="imageComparison?.slidable"
+          v-model="imageView"
+          class="compare__image-views"
+        />
+        <div v-if="closeUrl" class="compare__close cp-h1">
           <CpButtonLink
             id="compare-close"
             :href="closeUrl"
@@ -987,6 +1013,19 @@
       </template>
     </div>
 
+    <div v-if="images" class="compare__images">
+      <ImageComparison
+        ref="imageComparison"
+        v-model:view="imageView"
+        :from="images.from"
+        :to="[images.to]"
+        :from-label="from.label"
+        :to-label="to.label"
+        :details="images.details"
+        hide-headings
+      />
+    </div>
+
     <div v-if="tabs.length > 1" class="compare__tabs">
       <div
         v-for="{key, side} in sides"
@@ -1033,12 +1072,12 @@
             >
               <craft-indicator
                 fill="var(--c-field-modified-indicator)"
-                :label="t('Changed')"
+                :label="changedBadge"
               ></craft-indicator>
             </span>
             <craft-icon
               v-if="erroredTabs[key].has(tab.key)"
-              name="circle-exclamation"
+              name="triangle-exclamation"
               :label="t('Errors')"
               slot="suffix"
             ></craft-icon>
@@ -1076,7 +1115,7 @@
           v-for="rowIndex in tab.rows"
           :key="rowKey(rowIndex)"
           class="compare__row"
-          :class="{'compare__row--changed': compareRows[rowIndex]?.changed}"
+          :class="{'cp-compare-changed': compareRows[rowIndex]?.changed}"
         >
           <div
             v-for="{key} in sides"
@@ -1167,6 +1206,7 @@
           :ref="editorRefs[key]"
           :editor="side.editor"
           :changed="badges[key]"
+          :changed-badge="changedBadge"
           :field-outlets="fieldOutlets[key]"
           :root="panels"
           :footer-targets="footerTargets[key]"
@@ -1270,6 +1310,21 @@
     translate: 50% -50%;
   }
 
+  /* The comparison bleeds through this padding, to the headers' border and
+     the screen's edges, with its text in line with the fields'. */
+  .compare__images {
+    --image-comparison-bleed: var(--compare-cell-padding-inline);
+    --image-comparison-gutter: var(--compare-cell-padding-inline);
+
+    padding: var(--compare-cell-padding-inline);
+    border-block-end: 1px solid var(--c-color-neutral-border-quiet);
+  }
+
+  .compare__image-views {
+    align-self: center;
+    margin-inline-start: auto;
+  }
+
   .compare__tabs {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1278,10 +1333,6 @@
   .compare__tabs-cell {
     min-width: 0;
     padding-inline: var(--compare-cell-padding-inline);
-  }
-
-  .compare__tabs-cell craft-tabs {
-    --c-tabs-gap: 0;
   }
 
   .compare__tabs-cell--from {
@@ -1389,29 +1440,6 @@
 
   .compare__row + .compare__row {
     border-block-start: 1px solid var(--c-color-neutral-border-quiet);
-  }
-
-  .compare__row--changed {
-    --compare-row-background: light-dark(
-      color-mix(
-        in oklab,
-        var(--c-color-violet-fill-quiet) 40%,
-        var(--c-surface-default)
-      ),
-      color-mix(
-        in oklab,
-        var(--c-color-violet-fill-quiet) 30%,
-        var(--c-surface-default)
-      )
-    );
-
-    background-color: var(--compare-row-background);
-  }
-
-  @media (forced-colors: active) {
-    .compare__row--changed {
-      border-inline-start: 4px solid Highlight;
-    }
   }
 
   .compare__cell {
@@ -1593,10 +1621,7 @@
   }
 
   .cp-body__panel:has(.compare__panels) {
-    --compare-hairline: light-dark(
-      color-mix(in srgb, black 18%, transparent),
-      color-mix(in srgb, white 22%, transparent)
-    );
+    --compare-hairline: var(--cp-compare-hairline);
 
     position: fixed;
     inset: 0;

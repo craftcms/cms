@@ -6,15 +6,24 @@ namespace CraftCms\Cms\Mcp\Capabilities;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Elements as ElementService;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Entries;
 use CraftCms\Cms\Mcp\Attributes\RequiresPermission;
+use CraftCms\Cms\Mcp\ChangeWarnings;
 use CraftCms\Cms\Mcp\ElementLifecycle;
 use CraftCms\Cms\Mcp\ElementQueryCriteria;
 use CraftCms\Cms\Mcp\ElementResourceLinks;
 use CraftCms\Cms\Mcp\Elements\ElementAdapter;
 use CraftCms\Cms\Mcp\Elements\ElementAdapterRegistry;
 use CraftCms\Cms\Mcp\McpActor;
+use CraftCms\Cms\Mcp\Schema\ConfigurationSchema;
 use CraftCms\Cms\Mcp\Schema\CustomFieldSchema;
 use CraftCms\Cms\Mcp\Serializers\ElementSerializer;
+use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Users;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Mcp\Capability\Attribute\McpResource;
 use Mcp\Capability\Attribute\McpResourceTemplate;
 use Mcp\Capability\Attribute\McpTool;
@@ -76,6 +85,10 @@ readonly class Elements
         private ElementQueryCriteria $elementQueryCriteria,
         private ElementResourceLinks $resourceLinks,
         private SchemaValidator $schemaValidator,
+        private ChangeWarnings $warnings,
+        private Users $users,
+        private Entries $entries,
+        private ElementSerializer $elementSerializer,
     ) {}
 
     /** @return array<string, mixed> */
@@ -116,6 +129,17 @@ readonly class Elements
         $fields = ElementSerializer::fieldsArgument($context, $fields);
 
         $query = $adapter->listQuery($actor);
+
+        // List an owner’s nested entries in their field order, as the control panel shows them. Entry queries join the
+        // owners table only when they’re filtered by a nonempty owner.
+        if (
+            ! isset($criteria['orderBy']) &&
+            $adapter::elementType() === Entry::class &&
+            array_filter(Arr::only($criteria, ['ownerId', 'owner', 'primaryOwnerId', 'primaryOwner']))
+        ) {
+            $criteria['orderBy'] = 'elements_owners.sortOrder, elements.id';
+        }
+
         $page = $this->elementQueryCriteria->page($query, $criteria);
 
         $elements = collect($page['elements'])
@@ -239,14 +263,14 @@ readonly class Elements
         }
 
         if ($asUnpublishedDraft) {
-            return $adapter->createUnpublishedDraft($attributes, $fields, $actor, $draftName, $draftNotes);
+            return $this->withNestedSummaries($adapter, $adapter->createUnpublishedDraft($attributes, $fields, $actor, $draftName, $draftNotes), $fields);
         }
 
         if ($draftName !== null || $draftNotes !== null) {
             throw new ToolCallException('draftName and draftNotes require asUnpublishedDraft.');
         }
 
-        return $adapter->create($attributes, $fields, $actor);
+        return $this->withNestedSummaries($adapter, $adapter->create($attributes, $fields, $actor), $fields);
     }
 
     /**
@@ -278,16 +302,16 @@ readonly class Elements
 
         $element = $adapter->find($id, $uid, $siteId) ?? throw $this->notFound($adapter);
 
-        return $adapter->update($element, $attributes, $fields, $actor);
+        return $this->withNestedSummaries($adapter, $adapter->update($element, $attributes, $fields, $actor), $fields);
     }
 
     /**
      * @param  int|null  $siteId  Site ID to load the element in.
-     * @return array{deleted: true}
+     * @return array<string, mixed>
      */
     #[McpTool(
         name: 'elements_delete',
-        description: 'Deletes an element. Soft-deleted elements can be restored with elements_restore unless hardDelete is true.',
+        description: 'Deletes an element. Soft-deleted elements can be restored with elements_restore unless hardDelete is true. When something will be affected, such as entries that relate to the element or that a user authors, nothing is deleted: the result lists the blockers the control panel would show and an acknowledgement. Show the blockers to the user, and delete only if they confirm, passing the acknowledgement.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     public function delete(
@@ -298,6 +322,12 @@ readonly class Elements
         ?string $uid = null,
         ?int $siteId = null,
         bool $hardDelete = false,
+        #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
+        ?int $transferContentTo = null,
+        #[Schema(description: 'The ID of another element of the same type to replace references to the deleted element with. It resolves every blocker that has replaceable: true, such as the one for elements that relate to the deleted element in their relation and Link fields. It must be an element you can edit, and can’t be combined with hardDelete. The references are replaced in queued jobs.')]
+        ?int $replaceRelationsWith = null,
+        #[Schema(definition: ConfigurationSchema::Acknowledgement)]
+        ?string $acknowledgement = null,
     ): array {
         $adapter = $this->adapter($type);
         $element = $adapter->find($id, $uid, $siteId);
@@ -310,8 +340,63 @@ readonly class Elements
             throw new ToolCallException('Use drafts_delete to delete a draft.');
         }
 
-        if (! $this->elements->deleteElement($element, $hardDelete)) {
-            throw new ToolCallException($element::displayName().' could not be deleted.');
+        $inheritor = null;
+
+        if ($transferContentTo !== null) {
+            if (! $element instanceof User) {
+                throw new ToolCallException('transferContentTo only applies to users.');
+            }
+
+            $inheritor = $this->users->getUserById($transferContentTo);
+
+            if ($inheritor === null || $inheritor->id === $element->id) {
+                throw new ToolCallException("transferContentTo: No other user exists with the ID $transferContentTo.");
+            }
+        }
+
+        $replacement = null;
+
+        if ($replaceRelationsWith !== null) {
+            // Hard deletes remove the relations before the queued job could replace them
+            if ($hardDelete) {
+                throw new ToolCallException('replaceRelationsWith can’t be combined with hardDelete.');
+            }
+
+            $replacement = $replaceRelationsWith !== $element->id ? $adapter->find($replaceRelationsWith, null, null) : null;
+
+            if ($replacement === null || ! $adapter->canView($this->actor->user(), $replacement)) {
+                throw new ToolCallException('replaceRelationsWith: No other '.$element::lowerDisplayName()." exists with the ID $replaceRelationsWith.");
+            }
+
+            // The control panel only offers replacements the user can edit
+            if (! Gate::forUser($this->actor->user())->allows('save', $replacement)) {
+                throw new ToolCallException('replaceRelationsWith: You can’t edit the '.$element::lowerDisplayName()." with the ID $replaceRelationsWith.");
+            }
+        }
+
+        $blockers = $this->warnings->elementBlockers($element, $hardDelete, $inheritor !== null, $replaceRelationsWith !== null);
+        $expected = $this->warnings->acknowledgement($blockers, [$element::class, $element->id, $hardDelete]);
+
+        if ($expected !== null && $acknowledgement !== $expected) {
+            return ['deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
+        }
+
+        // References are found before the deletion, which removes relations from the relations table when it's permanent
+        $replacements = $replacement !== null ? $this->warnings->replacementJobs($element, $hardDelete, $replacement) : [];
+
+        DB::transaction(function () use ($element, $hardDelete, $inheritor): void {
+            // Transfer the user's entries as the control panel's "Reassign entries" action does
+            if ($inheritor !== null) {
+                $this->entries->reassignEntries($element->id, $inheritor->id);
+            }
+
+            if (! $this->elements->deleteElement($element, $hardDelete)) {
+                throw new ToolCallException($element::displayName().' could not be deleted.');
+            }
+        });
+
+        foreach ($replacements as $job) {
+            dispatch($job);
         }
 
         return ['deleted' => true];
@@ -460,6 +545,42 @@ readonly class Elements
         }
 
         return $adapter->schema();
+    }
+
+    /**
+     * Adds summaries of the nested elements in the fields that were saved to a save result, so clients get the IDs of
+     * new nested elements, and of the copies a draft makes of the ones it changes, without reading the element again.
+     *
+     * @param  array<string, mixed>  $result
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function withNestedSummaries(ElementAdapter $adapter, array $result, array $fields): array
+    {
+        $id = $result['element']['id'] ?? null;
+
+        if ($fields === [] || ! is_int($id)) {
+            return $result;
+        }
+
+        $element = $adapter->find($id, null, $result['element']['siteId'] ?? null);
+
+        if (! $element) {
+            return $result;
+        }
+
+        $handles = array_map(strval(...), array_keys($fields));
+
+        try {
+            $serialized = $this->elementSerializer->serialize($element, data: [], nestedPaths: $handles);
+        } catch (ToolCallException) {
+            // Too many nested elements to summarize; the changes are saved, and clients can query them with pagination.
+            return $result;
+        }
+
+        $result['element'] += Arr::only($serialized, $handles);
+
+        return $result;
     }
 
     private function adapter(string $type): ElementAdapter

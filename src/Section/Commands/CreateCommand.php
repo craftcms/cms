@@ -43,10 +43,12 @@ class CreateCommand extends Command
         {--name= : The section name.}
         {--handle= : The section handle.}
         {--type= : The section type (single, channel, or structure).}
-        {--noVersioning= : Whether to disable versioning for the section.}
+        {--noVersioning : Whether to disable versioning for the section.}
         {--entryTypes=* : Comma-separated list of entry type handles to assign to the section.}
         {--uriFormat= : The entry URI format to set for each site.}
         {--template= : The template to load when an entry’s URL is requested.}
+        {--route= : The named route or controller action to call when an entry’s URL is requested, instead of a template.}
+        {--force : Force the operation to run when project config changes aren’t allowed.}
     ';
 
     #[\Override]
@@ -55,27 +57,42 @@ class CreateCommand extends Command
     #[\Override]
     protected $aliases = ['sections/create'];
 
-    public function handle(ProjectConfig $projectConfig, EntryTypes $entryTypesService): void
+    public function handle(ProjectConfig $projectConfig, EntryTypes $entryTypesService): int
     {
-        $this->confirmToProceed(
+        if (! $this->confirmToProceed(
             warning: 'Project config changes aren’t allowed on this environment.',
             callback: fn () => $projectConfig->readOnly,
-        );
+        )) {
+            return self::FAILURE;
+        }
 
+        $readOnly = $projectConfig->readOnly;
+        $projectConfig->readOnly = false;
+
+        try {
+            return $this->createSection($entryTypesService);
+        } finally {
+            $projectConfig->readOnly = $readOnly;
+        }
+    }
+
+    private function createSection(EntryTypes $entryTypesService): int
+    {
         $rules = new Section()->ruleset->getValidator()->getRules();
 
-        $entryTypes = collect($this->option('entryTypes'))
-            ->flatMap(fn (string $entryType) => explode(',', $entryType))
-            ->map(function (string $entryTypeHandle) use ($entryTypesService) {
-                $entryType = $entryTypesService->getEntryTypeByHandle($entryTypeHandle);
+        $entryTypes = [];
 
-                if (! $entryType) {
-                    throw new RuntimeException("Invalid entry type handle: {$entryTypeHandle}");
-                }
+        foreach (collect($this->option('entryTypes'))->flatMap(fn (string $entryType) => explode(',', $entryType)) as $entryTypeHandle) {
+            $entryType = $entryTypesService->getEntryTypeByHandle($entryTypeHandle);
 
-                return $entryType;
-            })
-            ->all();
+            if (! $entryType) {
+                $this->components->error("Invalid entry type handle: $entryTypeHandle");
+
+                return self::FAILURE;
+            }
+
+            $entryTypes[] = $entryType;
+        }
 
         $allEntryTypes = $entryTypesService->getAllEntryTypes()->keyBy('handle');
 
@@ -159,6 +176,7 @@ class CreateCommand extends Command
                 'hasUrls' => $this->option('uriFormat') !== null,
                 'uriFormat' => $this->option('uriFormat'),
                 'template' => $this->option('template'),
+                'route' => $this->option('route'),
             ])
         )->all());
 
@@ -200,15 +218,19 @@ class CreateCommand extends Command
 
         $section->setEntryTypes($entryTypes);
 
+        $saved = false;
+
         $this->components->task(
             description: 'Saving the section',
-            task: function () use ($section) {
-                if (! Sections::saveSection($section)) {
+            task: function () use ($section, &$saved) {
+                if (! $saved = Sections::saveSection($section)) {
                     return TaskResult::Failure;
                 }
 
                 return TaskResult::Success;
             }
         );
+
+        return $saved ? self::SUCCESS : self::FAILURE;
     }
 }

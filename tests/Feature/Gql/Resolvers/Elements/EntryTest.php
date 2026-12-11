@@ -8,12 +8,17 @@ use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Gql\Resolvers\Elements\Entry;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\User\Elements\User;
 
@@ -160,4 +165,36 @@ it('reads from source field for relational resolution', function () {
     $result = Entry::prepareQuery($source, [], 'relatedEntries');
 
     expect($result)->toBeInstanceOf(EntryQuery::class);
+});
+
+it('narrows entries to those related to all relatedToAll ids', function () {
+    $field = Field::factory()->create([
+        'handle' => 'entriesField',
+        'type' => Entries::class,
+    ]);
+    $fieldLayout = FieldLayout::factory()->forField($field)->create();
+
+    $entries = EntryModel::factory(4)->create();
+    foreach ($entries as $entryModel) {
+        $entryModel->element->update(['fieldLayoutId' => $fieldLayout->id]);
+        $entryModel->entryType->update(['fieldLayoutId' => $fieldLayout->id]);
+    }
+
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    [$a, $b, $c, $d] = $entries->map(fn (EntryModel $entry) => EntryElement::find()->id($entry->id)->one())->all();
+
+    $a->setFieldValue('entriesField', [$b->id, $c->id]);
+    Elements::saveElement($a);
+    $d->setFieldValue('entriesField', [$b->id]);
+    Elements::saveElement($d);
+
+    gqlActivateFullAccessSchema();
+    $gql = app(Gql::class);
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), "{ entries(relatedToAll: [{$b->id}, {$c->id}]) { id } }", debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $a->id]);
 });

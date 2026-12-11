@@ -134,7 +134,7 @@ test('getPasswordResetUrl', function () {
 
 test('getPasswordResetUrl links console requests to the control panel for users with control panel access', function () {
     Edition::set(Edition::Pro);
-    $setPasswordPath = Cms::config()->getSetPasswordPath();
+    $setPasswordPath = Cms::config()->routing->getSetPasswordPath();
 
     expect($this->users->getPasswordResetUrl(UserModel::factory()->createElement()))
         ->toContain("/$setPasswordPath?code=")
@@ -243,7 +243,7 @@ test('user activation email as username with an unverified email', function (str
     $user = UserModel::factory()->pending()->createElement(['unverifiedEmail' => 'verified@example.test']);
 
     // Set useEmailAsUsername to true and add an unverified email.
-    Cms::config()->useEmailAsUsername = true;
+    Cms::config()->users->useEmailAsUsername = true;
 
     Elements::saveElement($user);
 
@@ -263,7 +263,7 @@ test('user activation email as username with no unverified email', function () {
     $user = UserModel::factory()->pending()->createElement();
 
     // Run the same test as above but without an unverified email.
-    Cms::config()->useEmailAsUsername = true;
+    Cms::config()->users->useEmailAsUsername = true;
 
     // Remove the unverifiedEmail property from the user record - meaning no username will be set.
     $user->unverifiedEmail = null;
@@ -353,6 +353,18 @@ test('shunned messages', function () {
     expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
 });
 
+test('shunned messages expire', function () {
+    $user = UserModel::factory()->create();
+
+    $this->users->shunMessageForUser($user->id, 'Some message', now()->addDay());
+
+    expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeTrue();
+
+    $this->travel(25)->hours();
+
+    expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
+});
+
 test('set verification code', function (bool $tokenFailure) {
     $user = UserModel::factory()->createElement(['active' => false, 'pending' => false]);
 
@@ -395,6 +407,40 @@ test('assignUserToGroups', function () {
     expect($user->getGroups())->toHaveCount(1);
 });
 
+test('account changes invalidate cached user index queries', function (Closure $createUser, Closure $isListed, Closure $change) {
+    $user = $createUser();
+    $group = UserGroup::factory()->create();
+
+    // Index queries are cached without specific IDs, so they depend on the user type’s tags
+    expect($isListed($user, $group))->toBeFalse();
+
+    $change($user, $group);
+
+    expect($isListed($user, $group))->toBeTrue();
+})->with([
+    'suspendUser' => [
+        fn () => UserModel::factory()->active()->createElement(),
+        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_SUSPENDED)->cache()->ids()),
+        fn (User $user) => app(Users::class)->suspendUser($user),
+    ],
+    'activateUser' => [
+        fn () => UserModel::factory()->pending()->createElement(['active' => false]),
+        fn (User $user) => in_array($user->id, User::find()->status(User::STATUS_ACTIVE)->cache()->ids()),
+        fn (User $user) => app(Users::class)->activateUser($user),
+    ],
+    'handleValidLogin' => [
+        fn () => UserModel::factory()->active()->createElement(['lastLoginDate' => null]),
+        fn (User $user) => User::find()->status(null)->cache()->collect()
+            ->firstWhere('id', $user->id)?->lastLoginDate !== null,
+        fn (User $user) => app(Users::class)->handleValidLogin($user),
+    ],
+    'assignUserToGroups' => [
+        fn () => UserModel::factory()->active()->createElement(),
+        fn (User $user, UserGroup $group) => in_array($user->id, User::find()->groupId($group->id)->cache()->ids()),
+        fn (User $user, UserGroup $group) => app(Users::class)->assignUserToGroups($user->id, [$group->id]),
+    ],
+]);
+
 test('assignUserToDefaultGroup', function () {
     $user = UserModel::factory()->active()->createElement();
 
@@ -426,7 +472,7 @@ test('handleInvalidLogin', function () {
 });
 
 test('handleInvalidLogin stores ip', function () {
-    Cms::config()->storeUserIps = true;
+    Cms::config()->security->storeUserIps = true;
 
     $user = UserModel::factory()->active()->createElement();
 
@@ -438,8 +484,8 @@ test('handleInvalidLogin stores ip', function () {
 });
 
 test('handleInvalidLogin without limit', function () {
-    Cms::config()->maxInvalidLogins = false;
-    Cms::config()->storeUserIps = true;
+    Cms::config()->security->maxInvalidLogins = false;
+    Cms::config()->security->storeUserIps = true;
 
     $user = UserModel::factory()->active()->createElement();
 
@@ -461,7 +507,7 @@ test('handleInvalidLogin with max outside window', function () {
         'invalidLoginWindowStart' => null,
     ]);
 
-    Cms::config()->maxInvalidLogins = 1;
+    Cms::config()->security->maxInvalidLogins = 1;
 
     $this->users->handleInvalidLogin($user);
 
@@ -485,8 +531,8 @@ test('handleInvalidLogin inside window', function () {
     ]);
 
     // 3 max - that's important for a little bit later. Also a 2 day invalidLoginWindowDuration
-    Cms::config()->maxInvalidLogins = 3;
-    Cms::config()->invalidLoginWindowDuration = 172800;
+    Cms::config()->security->maxInvalidLogins = 3;
+    Cms::config()->security->invalidLoginWindowDuration = 172800;
 
     // 1 st invalid login.
     $this->users->handleInvalidLogin($activeUser);
@@ -522,7 +568,7 @@ test('handleValidLogin', function () {
 });
 
 test('handleValidLogin with ip collection', function () {
-    Cms::config()->storeUserIps = true;
+    Cms::config()->security->storeUserIps = true;
 
     $activeUser = UserModel::factory()->active()->createElement();
 
@@ -553,8 +599,8 @@ test('handleValidLogin clears values', function () {
 
 test('an expired lockout counts as unlocked until the next login attempt clears it', function (string $attempt) {
     Event::fake([UserUnlocked::class, UserLocked::class]);
-    Cms::config()->cooldownDuration = 300;
-    Cms::config()->maxInvalidLogins = 2;
+    Cms::config()->security->cooldownDuration = 300;
+    Cms::config()->security->maxInvalidLogins = 2;
     $user = UserModel::factory()->active()->createElement();
     UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')->subMinutes(10)]);
 

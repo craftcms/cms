@@ -100,7 +100,8 @@ class EntryTypesController
             ->unless($this->readOnly, fn (Table $table) => $table
                 ->createAction(t('New entry type'), route('craft.cp.settings.entry-types.create'))
                 ->createActionInPageHeader()
-                ->deletable());
+                ->deletable()
+                ->deletionBlockers('entry-type'));
 
         return new CpScreenResponse()
             ->title(t('Entry Types'))
@@ -169,9 +170,10 @@ class EntryTypesController
                         'body' => [
                             'redirect' => Crypt::encrypt(action([EntryTypesController::class, 'index'])),
                         ],
-                        'confirm' => t('Are you sure you want to delete “{name}”?', [
-                            'name' => $entryTypeData->name,
+                        'confirm' => t('Are you sure you want to delete “{name}” and all entries of that type?', [
+                            'name' => $entryTypeData->getUiLabel(),
                         ]),
+                        'deletionBlockers' => ['type' => 'entry-type', 'id' => $entryTypeData->id],
                     ],
                 ]);
             }
@@ -216,6 +218,10 @@ class EntryTypesController
 
     public function store(Request $request): Response
     {
+        $request->validate([
+            'color' => ['nullable', Rule::when($request->input('color') !== '__blank__', [Rule::enum(Color::class)])],
+        ]);
+
         $entryTypeId = $request->input('entryTypeId');
 
         if ($entryTypeId) {
@@ -346,7 +352,7 @@ class EntryTypesController
         $entryType->handle = $request->input('handle', $entryType->handle);
         $entryType->description = $request->input('description', $entryType->description);
 
-        $namespace = Str::random(10);
+        $namespace = Str::random(10, extendedChars: false);
 
         $html = InputNamespace::namespaceInputs(
             fn () => template('settings/entry-types/_selection-settings', [

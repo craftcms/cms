@@ -1,6 +1,6 @@
 import {createApp, defineComponent, h, nextTick, reactive} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
-import {useAssistantPanel} from '@/modules/ai/assistant/assistant';
+import {useAssistantPopover} from '@/modules/ai/assistant/assistant';
 import {
   AssistantEditorKey,
   applyAssistantProposal,
@@ -162,6 +162,6 @@ describe('FieldNode and the AI assistant', () => {
         }),
       }),
     ]);
-    expect(useAssistantPanel().opened.value).toBe(true);
+    expect(useAssistantPopover().isOpen.value).toBe(true);
   });
 });

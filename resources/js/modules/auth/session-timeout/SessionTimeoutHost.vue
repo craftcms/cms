@@ -22,6 +22,12 @@
   const renewing = shallowRef(false);
   const alternativeLoginMethods =
     shallowRef<CraftCms.Cms.View.HtmlFragment | null>(null);
+  // Pages served outside the control panel, such as the two-step verification
+  // setup screen, don't get the control panel URL, so users sign back in on
+  // the front end.
+  const loginAction = config.get('baseCpUrl')
+    ? config.getCpUrl('login')
+    : config.getActionUrl('users/login');
   const logoutForm = useTemplateRef<HTMLFormElement>('logoutForm');
   const loginForm = useTemplateRef<CraftLoginForm | null>('loginForm');
 
@@ -154,7 +160,7 @@
         <craft-login-form
           ref="loginForm"
           tabindex="0"
-          :action="config.getCpUrl('login')"
+          :action="loginAction"
           :static-email="loginName"
           .useEmailAsUsername="config.get('useEmailAsUsername', false)"
           @craft:login:success="onSignedIn"

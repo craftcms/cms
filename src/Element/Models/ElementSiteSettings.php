@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Models;
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Shared\BasePivot;
+use CraftCms\Cms\Shared\Concerns\HasUid;
 use CraftCms\Cms\Site\Models\Site;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class ElementSiteSettings extends BasePivot
 {
+    use HasUid;
+
     #[\Override]
     protected $primaryKey = 'id';
 

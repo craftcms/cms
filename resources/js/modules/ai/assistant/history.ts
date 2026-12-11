@@ -1,4 +1,6 @@
 import {actionClient} from '@craftcms/ui';
+import {createGlobalState} from '@vueuse/core';
+import {shallowRef} from 'vue';
 import AssistantController from '@/actions/CraftCms/Cms/Ai/Http/Controllers/AssistantController';
 
 /** A conversation in the chat history. */
@@ -28,6 +30,39 @@ export async function fetchConversations(): Promise<
 
   return data.groups;
 }
+
+/**
+ * The user’s conversations, latest first, which give the global footer’s
+ * minimized conversations their titles. Fetched again once one changes, such
+ * as when a reply finishes or one is renamed.
+ */
+export const useConversations = createGlobalState(() => {
+  const conversations = shallowRef<AssistantConversation[]>([]);
+  /** Whether the conversations have been fetched at least once. */
+  const loaded = shallowRef(false);
+
+  /** Fetches the conversations again. A failure keeps the ones from before. */
+  async function refresh(): Promise<void> {
+    try {
+      conversations.value = (await fetchConversations()).flatMap(
+        (group) => group.conversations
+      );
+      loaded.value = true;
+    } catch {
+      // The footer’s chats are a convenience; Ask AI works without them.
+    }
+  }
+
+  /**
+   * Whether a conversation may have stored messages to load: it's one of the
+   * user's, or they haven't been fetched yet to tell.
+   */
+  function mayBeStored(id: string): boolean {
+    return !loaded.value || conversations.value.some((item) => item.id === id);
+  }
+
+  return {conversations, loaded, refresh, mayBeStored};
+});
 
 /**
  * How long ago a date was, in its largest whole unit: short, such as “11 min”,

@@ -18,12 +18,16 @@ use CraftCms\Cms\Entry\Conditions\ViewableConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field as FieldModel;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Shared\Enums\DateRangeType;
 use CraftCms\Cms\Structure\Models\Structure;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
@@ -677,4 +681,58 @@ describe('FieldConditionRule', function () {
 
         expect(collect($results)->pluck('id')->toArray())->toContain($entry->id);
     });
+
+    it('lists no entries with the not_empty operator when there are no nested entry fields', function () {
+        $entry = EntryModel::factory()->create();
+        Sections::refreshSections();
+
+        $condition = new EntryCondition(Entry::class);
+        $rule = $condition->createConditionRule(FieldConditionRule::class);
+        $rule->operator = 'notempty';
+
+        $query = Entry::find()->id($entry->id);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->ids())->toBe([]);
+    });
+
+    it('lists the entries it matches', function (string $operator, array $expected) {
+        $owner = EntryModel::factory()->create();
+        [$fieldA, $fieldB] = FieldModel::factory()->count(2)->create(['type' => Matrix::class]);
+        Fields::refreshFields();
+
+        $entryIds = ['top-level' => $owner->id];
+        foreach (['A' => $fieldA, 'B' => $fieldB] as $key => $field) {
+            $nested = EntryModel::factory()->create([
+                'fieldId' => $field->id,
+                'primaryOwnerId' => $owner->id,
+            ]);
+            $nested->update(['sectionId' => null]);
+            DB::table(Table::ELEMENTS_OWNERS)->insert([
+                'elementId' => $nested->id,
+                'ownerId' => $owner->id,
+                'sortOrder' => 1,
+            ]);
+            $entryIds[$key] = $nested->id;
+        }
+        Sections::refreshSections();
+
+        $condition = new EntryCondition(Entry::class);
+        $rule = $condition->createConditionRule(FieldConditionRule::class);
+        $rule->operator = $operator;
+        $rule->setValues([$fieldA->uid]);
+
+        $query = Entry::find()->id(array_values($entryIds));
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        $matches = array_map(fn (int $id) => $rule->matchElement(Entry::find()->id($id)->one()), $entryIds);
+
+        expect($query->ids())->toEqualCanonicalizing(array_values(Arr::only($entryIds, $expected)))
+            ->and(array_keys(array_filter($matches)))->toEqualCanonicalizing($expected);
+    })->with([
+        'is one of field A' => ['in', ['A']],
+        'is not one of field A' => ['ni', ['top-level', 'B']],
+        'has a value' => ['notempty', ['A', 'B']],
+        'is empty' => ['empty', ['top-level']],
+    ]);
 });

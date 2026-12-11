@@ -3,7 +3,6 @@ import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import {html} from 'lit';
 import {expect} from 'storybook/test';
 import {computeAccessibleName} from 'dom-accessibility-api';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './badge.js';
 import type CraftBadge from './badge.js';
@@ -12,23 +11,18 @@ import {capitalize} from '@src/utilities/string';
 import '../icon/icon.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `badge.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `badge.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftBadge>('craft-badge');
-
-type BadgeArgs = CraftBadge & typeof args;
+type BadgeArgs = Partial<CraftBadge> & Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Badge',
   component: 'craft-badge',
-  args: {...args, fill: 'gray', 'default-slot': 'Gray'},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {fill: 'gray', 'default-slot': 'Gray'},
 } satisfies Meta<BadgeArgs>;
 
 export default meta;
@@ -44,7 +38,7 @@ export const Default: Story = {
     await expect(indicator.getAttribute('fill')).toBe('gray');
     const dot = indicator.shadowRoot!.querySelector('.indicator')!;
     await expect(dot.getAttribute('style')).toContain(
-      'var(--c-color-gray-fill-loud)'
+      'var(--c-color-gray-border-normal)'
     );
     // … and the host reflects the resolved color for its own surface styling.
     await expect(host.dataset.color).toBe('gray');
@@ -130,4 +124,23 @@ export const CustomPrefix: Story = {
     // … and keeps its own accessible name, since it says more than the label.
     await expect(computeAccessibleName(prefix!)).toBe('Done');
   },
+};
+
+/**
+ * `shape` sets the default indicator's shape, which it takes on while the
+ * user's "Use shapes to represent statuses" preference is on (`use-shapes` on
+ * `<body>` or another ancestor).
+ */
+export const Shapes: Story = {
+  parameters: {controls: {disable: true}},
+  render: () => html`
+    <div
+      class="use-shapes"
+      style="display: grid; gap: 0.5rem; justify-items: start"
+    >
+      <craft-badge fill="teal" shape="circle">Live</craft-badge>
+      <craft-badge fill="sky" shape="triangle">Pending</craft-badge>
+      <craft-badge fill="red" shape="square">Expired</craft-badge>
+    </div>
+  `,
 };

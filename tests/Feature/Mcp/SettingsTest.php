@@ -54,7 +54,7 @@ it('defaults the authenticated server to the control panel without public regist
     $projectConfig->set('users.allowPublicRegistration', $registration);
     $projectConfig->remove('mcp');
     app()->forgetInstance(Settings::class);
-    $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 
     expect(app(Settings::class))
         ->route->toBe(str_replace('{cp}', $cpTrigger, $route))
@@ -65,7 +65,7 @@ it('defaults the authenticated server to the control panel without public regist
     'with public registration' => [true, '/mcp', '/mcp/auth'],
 ]);
 
-it('notes control panel endpoints, endpoints both servers share, and missing OAuth signing keys', function (array $values, array $notices, bool $keys = true): void {
+it('notes endpoints both servers share and missing OAuth signing keys', function (array $values, array $notices, bool $keys = true): void {
     actingAs(User::find()->one());
 
     if ($keys) {
@@ -75,7 +75,7 @@ it('notes control panel endpoints, endpoints both servers share, and missing OAu
         config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     }
 
-    $cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
     $values = array_map(fn (mixed $value): mixed => is_string($value) ? str_replace('{cp}', $cpTrigger, $value) : $value, $values);
 
     $nodes = postJson(route('craft.cp.settings.mcp.render-ui'), ['values' => $values, 'scope' => []])
@@ -85,10 +85,27 @@ it('notes control panel endpoints, endpoints both servers share, and missing OAu
     expect(collect($nodes)->flatMap(fn (array $node): array => $node['children'] ?? [])->where('component', 'craft:callout')->pluck('uid')->values()->all())->toBe($notices);
 })->with([
     'separate site endpoints' => [['enabled' => true, 'route' => '/mcp', 'publicEnabled' => true, 'publicRoute' => '/public-mcp'], []],
-    'control panel endpoint' => [['enabled' => true, 'route' => '/{cp}/mcp', 'publicEnabled' => false, 'publicRoute' => '/mcp'], ['mcp-route-cp-notice']],
+    'control panel endpoint' => [['enabled' => true, 'route' => '/{cp}/mcp', 'publicEnabled' => false, 'publicRoute' => '/mcp'], []],
     'shared endpoint' => [['enabled' => true, 'route' => '/mcp/', 'publicEnabled' => true, 'publicRoute' => '/mcp'], ['mcp-shared-endpoint-warning']],
     'shared endpoint with a disabled server' => [['enabled' => true, 'route' => '/mcp', 'publicEnabled' => false, 'publicRoute' => '/mcp'], []],
     'missing OAuth signing keys' => [['enabled' => true, 'route' => '/mcp', 'publicEnabled' => false, 'publicRoute' => '/mcp'], ['mcp-oauth-keys-warning'], false],
+]);
+
+it('warns on the endpoint field when it is in the control panel', function (string $route, bool $warning): void {
+    actingAs(User::find()->one());
+
+    $route = str_replace('{cp}', trim((string) Cms::config()->cpTrigger, '/'), $route);
+    $nodes = postJson(route('craft.cp.settings.mcp.render-ui'), ['values' => ['enabled' => true, 'route' => $route], 'scope' => []])
+        ->assertOk()
+        ->json('ui.nodes');
+
+    $field = collect($nodes)->flatMap(fn (array $node): array => $node['children'] ?? [])
+        ->first(fn (array $node): bool => ($node['control']['path'] ?? null) === ['route']);
+
+    expect(isset($field['props']['warning']))->toBe($warning);
+})->with([
+    'control panel endpoint' => ['/{cp}/mcp', true],
+    'site endpoint' => ['/mcp', false],
 ]);
 
 it('sends requests to a shared endpoint by whether they carry a bearer token', function (): void {
@@ -97,10 +114,7 @@ it('sends requests to a shared endpoint by whether they carry a bearer token', f
     config()->set('passport.private_key', $privateKey);
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
     enableMcp(['publicEnabled' => true, 'publicRoute' => '/mcp', 'publicTools' => ['craft_context_get']]);
-    $tools = fn (array $headers = []): array => array_column(
-        postJson('/mcp', McpRequest::payload('tools/list'), [...McpRequest::headers('tools/list'), ...$headers])->assertOk()->json('result.tools'),
-        'name',
-    );
+    $tools = fn (array $headers = []): array => array_column(McpRequest::tools($this, $headers), 'name');
 
     expect($tools())->toBe(['craft_context_get']);
 
@@ -113,7 +127,6 @@ it('sends requests to a shared endpoint by whether they carry a bearer token', f
     postJson('/mcp/auth', McpRequest::payload('tools/list'), McpRequest::headers('tools/list'))->assertUnauthorized();
 
     Passport::actingAs(UserModel::query()->firstOrFail(), ['mcp:read'], 'craft-mcp');
-    Route::getRoutes()->getByName('craft.mcp.server')->flushController();
     expect($tools(['Authorization' => 'Bearer token']))->toContain('elements_list')->not->toContain('craft_context_get');
 });
 
@@ -290,7 +303,7 @@ it('applies Craft permissions to plugin capabilities on the authenticated server
 
     Edition::set(Edition::Pro);
     $user->admin = false;
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
 
     Route::getRoutes()->getByName('craft.mcp.server')->flushController();
     postJson(route('craft.mcp.server'), McpRequest::payload('tools/call', ['name' => 'example_manage']), McpRequest::headers('tools/call', 'example_manage'))->assertBadRequest()

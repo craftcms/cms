@@ -26,7 +26,10 @@ class DeleteCommand extends Command implements PromptsForMissingInput
     use CraftCommand;
 
     #[\Override]
-    protected $signature = 'craft:sections:delete {sectionHandle : The section handle}';
+    protected $signature = 'craft:sections:delete
+        {sectionHandle : The section handle}
+        {--force : Force the operation to run when project config changes aren’t allowed.}
+    ';
 
     #[\Override]
     protected $description = 'Delete a section';
@@ -36,11 +39,25 @@ class DeleteCommand extends Command implements PromptsForMissingInput
 
     public function handle(ProjectConfig $projectConfig, Sections $sections): int
     {
-        $this->confirmToProceed(
+        if (! $this->confirmToProceed(
             warning: 'Project config changes aren’t allowed on this environment.',
             callback: fn () => $projectConfig->readOnly,
-        );
+        )) {
+            return self::FAILURE;
+        }
 
+        $readOnly = $projectConfig->readOnly;
+        $projectConfig->readOnly = false;
+
+        try {
+            return $this->deleteSection($sections);
+        } finally {
+            $projectConfig->readOnly = $readOnly;
+        }
+    }
+
+    private function deleteSection(Sections $sections): int
+    {
         $section = $sections->getSectionByHandle($handle = $this->argument('sectionHandle'));
 
         if (! $section) {
@@ -55,10 +72,12 @@ class DeleteCommand extends Command implements PromptsForMissingInput
             return self::SUCCESS;
         }
 
+        $deleted = false;
+
         $this->components->task(
             description: 'Deleting the section',
-            task: function () use ($sections, $section) {
-                if (! $sections->deleteSection($section)) {
+            task: function () use ($sections, $section, &$deleted) {
+                if (! $deleted = $sections->deleteSection($section)) {
                     return TaskResult::Failure;
                 }
 
@@ -66,7 +85,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
             },
         );
 
-        return self::SUCCESS;
+        return $deleted ? self::SUCCESS : self::FAILURE;
     }
 
     /** @return array<string, \Closure(): mixed> */

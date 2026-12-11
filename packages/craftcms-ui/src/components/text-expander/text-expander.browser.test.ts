@@ -79,7 +79,8 @@ it('keeps its popup’s events inside the expander, and reports its own selectio
     );
     await userEvent.keyboard('{Enter}');
     await vi.waitFor(() => expect(input.value).toBe('{email}'));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expander.updateComplete;
+    await expander.shadowRoot!.querySelector('craft-popover')!.updateComplete;
 
     expect(reached).toEqual(['craft-select from craft-text-expander']);
   } finally {

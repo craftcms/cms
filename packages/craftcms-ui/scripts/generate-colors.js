@@ -33,18 +33,14 @@ async function loadColorData() {
 const colorIncrements = {
   fill: {
     quiet: 50,
-    normal: 100,
-    loud: 600,
   },
   foreground: {
     quiet: 800,
     normal: 950,
-    loud: 50,
   },
   border: {
     quiet: 400,
     normal: 600,
-    loud: 800,
   },
 };
 
@@ -57,7 +53,45 @@ function quietBorder(color) {
   return `color-mix(in srgb, ${color}, transparent var(--c-color-border-quiet-transparency))`;
 }
 
-function colorScale(color) {
+/**
+ * Each theme's stops for a hue's colors. Bright hues (yellow and its
+ * neighbors) can't carry white text at AA without turning brown, so their
+ * light-theme solid is a pale stop with dark text instead.
+ */
+const themes = {
+  light: {
+    fillNormal: (color, bright) =>
+      towardSurface(`var(--color-${color}-100)`, bright ? 80 : 60),
+    fillLoud: (color, bright) =>
+      vivid(
+        bright
+          ? `var(--color-${color}-200)`
+          : `color-mix(in oklab, var(--color-${color}-600), var(--color-${color}-500))`
+      ),
+    borderLoud: (color, bright) =>
+      `color-mix(in oklab, ${themes.light.fillLoud(color, bright)}, black 35%)`,
+    onLoud: (color, bright) =>
+      bright ? `var(--color-${color}-950)` : 'var(--color-white)',
+  },
+  dark: {
+    fillNormal: (color) => towardSurface(`var(--color-${color}-100)`, 65),
+    fillLoud: (color) => `var(--color-${color}-600)`,
+    borderLoud: (color) => `var(--color-${color}-800)`,
+    onLoud: (color) => `var(--color-${color}-50)`,
+  },
+};
+
+/** Pale fills blend toward the surface, so they sit lighter than their stop. */
+function towardSurface(color, percent) {
+  return `color-mix(in oklab, ${color}, var(--c-surface-default) ${percent}%)`;
+}
+
+/** More saturated at the same lightness, so solids read vivid. */
+function vivid(color) {
+  return `oklch(from ${color} l max(c, min(c * 1.4, 0.2)) h)`;
+}
+
+function colorScale(color, theme, brightColors) {
   switch (color) {
     case 'white':
       return {
@@ -85,16 +119,18 @@ function colorScale(color) {
       };
     default:
       const {fill, border, foreground} = colorIncrements;
+      const stops = themes[theme];
+      const bright = brightColors.includes(color);
       return {
         fillQuiet: `var(--color-${color}-${fill.quiet})`,
-        fillNormal: `var(--color-${color}-${fill.normal})`,
-        fillLoud: `var(--color-${color}-${fill.loud})`,
+        fillNormal: stops.fillNormal(color, bright),
+        fillLoud: stops.fillLoud(color, bright),
         borderQuiet: quietBorder(`var(--color-${color}-${border.quiet})`),
         borderNormal: `var(--color-${color}-${border.normal})`,
-        borderLoud: `var(--color-${color}-${border.loud})`,
+        borderLoud: stops.borderLoud(color, bright),
         onQuiet: `var(--color-${color}-${foreground.quiet})`,
         onNormal: `var(--color-${color}-${foreground.normal})`,
-        onLoud: `var(--color-${color}-${foreground.loud})`,
+        onLoud: stops.onLoud(color, bright),
       };
   }
 }
@@ -102,9 +138,17 @@ function colorScale(color) {
 /** White and black, whose colors are static rather than taken from the theme's palette. */
 const staticColors = ['white', 'black'];
 
-function buildColorableTokens(paletteColors) {
+function buildColorableTokens(paletteColors, theme, brightColors) {
   return paletteColors
-    .map((color) => colorTokens(color, colorScale(color)))
+    .map((color) => {
+      if (theme === 'dark' && color === 'white') {
+        return colorTokens(color, darkWhiteScale());
+      }
+      if (theme === 'dark' && color === 'black') {
+        return colorTokens(color, darkerBlackScale());
+      }
+      return colorTokens(color, colorScale(color, theme, brightColors));
+    })
     .join('\n\n');
 }
 
@@ -131,7 +175,7 @@ function darkWhiteScale() {
 /** Black, a shade darker, so it stands off the dark theme's surfaces. */
 function darkerBlackScale() {
   return {
-    ...colorScale('black'),
+    ...colorScale('black', 'dark', []),
     fillQuiet: 'var(--color-static-gray-950)',
     fillNormal: 'var(--color-static-gray-950)',
     fillLoud: 'var(--color-static-gray-950)',
@@ -153,27 +197,31 @@ function colorTokens(color, s) {
   ].join('\n');
 }
 
+/** Semantic colors are their palette color's tokens under another name. */
 function buildSemanticTokens(semanticColors) {
-  let declarations = [];
-  for (const [meaning, color] of Object.entries(semanticColors)) {
-    const s = colorScale(color);
-    const variables = [
-      `  /* Semantics colors - ${meaning} */`,
-      `  --c-color-${meaning}-fill-quiet: ${s.fillQuiet};`,
-      `  --c-color-${meaning}-fill-normal: ${s.fillNormal};`,
-      `  --c-color-${meaning}-fill-loud: ${s.fillLoud};`,
-      `  --c-color-${meaning}-border-quiet: ${s.borderQuiet};`,
-      `  --c-color-${meaning}-border-normal: ${s.borderNormal};`,
-      `  --c-color-${meaning}-border-loud: ${s.borderLoud};`,
-      `  --c-color-${meaning}-on-quiet: ${s.onQuiet};`,
-      `  --c-color-${meaning}-on-normal: ${s.onNormal};`,
-      `  --c-color-${meaning}-on-loud: ${s.onLoud};`,
-    ].join('\n');
+  const parts = [
+    'fill-quiet',
+    'fill-normal',
+    'fill-loud',
+    'border-quiet',
+    'border-normal',
+    'border-loud',
+    'on-quiet',
+    'on-normal',
+    'on-loud',
+  ];
 
-    declarations.push(variables);
-  }
-
-  return declarations.join('\n\n');
+  return Object.entries(semanticColors)
+    .map(([meaning, color]) =>
+      [
+        `  /* ${meaning} */`,
+        ...parts.map(
+          (part) =>
+            `  --c-color-${meaning}-${part}: var(--c-color-${color}-${part});`
+        ),
+      ].join('\n')
+    )
+    .join('\n\n');
 }
 
 function buildStyleBlock(color) {
@@ -191,32 +239,35 @@ function buildStyleBlock(color) {
 }`;
 }
 
-function generateStyles(paletteColors, semanticColors) {
+function generateStyles(paletteColors, semanticColors, brightColors) {
   return `/* Auto-generated by scripts/generate-colors.js — do not edit manually */
 
 /*
-  Also on [data-theme]: these tokens are built from the palette with var(),
-  which is substituted where it's declared, so a themed subtree re-resolves them.
-  Likewise what's in a black card, chip, badge, or tooltip, and a neutral
-  card, so it doesn't take a tinted card's colors (see utils.js).
+  Each theme's colors, on the same elements the palette themes, so a themed
+  subtree re-resolves them against its own palette and surface. Like the
+  palette, what's in a black card, chip, badge, or tooltip is themed dark.
+  In the dark theme, white is a lighter surface than the page rather than
+  glaring white, with gray's other colors. Black stays black, a shade darker.
+*/
+:root,
+[data-theme='light'] {
+${buildColorableTokens(paletteColors, 'light', brightColors)}
+}
+
+[data-theme='dark'],
+${BLACK_CONTENTS_SELECTOR} {
+${buildColorableTokens(paletteColors, 'dark', brightColors)}
+}
+
+/*
+  Semantic colors alias the theme's colors. A neutral card re-resolves them,
+  so it doesn't take a tinted card's colors (see utils.js).
 */
 :root,
 [data-theme],
 ${BLACK_CONTENTS_SELECTOR},
 ${NEUTRAL_CARD_SELECTOR} {
-${buildColorableTokens(paletteColors)}
 ${buildSemanticTokens(semanticColors)}
-}
-
-/*
-  In the dark theme, white is a lighter surface than the page rather than
-  glaring white, with gray's other colors. Black stays black, a shade darker.
-*/
-[data-theme='dark'],
-${BLACK_CONTENTS_SELECTOR} {
-${colorTokens('white', darkWhiteScale())}
-
-${colorTokens('black', darkerBlackScale())}
 }
 
 ${[...paletteColors, ...Object.keys(semanticColors)]
@@ -322,10 +373,13 @@ ${variants}
 }
 
 export default async function main() {
-  const {paletteColors, semanticColors} = await loadColorData();
+  const {paletteColors, semanticColors, brightColors} = await loadColorData();
 
   const [css, lit] = await Promise.all([
-    formatOutput(OUT_FILE, generateStyles(paletteColors, semanticColors)),
+    formatOutput(
+      OUT_FILE,
+      generateStyles(paletteColors, semanticColors, brightColors)
+    ),
     formatOutput(
       OUT_LIT_FILE,
       generateLitStyles(paletteColors, semanticColors)

@@ -1,8 +1,9 @@
 # Live Preview
 
-Live Preview shows the element editor beside the element's front end, which
-reloads as edits are autosaved. Each full-page element editor has one; plugins
-reach it through the `@craftcms/cp` import-map module:
+Live Preview shows the element editor beside the element's front end, and
+reloads the front end as edits are autosaved. Each full-page element editor has
+its own preview, and plugins can work with it through the `@craftcms/cp`
+import-map module:
 
 ```ts
 import {
@@ -41,8 +42,9 @@ A preview (`LivePreviewController`) has reactive state (`isOpen`, `targets`,
 `activeIndex`, `activeTarget`, `device`, `orientation`, `iframe`, `editor`),
 methods (`open()`, `close()`, `refresh({resetScroll, reload})`,
 `switchTarget(index)`), and `on(event, listener)` for its own events.
-`refresh()` reloads when the target auto-refreshes; `reload: true` forces it,
-and `reload: false` keeps the current frame.
+By default, `refresh()` only reloads the frame when the target auto-refreshes.
+Pass `reload: true` to force a reload, or `reload: false` to keep the current
+frame.
 
 ### Events
 
@@ -60,10 +62,10 @@ and `reload: false` keeps the current frame.
 
 ## Standalone preview
 
-`preview/{id}` opens an element straight into Live Preview, with nothing to
-close it back to. Pass `siteId`, `draftId` or `revisionId` to choose what's
-shown, and a signed `returnUrl` for where saving leaves for (the element's
-post-edit URL by default).
+`preview/{id}` opens an element straight into Live Preview, with no editor
+behind it to close back to. Pass `siteId`, `draftId` or `revisionId` to choose
+what's shown, and a signed `returnUrl` to choose where Craft goes after saving
+(the element's post-edit URL by default).
 
 ## `Craft.Preview`
 
@@ -75,15 +77,15 @@ With the Yii2 adapter, Craft 5's `Craft.Preview` is a shim over the above:
   so on) and payloads: `previewTarget` for `target`,
   `$iframe` (jQuery) for `iframe`, `response.data` for `data`. `open` and
   `close` are followed by `slideIn` and `slideOut`. Listeners added with
-  `.on()` or `Garnish.on(Craft.Preview, …)` are called.
+  `.on()` or `Garnish.on(Craft.Preview, …)` are still called.
 - `isActive`, `isVisible`, `activeTarget`, `url`, `$iframe`, `$editorContainer`,
   `editorWidth`, `editorWidthInPx`, `currentDeviceType` and `deviceOrientation`
   are read from the preview. `open()`, `close()`,
   `updateIframe(resetScroll, refresh)`, `switchTarget()`, `switchDeviceType()`
   and `switchOrientation()` drive it.
-- `elementEditor` is `null`: the editor is Vue now.
+- `elementEditor` is `null`, because the element editor is a Vue component.
 - `new Craft.Preview(settings)` no longer builds a preview. It warns, and
   `open()` goes to the element's standalone preview page.
 
-Without the adapter, `Craft.Preview` doesn't exist. Classic (pre-3.2)
+Without the adapter, `Craft.Preview` doesn't exist. The classic
 `Craft.LivePreview`, which Craft itself hasn't used since 3.2, has been removed.

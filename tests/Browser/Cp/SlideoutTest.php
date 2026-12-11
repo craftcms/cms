@@ -43,6 +43,36 @@ function openSlideout(?string $transition = null): AwaitableWebpage
     return $page;
 }
 
+function runSlideoutTimers(AwaitableWebpage $page, string $action): void
+{
+    $page->script(sprintf(<<<'JS'
+        (() => {
+            const originalSetTimeout = window.setTimeout;
+            const originalClearTimeout = window.clearTimeout;
+            const pending = new Map();
+            let id = 0;
+            window.setTimeout = (callback, delay, ...args) => {
+                pending.set(--id, () => callback(...args));
+                return id;
+            };
+            window.clearTimeout = (timer) => {
+                if (!pending.delete(timer)) originalClearTimeout(timer);
+            };
+            try {
+                %s
+                while (pending.size) {
+                    const [timer, callback] = pending.entries().next().value;
+                    pending.delete(timer);
+                    callback();
+                }
+            } finally {
+                window.setTimeout = originalSetTimeout;
+                window.clearTimeout = originalClearTimeout;
+            }
+        })()
+        JS, $action));
+}
+
 const SLIDEOUT_STATE = <<<'JS'
     ({
         closeEvents: window.slideoutCloseEvents,
@@ -56,16 +86,18 @@ const CLOSED_SLIDEOUT = ['closeEvents' => 1, 'isOpen' => false, 'panelVisible' =
 
 it('completes the close lifecycle once', function () {
     $page = openSlideout();
-    $page->script('window.testSlideout.close()');
+    runSlideoutTimers($page, <<<'JS'
+        window.testSlideout.close();
+        window.testSlideout.container.dispatchEvent(new TransitionEvent('transitionend'));
+        JS);
 
     $page->assertScript(SLIDEOUT_STATE, CLOSED_SLIDEOUT)
-        ->wait(0.1)
         ->assertScript('window.slideoutCloseEvents', 1);
 });
 
 it('finishes closing when a transition emits no event', function () {
     $page = openSlideout('transform 100ms linear');
-    $page->script('window.testSlideout.close()');
+    runSlideoutTimers($page, 'window.testSlideout.close();');
 
     $page->assertScript(SLIDEOUT_STATE, CLOSED_SLIDEOUT)
         ->click('#underlying-button')
@@ -74,9 +106,8 @@ it('finishes closing when a transition emits no event', function () {
 
 it('cancels a pending close when the slideout reopens', function () {
     $page = openSlideout('transform 250ms linear');
-    $page->script('(() => { window.testSlideout.close(); window.testSlideout.open(); })()');
+    runSlideoutTimers($page, 'window.testSlideout.close(); window.testSlideout.open();');
 
-    $page->wait(0.4)
-        ->assertScript(SLIDEOUT_STATE, ['closeEvents' => 0, 'isOpen' => true, 'panelVisible' => true, 'shadeVisible' => true])
+    $page->assertScript(SLIDEOUT_STATE, ['closeEvents' => 0, 'isOpen' => true, 'panelVisible' => true, 'shadeVisible' => true])
         ->assertEnabled('role=button[name="Slideout button"]');
 });

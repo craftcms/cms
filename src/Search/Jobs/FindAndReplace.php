@@ -20,6 +20,11 @@ use Override;
  */
 class FindAndReplace extends BatchedJob
 {
+    /**
+     * The ID of the last row that was processed.
+     */
+    public int $lastId = 0;
+
     public function __construct(
         public string $find,
         public string $replace,
@@ -33,6 +38,7 @@ class FindAndReplace extends BatchedJob
         return DB::table(Table::ELEMENTS_SITES)
             ->select(['id', 'title', 'content'])
             ->orderBy('id')
+            ->where('id', '>', $this->lastId)
             ->when($this->find === '', fn (Builder $query) => $query->whereRaw('0 = 1'))
             ->where(fn (Builder $query) => $query
                 ->orWhere('title', 'like', "%$this->find%")
@@ -44,18 +50,21 @@ class FindAndReplace extends BatchedJob
             );
     }
 
+    /**
+     * A replaced row can drop out of the query or still match it, so each batch
+     * queries the rows after the last processed one, from the start, rather than
+     * skipping those already processed.
+     */
     #[Override]
-    public function handle(): void
+    protected function queryOffset(): int
     {
-        // Reset offset for each batch since items from previous batch
-        // will no longer match the query after being processed
-        $this->itemOffset = 0;
-
-        parent::handle();
+        return -$this->itemOffset;
     }
 
     protected function processItem(mixed $item): void
     {
+        $this->lastId = (int) $item->id;
+
         if (is_string($item->content)) {
             $item->content = Json::decode($item->content);
         }

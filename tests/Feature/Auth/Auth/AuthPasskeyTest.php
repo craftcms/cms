@@ -175,8 +175,8 @@ test('authenticateWithPasskey event blocking', function () {
 test('authenticateWithPasskey event can skip verification', function () {
     $user = User::factory()->createElement();
 
-    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) {
-        $event->performAuthentication = false;
+    Event::listen(UserAuthenticating::class, function (UserAuthenticating $event) use ($user) {
+        $event->performAuthentication = $event->user?->id !== $user->id;
     });
 
     $requestOptions = Json::encode(['challenge' => 'test-challenge']);

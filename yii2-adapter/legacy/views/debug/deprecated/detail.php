@@ -11,7 +11,7 @@ use function CraftCms\Cms\t;
 <h1>Deprecation Warnings</h1>
 <?php
 
-array_walk($panel->data, function(&$log) {
+array_walk($panel->data, function(&$log): void {
     $log = new DeprecationError($log);
 });
 

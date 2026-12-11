@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Auth\AuthMethods;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -22,10 +23,12 @@ use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserPhotoSaved;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use CraftCms\Cms\User\Validation\UserRules;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -33,6 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 use function CraftCms\Cms\craftAuth;
+use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
 
 /**
@@ -170,7 +174,7 @@ readonly class SaveUserController
                     ) ||
                     (
                         ! $requireEmailVerification && $isNewUser && (
-                            ($isPublicRegistration && $this->generalConfig->deferPublicRegistrationPassword) ||
+                            ($isPublicRegistration && $this->generalConfig->users->deferPublicRegistrationPassword) ||
                             ($request->input('sendActivationEmail') ?? $request->input('sendVerificationEmail'))
                         )
                     )
@@ -200,7 +204,7 @@ readonly class SaveUserController
 
         // Are they allowed to set a new password?
         if ($isPublicRegistration) {
-            if (! $this->generalConfig->deferPublicRegistrationPassword) {
+            if (! $this->generalConfig->users->deferPublicRegistrationPassword) {
                 $user->newPassword = $request->input('password', '');
             }
         } elseif ($isCurrentUser) {
@@ -224,7 +228,7 @@ readonly class SaveUserController
         // ---------------------------------------------------------------------
 
         // Is the site set to use email addresses as usernames?
-        if ($this->generalConfig->useEmailAsUsername) {
+        if ($this->generalConfig->users->useEmailAsUsername) {
             $user->username = $user->email;
         } elseif ($isNewUser || $request->craftUser()?->isAdmin() || $isCurrentUser) {
             $user->username = $request->input('username', ($user->username ?: $user->email));
@@ -245,15 +249,31 @@ readonly class SaveUserController
         if ($isPublicRegistration) {
             // set the default group on the user, so that any content
             // based on user group condition can be validated and saved against them
+            // (an existing inactive user doesn't keep the groups they had before)
             $groups = $this->users->getDefaultUserGroups($user);
 
-            if (! empty($groups)) {
+            if (! empty($groups) || $isInactiveUserRegistration) {
                 $user->setGroups($groups);
             }
 
             // keep track of which site they registered from
             // (do this even if it's not a multi-site install, in case it becomes one later.)
             $user->affiliatedSiteId = $this->sites->getCurrentSite()->id;
+        } elseif ($request->has('affiliatedSiteId')) {
+            $affiliatedSiteId = $request->input('affiliatedSiteId');
+            $parsedSiteId = is_string($affiliatedSiteId) || is_int($affiliatedSiteId)
+                ? filter_var($affiliatedSiteId, FILTER_VALIDATE_INT)
+                : false;
+
+            if ($affiliatedSiteId === null || $affiliatedSiteId === '') {
+                $user->affiliatedSiteId = null;
+            } elseif ($parsedSiteId !== false) {
+                $user->affiliatedSiteId = $parsedSiteId;
+            } else {
+                $user->errors()->add('affiliatedSiteId', t('Invalid value “{value}”.', [
+                    'value' => is_string($affiliatedSiteId) ? $affiliatedSiteId : '',
+                ]));
+            }
         }
 
         // If this is Craft Pro, grab any profile content from post
@@ -264,18 +284,9 @@ readonly class SaveUserController
         // ---------------------------------------------------------------------
 
         $selection = $request->input('photo');
-        $selectedPhoto = null;
-
-        if (is_array($selection) && array_is_list($selection)) {
-            $validated = $request->validate([
-                'photo' => ['array', 'max:1'],
-                'photo.*' => ['required', 'integer'],
-            ]);
-
-            if ($validated['photo'] !== []) {
-                $selectedPhoto = $this->validateSelectedPhoto((int) $validated['photo'][0], $user);
-            }
-        }
+        $selectedPhoto = is_array($selection) && array_is_list($selection)
+            ? $this->users->selectedPhoto($user, $selection)
+            : null;
 
         $decodedUserPhoto = $this->validateUploadedPhoto($request, $user);
 
@@ -322,6 +333,13 @@ readonly class SaveUserController
             );
         }
 
+        // If an existing inactive user was just registered, clear out any permissions and groups they had
+        // right away, before anything else can fail and leave the account with them
+        if (Edition::isAtLeast(Edition::Pro) && $isInactiveUserRegistration) {
+            $this->users->assignUserToGroups($user->id, []);
+            UserPermissions::saveUserPermissions($user->id, []);
+        }
+
         // If this is a new user and email verification isn't required,
         // go ahead and activate them now.
         if ($isNewUser && ! $requireEmailVerification && ! $deactivateByDefault) {
@@ -337,15 +355,16 @@ readonly class SaveUserController
         // Save the user’s photo, if it was submitted
         $this->processUserPhoto($request, app(Elements::class), $user, $decodedUserPhoto, $selectedPhoto);
 
-        // If an existing inactive user was just registered, clear out any permissions they had
-        if (Edition::isAtLeast(Edition::Pro) && $isInactiveUserRegistration) {
-            UserPermissions::saveUserPermissions($user->id, []);
-        }
-
         // If this is public registration, assign the user to the default user group
         if (Edition::isAtLeast(Edition::Pro) && $isPublicRegistration) {
             // Assign them to the default user group
             $this->users->assignUserToDefaultGroup($user);
+
+            // Forget the permissions cached when an existing inactive user's permissions were cleared,
+            // so the default group's permissions apply for the rest of the request
+            if ($isInactiveUserRegistration) {
+                UserPermissions::reset();
+            }
         }
 
         // Do we need to send a verification email out?
@@ -398,7 +417,7 @@ readonly class SaveUserController
     private function publicRegistrationResponseModel(Request $request, ?string $email, string $fieldsLocation): User
     {
         $user = new User(['email' => $email]);
-        $user->username = $this->generalConfig->useEmailAsUsername
+        $user->username = $this->generalConfig->users->useEmailAsUsername
             ? $email
             : $request->input('username', $email);
         $this->populateNameAttributes($request, $user);
@@ -423,6 +442,22 @@ readonly class SaveUserController
 
         // Did they upload a new one?
         if ($selectedPhoto !== null && $selectedPhoto->id !== $user->photoId) {
+            // The selected asset is already in the user’s photo folder, such as one the Photo field just uploaded, so it
+            // becomes the photo. The photo is deleted when it’s removed, so assets that are used elsewhere, or that the
+            // current user didn’t upload and can’t delete, are copied instead.
+            if (
+                ($selectedPhoto->uploaderId === currentUser()?->getCraftUserId() || Gate::allows('delete', $selectedPhoto)) &&
+                ! $this->isAssetInUse($selectedPhoto, $user)
+            ) {
+                $user->setPhoto($selectedPhoto);
+                $elements->saveElement($user, false);
+                event(new UserPhotoSaved($user, $selectedPhoto->id));
+
+                return;
+            }
+
+            // Save the copy as a new asset, rather than replacing the current photo’s file, which stays selectable
+            $user->setPhoto();
             $fileLocation = $selectedPhoto->getCopyOfFile();
             $filename = $selectedPhoto->getFilename();
             $mimeType = $selectedPhoto->getMimeType();
@@ -472,29 +507,15 @@ readonly class SaveUserController
         }
     }
 
-    private function validateSelectedPhoto(int $photoId, User $user): ?Asset
+    /**
+     * Returns whether an asset is another user’s photo, or is related to or referenced by another element, including
+     * trashed ones, which could be restored.
+     */
+    private function isAssetInUse(Asset $asset, User $user): bool
     {
-        $photo = Asset::findOne($photoId);
-
-        if ($photo === null || ! ImageHelper::canManipulateAsImage($photo->getExtension())) {
-            $user->errors()->add('photo', t('The user photo provided is not an image.'));
-
-            return null;
-        }
-
-        if ($photo->id !== $user->photoId) {
-            Gate::authorize('view', $photo);
-
-            $folder = $this->users->userPhotoFolder($user);
-
-            if ($photo->volumeId !== $folder->volumeId || $photo->folderId !== $folder->id) {
-                $user->errors()->add('photo', t('The user photo provided is not valid.'));
-
-                return null;
-            }
-        }
-
-        return $photo;
+        return DB::table(Table::USERS)->where('photoId', $asset->id)->whereNot('id', $user->id)->exists()
+            || DB::table(Table::RELATIONS)->where('targetId', $asset->id)->exists()
+            || DB::table(Table::FIELDREFERENCES)->where('targetId', $asset->id)->exists();
     }
 
     private function validateUploadedPhoto(Request $request, User $user): ?string
@@ -557,7 +578,7 @@ readonly class SaveUserController
      */
     private function maybeLoginUserAfterAccountActivation(User $user): bool
     {
-        if (! $this->generalConfig->autoLoginAfterAccountActivation) {
+        if (! $this->generalConfig->users->autoLoginAfterAccountActivation) {
             return false;
         }
 
@@ -576,7 +597,7 @@ readonly class SaveUserController
             return null;
         }
 
-        $postCpLoginRedirect = $this->generalConfig->getPostCpLoginRedirect();
+        $postCpLoginRedirect = $this->generalConfig->routing->getPostCpLoginRedirect();
         $url = Url::cpUrl($postCpLoginRedirect);
 
         return redirect($url);
@@ -587,7 +608,7 @@ readonly class SaveUserController
      */
     private function redirectUserAfterAccountActivation(User $user): Response
     {
-        $activateAccountSuccessPath = $this->generalConfig->getActivateAccountSuccessPath();
+        $activateAccountSuccessPath = $this->generalConfig->routing->getActivateAccountSuccessPath();
         $url = Url::siteUrl($activateAccountSuccessPath);
 
         return $this->redirectToPostedUrl($user, $url);

@@ -18,17 +18,20 @@ use CraftCms\Cms\ProjectConfig\Events\ProjectConfigItemRemoved;
 use CraftCms\Cms\ProjectConfig\Events\ProjectConfigItemUpdated;
 use CraftCms\Cms\ProjectConfig\Events\ProjectConfigRebuilt;
 use CraftCms\Cms\ProjectConfig\Exceptions\BusyResourceException;
+use CraftCms\Cms\ProjectConfig\Exceptions\ProjectConfigWriteException;
 use CraftCms\Cms\ProjectConfig\Exceptions\ReadonlyException;
 use CraftCms\Cms\ProjectConfig\Exceptions\StaleResourceException;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Str;
 use CraftCms\DependencyAwareCache\Dependency\CallbackDependency;
+use Illuminate\Cache\Lock as CacheLock;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use PDOException;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -245,7 +248,6 @@ class ProjectConfig
     public function __construct(GeneralConfig $generalConfig)
     {
         $this->readOnly = Cms::isInstalled() && ! $generalConfig->allowAdminChanges;
-        $this->writeYamlAutomatically = ! app()->isEphemeral();
         $this->handlers = new ChangeHandlers;
         $this->storage = new ConfigStorage;
 
@@ -553,7 +555,7 @@ class ProjectConfig
      *
      * @throws \Exception
      * @throws ReadonlyException if the service is set to read-only mode
-     * @throws \RuntimeException
+     * @throws RuntimeException
      * @throws BusyResourceException if a lock could not be acquired
      * @throws StaleResourceException if the loaded project config is out-of-date
      */
@@ -739,30 +741,41 @@ class ProjectConfig
     public function saveModifiedConfigData(): void
     {
         try {
-            $end = count($this->changes);
-
-            if ($this->persistedChanges < $end) {
-                $start = $this->persistedChanges;
-                $this->storage->save(array_slice($this->changes, $start));
-                $this->persistedChanges = $end;
-
-                if (DB::transactionLevel() > 0) {
-                    $generation = $this->generation;
-                    DB::afterRollBack(function () use ($start, $generation): void {
-                        if ($this->generation === $generation) {
-                            $this->persistedChanges = min($start, $this->persistedChanges);
-                            Cache::forget(self::STORED_CACHE_KEY);
-                        }
-                    });
-                }
-            }
-
-            if ($this->loggedChanges < $end) {
-                $this->storage->writeDelta(array_slice($this->changes, $this->loggedChanges), $this->maxDeltas);
-                $this->loggedChanges = $end;
-            }
+            $this->persistModifiedConfigData();
         } finally {
             $this->releaseLock();
+        }
+    }
+
+    private function persistModifiedConfigData(): void
+    {
+        $end = count($this->changes);
+
+        if ($this->persistedChanges < $end) {
+            $start = $this->persistedChanges;
+            $version = Info::fetch()->configVersion;
+            $this->storage->save(array_slice($this->changes, $start));
+            $this->persistedChanges = $end;
+
+            if (DB::transactionLevel() > 0) {
+                $generation = $this->generation;
+                DB::afterRollBack(function () use ($start, $generation, $version): void {
+                    if ($this->generation === $generation && $start < $this->persistedChanges) {
+                        $this->persistedChanges = $start;
+                        Cache::forget(self::STORED_CACHE_KEY);
+
+                        // The stored version rolled back to the one before this save, so lock checks compare against it
+                        $info = Info::fetch();
+                        $info->configVersion = $version;
+                        $info->syncOriginalAttribute('configVersion');
+                    }
+                });
+            }
+        }
+
+        if ($this->loggedChanges < $end) {
+            $this->storage->writeDelta(array_slice($this->changes, $this->loggedChanges), $this->maxDeltas);
+            $this->loggedChanges = $end;
         }
     }
 
@@ -784,10 +797,24 @@ class ProjectConfig
      */
     public function flush(): void
     {
-        $this->saveModifiedConfigData();
+        // The lock is held until the YAML files are written, so a later save can’t write its files first
+        try {
+            if ($this->lock !== null || $this->persistedChanges < count($this->changes)) {
+                $this->renewLock();
+            }
 
-        if ($this->writeYamlAutomatically) {
-            $this->writeYamlFiles();
+            $this->persistModifiedConfigData();
+
+            if ($this->writeYamlAutomatically) {
+                try {
+                    $this->writeYamlFiles();
+                } catch (ProjectConfigWriteException $exception) {
+                    // The change is already saved. The failure is cached, so admins get the “folder isn’t writable” alert.
+                    report($exception);
+                }
+            }
+        } finally {
+            $this->releaseLock();
         }
     }
 
@@ -804,7 +831,12 @@ class ProjectConfig
     public function acquireLock(): void
     {
         if ($this->lock !== null) {
-            return;
+            // Once the lease runs out, another process can take the lock, so take it again and check for its changes
+            if (! $this->lock instanceof CacheLock || $this->lock->isOwnedByCurrentProcess()) {
+                return;
+            }
+
+            $this->lock = null;
         }
 
         $lock = Cache::lock(self::MUTEX_NAME, 30);
@@ -826,6 +858,32 @@ class ProjectConfig
 
             throw new StaleResourceException('Project config has changed since this request started.');
         }
+    }
+
+    /**
+     * Gives the lock a fresh lease, so it doesn't run out while changes and YAML files are written.
+     *
+     * @throws BusyResourceException if another process took the lock
+     * @throws StaleResourceException if another process changed the project config
+     */
+    private function renewLock(): void
+    {
+        if ($this->lock instanceof CacheLock) {
+            try {
+                if ($this->lock->refresh()) {
+                    return;
+                }
+            } catch (RuntimeException) {
+                // This cache store can't extend locks, so keep the lock while this process still owns it
+                if ($this->lock->isOwnedByCurrentProcess()) {
+                    return;
+                }
+            }
+        }
+
+        // The lease ran out, so take the lock again and check for other processes' changes
+        $this->releaseLock();
+        $this->acquireLock();
     }
 
     private function releaseLock(): void
@@ -863,7 +921,7 @@ class ProjectConfig
      *
      * @param  bool  $force  Whether to write out the YAML even if there aren’t any new changes
      *
-     * @throws \Exception if something goes wrong
+     * @throws ProjectConfigWriteException if the YAML files can't be written
      */
     public function writeYamlFiles(bool $force = false): void
     {
@@ -877,13 +935,23 @@ class ProjectConfig
 
     /**
      * Regenerates the external config based on the loaded project config.
+     *
+     * @throws ProjectConfigWriteException if the YAML files can't be written
+     * @throws BusyResourceException if another process is changing the project config
+     * @throws StaleResourceException if the loaded project config is out-of-date
      */
     public function regenerateExternalConfig(): void
     {
         $this->isApplyingExternalChanges = false;
-        $this->saveModifiedConfigData();
-        $this->updateParsedConfigTimesAfterRequest();
-        $this->writeYamlFiles(true);
+        $this->renewLock();
+
+        try {
+            $this->persistModifiedConfigData();
+            $this->writeYamlFiles(true);
+            $this->updateParsedConfigTimes();
+        } finally {
+            $this->releaseLock();
+        }
     }
 
     /**
@@ -917,7 +985,14 @@ class ProjectConfig
         }
 
         if (! $this->getDoesExternalConfigExist() || $this->getHadFileWriteIssues()) {
-            $this->writeYamlAutomatically ? $this->regenerateExternalConfig() : $this->saveModifiedConfigData();
+            try {
+                $this->writeYamlAutomatically ? $this->regenerateExternalConfig() : $this->saveModifiedConfigData();
+            } catch (ProjectConfigWriteException $exception) {
+                // The failure is cached, so admins get the “folder isn’t writable” alert instead of an error
+                report($exception);
+            } catch (BusyResourceException|StaleResourceException) {
+                // Another process is changing the project config, and its save writes the YAML files
+            }
 
             return false;
         }

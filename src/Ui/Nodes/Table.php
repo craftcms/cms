@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Cp\Enums\TableAppearance;
-use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Cp\Html\StatusHtml;
+use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -70,6 +71,8 @@ class Table implements Node
     private bool $deletable = false;
 
     private ?string $deleteConfirmMessage = null;
+
+    private ?string $deletionBlockerType = null;
 
     private ?string $bulkDeleteUrl = null;
 
@@ -192,16 +195,11 @@ class Table implements Node
 
         $row['_status'] = [
             'value' => $status,
-            'fill' => self::statusFill($status),
+            'fill' => app(StatusHtml::class)->indicatorFill($status),
             'label' => ucfirst($status),
         ];
 
         return $row;
-    }
-
-    private static function statusFill(string $status): string
-    {
-        return (Color::tryFromStatus($status) ?? Color::Gray)->value;
     }
 
     /**
@@ -341,6 +339,22 @@ class Table implements Node
         $this->deletable = true;
         $this->deleteUrl = $url;
         $this->deleteConfirmMessage = $confirmMessage;
+
+        return $this;
+    }
+
+    /**
+     * Shows a row's deletion blockers before deleting it, looking up each row by
+     * its `id` as a subject of the given type, such as `field`.
+     *
+     * If the user confirms the deletion in the blockers modal, the table
+     * doesn't also ask for the deletion confirmation.
+     *
+     * @see SubjectTypeRegistry::register()
+     */
+    public function deletionBlockers(string $type): static
+    {
+        $this->deletionBlockerType = $type;
 
         return $this;
     }
@@ -575,6 +589,7 @@ class Table implements Node
             'deleteUrl' => $this->deleteUrl,
             'deletable' => $this->deletable,
             'deleteConfirmMessage' => $this->deleteConfirmMessage,
+            'deletionBlockerType' => $this->deletionBlockerType,
             'bulkDeleteUrl' => $this->bulkDeleteUrl,
             'bulkDeleteConfirmMessage' => $this->bulkDeleteConfirmMessage,
             'bulkActions' => $this->bulkActions,
@@ -608,7 +623,7 @@ class Table implements Node
             ...array_map(fn (array $option) => [
                 'value' => $option['value'],
                 'label' => $option['label'],
-                'fill' => $option['fill'] ?? self::statusFill($option['value']),
+                'fill' => $option['fill'] ?? app(StatusHtml::class)->indicatorFill($option['value']),
             ], $this->statusFilterOptions),
         ];
     }

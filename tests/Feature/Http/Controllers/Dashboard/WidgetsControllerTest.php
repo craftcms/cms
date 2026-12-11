@@ -6,11 +6,15 @@ use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Events\WidgetDeleting;
 use CraftCms\Cms\Dashboard\Events\WidgetSaving;
 use CraftCms\Cms\Dashboard\Models\Widget as WidgetModel;
+use CraftCms\Cms\Dashboard\Widgets\AboutCraft;
 use CraftCms\Cms\Dashboard\Widgets\CraftSupport;
 use CraftCms\Cms\Dashboard\Widgets\Feed;
-use CraftCms\Cms\Dashboard\Widgets\Updates;
+use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
+use CraftCms\Cms\Dashboard\WidgetTypes;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
+use CraftCms\Cms\Tests\TestClasses\Dashboard\AdminOnlyWidget;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Auth;
@@ -127,7 +131,7 @@ it('validates when updating', function () {
 
 it('can update the colspan of a widget', function () {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
     expect(WidgetModel::first()->colspan)->toBeNull();
 
@@ -140,7 +144,7 @@ it('can update the colspan of a widget', function () {
 });
 
 it('makes new widgets gray', function () {
-    postJson(action([WidgetsController::class, 'store']), ['type' => Updates::class])
+    postJson(action([WidgetsController::class, 'store']), ['type' => AboutCraft::class])
         ->assertOk()
         ->assertJsonPath('info.color', 'gray');
 
@@ -149,7 +153,7 @@ it('makes new widgets gray', function () {
 
 it('can change and clear the color of a widget', function () {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
     postJson(action([WidgetsController::class, 'updateColor']), [
         'id' => $widget->id,
@@ -169,7 +173,7 @@ it('can change and clear the color of a widget', function () {
 
 it('only accepts palette colors for a widget', function (array $payload) {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
     postJson(action([WidgetsController::class, 'updateColor']), ['id' => $widget->id, ...$payload])
         ->assertJsonValidationErrorFor('color');
@@ -198,7 +202,7 @@ it('keeps a widget’s color when its settings are saved', function () {
 });
 
 it('restores a deleted widget’s color, including none', function (?string $color) {
-    postJson(action([WidgetsController::class, 'store']), ['type' => Updates::class, 'color' => $color])
+    postJson(action([WidgetsController::class, 'store']), ['type' => AboutCraft::class, 'color' => $color])
         ->assertOk()
         ->assertJsonPath('info.color', $color);
 
@@ -207,7 +211,7 @@ it('restores a deleted widget’s color, including none', function (?string $col
 
 it('colspan must be between 1 and 4', function () {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
     postJson(action([WidgetsController::class, 'updateColspan']), [
         'id' => $widget->id,
@@ -222,7 +226,7 @@ it('colspan must be between 1 and 4', function () {
 
 it('can reorder widgets', function () {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget1 = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget1 = $dashboard->createWidget(AboutCraft::class));
     $dashboard->saveWidget($widget2 = $dashboard->createWidget(CraftSupport::class));
 
     expect(WidgetModel::query()->orderBy('sortOrder')->pluck('id')->all())->toBe([$widget1->id, $widget2->id]);
@@ -237,7 +241,7 @@ it('can reorder widgets', function () {
 
 it('can delete a widget', function () {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget1 = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget1 = $dashboard->createWidget(AboutCraft::class));
 
     expect(WidgetModel::count())->toBe(1);
 
@@ -250,7 +254,7 @@ it('can delete a widget', function () {
 
 it('does not report a cancelled widget save or deletion as successful', function (string $operation) {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
     $eventClass = $operation === 'update'
         ? WidgetSaving::class
@@ -269,7 +273,7 @@ it('does not report a cancelled widget save or deletion as successful', function
 
 it('rejects changes to another user’s widget', function (string $operation) {
     $dashboard = app(Dashboard::class);
-    $dashboard->saveWidget($widget = $dashboard->createWidget(Updates::class));
+    $dashboard->saveWidget($widget = $dashboard->createWidget(AboutCraft::class));
 
     $before = WidgetModel::query()->findOrFail($widget->id)->getAttributes();
     actingAs(UserModel::factory()->admin()->create());
@@ -284,12 +288,69 @@ it('rejects changes to another user’s widget', function (string $operation) {
 
 it('rejects adding another instance of a singleton widget', function () {
     UserModel::query()->whereKey(Auth::id())->update(['hasDashboard' => true]);
-    app(Dashboard::class)->saveWidget(app(Dashboard::class)->createWidget(Updates::class));
+    app(Dashboard::class)->saveWidget(app(Dashboard::class)->createWidget(AboutCraft::class));
 
-    postJson(action([WidgetsController::class, 'store']), ['type' => Updates::class])
+    postJson(action([WidgetsController::class, 'store']), ['type' => AboutCraft::class])
         ->assertJsonValidationErrorFor('type');
 
     expect(WidgetModel::query()->count())->toBe(1);
+});
+
+it('rejects updating a widget the user can no longer use', function () {
+    app(WidgetTypes::class)->register(AdminOnlyWidget::class);
+    $user = UserModel::factory()->active()->withPermissions(['accessCp'])->create(['hasDashboard' => true]);
+    $widget = WidgetModel::query()->create([
+        'userId' => $user->id,
+        'type' => AdminOnlyWidget::class,
+        'settings' => [],
+        'sortOrder' => 1,
+    ]);
+    actingAs($user->asElement());
+
+    postJson(action([WidgetsController::class, 'update']), ['widgetId' => $widget->id])
+        ->assertForbidden()
+        ->assertDontSee(AdminOnlyWidget::HTML);
+});
+
+it('rejects refreshing settings for a widget type the user can’t select', function (bool $useSavedWidget) {
+    app(WidgetTypes::class)->register(AdminOnlyWidget::class);
+    $user = UserModel::factory()->active()->withPermissions(['accessCp'])->create(['hasDashboard' => true]);
+    actingAs($user->asElement());
+
+    $input = ['namespace' => 'widget-settings'];
+
+    if ($useSavedWidget) {
+        $widget = WidgetModel::query()->create([
+            'userId' => $user->id,
+            'type' => AdminOnlyWidget::class,
+            'settings' => [],
+            'sortOrder' => 1,
+        ]);
+        $input['widgetId'] = $widget->id;
+    } else {
+        $input['type'] = AdminOnlyWidget::class;
+    }
+
+    postJson(action([WidgetsController::class, 'refreshSettings']), $input)
+        ->assertJsonValidationErrorFor('type');
+})->with([
+    'new widget type' => [false],
+    'saved widget' => [true],
+]);
+
+it('refreshes settings for an existing singleton widget', function () {
+    UserModel::query()->whereKey(Auth::id())->update(['hasDashboard' => true]);
+    app(Dashboard::class)->saveWidget(app(Dashboard::class)->createWidget(AboutCraft::class));
+
+    expect(AboutCraft::isSelectable())->toBeFalse();
+
+    postJson(action([WidgetsController::class, 'refreshSettings']), [
+        'type' => AboutCraft::class,
+        'namespace' => 'widget1-settings',
+    ])->assertOk();
+
+    // The availability check doesn’t leak into later selectability checks
+    expect(AboutCraft::isSelectable())->toBeFalse();
 });
 
 it('returns a saved widget’s settings UI with its saved settings', function () {
@@ -321,4 +382,19 @@ test('refreshing settings needs a widget of the current user’s', function () {
         'namespace' => 'settings',
     ])->assertUnprocessable()
         ->assertJsonValidationErrorFor('widgetId');
+});
+
+test('refreshing settings rejects element ID templates in a posted condition', function () {
+    postJson(action([WidgetsController::class, 'refreshSettings']), [
+        'type' => RecentEntries::class,
+        'namespace' => 'settings',
+        'settings' => [
+            'condition' => [
+                'conditionRules' => [
+                    ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+                ],
+            ],
+        ],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrorFor('condition');
 });

@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import type CraftPopover from '../popover/popover.js';
 import CraftNavItem from './nav-item.js';
 import navItemStyles from './nav-item.styles.js';
@@ -7,10 +7,6 @@ import './nav-item.js';
 import '../nav-list/nav-list.js';
 import {flyoutHoverIntent} from '@src/utilities/hover-intent.js';
 
-/**
- * Builds a nav item, optionally with a subnav, and waits for the first render
- * plus the macrotask the overlay defers its controller setup to.
- */
 async function createFixture({
   iconOnly = true,
   subnav = true,
@@ -48,7 +44,7 @@ async function createFixture({
 
   document.body.append(item);
   await item.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await flyout(item)?.updateComplete;
   return item;
 }
 
@@ -63,8 +59,9 @@ function flyoutContent(item: CraftNavItem): HTMLElement | null {
 
 async function hover(item: CraftNavItem, type: string) {
   item.dispatchEvent(new MouseEvent(type));
+  await vi.advanceTimersByTimeAsync(0);
   await item.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await flyout(item)?.updateComplete;
 }
 
 /**
@@ -79,11 +76,15 @@ const viewportHeight = window.innerHeight;
 // every flyout after them measure as having no room.
 afterEach(() => {
   window.innerHeight = viewportHeight;
+  document.body.innerHTML = '';
+  flyoutHoverIntent.reset();
+  vi.useRealTimers();
 });
 
 beforeEach(() => {
   document.body.innerHTML = '';
   flyoutHoverIntent.reset();
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
   flyoutHoverIntent.options = {
     warmUpDelay: 0,
     closeDelay: 30,
@@ -93,9 +94,7 @@ beforeEach(() => {
 });
 
 const afterCloseDelay = () =>
-  new Promise((resolve) =>
-    setTimeout(resolve, flyoutHoverIntent.options.closeDelay + 30)
-  );
+  vi.advanceTimersByTimeAsync(flyoutHoverIntent.options.closeDelay);
 
 describe('craft-nav-item flyout', () => {
   it('moves the subnav into a flyout when collapsed to an icon', async () => {
@@ -201,7 +200,9 @@ describe('craft-nav-item flyout', () => {
     // Still open: the pointer needs time to travel into the flyout.
     expect(item.flyoutOpen).toBe(true);
 
-    await afterCloseDelay();
+    await vi.advanceTimersByTimeAsync(29);
+    expect(item.flyoutOpen).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
     await item.updateComplete;
 
     expect(item.flyoutOpen).toBe(false);
@@ -338,7 +339,9 @@ describe('craft-nav-item flyout', () => {
     // Cold: brushing past something shouldn't flash it open.
     expect(first.flyoutOpen).toBe(false);
 
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await vi.advanceTimersByTimeAsync(39);
+    expect(first.flyoutOpen).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
     await first.updateComplete;
     expect(first.flyoutOpen).toBe(true);
     expect(flyoutHoverIntent.warm).toBe(true);
@@ -358,7 +361,7 @@ describe('craft-nav-item flyout', () => {
     await hover(item, 'mouseenter');
     item.dispatchEvent(new MouseEvent('mouseleave'));
 
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await vi.advanceTimersByTimeAsync(40);
     await item.updateComplete;
 
     expect(item.flyoutOpen).toBe(false);
@@ -375,7 +378,9 @@ describe('craft-nav-item flyout', () => {
 
     await hover(item, 'mouseleave');
     await afterCloseDelay();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.advanceTimersByTimeAsync(29);
+    expect(flyoutHoverIntent.warm).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
 
     // Warmth shouldn't outlive the interaction that earned it.
     expect(flyoutHoverIntent.warm).toBe(false);

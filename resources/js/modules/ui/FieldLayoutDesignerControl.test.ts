@@ -1,4 +1,5 @@
 import {actionClient} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {createApp, h, nextTick, ref} from 'vue';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import FieldLayoutDesignerControl from './FieldLayoutDesignerControl.vue';
@@ -26,10 +27,8 @@ afterEach(() => {
 });
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 it('flags the designer tabs that have errors', async () => {
@@ -69,7 +68,7 @@ it('flags the designer tabs that have errors', async () => {
       `craft-tab[data-fld-tab="${tab}"] > [data-fld-tab-error]`
     );
 
-  expect(icon('content')?.getAttribute('name')).toBe('circle-exclamation');
+  expect(icon('content')?.getAttribute('name')).toBe('triangle-exclamation');
   expect(icon('content')?.getAttribute('slot')).toBe('suffix');
   expect(icon('appearance')).toBeNull();
 

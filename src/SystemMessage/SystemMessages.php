@@ -41,8 +41,8 @@ use function CraftCms\Cms\t;
 #[Scoped]
 class SystemMessages
 {
-    /** @var Collection<string, SystemMessage>|null */
-    private ?Collection $defaultMessages = null;
+    /** @var array<string, Collection<string, SystemMessage>> */
+    private array $defaultMessages = [];
 
     public function __construct(
         private readonly SystemMessageCatalog $messageCatalog,
@@ -66,17 +66,13 @@ class SystemMessages
     }
 
     /**
-     * Returns all the default system email messages, without subject/body overrides.
+     * Returns all the default system email messages in the current locale, without subject/body overrides.
      *
      * @return Collection<string, SystemMessage>
      */
     public function getAllDefaultMessages(): Collection
     {
-        if (! is_null($this->defaultMessages)) {
-            return $this->defaultMessages;
-        }
-
-        return $this->defaultMessages = $this->messages();
+        return $this->defaultMessages[app()->getLocale()] ??= $this->messages();
     }
 
     /**

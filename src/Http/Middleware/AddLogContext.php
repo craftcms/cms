@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\Http\RequestBodyLogProcessor;
 use CraftCms\Cms\Support\Security;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -26,13 +27,14 @@ readonly class AddLogContext
             'environment' => app()->environment(),
             'userId' => $request->craftUser()?->getCraftUserId(),
             'sessionId' => $request->hasSession() ? $request->session()->getId() : null,
-            'ips' => $this->generalConfig->storeUserIps ? $request->ips() : null,
+            'ips' => $this->generalConfig->security->storeUserIps ? $request->ips() : null,
         ]));
 
         if ($request->method() === 'POST') {
-            Log::shareContext([
-                'body' => $this->security->redactIfSensitive('', $request->input()),
-            ]);
+            $request->attributes->set(
+                RequestBodyLogProcessor::REQUEST_ATTRIBUTE,
+                $this->security->redactIfSensitive('', $request->input()),
+            );
         }
 
         Log::info('Request received.');

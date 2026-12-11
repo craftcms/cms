@@ -46,6 +46,7 @@ use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
 use CraftCms\Cms\Gql\Types\Generators\EntryType as EntryTypeGenerator;
 use CraftCms\Cms\Gql\Types\Input\Matrix as MatrixInputType;
 use CraftCms\Cms\Route\ElementRoute;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -81,6 +82,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 use InvalidArgumentException;
 use LogicException;
 use Override;
@@ -136,7 +138,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     #[Override]
     public static function phpType(): string
     {
-        return sprintf('\\%s|\\%s<\\%s>', EntryQuery::class, ElementCollection::class, Entry::class);
+        return sprintf('\\%1$s<\\%3$s>|\\%2$s<int, \\%3$s>', EntryQuery::class, ElementCollection::class, Entry::class);
     }
 
     #[Override]
@@ -159,6 +161,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             ->where("elements_$ns.enabled", true)
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id');
+
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
 
         if ($value === 'not :empty:') {
             $value = ':notempty:';
@@ -324,7 +331,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                         ];
                     }
                     if (! empty($siteSettings['route'])) {
-                        $siteSettings['route'] = ElementRoute::normalize($siteSettings['route']);
+                        $siteSettings['route'] = RouteDestination::normalize($siteSettings['route']);
                         $siteSettings['template'] = null;
                     }
                 }
@@ -380,6 +387,14 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         );
 
         return $settings;
+    }
+
+    #[Override]
+    public function attributeLabels(): array
+    {
+        return array_merge(parent::attributeLabels(), [
+            'siteSettings.*.uriFormat' => t('Entry URI Format'),
+        ]);
     }
 
     #[Override]
@@ -624,14 +639,23 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 'collapsed' => $entry->collapsed,
             ];
             $blocks[$uid] = $this->blockPresentation($entry, $uid, $creationTypes);
-            $uis[$uid] = app(FieldLayoutCompiler::class)->ui(
-                $entry->getFieldLayout(),
-                $entry,
-                new UiContext(
-                    mode: $context->mode === ControlMode::Editable ? $context->ui->mode : $context->mode,
-                    preview: $context->ui->preview,
-                ),
-            );
+            $scope = [...$context->resolvedPath(), 'entries', $uid];
+            // The client already shows the fields of a saved block this request didn't post, so it gets a placeholder,
+            // unless the scope the request asked for is that block or inside it.
+            $uis[$uid] = $context->ui->reuseUnchanged &&
+                $entry->id &&
+                ! $entry->forceSave &&
+                $entry->errors()->isEmpty() &&
+                array_slice($context->ui->requiredScope, 0, count($scope)) !== $scope
+                ? null
+                : app(FieldLayoutCompiler::class)->ui(
+                    $entry->getFieldLayout(),
+                    $entry,
+                    $context->ui->nested(
+                        $scope,
+                        $context->mode === ControlMode::Editable ? $context->ui->mode : $context->mode,
+                    ),
+                );
             $sortOrder[] = $uid;
         }
 
@@ -715,6 +739,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                     ->canonicalsOnly()
                     ->status(null)
                     ->limit(null)
+                    // Its own alias, since validation eager-loads this field with other criteria, other fields can
+                    // share its handle, and owners from other sites load their own entries.
+                    ->eagerly($this->eagerLoadAlias('matrix-ui', $value))
                     ->all(),
             default => [],
         });
@@ -1359,7 +1386,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $items[] = $this->selectionAction('select', 'check', t('Select all {type}', [
             'type' => $type,
         ]), hidden: false);
-        $items[] = $this->selectionAction('deselect', 'xmark-large', t('Deselect all {type}', [
+        $items[] = $this->selectionAction('deselect', 'xmark', t('Deselect all {type}', [
             'type' => $type,
         ]));
         $items[] = ['type' => 'hr'];
@@ -1627,7 +1654,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 string $attribute,
                 EntryQuery|ElementCollection $value,
                 Closure $fail,
-            ) => $this->validateEntries($element, $attribute, $value, $fail),
+                Validator $validator,
+            ) => $this->validateEntries($element, $attribute, $value, $fail, $validator->getDisplayableAttribute($attribute)),
         ];
     }
 
@@ -1638,19 +1666,38 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         return $value->count() === 0;
     }
 
+    /** @param EntryQuery<Entry> $query */
+    private function eagerLoadAlias(string $purpose, EntryQuery $query): string
+    {
+        return sprintf('%s:%s:%s:%s', $purpose, $this->id, $this->handle, implode(',', (array) $query->siteId));
+    }
+
     /** @param EntryQuery<Entry>|ElementCollection<int,Entry> $value */
-    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail): void
+    private function validateEntries(ElementInterface $element, string $attribute, EntryQuery|ElementCollection $value, Closure $fail, string $label): void
     {
         $new = 0;
 
         if ($value instanceof EntryQuery) {
+            $override = $value->getResultOverride();
             /** @var Entry[] $entries */
-            $entries = $value->getResultOverride() ?? (clone $value)
+            $entries = $override ?? (clone $value)
                 ->drafts(null)
                 ->savedDraftsOnly()
                 ->status(null)
                 ->limit(null)
+                ->eagerly($this->eagerLoadAlias('matrix-validation', $value))
                 ->all();
+
+            // A draft only checks the entries this save writes, as `NestedElementManager::saveNestedElements()` decides
+            // them. The rest haven't changed since they were saved.
+            if (
+                $override !== null &&
+                empty($element->newSiteIds) &&
+                $element->ruleset->getScenario() === ElementRules::SCENARIO_ESSENTIALS &&
+                ElementHelper::isDraft($element)
+            ) {
+                $entries = array_values(array_filter($entries, fn (Entry $entry) => ! $entry->id || $entry->forceSave));
+            }
 
             $invalidEntryIds = [];
             $scenario = $element->ruleset->getScenario();
@@ -1676,7 +1723,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
             if (! empty($invalidEntryIds)) {
                 // Just in case the entries weren't already cached
-                $value->setResultOverride($entries);
+                $value->setResultOverride($value->getResultOverride() ?? $entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
 
                 if ($this->viewMode !== self::VIEW_MODE_BLOCKS) {
@@ -1703,11 +1750,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
 
             $messages = array_filter([
                 "$attribute.min" => $this->minEntries ? t('{attribute} should contain at least {min, number} {min, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'min' => $this->minEntries, // Need to pass this in now
                 ]) : null,
                 "$attribute.max" => $this->maxEntries ? t('{attribute} should contain at most {max, number} {max, plural, one{entry} other{entries}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'max' => $this->maxEntries, // Need to pass this in now
                 ]) : null,
             ]);
@@ -1854,15 +1901,15 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
      */
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
     {
-        $entryTypeHandle = Str::between($fragmentName, $this->handle.'_', '_Entry');
-
-        $entryType = Collection::make($this->_entryTypes)->firstWhere('handle', $entryTypeHandle);
+        $entryType = Collection::make($this->_entryTypes)
+            ->first(fn (EntryType $entryType) => Entry::gqlTypeName($entryType) === $fragmentName);
 
         if (! $entryType) {
             throw new InvalidArgumentException('Invalid fragment name: '.$fragmentName);
         }
 
-        return $entryType;
+        // GraphQL types and eager-loading prefixes use the entry type's own handle, not the field's override
+        return $entryType->original ?? $entryType;
     }
 
     // Events
@@ -2112,6 +2159,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 $entry->setPrimaryOwner($element);
                 $entry->setOwner($element);
                 $entry->siteId = $element->siteId;
+                // Keeps the entry flagged once the save gives it an ID, so `uiControl()` builds its UI for the response.
+                $entry->forceSave = true;
 
                 // Use the provided UUID, so the block can persist across future autosaves
                 if ($uids) {

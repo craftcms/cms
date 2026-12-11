@@ -3,7 +3,7 @@ import type {
   TextExpanderTriggerBoundary,
 } from '@craftcms/ui/components/text-expander/text-expander';
 import {shallowReactive} from 'vue';
-import {useAssistantPanel} from '@/modules/ai/assistant/assistant';
+import {useAssistantPopover} from '@/modules/ai/assistant/assistant';
 import {
   useAssistantContext,
   type AssistantContextInput,
@@ -143,7 +143,7 @@ export function createAssistantApi(): AssistantApi {
     },
 
     open() {
-      useAssistantPanel().show();
+      useAssistantPopover().show();
     },
   };
 }

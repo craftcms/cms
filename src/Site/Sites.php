@@ -11,8 +11,10 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Jobs\PropagateElements;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Search\Jobs\UpdateSearchIndex;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Events\PrimarySiteChanged;
@@ -240,17 +242,15 @@ class Sites
         }
     }
 
+    /**
+     * Returns the request’s path relative to its site’s base URL, such as `news/story` for
+     * `https://example.com/fr/news/story` on a site whose base URL is `https://example.com/fr/`.
+     *
+     * @param  Site|null  $site  Deprecated and unused. Requests for site routes already leave out the site’s base path.
+     */
     public function getRequestPath(Request $request, ?Site $site = null): string
     {
-        $path = trim($request->decodedPath(), '/');
-        $site ??= $this->getCurrentSite();
-        $basePath = trim((string) parse_url((string) $site->getBaseUrl(), PHP_URL_PATH), '/');
-
-        if ($basePath !== '' && str_starts_with($path.'/', $basePath.'/')) {
-            return ltrim(substr($path, strlen($basePath)), '/');
-        }
-
-        return $path;
+        return trim($request->decodedPath(), '/');
     }
 
     /**
@@ -770,6 +770,39 @@ class Sites
                                 'dateUpdated' => Query::prepareDateForDb(now()),
                             ]);
                     }
+
+                    $searchElementIds = $entryIds->merge($nestedEntryIds)->all();
+
+                    DB::table(Table::SEARCHINDEX)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $transferContentTo)
+                        ->delete();
+
+                    DB::table(Table::SEARCHINDEX)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->update(['siteId' => $transferContentTo]);
+
+                    $queuedElementIds = DB::table(Table::SEARCHINDEXQUEUE)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->where('reserved', false)
+                        ->pluck('elementId');
+
+                    DB::table(Table::SEARCHINDEXQUEUE)
+                        ->whereIn('elementId', $searchElementIds)
+                        ->where('siteId', $site->id)
+                        ->update(['siteId' => $transferContentTo]);
+
+                    // The already-dispatched jobs look for the deleted site’s queue rows
+                    foreach ($queuedElementIds as $elementId) {
+                        dispatch(new UpdateSearchIndex(
+                            elementType: Entry::class,
+                            elementId: (int) $elementId,
+                            siteId: $transferContentTo,
+                            queued: true,
+                        ))->onQueue(Cms::config()->queue->lowPriorityName)->afterCommit();
+                    }
                 }
             } else {
                 // Delete those sections
@@ -812,9 +845,6 @@ class Sites
 
         // Refresh sites
         $this->refreshSites();
-
-        // Invalidate all element caches
-        $this->elementCaches->invalidateAll();
 
         // Was this the current site?
         if (isset($this->currentSite) && $this->currentSite->id === $site->id) {

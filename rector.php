@@ -16,6 +16,7 @@ use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
 use RectorLaravel\Rector\Class_\AnonymousMigrationsRector;
 use RectorLaravel\Rector\FuncCall\AppToResolveRector;
+use RectorLaravel\Rector\MethodCall\ReplaceServiceContainerCallArgRector;
 use RectorLaravel\Rector\MethodCall\ResponseHelperCallToJsonResponseRector;
 use RectorLaravel\Rector\MethodCall\UseComponentPropertyWithinCommandsRector;
 use RectorLaravel\Set\LaravelSetList;
@@ -42,6 +43,10 @@ return RectorConfig::configure()
             __DIR__.'/src/Database/Migrations/BaseEntryTypeMergeMigration.php',
             __DIR__.'/src/Database/Migrations/BaseFieldMergeMigration.php',
             __DIR__.'/src/Database/Migrations/Install.php',
+        ],
+        ReplaceServiceContainerCallArgRector::class => [
+            // `db.transactions` isn't aliased to its class, and tests bind their own transactions manager to the key
+            __DIR__.'/src/Structure/Structures.php',
         ],
         EnvVariableToEnvHelperRector::class => [
             __DIR__.'/src/Utility/Utilities/PhpInfo.php',

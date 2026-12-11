@@ -8,6 +8,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
+use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Models\User;
 
@@ -80,7 +81,9 @@ it('builds a field layout with a new tab', function () {
         ->click('#main .fld-tab >> role=button[name="Add"]')
         ->click('.fld-library .fld-field[data-attribute="body"]')
         ->click('.fld-library .fld-field[data-attribute="summary"]')
-        ->assertPresent('#main .fld-tab .fld-field[data-attribute="summary"]')
+        ->assertPresent('#main .fld-tab .fld-field[data-attribute="summary"]');
+
+    assertNoAccessibilityIssues($page, outsideLandmarks: ['.fld-library-hud'])
         ->keys('.fld-library >> role=textbox[name="Search"]', 'Escape')
         ->assertMissing('.fld-library');
 
@@ -100,5 +103,42 @@ it('builds a field layout with a new tab', function () {
     ])->all())->toBe([
         'Content' => ['title', 'body'],
         'Details' => ['summary'],
+    ]);
+});
+
+it('fits the layout element type switch in the field layout picker', function () {
+    $entryType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField]))
+        ->create();
+
+    $page = visitCp("settings/entry-types/$entryType->id")
+        ->click('#main >> role=tab[name="Content"]')
+        ->click('#main .fld-tab >> role=button[name="Add"]')
+        ->assertVisible('.fld-library-hud [data-library="ui"]');
+
+    $overflowingButtons = $page->script(<<<'JS'
+        () => {
+            const library = document.querySelector('.fld-library-hud .fld-library').getBoundingClientRect();
+            return [...document.querySelectorAll('.fld-library-hud [data-library]')]
+                .filter((button) => {
+                    const rect = button.getBoundingClientRect();
+                    return rect.left < library.left || rect.right > library.right;
+                })
+                .map((button) => button.textContent.trim());
+        }
+        JS);
+
+    expect($overflowingButtons)->toBe([]);
+});
+
+describe('with the workbench content', function () {
+    beforeEach(fn () => seedWorkbenchContent());
+
+    it('renders the entry type pages', function (string $path, string $heading) {
+        assertCpPageRenders($path, $heading);
+    })->with([
+        'entry types' => ['settings/entry-types', 'Entry Types'],
+        'new entry type' => ['settings/entry-types/new', 'Create a new entry type'],
+        'entry type' => [fn () => 'settings/entry-types/'.EntryTypes::getEntryTypeByHandle('page')->id, 'Page'],
     ]);
 });

@@ -9,6 +9,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import AdminTable from './AdminTable.vue';
 import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
+import '@/modules/messages/components/cp-messages';
 import {actionClient} from '@craftcms/ui';
 import type {TableProps} from '@/modules/ui/table-types';
 import type {
@@ -73,6 +74,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   teardown?.();
+  vi.useRealTimers();
   ConfigService.resetInstance();
   document.body.innerHTML = '';
   vi.restoreAllMocks();
@@ -660,6 +662,50 @@ it('uses independent endpoints and confirmations for row and bulk deletion', asy
   expect(confirmDelete).toHaveBeenLastCalledWith('Delete these records?');
 });
 
+it('shows the messages a deletion responds with, and nothing when there are none', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  vi.spyOn(actionClient, 'delete')
+    .mockResolvedValueOnce({
+      data: {
+        message: 'Section “Beta” deleted.',
+        messages: [
+          {
+            id: 'deleted-beta',
+            type: 'success',
+            message: 'Section “Beta” deleted.',
+          },
+        ],
+      },
+    } as never)
+    .mockResolvedValueOnce({data: {}} as never);
+  const host = mountNode({
+    deletable: true,
+    deleteUrl: '/settings/delete-one',
+  });
+  const stack = document.createElement('cp-messages');
+  document.body.append(stack);
+  const notifications = () =>
+    Array.from(stack.querySelectorAll('.notification'), (n) => ({
+      type: (n as HTMLElement).dataset.type,
+      text: n.textContent?.trim(),
+    }));
+
+  await page.getByRole('button', {name: 'Delete Beta'}).click();
+  await vi.waitFor(() => expect(rowNames(host)).toEqual(['Alpha']));
+  await vi.waitFor(() =>
+    expect(notifications()).toEqual([
+      {
+        type: 'success',
+        text: expect.stringContaining('Section “Beta” deleted.'),
+      },
+    ])
+  );
+
+  await page.getByRole('button', {name: 'Delete Alpha'}).click();
+  await vi.waitFor(() => expect(rowNames(host)).toEqual([]));
+  expect(notifications()).toHaveLength(1);
+});
+
 it('names rows in their delete buttons and confirmations, and counts the rows a bulk deletion takes', async () => {
   const confirmDelete = vi.spyOn(window, 'confirm').mockReturnValue(false);
   const request = vi.spyOn(actionClient, 'delete');
@@ -859,6 +905,7 @@ it('loads the requested page and returns to page one when the page size changes'
 });
 
 it('renders the initial server page and updates it through Inertia without echoing restored state', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   vi.stubGlobal('Craft', {systemUid: 'admin-table-test'});
   ConfigService.getInstance().initialize({pageTrigger: 'p'});
   const originalPageUrl =
@@ -900,6 +947,7 @@ it('renders the initial server page and updates it through Inertia without echoi
     void visit.onSuccess().then(() => visit.onFinish());
   });
   await setControl(host, 'craft-input-search[name=search]', 'Filtered');
+  await vi.runOnlyPendingTimersAsync();
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Filtered']));
 
   expect(get).toHaveBeenCalledExactlyOnceWith(
@@ -938,7 +986,7 @@ it('renders the initial server page and updates it through Inertia without echoi
       'craft-input-search[name=search]'
     )?.value
   ).toBe('Article');
-  await new Promise((resolve) => setTimeout(resolve, 350));
+  await vi.runOnlyPendingTimersAsync();
   expect(get).toHaveBeenCalledTimes(1);
 });
 

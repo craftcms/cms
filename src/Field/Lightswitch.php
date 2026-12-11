@@ -199,7 +199,7 @@ class Lightswitch extends Field implements DefaultableFieldInterface, InlineEdit
             return app(StatusHtml::class)->statusLabelHtml([
                 'color' => $value ? ColorEnum::Teal : ColorEnum::Gray,
                 'label' => $this->getUiLabel(),
-                'icon' => $value ? 'check' : 'xmark-large',
+                'icon' => $value ? 'check' : 'xmark',
             ]);
         }
 
@@ -207,7 +207,7 @@ class Lightswitch extends Field implements DefaultableFieldInterface, InlineEdit
             return app(StatusHtml::class)->statusLabelHtml([
                 'color' => $value ? ColorEnum::Teal : ColorEnum::Gray,
                 'label' => t($value ? $this->onLabel : $this->offLabel, category: 'site'),
-                'icon' => $value ? 'check' : 'xmark-large',
+                'icon' => $value ? 'check' : 'xmark',
             ]);
         }
 

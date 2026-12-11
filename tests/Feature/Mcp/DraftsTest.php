@@ -172,7 +172,7 @@ it('requires entry permissions to create and edit drafts', function (): void {
     ], ['summary' => 'Canonical summary'])['element'];
     $draft = app(Drafts::class)->create(type: 'entries', id: $entry['id'])['draft'];
     $viewPermissions = [
-        'accessCp',
+        'accessCp', 'accessMcp',
         "viewEntries:{$this->section->uid}", "viewPeerEntries:{$this->section->uid}", "viewPeerEntryDrafts:{$this->section->uid}",
     ];
     $viewer = User::factory()->withPermissions($viewPermissions)->create(['admin' => false]);
@@ -246,3 +246,14 @@ class TestMcpDraftElement extends BaseElement
         return true;
     }
 }
+
+it('validates unpublished drafts as live entries before applying them', function (): void {
+    $draft = app(ElementCapabilities::class)->create('entries', [
+        'sectionId' => $this->section->id,
+        'title' => 'Proposed article',
+        'enabled' => true,
+    ], asUnpublishedDraft: true)['element'];
+
+    expect(fn () => app(Drafts::class)->apply(type: 'entries', id: $draft['id']))->toThrow(ToolCallException::class, 'field is required.')
+        ->and(Entry::find()->drafts()->id($draft['id'])->status(null)->one()?->getIsUnpublishedDraft())->toBeTrue();
+});

@@ -193,7 +193,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
                 ->instructions(t('The maximum length (in bytes) the field can hold.'))
                 ->control(Number::make('maxLength')->min(10)->value($this->maxLength)),
         )->when(
-            Cms::config()->enableGql,
+            Cms::config()->gql->enabled,
             fn (Ui $ui): Ui => $ui->add(
                 UiField::make(t('GraphQL Mode'))
                     ->control(Choice::make('graphqlMode')->options([
@@ -427,8 +427,11 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function (string $attribute, LinkData $value, Closure $fail) {
-                $error = $this->linkResolver()->validate($value, $this->getUiLabel());
+            function (string $attribute, ?LinkData $value, Closure $fail) {
+                if ($value === null) {
+                    return;
+                }
+                $error = $this->linkResolver()->validate($value, ':attribute');
 
                 if ($error !== null) {
                     $fail($error);

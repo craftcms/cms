@@ -22,6 +22,20 @@ export default css`
     min-block-size: 0;
   }
 
+  /* With its panels elsewhere, the panels region is empty. */
+  .tabs--external {
+    gap: 0;
+  }
+
+  /*
+   * Room beside each label for its hover fill. The gap between tabs is small
+   * to make up for it, just enough to keep neighbouring fills apart.
+   */
+  :host(:not([appearance='fill'])) {
+    --c-tab-padding-inline: var(--c-spacing-md);
+    --c-tabs-tab-gap: var(--c-spacing-sm);
+  }
+
   /*
    * The rule lives on the strip rather than the tablist so it runs under the
    * overflow menu too, which sits beside the tablist rather than inside it.
@@ -57,6 +71,21 @@ export default css`
     flex: 1;
     min-width: 0;
     gap: var(--c-tabs-tab-gap, var(--c-spacing-lg));
+  }
+
+  /*
+   * A row of tabs starts its first label and selected indicator at the strip's
+   * edge, in line with the content around it. The first tab's hover fill hangs
+   * past the edge instead. Equal-width tabs center their labels in their
+   * shares, and fill tabs sit inside a track, so they keep their padding.
+   */
+  :host(
+      :is([placement='block-start'], [placement='block-end']):not(
+          [appearance='fill']
+        ):not([equal-width])
+    )
+    .tabs__tab-group {
+    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
   }
 
   /*
@@ -159,6 +188,7 @@ export default css`
        the flex item open at its content's height. */
     min-block-size: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
   }
 
   /*
@@ -191,6 +221,9 @@ export default css`
     --c-tab-indicator-inline-size: calc(2rem / 16);
     /* Stacked tabs sit closer together than a row of them. */
     --c-tabs-tab-gap: var(--c-spacing-md);
+    /* Keeps a hovered tab's fill clear of the rule; the indicator is pulled
+       back across the gap to sit on the rule. */
+    --_strip-padding: var(--c-spacing-md);
   }
 
   :host(:is([placement='inline-start'], [placement='inline-end'])) .tabs {
@@ -200,6 +233,7 @@ export default css`
   :host(:is([placement='inline-start'], [placement='inline-end']))
     .tabs__strip {
     align-items: stretch;
+    min-inline-size: var(--c-tabs-strip-min-inline-size, calc(120rem / 16));
     border-block-end-width: 0;
   }
 
@@ -215,10 +249,11 @@ export default css`
 
   :host([placement='inline-start']) {
     --c-tab-indicator-inset-inline-start: auto;
-    --c-tab-indicator-inset-inline-end: -1px;
+    --c-tab-indicator-inset-inline-end: calc(-1px - var(--_strip-padding));
   }
 
   :host([placement='inline-start']) .tabs__strip {
+    padding-inline-end: var(--_strip-padding);
     border-inline-end-width: 1px;
   }
 
@@ -231,11 +266,12 @@ export default css`
   }
 
   :host([placement='inline-end']) {
-    --c-tab-indicator-inset-inline-start: -1px;
+    --c-tab-indicator-inset-inline-start: calc(-1px - var(--_strip-padding));
     --c-tab-indicator-inset-inline-end: auto;
   }
 
   :host([placement='inline-end']) .tabs__strip {
+    padding-inline-start: var(--_strip-padding);
     border-inline-start-width: 1px;
   }
 
@@ -245,10 +281,13 @@ export default css`
    * against the track. The underline indicator isn't drawn.
    */
   :host([appearance='fill']) {
+    /* The fill appearance has its own hover state. */
+    --c-tab-fill-hover: transparent;
     --_track-padding: var(--c-spacing-sm);
     --_tab-radius: var(--c-form-control-radius);
-    --c-tab-border-active: transparent;
-    --c-tab-spacing-inline: var(--c-spacing-md);
+    --c-tab-indicator-fill-active: transparent;
+    --c-tab-padding-inline: var(--c-spacing-md);
+    --c-tab-padding-block: 0.25em;
     --c-tabs-tab-gap: var(--_track-padding);
   }
 

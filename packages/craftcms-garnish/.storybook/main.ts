@@ -30,5 +30,6 @@ const config: StorybookConfig = {
     name: getAbsolutePath('@storybook/html-vite'),
     options: {},
   },
+  storySorts: [{method: 'alphabetical'}],
 };
 export default config;

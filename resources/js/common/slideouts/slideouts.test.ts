@@ -8,7 +8,7 @@ import {
   shallowRef,
   type Component,
 } from 'vue';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {computeAccessibleName} from 'dom-accessibility-api';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import type {UiPayload} from '@/modules/ui/types';
@@ -115,6 +115,8 @@ function openerInPanel(panelId: string): HTMLElement {
 }
 
 describe('slideout store', () => {
+  standInCheckVisibility();
+
   it('nests a panel opened from inside another', async () => {
     fetchSlideoutPage.mockResolvedValue({
       component: defineComponent({render: () => h('div')}),
@@ -998,6 +1000,56 @@ describe('SlideoutPanel', () => {
     expect(isProxy(instance.component)).toBe(false);
   });
 
+  it('keeps the tab panel ids of stacked slideouts showing the same screen apart', async () => {
+    // A tab strip finds its panels by id, so a shared id lets one slideout's
+    // tabs show and hide another's panels.
+    const TabNode = (await import('@/modules/ui/TabNode.vue')).default;
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({
+        render: () =>
+          h(TabNode, {
+            node: {
+              type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+              component: 'craft:tab',
+              props: {label: 'Settings'},
+              uid: 'settings',
+              children: [],
+            },
+            values: {},
+            errors: [],
+            touchedPaths: new Set<string>(),
+            scope: [],
+            refreshable: false,
+          }),
+      }),
+      props: {},
+      url: '/settings/entry-types/1',
+    });
+    const outer = required(
+      await openSlideout('/settings/entry-types/1'),
+      'Expected the outer slideout.'
+    );
+    const inner = required(
+      await openSlideout('/settings/entry-types/1', {
+        opener: openerInPanel(outer.id),
+      }),
+      'Expected the inner slideout.'
+    );
+    const roots = [outer, inner].map((instance) =>
+      mount(defineComponent({render: () => h(SlideoutPanel, {instance})}))
+    );
+    await nextTick();
+    await nextTick();
+
+    const ids = roots.map(
+      (root) => root.querySelector('[data-ui-tab="settings"]')?.id
+    );
+
+    expect(ids[0]).toContain('ui-tab-settings');
+    expect(ids[1]).toContain('ui-tab-settings');
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it('presents itself to assistive technology as a modal dialog', async () => {
     const {root} = await mountPanel(defineComponent({render: () => h('div')}));
     const panel = root.querySelector<HTMLElement>('.slideout-panel')!;
@@ -1358,7 +1410,7 @@ describe('SlideoutPanel', () => {
     });
   });
 
-  it('offers the same Save menu as a full page', async () => {
+  it('offers only "Save and continue editing" in the Save menu', async () => {
     const onSave = vi.fn();
 
     const Page = defineComponent({
@@ -1371,7 +1423,11 @@ describe('SlideoutPanel', () => {
           errors: [],
           globalErrors: [],
         };
-        useAppLayout({form, onSave});
+        useAppLayout({
+          form,
+          onSave,
+          formActions: [{label: 'Save and add another', onClick: vi.fn()}],
+        });
 
         return () => h('div');
       },
@@ -1380,14 +1436,12 @@ describe('SlideoutPanel', () => {
     const {instance} = await mountPanel(Page);
     await nextTick();
 
-    const continueEditing = saveMenu.actions?.find(
-      (action) => action.label === 'Save and continue editing'
-    );
-
-    expect(continueEditing).toBeDefined();
+    expect(saveMenu.actions?.map((action) => action.label)).toEqual([
+      'Save and continue editing',
+    ]);
 
     // Saves without closing: in a slideout, that's what `redirect: false` means.
-    continueEditing!.onClick!();
+    saveMenu.actions?.[0]?.onClick?.();
 
     expect(onSave).toHaveBeenCalledWith({redirect: false});
     expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);

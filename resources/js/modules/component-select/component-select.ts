@@ -769,7 +769,7 @@ export class ComponentSelect extends Base<ComponentSelectSettings> {
 
     if (this.#menu) {
       actions.push({
-        icon: 'arrows-rotate',
+        icon: 'arrow-right-arrow-left',
         label: t('Replace'),
         callback: () => {
           // Announce rather than act: the owning select's container listener

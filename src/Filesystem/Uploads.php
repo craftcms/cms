@@ -39,17 +39,17 @@ class Uploads
     {
         $parameters = app($handler)->authorize($request, $parameters, $filename, $size);
 
-        if (Cms::config()->uploadSessionDuration < 1) {
+        if (Cms::config()->assets->uploadSessionDuration < 1) {
             throw new RuntimeException('uploadSessionDuration must be greater than zero.');
         }
 
         event($event = new UploadSessionStarting($request, $handler, $filename, $size, $parameters));
 
-        $disk = $event->disk ?? Cms::config()->getUploadSessionDisk();
+        $disk = $event->disk ?? Cms::config()->assets->getUploadSessionDisk();
         $name = $event->uploader ?? $this->uploaders->getDefaultDriver($disk);
         $uploader = $this->uploaders->driver($name);
 
-        $session = UploadSession::create([
+        $session = new UploadSession([
             'id' => (string) Str::uuid(),
             'owner' => $this->owner($request),
             'handler' => $handler,
@@ -59,14 +59,25 @@ class Uploads
             'size' => $size,
             'parameters' => $parameters,
             'state' => [],
-            'expiresAt' => now()->addSeconds(Cms::config()->uploadSessionDuration),
+            'expiresAt' => now()->addSeconds(Cms::config()->assets->uploadSessionDuration),
         ]);
 
         $setup = $uploader->start($session);
         $session->chunkSize = $setup->chunkSize;
         $session->state = $setup->state;
-        abort_unless($session->chunkSize > 0, 500, 'The uploader returned an invalid chunk size.');
-        $session->save();
+
+        try {
+            abort_unless($session->chunkSize > 0, 500, 'The uploader returned an invalid chunk size.');
+            $session->save();
+        } catch (Throwable $exception) {
+            try {
+                $uploader->abort($session);
+            } catch (Throwable $abortException) {
+                report($abortException);
+            }
+
+            throw $exception;
+        }
 
         return UploadSessionData::fromSession($session, $setup);
     }
@@ -184,7 +195,7 @@ class Uploads
             $result = $callback($session, $this->uploader($session));
 
             if ($session->exists) {
-                $session->expiresAt = now()->addSeconds(Cms::config()->uploadSessionDuration);
+                $session->expiresAt = now()->addSeconds(Cms::config()->assets->uploadSessionDuration);
                 $session->save();
             }
 

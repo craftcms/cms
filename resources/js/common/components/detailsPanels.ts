@@ -13,6 +13,13 @@ export interface DetailsPanel {
   /** Show the label's first letter instead of the icon. */
   initialIcon?: boolean;
   order?: number;
+  /**
+   * Whether its tab is pinned to the bottom of the rail, apart from the tabs
+   * at the top. Such a panel comes last, by its `order`.
+   */
+  atRailEnd?: boolean;
+  /** The color its tab’s icon takes in place of the rail’s, such as Ask AI’s violet. */
+  iconColor?: string;
   /** A status shown in the panel header. */
   statusData?: DetailsPanelStatus | null;
   /**

@@ -99,6 +99,15 @@ class ElementRules extends Ruleset
     }
 
     /**
+     * @return array<string, string>
+     */
+    #[Override]
+    public function attributes(): array
+    {
+        return $this->subject->attributeLabels();
+    }
+
+    /**
      * @param  array<string, mixed>  $rules
      * @return array<string, mixed>
      */
@@ -196,7 +205,7 @@ class ElementRules extends Ruleset
             }
         }
 
-        $limitToAscii = $this->limitAutoSlugsToAscii ?? Cms::config()->limitAutoSlugsToAscii;
+        $limitToAscii = $this->limitAutoSlugsToAscii ?? Cms::config()->slugs->limitAutoToAscii;
 
         if (($slug === '' || $isTemp) && $element !== null) {
             $sourceValue = $element->title ?? '';

@@ -117,13 +117,15 @@ it('shows the install page', function () {
             $page->component('install/Install')
                 ->missing('licenseHtml')
                 ->missing('localeOptions')
-                ->missing('timezone')
+                ->missing('timezoneOptions')
                 ->loadDeferredProps(function (AssertableInertia $reload) {
                     $reload->has('licenseHtml')
                         ->where('licenseHtml', fn ($html) => str_contains($html, 'Copyright © Pixel &amp; Tonic, Inc.'))
                         ->has('localeOptions')
-                        ->has('timezone')
-                        ->where('timezone', fn ($options) => collect($options)->pluck('value')->contains('America/New_York'));
+                        ->has('timezoneOptions')
+                        ->where('timezoneOptions', fn ($options) => collect($options)->contains(
+                            fn ($option) => ($option['value'] ?? null) === 'America/New_York' && str_ends_with($option['label'], '– New York'),
+                        ));
                 });
         })
         ->assertOk();
@@ -145,6 +147,39 @@ it('provides driver-specific db defaults to the install page', function () {
             ->missing('dbConfig.database'))
         ->assertOk();
 });
+
+it('rejects submitted database config when environment edits are unavailable', function (string $environment) {
+    $directory = storage_path('runtime/install-env-'.uniqid());
+    File::ensureDirectoryExists($directory);
+    app()->useEnvironmentPath($directory)->loadEnvironmentFrom('.env');
+
+    if ($environment !== 'missing') {
+        File::put("$directory/.env", 'APP_NAME=Unchanged');
+    }
+
+    if ($environment === 'cached') {
+        app()->instance('config_loaded_from_cache', true);
+    } elseif ($environment === 'read-only') {
+        chmod("$directory/.env", 0444);
+    }
+
+    try {
+        postJson(action([InstallController::class, 'install']), [
+            'db' => ['driver' => 'sqlite', 'database' => "$directory/database.sqlite"],
+        ])->assertBadRequest()
+            ->assertJsonPath('message', 'The database connection settings can’t be changed.');
+
+        expect(File::exists("$directory/database.sqlite"))->toBeFalse();
+
+        if ($environment !== 'missing') {
+            expect(File::get("$directory/.env"))->toBe('APP_NAME=Unchanged');
+        } else {
+            expect(File::exists("$directory/.env"))->toBeFalse();
+        }
+    } finally {
+        File::deleteDirectory($directory);
+    }
+})->with(['missing', 'cached', 'read-only']);
 
 it('can validate the db', function () {
     $connection = config('database.default');
@@ -309,7 +344,7 @@ it('can validate account', function (array $data, array $errors) {
 ]);
 
 test('username is not required when useEmailAsUsername is enabled', function () {
-    Cms::config()->useEmailAsUsername();
+    Cms::config()->users->useEmailAsUsername();
 
     postJson(action([InstallController::class, 'validateAccount']), [])
         ->assertJsonValidationErrors([

@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Crypt;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
-    Cms::config()->cpTrigger = 'admin';
-    Cms::config()->actionTrigger = 'actions';
-    Cms::config()->pageTrigger = 'p';
-    Cms::config()->tokenParam = 'token';
+    Cms::config()->routing->cpTrigger = 'admin';
+    Cms::config()->routing->actionTrigger = 'actions';
+    Cms::config()->routing->pageTrigger = 'p';
+    Cms::config()->routing->tokenParam = 'token';
 });
 
 afterEach(function () {
@@ -63,7 +63,7 @@ describe('craftUser', function () {
                 return null;
             }
 
-            public function setRememberToken($value) {}
+            public function setRememberToken($value): void {}
 
             public function getRememberTokenName()
             {
@@ -92,7 +92,7 @@ describe('isCpRequest', function () {
     });
 
     it('returns true for root control panel requests', function (?string $cpTrigger) {
-        Cms::config()->cpTrigger = $cpTrigger;
+        Cms::config()->routing->cpTrigger = $cpTrigger;
 
         expect(Request::create('/dashboard')->isCpRequest())->toBeTrue();
     })->with([
@@ -237,6 +237,13 @@ describe('previewParam', function () {
     it('returns a preview param via the X-Craft-Preview-Token header', function () {
         expect(Request::create('/news', server: ['HTTP_X_CRAFT_PREVIEW_TOKEN' => ['foobar']])->previewParam())->toBe('foobar');
     });
+
+    it('returns null for array preview params', function (string $param) {
+        $request = Request::create('/news', parameters: [$param => ['foobar']]);
+
+        expect($request->previewParam())->toBeNull()
+            ->and($request->isPreview())->toBeFalse();
+    })->with(['x-craft-preview', 'x-craft-live-preview']);
 });
 
 describe('isPreview', function () {
@@ -320,5 +327,20 @@ describe('getSigned', function () {
 
         expect(fn () => $request->getSigned('payload'))
             ->toThrow(HttpException::class, 'Request contained an invalid body param');
+    });
+});
+
+describe('clientOs', function () {
+    it('detects the OS from the user agent', function () {
+        $request = Request::create('/admin', server: ['HTTP_USER_AGENT' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)']);
+
+        expect($request->clientOs())->toBe('Windows');
+    });
+
+    it('returns Other when the request has no user agent', function () {
+        $request = Request::create('/admin');
+        $request->headers->remove('User-Agent');
+
+        expect($request->clientOs())->toBe('Other');
     });
 });

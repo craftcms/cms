@@ -30,7 +30,7 @@
       /** Options for that visit, such as an `optimistic` update. */
       options?: DeleteVisitOptions;
     }>(),
-    {disabled: false, label: t('Delete item'), icon: 'xmark-large'}
+    {disabled: false, label: t('Delete item'), icon: 'trash'}
   );
   const tooltipId = useId();
 

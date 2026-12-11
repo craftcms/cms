@@ -1,28 +1,17 @@
-import type {Meta, StoryObj} from '@storybook/web-components-vite';
+import type {
+  Args,
+  Meta,
+  StoryContext,
+  StoryObj,
+} from '@storybook/web-components-vite';
 import type CraftDialog from './dialog.js';
-import {expect} from 'storybook/test';
-import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {expect, fn} from 'storybook/test';
+import {html, type TemplateResult} from 'lit';
+import {renderWithContent} from '../../../.storybook/render.js';
 import './dialog.js';
 import '../button/button.js';
 
-/**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `dialog.ts` surfaces it here without touching this file.
- */
-const {events, args, argTypes, template} = getStorybookHelpers('craft-dialog');
-
-// Boolean attributes whose name differs from their property (`no-close` and
-// `noClose`) are set by property name: the helpers generate an arg for the
-// property too, and apply it after the attribute, so its default would win.
-
-/**
- * `#dispatch(name)` builds its events from a variable, so the analyzer records
- * the parameter itself as an event. Dropping it keeps the Actions panel to the
- * four real lifecycle events.
- */
-const dialogEvents = events.filter((event) => event !== 'name');
+type DialogArgs = Partial<CraftDialog> & Record<`${string}-event`, unknown>;
 
 const body = html`This is some text within a dialog.`;
 
@@ -32,8 +21,9 @@ const footerClose = html`
 
 /** Renders the dialog after a button that opens it. */
 function withOpener(
-  args: Parameters<typeof template>[0],
-  content: Parameters<typeof template>[1]
+  args: Args,
+  context: StoryContext,
+  content: TemplateResult
 ) {
   return html`
     <craft-button
@@ -46,26 +36,41 @@ function withOpener(
     >
       Open dialog
     </craft-button>
-    ${template(args, content)}
+    ${renderWithContent(args, context, content)}
   `;
 }
 
-const meta: Meta<CraftDialog & typeof args> = {
+/**
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `dialog.ts` surfaces it here without touching this file.
+ */
+const meta: Meta<DialogArgs> = {
   title: 'Components/Dialog',
   component: 'craft-dialog',
-  // Everything but these two comes from the manifest, so the controls stay in
-  // step with the component's attributes on their own.
-  args: {...args, label: 'Dialog'},
-  argTypes,
-  render: (args) => withOpener(args, html`${body}${footerClose}`),
+  args: {
+    label: 'Dialog',
+    // Log the lifecycle events in the Actions panel.
+    'craft-show-event': fn(),
+    'craft-before-hide-event': fn(),
+    'craft-hide-event': fn(),
+    'craft-after-show-event': fn(),
+    'craft-after-hide-event': fn(),
+  },
+  argTypes: {
+    // `#dispatch(name)` builds its events from a variable, so the analyzer
+    // records the parameter itself as an event.
+    'name-event': {table: {disable: true}},
+  },
+  render: (args, context) =>
+    withOpener(args, context, html`${body}${footerClose}`),
   parameters: {
     layout: 'centered',
-    actions: {handles: dialogEvents},
   },
 };
 
 export default meta;
-type Story = StoryObj<CraftDialog & typeof args>;
+type Story = StoryObj<DialogArgs>;
 
 export const Default: Story = {};
 
@@ -76,9 +81,10 @@ export const Default: Story = {};
  */
 export const NoHeader: Story = {
   args: {label: 'Dialog with its own title', noHeader: true},
-  render: (args) =>
+  render: (args, context) =>
     withOpener(
       args,
+      context,
       html`
         <h2>Dialog with its own title</h2>
         ${body}${footerClose}
@@ -104,7 +110,7 @@ export const NoHeader: Story = {
 
 /** No footer slotted — the footer row collapses rather than leaving a gap. */
 export const NoFooter: Story = {
-  render: (args) => withOpener(args, body),
+  render: (args, context) => withOpener(args, context, body),
 };
 
 /**
@@ -148,9 +154,10 @@ export const Fullscreen: Story = {
 
 /** Long content scrolls inside the body rather than growing the surface. */
 export const Scrolling: Story = {
-  render: (args) =>
+  render: (args, context) =>
     withOpener(
       args,
+      context,
       html`
         ${Array.from(
           {length: 40},
@@ -173,8 +180,12 @@ export const ClosesOnOutsideClick: Story = {
  */
 export const Themed: Story = {
   args: {label: 'Dark dialog', open: true},
-  render: (args) =>
-    template({...args, 'data-theme': 'dark'}, html`${body}${footerClose}`),
+  render: (args, context) =>
+    renderWithContent(
+      {...args, 'data-theme-attr': 'dark'},
+      context,
+      html`${body}${footerClose}`
+    ),
   async play({canvasElement}) {
     const dialog = canvasElement.querySelector('craft-dialog') as CraftDialog;
     await dialog.updateComplete;

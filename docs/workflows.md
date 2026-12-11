@@ -6,7 +6,7 @@ Workflows require Craft Pro or Enterprise.
 
 ## How workflows work
 
-Configure workflows under **Settings → Workflows**, then assign one to a section. Entries in sections without an assigned workflow retain the normal save and publish behavior.
+Configure workflows under **Settings → Workflows**, then assign one to a section. Entries in sections without an assigned workflow keep the normal save and publish behavior.
 
 When an enabled entry has a workflow:
 
@@ -41,11 +41,11 @@ Stages are evaluated in their configured order. Craft evaluates a stage when the
 | `Approved` | Continue to the next stage, or approve the run if this is the last one. |
 | `Failed`   | Stop the run with changes requested.                                    |
 
-The built-in **User review** stage waits for approval from members of its configured user groups. It can require one or more approvals. The draft author cannot review their own work, and each reviewer can decide only once per stage until another review is requested. Requesting another review clears the current stage’s decisions but preserves approvals from earlier stages.
+The built-in **User review** stage waits for approval from members of its configured user groups. It can require one or more approvals. The draft author cannot review their own work, and each reviewer can decide only once per stage until another review is requested. Requesting another review clears the current stage's decisions but preserves approvals from earlier stages.
 
 ### Runs use a configuration snapshot
 
-Submitting a draft creates a workflow run and stores a snapshot of the configured stages. The snapshot is retained for the run's execution and history, and is never updated in place.
+Submitting a draft creates a workflow run and stores a snapshot of the configured stages. Craft keeps the snapshot for the run's execution and history, and never updates it in place.
 
 Editing an assigned workflow invalidates any pending or approved runs whose executable configuration changed. The draft must be submitted again to start a new run with the updated configuration. Names are descriptive and do not affect execution, so renaming a workflow or stage does not invalidate a run.
 
@@ -53,7 +53,7 @@ Editing an assigned workflow invalidates any pending or approved runs whose exec
 
 Changing publishable content does not restart a pending workflow. It clears approvals from the current user-review stage while preserving completed stages. External stage results can still arrive after the draft changes.
 
-If an approved draft changes, Craft reopens its final stage and clears that stage’s decisions. Earlier stages remain approved. The final stage is evaluated again, so an automated stage may approve immediately while a user-review stage waits for fresh approvals.
+If an approved draft changes, Craft reopens its final stage and clears that stage's decisions. Earlier stages remain approved. The final stage is evaluated again, so an automated stage may approve immediately while a user-review stage waits for fresh approvals.
 
 An authorized editor can use **Restart workflow** to invalidate the current run and start a new run from the first stage. Workflow runs are also invalidated when:
 
@@ -75,7 +75,7 @@ The control panel and other user-facing HTTP saves route workflow-controlled can
 
 ## Creating a workflow stage type
 
-A plugin can add a stage type by implementing `WorkflowStageInterface`. Extending `WorkflowStage` is recommended because it supplies configurable-component behavior and default review UI behavior.
+A plugin can add a stage type by implementing `WorkflowStageInterface`. We recommend extending `WorkflowStage`, which supplies configurable-component behavior and the default review UI.
 
 This stage approves as soon as a workflow reaches it:
 
@@ -135,9 +135,9 @@ Registered types appear in the stage type selector when an administrator configu
 | `payload`        | Stage-owned data persisted from its previous result in the run.       |
 | `previousStages` | The preceding snapshotted stages and the payload stored for each one. |
 
-`evaluate()` returns a `WorkflowStageResult` containing a `WorkflowStageStatus`, a human-readable message, and the next payload. Payloads must contain JSON-encodable values. Craft stores each payload under the stage UID, isolating one stage's state from the others.
+`evaluate()` returns a `WorkflowStageResult` containing a `WorkflowStageStatus`, a human-readable message, and the next payload. Payloads must contain JSON-encodable values. Craft stores each payload under the stage UID, so one stage's state is kept apart from the others.
 
-Use the payload for durable state needed by later evaluations or by the stage's review UI. Do not put secrets in it; workflow state and activity are application data.
+Use the payload for state that later evaluations or the stage's review UI need. Do not put secrets in it, because workflow state and activity are stored as ordinary application data.
 
 ### Configurable stages
 
@@ -224,7 +224,7 @@ $run = Workflows::reportStageResult(
 );
 ```
 
-The callback receives the current run, stage, and payload while Craft holds the workflow lock. This lets the integration compare external identifiers with current payload state without a read-then-write race. `reportStageResult()` only changes a run when the supplied stage is still its current pending stage; stale responses do not advance a newer run or stage.
+The callback receives the current run, stage, and payload while Craft holds the workflow lock, so the integration can compare external identifiers with the current payload without racing another write. `reportStageResult()` only changes a run when the supplied stage is still its current pending stage. Stale responses do not advance a newer run or stage.
 
 Authenticate and authorize webhook or control panel endpoints before calling the facade. `reportStageResult()` protects workflow consistency, but it does not establish whether an incoming caller is trusted.
 
@@ -287,7 +287,7 @@ Plugin action endpoints remain responsible for authorization and input validatio
 
 ## Listening for workflow activity
 
-Craft dispatches lifecycle events for plugins that need to enforce policy or react to completed activity. Event coverage depends on the transition:
+Craft dispatches events for plugins that need to enforce policy or react to completed activity. Which events fire depends on the transition:
 
 | Event                   | Timing                                                                                                                                                   |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -313,7 +313,7 @@ Event::listen(function (WorkflowTransitioning $event): void {
 });
 ```
 
-Transitions and workflow activity use `WorkflowTransition`: `Submit`, `Override`, `Approve`, `Reject`, `RequestReview`, `Restart`, `StageApproved`, `StageFailed`, `Invalidate`, and `Publish`. Applying an approved draft records `Publish` activity but does not dispatch a workflow lifecycle event. Automatic stage results evaluated synchronously while submitting or advancing a run also record activity without dispatching a separate lifecycle event. Comments are separate because adding a comment does not change workflow state.
+Transitions and workflow activity use `WorkflowTransition`: `Submit`, `Override`, `Approve`, `Reject`, `RequestReview`, `Restart`, `StageApproved`, `StageFailed`, `Invalidate`, and `Publish`. Applying an approved draft records `Publish` activity but does not dispatch a workflow event. Automatic stage results evaluated synchronously while submitting or advancing a run also record activity without dispatching a separate event. Comments are separate because adding a comment does not change workflow state.
 
 ## Supporting another element type
 
@@ -340,7 +340,7 @@ class Release extends Element implements WorkflowableInterface
 }
 ```
 
-The element type must support drafts, and `workflow()` must return its assigned workflow or `null`. The plugin owns storage and configuration UI for that assignment. Implementing the contract lets Craft resolve review data, workflow-aware editor actions, and approved draft application; it does not add an assignment field to the element type's settings automatically.
+The element type must support drafts, and `workflow()` must return its assigned workflow or `null`. The plugin owns storage and configuration UI for that assignment. Implementing the contract lets Craft resolve review data, show workflow-aware editor actions, and apply approved drafts. It does _not_ add an assignment field to the element type's settings.
 
 ## Testing a custom stage
 

@@ -33,7 +33,7 @@ class EntryTypeFixture extends ActiveFixture
     /**
      * @inheritdoc
      */
-    public function afterLoad()
+    public function afterLoad(): void
     {
         EntryTypes::refreshEntryTypes();
     }
@@ -41,7 +41,7 @@ class EntryTypeFixture extends ActiveFixture
     /**
      * @inheritdoc
      */
-    public function afterUnload()
+    public function afterUnload(): void
     {
         EntryTypes::refreshEntryTypes();
     }

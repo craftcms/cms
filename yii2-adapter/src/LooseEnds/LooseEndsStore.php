@@ -44,6 +44,8 @@ class LooseEndsStore
 
     private ?bool $tableExists = null;
 
+    private ?bool $hasPluginColumn = null;
+
     /**
      * Whether the table was dropped during this request, so usage recorded afterward doesn’t create it again.
      */
@@ -62,6 +64,8 @@ class LooseEndsStore
     public function ensureTable(): void
     {
         if ($this->tableExists()) {
+            $this->ensurePluginColumn();
+
             return;
         }
 
@@ -77,6 +81,28 @@ class LooseEndsStore
         }
 
         $this->tableExists = true;
+        $this->hasPluginColumn = true;
+    }
+
+    /**
+     * Adds the `plugin` column to a table created before it existed, in Craft 6.0.0-beta.2 and earlier.
+     */
+    private function ensurePluginColumn(): void
+    {
+        if ($this->hasPluginColumn ??= Schema::hasColumn(self::TABLE, 'plugin')) {
+            return;
+        }
+
+        try {
+            Schema::table(self::TABLE, fn(Blueprint $table) => $table->string('plugin')->nullable()->after('line'));
+        } catch (Throwable $e) {
+            // Another request may have added it first.
+            if (!Schema::hasColumn(self::TABLE, 'plugin')) {
+                throw $e;
+            }
+        }
+
+        $this->hasPluginColumn = true;
     }
 
     private function createTable(): void
@@ -90,6 +116,7 @@ class LooseEndsStore
             $table->text('message');
             $table->text('file')->nullable();
             $table->unsignedInteger('line')->nullable();
+            $table->string('plugin')->nullable();
             $table->dateTime('lastSeen');
             $table->unique(['key', 'fingerprint']);
         });
@@ -110,7 +137,7 @@ class LooseEndsStore
     /**
      * Stores runtime usage.
      *
-     * @param list<array{key: string, message: string, section: Section, severity: Severity, file: string|null, line: int|null}> $usages
+     * @param list<array{key: string, message: string, section: Section, severity: Severity, file: string|null, line: int|null, plugin: string|null}> $usages
      */
     public function recordUsages(array $usages): void
     {
@@ -118,13 +145,23 @@ class LooseEndsStore
             return;
         }
 
-        $now = Query::prepareDateForDb(CarbonImmutable::now());
+        $pending = [];
 
         foreach ($usages as $usage) {
-            $fingerprint = $this->fingerprint($usage['file'], $usage['line']);
-            $cacheKey = $this->cacheKey($usage['key'], $fingerprint);
+            $fingerprint = $this->fingerprint($usage['file'], $usage['line'], $usage['plugin']);
+            $pending[$this->cacheKey($usage['key'], $fingerprint)] = [$usage, $fingerprint];
+        }
 
-            if (!Cache::add($cacheKey, true, self::USAGE_WRITE_INTERVAL)) {
+        if ($pending === []) {
+            return;
+        }
+
+        // Most usage was already written within the interval, so check it all in one read before claiming any
+        $written = array_filter(Cache::many(array_keys($pending)));
+        $now = Query::prepareDateForDb(CarbonImmutable::now());
+
+        foreach ($pending as $cacheKey => [$usage, $fingerprint]) {
+            if (isset($written[$cacheKey]) || !Cache::add($cacheKey, true, self::USAGE_WRITE_INTERVAL)) {
                 continue;
             }
 
@@ -139,6 +176,7 @@ class LooseEndsStore
                     'message' => $usage['message'],
                     'file' => $usage['file'],
                     'line' => $usage['line'],
+                    'plugin' => $usage['plugin'],
                     'lastSeen' => $now,
                 ], ['key', 'fingerprint'], ['message', 'lastSeen']);
             } catch (Throwable $e) {
@@ -204,9 +242,11 @@ class LooseEndsStore
         return true;
     }
 
-    private function fingerprint(?string $file, ?int $line): string
+    private function fingerprint(?string $file, ?int $line, ?string $plugin): string
     {
-        return sha1(($file ?? '') . ':' . ($line ?? ''));
+        // Plugin paths are relative to the plugin, so the plugin is part of the fingerprint. Project usage keeps the
+        // fingerprint it had before plugins were tracked, so it still matches stored rows.
+        return sha1(($plugin !== null ? "$plugin|" : '') . ($file ?? '') . ':' . ($line ?? ''));
     }
 
     private function cacheKey(string $key, string $fingerprint): string

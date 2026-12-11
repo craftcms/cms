@@ -36,12 +36,8 @@ readonly class RelationalFieldsController
             'selectionLabel' => ['nullable'],
         ]);
 
-        $elements = $this->normalizedElements($request, $structures);
-
-        $drafts->loadProvisionalChanges($elements);
-
         $html = FormFields::elementSelectHtml([
-            'elements' => $elements,
+            'elements' => $this->normalizedElements($request, $structures, $drafts),
             'id' => $request->input('containerId'),
             'name' => $request->input('name'),
             'selectionLabel' => $request->input('selectionLabel'),
@@ -61,7 +57,7 @@ readonly class RelationalFieldsController
      * order with any missing ancestors filled in and the branch limit applied,
      * in the shape the {@see ElementSelect} control draws from, for its view mode.
      */
-    public function structuredElements(Request $request, Structures $structures): JsonResponse
+    public function structuredElements(Request $request, Structures $structures, Drafts $drafts): JsonResponse
     {
         $request->validate([
             'elementType' => ['required', 'string', new ElementTypeRule],
@@ -78,13 +74,13 @@ readonly class RelationalFieldsController
         return new JsonResponse([
             'elements' => array_map(
                 fn (ElementInterface $element): array => ElementSelect::presentation($element, $viewMode, $thumbSize),
-                $this->normalizedElements($request, $structures),
+                $this->normalizedElements($request, $structures, $drafts),
             ),
         ]);
     }
 
     /** @return list<ElementInterface> */
-    private function normalizedElements(Request $request, Structures $structures): array
+    private function normalizedElements(Request $request, Structures $structures, Drafts $drafts): array
     {
         /** @var class-string<ElementInterface> $elementType */
         $elementType = $request->input('elementType');
@@ -108,6 +104,8 @@ readonly class RelationalFieldsController
         if ($branchLimit = $request->integer('branchLimit')) {
             $structures->applyBranchLimitToElements($elements, $branchLimit);
         }
+
+        $drafts->loadProvisionalChanges($elements);
 
         return array_values($elements);
     }

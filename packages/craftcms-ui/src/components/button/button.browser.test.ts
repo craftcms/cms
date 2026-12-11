@@ -1,5 +1,5 @@
 /// <reference types="vite-plus/test/browser/providers/playwright" />
-import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {cdp} from 'vite-plus/test/browser';
 import type CraftButton from './button.js';
 import './button.js';
@@ -29,100 +29,161 @@ function computedName(button: CraftButton): string {
   return (button as unknown as {_accessibleName: string})._accessibleName;
 }
 
-/**
- * Mounts a button inside a container that starts hidden the way `craft-tabs`
- * hides a panel that isn't selected -- `display: none` and `visibility:
- * hidden` together. The inherited `visibility` is what empties the button's
- * name; `display: none` on an ancestor alone doesn't.
- */
-async function mountHidden(label: string | null): Promise<{
-  button: CraftButton;
-  container: HTMLElement;
-}> {
-  const container = document.createElement('div');
-  container.style.cssText = 'display: none; visibility: hidden;';
+describe('accessible name checks', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['requestIdleCallback', 'cancelIdleCallback']});
+  });
 
-  const button = document.createElement('craft-button') as CraftButton;
-  button.setAttribute('icon', 'image-landscape');
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-  if (label !== null) {
-    button.textContent = label;
+  /**
+   * Mounts a button inside a container that starts hidden the way `craft-tabs`
+   * hides a panel that isn't selected -- `display: none` and `visibility:
+   * hidden` together. The inherited `visibility` is what empties the button's
+   * name; `display: none` on an ancestor alone doesn't.
+   */
+  async function mountHidden(label: string | null): Promise<{
+    button: CraftButton;
+    container: HTMLElement;
+  }> {
+    const container = document.createElement('div');
+    container.style.cssText = 'display: none; visibility: hidden;';
+
+    const button = document.createElement('craft-button') as CraftButton;
+    button.setAttribute('icon', 'image-landscape');
+
+    if (label !== null) {
+      button.textContent = label;
+    }
+
+    container.append(button);
+    document.body.append(container);
+    await button.updateComplete;
+
+    await vi.runAllTimersAsync();
+    await button.updateComplete;
+    expect(computedName(button)).toBe('');
+
+    return {button, container};
   }
 
-  container.append(button);
-  document.body.append(container);
-  await button.updateComplete;
+  async function reveal(
+    button: CraftButton,
+    container: HTMLElement
+  ): Promise<void> {
+    await new Promise<void>((resolve) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(button);
+      container.style.cssText = '';
+    });
+    await button.updateComplete;
+  }
 
-  // The name is computed asynchronously after the first render. An empty
-  // string rather than undefined proves the check ran while still hidden.
-  await vi.waitFor(() => expect(computedName(button)).toBe(''));
+  it('does not flag a labeled button that was hidden when it first rendered', async () => {
+    const {button, container} = await mountHidden('Cropping Rectangle');
 
-  return {button, container};
-}
+    expect(isFlagged(button)).toBe(false);
 
-it('does not flag a labeled button that was hidden when it first rendered', async () => {
-  const {button, container} = await mountHidden('Cropping Rectangle');
+    await reveal(button, container);
 
-  expect(isFlagged(button)).toBe(false);
+    expect(computedName(button)).toBe('Cropping Rectangle');
+    expect(isFlagged(button)).toBe(false);
+  });
 
-  container.style.cssText = '';
+  it('still flags an unnamed button once it is shown', async () => {
+    const {button, container} = await mountHidden(null);
 
-  await vi.waitFor(() =>
-    expect(computedName(button)).toBe('Cropping Rectangle')
-  );
-  expect(isFlagged(button)).toBe(false);
-});
+    // Not judged while hidden: an empty name there says nothing either way.
+    expect(isFlagged(button)).toBe(false);
 
-it('still flags an unnamed button once it is shown', async () => {
-  const {button, container} = await mountHidden(null);
+    await reveal(button, container);
 
-  // Not judged while hidden: an empty name there says nothing either way.
-  expect(isFlagged(button)).toBe(false);
+    expect(isFlagged(button)).toBe(true);
+  });
 
-  container.style.cssText = '';
-
-  await vi.waitFor(() => expect(isFlagged(button)).toBe(true));
-});
-
-it('flags an unnamed button that is visible from the start', async () => {
-  const button = document.createElement('craft-button') as CraftButton;
-  button.setAttribute('icon', 'image-landscape');
-  document.body.append(button);
-  await button.updateComplete;
-
-  await vi.waitFor(() => expect(isFlagged(button)).toBe(true));
-});
-
-it.each([
-  [
-    'aria-labelledby',
-    (button: CraftButton) => {
-      const label = document.createElement('span');
-      label.id = 'late-label';
-      label.textContent = 'Search';
-      document.body.append(label);
-      button.setAttribute('aria-labelledby', label.id);
-    },
-  ],
-  [
-    'aria-label',
-    (button: CraftButton) => button.setAttribute('aria-label', 'Search'),
-  ],
-])(
-  'clears the flag once %s names the button after it first renders',
-  async (_attribute, name) => {
+  it('flags an unnamed button that is visible from the start', async () => {
     const button = document.createElement('craft-button') as CraftButton;
     button.setAttribute('icon', 'image-landscape');
     document.body.append(button);
     await button.updateComplete;
-    await vi.waitFor(() => expect(isFlagged(button)).toBe(true));
+    await vi.runAllTimersAsync();
+    await button.updateComplete;
 
-    name(button);
+    expect(isFlagged(button)).toBe(true);
+  });
 
-    await vi.waitFor(() => expect(isFlagged(button)).toBe(false));
-    expect(computedName(button)).toBe('Search');
-  }
-);
+  it.each([
+    [
+      'aria-labelledby',
+      (button: CraftButton) => {
+        const label = document.createElement('span');
+        label.id = 'late-label';
+        label.textContent = 'Search';
+        document.body.append(label);
+        button.setAttribute('aria-labelledby', label.id);
+      },
+    ],
+    [
+      'aria-label',
+      (button: CraftButton) => button.setAttribute('aria-label', 'Search'),
+    ],
+  ])(
+    'clears the flag once %s names the button after it first renders',
+    async (_attribute, name) => {
+      const button = document.createElement('craft-button') as CraftButton;
+      button.setAttribute('icon', 'image-landscape');
+      document.body.append(button);
+      await button.updateComplete;
+      await vi.runAllTimersAsync();
+      await button.updateComplete;
+      expect(isFlagged(button)).toBe(true);
+
+      name(button);
+      await button.updateComplete;
+      await vi.runAllTimersAsync();
+      await button.updateComplete;
+
+      expect(isFlagged(button)).toBe(false);
+      expect(computedName(button)).toBe('Search');
+    }
+  );
+});
+
+describe('in a flex row', () => {
+  it('keeps its padding beside text that could take its space', async () => {
+    const row = document.createElement('div');
+    row.style.cssText = [
+      'display: flex',
+      'width: 200px',
+      'font: 16px/normal sans-serif',
+      '--c-size-control-md: 34px',
+      '--c-form-control-spacing-inline: 12px',
+    ].join(';');
+    const description = document.createElement('p');
+    description.textContent =
+      'Use an authenticator app to verify your identity, then come back here.';
+    const button = document.createElement('craft-button') as CraftButton;
+    button.style.boxSizing = 'border-box';
+    button.textContent = 'Set up';
+    row.append(description, button);
+    document.body.append(row);
+    await button.updateComplete;
+
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const label = range.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+
+    // 12px of padding inside a 1px border
+    expect(label.left - box.left).toBeCloseTo(13, 0);
+    expect(box.right - label.right).toBeCloseTo(13, 0);
+  });
+});
 
 describe('flush', () => {
   /**
@@ -345,6 +406,149 @@ describe('[inherit]', () => {
     const button = await mountOnColoredSurface('');
 
     expect(getComputedStyle(button).color).toBe('rgb(0, 0, 255)');
+  });
+});
+
+describe('plain', () => {
+  async function mountPlain(attributes = ''): Promise<CraftButton> {
+    document.body.innerHTML = `<craft-button variant="plain" icon="code" aria-label="Dev Mode" style="--c-color-neutral-on-quiet: rgb(200, 100, 0)" ${attributes}></craft-button>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    await button.updateComplete;
+    return button;
+  }
+
+  function tint(alpha: number): string {
+    return `color(srgb 0.784314 0.392157 0 / ${alpha})`;
+  }
+
+  it('has no fill at rest', async () => {
+    const button = await mountPlain();
+
+    expect(getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('is tinted with its own color while pressed, keeping its color, with no border', async () => {
+    const button = await mountPlain();
+    button.active = true;
+    await button.updateComplete;
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.12));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('stays tinted while pressed under the pointer', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = await mountPlain();
+    await userEvent.hover(button);
+    button.active = true;
+    await button.updateComplete;
+
+    expect(getComputedStyle(button).backgroundColor).toBe(tint(0.12));
+    await userEvent.unhover(button);
+  });
+
+  it('is tinted as much while its popover is open', async () => {
+    const button = await mountPlain('slot="invoker" aria-expanded="true"');
+
+    expect(getComputedStyle(button).backgroundColor).toBe(tint(0.12));
+  });
+
+  it('isn’t tinted while expanded by something other than a popover', async () => {
+    const button = await mountPlain('aria-expanded="true"');
+
+    expect(getComputedStyle(button).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('keeps the surrounding text color while pressed, with inherit', async () => {
+    document.body.innerHTML = `<div style="color: rgb(0, 128, 0)"><craft-button variant="plain" icon="code" aria-label="Actions" inherit></craft-button></div>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    button.active = true;
+    await button.updateComplete;
+
+    expect(getComputedStyle(button).color).toBe('rgb(0, 128, 0)');
+  });
+
+  it('keeps the loud fill while selected, as in a button group', async () => {
+    document.body.innerHTML = `<craft-button variant="plain" icon="code" aria-label="Dev Mode" style="--c-color-neutral-fill-loud: rgb(10, 20, 30)" aria-pressed="true" active></craft-button>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    await button.updateComplete;
+
+    expect(getComputedStyle(button).backgroundColor).toBe('rgb(10, 20, 30)');
+  });
+});
+
+describe('link', () => {
+  async function mountLink(decoration = ''): Promise<CraftButton> {
+    document.body.innerHTML = `<div class="frame" style="display: flex; align-items: flex-start; font: 16px/normal sans-serif; --c-size-control-sm: 24px; --c-spacing-sm: 6px; --c-text-link: rgb(200, 100, 0); ${decoration}"><craft-button variant="link" size="small" style="box-sizing: border-box">Mark as read</craft-button></div>`;
+    const button = document.querySelector('craft-button') as CraftButton;
+    await button.updateComplete;
+    return button;
+  }
+
+  function tint(alpha: number): string {
+    return `color(srgb 0.784314 0.392157 0 / ${alpha})`;
+  }
+
+  it('takes the link color, with no fill or underline at rest', async () => {
+    const style = getComputedStyle(await mountLink());
+
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(style.textDecorationLine).toBe('none');
+  });
+
+  it('is underlined when the link decoration asks for it', async () => {
+    const button = await mountLink('--c-link-decoration: underline');
+
+    expect(getComputedStyle(button).textDecorationLine).toBe('underline');
+  });
+
+  it('keeps the link color while pressed, behind a tint of it', async () => {
+    const button = await mountLink();
+    button.active = true;
+    await button.updateComplete;
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.12));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+  });
+
+  it('keeps the link color and its tint while pressed under the pointer', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = await mountLink();
+    await userEvent.hover(button);
+    button.active = true;
+    await button.updateComplete;
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.12));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    await userEvent.unhover(button);
+  });
+
+  it('keeps the link color while hovered, behind a lighter tint of it', async () => {
+    const {userEvent} = await import('vite-plus/test/browser');
+    const button = await mountLink();
+    await userEvent.hover(button);
+    const style = getComputedStyle(button);
+
+    expect(style.backgroundColor).toBe(tint(0.05));
+    expect(style.color).toBe('rgb(200, 100, 0)');
+    await userEvent.unhover(button);
+  });
+
+  it('is flush, so its text starts where its container’s does', async () => {
+    const button = await mountLink();
+    const frame = document.querySelector('.frame')!;
+    const text = document.createRange();
+    text.selectNodeContents(button);
+
+    expect(text.getBoundingClientRect().left).toBeCloseTo(
+      frame.getBoundingClientRect().left,
+      1
+    );
   });
 });
 
@@ -694,6 +898,31 @@ describe('craft-button link padding', () => {
 });
 
 describe('in a form', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function setFieldsetDisabled(
+    fieldset: HTMLFieldSetElement,
+    disabled: boolean,
+    button: CraftButton
+  ): Promise<void> {
+    const changed = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(fieldset, {attributeFilter: ['disabled']});
+    });
+    fieldset.disabled = disabled;
+    await changed;
+    await button.updateComplete;
+  }
+
   async function mountForm(markup: string): Promise<{
     form: HTMLFormElement;
     submits: SubmitEvent[];
@@ -729,7 +958,7 @@ describe('in a form', () => {
     document
       .querySelector('craft-button span')!
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(1);
   });
@@ -750,7 +979,7 @@ describe('in a form', () => {
     form.addEventListener('click', (event) => event.preventDefault());
 
     click(document.querySelector('craft-button')!);
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(0);
   });
@@ -764,7 +993,7 @@ describe('in a form', () => {
     form.addEventListener('click', (event) => event.preventDefault());
 
     button.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(0);
   });
@@ -807,7 +1036,7 @@ describe('in a form', () => {
     document
       .querySelector('craft-button')!
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(0);
   });
@@ -831,7 +1060,7 @@ describe('in a form', () => {
       });
 
       click(button);
-      await new Promise((resolve) => setTimeout(resolve));
+      await vi.runAllTimersAsync();
 
       expect(submits).toHaveLength(0);
     }
@@ -847,7 +1076,7 @@ describe('in a form', () => {
 
     form.querySelector('input')!.focus();
     await userEvent.keyboard('{Enter}');
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(onClick).toHaveBeenCalledOnce();
     expect(submits).toHaveLength(0);
@@ -917,9 +1146,7 @@ describe('in a form', () => {
     button.click();
     expect(submits).toHaveLength(0);
 
-    fieldset.disabled = false;
-    await new Promise((resolve) => setTimeout(resolve));
-    await button.updateComplete;
+    await setFieldsetDisabled(fieldset, false, button);
 
     expect(button.tabIndex).toBe(0);
     expect(button.hasAttribute('aria-disabled')).toBe(false);
@@ -935,19 +1162,13 @@ describe('in a form', () => {
     const fieldset = host.shadowRoot!.querySelector('fieldset')!;
     const button = host.shadowRoot!.querySelector('craft-button')!;
     await button.updateComplete;
-    const settle = async () => {
-      await new Promise((resolve) => setTimeout(resolve));
-      await button.updateComplete;
-    };
 
     expect(button.tabIndex).toBe(-1);
 
-    fieldset.disabled = false;
-    await settle();
+    await setFieldsetDisabled(fieldset, false, button);
     expect(button.tabIndex).toBe(0);
 
-    fieldset.disabled = true;
-    await settle();
+    await setFieldsetDisabled(fieldset, true, button);
     expect(button.tabIndex).toBe(-1);
     expect(button.getAttribute('aria-disabled')).toBe('true');
   });
@@ -963,7 +1184,7 @@ describe('in a form', () => {
 
     fieldset.disabled = true;
     button.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
     expect(onClick).not.toHaveBeenCalled();
     expect(submits).toHaveLength(0);
 
@@ -979,21 +1200,15 @@ describe('in a form', () => {
     );
     const fieldset = form.querySelector('fieldset')!;
     const button = form.querySelector('craft-button')!;
-    const settle = async () => {
-      await new Promise((resolve) => setTimeout(resolve));
-      await button.updateComplete;
-    };
 
     button.disabled = true;
-    await settle();
+    await button.updateComplete;
     button.disabled = false;
-    await settle();
+    await button.updateComplete;
     expect(button.getAttribute('aria-disabled')).toBe('true');
 
-    fieldset.disabled = true;
-    await settle();
-    fieldset.disabled = false;
-    await settle();
+    await setFieldsetDisabled(fieldset, true, button);
+    await setFieldsetDisabled(fieldset, false, button);
     expect(button.getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -1053,7 +1268,7 @@ describe('in a form', () => {
 
       form.querySelector('input')!.focus();
       await userEvent.keyboard('{Enter}');
-      await new Promise((resolve) => setTimeout(resolve));
+      await vi.runAllTimersAsync();
 
       expect(clicked).toEqual([expected]);
       expect(submits).toHaveLength(1);

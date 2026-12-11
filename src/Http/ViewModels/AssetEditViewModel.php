@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Http\Requests\ElementRequest;
+use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\View\HtmlFragment;
@@ -83,6 +84,23 @@ class AssetEditViewModel extends ElementEditViewModel
     }
 
     /**
+     * The file preview modal's settings, or null when the asset has no preview.
+     *
+     * @return array{startingWidth: int|null, startingHeight: int|null}|null
+     */
+    public function filePreview(): ?array
+    {
+        if (! $this->asset->id || AssetsService::getAssetPreviewHandler($this->asset) === null) {
+            return null;
+        }
+
+        return [
+            'startingWidth' => $this->asset->width,
+            'startingHeight' => $this->asset->height,
+        ];
+    }
+
+    /**
      * Whether to open the image editor as the screen loads, from `?editing`.
      *
      * Lets a link land straight in the editor. Guarded on `imageEditor()` so
@@ -96,10 +114,6 @@ class AssetEditViewModel extends ElementEditViewModel
     /**
      * The file preview — a thumbnail, or a player for audio and video — shown
      * above the meta fields.
-     *
-     * Still server-rendered HTML: previewing and image editing both open
-     * legacy modals, and the markup carries the JS that wires them up, so it
-     * arrives as a fragment rather than a payload the Vue side rebuilds.
      */
     public function previewFragment(): ?HtmlFragment
     {

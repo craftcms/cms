@@ -8,6 +8,7 @@ import {Paddable} from '@src/mixins/Paddable.js';
 import variantsStyles from '@src/styles/variants.styles.js';
 import {classMap} from 'lit/directives/class-map.js';
 import {styleMap} from 'lit/directives/style-map.js';
+import {scheduleMeasure} from '@src/utilities/frame';
 import {
   hasSlotted,
   LightDomController,
@@ -30,39 +31,44 @@ import {
  *   suppressed entirely by `hide-icon`.
  * @slot action - Trailing content, shown after the body. Typically a button or
  *   a link.
+ * @slot dismiss - A dismiss button, pinned to the top end corner. Unlike
+ *   `action`, it never wraps below the body.
  *
- * @attr size - `small` steps the box down to `--c-text-sm` and tightens the gap
- *   between the icon and the text. Defaults to `auto`, which leaves the callout
- *   at the surrounding text size. Note this is type only — the padding below is
- *   `--c-spacing-*`, i.e. rem-based, so it does not scale with the size; set
- *   `padding` alongside it if a small callout wants a tighter box too.
+ * @attr size - `small` steps the box down to `--c-text-sm`, which its default
+ *   padding scales with, and tightens the gap between the icon and the text. Defaults to
+ *   `auto`, which leaves the callout at the surrounding text size.
  *
  * @attr {'sm'|'md'|'lg'|'xl'|'none'|'0'} padding - Spacing applied to the callout box. Accepts `sm`, `md`,
  *   `lg`, and `xl` (mapped to `--c-spacing-*`), or `0`/`none`. Values off that
  *   scale are ignored; set `--c-callout-padding-block` /
  *   `--c-callout-padding-inline` for anything else.
  *
- *   The callout's own default is asymmetric — `--c-spacing-sm` on the block
- *   axis, `--c-spacing-md` on the inline one — so leaving `padding` off keeps
+ *   The callout's own default is asymmetric and in em, so it scales with the
+ *   text — `md` on the block axis (none for an `inline` one) and `sm` on the
+ *   inline one (`xs` for an `inline` one), each at base text size — so leaving
+ *   `padding` off keeps
  *   exactly that pair. A value that *is* given applies to both axes, the way a
  *   one-value CSS `padding` shorthand does; scaling the two axes apart from a
  *   single value would make `padding="md"` mean something other than `md`.
  *   Reach for the custom properties to keep an asymmetric pair of your own.
  *
- *   Note that an `inline` callout also carries a little padding on the host
- *   itself, which is part of that pill treatment rather than of the box, and
- *   isn't governed by this attribute.
- *
  * @cssproperty --c-callout-radius - Corner radius, applied to whichever
  *   corners `rounded` selects. Defaults to `--c-radius-md`.
  * @cssproperty --c-callout-padding-block - Block-axis padding of the callout
- *   box when `padding` is absent. Defaults to `--c-spacing-sm`.
+ *   box when `padding` is absent. Defaults to `calc(8em / 14)`, `--c-spacing-md` at
+ *   base text size, or none for an `inline` one.
  * @cssproperty --c-callout-padding-inline - Inline-axis padding of the callout
- *   box when `padding` is absent. Defaults to `--c-spacing-md`.
+ *   box when `padding` is absent. Defaults to `calc(4em / 14)`, or
+ *   `calc(2em / 14)` for an `inline` callout.
  * @cssproperty --c-callout-icon-padding-inline - Inline-axis padding around
- *   the icon. Defaults to `--c-spacing-sm`.
+ *   the icon. Defaults to `calc(4em / 14)`.
  * @cssproperty --c-callout-text-padding-inline - Inline-axis padding around
- *   the title and description. Defaults to `--c-spacing-sm`.
+ *   the title and description. Defaults to `calc(4em / 14)`.
+ * @cssproperty --c-surface-current - Read-only. The callout's fill for its
+ *   appearance, or the surface for `outline` and `plain`, which have none.
+ *   Content inside it, such as code, can draw with it.
+ * @cssproperty --c-border-current - Read-only. The callout's border color.
+ *   `fill` and `plain` draw no border but keep the quiet border color here.
  * @csspart base - The callout's box, which carries its fill and border.
  */
 export default class CraftCallout extends Paddable(LitElement, {
@@ -147,7 +153,9 @@ export default class CraftCallout extends Paddable(LitElement, {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this._textObserver = new ResizeObserver(() => this.syncFirstLineFont());
+    this._textObserver = new ResizeObserver(() =>
+      scheduleMeasure(this.syncFirstLineFont)
+    );
     this.updateComplete.then(() => {
       const text = this.renderRoot.querySelector('.callout__text');
       if (text) {
@@ -163,7 +171,7 @@ export default class CraftCallout extends Paddable(LitElement, {
   }
 
   protected override updated(): void {
-    this.syncFirstLineFont();
+    scheduleMeasure(this.syncFirstLineFont);
   }
 
   /**
@@ -171,7 +179,7 @@ export default class CraftCallout extends Paddable(LitElement, {
    * icon centers on that line even when it's a slotted heading set larger
    * than the callout's own text.
    */
-  private syncFirstLineFont(): void {
+  private syncFirstLineFont = () => {
     const strut = this.renderRoot.querySelector<HTMLElement>('.callout__strut');
     if (!strut) {
       return;
@@ -187,11 +195,16 @@ export default class CraftCallout extends Paddable(LitElement, {
     const parent =
       text?.parentElement === this ? text.assignedSlot : text?.parentElement;
     const style = parent ? getComputedStyle(parent) : null;
+    const fontFamily = style?.fontFamily ?? '';
+    const fontSize = style?.fontSize ?? '';
+    const lineHeight = style?.lineHeight ?? '';
 
-    strut.style.fontFamily = style?.fontFamily ?? '';
-    strut.style.fontSize = style?.fontSize ?? '';
-    strut.style.lineHeight = style?.lineHeight ?? '';
-  }
+    return () => {
+      strut.style.fontFamily = fontFamily;
+      strut.style.fontSize = fontSize;
+      strut.style.lineHeight = lineHeight;
+    };
+  };
 
   protected override willUpdate(): void {
     this.resolvedIcon = this.icon ?? this.getDefaultIcon();
@@ -200,7 +213,7 @@ export default class CraftCallout extends Paddable(LitElement, {
   protected getDefaultIcon() {
     switch (this.variant) {
       case Variant.Info:
-        return 'lightbulb';
+        return 'circle-info';
       case Variant.Success:
         return 'circle-check';
       case Variant.Warning:
@@ -218,6 +231,47 @@ export default class CraftCallout extends Paddable(LitElement, {
     // consumer bringing their own artwork.
     const hasIcon =
       !this.hideIcon && (!!this.resolvedIcon || hasSlotted(this, 'icon'));
+    const hasDismiss = hasSlotted(this, 'dismiss');
+
+    const content = html`
+      <div class="callout__body">
+        ${
+          hasIcon
+            ? html`<span class="callout__icon">
+                <span class="callout__strut" aria-hidden="true">&#8203;</span>
+                <slot name="icon">
+                  ${
+                    this.resolvedIcon
+                      ? html`<craft-icon
+                          name="${this.resolvedIcon}"
+                        ></craft-icon>`
+                      : nothing
+                  }
+                </slot>
+              </span>`
+            : nothing
+        }
+        <div class="callout__text">
+          ${
+            hasTitle
+              ? html`<div class="callout__title">
+                  <slot name="title">${this.label}</slot>
+                </div>`
+              : nothing
+          }
+
+          <div class="callout__description">
+            <slot></slot>
+          </div>
+        </div>
+      </div>
+
+      ${
+        hasSlotted(this, 'action')
+          ? html`<div class="callout__action"><slot name="action"></slot></div>`
+          : nothing
+      }
+    `;
 
     return html`
       <div
@@ -228,37 +282,17 @@ export default class CraftCallout extends Paddable(LitElement, {
           callout: true,
           'callout--hide-icon': !hasIcon,
           'callout--small': this.size === 'small',
+          'callout--dismissible': hasDismiss,
         })}"
       >
-        <div class="callout__body">
-          ${hasIcon
-            ? html`<span class="callout__icon">
-                <span class="callout__strut" aria-hidden="true">&#8203;</span>
-                <slot name="icon">
-                  ${this.resolvedIcon
-                    ? html`<craft-icon
-                        name="${this.resolvedIcon}"
-                      ></craft-icon>`
-                    : nothing}
-                </slot>
-              </span>`
-            : nothing}
-          <div class="callout__text">
-            ${hasTitle
-              ? html`<div class="callout__title">
-                  <slot name="title">${this.label}</slot>
+        ${
+          hasDismiss
+            ? html`<div class="callout__content">${content}</div>
+                <div class="callout__dismiss">
+                  <slot name="dismiss"></slot>
                 </div>`
-              : nothing}
-
-            <div class="callout__description">
-              <slot></slot>
-            </div>
-          </div>
-        </div>
-
-        ${hasSlotted(this, 'action')
-          ? html`<div class="callout__action"><slot name="action"></slot></div>`
-          : nothing}
+            : content
+        }
       </div>
     `;
   }

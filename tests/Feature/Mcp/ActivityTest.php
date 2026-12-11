@@ -136,7 +136,7 @@ it('lists canonical activity with inclusive timezone bounds, site isolation, and
 
 it('allows view-only editors to comment and protects comment versions from other viewers', function (): void {
     $viewer = User::factory()->withPermissions([
-        'accessCp', "viewEntries:{$this->entry->getSection()->uid}",
+        'accessCp', 'accessMcp', "viewEntries:{$this->entry->getSection()->uid}",
         "viewPeerEntries:{$this->entry->getSection()->uid}",
     ])->create(['admin' => false]);
     ($this->callActivity)('activity_comments_create', ['markdown' => 'View-only editorial note'], $viewer)
@@ -156,7 +156,7 @@ it('allows view-only editors to comment and protects comment versions from other
         ->assertJsonPath('result.structuredContent.events.0.comment.html', null)
         ->assertJsonPath('result.structuredContent.events.0.comment.markdown', null);
 
-    $denied = User::factory()->withPermissions(['accessCp'])->create(['admin' => false]);
+    $denied = User::factory()->withPermissions(['accessCp', 'accessMcp'])->create(['admin' => false]);
     ($this->callActivity)('activity_list', actor: $denied)
         ->assertOk()->assertJsonPath('result.isError', true)
         ->assertJsonPath('result.content.0.text', 'Element not found.');
@@ -179,7 +179,7 @@ it('rejects ambiguous identities and invalid timezone bounds before returning ac
 ]);
 
 it('carries MCP provenance into queued work and clears it for unrelated worker jobs', function (): void {
-    Cms::config()->queueName('mcp-activity')->trackedQueueNames(['mcp-activity']);
+    Cms::config()->queue(['name' => 'mcp-activity', 'trackedNames' => ['mcp-activity']]);
     app(CapabilityRegistry::class)->register(QueuedActivityCapability::class);
     ($this->callActivity)('test_activity_queue')->assertOk()->assertJsonPath('result.isError', false);
     $queue = app(QueueManager::class)->connection('database');

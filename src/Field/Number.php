@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Field;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Concerns\ValidatesNumberSettings;
 use CraftCms\Cms\Field\Conditions\NumberFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -42,6 +43,8 @@ use function CraftCms\Cms\t;
  */
 class Number extends Field implements DefaultableFieldInterface, InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, SortableFieldInterface
 {
+    use ValidatesNumberSettings;
+
     public const string FORMAT_DECIMAL = 'decimal';
 
     public const string FORMAT_CURRENCY = 'currency';
@@ -87,11 +90,6 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
     #[Override]
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
-        $currencies = [['label' => t('Choose a currency…'), 'value' => '']];
-        foreach (new ISOCurrencies as $currency) {
-            $currencies[] = ['label' => $currency->getCode(), 'value' => $currency->getCode()];
-        }
-
         return Ui::make([
             UiField::make(t('Min Value'), NumberControl::make('min')->step('any')->value($this->min)),
             UiField::make(t('Max Value'), NumberControl::make('max')->step('any')->value($this->max)),
@@ -111,21 +109,55 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
                     ['label' => t('As decimal numbers'), 'value' => self::FORMAT_DECIMAL],
                     ['label' => t('As currency values'), 'value' => self::FORMAT_CURRENCY],
                     ['label' => t('Unformatted'), 'value' => self::FORMAT_NONE],
-                ])->value($this->previewFormat)),
-            UiField::make(t('Preview Currency'))
-                ->control(Choice::make('previewCurrency')->options($currencies)->value($this->previewCurrency)),
-        ]);
+                ])
+                    ->value($this->previewFormat)
+                    ->reactive()),
+        ])
+            ->when($this->previewFormat === self::FORMAT_CURRENCY, function (Ui $ui): void {
+                $currencies = [['label' => t('Choose a currency…'), 'value' => '']];
+                foreach (new ISOCurrencies as $currency) {
+                    $currencies[] = ['label' => $currency->getCode(), 'value' => $currency->getCode()];
+                }
+
+                $ui->add(UiField::make(t('Preview Currency'))
+                    ->control(Choice::make('previewCurrency')->options($currencies)->value($this->previewCurrency)));
+            });
     }
 
     #[Override]
     public function uiControl(FieldContext $context): Control
     {
-        return NumberControl::make($context->path)
+        $control = NumberControl::make($context->path)
             ->min($this->min)
             ->max($this->max)
             ->step($this->step)
             ->size($this->size)
-            ->value($context->value);
+            ->prefix($this->prefix === null ? null : t($this->prefix, category: 'site'))
+            ->suffix($this->suffix === null ? null : t($this->suffix, category: 'site'));
+
+        $value = $context->value;
+        $formatter = I18N::getFormatter();
+
+        // Fields with a step, and numbers that formatting would misrepresent, keep a native number input holding the raw value.
+        if ($this->step || (! is_numeric($value) && $value !== null) || $formatter->willBeMisrepresented($value)) {
+            return $control->value($value);
+        }
+
+        $locale = I18N::getFormattingLocale();
+
+        if ($value !== null) {
+            if ($this->previewFormat !== self::FORMAT_NONE) {
+                $value = $formatter->asDecimal($value, $this->decimals);
+            } elseif ($this->decimals !== 0) {
+                $value = number_format((float) $value, $this->decimals, $locale->getNumberSymbol(Locale::SYMBOL_DECIMAL_SEPARATOR), '');
+            }
+        }
+
+        return $control
+            ->inputType('text')
+            ->inputMode($this->decimals ? 'decimal' : 'numeric')
+            ->locale($locale->id)
+            ->value(['value' => $value, 'locale' => $locale->id]);
     }
 
     /**
@@ -182,6 +214,8 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
 
     public function __construct($config = [])
     {
+        $this->extractInvalidNumberSettings($config, ['defaultValue', 'min', 'max', 'step']);
+
         // Config normalization
         foreach (['defaultValue', 'min', 'max', 'step'] as $name) {
             if (isset($config[$name])) {
@@ -199,7 +233,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
 
         return array_merge(parent::getRules(), [
             'min' => ['nullable', $conditionalInteger],
-            'max' => ['nullable', $conditionalInteger, 'gte:min'],
+            'max' => ['nullable', $conditionalInteger, $this->gteNumberSetting('min')],
             'step' => ['nullable', 'numeric'],
             'defaultValue' => ['nullable', $conditionalInteger],
             'decimals' => ['nullable', 'integer'],
@@ -343,15 +377,14 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
     {
         if (! $value) {
             if (isset($this->min, $this->max)) {
-                $min = $this->min * (10 ^ $this->decimals);
-                $max = $this->max * (10 ^ $this->decimals);
-                if ($this->step) {
-                    $step = $this->step * (10 ^ $this->decimals);
-                    $value = random_int($min / $step, $max / $step) * $step;
-                } else {
-                    $value = random_int($min, $max);
+                $step = $this->step > 0 ? $this->step : 10 ** -$this->decimals;
+                $steps = floor(($this->max - $this->min) / $step);
+                // Include max when floating-point error put it just past the last whole step
+                if (abs($this->min + ($steps + 1) * $step - $this->max) <= 4 * PHP_FLOAT_EPSILON * max(abs($this->min), abs($this->max))) {
+                    $steps++;
                 }
-                $value /= 10 ^ $this->decimals;
+                $value = $this->min + random_int(0, (int) min(PHP_INT_MAX, $steps)) * $step;
+                $value = round($value, $this->decimals);
             } else {
                 $value = 1234;
             }

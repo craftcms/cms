@@ -464,6 +464,17 @@ export interface UserGroup {
   permissions?: Array<string>;
 }
 
+/** A GitHub security advisory that a Craft or plugin release patched. */
+export type SecurityAdvisory = {
+  ghsaId: string;
+  cveId: string | null;
+  severity: 'critical' | 'high' | 'medium' | 'low';
+  summary: string | null;
+  url: string | null;
+  /** Composer constraints joined with ` || `. */
+  affectedVersions: string;
+};
+
 /** Markup the server rendered, with the head and body HTML its assets need. */
 export interface HtmlFragment {
   readonly html: string;

@@ -12,12 +12,13 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\CurrentElementIndex;
 use CraftCms\Cms\Element\ElementIndexes;
 use CraftCms\Cms\Element\ElementSources;
-use CraftCms\Cms\Http\EmbeddedNestedElementScope;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\Resources\ElementIndexResource;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -35,7 +36,7 @@ class ElementIndexController
     public function getElements(ElementIndexRequest $request): ElementIndexResource|JsonResponse
     {
         if ($request->context() === ElementSources::CONTEXT_EMBEDDED_INDEX) {
-            return new JsonResponse(new EmbeddedIndexViewModel($request->elementType(), $request)->payload());
+            return new JsonResponse(EmbeddedIndexViewModel::forRequest($request)->payload());
         }
 
         return new ElementIndexResource;
@@ -87,7 +88,7 @@ class ElementIndexController
         $nestedSource = null;
 
         if ($context === ElementSources::CONTEXT_EMBEDDED_INDEX) {
-            $nestedSource = new EmbeddedNestedElementScope($request)->indexSource($elementType);
+            $nestedSource = $request->embeddedIndexScope()->indexSource($elementType);
         }
 
         [$sourceKey, $source] = $nestedSource
@@ -131,6 +132,14 @@ class ElementIndexController
         }
 
         $condition->setConditionRules($conditionConfig['conditionRules'] ?? []);
+
+        // The builder shows element select rules' elements, which evaluates their element IDs
+        try {
+            $this->conditions->requireNoElementIdTemplates($condition);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['conditionConfig' => $e->getMessage()]);
+        }
+
         $currentElementIndex->activate();
 
         return new JsonResponse([

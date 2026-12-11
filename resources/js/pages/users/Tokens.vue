@@ -168,7 +168,7 @@
       return;
     }
 
-    // Validation errors reject the request after they're set on the form.
+    // A validation error resolves to undefined after it's set on the form.
     const response = await createRequest
       .post(createAction().url, {onError: () => nextTick(focusFirstInvalid)})
       .catch(() => null);
