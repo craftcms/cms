@@ -8,6 +8,7 @@
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))
 - Fixed a bug where `craft:up` continued after its licensing issues prompt was declined. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
+- Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
