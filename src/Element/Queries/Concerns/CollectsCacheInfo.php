@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Queries\Concerns;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\Events\ElementQueryCacheTagsResolving;
+use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Query;
@@ -105,6 +106,11 @@ trait CollectsCacheInfo
             'element',
             "element::{$modelClass}",
         ];
+
+        // Drafts join or leave a release without being saved
+        if ($this->releaseId !== null) {
+            $this->cacheTags[] = Release::CACHE_TAG;
+        }
 
         // If (<= 100) specific IDs were requested, then use those
         if (is_numeric($this->id) ||

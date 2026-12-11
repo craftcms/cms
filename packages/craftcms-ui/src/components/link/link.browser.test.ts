@@ -1,4 +1,4 @@
-import {beforeEach, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {userEvent} from 'vite-plus/test/browser';
 import type CraftButton from '../button/button.js';
 import type CraftPopover from '../popover/popover.js';
@@ -16,6 +16,7 @@ document.addEventListener('craft-copy', (event) => {
 });
 
 beforeEach(async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout', 'Date']});
   // A pointer left resting on a link would open the new one in its place
   const before = document.querySelector<HTMLElement>('.before');
   if (before) {
@@ -41,6 +42,17 @@ beforeEach(async () => {
     <button type="button" class="after">After</button>
   `;
   await link().updateComplete;
+});
+
+afterEach(async () => {
+  const before = document.querySelector<HTMLElement>('.before');
+  if (before) {
+    await userEvent.hover(before);
+  }
+  document.body.innerHTML = '';
+  linkHoverIntent.reset();
+  linkHoverIntent.options = {...hoverTiming};
+  vi.useRealTimers();
 });
 
 function link(): CraftLink {
@@ -87,17 +99,15 @@ function shadowPath(): string[] {
 }
 
 async function settle() {
+  await link().updateComplete;
   await popover().updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 50));
-}
-
-function wait(ms: number) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function hoverOpen() {
   await userEvent.hover(link().querySelector('a')!);
-  await vi.waitFor(() => expect(popover().open).toBe(true));
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay);
+  await settle();
+  expect(popover().open).toBe(true);
 }
 
 async function tabToDetailsButton() {
@@ -121,7 +131,7 @@ it('reaches the details button, then the link, from the keyboard', async () => {
   await userEvent.keyboard('{Tab}');
 
   expect(document.activeElement).toBe(link().querySelector('a'));
-  await wait(linkHoverIntent.options.warmUpDelay + 100);
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay);
   expect(popover().open).toBe(false);
 });
 
@@ -317,20 +327,17 @@ it("gives the panel's buttons at least a 24px target", async () => {
   }
 });
 
-// Warm-ups long enough that a slow hover on a busy runner can't use them up
-// before the test checks that the details are still closed.
-const slowWarmUp = 1500;
-
 it('opens the details once the pointer rests on the link for the warm-up', async () => {
-  setHoverTiming({warmUpDelay: slowWarmUp});
-  await userEvent.hover(link().querySelector('a')!);
-  await wait(150);
+  link().dispatchEvent(
+    new PointerEvent('pointerenter', {pointerType: 'mouse'})
+  );
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay - 1);
 
   expect(popover().open).toBe(false);
 
-  await vi.waitFor(() => expect(popover().open).toBe(true), {
-    timeout: slowWarmUp + 1000,
-  });
+  await vi.advanceTimersByTimeAsync(1);
+  await settle();
+  expect(popover().open).toBe(true);
   expect(document.activeElement).toBe(document.body);
 });
 
@@ -338,14 +345,20 @@ it('opens the details when the link fits, too', async () => {
   link().parentElement!.style.width = '60rem';
   await userEvent.hover(link().querySelector('a')!);
 
-  await vi.waitFor(() => expect(popover().open).toBe(true));
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay);
+  await settle();
+  expect(popover().open).toBe(true);
 });
 
 it('leaves the details closed when the pointer moves off before the warm-up', async () => {
-  setHoverTiming({warmUpDelay: slowWarmUp});
-  await userEvent.hover(link().querySelector('a')!);
-  await userEvent.hover(document.querySelector('.before')!);
-  await wait(slowWarmUp + 100);
+  link().dispatchEvent(
+    new PointerEvent('pointerenter', {pointerType: 'mouse'})
+  );
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay - 1);
+  link().dispatchEvent(
+    new PointerEvent('pointerleave', {pointerType: 'mouse'})
+  );
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay);
 
   expect(popover().open).toBe(false);
 });
@@ -355,7 +368,7 @@ it('ignores touch', async () => {
   link().dispatchEvent(
     new PointerEvent('pointerenter', {pointerType: 'touch'})
   );
-  await wait(100);
+  await vi.runOnlyPendingTimersAsync();
 
   expect(popover().open).toBe(false);
 });
@@ -365,16 +378,22 @@ it('keeps hover-opened details open while the pointer is on them', async () => {
   await userEvent.hover(
     link().shadowRoot!.querySelector<HTMLElement>('.details__address')!
   );
-  await wait(400);
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.closeDelay);
 
   expect(popover().open).toBe(true);
 });
 
 it('closes hover-opened details once the pointer leaves', async () => {
   await hoverOpen();
-  await userEvent.hover(document.querySelector('.before')!);
+  link().dispatchEvent(
+    new PointerEvent('pointerleave', {pointerType: 'mouse'})
+  );
 
-  await vi.waitFor(() => expect(popover().open).toBe(false));
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.closeDelay - 1);
+  expect(popover().open).toBe(true);
+  await vi.advanceTimersByTimeAsync(1);
+  await settle();
+  expect(popover().open).toBe(false);
 });
 
 it('closes hover-opened details with Escape without moving focus', async () => {
@@ -394,7 +413,7 @@ it('keeps hover-opened details open once the details button is clicked', async (
     link().shadowRoot!.querySelector<HTMLElement>('[slot="invoker"]')!
   );
   await userEvent.hover(document.querySelector('.before')!);
-  await wait(400);
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.closeDelay);
 
   expect(popover().open).toBe(true);
 });
@@ -403,7 +422,8 @@ it('opens other links straight away once warm, closing the last', async () => {
   await hoverOpen();
   setHoverTiming({warmUpDelay: 1000});
   await hoverSecondLink();
-  await wait(100);
+  await settle();
+  await popover(secondLink()).updateComplete;
 
   expect(popover(secondLink()).open).toBe(true);
   expect(popover().open).toBe(false);
@@ -413,13 +433,19 @@ it('waits out the warm-up again once the cool-down passes', async () => {
   setHoverTiming({closeDelay: 0, coolDownDelay: 100});
   await hoverOpen();
   await userEvent.hover(document.querySelector('.before')!);
-  await vi.waitFor(() => expect(popover().open).toBe(false));
-  await wait(200);
-  setHoverTiming({warmUpDelay: slowWarmUp});
-  await hoverSecondLink();
-  await wait(150);
+  await vi.advanceTimersByTimeAsync(0);
+  await settle();
+  expect(popover().open).toBe(false);
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.coolDownDelay);
+  secondLink().dispatchEvent(
+    new PointerEvent('pointerenter', {pointerType: 'mouse'})
+  );
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay - 1);
 
   expect(popover(secondLink()).open).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  await secondLink().updateComplete;
+  expect(popover(secondLink()).open).toBe(true);
 });
 
 it('opens the details from the pointer resting on the details button too', async () => {
@@ -427,7 +453,9 @@ it('opens the details from the pointer resting on the details button too', async
     link().shadowRoot!.querySelector<HTMLElement>('[slot="invoker"]')!
   );
 
-  await vi.waitFor(() => expect(popover().open).toBe(true));
+  await vi.advanceTimersByTimeAsync(linkHoverIntent.options.warmUpDelay);
+  await settle();
+  expect(popover().open).toBe(true);
 });
 
 it('keeps the details within their panel inside a container that never wraps', async () => {

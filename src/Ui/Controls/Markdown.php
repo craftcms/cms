@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Ui\Controls;
 
+use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -151,7 +152,8 @@ class Markdown extends Control implements ReadableValueControl, WritableValueCon
     /** Sets the condition assets have to meet to be selected. */
     public function assetCondition(?ElementConditionInterface $condition): static
     {
-        $this->assetCondition = $condition?->getConfig();
+        // Signed, so the condition's element ID templates are trusted when the browser posts it back
+        $this->assetCondition = $condition ? app(Conditions::class)->configForRequest($condition) : null;
 
         return $this;
     }

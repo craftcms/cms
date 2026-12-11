@@ -354,7 +354,7 @@ class Entry extends ElementMutationResolver
                 $entryQuery->provisionalDrafts($arguments['provisional']);
             }
         } elseif ($section?->type === SectionType::Single) {
-            $entryQuery->typeId($entryType->id);
+            $entryQuery->sectionId($section->id)->typeId($entryType->id);
         } elseif (! empty($arguments['uid'])) {
             $entryQuery->uid($arguments['uid']);
         } elseif (! empty($arguments['id'])) {

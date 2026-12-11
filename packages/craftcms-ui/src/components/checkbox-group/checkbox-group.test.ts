@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftCheckboxGroup from './checkbox-group.js';
 import './checkbox-group.js';
 import '../checkbox/checkbox.js';
+import {mutate} from '../../../test/mutations';
 
 async function createFromMarkup(markup: string): Promise<CraftCheckboxGroup> {
   const template = document.createElement('template');
@@ -91,8 +92,8 @@ describe('semantics', () => {
 
     const added = document.createElement('craft-checkbox');
     added.value = 'audio';
-    element.append(added);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => element.append(added));
+    await added.updateComplete;
 
     expect(
       [...element.querySelectorAll('input')].map((input) => input.disabled)
@@ -108,8 +109,14 @@ describe('semantics', () => {
 
     const addedDisabled = document.createElement('craft-checkbox');
     addedDisabled.disabled = true;
-    element.append(addedDisabled, document.createElement('craft-checkbox'));
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => {
+      element.append(addedDisabled, document.createElement('craft-checkbox'));
+    });
+    await Promise.all(
+      [...element.querySelectorAll('craft-checkbox')].map(
+        (choice) => choice.updateComplete
+      )
+    );
 
     element.disabled = false;
     await element.updateComplete;

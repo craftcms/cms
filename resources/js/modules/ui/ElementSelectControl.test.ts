@@ -1,4 +1,5 @@
 import {createApp, h, nextTick, ref} from 'vue';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {ConfigService} from '@craftcms/ui/services/Config';
 import '@craftcms/ui/components/checkbox/checkbox';
@@ -230,9 +231,19 @@ describe('ElementSelectControl', () => {
    * call lands a few microtasks after the click rather than on `nextTick`.
    */
   async function flushSelector(): Promise<void> {
-    for (let i = 0; i < 20; i++) {
-      if (stub.createElementSelectorModal.mock.calls.length > 0) return;
-      await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.dynamicImportSettled();
+    await nextTick();
+    expect(stub.createElementSelectorModal).toHaveBeenCalled();
+  }
+
+  async function saveElement(id: number): Promise<void> {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    try {
+      broadcast({event: 'saveElement', id});
+      await vi.runOnlyPendingTimersAsync();
+      await nextTick();
+    } finally {
+      vi.useRealTimers();
     }
   }
 
@@ -254,13 +265,10 @@ describe('ElementSelectControl', () => {
       elementInfo: unknown[]
     ): Promise<void> {
       stub.copy?.(elementInfo);
-      await vi.waitFor(async () => {
-        await nextTick();
-        expect(
-          stub.post.mock.calls.length > 0 || elementInfo.length === 0
-        ).toBe(true);
-      });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await flushPromises();
+      expect(stub.post.mock.calls.length > 0 || elementInfo.length === 0).toBe(
+        true
+      );
       await nextTick();
     }
 
@@ -378,7 +386,7 @@ describe('ElementSelectControl', () => {
       const root = await mount({editable: false});
 
       stub.copy?.([{type: entryType, id: 7}]);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await flushPromises();
       await nextTick();
 
       expect(stub.post).not.toHaveBeenCalled();
@@ -528,9 +536,8 @@ describe('ElementSelectControl', () => {
       input.value = query;
       input.dispatchEvent(new Event('input', {bubbles: true}));
       await nextTick();
-      vi.advanceTimersByTime(300);
+      await vi.advanceTimersByTimeAsync(300);
       vi.useRealTimers();
-      await new Promise((resolve) => setTimeout(resolve, 0));
       await nextTick();
 
       return input;
@@ -614,7 +621,7 @@ describe('ElementSelectControl', () => {
       expect(input.hasAttribute('aria-activedescendant')).toBe(false);
 
       press(input, 'Enter');
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await flushPromises();
 
       expect(updates).toEqual([]);
       expect(stub.post).toHaveBeenCalledOnce();
@@ -634,7 +641,7 @@ describe('ElementSelectControl', () => {
       ).toMatch(/^\s*Create .+: Fresh$/);
 
       press(input, 'Enter');
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await flushPromises();
 
       expect(stub.post.mock.calls[1]![1]).toEqual({
         siteId: 2,
@@ -967,14 +974,14 @@ describe('ElementSelectControl', () => {
         })
     );
 
-    broadcast({event: 'saveElement', id: 5});
-    await vi.waitFor(() => expect(answers).toHaveLength(1));
-    broadcast({event: 'saveElement', id: 5});
-    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    await saveElement(5);
+    expect(answers).toHaveLength(1);
+    await saveElement(5);
+    expect(answers).toHaveLength(2);
     answers[1]!('Newer title');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushPromises();
     answers[0]!('Older title');
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await flushPromises();
     await nextTick();
 
     expect(root.textContent).toContain('Newer title');
@@ -1001,8 +1008,8 @@ describe('ElementSelectControl', () => {
     app.mount(container);
     await nextTick();
     stub.post.mockResolvedValue({data: {elements: [{id: 5, label: 'Saved'}]}});
-    broadcast({event: 'saveElement', id: 5});
-    await vi.waitFor(() => expect(container!.textContent).toContain('Saved'));
+    await saveElement(5);
+    expect(container!.textContent).toContain('Saved');
 
     value.value = [];
     await nextTick();
@@ -1148,11 +1155,9 @@ describe('ElementSelectControl', () => {
     root.querySelector<HTMLElement>('a.card-link')!.focus();
     stub.post.mockResolvedValue({data: {elements: [card('New')]}});
 
-    broadcast({event: 'saveElement', id: 5});
+    await saveElement(5);
 
-    await vi.waitFor(() =>
-      expect(document.activeElement?.textContent).toBe('New')
-    );
+    expect(document.activeElement?.textContent).toBe('New');
   });
 
   describe('maintaining hierarchy', () => {
@@ -1331,12 +1336,10 @@ describe('ElementSelectControl', () => {
       const [, settings] = stub.createElementSelectorModal.mock.calls[0]!;
       settings.onSelect([{id: 3, label: 'Events', siteId: 1}]);
       // Saved elsewhere while the hierarchy is fetched
-      broadcast({event: 'saveElement', id: 3});
-      await vi.waitFor(() =>
-        expect(chip(root, 3)?.textContent).toContain('Newer events')
-      );
+      await saveElement(3);
+      expect(chip(root, 3)?.textContent).toContain('Newer events');
       answerHierarchy('Older events');
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await flushPromises();
       await nextTick();
 
       expect(chip(root, 3)?.textContent).toContain('Newer events');

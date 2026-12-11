@@ -59,6 +59,7 @@ afterEach(() => {
   extraElements.splice(0).forEach((el) => el.remove());
   stack.top = null;
   announcement.value = null;
+  vi.useRealTimers();
 });
 
 function appendElement<T extends HTMLElement>(el: T): T {
@@ -198,6 +199,7 @@ describe('Mod+Backslash', () => {
 
   it('collapses and expands the docked sidebar, leaving focus where it was', async () => {
     await mountSidebar('docked', 'visible');
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const field = appendElement(document.createElement('input'));
     field.focus();
 
@@ -206,7 +208,7 @@ describe('Mod+Backslash', () => {
 
     expect(state.sidebar.visibility).toBe('hidden');
     expect(announcement.value).toBe('Global navigation collapsed');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
     expect(document.activeElement).toBe(field);
 
     press();
@@ -214,7 +216,7 @@ describe('Mod+Backslash', () => {
 
     expect(state.sidebar.visibility).toBe('visible');
     expect(announcement.value).toBe('Global navigation expanded');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.runAllTimersAsync();
     expect(document.activeElement).toBe(field);
   });
 

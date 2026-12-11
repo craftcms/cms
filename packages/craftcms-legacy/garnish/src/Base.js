@@ -114,7 +114,7 @@ export default Base.extend({
       events = events.split(',');
 
       for (var i = 0; i < events.length; i++) {
-        events[i] = $.trim(events[i]);
+        events[i] = events[i].trim();
       }
     }
 

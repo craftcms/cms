@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Structure;
 
+use Closure;
 use CraftCms\Cms\Activity\ElementActivity;
 use CraftCms\Cms\Activity\StructuralElementActivity;
 use CraftCms\Cms\Database\Table;
@@ -22,6 +23,7 @@ use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +47,13 @@ class Structures
 
     /** @var array<int, Lock> */
     private array $locks = [];
+
+    /**
+     * The transactions that structure locks are held until the end of.
+     *
+     * @var array<int, DatabaseTransactionRecord>
+     */
+    private array $lockTransactions = [];
 
     public function __construct(
         private readonly ElementCaches $elementCaches,
@@ -332,9 +341,13 @@ class Structures
      */
     public function remove(int $structureId, ElementInterface $element): bool
     {
-        $elementRecord = $this->getElementModel($structureId, $element);
+        $removed = $this->withLock($structureId, function () use ($structureId, $element) {
+            $elementRecord = $this->getElementModel($structureId, $element);
 
-        if ($elementRecord && ! $elementRecord->delete()) {
+            return ! $elementRecord || $elementRecord->delete();
+        });
+
+        if (! $removed) {
             return false;
         }
 
@@ -399,16 +412,9 @@ class Structures
         Action $action,
         Mode $mode,
     ): bool {
-        // Get a lock or bust
-        $ownsLock = ! isset($this->locks[$structureId]);
-
-        if ($ownsLock) {
-            $lock = Cache::lock('structure:'.$structureId, 30);
-            $lock->block($this->mutexTimeout);
-            $this->locks[$structureId] = $lock;
-        }
-
-        try {
+        // Hold the lock until the enclosing transaction ends, so nothing else in the structure acts on positions
+        // this move changed before they're committed.
+        $moved = $this->withLock($structureId, function () use ($structureId, $element, $targetElementModel, $action, $mode, &$afterEvent, &$targetElementId): bool {
             $structureElementModel = null;
 
             /** @var Element $element */
@@ -519,8 +525,12 @@ class Structures
 
                 throw $e;
             }
-        } finally {
-            $this->releaseLock($structureId, $ownsLock);
+
+            return true;
+        });
+
+        if (! $moved) {
+            return false;
         }
 
         // Invalidate all caches for the element type
@@ -537,13 +547,86 @@ class Structures
         return true;
     }
 
-    private function releaseLock(int $structureId, bool $ownsLock): void
+    /**
+     * Runs a callback while holding a structure's lock, which every move in the structure also takes.
+     *
+     * The lock is held until the enclosing transaction commits or rolls back, so nothing else in the structure
+     * acts on positions the callback changed before they're committed.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function withLock(int $structureId, Closure $callback): mixed
     {
-        if (! $ownsLock) {
-            return;
+        if (! $this->acquireLock($structureId)) {
+            return $callback();
         }
 
+        $lock = $this->locks[$structureId];
+
+        try {
+            return $callback();
+        } finally {
+            // Only once the callback is done, so operations nested in it keep using the lock
+            if ($transaction = $this->rootTransaction()) {
+                $this->lockTransactions[$structureId] = $transaction;
+            }
+
+            $release = function () use ($structureId, $lock) {
+                if (($this->locks[$structureId] ?? null) === $lock) {
+                    $this->releaseLock($structureId);
+                }
+            };
+
+            // afterCommit() runs the callback right away when there's no transaction.
+            DB::afterRollBack($release);
+            DB::afterCommit($release);
+        }
+    }
+
+    /**
+     * Gets a structure's lock or throws, unless this instance already holds it.
+     *
+     * @return bool Whether this call acquired the lock, and must release it
+     */
+    private function acquireLock(int $structureId): bool
+    {
+        if (isset($this->locks[$structureId])) {
+            // A transaction-scoped lock outlives its transaction when an earlier after-commit callback throws,
+            // as Laravel then skips the rest, so release it once the transaction it was held for has ended.
+            $transaction = $this->lockTransactions[$structureId] ?? null;
+
+            if ($transaction === null || $this->rootTransaction() === $transaction) {
+                return false;
+            }
+
+            $this->releaseLock($structureId);
+        }
+
+        $lock = Cache::lock('structure:'.$structureId, 30);
+        $lock->block($this->mutexTimeout);
+        $this->locks[$structureId] = $lock;
+
+        return true;
+    }
+
+    /**
+     * Returns the outermost open transaction whose commit runs after-commit callbacks.
+     */
+    private function rootTransaction(): ?DatabaseTransactionRecord
+    {
+        $connection = DB::connection()->getName();
+
+        return app('db.transactions')
+            ->callbackApplicableTransactions()
+            ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
+    }
+
+    private function releaseLock(int $structureId): void
+    {
         $this->locks[$structureId]->release();
-        unset($this->locks[$structureId]);
+        unset($this->locks[$structureId], $this->lockTransactions[$structureId]);
     }
 }

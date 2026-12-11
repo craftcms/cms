@@ -42,6 +42,7 @@
     "d3": "catalog:",
     "inputmask": "catalog:",
     "jquery": "catalog:",
+    "jquery-migrate": "catalog:",
     "jquery-ui": "catalog:",
     "jquery.payment": "^3.0.0",
     "picturefill": "^3.0.3",

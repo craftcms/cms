@@ -137,23 +137,27 @@ class ElementRelationParamFilter
             'sourceSite' => $siteId,
         ];
 
-        // Normalize the sourceSite param (should be an ID)
+        // Normalize the sourceSite param (should be an ID or list of IDs)
         if ($relCriteria['sourceSite']) {
-            if (
-                ! is_numeric($relCriteria['sourceSite']) &&
-                (! is_array($relCriteria['sourceSite']) || ! Arr::isNumeric($relCriteria['sourceSite']))
-            ) {
-                if ($relCriteria['sourceSite'] instanceof Site) {
-                    $relCriteria['sourceSite'] = $relCriteria['sourceSite']->id;
-                } else {
-                    $site = Sites::getSiteByHandle($relCriteria['sourceSite']);
-                    if (! $site) {
-                        // Invalid handle
-                        throw new InvalidArgumentException("Invalid site: {$relCriteria['sourceSite']}");
-                    }
-                    $relCriteria['sourceSite'] = $site->id;
+            $sourceSiteIds = array_map(function (mixed $site) {
+                if ($site instanceof Site) {
+                    return $site->id;
                 }
-            }
+
+                if (is_numeric($site)) {
+                    return $site;
+                }
+
+                $siteModel = Sites::getSiteByHandle($site);
+                if (! $siteModel) {
+                    // Invalid handle
+                    throw new InvalidArgumentException("Invalid site: $site");
+                }
+
+                return $siteModel->id;
+            }, Arr::wrap($relCriteria['sourceSite']));
+
+            $relCriteria['sourceSite'] = is_array($relCriteria['sourceSite']) ? $sourceSiteIds : $sourceSiteIds[0];
         }
 
         // Normalize the elements

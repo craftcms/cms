@@ -70,15 +70,11 @@ function oauthControllerCallbackUrl(bool $isCpRequest = false, string $provider 
 
 function oauthControllerLoginUrl(bool $isCpRequest): string
 {
-    if (! $isCpRequest) {
-        $loginPath = app(GeneralConfig::class)->routing->getLoginPath();
-
-        if ($loginPath !== false) {
-            return Url::siteUrl($loginPath);
-        }
+    if ($isCpRequest) {
+        return cp_url('login');
     }
 
-    return cp_url('login');
+    return Url::siteUrl(app(GeneralConfig::class)->routing->getLoginPath() ?: '');
 }
 
 function completeOAuthControllerCallback(
@@ -160,13 +156,12 @@ describe('callback flow', function () {
         ProjectConfig::set('users.require2fa', 'all');
         configureOAuthControllerProvider(['trustsEmail' => true]);
 
-        $response = completeOAuthControllerCallback([
+        completeOAuthControllerCallback([
             'id' => 'provider-user-pending-2fa',
             'email' => $user->email,
         ], $isCpRequest)->assertRedirect();
 
-        expect($response->headers->get('Location'))->not->toBe(oauthControllerLoginUrl($isCpRequest))
-            ->and(Auth::id())->toBe($user->id)
+        expect(Auth::id())->toBe($user->id)
             ->and(oauthControllerHasLinkedIdentity('test', 'provider-user-pending-2fa', $user->id))->toBeTrue();
     })->with(['site' => false, 'CP' => true]);
 

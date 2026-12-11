@@ -1,3 +1,4 @@
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {
   createApp,
   defineComponent,
@@ -1679,7 +1680,7 @@ describe('UiRenderer', () => {
       'Expected the name combobox.'
     );
     await name.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     const input = required(
       name.querySelector<HTMLInputElement>('input'),
       'Expected the combobox input.'
@@ -1687,7 +1688,7 @@ describe('UiRenderer', () => {
     input.value = 'My Site';
     input.dispatchEvent(new Event('input', {bubbles: true}));
     await name.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     await nextTick();
 
     expect(onChange).toHaveBeenCalledOnce();
@@ -2932,7 +2933,7 @@ describe('UiRenderer', () => {
       {path: ['settings', 'placeholder'], value: 'First', refreshable: true},
       {path: ['settings', 'summary'], value: 'Second', refreshable: true},
     ]);
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
 
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(refresh).toHaveBeenCalledWith(
@@ -2970,7 +2971,7 @@ describe('UiRenderer', () => {
       expect(combobox.value).toBe('enlarged');
       expect(container.querySelectorAll('craft-option')).toHaveLength(2);
     });
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     const normal = required(
       [...container.querySelectorAll<HTMLElement>('craft-option')].find(
         (option) => option.textContent?.trim() === 'Normal'
@@ -2978,7 +2979,7 @@ describe('UiRenderer', () => {
       'Expected the Normal option.'
     );
     normal.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
     await nextTick();
 
     expect(refresh.mock.calls).toEqual([
@@ -4089,12 +4090,8 @@ describe('UiRenderer', () => {
     ): Promise<void> => {
       // `openSelector` reaches the factory through a dynamic `import()`, so the
       // call lands a few microtasks after the click.
-      for (let i = 0; i < 20; i++) {
-        if (selectorModal.createElementSelectorModal.mock.calls.length > 0) {
-          break;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      }
+      await vi.dynamicImportSettled();
+      expect(selectorModal.createElementSelectorModal).toHaveBeenCalled();
 
       const [, settings] =
         selectorModal.createElementSelectorModal.mock.calls[0]!;

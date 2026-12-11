@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftTimelineItem from './timeline-item.js';
 import './timeline-item.js';
+import {mutate} from '../../../test/mutations';
 
 async function createTimelineItem(
   innerHTML = '<craft-icon slot="marker"></craft-icon><h2 slot="heading">Heading</h2><time slot="meta">Now</time><p>Content</p><div slot="footer">Details</div>'
@@ -38,9 +39,7 @@ describe('craft-timeline-item', () => {
     const element = await createTimelineItem('<p>Content</p>');
     const heading = document.createElement('h2');
     heading.slot = 'heading';
-    element.append(heading);
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => element.append(heading));
 
     expect(
       element.shadowRoot?.querySelector('[part="heading"]')

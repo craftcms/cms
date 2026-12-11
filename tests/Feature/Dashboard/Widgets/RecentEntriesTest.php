@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Element\Conditions\SiteConditionRule;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Entry\Conditions\SectionConditionRule;
 use CraftCms\Cms\Entry\Conditions\SectionTypeConditionRule;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -116,4 +117,17 @@ it('credits entries to their authors by name, with title-less thumbnails', funct
         ->and($authors[0]['thumbHtml'])->not->toContain('<title>')
         ->and($authors[0]['thumbHtml'])->not->toContain('role="img"')
         ->and($authors[0]['thumbHtml'])->toContain('aria-hidden="true"');
+});
+
+it('rejects element ID templates in its criteria', function () {
+    $widget = new RecentEntries([
+        'condition' => [
+            'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+            ],
+        ],
+    ]);
+
+    expect($widget->validate())->toBeFalse()
+        ->and($widget->errors()->has('condition'))->toBeTrue();
 });

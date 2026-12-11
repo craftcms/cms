@@ -21,6 +21,9 @@ use CraftCms\Cms\Support\Url;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -130,7 +133,11 @@ class ElementIndexRequest extends FormRequest
             return null;
         }
 
-        $condition = Conditions::createCondition($conditionConfig);
+        try {
+            $condition = app(\CraftCms\Cms\Condition\Conditions::class)->createConditionFromRequest($conditionConfig);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages([$param => $e->getMessage()]);
+        }
 
         if ($condition instanceof ElementCondition) {
             $condition->forQuery = true;
@@ -146,11 +153,18 @@ class ElementIndexRequest extends FormRequest
                     $criteria['ownerId'] = $ownerId;
                 }
 
-                $condition->referenceElement = Elements::getElementById(
+                $referenceElement = Elements::getElementById(
                     (int) $referenceElementId,
                     siteId: $siteId,
                     criteria: $criteria,
                 );
+
+                // Condition rules can render Twig templates with the reference element
+                if ($referenceElement) {
+                    Gate::authorize('view', $referenceElement);
+                }
+
+                $condition->referenceElement = $referenceElement;
             }
         }
 
@@ -264,6 +278,17 @@ class ElementIndexRequest extends FormRequest
             $config = $parsed['condition'] ?? null;
         }
 
-        return is_array($config) ? $config : null;
+        if (! is_array($config)) {
+            return null;
+        }
+
+        // Filters come from the request, so their element select rules can't be set to templates
+        try {
+            app(\CraftCms\Cms\Condition\Conditions::class)->requireNoElementIdTemplates(Conditions::createCondition($config));
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['filterConfig' => $e->getMessage()]);
+        }
+
+        return $config;
     }
 }

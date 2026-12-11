@@ -9,8 +9,10 @@ use CraftCms\Cms\Dashboard\Models\Widget as WidgetModel;
 use CraftCms\Cms\Dashboard\Widgets\AboutCraft;
 use CraftCms\Cms\Dashboard\Widgets\CraftSupport;
 use CraftCms\Cms\Dashboard\Widgets\Feed;
+use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
 use CraftCms\Cms\Tests\TestClasses\Dashboard\AdminOnlyWidget;
 use CraftCms\Cms\User\Elements\User;
@@ -380,4 +382,19 @@ test('refreshing settings needs a widget of the current user’s', function () {
         'namespace' => 'settings',
     ])->assertUnprocessable()
         ->assertJsonValidationErrorFor('widgetId');
+});
+
+test('refreshing settings rejects element ID templates in a posted condition', function () {
+    postJson(action([WidgetsController::class, 'refreshSettings']), [
+        'type' => RecentEntries::class,
+        'namespace' => 'settings',
+        'settings' => [
+            'condition' => [
+                'conditionRules' => [
+                    ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+                ],
+            ],
+        ],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrorFor('condition');
 });

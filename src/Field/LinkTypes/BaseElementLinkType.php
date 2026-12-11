@@ -216,7 +216,7 @@ abstract class BaseElementLinkType extends BaseLinkType
             'single' => true,
             'sources' => $this->sources ?? '*',
             'criteria' => $this->selectionCriteria(),
-            'condition' => $this->getSelectionCondition()?->getConfig(),
+            'condition' => ($condition = $this->getSelectionCondition()) ? Conditions::configForRequest($condition) : null,
         ];
     }
 

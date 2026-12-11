@@ -46,6 +46,10 @@ export default class CraftLoginForm extends LitElement {
   @property({type: Boolean, attribute: 'show-reset-password'})
   showResetPassword = false;
 
+  /** Open the reset-password view instead of the sign-in form */
+  @property({type: Boolean, attribute: 'show-reset-password-form'})
+  showResetPasswordForm = false;
+
   /** Show the "Stay signed in" checkbox */
   @property({type: Boolean, attribute: 'show-remember-me'})
   showRememberMe = false;
@@ -93,6 +97,8 @@ export default class CraftLoginForm extends LitElement {
     if (this.challenge) {
       this._twoFactorData = this.challenge;
       this._view = 'challenge';
+    } else if (this.showResetPassword && this.showResetPasswordForm) {
+      this._view = 'reset-password';
     }
 
     if (this.showPasskeyBtn && browserSupportsWebAuthn()) {

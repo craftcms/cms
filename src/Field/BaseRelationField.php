@@ -1469,7 +1469,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      * @return array{
      *     elementType:class-string<ElementInterface>,
      *     map:list<array{source:int, target:int}>,
-     *     criteria:array{siteId?:int, orderBy?:array{'structureelements.lft':int}},
+     *     criteria:array{siteId:int, orderBy?:string},
      * }|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -1514,16 +1514,9 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             array_push($map, ...$missingMappingsQuery);
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Sites::isMultiSite()) {
-            try {
-                $criteria['siteId'] = Sites::getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Log::warning($exception->getMessage(), [__METHOD__]);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = 'structureelements.lft';

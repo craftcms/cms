@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftRadioGroup from './radio-group.js';
 import './radio-group.js';
 import '../radio/radio.js';
+import {mutate} from '../../../test/mutations';
 
 async function createFromMarkup(markup: string): Promise<CraftRadioGroup> {
   const template = document.createElement('template');
@@ -122,8 +123,7 @@ describe('button-group appearance', () => {
     );
     const blue = element.querySelectorAll('craft-radio')[2]!;
 
-    element.prepend(blue.parentElement!);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => element.prepend(blue.parentElement!));
 
     expect(
       [...element.querySelectorAll('craft-radio')].map((radio) => [
@@ -232,8 +232,10 @@ describe('value', () => {
       element.addEventListener(type, () => events.push(type));
     }
 
-    radios[2]!.checked = true;
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => {
+      radios[2]!.checked = true;
+    });
+    await Promise.all(radios.map((radio) => radio.updateComplete));
 
     expect(radios.map((radio) => radio.hasAttribute('checked'))).toEqual([
       false,
@@ -251,8 +253,10 @@ describe('value', () => {
       element.addEventListener(type, () => events.push(type));
     }
 
-    radios[1]!.checked = true;
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => {
+      radios[1]!.checked = true;
+    });
+    await Promise.all(radios.map((radio) => radio.updateComplete));
 
     expect(element.value).toBe('m');
     expect(radios.map((radio) => radio.checked)).toEqual([false, true, false]);
@@ -285,11 +289,17 @@ describe('value', () => {
     );
     element.value = 'm';
 
-    element.innerHTML = `
-      <craft-radio value="s" label="Small"></craft-radio>
-      <craft-radio value="m" label="Medium"></craft-radio>
-    `;
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => {
+      element.innerHTML = `
+        <craft-radio value="s" label="Small"></craft-radio>
+        <craft-radio value="m" label="Medium"></craft-radio>
+      `;
+    });
+    await Promise.all(
+      [...element.querySelectorAll('craft-radio')].map(
+        (radio) => radio.updateComplete
+      )
+    );
 
     expect(element.value).toBe('m');
   });

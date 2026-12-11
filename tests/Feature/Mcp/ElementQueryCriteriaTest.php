@@ -103,7 +103,8 @@ describe('query builder criteria', function () {
     ]);
 
     it('accepts column orderBy values', function () {
-        expect(($this->listIds)(['orderBy' => 'title desc, elements.id']))->toEqualCanonicalizing($this->ids);
+        expect(($this->listIds)(['orderBy' => 'title desc, elements.id']))->toBe(array_reverse($this->ids))
+            ->and(($this->listIds)(['orderBy' => 'elements.id desc']))->toBe(array_reverse($this->ids));
     });
 
     it('rejects expression orderBy values', function (string $tool, array $arguments) {

@@ -1,10 +1,9 @@
 /// <reference types="vite-plus/test/browser/providers/playwright" />
-import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {cdp} from 'vite-plus/test/browser';
 import type CraftButton from './button.js';
 import './button.js';
 import {contrast, loadTokens} from '../../../test/contrast';
-import {whenIdle} from '@src/utilities/idle';
 
 interface FrameTree {
   frame: {id: string};
@@ -25,114 +24,135 @@ function isFlagged(button: CraftButton): boolean {
   return !!button.shadowRoot?.querySelector('.a11y-error');
 }
 
-/** Resolves after the name checks the buttons queued for when the browser is idle. */
-function idle(): Promise<void> {
-  return new Promise((resolve) => whenIdle(() => resolve()));
-}
-
 /** The name the button last computed for itself, which it keeps internal. */
 function computedName(button: CraftButton): string {
   return (button as unknown as {_accessibleName: string})._accessibleName;
 }
 
-/**
- * Mounts a button inside a container that starts hidden the way `craft-tabs`
- * hides a panel that isn't selected -- `display: none` and `visibility:
- * hidden` together. The inherited `visibility` is what empties the button's
- * name; `display: none` on an ancestor alone doesn't.
- */
-async function mountHidden(label: string | null): Promise<{
-  button: CraftButton;
-  container: HTMLElement;
-}> {
-  const container = document.createElement('div');
-  container.style.cssText = 'display: none; visibility: hidden;';
+describe('accessible name checks', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['requestIdleCallback', 'cancelIdleCallback']});
+  });
 
-  const button = document.createElement('craft-button') as CraftButton;
-  button.setAttribute('icon', 'image-landscape');
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-  if (label !== null) {
-    button.textContent = label;
+  /**
+   * Mounts a button inside a container that starts hidden the way `craft-tabs`
+   * hides a panel that isn't selected -- `display: none` and `visibility:
+   * hidden` together. The inherited `visibility` is what empties the button's
+   * name; `display: none` on an ancestor alone doesn't.
+   */
+  async function mountHidden(label: string | null): Promise<{
+    button: CraftButton;
+    container: HTMLElement;
+  }> {
+    const container = document.createElement('div');
+    container.style.cssText = 'display: none; visibility: hidden;';
+
+    const button = document.createElement('craft-button') as CraftButton;
+    button.setAttribute('icon', 'image-landscape');
+
+    if (label !== null) {
+      button.textContent = label;
+    }
+
+    container.append(button);
+    document.body.append(container);
+    await button.updateComplete;
+
+    await vi.runAllTimersAsync();
+    await button.updateComplete;
+    expect(computedName(button)).toBe('');
+
+    return {button, container};
   }
 
-  container.append(button);
-  document.body.append(container);
-  await button.updateComplete;
+  async function reveal(
+    button: CraftButton,
+    container: HTMLElement
+  ): Promise<void> {
+    await new Promise<void>((resolve) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(button);
+      container.style.cssText = '';
+    });
+    await button.updateComplete;
+  }
 
-  // The name is checked once the browser is idle after the first render.
-  await idle();
-  expect(computedName(button)).toBe('');
+  it('does not flag a labeled button that was hidden when it first rendered', async () => {
+    const {button, container} = await mountHidden('Cropping Rectangle');
 
-  return {button, container};
-}
+    expect(isFlagged(button)).toBe(false);
 
-it('does not flag a labeled button that was hidden when it first rendered', async () => {
-  const {button, container} = await mountHidden('Cropping Rectangle');
+    await reveal(button, container);
 
-  expect(isFlagged(button)).toBe(false);
+    expect(computedName(button)).toBe('Cropping Rectangle');
+    expect(isFlagged(button)).toBe(false);
+  });
 
-  container.style.cssText = '';
+  it('still flags an unnamed button once it is shown', async () => {
+    const {button, container} = await mountHidden(null);
 
-  await vi.waitFor(() =>
-    expect(computedName(button)).toBe('Cropping Rectangle')
-  );
-  expect(isFlagged(button)).toBe(false);
-});
+    // Not judged while hidden: an empty name there says nothing either way.
+    expect(isFlagged(button)).toBe(false);
 
-it('still flags an unnamed button once it is shown', async () => {
-  const {button, container} = await mountHidden(null);
+    await reveal(button, container);
 
-  // Not judged while hidden: an empty name there says nothing either way.
-  expect(isFlagged(button)).toBe(false);
+    expect(isFlagged(button)).toBe(true);
+  });
 
-  container.style.cssText = '';
-
-  await vi.waitFor(() => expect(isFlagged(button)).toBe(true));
-});
-
-it('flags an unnamed button that is visible from the start', async () => {
-  const button = document.createElement('craft-button') as CraftButton;
-  button.setAttribute('icon', 'image-landscape');
-  document.body.append(button);
-  await button.updateComplete;
-  await idle();
-
-  expect(isFlagged(button)).toBe(true);
-});
-
-it.each([
-  [
-    'aria-labelledby',
-    (button: CraftButton) => {
-      const label = document.createElement('span');
-      label.id = 'late-label';
-      label.textContent = 'Search';
-      document.body.append(label);
-      button.setAttribute('aria-labelledby', label.id);
-    },
-  ],
-  [
-    'aria-label',
-    (button: CraftButton) => button.setAttribute('aria-label', 'Search'),
-  ],
-])(
-  'clears the flag once %s names the button after it first renders',
-  async (_attribute, name) => {
+  it('flags an unnamed button that is visible from the start', async () => {
     const button = document.createElement('craft-button') as CraftButton;
     button.setAttribute('icon', 'image-landscape');
     document.body.append(button);
     await button.updateComplete;
-    await idle();
-    expect(isFlagged(button)).toBe(true);
-
-    name(button);
+    await vi.runAllTimersAsync();
     await button.updateComplete;
-    await idle();
 
-    expect(isFlagged(button)).toBe(false);
-    expect(computedName(button)).toBe('Search');
-  }
-);
+    expect(isFlagged(button)).toBe(true);
+  });
+
+  it.each([
+    [
+      'aria-labelledby',
+      (button: CraftButton) => {
+        const label = document.createElement('span');
+        label.id = 'late-label';
+        label.textContent = 'Search';
+        document.body.append(label);
+        button.setAttribute('aria-labelledby', label.id);
+      },
+    ],
+    [
+      'aria-label',
+      (button: CraftButton) => button.setAttribute('aria-label', 'Search'),
+    ],
+  ])(
+    'clears the flag once %s names the button after it first renders',
+    async (_attribute, name) => {
+      const button = document.createElement('craft-button') as CraftButton;
+      button.setAttribute('icon', 'image-landscape');
+      document.body.append(button);
+      await button.updateComplete;
+      await vi.runAllTimersAsync();
+      await button.updateComplete;
+      expect(isFlagged(button)).toBe(true);
+
+      name(button);
+      await button.updateComplete;
+      await vi.runAllTimersAsync();
+      await button.updateComplete;
+
+      expect(isFlagged(button)).toBe(false);
+      expect(computedName(button)).toBe('Search');
+    }
+  );
+});
 
 describe('in a flex row', () => {
   it('keeps its padding beside text that could take its space', async () => {
@@ -878,6 +898,31 @@ describe('craft-button link padding', () => {
 });
 
 describe('in a form', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function setFieldsetDisabled(
+    fieldset: HTMLFieldSetElement,
+    disabled: boolean,
+    button: CraftButton
+  ): Promise<void> {
+    const changed = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(fieldset, {attributeFilter: ['disabled']});
+    });
+    fieldset.disabled = disabled;
+    await changed;
+    await button.updateComplete;
+  }
+
   async function mountForm(markup: string): Promise<{
     form: HTMLFormElement;
     submits: SubmitEvent[];
@@ -913,7 +958,7 @@ describe('in a form', () => {
     document
       .querySelector('craft-button span')!
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(1);
   });
@@ -934,7 +979,7 @@ describe('in a form', () => {
     form.addEventListener('click', (event) => event.preventDefault());
 
     click(document.querySelector('craft-button')!);
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(0);
   });
@@ -948,7 +993,7 @@ describe('in a form', () => {
     form.addEventListener('click', (event) => event.preventDefault());
 
     button.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(0);
   });
@@ -991,7 +1036,7 @@ describe('in a form', () => {
     document
       .querySelector('craft-button')!
       .dispatchEvent(new MouseEvent('click', {bubbles: true, composed: true}));
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(submits).toHaveLength(0);
   });
@@ -1015,7 +1060,7 @@ describe('in a form', () => {
       });
 
       click(button);
-      await new Promise((resolve) => setTimeout(resolve));
+      await vi.runAllTimersAsync();
 
       expect(submits).toHaveLength(0);
     }
@@ -1031,7 +1076,7 @@ describe('in a form', () => {
 
     form.querySelector('input')!.focus();
     await userEvent.keyboard('{Enter}');
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     expect(onClick).toHaveBeenCalledOnce();
     expect(submits).toHaveLength(0);
@@ -1101,9 +1146,7 @@ describe('in a form', () => {
     button.click();
     expect(submits).toHaveLength(0);
 
-    fieldset.disabled = false;
-    await new Promise((resolve) => setTimeout(resolve));
-    await button.updateComplete;
+    await setFieldsetDisabled(fieldset, false, button);
 
     expect(button.tabIndex).toBe(0);
     expect(button.hasAttribute('aria-disabled')).toBe(false);
@@ -1119,19 +1162,13 @@ describe('in a form', () => {
     const fieldset = host.shadowRoot!.querySelector('fieldset')!;
     const button = host.shadowRoot!.querySelector('craft-button')!;
     await button.updateComplete;
-    const settle = async () => {
-      await new Promise((resolve) => setTimeout(resolve));
-      await button.updateComplete;
-    };
 
     expect(button.tabIndex).toBe(-1);
 
-    fieldset.disabled = false;
-    await settle();
+    await setFieldsetDisabled(fieldset, false, button);
     expect(button.tabIndex).toBe(0);
 
-    fieldset.disabled = true;
-    await settle();
+    await setFieldsetDisabled(fieldset, true, button);
     expect(button.tabIndex).toBe(-1);
     expect(button.getAttribute('aria-disabled')).toBe('true');
   });
@@ -1147,7 +1184,7 @@ describe('in a form', () => {
 
     fieldset.disabled = true;
     button.click();
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
     expect(onClick).not.toHaveBeenCalled();
     expect(submits).toHaveLength(0);
 
@@ -1163,21 +1200,15 @@ describe('in a form', () => {
     );
     const fieldset = form.querySelector('fieldset')!;
     const button = form.querySelector('craft-button')!;
-    const settle = async () => {
-      await new Promise((resolve) => setTimeout(resolve));
-      await button.updateComplete;
-    };
 
     button.disabled = true;
-    await settle();
+    await button.updateComplete;
     button.disabled = false;
-    await settle();
+    await button.updateComplete;
     expect(button.getAttribute('aria-disabled')).toBe('true');
 
-    fieldset.disabled = true;
-    await settle();
-    fieldset.disabled = false;
-    await settle();
+    await setFieldsetDisabled(fieldset, true, button);
+    await setFieldsetDisabled(fieldset, false, button);
     expect(button.getAttribute('aria-disabled')).toBe('true');
   });
 
@@ -1237,7 +1268,7 @@ describe('in a form', () => {
 
       form.querySelector('input')!.focus();
       await userEvent.keyboard('{Enter}');
-      await new Promise((resolve) => setTimeout(resolve));
+      await vi.runAllTimersAsync();
 
       expect(clicked).toEqual([expected]);
       expect(submits).toHaveLength(1);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -21,6 +22,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -401,6 +403,34 @@ it('records only the entry attributes that changed', function () {
 
     expect(Elements::saveElement($entry))->toBeTrue()
         ->and($changedAttributes($entry))->toBe(['postDate']);
+});
+
+it('keeps the draft’s ID when merging canonical changes', function () {
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create([
+        'type' => SectionType::Channel,
+    ]);
+    $entry = Entry::factory()
+        ->forSection($section)
+        ->forEntryType($entryType)
+        ->createElement();
+    $draft = app(Drafts::class)->createDraft($entry, User::factory()->create()->id);
+
+    // Reverting to a revision saved by an older Craft version could record `id` as changed on the canonical entry
+    DB::table(Table::CHANGEDATTRIBUTES)->upsert([
+        'elementId' => $entry->id,
+        'siteId' => $entry->siteId,
+        'attribute' => 'id',
+        'dateUpdated' => Query::prepareDateForDb(now()->addMinute()),
+        'propagated' => false,
+    ], ['elementId', 'siteId', 'attribute']);
+
+    $draft = EntryElement::find()->draftId($draft->draftId)->status(null)->one();
+    Elements::mergeCanonicalChanges($draft);
+
+    expect($draft->id)->not->toBe($entry->id)
+        ->and(EntryElement::find()->id($entry->id)->status(null)->exists())->toBeTrue()
+        ->and(EntryElement::find()->id($entry->id)->status(null)->one()->getIsDraft())->toBeFalse();
 });
 
 it('records changed authors only on the save that changes them', function () {

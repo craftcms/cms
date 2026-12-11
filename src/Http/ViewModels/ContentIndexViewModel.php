@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
@@ -480,7 +481,10 @@ abstract class ContentIndexViewModel extends ViewModel
     /** @return array<string, mixed>|null */
     public function currentCondition(): ?array
     {
-        return $this->request->condition()?->getConfig();
+        $condition = $this->request->condition();
+
+        // Signed like the posted config was, so the browser can send it back
+        return $condition ? app(Conditions::class)->configForRequest($condition) : null;
     }
 
     /** @return array<string, mixed> */

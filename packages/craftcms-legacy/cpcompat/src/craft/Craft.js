@@ -747,7 +747,7 @@ $.extend(Craft, {
 
     var arr = str.split(',');
     for (var i = 0; i < arr.length; i++) {
-      arr[i] = $.trim(arr[i]);
+      arr[i] = arr[i].trim();
     }
     return arr;
   },

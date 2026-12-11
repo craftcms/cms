@@ -62,7 +62,7 @@
     "@tailwindcss/oxide": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
     "@total-typescript/tsconfig": "catalog:",
-    "@types/jquery": "^3.5.34",
+    "@types/jquery": "^4.0.1",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vitest/browser-playwright": "catalog:",
     "dom-accessibility-api": "catalog:",

@@ -9,6 +9,8 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Conditions\HasUrlConditionRule;
 use CraftCms\Cms\Element\Conditions\SlugConditionRule;
 use CraftCms\Cms\Element\Conditions\TitleConditionRule;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
+use CraftCms\Cms\Entry\Conditions\EntryCondition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Conditions\TextFieldConditionRule;
 use CraftCms\Cms\Field\Fields;
@@ -16,6 +18,8 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField as CustomFieldElement;
+use CraftCms\Cms\Support\Json;
+use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -297,4 +301,84 @@ it('offers one rule for each label a field has across layouts', function () {
         ->all();
 
     expect($labels)->toBe(['Headline', 'Teaser headline']);
+});
+
+describe('createConditionFromRequest', function () {
+    beforeEach(function () {
+        $this->authorConfig = fn (array|string $elementIds) => [
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => $elementIds],
+            ],
+        ];
+    });
+
+    it('rejects unsigned element ID templates, including in nested groups', function (array $rules) {
+        $this->service->createConditionFromRequest([
+            'class' => EntryCondition::class,
+            'elementType' => Entry::class,
+            'conditionRules' => $rules,
+        ]);
+    })->throws(InvalidArgumentException::class)->with([
+        'top level' => [[['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ object.authorId }}']]],
+        'nested group' => [['operator' => 'or', 'rules' => [
+            ['operator' => 'and', 'rules' => [
+                ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ object.authorId }}'],
+            ]],
+        ]]],
+    ]);
+
+    it('allows unsigned literal element IDs', function () {
+        $condition = $this->service->createConditionFromRequest(($this->authorConfig)([1]));
+
+        expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe([1]);
+    });
+
+    it('trusts templates in configs it signed', function () {
+        $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
+        $condition = $this->service->createConditionFromRequest($config);
+
+        expect($condition->getConditionRules()->getRules()[0]->getElementIds(false))->toBe('{{ object.authorId }}');
+    });
+
+    it('ignores a signed config that the app key did not encrypt', function () {
+        $config = $this->service->configForRequest($this->service->createCondition(($this->authorConfig)('{{ object.authorId }}')));
+        $cipher = config('app.cipher');
+        $config['signedConfig'] = new Encrypter(Encrypter::generateKey($cipher), $cipher)->encryptString(Json::encode($config));
+
+        $this->service->createConditionFromRequest($config);
+    })->throws(InvalidArgumentException::class);
+});
+
+it('validates element select rules without evaluating their element ID templates', function () {
+    $rule = new class(['elementIds' => '{{ object.authorId }}']) extends AuthorConditionRule
+    {
+        private static int $parses = 0;
+
+        public static function parses(): int
+        {
+            return self::$parses;
+        }
+
+        #[Override]
+        public function getElementIds(bool $parse = true): array|string
+        {
+            if ($parse) {
+                self::$parses++;
+            }
+
+            return parent::getElementIds($parse);
+        }
+    };
+
+    // As `conditions/validate` sees it for a project config condition
+    $rule->setCondition($this->service->createCondition([
+        'class' => EntryCondition::class,
+        'elementType' => Entry::class,
+        'forProjectConfig' => true,
+    ]));
+
+    expect($rule->validate())->toBeTrue()
+        ->and($rule::parses())->toBe(0);
 });

@@ -837,8 +837,13 @@ async function coverCard(label = ''): Promise<CraftCard> {
   const card = document.querySelector<CraftCard>('craft-card')!;
   card.luminance = GRAY_LUMINANCE;
   await card.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
-  await card.updateComplete;
+  await Promise.all(
+    [
+      ...card.querySelectorAll<
+        HTMLElement & {updateComplete: Promise<unknown>}
+      >('craft-checkbox, craft-button'),
+    ].map((element) => element.updateComplete)
+  );
 
   return card;
 }
@@ -1163,10 +1168,20 @@ afterEach(async () => {
 });
 
 async function settle(cards: CraftCard[]) {
-  await Promise.all(cards.map((card) => card.updateComplete));
-  await new Promise((resolve) => setTimeout(resolve));
-  await Promise.all(cards.map((card) => card.updateComplete));
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await Promise.all(
+    cards.map(async (card) => {
+      do {
+        await card.updateComplete;
+      } while (card.isUpdatePending);
+      await Promise.all(
+        [
+          ...card.querySelectorAll<
+            HTMLElement & {updateComplete?: Promise<unknown>}
+          >('*'),
+        ].map((element) => element.updateComplete)
+      );
+    })
+  );
 }
 
 const HEADER_SLOTS = ['header', 'label', 'badge', 'actions'];

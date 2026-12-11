@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Release\Models;
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Release\Enums\ReleaseStatus;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\User\Models\User;
@@ -34,8 +35,30 @@ use RuntimeException;
  */
 class Release extends BaseModel
 {
+    /**
+     * The cache tag for caches that hold release data, such as GraphQL results that query releases.
+     */
+    public const string CACHE_TAG = 'release';
+
     #[\Override]
     protected $table = Table::RELEASES;
+
+    /**
+     * Invalidates caches that hold release data.
+     *
+     * @internal
+     */
+    public static function invalidateCaches(): void
+    {
+        app(ElementCaches::class)->invalidateTags([self::CACHE_TAG]);
+    }
+
+    #[\Override]
+    protected static function booted(): void
+    {
+        self::saved(fn () => self::invalidateCaches());
+        self::deleted(fn () => self::invalidateCaches());
+    }
 
     /** @return HasMany<ReleaseItem, $this> */
     public function items(): HasMany
@@ -81,6 +104,8 @@ class Release extends BaseModel
         if ($updated !== 1) {
             throw new RuntimeException("Release {$this->getKey()} was changed concurrently.");
         }
+
+        self::invalidateCaches();
 
         $this->refresh();
     }

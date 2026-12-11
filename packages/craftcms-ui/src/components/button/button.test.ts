@@ -5,6 +5,7 @@ import {
   computeAccessibleDescription,
   computeAccessibleName,
 } from 'dom-accessibility-api';
+import {mutate} from '../../../test/mutations';
 
 async function createButton(
   attrs: Record<string, string> = {},
@@ -37,6 +38,7 @@ beforeEach(() => {
 // resets before the environment is torn down.
 afterEach(() => {
   document.body.innerHTML = '';
+  vi.useRealTimers();
 });
 
 describe('craft-button link mode', () => {
@@ -90,18 +92,20 @@ describe('craft-button link mode', () => {
   });
 
   it('names an icon-only link with the host’s aria-label', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const element = await createButton(
       {href: '/settings', 'aria-label': 'Open Settings'},
       ''
     );
     const a = anchor(element)!;
     expect(computeAccessibleName(a)).toBe('Open Settings');
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
+    await element.updateComplete;
     expect(content(element)!.classList.contains('a11y-error')).toBe(false);
 
-    element.setAttribute('aria-label', 'Open Users');
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () =>
+      element.setAttribute('aria-label', 'Open Users')
+    );
     expect(computeAccessibleName(a)).toBe('Open Users');
   });
 
@@ -131,17 +135,20 @@ describe('craft-button link mode', () => {
   });
 
   it('does not flag an accessible-name error for a labeled link', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const element = await createButton({href: '/x'}, 'Settings');
-    // Wait for firstUpdated's async accessible-name computation.
+    await vi.runAllTimersAsync();
     await element.updateComplete;
     expect(content(element)!.classList.contains('a11y-error')).toBe(false);
   });
 
   /** An icon-only button with nothing to read from is the case worth catching. */
   it('flags an accessible-name error for a nameless button', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const element = await createButton({}, '');
     await element.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
+    await element.updateComplete;
     expect(content(element)!.classList.contains('a11y-error')).toBe(true);
   });
 });
@@ -208,6 +215,7 @@ describe('craft-button accessible name check', () => {
   // A detached button's root is itself, which can't resolve an
   // `aria-labelledby` ID, so a check that ran after removal threw.
   it('skips the check for a button removed before it ran', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const errors: unknown[] = [];
     const onRejection = (reason: unknown) => errors.push(reason);
     process.on('unhandledRejection', onRejection);
@@ -220,7 +228,7 @@ describe('craft-button accessible name check', () => {
     document.body.append(label, element);
     element.remove();
     await element.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
 
     process.off('unhandledRejection', onRejection);
     expect(errors).toEqual([]);
@@ -647,9 +655,7 @@ describe('craft-button icon spacing', () => {
     prefix.slot = 'prefix';
     const suffix = document.createElement('craft-icon');
     suffix.slot = 'suffix';
-    element.append(prefix, suffix);
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => element.append(prefix, suffix));
 
     expect(content(element)).toContain('button-content--spaced-prefix');
     expect(content(element)).toContain('button-content--spaced-suffix');
@@ -677,14 +683,14 @@ describe('craft-button icon spacing', () => {
     const element = await createButton({icon: 'pen'}, '');
     expect(content(element)).not.toContain('button-content--spaced-prefix');
 
-    element.textContent = 'Edit';
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => {
+      element.textContent = 'Edit';
+    });
     expect(content(element)).toContain('button-content--spaced-prefix');
 
-    element.firstChild!.textContent = '';
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => {
+      element.firstChild!.textContent = '';
+    });
     expect(content(element)).not.toContain('button-content--spaced-prefix');
   });
 });

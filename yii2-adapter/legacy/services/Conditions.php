@@ -38,6 +38,18 @@ class Conditions extends Component
     }
 
     /**
+     * Returns a condition’s config for the browser to send back, with a signed copy that lets its element ID
+     * templates be evaluated.
+     *
+     * @return array<string, mixed>
+     * @since 6.0.0
+     */
+    public function configForRequest(ConditionInterface $condition): array
+    {
+        return app(\CraftCms\Cms\Condition\Conditions::class)->configForRequest($condition);
+    }
+
+    /**
      * Creates a condition rule instance.
      *
      * @param array|string $config The condition class or configuration array

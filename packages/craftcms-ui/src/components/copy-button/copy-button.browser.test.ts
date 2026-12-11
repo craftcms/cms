@@ -1,4 +1,4 @@
-import {beforeEach, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import type CraftCopyButton from './copy-button.js';
 import './copy-button.js';
 
@@ -6,15 +6,25 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+});
+
 async function render(label: string): Promise<CraftCopyButton> {
   const button = document.createElement('craft-copy-button');
   button.value = 'You copied me!';
   button.textContent = label;
   document.body.append(button);
+  const slotted = label
+    ? new Promise((resolve) =>
+        button.shadowRoot!.addEventListener('slotchange', resolve, {once: true})
+      )
+    : Promise.resolve();
   await button.updateComplete;
-  // Slot changes are signaled after rendering, and each can render again
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await slotted;
   await button.updateComplete;
+  await button.shadowRoot!.querySelector('craft-button')!.updateComplete;
 
   return button;
 }
@@ -90,8 +100,9 @@ it('keeps its tooltip for the copy outcome when told to hide it', async () => {
   await button.updateComplete;
   const tooltip = button.shadowRoot!.querySelector('craft-tooltip')!;
 
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   await userEvent.hover(button);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await vi.runOnlyPendingTimersAsync();
 
   expect(tooltip.open).toBe(false);
   // It still describes the button, so it has nothing to say until a copy.

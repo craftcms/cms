@@ -83,12 +83,13 @@ test('site request redirects to configured loginPath when session expired', func
         ->assertRedirect('member/login');
 });
 
-test('site request falls back to CP login when loginPath is not configured', function () {
-    Cms::config()->routing->loginPath = null;
+test('site request returns 419 when loginPath is not configured', function () {
+    Cms::config()->routing->loginPath = false;
 
     $this->withSession(['user.pending_2fa_at' => now()->subSeconds(301)->timestamp])
-        ->get('/test-2fa-recent')
-        ->assertRedirect(Url::cpUrl(CpAuthPath::Login->value));
+        ->post('/test-2fa-recent')
+        ->assertStatus(419)
+        ->assertHeaderMissing('Location');
 });
 
 test('CP request always redirects to CP login regardless of loginPath config', function () {

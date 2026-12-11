@@ -1,4 +1,5 @@
 import {actionClient} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {createApp, h, nextTick} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import DocsSearchView from './DocsSearchView.vue';
@@ -8,10 +9,8 @@ vi.mock('@actions/CommandPaletteController', () => ({
 }));
 
 const flush = async () => {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 describe('DocsSearchView', () => {

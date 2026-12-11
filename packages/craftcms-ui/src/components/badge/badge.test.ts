@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 
 import './badge.js';
 import type CraftBadge from './badge.js';
+import {mutate} from '../../../test/mutations';
 
 async function createBadge(
   attrs: Record<string, string> = {},
@@ -96,9 +97,7 @@ describe('craft-badge', () => {
     const suffix = document.createElement('span');
     suffix.slot = 'suffix';
     suffix.textContent = '2';
-    element.append('Live', suffix);
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => element.append('Live', suffix));
     const root = element.shadowRoot!;
 
     expect(root.querySelector('slot:not([name])')).not.toBeNull();

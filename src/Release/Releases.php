@@ -176,6 +176,8 @@ class Releases
                 throw new ReleaseException(t('The draft is not attached to this release.'));
             }
 
+            Release::invalidateCaches();
+
             $this->unscheduleIfEmpty($release);
         });
     }
@@ -239,6 +241,11 @@ class Releases
                     $deleted = $delete();
                     if ($deleted) {
                         ReleaseItem::query()->whereIn('draftId', $currentDraftIds)->delete();
+
+                        // Hard-deleted drafts' items are already gone, through a cascading foreign key
+                        if ($currentReleaseIds !== []) {
+                            Release::invalidateCaches();
+                        }
                         foreach ($releases as $release) {
                             $this->unscheduleIfEmpty($release);
                         }

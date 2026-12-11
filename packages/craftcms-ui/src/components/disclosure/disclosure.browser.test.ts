@@ -10,7 +10,16 @@ beforeEach(() => {
   document.body.innerHTML = '';
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+async function settle() {
+  for (const disclosure of document.querySelectorAll('craft-disclosure')) {
+    await disclosure.updateComplete;
+    await Promise.all(
+      [...disclosure.querySelectorAll('craft-button')].map(
+        (button) => button.updateComplete
+      )
+    );
+  }
+}
 
 it.each([['ltr'], ['rtl']])(
   'starts the hairline at the disclosure’s start edge, not inset (%s)',
@@ -145,8 +154,13 @@ it('wires up an invoker and content slotted in after it connected', async () => 
   const content = document.createElement('div');
   content.slot = 'content';
   content.textContent = 'New';
+  const slotted = new Promise((resolve) =>
+    disclosure
+      .shadowRoot!.querySelector('slot[name="invoker"]')!
+      .addEventListener('slotchange', resolve, {once: true})
+  );
   disclosure.replaceChildren(invoker, content);
-  await settle();
+  await slotted;
 
   expect(invoker.getAttribute('aria-controls')).toBe(content.id);
   expect(invoker.getAttribute('aria-expanded')).toBe('false');

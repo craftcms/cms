@@ -26,6 +26,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Http\Request;
@@ -354,6 +355,50 @@ it('restores all supported site variants when loading the deleted entry in one s
 
     expect(Entry::find()->id($entry['id'])->siteId('*')->status(null)->all())->toHaveCount(2)
         ->and(Entry::find()->id($entry['id'])->siteId('*')->trashed(true)->status(null)->exists())->toBeFalse();
+});
+
+it('only deletes entries and drafts through a site the user can edit', function (): void {
+    $otherSite = Site::factory()->create();
+    $type = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($type)->withSites($otherSite)->create();
+    EntryTypes::refreshEntryTypes();
+
+    $entryId = app(ElementCapabilities::class)->create('entries', [
+        'sectionId' => $section->id, 'title' => 'Multisite entry', 'enabled' => true,
+    ])['element']['id'];
+    $draft = app(Drafts::class)->createDraft(Entry::find()->id($entryId)->one(), $this->actor->id);
+
+    $user = User::factory()->withPermissions([
+        'accessCp',
+        'accessMcp',
+        'editSite:'.Sites::getPrimarySite()->uid,
+        "viewEntries:$section->uid",
+        "deleteEntries:$section->uid",
+        "viewPeerEntries:$section->uid",
+        "deletePeerEntries:$section->uid",
+        "viewPeerEntryDrafts:$section->uid",
+        "deletePeerEntryDrafts:$section->uid",
+    ])->create(['admin' => false]);
+
+    $call = function (string $tool, int $id, int $siteId) use ($user): TestResponse {
+        Passport::actingAs($user, ['mcp:write'], 'craft-mcp');
+
+        return McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => ['type' => 'entries', 'id' => $id, 'siteId' => $siteId]]);
+    };
+
+    // The user can't edit the other site, so neither the draft nor the entry can be deleted through it
+    $call('drafts_delete', $draft->id, $otherSite->id)->assertOk()->assertJsonPath('result.isError', true);
+    $call('elements_delete', $entryId, $otherSite->id)->assertOk()->assertJsonPath('result.isError', true);
+
+    expect(Entry::find()->id($entryId)->siteId('*')->status(null)->count())->toBe(2)
+        ->and(Entry::find()->drafts()->id($draft->id)->siteId('*')->status(null)->count())->toBe(2);
+
+    // Through the primary site, which the user can edit, deleting still works as it does in the control panel
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $call('drafts_delete', $draft->id, $primarySiteId)->assertOk()->assertJsonPath('result.structuredContent.deleted', true);
+    $call('elements_delete', $entryId, $primarySiteId)->assertOk()->assertJsonPath('result.structuredContent.deleted', true);
+
+    expect(Entry::find()->id($entryId)->siteId('*')->status(null)->exists())->toBeFalse();
 });
 
 it('reports an asset restore failure when deletion removed its file', function (): void {

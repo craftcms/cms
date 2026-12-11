@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\Site\Models\Site as SiteModel;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\Support\Url;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
@@ -36,6 +40,9 @@ it('can process response headers', function () {
     $previousPath = getenv('CRAFT_LICENSE_KEY_PATH');
     putenv("CRAFT_LICENSE_KEY_PATH=$directory/license.key");
 
+    // Web requests cache the trial info under the request's host
+    (fn () => $this->isRunningInConsole = false)->call(app());
+
     try {
         $this->api->processResponseHeaders([
             'X-Craft-Allow-Trials' => true,
@@ -48,6 +55,7 @@ it('can process response headers', function () {
         expect($this->license->key())->toBe($key);
         expect(File::get("$directory/license.key"))->toBe(chunk_split($key, 50));
     } finally {
+        (fn () => $this->isRunningInConsole = true)->call(app());
         putenv($previousPath === false ? 'CRAFT_LICENSE_KEY_PATH' : "CRAFT_LICENSE_KEY_PATH=$previousPath");
         File::deleteDirectory($directory);
     }
@@ -151,6 +159,100 @@ it('skips malformed license info entries', function () {
         ->and($licenseInfo['plugin-invalid'])->toMatchArray(['id' => null, 'status' => 'invalid']);
 });
 
+it('identifies the install and reports its health', function () {
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+
+    $headers = $this->api->headers();
+
+    expect($headers['X-Craft-System-Uid'])->toBe(Cms::systemUid())
+        ->and($headers['X-Craft-Primary-Site-Url'])->toBe(Sites::getPrimarySite()->getBaseUrl())
+        ->and($headers['X-Craft-Cp-Url'])->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger)
+        ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1,disallowRobots:0');
+});
+
+it('reports devMode, allowAdminChanges and disallowRobots in the health header', function () {
+    config(['app.debug' => true]);
+    Cms::config()->allowAdminChanges = false;
+    Cms::config()->disallowRobots = true;
+
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:1,allowAdminChanges:0,disallowRobots:1');
+
+    config(['app.debug' => false]);
+    Cms::config()->allowAdminChanges = true;
+    Cms::config()->disallowRobots = false;
+
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1,disallowRobots:0');
+});
+
+it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', function (string $baseUrl) {
+    Sites::getPrimarySite()->setBaseUrl($baseUrl);
+
+    expect($this->api->headers())->not->toHaveKey('X-Craft-Primary-Site-Url');
+})->with([
+    'unresolved environment variable' => ['$MISSING_SITE_URL'],
+    'protocol-relative' => ['//example.com/'],
+    'other scheme' => ['ftp://example.com/'],
+    'space' => ['https://example.com/my site/'],
+    'line break' => ["https://example.com/\r\nX-Injected: 1"],
+]);
+
+it('leaves the selected site off the control panel URL', function () {
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+    $site = Sites::getSiteById(SiteModel::factory()->create()->id);
+
+    $cpUrl = app(RequestedSite::class)->using($site, function () use ($site) {
+        // Make sure the control panel URL would otherwise include it
+        expect(Url::cpUrl())->toContain("site=$site->handle");
+
+        return $this->api->headers()['X-Craft-Cp-Url'];
+    });
+
+    expect($cpUrl)->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger);
+});
+
+it('only sends the control panel URL to an HTTPS Craft API endpoint', function (string $endpoint, bool $sent) {
+    Cms::config()->routing->baseCpUrl = 'https://cms.example.com/';
+    $property = new ReflectionProperty(Api::class, 'craftApiEndpoint');
+    $originalEndpoint = Api::craftApiEndpoint();
+    $property->setValue(null, $endpoint);
+
+    try {
+        $headers = $this->api->headers();
+    } finally {
+        $property->setValue(null, $originalEndpoint);
+    }
+
+    expect($headers)->toHaveKey('X-Craft-System-Uid')
+        ->and(isset($headers['X-Craft-Cp-Url']))->toBe($sent);
+})->with([
+    'https' => ['https://api.craftcms.com/v1', true],
+    'uppercase scheme' => ['HTTPS://api.craftcms.com/v1', true],
+    'http' => ['http://api.craftcms.test/v1', false],
+]);
+
+it('sends the control panel host on console requests when baseCpUrl is set', function () {
+    $property = new ReflectionProperty(app(), 'isRunningInConsole');
+    $runningInConsole = $property->getValue(app());
+    $property->setValue(app(), true);
+
+    try {
+        expect($this->api->headers())->not->toHaveKey('X-Craft-Host');
+
+        $this->api->processResponseHeaders(['X-Craft-Allow-Trials' => '0', 'X-Craft-License-Info' => 'craft:1;pro;mismatched']);
+        expect(Cache::has(License::CACHE_KEY_LICENSE_INFO_HOST))->toBeFalse()
+            ->and(Cache::has('editionTestableDomain@localhost'))->toBeFalse();
+
+        Cms::config()->routing->baseCpUrl = 'https://CMS.example.com:8443/';
+
+        expect($this->api->headers()['X-Craft-Host'])->toBe('cms.example.com');
+
+        $this->api->processResponseHeaders(['X-Craft-Allow-Trials' => '0', 'X-Craft-License-Info' => 'craft:1;pro;mismatched']);
+        expect(Cache::get(License::CACHE_KEY_LICENSE_INFO_HOST))->toBe('cms.example.com')
+            ->and(Cache::get('editionTestableDomain@cms.example.com'))->toBe(0);
+    } finally {
+        $property->setValue(app(), $runningInConsole);
+    }
+});
 it('asks for security advisories along with updates', function (array $maxVersions, array $expectedQuery) {
     Http::fake([
         Api::craftApiEndpoint().'/updates*' => ['cms' => [], 'plugins' => []],

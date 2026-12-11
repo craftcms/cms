@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\AboutCraft;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Plugins;
@@ -21,12 +22,13 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 
 beforeEach(function () {
     $this->updates = app(Updates::class);
 
     Http::fake([
-        Api::craftApiEndpoint().'/updates' => [
+        Api::craftApiEndpoint().'/updates*' => [
             'cms' => [],
             'plugins' => [],
         ],
@@ -47,6 +49,26 @@ it('explains why package commands cannot run without Composer', function (string
     'update' => ['craft:update', ['handle' => ['craft'], '--force' => true]],
     'install' => ['craft:update:composer-install', []],
 ]);
+
+it('does not request a license key for Craft Cloud projects', function () {
+    $this->mock(License::class, function ($mock) {
+        $mock->shouldReceive('key')->andReturnNull();
+        $mock->shouldReceive('environmentKey')->andReturnNull();
+    });
+    $this->mock(Api::class, function ($mock) {
+        $mock->shouldNotReceive('getLicenseInfo');
+        $mock->shouldReceive('getUpdates')->andReturn(['cms' => ['status' => 'eligible'], 'plugins' => []]);
+    });
+    putenv('CRAFT_CLOUD_PROJECT_ID=test-project');
+
+    try {
+        $this->artisan('craft:update:info')
+            ->doesntExpectOutput('No license key found.')
+            ->assertExitCode(0);
+    } finally {
+        putenv('CRAFT_CLOUD_PROJECT_ID');
+    }
+});
 
 it('can check if update info is cached', function () {
     expect($this->updates->isUpdateInfoCached())->toBe(false);
@@ -134,6 +156,18 @@ it('can return if a craft update is pending', function () {
 
     expect($this->updates->isCraftUpdatePending())->toBe(true);
     expect($this->updates->isUpdatePending())->toBe(true);
+});
+
+it('reports a new Craft version to the Craft API once, after the response', function () {
+    Info::fetch()->update(['version' => '5.0.0']);
+
+    get('/');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+    expect(Info::fetch()->version)->toBe(Cms::VERSION);
+
+    get('/');
+    Http::assertSentCount(1);
 });
 
 it('can return if migrations are pending', function () {

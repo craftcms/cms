@@ -12,6 +12,7 @@ use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Events\PluginDisabled;
 use CraftCms\Cms\Plugin\Events\PluginDisabling;
@@ -246,8 +247,9 @@ class Plugins
         }
 
         if ($anyVersionsChanged) {
-            // Clear the license info cache
+            // Clear the license info cache, and report the new versions to the Craft API
             $this->cache->forget(License::CACHE_KEY_LICENSE_INFO);
+            app(LicenseInfoRefresh::class)->queue();
         }
 
         $this->plugins = $plugins;
@@ -442,6 +444,7 @@ class Plugins
         $plugin->publishAssets();
 
         event(new PluginEnabled($plugin));
+        app(LicenseInfoRefresh::class)->queue();
 
         return true;
     }
@@ -481,6 +484,7 @@ class Plugins
         $plugin->removeAssets();
 
         event(new PluginDisabled($plugin));
+        app(LicenseInfoRefresh::class)->queue();
 
         return true;
     }
@@ -585,6 +589,7 @@ class Plugins
             $plugin->publishAssets();
 
             event(new PluginInstalled($plugin));
+            app(LicenseInfoRefresh::class)->queue();
 
             return true;
         } finally {
@@ -674,6 +679,8 @@ class Plugins
                 $plugin->removeAssets();
                 event(new PluginUninstalled($plugin));
             }
+
+            app(LicenseInfoRefresh::class)->queue();
 
             return true;
         } finally {
@@ -882,8 +889,9 @@ class Plugins
             message: "Update plugin schema version for “{$plugin->handle}”",
         );
 
-        // Clear the license info cache
+        // Clear the license info cache, and report the new version to the Craft API
         $this->cache->forget(License::CACHE_KEY_LICENSE_INFO);
+        app(LicenseInfoRefresh::class)->queue();
     }
 
     /**

@@ -17,6 +17,7 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
@@ -269,7 +270,9 @@ class Tag extends Element
      */
     public function canSave(User $user): bool
     {
-        return true;
+        // Tags aren't available to authenticated GraphQL requests, so they can't authorize changes
+        // to their nested elements there
+        return GqlHelper::getSchemaUser() === null;
     }
 
     /**

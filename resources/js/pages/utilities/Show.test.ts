@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vite-plus/test';
-import {createApp, h, type App} from 'vue';
+import {createApp, h, nextTick, type App} from 'vue';
 
 vi.mock('@/common/composables/useAppLayout', () => ({
   useAppLayout: () => {},
@@ -33,7 +33,7 @@ async function mount(props: Record<string, unknown>) {
   app.mount(host);
 
   // The renderer compiles the markup into the document a tick after mount.
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await nextTick();
 
   return host;
 }

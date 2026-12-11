@@ -159,6 +159,9 @@ class ElementQueryCriteria
             $columns[] = [$matches[1], strtolower($matches[2] ?? 'asc')];
         }
 
+        // Replace the query's default order rather than adding to it
+        $query->reorder();
+
         foreach ($columns as [$column, $direction]) {
             $query->orderBy($column, $direction);
         }

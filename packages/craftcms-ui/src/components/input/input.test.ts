@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 
 import './input.js';
 import type CraftInput from './input.js';
+import {mutate} from '../../../test/mutations';
 
 async function createInput(
   attrs: Record<string, string> = {},
@@ -13,10 +14,6 @@ async function createInput(
   }
   element.innerHTML = innerHTML;
   document.body.append(element);
-  await element.updateComplete;
-  // The label and feedback relations are wired after the first update, so
-  // give them a turn before reading them.
-  await new Promise((resolve) => setTimeout(resolve, 0));
   await element.updateComplete;
   return element;
 }
@@ -155,17 +152,14 @@ describe('craft-input references', () => {
     };
 
     const first = feedback();
-    element.append(first);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => element.append(first));
     expect(described()).toBe(first.id);
 
     const second = feedback();
-    first.replaceWith(second);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => first.replaceWith(second));
     expect(described()).toBe(second.id);
 
-    second.remove();
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => second.remove());
     expect(described()).toBeNull();
   });
 
@@ -183,21 +177,17 @@ describe('craft-input references', () => {
       };
 
       const first = affix('kg');
-      element.append(first);
-      await new Promise((resolve) => setTimeout(resolve));
+      await mutate(element, () => element.append(first));
       expect(described()).toBe(first.id);
 
       const second = affix('lb');
-      first.replaceWith(second);
-      await new Promise((resolve) => setTimeout(resolve));
+      await mutate(element, () => first.replaceWith(second));
       expect(described()).toBe(second.id);
 
-      second.remove();
-      await new Promise((resolve) => setTimeout(resolve));
+      await mutate(element, () => second.remove());
       expect(described()).toBeNull();
 
-      element.append(second);
-      await new Promise((resolve) => setTimeout(resolve));
+      await mutate(element, () => element.append(second));
       expect(described()).toBe(second.id);
     }
   );
@@ -213,15 +203,15 @@ describe('craft-input references', () => {
     };
     const prefix = affix('prefix', '€');
     const suffix = affix('suffix', 'kg');
-    element.append(prefix, suffix);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => element.append(prefix, suffix));
 
-    prefix.remove();
-    suffix.remove();
-    prefix.slot = 'suffix';
-    suffix.slot = 'prefix';
-    element.append(suffix, prefix);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => {
+      prefix.remove();
+      suffix.remove();
+      prefix.slot = 'suffix';
+      suffix.slot = 'prefix';
+      element.append(suffix, prefix);
+    });
 
     expect(
       native(element).getAttribute('aria-describedby')?.split(' ').sort()
@@ -234,12 +224,12 @@ describe('craft-input references', () => {
     suffix.slot = 'suffix';
     suffix.dataset.description = '';
     suffix.textContent = 'kg';
-    element.append(suffix);
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => element.append(suffix));
     expect(native(element).getAttribute('aria-describedby')).toBe(suffix.id);
 
-    suffix.slot = 'unused';
-    await new Promise((resolve) => setTimeout(resolve));
+    await mutate(element, () => {
+      suffix.slot = 'unused';
+    });
 
     expect(native(element).hasAttribute('aria-describedby')).toBe(false);
   });

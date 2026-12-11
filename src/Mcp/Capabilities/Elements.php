@@ -137,7 +137,6 @@ readonly class Elements
             $adapter::elementType() === Entry::class &&
             array_filter(Arr::only($criteria, ['ownerId', 'owner', 'primaryOwnerId', 'primaryOwner']))
         ) {
-            $query->reorder();
             $criteria['orderBy'] = 'elements_owners.sortOrder, elements.id';
         }
 

@@ -10,11 +10,13 @@ use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Env;
+use CraftCms\Cms\Support\Utils;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Nodes\Field;
 use Override;
+use ReflectionProperty;
 use stdClass;
 use Throwable;
 
@@ -219,6 +221,18 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         return array_merge(parent::getRules(), [
             'elementIds' => ['nullable'],
         ]);
+    }
+
+    /**
+     * Leaves out `elementId` without reading it, as its getter evaluates element ID templates, which validation mustn't do.
+     */
+    #[Override]
+    public function validationData(): array
+    {
+        return Arr::except(
+            Utils::getPublicProperties($this, fn (ReflectionProperty $property) => $property->getName() !== 'elementId'),
+            ['ruleset'],
+        );
     }
 
     /**

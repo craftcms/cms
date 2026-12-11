@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
-import {computed, createApp, reactive, ref, type App} from 'vue';
+import {computed, createApp, nextTick, reactive, ref, type App} from 'vue';
 
 const state = vi.hoisted(() => ({
   page: null as any,
@@ -69,9 +69,14 @@ async function mountFloating(
   document.body.append(container);
   app = createApp(CpSidebar);
   app.mount(container);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  await nextTick();
 
-  return document.querySelector<HTMLElement>('.cp-sidebar')!;
+  const sidebar = document.querySelector<HTMLElement>('.cp-sidebar')!;
+  await Promise.all(
+    sidebar.getAnimations().map((animation) => animation.finished)
+  );
+
+  return sidebar;
 }
 
 describe.each(['ltr', 'rtl'] as const)('floating, in %s', (dir) => {

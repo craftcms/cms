@@ -9,9 +9,12 @@ use CraftCms\Cms\Database\Events\BackupCreating;
 use CraftCms\Cms\Database\Events\BackupRestored;
 use CraftCms\Cms\Database\Events\BackupRestoring;
 use CraftCms\Cms\Database\Exceptions\CommandFailedException;
+use CraftCms\Cms\Database\TrigramExtension;
+use Illuminate\Database\Events\TransactionCommitting;
 use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\PostgresConnection;
 use Illuminate\Database\SQLiteConnection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Pdo\Mysql;
@@ -546,3 +549,57 @@ it('carries over SSL/TLS options from the mysql option file chain', function (ar
         'not ssl' => [[], $header.'--sslx=1 --skip-sslx --tlsfoo=bar'],
     ];
 });
+
+it('installs pg_trgm before restoring PostgreSQL backups', function () {
+    // pg_restore’s --schema option leaves pg_trgm out of the restore, and the search index’s trigram index needs it.
+    // The test transaction rolls this back.
+    DB::statement('DROP EXTENSION IF EXISTS pg_trgm CASCADE');
+    expect(TrigramExtension::schema(DB::connection()))->toBeNull();
+
+    // A no-op restore command, so only the extension handling touches the database
+    Cms::config()->backups->restoreCommand = backupsTestPhpCommand('exit(0);');
+    app(Backups::class)->restore($this->tempDir.'/nonexistent.dump');
+
+    expect(TrigramExtension::schema(DB::connection()))->not->toBeNull();
+})->skip(fn () => ! DB::isPgsql(), 'PostgreSQL only');
+
+it('leaves the connection usable when it’s lost while installing pg_trgm before a restore', function () {
+    // A connection outside the test transaction, so installing pg_trgm commits a real transaction
+    $connection = DB::build([...DB::connection()->getConfig(), 'name' => 'backups_test_restore']);
+    $pid = $connection->scalar('SELECT pg_backend_pid()');
+
+    Event::listen(TransactionCommitting::class, function (TransactionCommitting $event) use ($connection, $pid) {
+        if ($event->connection === $connection) {
+            DB::scalar('SELECT pg_terminate_backend(?, 5000)', [$pid]);
+        }
+    });
+
+    try {
+        expect(fn () => app(Backups::class)->restore($this->tempDir.'/nonexistent.dump', $connection))
+            ->toThrow(PDOException::class);
+
+        // The connection isn’t left in a transaction, so it can reconnect
+        expect($connection->transactionLevel())->toBe(0)
+            ->and($connection->scalar('SELECT 1'))->toBe(1);
+    } finally {
+        DB::purge('backups_test_restore');
+    }
+})->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
+
+it('includes pg_trgm in PostgreSQL backups when it’s installed', function () {
+    $commands = [];
+    Cms::config()->backups->command = function (string $command) use (&$commands): string {
+        $commands[] = $command;
+
+        return backupsTestPhpCommand('exit(0);');
+    };
+
+    DB::statement('CREATE EXTENSION IF NOT EXISTS pg_trgm');
+    app(Backups::class)->backupTo($this->tempDir.'/with-trgm.sql');
+
+    DB::statement('DROP EXTENSION pg_trgm CASCADE');
+    app(Backups::class)->backupTo($this->tempDir.'/without-trgm.sql');
+
+    expect($commands[0])->toContain("--extension='pg_trgm'")
+        ->and($commands[1])->not->toContain('--extension');
+})->skip(fn () => ! DB::isPgsql() || (int) DB::getServerVersion() < 14, 'PostgreSQL 14+ only');
