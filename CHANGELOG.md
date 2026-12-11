@@ -4,6 +4,7 @@
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
+- Fixed a bug where `isset()`, `??`, and `is defined` checks on a query’s numeric offset were always true when the query had any results, so accessing an out-of-range offset threw an exception. ([#21662](https://github.com/craftcms/cms/issues/21662))
 
 ## 5.12.6 - 2026-12-10
 
