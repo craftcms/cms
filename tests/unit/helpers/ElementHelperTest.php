@@ -150,7 +150,6 @@ class ElementHelperTest extends TestCase
         self::assertNull($one->getPrev());
 
         self::assertSame($two, $one->getNext());
-        self::assertSame($two, $one->getNext());
         self::assertSame($two, $three->getPrev());
 
         self::assertNull($three->getNext());
