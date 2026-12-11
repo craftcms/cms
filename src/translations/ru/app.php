@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Обновления',
     'Updating Composer dependencies (this may take a minute)…' => 'Обновление зависимых объектов приложения Composer (это может занять некоторое время)…',
     'Updating database…' => 'Обновление базы данных…',
+    'Updating license info…' => 'Обновление информации о лицензии…',
     'Updating element references' => 'Обновление ссылок на элемент',
     'Updating element slugs and URIs' => 'Обновляем поля динамических данных элементов и URI',
     'Updating search indexes' => 'Обновление поисковых индексов',

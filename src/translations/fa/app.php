@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'بروزرسانی ها',
     'Updating Composer dependencies (this may take a minute)…' => 'در حال بروزرسانی وابستگی های Composer (ممکن است چند دقیقه به طول بیانجامد)...',
     'Updating database…' => 'در حال بروزرسانی پایگاه داده...',
+    'Updating license info…' => 'در حال به‌روزرسانی اطلاعات مجوز…',
     'Updating element references' => 'در حال بروزرسانی ارجاعات به عنصر',
     'Updating element slugs and URIs' => 'بروزرسانی عنوان های کوتاه و URI های عنصر',
     'Updating search indexes' => 'بروزرسانی فهرست های جستجو',

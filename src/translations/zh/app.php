@@ -2071,6 +2071,7 @@ return [
     'Updates' => '更新',
     'Updating Composer dependencies (this may take a minute)…' => '正在更新编辑器依赖性（可能需要一分钟）…',
     'Updating database…' => '正在更新数据库…',
+    'Updating license info…' => '正在更新许可证信息…',
     'Updating element references' => '正在更新元素引用',
     'Updating element slugs and URIs' => '正在更新元素别名和统一资源标识符 (URI)',
     'Updating search indexes' => '正在更新搜索索引',

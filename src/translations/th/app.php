@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'อัปเดต',
     'Updating Composer dependencies (this may take a minute)…' => 'กำลังอัปเดตการขึ้นต่อกันของ Composer (นี่อาจใช้เวลาสักครู่)…',
     'Updating database…' => 'กำลังอัปเดตฐานข้อมูล…',
+    'Updating license info…' => 'กำลังอัปเดตข้อมูลใบอนุญาต…',
     'Updating element references' => 'การอัปเดตข้อมูลอ้างอิงองค์ประกอบ',
     'Updating element slugs and URIs' => 'การอัปเดตองค์ประกอบ Slug และ URI',
     'Updating search indexes' => 'การอัปเดตดัชนีการค้นหา',

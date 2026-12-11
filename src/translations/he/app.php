@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'עדכונים',
     'Updating Composer dependencies (this may take a minute)…' => 'מעדכן את תלות המחשב (פעולה זו עשויה להימשך דקה)…',
     'Updating database…' => 'מעדכן בסיס נתונים...',
+    'Updating license info…' => 'מעדכן את פרטי הרישיון…',
     'Updating element references' => 'מעדכן הפניות אלמנטים',
     'Updating element slugs and URIs' => 'עדכון element slugs ו-מזהי משאבים אוניברסליים (URIs)',
     'Updating search indexes' => 'מעדכן אינדקסים של חיפוש',

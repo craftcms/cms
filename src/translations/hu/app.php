@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Frissítések',
     'Updating Composer dependencies (this may take a minute)…' => 'A Composer függőségeinek frissítése (eltarthat néhány percig)...',
     'Updating database…' => 'Adatbázis frissítése...',
+    'Updating license info…' => 'Licencadatok frissítése…',
     'Updating element references' => 'Elem referenciák frissítése',
     'Updating element slugs and URIs' => 'Elem slug és URI frissítés',
     'Updating search indexes' => 'A keresési indexek frissítése',

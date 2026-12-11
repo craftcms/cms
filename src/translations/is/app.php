@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Uppfærslur',
     'Updating Composer dependencies (this may take a minute)…' => 'Uppfærir háð tónskálda (þetta gæti tekið eina mínútu)...',
     'Updating database…' => 'Uppfærir gagnagrunn...',
+    'Updating license info…' => 'Uppfæri leyfisupplýsingar…',
     'Updating element references' => 'Uppfærir tilvísanir í þætti',
     'Updating element slugs and URIs' => 'Uppfæri slóðarheiti og URI þátta',
     'Updating search indexes' => 'Uppfærir leitarvísitölur',

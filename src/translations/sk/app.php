@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Aktualizácie',
     'Updating Composer dependencies (this may take a minute)…' => 'Aktualizujú sa závislosti skladateľa (operácia môže chvíľu trvať)…',
     'Updating database…' => 'Aktualizácia databázy...',
+    'Updating license info…' => 'Aktualizácia informácií o licencii…',
     'Updating element references' => 'Aktualizácia referencii elementov',
     'Updating element slugs and URIs' => 'Aktualizujem skratky prvkov a URI',
     'Updating search indexes' => 'Aktualizácia indexov vyhľadávania',
