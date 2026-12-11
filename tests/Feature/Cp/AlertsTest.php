@@ -119,6 +119,21 @@ it('renders an alert’s title and buttons in the Twig layout', function () {
         ->toMatch('#<p class="flex flex-nowrap resolvable-alert-buttons"[^>]*>\s*<craft-button href="[^"]+/cart/new\?[^"]+" variant="outline" size="small" inherit style="[^"]*display: inline-flex !important;[^"]*">'.preg_quote(t('Resolve now'), '#').'</craft-button>\s*</p>#');
 });
 
+it('keeps an alert tag’s own inline styles over the defaults', function () {
+    actingAs(User::findOne());
+    Cache::put(Updates::class, new UpdatesData);
+    Cache::put(License::CACHE_KEY_LICENSE_INFO, []);
+
+    Event::listen(function (CpAlertsResolving $event) {
+        $event->alerts[] = 'Check <span style="color: purple; width: 10px">this</span>.';
+    });
+
+    $contents = array_map(fn (string|array $alert) => is_array($alert) ? $alert['content'] : $alert, app(Alerts::class)->get());
+
+    expect(implode(' ', $contents))
+        ->toMatch('#<span style="[^"]*width: 10px !important;[^"]*color: purple !important[^"]*">this</span>#');
+});
+
 it('gives a refreshable alert without actions a button row for Refresh in the Twig layout', function () {
     actingAs(User::findOne());
     Cache::put(Updates::class, new UpdatesData);

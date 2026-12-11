@@ -16,7 +16,7 @@
       'width': 'auto',
     }
       |merge(style ?? {})
-      |merge((attribtes.style ?? {})|explodeStyle)
+      |merge((attributes.style ?? {})|explodeStyle)
       |map(v => "#{v} !important")
   })
 %}
