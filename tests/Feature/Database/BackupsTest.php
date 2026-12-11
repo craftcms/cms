@@ -548,7 +548,7 @@ it('installs pg_trgm before restoring PostgreSQL backups', function () {
 
 it('leaves the connection usable when it’s lost while installing pg_trgm before a restore', function () {
     // A connection outside the test transaction, so installing pg_trgm commits a real transaction
-    $connection = DB::connectUsing('backups_test_restore', DB::connection()->getConfig());
+    $connection = DB::build([...DB::connection()->getConfig(), 'name' => 'backups_test_restore']);
     $pid = $connection->scalar('SELECT pg_backend_pid()');
 
     Event::listen(TransactionCommitting::class, function (TransactionCommitting $event) use ($connection, $pid) {
