@@ -89,7 +89,7 @@
 - Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21637](https://github.com/craftcms/cms/pull/21637))
 - Fixed an error that occurred when using the `language` argument on nested element queries in GraphQL. ([#21641](https://github.com/craftcms/cms/issues/21641), [#21642](https://github.com/craftcms/cms/pull/21642))
 - Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
-- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. ([GHSA-vr5f-x4ch-vcpx](https://github.com/craftcms/cms/security/advisories/GHSA-vr5f-x4ch-vcpx))
 - Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerabilities. (GHSA-2x6c-x5p4-57vh, GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, GHSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r, GHSA-vc65-5w85-qw47)
