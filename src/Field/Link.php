@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
@@ -305,15 +306,20 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
                     continue;
                 }
 
+                // Leave a link of an unknown type for its own element to report
+                $value = $sibling instanceof Element ? $sibling->getCustomFieldRawValue($handle) : null;
+                if (is_array($value) && ! isset(self::types()[$value['type'] ?? UrlType::id()])) {
+                    continue;
+                }
+
                 $link = $sibling->getFieldValue($handle);
 
                 if ($link instanceof LinkData && self::canEagerLoad($link)) {
-                    $valuesByType[self::types()[$link->getType()]][] = $link->serialize()['value'] ?? '';
+                    $valuesByType[self::elementLinkType($link)::class][] = $link->serialize()['value'] ?? '';
                 }
             }
 
             foreach ($valuesByType as $type => $values) {
-                /** @var class-string<BaseElementLinkType> $type */
                 $type::preloadElements($values);
             }
         });
@@ -321,22 +327,21 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
 
     /**
      * @param  list<ElementInterface>  $sourceElements
-     * @return list<EagerLoadingMap>|false
+     * @return list<EagerLoadingMap>|null|false
      */
-    public function getEagerLoadingMap(array $sourceElements): array|false
+    public function getEagerLoadingMap(array $sourceElements): array|null|false
     {
         $valuesByType = [];
         foreach ($sourceElements as $sourceElement) {
             $link = $sourceElement->getFieldValue((string) $this->handle);
 
             if ($link instanceof LinkData && self::canEagerLoad($link)) {
-                $valuesByType[self::types()[$link->getType()]][$sourceElement->id] = $link->serialize()['value'] ?? '';
+                $valuesByType[self::elementLinkType($link)::class][$sourceElement->id] = $link->serialize()['value'] ?? '';
             }
         }
 
         $maps = [];
         foreach ($valuesByType as $type => $values) {
-            /** @var class-string<BaseElementLinkType> $type */
             array_push($maps, ...$type::eagerLoadingMaps($values));
         }
 
@@ -347,12 +352,17 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
      * Sets eager-loaded elements on the Link field values they were eager-loaded for, rather than on the elements,
      * so the field values remain links.
      *
-     * Plans that could load other elements than the links resolve to are discarded, see loadsLinkedElement().
+     * Aliased plans are left alone, so the elements are stored under the alias, as they are for other fields. Plans
+     * that could load other elements than the links resolve to are discarded, see loadsLinkedElement().
      *
      * @internal
      */
     public static function handleSetEagerLoadedElements(SetEagerLoadedElements $event): void
     {
+        if ($event->plan->alias !== $event->plan->handle) {
+            return;
+        }
+
         $handle = Str::after((string) $event->plan->handle, ':');
 
         if (! $event->element->getFieldLayout()?->getFieldByHandle($handle) instanceof self) {
@@ -367,35 +377,31 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
 
         $link = $event->element->getFieldValue($handle);
 
-        if ($link instanceof LinkData && self::loadsLinkedElement($event->plan, $link)) {
+        if ($link instanceof LinkData && self::loadsLinkedElement($event->plan)) {
             $link->setEagerLoadedElement($event->elements[0]);
         }
     }
 
     /**
-     * Returns whether the plan loads the element the link resolves to.
+     * Returns whether the plan loads the elements the links resolve to.
      *
-     * Plans with an alias, extra criteria or a query callback could load other elements. Plans limited to some sites,
-     * such as GraphQL’s, only keep links to a specific site, as the sites could change which site a link without one
-     * resolves to.
+     * Plans with extra criteria or a query callback could load other elements, and plans limited to some sites could
+     * change which site a link without one resolves to.
      */
-    private static function loadsLinkedElement(EagerLoadPlan $plan, LinkData $link): bool
+    private static function loadsLinkedElement(EagerLoadPlan $plan): bool
     {
-        if (
-            $plan->alias !== $plan->handle ||
-            $plan->configureQuery !== null ||
-            array_diff(array_keys($plan->criteria), ['status', 'drafts', 'revisions', 'withTransforms']) !== []
-        ) {
-            return false;
-        }
+        return $plan->configureQuery === null &&
+            $plan->siteIds === null &&
+            array_diff(array_keys($plan->criteria), ['status', 'drafts', 'revisions', 'withTransforms']) === [];
+    }
 
-        if ($plan->siteIds === null) {
-            return true;
-        }
-
-        $type = self::types()[$link->getType()] ?? null;
-
-        return is_subclass_of($type, BaseElementLinkType::class) && $type::referencesSite($link->serialize()['value'] ?? '');
+    /**
+     * Returns the element link type of a link that can be eager-loaded.
+     */
+    private static function elementLinkType(LinkData $link): BaseElementLinkType
+    {
+        /** @var BaseElementLinkType */
+        return $link->getLinkType();
     }
 
     /**
@@ -404,11 +410,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
      */
     private static function canEagerLoad(LinkData $link): bool
     {
-        $type = self::types()[$link->getType()] ?? null;
-
-        if ($type === null) {
-            return false;
-        }
+        $type = $link->getLinkType()::class;
 
         return self::$eagerLoadableTypes[$type] ??= is_subclass_of($type, BaseElementLinkType::class) &&
             new ReflectionMethod($type, 'element')->class === BaseElementLinkType::class &&

@@ -8,9 +8,11 @@ use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Conditions;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -23,6 +25,7 @@ use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
 use Override;
+use WeakReference;
 
 use function CraftCms\Cms\t;
 
@@ -36,9 +39,13 @@ use function CraftCms\Cms\t;
 abstract class BaseElementLinkType extends BaseLinkType
 {
     /**
-     * @var array<class-string,array<string,ElementInterface|false>> Fetched elements, by link type and value
+     * Fetched elements, by link type and value. Eager-loaded elements are only weakly referenced, as their links keep
+     * them, and they keep the elements they were eager-loaded for.
+     *
+     * @var array<class-string,array<string,ElementInterface|WeakReference<ElementInterface>|false>>
      *
      * @see element()
+     * @see rememberElement()
      */
     private static array $fetchedElements = [];
 
@@ -59,27 +66,39 @@ abstract class BaseElementLinkType extends BaseLinkType
      */
     public static function hasFetchedElement(string $value): bool
     {
-        return isset(self::$fetchedElements[static::class][$value]);
+        return self::fetchedElement($value) !== null;
     }
 
     /**
-     * Remembers the element linked by the given value, or that there is none, so element() doesn’t fetch it again.
+     * Remembers the eager-loaded element linked by the given value, so element() doesn’t fetch it again.
+     *
+     * The element is only weakly referenced: the link it was eager-loaded for keeps it, and it keeps the elements it was
+     * eager-loaded for through its eager-loading info.
      *
      * @internal
      */
-    public static function rememberElement(string $value, ?ElementInterface $element): void
+    public static function rememberElement(string $value, ElementInterface $element): void
     {
-        self::$fetchedElements[static::class][$value] = $element ?? false;
+        self::$fetchedElements[static::class][$value] = WeakReference::create($element);
     }
 
     /**
-     * Returns whether the given value links to an element in a specific site.
-     *
-     * @internal
+     * Returns the fetched element linked by the given value, `false` if there is none, or `null` if it hasn’t been
+     * fetched or is no longer kept.
      */
-    public static function referencesSite(string $value): bool
+    private static function fetchedElement(string $value): ElementInterface|false|null
     {
-        return isset(static::parseReference($value)['siteId']);
+        $element = self::$fetchedElements[static::class][$value] ?? null;
+
+        if ($element instanceof WeakReference) {
+            $element = $element->get();
+
+            if ($element === null) {
+                unset(self::$fetchedElements[static::class][$value]);
+            }
+        }
+
+        return $element;
     }
 
     /**
@@ -426,7 +445,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         foreach (array_unique($values) as $value) {
             $reference = static::parseReference($value);
 
-            if ($reference && ! isset(self::$fetchedElements[static::class][$value])) {
+            if ($reference && self::fetchedElement($value) === null) {
                 $idsBySite[$reference['siteId'] ?? 0][$value] = $reference['id'];
             }
         }
@@ -531,16 +550,28 @@ abstract class BaseElementLinkType extends BaseLinkType
      */
     public function element(?string $value): ?ElementInterface
     {
-        if (! isset(self::$fetchedElements[static::class][$value])) {
-            $query = $this->elementQuery($value);
+        $element = self::fetchedElement($value ?? '');
 
-            if (! $query) {
-                return null;
+        if ($element !== null) {
+            // Include it in any active caches, as fetching it would have
+            if ($element) {
+                ElementCaches::collectCacheInfoForElement($element);
+            } elseif (ElementCaches::isCollectingCacheInfo() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                ElementCaches::collectCacheTags($query->getCacheTags());
             }
 
-            self::$fetchedElements[static::class][$value] = $query->one() ?? false;
+            return $element ?: null;
         }
 
-        return self::$fetchedElements[static::class][$value] ?: null;
+        $query = $this->elementQuery($value);
+
+        if (! $query) {
+            return null;
+        }
+
+        $element = $query->one();
+        self::$fetchedElements[static::class][$value] = $element ?? false;
+
+        return $element;
     }
 }

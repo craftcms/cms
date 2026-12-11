@@ -12,6 +12,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Shared\Contracts\Serializable;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
@@ -88,6 +89,16 @@ class LinkData implements Arrayable, Serializable, Stringable
     public function getType(): string
     {
         return $this->linkType::id();
+    }
+
+    /**
+     * Returns the link type.
+     *
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
     }
 
     /**
@@ -252,7 +263,14 @@ class LinkData implements Arrayable, Serializable, Stringable
 
         $this->loadElement();
 
-        return $this->eagerLoadState->element ?? $this->linkType->element($this->value);
+        if (isset($this->eagerLoadState->element)) {
+            // Include it in any active caches, as fetching it would have
+            ElementCaches::collectCacheInfoForElement($this->eagerLoadState->element);
+
+            return $this->eagerLoadState->element;
+        }
+
+        return $this->linkType->element($this->value);
     }
 
     /**

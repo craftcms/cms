@@ -183,7 +183,7 @@
 - Relational fields now have a “Thumb Size” setting, like element index View menus, with “Small”, “Medium”, and “Large” options for the List and Inline list view modes, plus “XL” and “2XL” for the Thumbs view mode. ([#20257](https://github.com/craftcms/cms/pull/20257))
 - Required Dropdown fields without a default option now show “Select…” until an option is chosen, rather than the first option. Set a default option to keep the previous behavior. ([#21152](https://github.com/craftcms/cms/issues/21152), [#21154](https://github.com/craftcms/cms/pull/21154))
 - Fixed a bug where saving an unchanged field could write settings that didn’t match project config. ([#21408](https://github.com/craftcms/cms/pull/21408))
-- Link fields can now be eager-loaded, including nested paths such as `linkField.image`. Without eager-loading, the linked elements of all elements from the same query are now fetched together the first time one is needed. ([#20841](https://github.com/craftcms/cms/pull/20841))
+- Link fields can now be eager-loaded, including nested paths such as `linkField.image`, and counted. Without eager-loading, the linked elements of all elements from the same query are now fetched together the first time one is needed. ([#20841](https://github.com/craftcms/cms/pull/20841))
 
 ### Mail
 - Removed legacy `projectConfig.email` mail settings and mail transport adapter configuration in favor of Laravel's `mail` config and drivers.
