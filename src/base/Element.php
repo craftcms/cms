@@ -6720,7 +6720,7 @@ JS,
 
         return array_merge([
             Craft::t('app', 'ID') => fn(): int|false => $this->id ?? false,
-            Craft::t('app', 'Status') => function() {
+            Craft::t('app', 'Status') => function(): false|string {
                 if (!static::hasStatuses()) {
                     return false;
                 }

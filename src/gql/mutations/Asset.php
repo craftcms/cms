@@ -93,7 +93,7 @@ class Asset extends Mutation
             'name' => "save_{$volume->handle}_Asset",
             'description' => 'Save an asset.',
             'args' => $mutationArguments,
-            'resolve' => [$resolver, 'saveAsset'],
+            'resolve' => $resolver->saveAsset(...),
             'type' => $generatedType,
         ];
     }

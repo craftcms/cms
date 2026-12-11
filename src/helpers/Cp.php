@@ -3332,7 +3332,7 @@ JS;
 
         return (
             $field->isMultiInstance() ||
-            !$fieldLayout->isFieldIncluded(function(BaseField $field) use ($attribute, $uid) {
+            !$fieldLayout->isFieldIncluded(function(BaseField $field) use ($attribute, $uid): bool {
                 if ($field instanceof CustomField) {
                     return $field->getFieldUid() === $uid;
                 }
@@ -3380,7 +3380,7 @@ JS;
             ],
         ];
 
-        $rows = array_map(function(array $field) {
+        $rows = array_map(function(array $field): array {
             if (isset($field['uid'])) {
                 $field['hiddenInputs'] = [
                     'uid' => $field['uid'],
@@ -3577,7 +3577,7 @@ JS, [
      */
     public static function normalizeMenuItems(array $items): array
     {
-        return array_map(function(array $item) {
+        return array_map(function(array $item): array {
             if (!isset($item['type'])) {
                 if (isset($item['url'])) {
                     $item['type'] = MenuItemType::Link;
@@ -3655,7 +3655,7 @@ JS, [
 
             $totalSites += count($groupSites);
 
-            $groupSiteItems = array_map(function(Site $site) use ($sites, $path, $params, $selectedSite) {
+            $groupSiteItems = array_map(function(Site $site) use ($sites, $path, $params, $selectedSite): array {
                 if (isset($params['returnUrl'])) {
                     // swap the `site` param in the `returnUrl` URL too
                     $params['returnUrl'] = str_replace(':QS:', '?', $params['returnUrl'], $count);

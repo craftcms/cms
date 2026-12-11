@@ -5,7 +5,7 @@ use Symfony\Component\VarDumper\Dumper\HtmlDumper;
 return [
     'class' => craft\web\Application::class,
     'components' => [
-        'dumper' => function() {
+        'dumper' => function(): HtmlDumper {
             $dumper = new HtmlDumper();
             $dumper->setTheme('light');
             return $dumper;

@@ -310,7 +310,7 @@ class AssetQuery extends ElementQuery
      */
     public function volume(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getVolumes()->getVolumeByHandle($item);
             }

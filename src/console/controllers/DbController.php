@@ -530,7 +530,7 @@ MD);
         $this->stdout("Detecting the current table prefix …\n");
 
         $patterns = array_map(
-            function(string $name) {
+            function(string $name): string {
                 // based on Schema::getRawTableName()
                 $name = preg_replace('/\\{\\{(.*?)}}/', '\1', $name);
                 $name = preg_replace_callback('/[^%]+/', fn($match): string => preg_quote($match[0], '/'), $name);

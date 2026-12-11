@@ -68,7 +68,7 @@ class FieldsController extends Controller
         try {
             /** @var Collection<string,FieldInterface> $fields */
             $fields = Collection::make($handles)
-                ->map(function(string $handle) use ($fieldsService) {
+                ->map(function(string $handle) use ($fieldsService): MergeableFieldInterface {
                     $field = $fieldsService->getFieldByHandle($handle);
                     if (!$field instanceof MergeableFieldInterface) {
                         $message = $field ? sprintf("%s fields don’t support merging.\n", $field::displayName()) : null;

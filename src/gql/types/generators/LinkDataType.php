@@ -86,7 +86,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                             $fields[$linkType::id()] = [
                                 'name' => $linkType::id(),
                                 'type' => $linkType::elementGqlType(),
-                                'resolve' => function(LinkFieldData $value) use ($linkType) {
+                                'resolve' => function(LinkFieldData $value) use ($linkType): ?ElementInterface {
                                     if ($value->getType() === $linkType::id()) {
                                         return $value->getElement();
                                     }

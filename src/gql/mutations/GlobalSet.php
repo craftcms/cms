@@ -66,7 +66,7 @@ class GlobalSet extends Mutation
             'name' => "save_{$globalSet->handle}_GlobalSet",
             'description' => 'Update the ”' . $globalSet . '“ global set.',
             'args' => $mutationArguments,
-            'resolve' => [$resolver, 'saveGlobalSet'],
+            'resolve' => $resolver->saveGlobalSet(...),
             'type' => $generatedType,
         ];
     }

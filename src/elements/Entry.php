@@ -833,13 +833,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
-        switch ($attribute) {
-            case 'authors':
-                $elementQuery->andWith(['authors', ['status' => null]]);
-                break;
-            default:
-                parent::prepElementQueryForTableAttribute($elementQuery, $attribute);
-        }
+        match ($attribute) {
+            'authors' => $elementQuery->andWith(['authors', ['status' => null]]),
+            default => parent::prepElementQueryForTableAttribute($elementQuery, $attribute),
+        };
     }
 
     /**
@@ -1545,7 +1542,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             return parent::previewTargets();
         }
 
-        return array_map(function(array $previewTarget) {
+        return array_map(function(array $previewTarget): array {
             $previewTarget['label'] = Craft::t('site', $previewTarget['label']);
             return $previewTarget;
         }, $this->getSection()->previewTargets ?? []);
@@ -2611,7 +2608,7 @@ JS, [
         $this->_applyActionBtnEntryTypeCompatibility();
 
         // Type
-        $fields['type'] = (function() use ($static) {
+        $fields['type'] = (function() use ($static): ?string {
             $entryTypes = $this->getAvailableEntryTypes();
             if (!ArrayHelper::contains($entryTypes, fn(EntryType $entryType): bool => $entryType->id === $this->typeId)) {
                 $entryTypes[] = $this->getType();
@@ -2646,7 +2643,7 @@ JS, [
 
         // Parent
         if ($section?->type === Section::TYPE_STRUCTURE && $section->maxLevels !== 1) {
-            $fields['parent'] = (function() use ($static, $section) {
+            $fields['parent'] = (function() use ($static, $section): string {
                 $parentQuery = self::find()
                     ->site('*')
                     ->preferSites([$this->siteId])
@@ -2691,7 +2688,7 @@ JS, [
                 $section->maxAuthors !== 0 &&
                 Craft::$app->edition !== CmsEdition::Solo
             ) {
-                $fields['authors'] = (function() use ($static, $section, $user) {
+                $fields['authors'] = (function() use ($static, $section, $user): string {
                     $authors = $this->getAuthors();
                     return Cp::elementSelectFieldHtml([
                         'status' => $this->getAttributeStatus('authorIds'),

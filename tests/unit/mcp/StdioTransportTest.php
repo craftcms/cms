@@ -103,7 +103,7 @@ class StdioTransportTest extends TestCase
         self::assertFalse($responses['update']['result']['isError']);
         self::assertEquals(
             ["fields.$uid.instructions" => 'Changed elsewhere', "fields.$uid.name" => 'MCP Tagline 2'],
-            array_map([Json::class, 'decode'], (new Query())
+            array_map(Json::decode(...), (new Query())
                 ->select(['value', 'path'])
                 ->from(Table::PROJECTCONFIG)
                 ->where(['path' => ["fields.$uid.name", "fields.$uid.instructions"]])

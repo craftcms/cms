@@ -270,7 +270,7 @@ class Gql
             }
 
             // Fall back to the parent type’s resolver, so directives are still applied
-            $resolve ??= $resolveInfo->parentType->resolveFieldFn ?? [Executor::class, 'defaultFieldResolver'];
+            $resolve ??= $resolveInfo->parentType->resolveFieldFn ?? Executor::defaultFieldResolver(...);
             return call_user_func($resolve, $source, $arguments, $context, $resolveInfo);
         };
 
@@ -768,7 +768,7 @@ class Gql
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
     {
-        return static function($childComplexity, $args) use ($baseComplexity) {
+        return static function($childComplexity, $args) use ($baseComplexity): float|int {
             $complexityScore = $childComplexity + $baseComplexity;
             $relatedArguments = ['relatedToAssets', 'relatedToEntries', 'relatedToUsers', 'relatedToCategories', 'relatedToTags'];
 

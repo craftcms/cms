@@ -277,7 +277,7 @@ class OAuth extends Component
 
         // The personal access client has no `scopes`, so any resource’s repository can issue the token.
         $repository = new Repositories(reset($resources));
-        $token = $repository->getNewToken($repository->getClientEntity($this->personalAccessClientId()), array_map(function(string $id) {
+        $token = $repository->getNewToken($repository->getClientEntity($this->personalAccessClientId()), array_map(function(string $id): Scope {
             $scope = new Scope();
             $scope->setIdentifier($id);
             return $scope;
