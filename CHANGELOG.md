@@ -2,7 +2,9 @@
 
 ## Unreleased
 
+- Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
 - Upload notifications for images that look like copies of existing ones now offer to keep the upload or compare it with the existing images, where it can be discarded or replace one of them. ([#21159](https://github.com/craftcms/cms/pull/21159))
+- Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where volume names with `&`, `<`, `>`, or quotes were shown HTML-encoded in the Assets index’s folder breadcrumbs and upload notifications. ([#21159](https://github.com/craftcms/cms/pull/21159))
 
 ## 6.0.0-beta.4 - 2026-12-10
@@ -317,7 +319,7 @@
 - Fixed a bug where the two-step verification setup screen and elevated session prompts included control panel URLs on the front end. ([#21225](https://github.com/craftcms/cms/pull/21225), [#21538](https://github.com/craftcms/cms/pull/21538))
 - Fixed display bugs on the two-step verification setup screen and in its slideouts. ([#21225](https://github.com/craftcms/cms/pull/21225))
 - Fixed a bug where the dot grid behind control panel error pages wasn’t centered. ([#20960](https://github.com/craftcms/cms/pull/20960))
-- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. ([GHSA-vr5f-x4ch-vcpx](https://github.com/craftcms/cms/security/advisories/GHSA-vr5f-x4ch-vcpx))
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-qxjg-58h2-wphv)
