@@ -21,13 +21,4 @@ use Codeception\Module;
  */
 class Functional extends Module
 {
-    /**
-     * Returns a header from the last response.
-     */
-    public function grabResponseHeader(string $name): ?string
-    {
-        /** @var \Codeception\Module\Yii2 $craft */
-        $craft = $this->getModule('\craft\test\Craft');
-        return $craft->client->getInternalResponse()->getHeader($name);
-    }
 }
