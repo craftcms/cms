@@ -3,7 +3,7 @@
   import {t} from '@craftcms/ui';
   import {useResizeObserver} from '@vueuse/core';
   import type {DashboardWidget} from './types';
-  import {isTintedColor, provideWidgetColor} from './useWidgetColor';
+  import {provideWidgetColor} from './useWidgetColor';
   import {provideWidgetHeader} from './useWidgetHeader';
 
   const props = defineProps<{
@@ -70,7 +70,6 @@
     :data-id="widget.id"
     :data-type="widget.type"
     :data-title="widget.title"
-    :data-color="isTintedColor(widget.color) ? widget.color : undefined"
     :data-highlighted="highlighted || undefined"
   >
     <!-- The legacy Craft.Widget API finds the card inside .front. -->
@@ -146,8 +145,7 @@
     height: auto !important;
   }
 
-  /* Outlined like a Matrix block being edited (see matrix.css), by an overlay
-   since the card paints inside its own shadow root. */
+  /* An overlay, since the card paints inside its own shadow root. */
   .dashboard-widget::after {
     content: '';
     position: absolute;
@@ -163,10 +161,6 @@
       0 0 0 1px var(--c-color-accent-border-normal),
       0 0 2px 3px var(--c-color-accent-border-quiet);
     opacity: 1;
-  }
-
-  .dashboard-widget[data-highlighted][data-color]::after {
-    outline-color: var(--c-color-border-loud);
   }
 
   /* The title row the widget's component renders at the top of its card's

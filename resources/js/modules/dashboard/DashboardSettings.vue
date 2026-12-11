@@ -157,7 +157,7 @@
     expanded.value = new Set([...expanded.value, tab.key]);
     editingId.value = id;
     await nextTick();
-    (heading.value ?? root.value)?.scrollIntoView({block: 'nearest'});
+    heading.value?.scrollIntoView({block: 'nearest'});
   }
 
   /**

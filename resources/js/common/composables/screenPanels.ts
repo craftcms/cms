@@ -35,10 +35,7 @@ export interface ScreenPanels {
   readonly railPanels: ComputedRef<readonly DetailsPanel[]>;
   /** The open panel, or `null` when the column is folded to its rail. */
   readonly openPanelId: Readonly<ShallowRef<string | null>>;
-  /**
-   * The open panel while the column slides shut, after which it closes. To
-   * the person it's already closed, and opening it again keeps it open.
-   */
+  /** The open panel while the column slides shut, which counts as closed. */
   readonly closingPanelId: Readonly<ShallowRef<string | null>>;
   /**
    * The panel the shell folded the column on for lack of room, which comes

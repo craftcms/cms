@@ -49,9 +49,8 @@ export function useScreenRegions(
   }
 
   /**
-   * Whether there are panels to show: ones in the rail, or an open one the
-   * page opened without a button there. The open id can outlive its page's
-   * panels, so it only counts while that panel is here.
+   * Whether there are panels to show: ones in the rail, or an open one
+   * without a button. The open id can outlive its panel, so check it's here.
    */
   function hasPanels(): boolean {
     if (hasRail()) {

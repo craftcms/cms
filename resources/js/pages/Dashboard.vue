@@ -408,7 +408,6 @@
   /** The settings as last changed, for the slideout's unsaved-changes prompt. */
   const editedSettings = shallowRef('');
   let editingPanel: string | null = null;
-  /** The widget as saved, once it is. */
   let savedWidget: DashboardWidget | false | null = null;
 
   /** Opens a widget's settings by its ID, wherever it is. */
@@ -423,7 +422,6 @@
     }
   }
 
-  /** Opens a widget's settings in a slideout. */
   function editWidget(widget: DashboardWidget, tab: string) {
     // A new widget isn't added without its settings.
     if (editing.value) {

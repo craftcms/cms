@@ -27,11 +27,7 @@ import type {ScreenPageProps} from '@/common/composables/screen';
  */
 const panels = reactive<SlideoutInstance[]>([]);
 
-/**
- * Panels that have closed but are still sliding away. They're out of the
- * stack, so nothing else treats them as open, and only rendered until
- * they're gone.
- */
+/** Closed panels, rendered only while they slide away. */
 const leaving = reactive<SlideoutInstance[]>([]);
 
 let nextId = 0;

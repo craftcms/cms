@@ -217,9 +217,9 @@ export function useDashboard(
    *
    * The grid lays itself out again from a resize observer created before
    * this one, so by the time this one reports, the widgets are in their new
-   * places but not yet painted there. A width that changes over a moment,
-   * such as while the details column slides open, is followed until it
-   * changes how many columns there are.
+   * places but not yet painted there. A width that's animating, such as
+   * while the details column slides, is followed until the column count
+   * changes.
    */
   function reflow(change: () => void) {
     const element = container.value;

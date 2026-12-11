@@ -29,7 +29,6 @@
     }
   );
 
-  /** The widget whose row is hovered. */
   let hovered: DashboardWidget | null = null;
 
   function highlight(widget: DashboardWidget | null): void {

@@ -46,11 +46,7 @@
     column: (): HTMLElement | undefined => column.value?.$el,
   });
 
-  /**
-   * Slides the open column in, as though it had been behind the content all
-   * along and the content's edge were moving back to uncover it, or out, the
-   * content's edge moving over it again.
-   */
+  /** Slides the column in or out, as though it were behind the content. */
   function slide(direction: 'in' | 'out'): DetailsColumnSlide | null {
     current?.cancel();
 
@@ -65,8 +61,7 @@
       return null;
     }
 
-    // The shell's three columns, resolved to pixels: the nav, the content
-    // and this one.
+    // The nav, the content and this column, in pixels.
     const tracks = getComputedStyle(layout).gridTemplateColumns.split(' ');
     const [nav, main, details] = tracks.map(parseFloat);
 
@@ -189,8 +184,7 @@
     box-shadow: var(--cp-details-edge-shadow, none);
   }
 
-  /* While the content's edge slides over it, the pane keeps its width, held
-     against the far edge, as though it were behind the content. */
+  /* The pane keeps its width, held against the far edge, while it slides. */
   .cp-content__details--sliding {
     overflow: clip;
   }

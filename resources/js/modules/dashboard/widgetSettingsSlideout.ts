@@ -4,18 +4,17 @@ import WidgetSettingsSlideout from './WidgetSettingsSlideout.vue';
 
 export interface OpenWidgetSettingsOptions {
   title: () => string;
-  /** The settings as they stand, serialized, so the panel can tell when they've changed. */
+  /** The settings, serialized, for the unsaved-changes prompt. */
   settings: () => string;
-  /** Receives the panel's body to teleport the settings into, or `null` once it's gone. */
+  /** Gets the body to teleport the settings into, or `null` once it's gone. */
   mount: (target: HTMLElement | null) => void;
-  /** Saves the settings. The opener closes the panel once they're saved. */
+  /** The opener closes the panel once they're saved. */
   save: () => void;
-  opener?: HTMLElement | null;
   returnFocus?: () => HTMLElement | null | undefined;
   onClosed: () => void;
 }
 
-export type WidgetSettingsContext = Pick<
+type WidgetSettingsContext = Pick<
   OpenWidgetSettingsOptions,
   'title' | 'settings' | 'mount' | 'save'
 >;
@@ -32,13 +31,8 @@ export function takeWidgetSettingsContext(id: string): WidgetSettingsContext {
   return context;
 }
 
-/**
- * Opens a widget's settings in a slideout. The panel only provides the
- * chrome: the dashboard teleports the settings into it, so they stay in step
- * with the widget they're for.
- */
+/** Opens a widget's settings in a slideout. */
 export function openWidgetSettings({
-  opener,
   returnFocus,
   onClosed,
   ...context
@@ -51,7 +45,7 @@ export function openWidgetSettings({
   const panel = openSlideoutWith(
     WidgetSettingsSlideout as InertiaPageComponent,
     {contextId},
-    {opener, returnFocus, onClosed}
+    {returnFocus, onClosed}
   );
 
   if (!panel) {

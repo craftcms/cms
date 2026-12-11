@@ -1,9 +1,5 @@
 <script setup lang="ts">
-  /**
-   * A widget's settings, as a slideout panel.
-   *
-   * Only the chrome: the dashboard teleports the settings into it.
-   */
+  /** The slideout chrome for a widget's settings, which the dashboard teleports in. */
   import {useForm} from '@inertiajs/vue3';
   import {onBeforeUnmount, onMounted, useTemplateRef, watch} from 'vue';
   import CpContainer from '@/common/components/CpContainer.vue';
