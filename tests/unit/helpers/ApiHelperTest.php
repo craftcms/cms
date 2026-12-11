@@ -34,7 +34,7 @@ class ApiHelperTest extends TestCase
             self::assertSame(Craft::$app->getSites()->getPrimarySite()->getBaseUrl(), $headers['X-Craft-Primary-Site-Url']);
             self::assertStringEndsWith('/' . $generalConfig->cpTrigger, $headers['X-Craft-Cp-Url']);
             self::assertSame(
-                sprintf('devMode:%d,allowAdminChanges:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges),
+                sprintf('devMode:%d,allowAdminChanges:%d,disallowRobots:%d', $generalConfig->devMode, $generalConfig->allowAdminChanges, $generalConfig->disallowRobots),
                 $headers['X-Craft-Health'],
             );
         } finally {
@@ -65,8 +65,12 @@ class ApiHelperTest extends TestCase
             self::assertSame('https://cp.example.com', Api::headers()['X-Craft-Host']);
 
             Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
-            Api::processResponseHeaders(['x-craft-license-info' => 'craft:1;pro;mismatched']);
+            Api::processResponseHeaders([
+                'x-craft-allow-trials' => '0',
+                'x-craft-license-info' => 'craft:1;pro;mismatched',
+            ]);
             self::assertSame('cp.example.com', Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO_HOST));
+            self::assertSame(0, Craft::$app->getCache()->get('editionTestableDomain@cp.example.com'));
         });
     }
 
@@ -76,8 +80,12 @@ class ApiHelperTest extends TestCase
             self::assertArrayNotHasKey('X-Craft-Host', Api::headers());
 
             Craft::$app->getCache()->set(App::CACHE_KEY_LICENSE_INFO_HOST, 'stale.example.com');
-            Api::processResponseHeaders(['x-craft-license-info' => 'craft:1;pro;mismatched']);
+            Api::processResponseHeaders([
+                'x-craft-allow-trials' => '0',
+                'x-craft-license-info' => 'craft:1;pro;mismatched',
+            ]);
             self::assertFalse(Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO_HOST));
+            self::assertIsArray(Craft::$app->getCache()->get(App::CACHE_KEY_LICENSE_INFO));
         });
     }
 
@@ -115,5 +123,6 @@ class ApiHelperTest extends TestCase
         $cache = Craft::$app->getCache();
         $cache->delete(App::CACHE_KEY_LICENSE_INFO);
         $cache->delete(App::CACHE_KEY_LICENSE_INFO_HOST);
+        $cache->delete('editionTestableDomain@cp.example.com');
     }
 }
