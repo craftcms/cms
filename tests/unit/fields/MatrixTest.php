@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Entry;
 use craft\events\DefineEntryTypesForFieldEvent;
@@ -33,12 +34,7 @@ class MatrixTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider nestedElementManagerViewModeDataProvider
-     * @param string $viewMode
-     * @param bool $rendersEntries
-     * @return void
-     */
+    #[DataProvider('nestedElementManagerViewModeDataProvider')]
     public function testNestedElementManagerViewModeUsesDefinedEntryTypes(string $viewMode, bool $rendersEntries): void
     {
         $owner = new Entry([
@@ -106,11 +102,7 @@ class MatrixTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider nestedElementManagerViewModeDataProvider
-     * @param string $viewMode
-     * @return void
-     */
+    #[DataProvider('nestedElementManagerViewModeDataProvider')]
     public function testNestedElementManagerViewModeUsesAllEntryTypesWithoutHandlers(string $viewMode): void
     {
         $owner = new Entry([

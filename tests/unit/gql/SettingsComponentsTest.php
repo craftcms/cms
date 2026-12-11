@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset as AssetElement;
 use craft\elements\Category as CategoryElement;
@@ -48,9 +49,6 @@ use UnitTester;
 
 class SettingsComponentsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -131,12 +129,8 @@ class SettingsComponentsTest extends TestCase
 
     /**
      * Test that the settings fields are only available when their component is included in the schema.
-     *
-     * @dataProvider conditionalFieldDataProvider
-     * @param callable $getFields
-     * @param string $fieldName
-     * @param string $component
      */
+    #[DataProvider('conditionalFieldDataProvider')]
     public function testConditionalFields(callable $getFields, string $fieldName, string $component): void
     {
         $gql = Craft::$app->getGql();
@@ -152,13 +146,8 @@ class SettingsComponentsTest extends TestCase
 
     /**
      * Test resolving the settings fields on elements and settings types.
-     *
-     * @dataProvider resolverDataProvider
-     * @param string $gqlTypeClass
-     * @param callable $getSource
-     * @param string $fieldName
-     * @param callable $expected
      */
+    #[DataProvider('resolverDataProvider')]
     public function testResolvers(string $gqlTypeClass, callable $getSource, string $fieldName, callable $expected): void
     {
         $source = $getSource($this);
@@ -344,11 +333,11 @@ GQL, debugMode: true);
             [AssetGqlType::class, fn(self $test) => $test->make(AssetElement::class, ['getVolume' => $volume]), 'volume', fn() => $volume],
             [CategoryGqlType::class, fn(self $test) => $test->make(CategoryElement::class, ['getGroup' => $categoryGroup]), 'group', fn() => $categoryGroup],
             [TagGqlType::class, fn(self $test) => $test->make(TagElement::class, ['getGroup' => $tagGroup]), 'group', fn() => $tagGroup],
-            [SectionGqlType::class, fn(self $test) => $test->make(Section::class, ['getEntryTypes' => [$entryType]]), 'entryTypes', fn() => [$entryType]],
-            [SectionGqlType::class, fn() => $section, 'handle', fn() => 'news'],
-            [EntryTypeGqlType::class, fn() => $entryType, 'color', fn() => 'red'],
-            [SiteGqlType::class, fn() => $site, 'baseUrl', fn() => 'https://example.test/'],
-            [SiteGqlType::class, fn() => $site, 'enabled', fn() => true],
+            [SectionGqlType::class, fn(self $test) => $test->make(Section::class, ['getEntryTypes' => [$entryType]]), 'entryTypes', fn(): array => [$entryType]],
+            [SectionGqlType::class, fn() => $section, 'handle', fn(): string => 'news'],
+            [EntryTypeGqlType::class, fn() => $entryType, 'color', fn(): string => 'red'],
+            [SiteGqlType::class, fn() => $site, 'baseUrl', fn(): string => 'https://example.test/'],
+            [SiteGqlType::class, fn() => $site, 'enabled', fn(): bool => true],
         ];
     }
 }

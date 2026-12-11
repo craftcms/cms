@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\UrlHelper;
@@ -36,51 +37,29 @@ class UrlHelperTest extends TestCase
     public const FILE_PATH_1 = 'C:';
     public const FILE_PATH_2 = 'C:\foo\bar.txt';
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var string
-     */
     protected string $cpTrigger;
 
-    /**
-     * @dataProvider buildQueryDataProvider
-     * @param string $expected
-     * @param array $params
-     */
+    #[DataProvider('buildQueryDataProvider')]
     public function testBuildQuery(string $expected, array $params): void
     {
         self::assertSame($expected, UrlHelper::buildQuery($params));
     }
 
-    /**
-     * @dataProvider isRootRelativeUrlDataProvider
-     * @param string $url
-     * @param bool $expected
-     */
+    #[DataProvider('isRootRelativeUrlDataProvider')]
     public function testIsRootRelativeUrl(bool $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::isRootRelativeUrl($url));
     }
 
-    /**
-     * @dataProvider isAbsoluteUrlDataProvider
-     * @param bool $expected
-     * @param string $url
-     */
+    #[DataProvider('isAbsoluteUrlDataProvider')]
     public function testIsAbsoluteUrl(bool $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::isAbsoluteUrl($url));
     }
 
-    /**
-     * @dataProvider isFulUrlDataProvider
-     * @param bool $expected
-     * @param string $url
-     */
+    #[DataProvider('isFulUrlDataProvider')]
     public function testIsFullUrl(bool $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::isFullUrl($url));
@@ -90,13 +69,8 @@ class UrlHelperTest extends TestCase
      * Test that control panel URLs are created. We do some hand modification work to construct an 'expected' result based on the cp trigger
      * config variable. We cant do this (yet)(https://github.com/Codeception/Codeception/issues/4087) as the Craft::$app var and thus
      * the cpTrigger variable inst easily accessible in the dataProvider methods.
-     *
-     * @dataProvider cpUrlCreationDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param array $params
-     * @param string $scheme
      */
+    #[DataProvider('cpUrlCreationDataProvider')]
     public function testCpUrlCreation(string $expected, string $path, array $params, string $scheme = 'https'): void
     {
         $this->tester->mockCraftMethods('request', [
@@ -114,94 +88,62 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::url($path, $params, $scheme));
     }
 
-    /**
-     * @dataProvider urlWithSchemeDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string $scheme
-     */
+    #[DataProvider('urlWithSchemeDataProvider')]
     public function testUrlWithScheme(string $expected, string $url, string $scheme): void
     {
         self::assertSame($expected, UrlHelper::urlWithScheme($url, $scheme));
     }
 
-    /**
-     * @dataProvider urlWithTokenDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string $token
-     */
+    #[DataProvider('urlWithTokenDataProvider')]
     public function testUrlWithToken(string $expected, string $url, string $token): void
     {
         Craft::$app->getConfig()->getGeneral()->useSslOnTokenizedUrls = true;
         self::assertSame($expected, UrlHelper::urlWithToken($url, $token));
     }
 
-    /**
-     * @dataProvider urlWithParametersDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param array|string $params
-     */
+    #[DataProvider('urlWithParametersDataProvider')]
     public function testUrlWithParams(string $expected, string $url, array|string $params): void
     {
         self::assertSame($expected, UrlHelper::urlWithParams($url, $params));
     }
 
-    /**
-     * @dataProvider stripQueryStringDataProvider
-     * @param string $expected
-     * @param string $url
-     */
+    #[DataProvider('stripQueryStringDataProvider')]
     public function testStripQueryString(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::stripQueryString($url));
     }
 
-    /**
-     * @dataProvider removeParamDataProvider
-     * @param string $expected
-     * @param string $url
-     * @param string $param
-     */
+    #[DataProvider('removeParamDataProvider')]
     public function testRemoveParam(string $expected, string $url, string $param): void
     {
         self::assertSame($expected, UrlHelper::removeParam($url, $param));
     }
 
     /**
-     * @dataProvider removeParamsDataProvider
-     * @param string $expected
-     * @param string $url
      * @param string[] $params
      */
+    #[DataProvider('removeParamsDataProvider')]
     public function testRemoveParams(string $expected, string $url, array $params): void
     {
         self::assertSame($expected, UrlHelper::removeParams($url, $params));
     }
 
     /**
-     * @dataProvider removeAllParamsDataProvider
-     * @param string $expected
-     * @param string $url
      * @param string[] $except
      */
+    #[DataProvider('removeAllParamsDataProvider')]
     public function testRemoveAllParams(string $expected, string $url, array $except = []): void
     {
         self::assertSame($expected, UrlHelper::removeAllParams($url, $except));
     }
 
-    /**
-     * @dataProvider encodeParamsDataProvider
-     */
+    #[DataProvider('encodeParamsDataProvider')]
     public function testEncodeParams(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::encodeParams($url));
     }
 
-    /**
-     * @dataProvider encodeUrlDataProvider
-     */
+    #[DataProvider('encodeUrlDataProvider')]
     public function testEncodeUrl(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::encodeUrl($url));
@@ -209,26 +151,26 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests the UrlHelper::rootRelativeUrl() method.
-     *
-     * @dataProvider rootRelativeUrlDataProvider
-     * @param string $url
-     * @param string $expected
      */
+    #[DataProvider('rootRelativeUrlDataProvider')]
     public function testRootRelativeUrl(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::rootRelativeUrl($url));
     }
 
     /**
-     * Tests the UrlHelper::url() method.
-     *
-     * @dataProvider urlFunctionDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param array|string|false|null $params
-     * @param string|null $scheme
-     * @param bool|null $showScriptName
+     * Tests the UrlHelper::absoluteUrl() method.
      */
+    #[DataProvider('absoluteUrlDataProvider')]
+    public function testAbsoluteUrl(string $expected, string $url, ?string $baseUrl): void
+    {
+        self::assertSame($expected, UrlHelper::absoluteUrl($url, $baseUrl));
+    }
+
+    /**
+     * Tests the UrlHelper::url() method.
+     */
+    #[DataProvider('urlFunctionDataProvider')]
     public function testUrlFunction(string $expected, string $path = '', array|string|false|null $params = null, ?string $scheme = null, ?bool $showScriptName = null): void
     {
         $scheme ??= 'https';
@@ -236,11 +178,7 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::url($path, $params, $scheme, $showScriptName));
     }
 
-    /**
-     * @dataProvider hostInfoDataProvider
-     * @param string $expected
-     * @param string $url
-     */
+    #[DataProvider('hostInfoDataProvider')]
     public function testHostInfoRetrieval(string $expected, string $url): void
     {
         self::assertSame($expected, UrlHelper::hostInfo($url));
@@ -261,14 +199,7 @@ class UrlHelperTest extends TestCase
         self::assertSame('http', UrlHelper::getSchemeForTokenizedUrl());
     }
 
-    /**
-     * @dataProvider siteUrlDataProvider
-     * @param string $expected
-     * @param string $path
-     * @param array|string|null $params
-     * @param string|null $scheme
-     * @param int|null $siteId
-     */
+    #[DataProvider('siteUrlDataProvider')]
     public function testSiteUrl(string $expected, string $path, array|string|null $params = null, ?string $scheme = null, ?int $siteId = null): void
     {
         $scheme ??= 'https';
@@ -293,9 +224,6 @@ class UrlHelperTest extends TestCase
         self::assertSame($expected, UrlHelper::siteUrl('endpoint'));
     }
 
-    /**
-     * @return void
-     */
     public function testActionUrl(): void
     {
         $expected = Craft::getAlias('@web/index.php?p=actions/endpoint');
@@ -310,14 +238,11 @@ class UrlHelperTest extends TestCase
      */
     public function testSiteUrlExceptions(): void
     {
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             UrlHelper::siteUrl('', null, null, 12892);
         });
     }
 
-    /**
-     * @return array
-     */
     public static function buildQueryDataProvider(): array
     {
         return [
@@ -344,9 +269,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAbsoluteUrlDataProvider(): array
     {
         return [
@@ -363,9 +285,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isFulUrlDataProvider(): array
     {
         return [
@@ -383,9 +302,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isRootRelativeUrlDataProvider(): array
     {
         return [
@@ -396,9 +312,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function cpUrlCreationDataProvider(): array
     {
         return [
@@ -443,8 +356,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::stripQueryString() method
-     *
-     * @return array
      */
     public static function stripQueryStringDataProvider(): array
     {
@@ -470,8 +381,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::removeParam() method
-     *
-     * @return array
      */
     public static function removeParamDataProvider(): array
     {
@@ -506,8 +415,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::removeParams() method
-     *
-     * @return array
      */
     public static function removeParamsDataProvider(): array
     {
@@ -547,8 +454,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::removeAllParams() method
-     *
-     * @return array
      */
     public static function removeAllParamsDataProvider(): array
     {
@@ -593,8 +498,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::urlWithParams() method
-     *
-     * @return array
      */
     public static function urlWithParametersDataProvider(): array
     {
@@ -689,8 +592,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::urlWithToken()
-     *
-     * @return array
      */
     public static function urlWithTokenDataProvider(): array
     {
@@ -728,8 +629,6 @@ class UrlHelperTest extends TestCase
 
     /**
      * Tests for UrlHelper::urlWithScheme()
-     *
-     * @return array
      */
     public static function urlWithSchemeDataProvider(): array
     {
@@ -782,9 +681,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encodeParamsDataProvider(): array
     {
         return [
@@ -798,10 +694,7 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
-    public function encodeUrlDataProvider(): array
+    public static function encodeUrlDataProvider(): array
     {
         return [
             ['https://domain/fr/offices/gen%C3%AAve', 'https://domain/fr/offices/genêve'],
@@ -812,9 +705,24 @@ class UrlHelperTest extends TestCase
     }
 
     /**
+     * Tests for UrlHelper::absoluteUrl()
+     */
+    public static function absoluteUrlDataProvider(): array
+    {
+        return [
+            'root-relative, current site' => ['https://test.craftcms.test/uploads/a.png', '/uploads/a.png', null],
+            'root-relative, base with a path' => ['https://example.com/uploads/a.png', '/uploads/a.png', 'https://example.com/fr/'],
+            'path-relative, base with a path' => ['https://example.com/fr/uploads/a.png', 'uploads/a.png', 'https://example.com/fr/'],
+            'protocol-relative' => ['http://cdn.example.com/a.png', '//cdn.example.com/a.png', 'http://example.com/'],
+            'query and fragment' => ['https://example.com/a.png?v=2#top', '/a.png?v=2#top', 'https://example.com/'],
+            'unencoded characters' => ['https://example.com/uploads/caf%C3%A9%20au%20lait.png', '/uploads/café au lait.png', 'https://example.com/'],
+            'already absolute' => ['https://cdn.example.com/a.png', 'https://cdn.example.com/a.png', 'https://example.com/'],
+            'relative base' => ['/a.png', '/a.png', '/fr/'],
+        ];
+    }
+
+    /**
      * Tests for UrlHelper::rootRelativeUrl()
-     *
-     * @return array
      */
     public static function rootRelativeUrlDataProvider(): array
     {
@@ -835,9 +743,6 @@ class UrlHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function urlFunctionDataProvider(): array
     {
         return [
@@ -914,9 +819,6 @@ class UrlHelperTest extends TestCase
     /**
      * Swaps URL tokens.
      *
-     * @param string $url
-     * @param string $scheme
-     * @return string
      */
     private function _prepExpectedUrl(string $url, string $scheme): string
     {

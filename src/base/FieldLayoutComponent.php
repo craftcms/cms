@@ -35,9 +35,6 @@ abstract class FieldLayoutComponent extends Model
      */
     public const EVENT_DEFINE_SHOW_IN_FORM = 'defineShowInForm';
 
-    /**
-     * @var UserCondition
-     */
     private static UserCondition $defaultUserCondition;
 
     /**
@@ -45,9 +42,6 @@ abstract class FieldLayoutComponent extends Model
      */
     private static array $defaultElementConditions = [];
 
-    /**
-     * @return UserCondition
-     */
     private static function defaultUserCondition(): UserCondition
     {
         return self::$defaultUserCondition ??= User::createCondition();
@@ -55,7 +49,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @return ElementConditionInterface
      */
     private static function defaultElementCondition(string $elementType): ElementConditionInterface
     {
@@ -98,8 +91,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Returns the layout this element belongs to.
-     *
-     * @return FieldLayout
      */
     public function getLayout(): FieldLayout
     {
@@ -108,8 +99,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Sets the layout this element belongs to.
-     *
-     * @param FieldLayout $layout
      */
     public function setLayout(FieldLayout $layout): void
     {
@@ -118,8 +107,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Returns whether this element can be conditional.
-     *
-     * @return bool
      */
     protected function conditional(): bool
     {
@@ -128,8 +115,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Returns whether this element has any conditions.
-     *
-     * @return bool
      */
     public function hasConditions(): bool
     {
@@ -138,8 +123,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Returns the user condition for this layout element.
-     *
-     * @return UserCondition|null
      */
     public function getUserCondition(): ?UserCondition
     {
@@ -163,8 +146,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Returns the element condition for this layout element.
-     *
-     * @return ElementConditionInterface|null
      */
     public function getElementCondition(): ?ElementConditionInterface
     {
@@ -194,8 +175,6 @@ abstract class FieldLayoutComponent extends Model
     }
 
     /**
-     * Normalizes a condition.
-     *
      * @template T of ConditionInterface
      * @param T|class-string<T>|array|null $condition
      * @phpstan-param T|class-string<T>|array{class:class-string<T>}|null $condition
@@ -247,7 +226,6 @@ abstract class FieldLayoutComponent extends Model
      * Subclasses should override [[settingsHtml()]] instead of this method.
      * :::
      *
-     * @return string
      * @since 4.0.0
      */
     public function getSettingsHtml(): string
@@ -260,8 +238,6 @@ abstract class FieldLayoutComponent extends Model
 
     /**
      * Returns the settings HTML for the layout element.
-     *
-     * @return string|null
      */
     protected function settingsHtml(): ?string
     {
@@ -271,7 +247,6 @@ abstract class FieldLayoutComponent extends Model
     /**
      * Returns the conditional settings HTML for the layout element.
      *
-     * @return string|null
      * @since 5.7.0
      */
     protected function conditionalSettingsHtml(): ?string
@@ -331,8 +306,6 @@ abstract class FieldLayoutComponent extends Model
      *
      * This will only be called if the field layout component has been saved with a [[uid|UUID]] already.
      *
-     * @param ElementInterface|null $element
-     * @return bool
      * @since 4.0.0
      */
     public function showInForm(?ElementInterface $element = null): bool

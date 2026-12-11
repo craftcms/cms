@@ -89,7 +89,6 @@ class Entry extends Query
      * Return the query fields for section level queries.
      *
      * @param EntryGqlType[] $entryTypeGqlTypes
-     * @return array
      * @throws InvalidConfigException
      */
     private static function sectionLevelFields(array $entryTypeGqlTypes): array
@@ -161,7 +160,6 @@ class Entry extends Query
      * Return the query fields for nested entry field queries.
      *
      * @param EntryGqlType[] $entryTypeGqlTypes
-     * @return array
      * @throws InvalidConfigException
      */
     private static function nestedEntryFieldLevelFields(array $entryTypeGqlTypes): array

@@ -56,7 +56,6 @@ class User extends Element
      * Unless the schema can query all users, only groups that the schema can query users in are returned, so that
      * membership in other groups isn’t exposed.
      *
-     * @param UserElement $user
      * @return UserGroup[]
      */
     private function resolveGroups(UserElement $user): array

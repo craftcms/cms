@@ -73,7 +73,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     /**
      * Returns a list of Font Awesome icon styles supported by the given icon.
      *
-     * @param string $name
      * @return string[]
      */
     private static function iconStyles(string $name): array
@@ -246,6 +245,11 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
         if ($customIcon = Icons::parse($value)) {
             [$set, $name] = $customIcon;
             return new IconData($name, [], $set);
+        }
+
+        // Only allow icon names, not file paths, URLs, or SVG markup
+        if (!preg_match('/^[\da-z\-]+$/', $value)) {
+            return null;
         }
 
         return new IconData($value, self::iconStyles($value));

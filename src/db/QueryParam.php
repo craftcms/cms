@@ -25,8 +25,6 @@ final class QueryParam
     /**
      * Parses a given query param, separating it into an array of values and the logical operator (`and`, `or`, `not`).
      *
-     * @param mixed $value
-     * @return self
      */
     public static function parse(mixed $value): self
     {
@@ -93,8 +91,6 @@ final class QueryParam
     /**
      * Extracts the logic operator (`and`, `or`, or `not`) from the beginning of an array.
      *
-     * @param array $values
-     * @return string|null
      * @since 3.7.40
      */
     public static function extractOperator(array &$values): ?string

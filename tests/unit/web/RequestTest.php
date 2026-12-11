@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\models\Site;
 use craft\services\Sites;
@@ -26,14 +27,8 @@ use yii\web\BadRequestHttpException;
  */
 class RequestTest extends TestCase
 {
-    /**
-     * @var Request
-     */
     protected Request $request;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -43,6 +38,25 @@ class RequestTest extends TestCase
                 'class' => SitesFixture::class,
             ],
         ];
+    }
+
+    public function testIgnoresRewriteUrlHeader(): void
+    {
+        $oldServer = $_SERVER;
+        $_SERVER = array_merge($oldServer, [
+            'REQUEST_URI' => '/foo/bar',
+            'SCRIPT_NAME' => '/index.php',
+            'SERVER_NAME' => 'craft.test',
+            'HTTP_X_REWRITE_URL' => '/actions/users/session-info',
+        ]);
+
+        // trustedHosts defaults to ['any'] in Craft, which keeps the header from being filtered out
+        $request = new Request(['trustedHosts' => ['any']]);
+        self::assertSame('/foo/bar', $request->getUrl());
+        self::assertSame('foo/bar', $request->getPathInfo());
+        self::assertFalse($request->getIsActionRequest());
+
+        $_SERVER = $oldServer;
     }
 
     /**
@@ -201,12 +215,7 @@ class RequestTest extends TestCase
         $_SERVER = $oldServer;
     }
 
-    /**
-     * @dataProvider isMobileBrowserDataProvider
-     * @param bool $expected
-     * @param string $userAgent
-     * @param bool $detectTablets
-     */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -221,7 +230,7 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
@@ -258,7 +267,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -272,7 +281,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
@@ -280,13 +289,7 @@ class RequestTest extends TestCase
         self::assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
     }
 
-    /**
-     * @dataProvider getUserIpDataProvider
-     * @param string|null $expected
-     * @param string|null $headerName
-     * @param string|null $headerValue
-     * @param int $filterOptions
-     */
+    #[DataProvider('getUserIpDataProvider')]
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
         if ($headerName !== null) {
@@ -296,11 +299,7 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->request->getUserIP($filterOptions));
     }
 
-    /**
-     * @dataProvider getClientOsDataProvider
-     * @param string $expected
-     * @param string $userAgent
-     */
+    #[DataProvider('getClientOsDataProvider')]
     public function testGetClientOs(string $expected, string $userAgent): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -362,13 +361,30 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getParamDataProvider
-     * @param mixed $expected
-     * @param mixed $defaultValue
-     * @param array $params
-     * @param string|null $name
+     * @param bool $expected
+     * @param bool $originOnly
+     * @param array $headers
+     * @param bool $withToken
+     */
+    #[DataProvider('validateCsrfTokenDataProvider')]
+    public function testValidateCsrfToken(bool $expected, bool $originOnly, array $headers, bool $withToken = false): void
+    {
+        Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = $originOnly;
+        $this->request->setHostInfo('https://craft.test');
+        $this->request->getHeaders()->fromArray($headers + ['X-Http-Method-Override' => 'POST']);
+        $this->request->setBodyParams($withToken ? [$this->request->csrfParam => $this->request->getCsrfToken()] : []);
+
+        try {
+            self::assertSame($expected, $this->request->validateCsrfToken());
+        } finally {
+            Craft::$app->getConfig()->getGeneral()->csrfOriginOnly = false;
+        }
+    }
+
+    /**
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
@@ -384,6 +400,27 @@ class RequestTest extends TestCase
 
         self::assertTrue($this->getInaccessibleProperty($this->request, '_checkedRequestType'));
         self::assertFalse($this->getInaccessibleProperty($this->request, '_isActionRequest'));
+    }
+
+    public function testHasValidSiteToken(): void
+    {
+        $security = Craft::$app->getSecurity();
+        $siteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $duration = Craft::$app->getConfig()->getGeneral()->defaultTokenDuration;
+
+        $tokens = [
+            [true, $security->hashData("$siteId:" . time())],
+            [true, $security->hashData("$siteId:" . (time() - $duration + 60))],
+            [false, $security->hashData("$siteId:" . (time() - $duration - 60))],
+            // Site tokens created before they had timestamps
+            [false, $security->hashData((string)$siteId)],
+            [false, "$siteId:" . time()],
+        ];
+
+        foreach ($tokens as [$expected, $token]) {
+            $this->request->getHeaders()->set('X-Craft-Site-Token', $token);
+            self::assertSame($expected, $this->request->hasValidSiteToken(), $token);
+        }
     }
 
     public function testGetPreviewParam(): void
@@ -408,11 +445,24 @@ class RequestTest extends TestCase
 
         $this->request->getHeaders()->remove('X-Craft-Preview-Token');
         self::assertNull($this->request->getPreviewParam());
+
+        $this->request->setQueryParams(['x-craft-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
+        self::assertFalse($this->request->getIsPreview());
+
+        $this->request->setQueryParams(['x-craft-live-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    public function testArrayTokenParamIsInvalid(): void
+    {
+        $this->request->setQueryParams([Craft::$app->getConfig()->getGeneral()->tokenParam => ['foobar']]);
+        self::assertTrue($this->request->getHasInvalidToken());
+        self::assertFalse($this->request->getHadToken());
+        self::assertNull($this->request->getToken());
+    }
+
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [
@@ -423,8 +473,6 @@ class RequestTest extends TestCase
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -465,9 +513,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getUserIpDataProvider(): array
     {
         return [
@@ -485,9 +530,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -498,9 +540,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -512,9 +551,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -527,6 +563,29 @@ class RequestTest extends TestCase
     /**
      * @return array
      */
+    public static function validateCsrfTokenDataProvider(): array
+    {
+        return [
+            'same-origin Sec-Fetch-Site' => [true, false, ['Sec-Fetch-Site' => 'same-origin']],
+            'matching Origin without Sec-Fetch-Site' => [true, false, ['Origin' => 'https://CRAFT.test/']],
+            'no Origin' => [false, false, []],
+            'other host' => [false, false, ['Origin' => 'https://evil.test']],
+            'other scheme' => [false, false, ['Origin' => 'http://craft.test']],
+            'other port' => [false, false, ['Origin' => 'https://craft.test:8443']],
+            'opaque Origin' => [false, false, ['Origin' => 'null']],
+            'same-site Sec-Fetch-Site' => [false, false, ['Sec-Fetch-Site' => 'same-site', 'Origin' => 'https://craft.test']],
+            'cross-site Sec-Fetch-Site' => [false, false, ['Sec-Fetch-Site' => 'cross-site', 'Origin' => 'https://craft.test']],
+            'cross-site with token' => [true, false, ['Sec-Fetch-Site' => 'cross-site'], true],
+            'no Origin with token' => [true, false, [], true],
+            'GET' => [true, false, ['X-Http-Method-Override' => 'GET']],
+            'origin-only, same-origin Sec-Fetch-Site' => [true, true, ['Sec-Fetch-Site' => 'same-origin']],
+            'origin-only, matching Origin' => [true, true, ['Origin' => 'https://craft.test']],
+            'origin-only, cross-site with token' => [false, true, ['Sec-Fetch-Site' => 'cross-site'], true],
+            'origin-only, no Origin with token' => [false, true, [], true],
+            'origin-only, GET' => [true, true, ['X-Http-Method-Override' => 'GET']],
+        ];
+    }
+
     public static function acceptsDataProvider(): array
     {
         return [
@@ -552,10 +611,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
@@ -564,8 +619,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string $token
-     * @return mixed
      * @throws ReflectionException
      */
     private function _isCsrfValidForUser(string $token): mixed
@@ -574,7 +627,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @return mixed
      * @throws ReflectionException
      */
     private function _generateCsrfToken(): mixed
@@ -585,7 +637,7 @@ class RequestTest extends TestCase
     /**
      *
      */
-    private function _setMockUser()
+    private function _setMockUser(): void
     {
         Craft::$app->getUser()->setIdentity(
             Craft::$app->getUsers()->getUserById(1)

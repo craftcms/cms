@@ -346,14 +346,13 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
      *
      * @param static[] $instances
      * @param string|null $key The data key to fetch, if this field stores multiple values
-     * @return string|null
      * @since 5.0.0
      */
     protected static function valueSql(array $instances, string $key = null): ?string
     {
         $valuesSql = array_filter(
             array_map(fn(self $field) => $field->getValueSql($key), $instances),
-            fn(?string $valueSql) => $valueSql !== null,
+            fn(?string $valueSql): bool => $valueSql !== null,
         );
 
         if (empty($valuesSql)) {
@@ -399,8 +398,6 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
 
     /**
      * Use the translated field name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -570,7 +567,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
                     'icon' => 'gear',
                     'label' => Craft::t('app', 'Field settings'),
                 ];
-                $view->registerJsWithVars(fn($id, $params) => <<<JS
+                $view->registerJsWithVars(fn($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     new Craft.CpScreenSlideout('fields/edit-field', {
@@ -938,7 +935,11 @@ JS, [
                 ->innerJoin(['persisting' => DbTable::RELATIONS], [
                     'and',
                     '[[persisting.sourceId]] = [[outgoing.sourceId]]',
-                    '[[persisting.sourceSiteId]] = [[outgoing.sourceSiteId]]',
+                    [
+                        'or',
+                        '[[persisting.sourceSiteId]] = [[outgoing.sourceSiteId]]',
+                        ['persisting.sourceSiteId' => null, 'outgoing.sourceSiteId' => null],
+                    ],
                     '[[persisting.targetId]] = [[outgoing.targetId]]',
                 ])
                 ->where(['outgoing.fieldId' => $outgoingField->id])
@@ -1342,8 +1343,6 @@ JS, [
     /**
      * Returns whether this is the first time the element’s content has been edited.
      *
-     * @param ElementInterface|null $element
-     * @return bool
      */
     protected function isFresh(?ElementInterface $element = null): bool
     {

@@ -41,8 +41,6 @@ class PruneProvisionalDraftsController extends Controller
 
     /**
      * Prunes provisional drafts for elements that have more than one per user.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

@@ -26,9 +26,6 @@ use Exception;
  */
 class TokenTest extends TestCase
 {
-    /**
-     * @var Tokens
-     */
     protected Tokens $token;
 
     /**

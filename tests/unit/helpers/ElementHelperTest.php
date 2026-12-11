@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\errors\OperationAbortedException;
 use craft\helpers\ElementHelper;
@@ -25,18 +26,9 @@ use UnitTester;
  */
 class ElementHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider generateSlugDataProvider
-     * @param string $expected
-     * @param string $input
-     * @param bool|null $ascii
-     * @param string|null $language
-     */
+    #[DataProvider('generateSlugDataProvider')]
     public function testGenerateSlug(string $expected, string $input, ?bool $ascii = null, ?string $language = null): void
     {
         $glue = Craft::$app->getConfig()->getGeneral()->slugWordSeparator;
@@ -45,11 +37,7 @@ class ElementHelperTest extends TestCase
         self::assertSame($expected, ElementHelper::generateSlug($input, $ascii, $language));
     }
 
-    /**
-     * @dataProvider normalizeSlugDataProvider
-     * @param string $expected
-     * @param string $slug
-     */
+    #[DataProvider('normalizeSlugDataProvider')]
     public function testNormalizeSlug(string $expected, string $slug): void
     {
         $glue = Craft::$app->getConfig()->getGeneral()->slugWordSeparator;
@@ -69,12 +57,7 @@ class ElementHelperTest extends TestCase
         self::assertSame('word' . $general->slugWordSeparator . 'word', ElementHelper::normalizeSlug('word WORD'));
     }
 
-    /**
-     * @dataProvider normalizeSlugRespectsLanguageDataProvider
-     * @param string $expected
-     * @param string $slug
-     * @param string|null $language
-     */
+    #[DataProvider('normalizeSlugRespectsLanguageDataProvider')]
     public function testNormalizeSlugRespectsLanguage(string $expected, string $slug, ?string $language): void
     {
         // The slug can only get lowercased if uppercase characters aren't allowed
@@ -84,32 +67,22 @@ class ElementHelperTest extends TestCase
         self::assertSame($expected, ElementHelper::normalizeSlug($slug, $language));
     }
 
-    /**
-     * @dataProvider isTempSlugDataProvider
-     * @param bool $expected
-     * @param string|null $slug
-     */
+    #[DataProvider('isTempSlugDataProvider')]
     public function testIsTempSlug(bool $expected, ?string $slug): void
     {
         self::assertSame($expected, ElementHelper::isTempSlug($slug));
     }
 
-    /**
-     * @dataProvider doesUriHaveSlugTagDataProvider
-     * @param bool $expected
-     * @param string $uriFormat
-     */
+    #[DataProvider('doesUriHaveSlugTagDataProvider')]
     public function testDoesUriFormatHaveSlugTag(bool $expected, string $uriFormat): void
     {
         self::assertSame($expected, ElementHelper::doesUriFormatHaveSlugTag($uriFormat));
     }
 
     /**
-     * @dataProvider setUniqueUriDataProvider
-     * @param array $expected
-     * @param array $config
      * @throws OperationAbortedException
      */
+    #[DataProvider('setUniqueUriDataProvider')]
     public function testSetUniqueUri(array $expected, array $config): void
     {
         $this->tester->haveFixtures([
@@ -134,7 +107,7 @@ class ElementHelperTest extends TestCase
         $oldValue = Craft::$app->getConfig()->getGeneral()->maxSlugIncrement;
         Craft::$app->getConfig()->getGeneral()->maxSlugIncrement = 0;
 
-        $this->tester->expectThrowable(OperationAbortedException::class, function() {
+        $this->tester->expectThrowable(OperationAbortedException::class, function(): void {
             $el = new ExampleElement(['uriFormat' => 'test/{slug}']);
             ElementHelper::setUniqueUri($el);
         });
@@ -183,17 +156,12 @@ class ElementHelperTest extends TestCase
         self::assertNull($three->getNext());
     }
 
-    /**
-     * @dataProvider rootSourceDataProvider
-     */
+    #[DataProvider('rootSourceDataProvider')]
     public function testRootSource(string $expected, string $sourceKey): void
     {
         self::assertEquals($expected, ElementHelper::rootSourceKey($sourceKey));
     }
 
-    /**
-     * @return array
-     */
     public static function generateSlugDataProvider(): array
     {
         return [
@@ -212,9 +180,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeSlugDataProvider(): array
     {
         return [
@@ -234,9 +199,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeSlugRespectsLanguageDataProvider(): array
     {
         return [
@@ -247,9 +209,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isTempSlugDataProvider(): array
     {
         return [
@@ -264,9 +223,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function doesUriHaveSlugTagDataProvider(): array
     {
         return [
@@ -280,9 +236,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function setUniqueUriDataProvider(): array
     {
         return [
@@ -302,9 +255,6 @@ class ElementHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function rootSourceDataProvider(): array
     {
         return [

@@ -21,7 +21,6 @@ class NotFoundController extends Controller
     /**
      * Just return a 404 error.
      *
-     * @return Response
      * @throws NotFoundHttpException
      */
     public function actionIndex(): Response

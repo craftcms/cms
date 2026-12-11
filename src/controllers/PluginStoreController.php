@@ -49,7 +49,6 @@ class PluginStoreController extends Controller
     /**
      * Plugin Store index.
      *
-     * @return Response
      * @throws \yii\base\Exception
      * @throws InvalidConfigException
      */
@@ -75,7 +74,7 @@ class PluginStoreController extends Controller
         ];
 
         $view->registerJsWithVars(
-            fn($variables) => "Object.assign(window, $variables)",
+            fn($variables): string => "Object.assign(window, $variables)",
             [$variables],
             View::POS_BEGIN
         );
@@ -88,7 +87,6 @@ class PluginStoreController extends Controller
     /**
      * Returns Craft data.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionCraftData(): Response
@@ -119,7 +117,6 @@ class PluginStoreController extends Controller
     /**
      * Save plugin license keys.
      *
-     * @return Response
      * @throws InvalidLicenseKeyException
      * @throws InvalidPluginException
      */
@@ -140,8 +137,6 @@ class PluginStoreController extends Controller
 
     /**
      * Returns the Plugin Store’s Vue App Base URL for Vue Router.
-     *
-     * @return string
      */
     private function _getVueAppBaseUrl(): string
     {
@@ -151,8 +146,6 @@ class PluginStoreController extends Controller
 
     /**
      * Returns the Craft Console access token.
-     *
-     * @return string|null
      */
     private function getCraftIdAccessToken(): ?string
     {

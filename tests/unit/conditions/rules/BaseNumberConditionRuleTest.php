@@ -8,6 +8,7 @@
 
 namespace crafttests\unit\conditions\rules;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\base\conditions\BaseNumberConditionRule;
 use craft\test\TestCase;
@@ -20,12 +21,7 @@ use craft\test\TestCase;
  */
 class BaseNumberConditionRuleTest extends TestCase
 {
-    /**
-     * @param array $config
-     * @param array|null $expected
-     * @return void
-     * @dataProvider setAttributesDataProvider
-     */
+    #[DataProvider('setAttributesDataProvider')]
     public function testSetAttributes(array $config, ?array $expected = null): void
     {
         $expected ??= $config;
@@ -56,12 +52,7 @@ class BaseNumberConditionRuleTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $config
-     * @param string|null $expected
-     * @return void
-     * @dataProvider paramValueDataProvider
-     */
+    #[DataProvider('paramValueDataProvider')]
     public function testParamValue(array $config, ?string $expected): void
     {
         $rule = new class() extends BaseNumberConditionRule {
@@ -82,9 +73,6 @@ class BaseNumberConditionRuleTest extends TestCase
         self::assertEquals($expected, $rule->testParamValue());
     }
 
-    /**
-     * @return array
-     */
     public static function paramValueDataProvider(): array
     {
         return [

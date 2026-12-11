@@ -10,11 +10,13 @@ namespace craft\web\assets\cp;
 use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
+use craft\base\TemporaryUploadUrlInterface;
 use craft\config\GeneralConfig;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\helpers\Assets;
+use craft\helpers\ConfigHelper;
 use craft\helpers\Cp;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Html;
@@ -114,9 +116,6 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @param View $view
-     */
     private function _registerTranslations(View $view): void
     {
         $view->registerTranslations('app', [
@@ -127,6 +126,7 @@ JS;
             'Add Group',
             'Add',
             'Add…',
+            'Affects {versions}',
             'All',
             'Announcements',
             'Another page already has that name.',
@@ -153,6 +153,7 @@ JS;
             'Back to pages',
             'Back to sources',
             'Before deleting {label}, please address the following {numBlockers, plural, =1{issue} other{issues}}:',
+            'Before deleting “{name}”, please address the following {numBlockers, plural, =1{issue} other{issues}}:',
             'Breadcrumbs',
             'Buy {name}',
             'Cancel',
@@ -190,6 +191,7 @@ JS;
             'Couldn’t save new order.',
             'Create {type}',
             'Create',
+            'Critical',
             'Custom',
             'Customize sources',
             'Default Sort',
@@ -255,6 +257,7 @@ JS;
             'Height unit',
             'Hide sidebar',
             'Hide',
+            'High',
             'Incorrect password.',
             'Indexing assets: {progress}',
             'Information',
@@ -272,6 +275,7 @@ JS;
             'Limit',
             'Loading complete',
             'Loading',
+            'Low',
             'Make not required',
             'Make optional',
             'Make required',
@@ -279,6 +283,7 @@ JS;
             'Missing or empty {items}',
             'Missing {items}',
             'Mobile',
+            'Moderate',
             'More info',
             'More items',
             'More',
@@ -317,6 +322,7 @@ JS;
             'Next Page',
             'No limit',
             'Notes',
+            'Nothing is blocking the deletion anymore.',
             'Notice',
             'Number of columns',
             'OK',
@@ -473,6 +479,7 @@ JS;
             '{num, number} {num, plural, =1{degree} other{degrees}}',
             '{num, number} {num, plural, =1{notification} other{notifications}}',
             '{num, number} {num, plural, =1{result} other{results}}',
+            '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
             '{num} percent complete',
             '{pct} width',
             '{total, number} {total, plural, =1{error} other{errors}} found in {num, number} {num, plural, =1{tab} other{tabs}}.',
@@ -543,7 +550,7 @@ JS;
             'baseSiteUrl' => UrlHelper::siteUrl(),
             'baseUrl' => UrlHelper::url(),
             'clientOs' => $request->getClientOs(),
-            'datepickerOptions' => $this->_datepickerOptions($formattingLocale, $locale, $currentUser, $generalConfig),
+            'datepickerOptions' => $this->_datepickerOptions($formattingLocale, $locale),
             'defaultCookieOptions' => $this->_defaultCookieOptions(),
             'fileKinds' => Assets::getFileKinds(),
             'language' => Craft::$app->language,
@@ -632,6 +639,11 @@ JS;
             'isMultiSite' => Craft::$app->getIsMultiSite(),
             'limitAutoSlugsToAscii' => $generalConfig->limitAutoSlugsToAscii,
             'maxUploadSize' => Assets::getMaxUploadSize(),
+            'maxUploadSessionSize' => ConfigHelper::sizeInBytes($generalConfig->maxUploadFileSize),
+            'uploadSessionFsTypes' => array_values(array_filter(
+                Craft::$app->getFs()->getAllFilesystemTypes(),
+                fn(string $class) => is_subclass_of($class, TemporaryUploadUrlInterface::class),
+            )),
             'notificationDuration' => (int)(
                 $currentUser->getPreference('notificationDuration')
                 ?? $generalConfig->accessibilityDefaults['notificationDuration']
@@ -663,7 +675,7 @@ JS;
         return $data;
     }
 
-    private function _datepickerOptions(Locale $formattingLocale, Locale $locale, ?User $currentUser, GeneralConfig $generalConfig): array
+    private function _datepickerOptions(Locale $formattingLocale, Locale $locale): array
     {
         return [
             'constrainInput' => false,
@@ -708,10 +720,6 @@ JS;
         return $groups;
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null
-     */
     private function _httpProxy(GeneralConfig $generalConfig): ?array
     {
         if (!$generalConfig->httpProxy) {
@@ -731,10 +739,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null|false
-     */
     private function _previewIframeResizerOptions(GeneralConfig $generalConfig): array|null|false
     {
         if (!$generalConfig->useIframeResizer) {

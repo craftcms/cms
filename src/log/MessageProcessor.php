@@ -49,7 +49,7 @@ class MessageProcessor implements ProcessorInterface
     private function _filterEmptyContext(Collection $record, string $key = null): Collection
     {
         $context = Collection::make($record->get('context'))
-            ->reject(fn($v, $k) => ($key === null || $k === $key) && empty($v));
+            ->reject(fn($v, $k): bool => ($key === null || $k === $key) && empty($v));
 
         $record->put('context', $context->all());
 

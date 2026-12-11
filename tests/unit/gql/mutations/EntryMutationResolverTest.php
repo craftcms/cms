@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\base\Element;
@@ -24,11 +25,9 @@ class EntryMutationResolverTest extends TestCase
     /**
      * Test whether various argument combos set the correct scenario on the element.
      *
-     * @param array $arguments
-     * @param string $scenario
      * @throws Throwable
-     * @dataProvider saveEntryDataProvider
      */
+    #[DataProvider('saveEntryDataProvider')]
     public function testSavingDraftOrEntrySetsRelevantScenario(array $arguments, string $scenario): void
     {
         $entry = $this->make(Entry::class, [
@@ -54,11 +53,9 @@ class EntryMutationResolverTest extends TestCase
     /**
      * Test that saving new entries does not attempt to identify them in the database.
      *
-     * @param array $arguments
-     * @param bool $identifyCalled
      * @throws Throwable
-     * @dataProvider saveNewEntryDataProvider
      */
+    #[DataProvider('saveNewEntryDataProvider')]
     public function testSavingNewEntryDoesNotSearchForIt(array $arguments, bool $identifyCalled): void
     {
         $entry = $this->make(Entry::class, [

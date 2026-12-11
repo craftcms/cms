@@ -125,7 +125,7 @@ class GraphqlOAuthCest
 
     public function testPersonalAccessTokensCanMixApis(FunctionalTester $I): void
     {
-        $user = $this->user(['viewUsers', 'accessCp', 'useCraftMcp']);
+        $user = $this->user(['viewUsers', 'accessCp', 'accessMcp']);
         Craft::$app->get('mcp')->getSettings()->enabled = true;
         $tokens = new PersonalAccessTokens();
         // Users can't grant MCP scopes from the Tokens screen, but tokens can still be issued for several APIs
@@ -171,7 +171,7 @@ class GraphqlOAuthCest
 
         // Plugins can offer their own scopes, as long as an OAuth resource defines them
         $tokens = new PersonalAccessTokens();
-        $tokens->registerScopeGroup('custom', fn() => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
+        $tokens->registerScopeGroup('custom', fn(): ScopeGroup => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
         $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
 
         // Without GraphQL, nothing offers personal access tokens
@@ -195,7 +195,7 @@ class GraphqlOAuthCest
         ])->execute();
         Craft::$app->get('mcp')->getSettings()->enabled = true;
         $tokens = new PersonalAccessTokens();
-        $user = $this->user([]);
+        $user = $this->user(['accessMcp']);
 
         // MCP tokens come from MCP clients, not the Tokens screen
         $I->assertArrayNotHasKey('mcp', $tokens->scopeGroupsFor(User::find()->admin()->one()));
@@ -229,7 +229,7 @@ class GraphqlOAuthCest
         }
         Craft::$app->get('mcp')->getSettings()->enabled = true;
         $general = Craft::$app->getConfig()->getGeneral();
-        $user = $this->user(['accessCp']);
+        $user = $this->user(['accessCp', 'accessMcp']);
         $this->token($user, Mcp::SCOPE_READ, 'mcp', 'test-mcp');
         $this->token($user, Mcp::SCOPE_READ, 'mcp', 'test-mcp-2');
         $I->amLoggedInAs($user);
@@ -326,11 +326,70 @@ class GraphqlOAuthCest
         $headers = ['X-Craft-Gql-Token' => $gqlToken->accessToken, 'Authorization' => "Bearer $userToken"];
         $editableQuery = '{ entries(editable: true) { title } }';
         $I->assertSame([], $this->request($I, $editableQuery, $headers)['data']['entries']);
-        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ["viewEntries:$section->uid", "viewPeerEntries:$section->uid"]);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ['accessGraphql', "viewEntries:$section->uid", "viewPeerEntries:$section->uid"]);
         $I->assertSame([['title' => 'Published']], $this->request($I, $editableQuery, $headers)['data']['entries']);
 
         $this->request($I, $query, ['X-Craft-Gql-Token' => 'nope', 'Authorization' => "Bearer $userToken"], 400);
         $this->request($I, $query, ['X-Craft-Gql-Token' => $gqlToken->accessToken, 'Authorization' => 'Bearer aaa.bbb.ccc'], 401);
+    }
+
+    public function testControlPanelRequestsRequireControlPanelAccess(FunctionalTester $I): void
+    {
+        $cpPath = '/' . Craft::$app->getConfig()->getGeneral()->cpTrigger . '/actions/graphql/api';
+
+        $this->graphql($I, '{ ping }', $this->token($this->user([])), $cpPath, 403);
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token($this->user(['accessCp'])), $cpPath)['data']);
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token($this->user([])))['data']);
+
+        // GraphQL tokens don't sign anyone in, so they still work on control panel URLs
+        $gql = Craft::$app->getGql();
+        $schema = new GqlSchema(['name' => 'Test schema', 'scope' => ['sites.' . Craft::$app->getSites()->getPrimarySite()->uid . ':read']]);
+        $gql->saveSchema($schema);
+        $gqlToken = new GqlToken(['name' => 'Test token', 'schemaId' => $schema->id, 'accessToken' => StringHelper::randomString(32)]);
+        $gql->saveToken($gqlToken);
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $gqlToken->accessToken, $cpPath)['data']);
+
+        // Preflight requests aren't authenticated
+        $I->haveHttpHeader('Authorization', 'Bearer aaa.bbb.ccc');
+        $I->sendAjaxRequest('OPTIONS', $cpPath);
+        $I->seeResponseCodeIs(200);
+    }
+
+    public function testOfflineRequestsRequireOfflineAccess(FunctionalTester $I): void
+    {
+        $general = Craft::$app->getConfig()->getGeneral();
+        $cpPath = "/$general->cpTrigger/actions/graphql/api";
+        $original = $general->isSystemLive;
+        $general->isSystemLive = false;
+
+        try {
+            $this->graphql($I, '{ ping }', $this->token($this->user([])), status: 503);
+            $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token($this->user(['accessSiteWhenSystemIsOff'])))['data']);
+            $this->graphql($I, '{ ping }', $this->token($this->user(['accessCp'])), $cpPath, 503);
+            $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token($this->user(['accessCp', 'accessCpWhenSystemIsOff'])), $cpPath)['data']);
+        } finally {
+            $general->isSystemLive = $original;
+        }
+    }
+
+    public function testApiRequiresPermission(FunctionalTester $I): void
+    {
+        // Users without the permission can't authorize clients or create personal access tokens
+        $user = $this->user([], false);
+        $tokens = Craft::$app->getPersonalAccessTokens();
+        $I->assertSame([], $tokens->scopeGroupsFor($user));
+        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Script', [Gql::SCOPE_READ], new DateInterval('P7D')));
+        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($user));
+
+        // Admins don't need it
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token(User::find()->admin()->one()))['data']);
+
+        // Tokens stop working when the user loses it
+        $user = $this->user([]);
+        $token = $this->token($user);
+        $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $token)['data']);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+        $this->graphql($I, '{ ping }', $token, status: 401);
     }
 
     public function testInvalidTokensAreRejected(FunctionalTester $I): void
@@ -345,8 +404,12 @@ class GraphqlOAuthCest
         );
     }
 
-    private function user(array $permissions): User
+    private function user(array $permissions, bool $accessGraphql = true): User
     {
+        if ($accessGraphql) {
+            $permissions[] = 'accessGraphql';
+        }
+
         $user = new User([
             'username' => 'gql-' . StringHelper::randomString(6),
             'email' => 'gql-' . StringHelper::randomString(6) . '@example.com',
@@ -358,12 +421,12 @@ class GraphqlOAuthCest
         return $user;
     }
 
-    private function graphql(FunctionalTester $I, string $query, string $token): array
+    private function graphql(FunctionalTester $I, string $query, string $token, string $path = '/actions/graphql/api', int $status = 200): array
     {
         Craft::$app->getGql()->flushCaches();
         $I->haveHttpHeader('Authorization', "Bearer $token");
-        $I->amOnPage('/actions/graphql/api?' . http_build_query(['query' => $query]));
-        $I->seeResponseCodeIs(200);
+        $I->amOnPage("$path?" . http_build_query(['query' => $query]));
+        $I->seeResponseCodeIs($status);
 
         return Json::decode($I->grabPageSource());
     }

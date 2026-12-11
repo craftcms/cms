@@ -8,6 +8,7 @@
 namespace craft\web\twig\nodes;
 
 use craft\helpers\StringHelper;
+use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Node\Expression\AbstractExpression;
 use Twig\Node\Node;
@@ -19,13 +20,11 @@ use Twig\Node\Node;
  * @author Yonel Ceruto <yonelceruto@gmail.com>
  * @since 3.7.24
  */
+#[YieldReady]
 class DeprecatedNode extends Node
 {
     /**
      * Constructor
-     *
-     * @param AbstractExpression $expr
-     * @param int $lineno
      */
     public function __construct(AbstractExpression $expr, int $lineno)
     {
@@ -34,10 +33,8 @@ class DeprecatedNode extends Node
 
     /**
      * Compiles the node.
-     *
-     * @param Compiler $compiler
      */
-    public function compile(Compiler $compiler)
+    public function compile(Compiler $compiler): void
     {
         $compiler->addDebugInfo($this);
 

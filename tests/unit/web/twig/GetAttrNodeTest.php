@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web\twig;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\TestCase;
 use craft\web\twig\nodevisitors\GetAttrAdjuster;
 use Twig\Environment;
@@ -23,17 +24,13 @@ use UnitTester;
  */
 class GetAttrNodeTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
      * Array keys should be normalized the same way as CoreExtension::getAttribute() within the optimized array call
      * path, which is only used when strict variables are disabled.
-     *
-     * @dataProvider optimizedArrayKeyDataProvider
      */
+    #[DataProvider('optimizedArrayKeyDataProvider')]
     public function testOptimizedArrayKey(string $expected, string $template, array $variables = []): void
     {
         $twig = new Environment(new ArrayLoader(['template' => $template]), [

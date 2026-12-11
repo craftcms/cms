@@ -17,7 +17,10 @@ use craft\helpers\Component;
 use craft\helpers\Console;
 use craft\helpers\Db;
 use craft\models\Section;
+use Throwable;
+use yii\base\Exception;
 use yii\console\ExitCode;
+use yii\db\Expression;
 
 /**
  * Manages elements.
@@ -113,9 +116,15 @@ class ElementsController extends Controller
     {
         // get the elements of that type
         $query = (new Query())
-            ->select('id')
+            ->select(['id', 'archived', 'canonicalId'])
             ->from(Table::ELEMENTS)
-            ->where(['type' => $type]);
+            ->where(['type' => $type])
+            // delete drafts and revisions before their canonical elements, which would cascade-delete them without
+            // running their deletion hooks
+            ->orderBy([
+                new Expression('CASE WHEN [[draftId]] IS NULL AND [[revisionId]] IS NULL THEN 1 ELSE 0 END'),
+                'id' => SORT_ASC,
+            ]);
 
         // exclude single entries
         if ($type === Entry::class) {
@@ -154,19 +163,59 @@ class ElementsController extends Controller
             return ExitCode::OK;
         }
 
+        $elementsService = Craft::$app->getElements();
+        $failed = 0;
+        $failedCanonicalIds = [];
+
         foreach (Db::each($query) as $element) {
             $elementId = $element['id'];
+            $archived = (bool)$element['archived'];
+            $canonicalId = $element['canonicalId'];
             $message = sprintf('Deleting %s %s', $isValid ? $type::lowerDisplayName() : 'element', $elementId);
-            $this->do($message, function() use ($elementId) {
-                if (!$this->dryRun) {
-                    Db::delete(Table::ELEMENTS, [
-                        'id' => $elementId,
-                    ]);
-                    Db::delete(Table::SEARCHINDEX, [
-                        'elementId' => $elementId,
-                    ]);
+            try {
+                $this->do($message, function() use ($elementId, $archived, $type, $isValid, $elementsService, $failedCanonicalIds): void {
+                    if ($this->dryRun) {
+                        return;
+                    }
+
+                    if (isset($failedCanonicalIds[$elementId])) {
+                        throw new Exception('One of its drafts or revisions couldn’t be deleted.');
+                    }
+
+                    $element = $isValid ? $elementsService->getElementById($elementId, $type, '*', [
+                        'unique' => true,
+                        'trashed' => null,
+                        'archived' => $archived,
+                    ]) : null;
+
+                    // Elements whose class no longer exists (e.g. from an uninstalled plugin) or whose data is incomplete
+                    // can’t be loaded, so their rows are deleted directly. (Rows already deleted along with their owner
+                    // or canonical element are gone, so this does nothing for them.)
+                    if (!$element) {
+                        Db::delete(Table::ELEMENTS, [
+                            'id' => $elementId,
+                        ]);
+                        Db::delete(Table::SEARCHINDEX, [
+                            'elementId' => $elementId,
+                        ]);
+                        return;
+                    }
+
+                    if (!$elementsService->deleteElement($element, true)) {
+                        throw new Exception('Couldn’t delete the element.');
+                    }
+                });
+            } catch (Throwable) {
+                $failed++;
+                if ($canonicalId) {
+                    $failedCanonicalIds[$canonicalId] = true;
                 }
-            });
+            }
+        }
+
+        if ($failed) {
+            $this->stderr(sprintf("%s\n", $this->markdownToAnsi("$failed of $total $typeLabel couldn’t be deleted.")), Console::FG_RED);
+            return ExitCode::UNSPECIFIED_ERROR;
         }
 
         $dryRunLabel = $this->dryRun ? '**[DRY RUN]** ' : '';

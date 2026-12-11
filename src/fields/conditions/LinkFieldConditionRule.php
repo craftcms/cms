@@ -55,7 +55,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
             /** @var Link $field */
             $field = $this->field();
             $linkTypeOptions = array_map(
-                fn(BaseLinkType $linkType) => ['value' => $linkType::id(), 'label' => $linkType::displayName()],
+                fn(BaseLinkType $linkType): array => ['value' => $linkType::id(), 'label' => $linkType::displayName()],
                 $field->getLinkTypes(),
             );
 

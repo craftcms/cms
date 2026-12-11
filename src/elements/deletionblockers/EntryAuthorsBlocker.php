@@ -81,7 +81,7 @@ class EntryAuthorsBlocker extends BaseDeletionBlocker
                 'label' => Craft::t('app', 'Reassign {numEntries, plural, =1{entry} other{entries}}', [
                     'numEntries' => $numEntries,
                 ]),
-                'callback' => Html::jsWithVars(fn($userIds) => <<<JS
+                'callback' => Html::jsWithVars(fn($userIds): string => <<<JS
 new Craft.CpModal('entries/reassign-modal', {
   params: {
     oldUserIds: $userIds,
@@ -103,7 +103,7 @@ JS, [
                     'numUsers' => $numUsers,
                     'numEntries' => $numEntries,
                 ]),
-                'callback' => Html::jsWithVars(fn($message) => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn($message): string => "resolve($message);", [
                     Craft::t('app', 'The {numEntries, plural, =1{entry} other {entries}} will be updated once the {numUsers, plural, =1{user is} other{users are}} deleted.', [
                         'numEntries' => $numEntries,
                         'numUsers' => $numUsers,
@@ -116,7 +116,7 @@ JS, [
                     'type' => $numEntries === 1 ? Entry::lowerDisplayName() : Entry::pluralLowerDisplayName(),
                 ]),
                 'destructive' => true,
-                'callback' => Html::jsWithVars(fn($elementType, $entryIds, $message) => <<<JS
+                'callback' => Html::jsWithVars(fn($elementType, $entryIds, $message): string => <<<JS
 new Craft.ElementDeletionManager($elementType, $entryIds, {
   onSuccess: () => {
     resolve($message);

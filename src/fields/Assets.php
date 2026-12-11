@@ -275,8 +275,6 @@ class Assets extends BaseRelationField
 
     /**
      * Returns the available file kind options for the settings
-     *
-     * @return array
      */
     public function getFileKindOptions(): array
     {
@@ -323,8 +321,6 @@ class Assets extends BaseRelationField
 
     /**
      * Validates the files to make sure they are one of the allowed file kinds.
-     *
-     * @param ElementInterface $element
      */
     public function validateFileType(ElementInterface $element): void
     {
@@ -362,8 +358,6 @@ class Assets extends BaseRelationField
 
     /**
      * Validates the files to make sure they are under the allowed max file size.
-     *
-     * @param ElementInterface $element
      */
     public function validateFileSize(ElementInterface $element): void
     {
@@ -445,8 +439,6 @@ class Assets extends BaseRelationField
     /**
      * Resolve source path for uploading for this field.
      *
-     * @param ElementInterface|null $element
-     * @return int
      */
     public function resolveDynamicPathToFolderId(?ElementInterface $element = null): int
     {
@@ -625,7 +617,7 @@ class Assets extends BaseRelationField
                             $rootRestrictedFolderId = $this->_uploadFolder($element, true, false)->id;
                         }
 
-                        $assetsToMove = array_filter($assets, function(Asset $asset) use ($rootRestrictedFolderId, $assetsService) {
+                        $assetsToMove = array_filter($assets, function(Asset $asset) use ($rootRestrictedFolderId, $assetsService): bool {
                             if ($asset->folderId === $rootRestrictedFolderId) {
                                 return false;
                             }
@@ -745,7 +737,7 @@ class Assets extends BaseRelationField
         if (!$this->showUnpermittedVolumes && !empty($sources)) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
-            return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService) {
+            return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {
                 // If it’s not a volume folder, let it through
                 if (!str_starts_with($source, 'volume:')) {
                     return true;
@@ -852,8 +844,6 @@ class Assets extends BaseRelationField
     /**
      * Returns any files that were uploaded to the field.
      *
-     * @param ElementInterface $element
-     * @return array
      */
     private function _getUploadedFiles(ElementInterface $element): array
     {
@@ -928,11 +918,7 @@ class Assets extends BaseRelationField
     /**
      * Finds a volume folder by a source key and (dynamic?) subpath.
      *
-     * @param string $sourceKey
-     * @param string|null $subpath
-     * @param ElementInterface|null $element
      * @param bool $createDynamicFolders whether missing folders should be created in the process
-     * @return VolumeFolder
      * @throws InvalidSubpathException if the subpath cannot be parsed in full
      * @throws InvalidFsException if the volume root folder doesn’t exist
      */
@@ -960,8 +946,6 @@ class Assets extends BaseRelationField
 
     /**
      * Get a list of allowed extensions for a list of file kinds.
-     *
-     * @return array
      */
     private function _getAllowedExtensions(): array
     {
@@ -984,10 +968,8 @@ class Assets extends BaseRelationField
     /**
      * Returns the upload folder that should be used for an element.
      *
-     * @param ElementInterface|null $element
      * @param bool $createDynamicFolders whether missing folders should be created in the process
      * @param bool $resolveSubtreeDefaultLocation Whether the folder should resolve to the default upload location for subtree fields.
-     * @return VolumeFolder
      * @throws InvalidSubpathException if the folder subpath is not valid
      * @throws InvalidFsException if there's a problem with the field's volume configuration
      */

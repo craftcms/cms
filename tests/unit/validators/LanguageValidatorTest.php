@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\ArrayHelper;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
@@ -23,23 +24,14 @@ use yii\base\NotSupportedException;
  */
 class LanguageValidatorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var LanguageValidator
-     */
     protected LanguageValidator $languageValidator;
 
     /**
-     * @dataProvider validateValueDataProvider
-     * @param array|null $expected
-     * @param string $value
-     * @param bool $onlySiteLangs
      * @throws NotSupportedException
      */
+    #[DataProvider('validateValueDataProvider')]
     public function testValidateValue(?array $expected, string $value, bool $onlySiteLangs = true): void
     {
         $this->tester->mockCraftMethods('i18n', ['getSiteLocaleIds' => ['nl', 'en-US']]);
@@ -48,12 +40,7 @@ class LanguageValidatorTest extends TestCase
         self::assertSame($expected, $this->languageValidator->validateValue($value));
     }
 
-    /**
-     * @dataProvider validateAttributeDataProvider
-     * @param bool $mustValidate
-     * @param string $input
-     * @param bool $onlySiteLocalIds
-     */
+    #[DataProvider('validateAttributeDataProvider')]
     public function testValidateAttribute(bool $mustValidate, string $input, bool $onlySiteLocalIds = true): void
     {
         $this->tester->mockCraftMethods('i18n', ['getSiteLocaleIds' => ['nl', 'en-US']]);
@@ -70,9 +57,6 @@ class LanguageValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function validateAttributeDataProvider(): array
     {
         $returnArray = [];
@@ -103,9 +87,6 @@ class LanguageValidatorTest extends TestCase
         ]);
     }
 
-    /**
-     * @return array
-     */
     public static function validateValueDataProvider(): array
     {
         return [

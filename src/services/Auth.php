@@ -94,7 +94,6 @@ class Auth extends Component
     private User|false $_user;
 
     /**
-     * @var WebauthnServer
      * @see webauthnServer()
      */
     private WebauthnServer $_webauthnServer;
@@ -131,8 +130,6 @@ class Auth extends Component
     /**
      * Get user and duration data from session
      *
-     * @param int|null $sessionDuration
-     * @return User|null
      */
     public function getUser(?int &$sessionDuration = null): ?User
     {
@@ -157,9 +154,6 @@ class Auth extends Component
 
     /**
      * Stores the user being logged-in, along with the expected session duration.
-     *
-     * @param User|null $user
-     * @param int|null $sessionDuration
      */
     public function setUser(?User $user, ?int $sessionDuration = null): void
     {
@@ -177,8 +171,6 @@ class Auth extends Component
 
     /**
      * Get html of the form for the 2FA step
-     *
-     * @return string
      */
     public function getInputHtml(): string
     {
@@ -211,7 +203,6 @@ class Auth extends Component
      *
      * @param class-string<AuthMethodInterface> $methodClass
      * @param mixed $args,...
-     * @return bool
      */
     public function verify(string $methodClass, mixed ...$args): bool
     {
@@ -270,8 +261,6 @@ class Auth extends Component
      * If a default message was passed and the authentication error value is for invalid credentials,
      * that default message will be used.
      *
-     * @param string|null $defaultMessage
-     * @return string
      * @since 5.7.11
      */
     public function getAuthErrorMessage(?string $defaultMessage = null): string
@@ -302,7 +291,6 @@ class Auth extends Component
     /**
      * Returns all available user authentication methods.
      *
-     * @param User|null $user
      * @return AuthMethodInterface[]
      */
     public function getAllMethods(?User $user = null): array
@@ -350,7 +338,6 @@ class Auth extends Component
     /**
      * Returns the authentication methods that are available for the given user.
      *
-     * @param User|null $user
      * @return AuthMethodInterface[]
      */
     public function getAvailableMethods(?User $user = null): array
@@ -360,21 +347,19 @@ class Auth extends Component
         // only include Recovery Codes if at least one other method is active
         $hasActiveMethod = ArrayHelper::contains(
             $methods,
-            fn(AuthMethodInterface $method) => !$method instanceof RecoveryCodes && $method->isActive(),
+            fn(AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
         );
 
         if ($hasActiveMethod) {
             return $methods;
         }
 
-        return array_values(array_filter($methods, fn($method) => !$method instanceof RecoveryCodes));
+        return array_values(array_filter($methods, fn($method): bool => !$method instanceof RecoveryCodes));
     }
 
     /**
      * Returns whether any authentication methods are active for the given user.
      *
-     * @param User|null $user
-     * @return bool
      */
     public function hasActiveMethod(?User $user = null): bool
     {
@@ -390,7 +375,6 @@ class Auth extends Component
     /**
      * Returns the authentication methods that are active for the given user.
      *
-     * @param User|null $user
      * @return AuthMethodInterface[]
      */
     public function getActiveMethods(?User $user = null): array
@@ -406,14 +390,13 @@ class Auth extends Component
      *
      * @template T of AuthMethodInterface
      * @param class-string<T> $class
-     * @param User|null $user
      * @return T
      * @throws InvalidArgumentException
      */
     public function getMethod(string $class, ?User $user = null): AuthMethodInterface
     {
         foreach ($this->getAllMethods($user) as $method) {
-            if (get_class($method) === $class) {
+            if ($method::class === $class) {
                 return $method;
             }
         }
@@ -424,8 +407,6 @@ class Auth extends Component
     /**
      * Returns whether 2FA is required for a user.
      *
-     * @param User $user
-     * @return bool
      */
     public function is2faRequired(User $user): bool
     {
@@ -458,8 +439,6 @@ class Auth extends Component
     /**
      * Returns whether the given user has passkeys.
      *
-     * @param User $user
-     * @return bool
      */
     public function hasPasskeys(User $user): bool
     {
@@ -475,7 +454,6 @@ class Auth extends Component
     /**
      * Returns info about the given user’s saved passkeys.
      *
-     * @param User $user
      * @return array{credentialName:string, dateLasteUsed:DateTime, uid:string}[]
      */
     public function getPasskeys(User $user): array
@@ -502,8 +480,6 @@ class Auth extends Component
     /**
      * Generates new passkey credential creation options for the given user.
      *
-     * @param User $user
-     * @return PublicKeyCredentialOptions
      */
     public function getPasskeyCreationOptions(User $user): PublicKeyCredentialOptions
     {
@@ -534,9 +510,6 @@ class Auth extends Component
     /**
      * Verifies a passkey creation response and stores the passkey.
      *
-     * @param string $credentials
-     * @param string|null $credentialName
-     * @return bool
      */
     public function verifyPasskeyCreationResponse(string $credentials, ?string $credentialName = null): bool
     {
@@ -583,8 +556,6 @@ class Auth extends Component
 
     /**
      * Returns the public key credential request options.
-     *
-     * @return PublicKeyCredentialRequestOptions
      */
     public function getPasskeyRequestOptions(): PublicKeyCredentialRequestOptions
     {
@@ -597,10 +568,8 @@ class Auth extends Component
     /**
      * Verifies a passkey authentication response and stores the passkey.
      *
-     * @param User $user
      * @param PublicKeyCredentialRequestOptions|array|string $requestOptions The public key credential request options
      * @param string $response The authentication response data
-     * @return bool
      *
      * TODO: change the signature in v6 - $requestOptions only really accepts a string
      */
@@ -671,12 +640,6 @@ class Auth extends Component
         return true;
     }
 
-    /**
-     * Deletes a passkey.
-     *
-     * @param User $user
-     * @param string $uid
-     */
     public function deletePasskey(User $user, string $uid): void
     {
         WebAuthnRecord::findOne(['userId' => $user->id, 'uid' => $uid])?->delete();
@@ -684,8 +647,6 @@ class Auth extends Component
 
     /**
      * Return WebauthnServer
-     *
-     * @return WebauthnServer
      */
     public function webauthnServer(): WebauthnServer
     {
@@ -699,8 +660,6 @@ class Auth extends Component
     /**
      * Returns User Entity for given User element
      *
-     * @param User $user
-     * @return PublicKeyCredentialUserEntity
      */
     private function passkeyUserEntity(User $user): PublicKeyCredentialUserEntity
     {
@@ -713,8 +672,6 @@ class Auth extends Component
 
     /**
      * Returns RP Entity (i.e. the application)
-     *
-     * @return PublicKeyCredentialRpEntity
      */
     private function passkeyRpEntity(): PublicKeyCredentialRpEntity
     {

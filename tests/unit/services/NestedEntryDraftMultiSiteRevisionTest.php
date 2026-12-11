@@ -355,7 +355,7 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
         $section->enableVersioning = true;
         $section->propagationMethod = PropagationMethod::All;
         $section->setEntryTypes([$entryType]);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'enabledByDefault' => true,
             'hasUrls' => false,
@@ -418,7 +418,7 @@ class NestedEntryDraftMultiSiteRevisionTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             new EntryTitleField(),
-            ...array_map(fn(FieldInterface $field) => new CustomField($field), $fields),
+            ...array_map(fn(FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;

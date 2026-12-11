@@ -62,7 +62,6 @@ class AssetIndexesController extends Controller
     /**
      * Start an indexing session.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionStartIndexing(): Response
@@ -73,7 +72,7 @@ class AssetIndexesController extends Controller
         $listEmptyFolders = (bool)$request->getBodyParam('listEmptyFolders', false);
 
         // Typecast volume IDs and filter out any disallowed volumes
-        $volumeIds = array_map(fn($volumeId) => (int)$volumeId, $volumeIds);
+        $volumeIds = array_map(fn($volumeId): int => (int)$volumeId, $volumeIds);
         $allowedVolumeIds = array_map(fn(Volume $volume) => $volume->id, AssetIndexes::volumes());
         $volumeIds = array_intersect($volumeIds, $allowedVolumeIds);
 
@@ -101,7 +100,6 @@ class AssetIndexesController extends Controller
     /**
      * Stop an indexing sessions.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Throwable if something goes wrong.
      */
@@ -125,7 +123,6 @@ class AssetIndexesController extends Controller
     /**
      * Progress an indexing session by one step.
      *
-     * @return Response
      * @throws Throwable if something goes wrong
      */
     public function actionProcessIndexingSession(): Response
@@ -186,7 +183,6 @@ class AssetIndexesController extends Controller
     /**
      * Fetch an indexing session overview.
      *
-     * @return Response
      * @throws AssetException
      * @throws BadRequestHttpException
      */
@@ -215,7 +211,6 @@ class AssetIndexesController extends Controller
     /**
      * Finish an indexing session, removing the specified file and folder records.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionFinishIndexingSession(): Response
@@ -262,8 +257,6 @@ class AssetIndexesController extends Controller
     /**
      * Prepare session data for transport.
      *
-     * @param AssetIndexingSession $indexingSession
-     * @return array
      */
     private function prepareSessionData(AssetIndexingSession $indexingSession): array
     {

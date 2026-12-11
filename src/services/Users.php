@@ -197,8 +197,6 @@ class Users extends Component
     /**
      * Returns a user by an email address, creating one if none already exists.
      *
-     * @param string $email
-     * @return User
      * @throws InvalidArgumentException if `$email` is invalid
      * @throws Exception if the user couldn’t be saved for some unexpected reason
      * @since 4.0.0
@@ -496,10 +494,41 @@ class Users extends Component
     }
 
     /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * <config5:setPasswordRequestPath> page, if it’s set.
+     *
+     * @param User $user The locked user
+     * @return bool Whether the email was sent successfully.
+     * @since 5.13.0
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $siteId = $this->_userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->_userUrl($user, Request::CP_PATH_LOGIN, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId ? Craft::$app->getSites()->getSiteById($siteId)?->handle : null;
+            $path = $generalConfig->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->_userUrl($user, $path, false) : null;
+        }
+
+        return Craft::$app->getMailer()
+            ->composeFromKey('account_locked', [
+                'setPasswordUrl' => $url !== null ? Template::raw($url) : null,
+                // Formatted by the template, in the recipient’s language
+                'remainingCooldownTime' => $user->getRemainingCooldownTime(),
+            ])
+            ->setTo($user)
+            ->send();
+    }
+
+    /**
      * Sets a new verification code on a user, and returns their activation URL.
      *
-     * @param User $user
-     * @return string
      * @throws InvalidElementException if the user doesn't validate
      */
     public function getActivationUrl(User $user): string
@@ -636,7 +665,6 @@ class Users extends Component
     /**
      * Updates the location of a user’s photo.
      *
-     * @param User $user
      * @since 3.5.14
      */
     public function relocateUserPhoto(User $user): void
@@ -661,7 +689,6 @@ class Users extends Component
     /**
      * Returns the user photo volume.
      *
-     * @return Volume
      * @throws VolumeException if no user photo volume is set, or it's set to an invalid volume UID
      */
     private function _userPhotoVolume(): Volume
@@ -682,9 +709,7 @@ class Users extends Component
     /**
      * Returns the folder that a user’s photo should be stored.
      *
-     * @param User $user
      * @param Volume $volume The user photo volume
-     * @return int
      * @throws VolumeException if the user photo volume doesn’t exist
      * @throws InvalidSubpathException if the user photo subpath can’t be resolved
      */
@@ -817,11 +842,23 @@ class Users extends Component
         // Update the User model too
         $user->lastInvalidLoginDate = $now;
 
-        if (!$alreadyLocked && $user->locked && $this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+        if (!$alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = Craft::$app->getConfig()->getGeneral()->cooldownDuration;
+            if (!$cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
+
             // Fire an 'afterLockUser' event
-            $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
-                'user' => $user,
-            ]));
+            if ($this->hasEventHandlers(self::EVENT_AFTER_LOCK_USER)) {
+                $this->trigger(self::EVENT_AFTER_LOCK_USER, new UserEvent([
+                    'user' => $user,
+                ]));
+            }
         }
 
         if ($indexAttributesChanged) {
@@ -912,8 +949,6 @@ class Users extends Component
     }
 
     /**
-     * Deactivates a user.
-     *
      * @param User $user The user.
      * @throws Throwable if reasons
      * @since 4.0.0
@@ -979,7 +1014,6 @@ class Users extends Component
      * If 'unverifiedEmail' is set on the User, then this method will transfer it to the official email property
      * and clear the unverified one.
      *
-     * @param User $user
      * @throws InvalidElementException
      */
     public function verifyEmailForUser(User $user): void
@@ -1107,8 +1141,6 @@ class Users extends Component
     }
 
     /**
-     * Suspends a user.
-     *
      * @param User $user The user.
      * @throws InvalidElementException
      */
@@ -1146,8 +1178,6 @@ class Users extends Component
     }
 
     /**
-     * Unsuspends a user.
-     *
      * @param User $user The user.
      * @throws InvalidElementException
      */
@@ -1194,8 +1224,6 @@ class Users extends Component
     }
 
     /**
-     * Shuns a message for a user.
-     *
      * @param int $userId The user’s ID.
      * @param string $message The message to be shunned.
      * @param DateTime|null $expiryDate When the message should be un-shunned. Defaults to `null` (never un-shun).
@@ -1445,7 +1473,6 @@ class Users extends Component
     /**
      * Returns the default user groups that the given user should belong to.
      *
-     * @param User $user
      * @return UserGroup[]
      * @since 4.5.4
      */
@@ -1519,8 +1546,6 @@ class Users extends Component
 
     /**
      * Handle user field layout changes.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedUserFieldLayout(ConfigEvent $event): void
     {
@@ -1550,9 +1575,7 @@ class Users extends Component
     /**
      * Save the user field layout
      *
-     * @param FieldLayout $layout
      * @param bool $runValidation Whether the layout should be validated
-     * @return bool
      */
     public function saveLayout(FieldLayout $layout, bool $runValidation = true): bool
     {
@@ -1571,9 +1594,6 @@ class Users extends Component
     /**
      * Returns whether a user is allowed to impersonate another user.
      *
-     * @param User $impersonator
-     * @param User $impersonatee
-     * @return bool
      * @since 3.2.0
      */
     public function canImpersonate(User $impersonator, User $impersonatee): bool
@@ -1610,9 +1630,6 @@ class Users extends Component
     /**
      * Returns whether the user can suspend the given user
      *
-     * @param User $suspender
-     * @param User $suspendee
-     * @return bool
      * @since 3.7.32
      */
     public function canSuspend(User $suspender, User $suspendee): bool
@@ -1643,8 +1660,6 @@ class Users extends Component
     /**
      * Gets a user record by its ID.
      *
-     * @param int $userId
-     * @return UserRecord
      * @throws UserNotFoundException if $userId is invalid
      */
     private function _getUserRecordById(int $userId): UserRecord
@@ -1661,8 +1676,6 @@ class Users extends Component
     /**
      * Determines if a user is within their invalid login window.
      *
-     * @param UserRecord $userRecord
-     * @return bool
      */
     private function _isUserInsideInvalidLoginWindow(UserRecord $userRecord): bool
     {
@@ -1685,7 +1698,6 @@ class Users extends Component
      * @param User $user The user that should get the new Password Reset URL
      * @param string $fePath The URL or path to use if we end up linking to the front end
      * @param string $cpPath The path to use if we end up linking to the control panel
-     * @return string
      * @throws InvalidElementException if the user doesn't validate
      * @see getEmailVerifyUrl()
      * @see getPasswordResetUrl()
@@ -1709,18 +1721,37 @@ class Users extends Component
             ($generalConfig->headlessMode && !UrlHelper::isAbsoluteUrl($fePath))
         );
         $scheme = UrlHelper::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->_userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function _userSiteId(User $user): ?int
+    {
+        return Craft::$app->getRequest()->getIsCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     */
+    private function _userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $request = Craft::$app->getRequest();
+        $isCpRequest = $request->getIsCpRequest();
+        $siteId = $this->_userSiteId($user);
 
         if (!$cp) {
-            return UrlHelper::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
-        if ($generalConfig->baseCpUrl || $isCpRequest) {
-            $url = UrlHelper::cpUrl($cpPath, $params, $scheme);
+        if (Craft::$app->getConfig()->getGeneral()->baseCpUrl || $isCpRequest) {
+            $url = UrlHelper::cpUrl($path, $params, $scheme);
         } else {
-            $path = UrlHelper::prependCpTrigger($cpPath);
+            $path = UrlHelper::prependCpTrigger($path);
             $url = UrlHelper::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
@@ -1736,8 +1767,6 @@ class Users extends Component
     /**
      * Returns the maximum number of users the system can have, for the given Craft edition.
      *
-     * @param CmsEdition $edition
-     * @return int|null
      * @since 5.5.0
      */
     final public function getMaxUsers(CmsEdition $edition): ?int
@@ -1752,7 +1781,6 @@ class Users extends Component
     /**
      * Returns whether new users can be added to the system.
      *
-     * @return bool
      * @since 5.0.0
      */
     final public function canCreateUsers(): bool

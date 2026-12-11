@@ -146,8 +146,6 @@ class UsersController extends Controller
 
     /**
      * Lists admin users.
-     *
-     * @return int
      */
     public function actionListAdmins(): int
     {
@@ -189,7 +187,6 @@ class UsersController extends Controller
     /**
      * Creates a user.
      *
-     * @return int
      * @since 3.7.0
      */
     public function actionCreate(): int
@@ -299,7 +296,6 @@ class UsersController extends Controller
      * Generates an activation URL for a pending user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionActivationUrl(string $user): int
     {
@@ -327,7 +323,6 @@ class UsersController extends Controller
      * Generates a password reset URL for a user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionPasswordResetUrl(string $user): int
     {
@@ -350,7 +345,6 @@ class UsersController extends Controller
      * Deletes a user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionDelete(string $user): int
     {
@@ -415,7 +409,6 @@ class UsersController extends Controller
      * Changes a user’s password.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionSetPassword(string $user): int
     {
@@ -451,7 +444,6 @@ class UsersController extends Controller
      * Generates a URL to impersonate a user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      * @since 3.7.15
      */
     public function actionImpersonate(string $user): int
@@ -488,7 +480,6 @@ class UsersController extends Controller
     /**
      * Logs all users out of the system.
      *
-     * @return int
      * @since 3.7.33
      */
     public function actionLogoutAll(): int
@@ -503,7 +494,6 @@ class UsersController extends Controller
      * Unlocks a user's account.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      * @since 4.4.0
      */
     public function actionUnlock(string $user): int
@@ -535,7 +525,6 @@ class UsersController extends Controller
     /**
      * Removes user's two-step verification method(s)
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      * @since 5.5.0
      */
     public function remove2fa(string $user): int
@@ -597,7 +586,6 @@ class UsersController extends Controller
      * Resolves a `user` argument.
      *
      * @param string $value The `user` argument value
-     * @return User
      * @throws InvalidArgumentException if the user could not be found
      */
     private function _user(string $value): User
@@ -620,9 +608,6 @@ class UsersController extends Controller
     /**
      * Removes auth method for a specific user.
      *
-     * @param AuthMethodInterface $method
-     * @param User $user
-     * @return void
      */
     private function _remove2faMethod(AuthMethodInterface $method, User $user): void
     {

@@ -224,8 +224,8 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
-        $rules[] = [['minRows'], 'compare', 'compareAttribute' => 'maxRows', 'operator' => '<=', 'type' => 'number', 'when' => [$this, 'hasMaxRows']];
-        $rules[] = [['maxRows'], 'compare', 'compareAttribute' => 'minRows', 'operator' => '>=', 'type' => 'number', 'when' => [$this, 'hasMinRows']];
+        $rules[] = [['minRows'], 'compare', 'compareAttribute' => 'maxRows', 'operator' => '<=', 'type' => 'number', 'when' => $this->hasMaxRows(...)];
+        $rules[] = [['maxRows'], 'compare', 'compareAttribute' => 'minRows', 'operator' => '>=', 'type' => 'number', 'when' => $this->hasMinRows(...)];
         $rules[] = [['minRows', 'maxRows'], 'integer', 'min' => 0];
         $rules[] = [['columns'], 'validateColumns'];
         return $rules;
@@ -469,11 +469,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return ['validateTableData'];
     }
 
-    /**
-     * Validates the table data.
-     *
-     * @param ElementInterface $element
-     */
     public function validateTableData(ElementInterface $element): void
     {
         $value = $element->getFieldValue($this->handle);
@@ -757,7 +752,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     {
         $typeName = $this->handle . '_TableRowInput';
 
-        return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a row within the “%s” Table field’s data.', $this->name),
             'fields' => fn() => TableRow::prepareRowFieldDefinition($this->columns),
@@ -769,8 +764,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      *
      * @param string $type The cell type
      * @param mixed $value The cell value
-     * @param bool $fromRequest
-     * @return mixed
      * @see normalizeValue()
      */
     private function _normalizeCellValue(string $type, mixed $value, bool $fromRequest): mixed
@@ -859,10 +852,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     /**
      * Returns the field's input HTML.
      *
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @param bool $static
-     * @return string
      */
     private function _getInputHtml(mixed $value, ?ElementInterface $element, bool $static): string
     {
@@ -880,7 +869,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
                 $column['heading'] = Craft::t('site', $column['heading']);
             }
             if (!empty($column['options'])) {
-                array_walk($column['options'], function(&$option) {
+                array_walk($column['options'], function(&$option): void {
                     $option['label'] = Craft::t('site', $option['label']);
                 });
             }

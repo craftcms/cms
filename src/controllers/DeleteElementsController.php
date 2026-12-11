@@ -13,7 +13,6 @@ use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\db\Table;
 use craft\elements\db\NestedElementQueryInterface;
-use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\ElementCollection;
 use craft\helpers\App;
 use craft\helpers\Component;
@@ -24,7 +23,6 @@ use craft\helpers\Queue;
 use craft\queue\jobs\ReplaceRelations;
 use craft\services\ElementSources;
 use craft\web\Controller;
-use Illuminate\Support\Collection;
 use yii\web\BadRequestHttpException;
 use yii\web\Response;
 
@@ -40,9 +38,6 @@ class DeleteElementsController extends Controller
      * @var class-string<ElementInterface>
      */
     protected string $elementType;
-    /**
-     * @var ElementCollection
-     */
     protected ElementCollection $elements;
     protected bool $hardDelete;
 
@@ -155,15 +150,10 @@ class DeleteElementsController extends Controller
             $elements = $elements->filter(fn(NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element));
         }
 
-        $blockers = Collection::make($this->elementType::deletionBlockers($elements, $this->hardDelete))
-            ->filter(fn(DeletionBlockerInterface $blocker) => $blocker->isActive())
-            ->map(fn(DeletionBlockerInterface $blocker) => [
-                'summary' => $blocker->getSummary(),
-                'details' => $blocker->getDetails(),
-                'actions' => $blocker->getActions(),
-            ])
-            ->values()
-            ->all();
+        $deletionBlockers = Craft::$app->getDeletionBlockers();
+        $blockers = $deletionBlockers->getBlockerData(
+            $deletionBlockers->getElementBlockers($this->elementType, $elements, $this->hardDelete),
+        );
 
         $elementPreview = Cp::elementPreviewHtml(
             elements: $this->elements->all(),
@@ -289,27 +279,11 @@ class DeleteElementsController extends Controller
             ]));
         }
 
-        $oldTargetIds = $this->elements->ids()->all();
-        $sourceIds = $sourceElementType::find()
-            ->siteId('*')
-            ->unique()
-            ->relatedTo(['targetElement' => $oldTargetIds])
-            ->status(null)
-            ->drafts(null)
-            ->withProvisionalDrafts()
-            ->revisions(null)
-            ->ids();
-
-        Queue::push(new ReplaceRelations([
-            'sourceElementType' => $sourceElementType,
-            'targetElementType' => $this->elementType,
-            'sourceIds' => $sourceIds,
-            'oldTargetIds' => $oldTargetIds,
-            'newTargetId' => $newTargetId,
-        ]));
+        $job = ReplaceRelations::create($sourceElementType, $this->elementType, $this->elements->ids()->all(), (int)$newTargetId);
+        Queue::push($job);
 
         return $this->asSuccess(Craft::t('app', '{numRelations, plural, =1{Relation} other{Relations}} queued to be replaced.', [
-            'numRelations' => count($sourceIds),
+            'numRelations' => count($job->sourceIds),
         ]));
     }
 }

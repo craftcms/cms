@@ -2,13 +2,18 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
 use craft\services\Mcp;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
+use crafttests\fixtures\NemFieldLayoutFixture;
+use crafttests\fixtures\NemSectionFixture;
 use GuzzleHttp\Psr7\ServerRequest;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
@@ -19,7 +24,11 @@ class ElementsCapabilityTest extends TestCase
 
     public function _fixtures(): array
     {
-        return ['entries' => ['class' => EntryFixture::class]];
+        return [
+            'entries' => ['class' => EntryFixture::class],
+            'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
+            'nemSection' => ['class' => NemSectionFixture::class],
+        ];
     }
 
     protected function _before(): void
@@ -47,9 +56,205 @@ class ElementsCapabilityTest extends TestCase
         self::assertNotEmpty($this->call('elements_list', ['type' => 'entries'])['elements']);
     }
 
-    private function call(string $tool, array $arguments): array
+    public function testListIgnoresQueryBuilderCriteria(): void
     {
-        Craft::$app->get('mcp')->tokenScopes = [Mcp::SCOPE_READ];
+        $criteria = ['sectionId' => 1000, 'limit' => 1];
+
+        self::assertNotEmpty($this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'where' => '0=1']])['elements']);
+        self::assertNotEmpty($this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'having' => '0=1', 'groupBy' => ['elements.id']]])['elements']);
+        self::assertSame(
+            $this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'],
+            $this->call('elements_list', ['type' => 'entries', 'criteria' => [...$criteria, 'select' => ['title' => "'injected'"]]])['elements'],
+        );
+    }
+
+    public function testListAcceptsColumnOrderBy(): void
+    {
+        $ids = array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => 'elements.id desc', 'limit' => 2]])['elements'], 'id');
+
+        self::assertCount(2, $ids);
+        self::assertGreaterThan($ids[1], $ids[0]);
+    }
+
+    public function testListRejectsExpressionOrderBy(): void
+    {
+        $result = $this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
+
+        self::assertStringContainsString('orderBy', $result['error']);
+    }
+
+    public function testSearchRejectsExpressionOrderBy(): void
+    {
+        $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
+
+        self::assertStringContainsString('orderBy', $result['error']);
+    }
+
+    public function testApplyKeepsEagerLoadingHandleList(): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, ['with' => ['assetField', 'matrixField.entries']]);
+
+        self::assertSame(['assetField', 'matrixField.entries'], $query->with);
+        self::assertSame(['assetField', 'matrixField.entries'], $criteria['with']);
+    }
+
+    /**
+     * The tool schemas reject these before apply() runs, so they're tested on apply() directly.
+     */
+    #[DataProvider('unsafeWithProvider')]
+    public function testApplyDropsUnsafeEagerLoading(mixed $with): void
+    {
+        $query = Entry::find();
+        $criteria = (new ElementQueryCriteria())->apply($query, ['with' => $with]);
+
+        self::assertNull($query->with);
+        self::assertArrayNotHasKey('with', $criteria);
+    }
+
+    public static function unsafeWithProvider(): array
+    {
+        return [
+            'associative' => [['assetField' => 'assetField']],
+            'nested criteria' => [[['assetField', ['where' => '0=1']]]],
+            'mixed types' => [['assetField', 1]],
+            'string' => ['assetField'],
+        ];
+    }
+
+    public function testSavesReturnTheNestedEntriesOfSavedFields(): void
+    {
+        $owner = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP nested owner'],
+            'fields' => ['nemMatrix' => ['entries' => [['nemBlock' => ['nemText' => 'Live']]]]],
+        ], write: true)['element'];
+        [$nested] = $owner['nemMatrix'];
+        self::assertSame('nemBlock', $nested['entryType']);
+
+        // A draft saves its own copy of a nested entry it changes, which clients need the ID of to keep editing it
+        $draftId = $this->call('drafts_create', ['type' => 'entries', 'id' => $owner['id']], write: true)['draft']['id'];
+        $draft = $this->call('elements_update', [
+            'type' => 'entries',
+            'id' => $draftId,
+            'fields' => ['nemMatrix' => ['entries' => [['nemBlock' => ['id' => (string) $nested['id'], 'nemText' => 'Draft']]]]],
+        ], write: true)['element'];
+        [$copy] = $draft['nemMatrix'];
+
+        self::assertNotSame($nested['id'], $copy['id']);
+        self::assertSame('Draft', Entry::find()->id($copy['id'])->status(null)->one()->getFieldValue('nemText'));
+        self::assertSame('Live', Entry::find()->id($nested['id'])->status(null)->one()->getFieldValue('nemText'));
+    }
+
+    public function testListOrdersAnOwnersNestedEntriesByPosition(): void
+    {
+        $owner = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP nested order'],
+            'fields' => ['nemMatrix' => ['entries' => [
+                ['nemBlock' => ['nemText' => 'A']],
+                ['nemBlock' => ['nemText' => 'B']],
+                ['nemBlock' => ['nemText' => 'C']],
+            ]]],
+        ], write: true)['element'];
+        [$a, $b, $c] = array_column($owner['nemMatrix'], 'id');
+        $this->call('elements_update', [
+            'type' => 'entries',
+            'id' => $owner['id'],
+            'fields' => ['nemMatrix' => ['sortOrder' => [$c, $a, $b]]],
+        ], write: true);
+
+        $list = fn(array $criteria): array => array_column($this->call('elements_list', ['type' => 'entries', 'criteria' => $criteria])['elements'], 'id');
+
+        self::assertSame([$c, $a, $b], $list(['ownerId' => $owner['id']]));
+        self::assertSame([$c, $b, $a], $list(['ownerId' => $owner['id'], 'orderBy' => 'elements.id desc']));
+
+        // Queries that don't join the owners table still list
+        self::assertNotEmpty($list(['ownerId' => null]));
+        $this->call('elements_list', ['type' => 'addresses', 'criteria' => ['ownerId' => User::find()->admin()->one()->id]]);
+    }
+
+    public function testMovesNestedEntries(): void
+    {
+        $owner = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP nested move'],
+            'fields' => ['nemMatrix' => ['entries' => [
+                ['nemBlock' => ['nemText' => 'A']],
+                ['nemBlock' => ['nemText' => 'B', 'nemInnerMatrix' => ['entries' => [
+                    ['nemBlock' => ['nemText' => 'X', 'nemInnerMatrix' => ['entries' => [['nemBlock' => ['nemText' => 'X1']]]]]],
+                    ['nemBlock' => ['nemText' => 'Y']],
+                ]]]],
+            ]]],
+        ], write: true)['element'];
+        [$a, $b] = array_column($owner['nemMatrix'], 'id');
+        $ownerId = $owner['id'];
+        $texts = fn(int $ownerId, string $field): array => array_map(
+            fn(Entry $entry) => $entry->getFieldValue('nemText'),
+            Entry::find()->owner(Entry::find()->id($ownerId)->drafts(null)->status(null)->one())->field($field)->drafts(null)->status(null)->all(),
+        );
+        [$x] = Entry::find()->ownerId($b)->field('nemInnerMatrix')->ids();
+
+        // A dot path returns the whole tree along it in one call
+        $tree = $this->call('elements_get', ['type' => 'entries', 'id' => $ownerId, 'fields' => ['nemMatrix.nemInnerMatrix.nemInnerMatrix']])['element'];
+        self::assertSame('X1', Entry::find()->id($tree['nemMatrix'][1]['nemInnerMatrix'][0]['nemInnerMatrix'][0]['id'])->one()->getFieldValue('nemText'));
+
+        // Within a field, the entry keeps its ID
+        $moved = $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'position' => ['index' => 0]], write: true);
+        self::assertSame($b, $moved['id']);
+        self::assertSame([$b, $a], array_column($moved['entries'], 'id'));
+
+        // Into another owner, a copy with its nested entries replaces it
+        $moved = $this->call('nested_entries_move', ['id' => $x, 'ownerId' => $b, 'toOwnerId' => $ownerId, 'toField' => 'nemMatrix', 'position' => ['before' => $a]], write: true);
+        self::assertNotSame($x, $moved['id']);
+        self::assertSame([$b, $moved['id'], $a], array_column($moved['entries'], 'id'));
+        self::assertSame(['X1'], $texts($moved['id'], 'nemInnerMatrix'));
+        self::assertSame(['Y'], $texts($b, 'nemInnerMatrix'));
+
+        // In a draft, only the draft changes
+        $draftId = $this->call('drafts_create', ['type' => 'entries', 'id' => $ownerId], write: true)['draft']['id'];
+        $this->call('nested_entries_move', ['id' => $a, 'ownerId' => $draftId, 'position' => ['index' => 0]], write: true);
+        self::assertSame(['A', 'B', 'X'], $texts($draftId, 'nemMatrix'));
+        self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
+
+        // Out of a nested entry the draft has its own copy of, only the draft changes too
+        $draftB = $this->call('elements_update', [
+            'type' => 'entries',
+            'id' => $draftId,
+            'fields' => ['nemMatrix' => ['entries' => [['nemBlock' => ['id' => (string) $b, 'nemText' => 'B']]]]],
+        ], write: true)['element']['nemMatrix'][1]['id'];
+        [$y] = Entry::find()->ownerId($draftB)->field('nemInnerMatrix')->drafts(null)->status(null)->ids();
+        $this->call('nested_entries_move', ['id' => $y, 'ownerId' => $draftB, 'toOwnerId' => $draftId, 'toField' => 'nemMatrix'], write: true);
+        self::assertSame(['A', 'B', 'X', 'Y'], $texts($draftId, 'nemMatrix'));
+        self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
+        self::assertSame(['Y'], $texts($b, 'nemInnerMatrix'));
+
+        self::assertStringContainsString('into itself', $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
+    }
+
+    public function testMovesNestedEntriesInTheGivenSite(): void
+    {
+        $ownerId = $this->call('elements_create', [
+            'type' => 'entries',
+            'attributes' => ['sectionId' => 3000, 'typeId' => 3000, 'title' => 'MCP localized move'],
+        ], write: true)['element']['id'];
+        // The field doesn’t propagate, so these entries exist only in site 1000
+        $owner = $this->call('elements_update', [
+            'type' => 'entries',
+            'id' => $ownerId,
+            'siteId' => 1000,
+            'fields' => ['nemMatrix' => ['entries' => [['nemBlock' => ['nemText' => 'A']], ['nemBlock' => ['nemText' => 'B']]]]],
+        ], write: true)['element'];
+        [$a, $b] = array_column($owner['nemMatrix'], 'id');
+
+        $moved = $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'siteId' => 1000, 'position' => ['index' => 0]], write: true);
+
+        self::assertSame([$b, $a], array_column($moved['entries'], 'id'));
+    }
+
+    private function call(string $tool, array $arguments, bool $write = false, bool $error = false): array
+    {
+        Craft::$app->get('mcp')->tokenScopes = $write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ];
         $container = Craft::$app->get('mcp')->getCapabilityContainer();
         $request = new ServerRequest('POST', 'http://localhost/mcp', [
             'Content-Type' => 'application/json',
@@ -72,7 +277,11 @@ class ElementsCapabilityTest extends TestCase
         $body = (string)$response->getBody();
         $result = json_decode($body, true)['result'] ?? null;
         self::assertIsArray($result, $body);
-        self::assertFalse($result['isError'] ?? false, $body);
+        self::assertSame($error, $result['isError'] ?? false, $body);
+
+        if ($error) {
+            return ['error' => $result['content'][0]['text']];
+        }
 
         return $result['structuredContent'] ?? json_decode($result['content'][0]['text'], true);
     }

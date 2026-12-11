@@ -309,7 +309,7 @@ class EntryType extends Model implements
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params) => <<<JS
+            $view->registerJsWithVars(fn($id, $params): string => <<<JS
 $('#' + $id).on('click', () => {
   new Craft.CpScreenSlideout('entry-types/edit', {
     params: $params,
@@ -370,8 +370,6 @@ JS, [
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void
@@ -395,8 +393,6 @@ JS, [
 
     /**
      * Use the handle as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -453,7 +449,6 @@ JS, [
     /**
      * Returns the entry type’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array
@@ -490,7 +485,6 @@ JS, [
     /**
      * Returns the entry type’s usage info, possibly with name and handle override values.
      *
-     * @return array
      * @since 5.6.0
      */
     public function getUsageConfig(): array

@@ -21,9 +21,6 @@ class ExplicitUserMapper extends Component implements UserMapInterface
 {
     use SetUserValueTrait;
 
-    /**
-     * @var mixed
-     */
     public mixed $value = null;
 
     /**

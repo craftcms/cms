@@ -142,6 +142,9 @@ class Elements extends Component
      *
      * Note that this won’t necessarily fire from the same request as [[EVENT_BEFORE_BULK_OP]].
      *
+     * Batched element jobs also trigger it when they’re released or fail partway through. If a failed
+     * job is retried from the Queue Manager, it can be triggered again for the same key.
+     *
      * @since 5.0.0
      */
     public const EVENT_AFTER_BULK_OP = 'afterBulkOp';
@@ -540,13 +543,9 @@ class Elements extends Component
         \}                                      # Tags always close with a `}`
     /x';
 
-    /**
-     * @var array|null
-     */
     private ?array $_placeholderElements = null;
 
     /**
-     * @var array
      * @see setPlaceholderElement()
      * @see getElementByUri()
      */
@@ -556,6 +555,12 @@ class Elements extends Component
      * @var string[]
      */
     private array $_elementTypesByRefHandle = [];
+
+    /**
+     * @var array<string,true> Keys of the element attributes whose values are being parsed for reference tags
+     * @see _getRefTokenReplacement()
+     */
+    private array $_parsingRefAttributes = [];
 
     /**
      * @var bool|null Whether we should be updating search indexes for elements if not told explicitly.
@@ -638,7 +643,6 @@ class Elements extends Component
     private ?array $_cacheTags = null;
 
     /**
-     * @var array
      * @phpstan-var array<int|null>
      */
     private array $_cacheDurationBuffers = [];
@@ -648,7 +652,6 @@ class Elements extends Component
     /**
      * Returns whether we are currently collecting element cache invalidation info.
      *
-     * @return bool
      * @see startCollectingCacheInfo()
      * @see stopCollectingCacheInfo()
      * @since 4.3.0
@@ -661,7 +664,6 @@ class Elements extends Component
     /**
      * Returns whether we are currently collecting element cache invalidation tags.
      *
-     * @return bool
      * @since 3.5.0
      * @deprecated in 4.3.0. [[getIsCollectingCacheInfo()]] should be used instead.
      */
@@ -722,7 +724,6 @@ class Elements extends Component
      *
      * The value will only be used if it is less than the currently stored expiration date.
      *
-     * @param DateTime $expiryDate
      * @since 4.3.0
      */
     public function setCacheExpiryDate(DateTime $expiryDate): void
@@ -741,7 +742,6 @@ class Elements extends Component
     /**
      ** Stores cache invalidation info for a given element.
      *
-     * @param ElementInterface $element
      * @since 4.5.0
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
@@ -751,7 +751,7 @@ class Elements extends Component
             return;
         }
 
-        $class = get_class($element);
+        $class = $element::class;
         $this->collectCacheTags([
             'element',
             "element::$class",
@@ -773,7 +773,6 @@ class Elements extends Component
      *
      * If no cache tags were registered, `[null, null]` will be returned.
      *
-     * @return array
      * @phpstan-return array{TagDependency|null,int|null}
      * @since 4.3.0
      */
@@ -824,7 +823,6 @@ class Elements extends Component
     /**
      * Stops collecting element cache invalidation tags, and returns a cache dependency object.
      *
-     * @return TagDependency
      * @since 3.5.0
      * @deprecated in 4.3.0. [[stopCollectingCacheInfo()]] should be used instead.
      */
@@ -874,7 +872,6 @@ class Elements extends Component
     /**
      * Invalidates caches for the given element.
      *
-     * @param ElementInterface $element
      * @since 3.5.0
      */
     public function invalidateCachesForElement(ElementInterface $element): void
@@ -945,7 +942,7 @@ class Elements extends Component
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn($id) => (int)$id, $elementIds);
+        $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -996,7 +993,6 @@ class Elements extends Component
      * @param class-string<T>|null $elementType The element class.
      * @param int|string|int[]|null $siteId The site(s) to fetch the element in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return T|null The matching element, or `null`.
      */
     public function getElementById(int $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
@@ -1016,7 +1012,6 @@ class Elements extends Component
      * @param class-string<T>|null $elementType The element class.
      * @param int|string|int[]|null $siteId The site(s) to fetch the element in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return T|null The matching element, or `null`.
      * @since 3.5.13
      */
@@ -1034,7 +1029,6 @@ class Elements extends Component
      * @param class-string<T>|null $elementType The element class.
      * @param int|string|int[]|null $siteId The site(s) to fetch the element in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return T|null The matching element, or `null`.
      */
     private function _elementById(string $property, int|string $elementId, ?string $elementType = null, array|int|string $siteId = null, array $criteria = []): ?ElementInterface
@@ -1300,7 +1294,6 @@ class Elements extends Component
     /**
      * Tracks an element as being affected by any active bulk operations.
      *
-     * @param ElementInterface $element
      * @since 5.0.0
      */
     public function trackElementInBulkOps(ElementInterface $element): void
@@ -1336,8 +1329,6 @@ class Elements extends Component
      * Ensures that we’re tracking element saves and deletes as part of a bulk operation, then executes the given
      * callback function.
      *
-     * @param callable $callback
-     * @return mixed
      * @since 5.3.0
      */
     public function ensureBulkOp(callable $callback): mixed
@@ -1407,7 +1398,6 @@ class Elements extends Component
      * regardless of whether it’s being resaved
      * @param bool|null $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether all the element’s content should be saved. When false (default) only dirty fields will be saved.
-     * @return bool
      * @throws ElementNotFoundException if $element has an invalid $id
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons
@@ -1453,7 +1443,6 @@ class Elements extends Component
     /**
      * Sets the URI on an element.
      *
-     * @param ElementInterface $element
      * @throws OperationAbortedException if a unique URI could not be found
      * @since 4.6.0
      */
@@ -1484,7 +1473,7 @@ class Elements extends Component
         }
 
         if (!$element::trackChanges()) {
-            throw new InvalidArgumentException(get_class($element) . ' elements don’t track their changes');
+            throw new InvalidArgumentException($element::class . ' elements don’t track their changes');
         }
 
         // Make sure the derivative element actually supports its own site ID
@@ -1500,8 +1489,8 @@ class Elements extends Component
             ]));
         }
 
-        $this->ensureBulkOp(function() use ($element, $supportedSites) {
-            Craft::$app->getDb()->transaction(function() use ($element, $supportedSites) {
+        $this->ensureBulkOp(function() use ($element, $supportedSites): void {
+            Craft::$app->getDb()->transaction(function() use ($element, $supportedSites): void {
                 // Start with the other sites (if any), so we don't update dateLastMerged until the end
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
                 if (!empty($otherSiteIds)) {
@@ -1645,7 +1634,7 @@ class Elements extends Component
 
         $updatedCanonical = $this->duplicateElement($element, $newAttributes);
 
-        Craft::$app->onAfterRequest(function() use ($canonical, $updatedCanonical, $changedAttributes, $changedFields) {
+        Craft::$app->onAfterRequest(function() use ($canonical, $updatedCanonical, $changedAttributes, $changedFields): void {
             // Update change tracking for the canonical element
             $timestamp = Db::prepareDateForDb($updatedCanonical->dateUpdated);
 
@@ -1703,7 +1692,7 @@ class Elements extends Component
             ]));
         }
 
-        $this->ensureBulkOp(function() use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError) {
+        $this->ensureBulkOp(function() use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError): void {
             $position = 0;
 
             try {
@@ -1793,10 +1782,10 @@ class Elements extends Component
 
         if ($siteIds !== null) {
             // Typecast to integers
-            $siteIds = array_map(fn($siteId) => (int)$siteId, (array)$siteIds);
+            $siteIds = array_map(fn($siteId): int => (int)$siteId, (array)$siteIds);
         }
 
-        $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError) {
+        $this->ensureBulkOp(function() use ($query, $siteIds, $continueOnError): void {
             $position = 0;
 
             try {
@@ -1817,7 +1806,6 @@ class Elements extends Component
                     $supportedSites = ArrayHelper::index(ElementHelper::supportedSitesForElement($element), 'siteId');
                     $supportedSiteIds = array_keys($supportedSites);
                     $elementSiteIds = $siteIds !== null ? array_intersect($siteIds, $supportedSiteIds) : $supportedSiteIds;
-                    $elementType = get_class($element);
 
                     $e = null;
                     try {
@@ -1826,7 +1814,7 @@ class Elements extends Component
                         foreach ($elementSiteIds as $siteId) {
                             if ($siteId != $element->siteId) {
                                 // Make sure the site element wasn't updated more recently than the main one
-                                $siteElement = $this->getElementById($element->id, $elementType, $siteId);
+                                $siteElement = $this->_siteElement($element, $siteId, $element->archived);
                                 if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
                                     $siteElement ??= false;
                                     $this->_propagateElement($element, $supportedSites, $siteId, $siteElement);
@@ -1874,8 +1862,6 @@ class Elements extends Component
     }
 
     /**
-     * Duplicates an element.
-     *
      * @template T of ElementInterface
      * @param T $element the element to duplicate
      * @param array $newAttributes any attributes to apply to the duplicate. This can contain a `siteAttributes` key,
@@ -2031,7 +2017,7 @@ class Elements extends Component
             $behaviors,
             $siteAttributes,
             $asUnpublishedDraft,
-        ) {
+        ): void {
             $transaction = Craft::$app->getDb()->beginTransaction();
             try {
                 // Start with $element’s site
@@ -2063,9 +2049,8 @@ class Elements extends Component
                 // Propagate it
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
                 if ($element->id && !empty($otherSiteIds)) {
-                    $siteElements = $this->_localizedElementQuery($element)
+                    $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
-                        ->status(null)
                         ->all();
 
                     foreach ($siteElements as $siteElement) {
@@ -2280,7 +2265,7 @@ class Elements extends Component
         if ($queue) {
             Queue::push(new UpdateElementSlugsAndUris([
                 'elementId' => $element->id,
-                'elementType' => get_class($element),
+                'elementType' => $element::class,
                 'siteId' => $element->siteId,
                 'updateOtherSites' => $updateOtherSites,
                 'updateDescendants' => $updateDescendants,
@@ -2358,7 +2343,7 @@ class Elements extends Component
      */
     public function updateDescendantSlugsAndUris(ElementInterface $element, bool $updateOtherSites = true, bool $queue = false): void
     {
-        $query = $this->createElementQuery(get_class($element))
+        $query = $this->createElementQuery($element::class)
             ->descendantOf($element)
             ->descendantDist(1)
             ->status(null)
@@ -2370,7 +2355,7 @@ class Elements extends Component
             if (!empty($childIds)) {
                 Queue::push(new UpdateElementSlugsAndUris([
                     'elementId' => $childIds,
-                    'elementType' => get_class($element),
+                    'elementType' => $element::class,
                     'siteId' => $element->siteId,
                     'updateOtherSites' => $updateOtherSites,
                     'updateDescendants' => true,
@@ -2471,7 +2456,7 @@ class Elements extends Component
                             ) {
                                 // see if the prevailing element is related too
                                 if (in_array($prevailingElement->id, $behavior->{$field->handle})) {
-                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v) => $v != $mergedElement->id));
+                                    $value = array_values(array_filter($behavior->{$field->handle}, fn($v): bool => $v != $mergedElement->id));
                                 } else {
                                     $value = array_map(fn($v) => $v == $mergedElement->id ? $prevailingElement->id : $v, $behavior->{$field->handle});
                                 }
@@ -2518,10 +2503,11 @@ class Elements extends Component
 
             // Update any structures that the merged element is in
             $structureElements = (new Query())
-                ->select(['id', 'structureId'])
+                ->select(['id', 'structureId', 'lft', 'rgt', 'level'])
                 ->from([Table::STRUCTUREELEMENTS])
                 ->where(['elementId' => $mergedElement->id])
                 ->all();
+            $childIds = [];
 
             foreach ($structureElements as $structureElement) {
                 // Make sure the persisting element isn't already a part of that structure
@@ -2539,6 +2525,29 @@ class Elements extends Component
                     ], [
                         'id' => $structureElement['id'],
                     ]);
+
+                    // The children now have a different parent, so their URIs may change
+                    array_push($childIds, ...(new Query())
+                        ->select(['elementId'])
+                        ->from([Table::STRUCTUREELEMENTS])
+                        ->where(['structureId' => $structureElement['structureId']])
+                        ->andWhere(['>', 'lft', $structureElement['lft']])
+                        ->andWhere(['<', 'rgt', $structureElement['rgt']])
+                        ->andWhere(['level' => $structureElement['level'] + 1])
+                        ->column());
+                }
+            }
+
+            if (!empty($childIds)) {
+                // Update each site separately, so a URI change in any site reaches the children's descendants
+                foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                    Queue::push(new UpdateElementSlugsAndUris([
+                        'elementId' => $childIds,
+                        'elementType' => $mergedElement::class,
+                        'siteId' => $siteId,
+                        'updateOtherSites' => false,
+                        'updateDescendants' => true,
+                    ]));
                 }
             }
 
@@ -2625,8 +2634,6 @@ class Elements extends Component
     }
 
     /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @param bool $hardDelete Whether the element should be hard-deleted immediately, instead of soft-deleted
      * @return bool Whether the element was deleted successfully
@@ -2650,21 +2657,38 @@ class Elements extends Component
             return false;
         }
 
-        $this->ensureBulkOp(function() use ($element) {
+        $this->ensureBulkOp(function() use ($element): void {
             $db = Craft::$app->getDb();
             $transaction = $db->beginTransaction();
             try {
                 // First delete any structure nodes with this element, so NestedSetBehavior can do its thing.
+                $movedChildIds = [];
                 while (($record = StructureElementRecord::findOne(['elementId' => $element->id])) !== null) {
                     // If this element still has any children, move them up before the one getting deleted.
                     while (($child = $record->children(1)->one()) !== null) {
                         /** @var StructureElementRecord $child */
                         $child->insertBefore($record);
+                        $movedChildIds[] = $child->elementId;
                         // Re-fetch the record since its lft and rgt attributes just changed
                         $record = StructureElementRecord::findOne($record->id);
                     }
                     // Delete this element’s node
                     $record->deleteWithChildren();
+                }
+
+                // The children moved up a level, so their URIs (and their descendants’) may have changed.
+                // Update each site on its own, since the children may not exist in this element’s site,
+                // and their URIs may only depend on their parent in some sites.
+                if (!empty($movedChildIds)) {
+                    $movedChildIds = array_values(array_unique($movedChildIds));
+                    foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
+                        Queue::push(new UpdateElementSlugsAndUris([
+                            'elementId' => $movedChildIds,
+                            'elementType' => $element::class,
+                            'siteId' => $siteId,
+                            'updateOtherSites' => false,
+                        ]));
+                    }
                 }
 
                 // Invalidate any caches involving this element
@@ -2722,7 +2746,6 @@ class Elements extends Component
     /**
      * Deletes an element in the site it’s loaded in.
      *
-     * @param ElementInterface $element
      * @since 4.4.0
      */
     public function deleteElementForSite(ElementInterface $element): void
@@ -2748,10 +2771,10 @@ class Elements extends Component
 
         // Make sure each element has the same type and site ID
         $firstElement = reset($elements);
-        $elementType = get_class($firstElement);
+        $elementType = $firstElement::class;
 
         foreach ($elements as $element) {
-            if (get_class($element) !== $elementType || $element->siteId !== $firstElement->siteId) {
+            if ($element::class !== $elementType || $element->siteId !== $firstElement->siteId) {
                 throw new InvalidArgumentException('All elements must have the same type and site ID.');
             }
         }
@@ -2834,21 +2857,16 @@ class Elements extends Component
         // Delete any single-site elements the same way they'd be deleted normally (soft-deleted),
         // except for drafts, which are always hard-deleted, and nested elements, which get deleted for a site
         // along with their owners and couldn't be restored on their own
-        if (!empty($singleSiteElements)) {
-            foreach ($singleSiteElements as $element) {
-                $hardDelete = (
-                    $element->getIsDraft() ||
-                    ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
-                );
-                $this->deleteElement($element, $hardDelete);
-            }
+        foreach ($singleSiteElements as $element) {
+            $hardDelete = (
+                $element->getIsDraft() ||
+                ($element instanceof NestedElementInterface && $element->getPrimaryOwnerId() !== null)
+            );
+            $this->deleteElement($element, $hardDelete);
         }
     }
 
     /**
-     * Restores an element.
-     *
-     * @param ElementInterface $element
      * @return bool Whether the element was restored successfully
      * @throws Exception if the $element doesn’t have any supported sites
      * @throws Throwable if reasons
@@ -2977,8 +2995,6 @@ class Elements extends Component
     /**
      * Returns the recent activity for an element.
      *
-     * @param ElementInterface $element
-     * @param int|null $excludeUserId
      * @return ElementActivity[]
      * @since 4.5.0
      */
@@ -3026,7 +3042,7 @@ class Elements extends Component
                     $newerRecord->type === ElementActivity::TYPE_VIEW &&
                     $result['type'] !== ElementActivity::TYPE_VIEW
                 ) {
-                    $activity = $activity->filter(fn(ElementActivity $record) => $record !== $newerRecord);
+                    $activity = $activity->filter(fn(ElementActivity $record): bool => $record !== $newerRecord);
                     unset($activityByUserId[$result['userId']]);
                 } else {
                     continue;
@@ -3078,9 +3094,7 @@ class Elements extends Component
     /**
      * Tracks new activity for an element.
      *
-     * @param ElementInterface $element
      * @param ElementActivity::TYPE_* $type $type
-     * @param User|null $user
      * @since 4.5.0
      */
     public function trackActivity(ElementInterface $element, string $type, ?User $user = null): void
@@ -3281,7 +3295,7 @@ class Elements extends Component
 
                 $refType = is_numeric($ref) ? 'id' : 'ref';
                 $token = '{' . StringHelper::randomString(9) . '}';
-                $allRefTagTokens[$siteId][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
+                $allRefTagTokens[$siteId ?? '*'][$elementType][$refType][$ref][] = [$token, $attribute, $fallback, $fullMatch];
 
                 return $token;
             },
@@ -3305,7 +3319,7 @@ class Elements extends Component
                     // Get the elements, indexed by their ref value
                     $refNames = array_keys($tokensByName);
                     $elementQuery = $this->createElementQuery($elementType)
-                        ->siteId($siteId)
+                        ->siteId($siteId === '*' ? null : $siteId)
                         ->status(null);
 
                     if ($refType === 'id') {
@@ -3398,7 +3412,6 @@ class Elements extends Component
     /**
      * Normalizes a `with` element query param into an array of eager-loading plans.
      *
-     * @param string|array $with
      * @phpstan-param string|array<EagerLoadPlan|array|string> $with
      * @return EagerLoadPlan[]
      * @since 3.5.0
@@ -3470,6 +3483,20 @@ class Elements extends Component
 
             // Only set the criteria if there's no subpath
             if ($subpath === null) {
+                // Load a nested `with` param as nested plans, since the query won't get it
+                // (see https://github.com/craftcms/cms/issues/21328)
+                $nestedWith = $criteria['with'] ?? null;
+                if ($nestedWith) {
+                    unset($criteria['with']);
+                    $plan->all = true;
+                    if (is_string($nestedWith)) {
+                        $nestedWith = StringHelper::split($nestedWith);
+                    }
+                    foreach ($nestedWith as $nestedPath) {
+                        $nestedWiths[$alias][] = $nestedPath;
+                    }
+                }
+
                 if ($criteria !== null) {
                     $plan->criteria = $criteria;
                 }
@@ -3578,11 +3605,26 @@ class Elements extends Component
 
                 $maps = $this->normalizeEagerLoadingMaps($maps);
 
+                // Each map can cover a different element type, so collect the results of every map
+                // before handing them to the source elements, indexed by the sources' positions
+                $loadedElements = [];
+                $loadedPositions = [];
+                $loadedCounts = [];
+
+                // With several maps, the plan's offset, limit, and inReverse apply to each source's combined elements,
+                // while each map keeps its own
+                $planCriteria = ElementHelper::cleanseQueryCriteria($plan->criteria);
+                // (nonpositive values are ignored, as they are within a single map)
+                $combinedOffset = count($maps) > 1 ? max((int)($planCriteria['offset'] ?? 0), 0) : 0;
+                $combinedLimit = count($maps) > 1 && (int)($planCriteria['limit'] ?? 0) > 0 ? (int)$planCriteria['limit'] : null;
+                $combinedReverse = count($maps) > 1 && !empty($planCriteria['inReverse']);
+
                 foreach ($maps as $map) {
                     $targetElementIdsBySourceIds = null;
                     $query = null;
                     $offset = 0;
                     $limit = null;
+                    $inReverse = false;
 
                     if (!empty($map['map'])) {
                         // Loop through the map to find:
@@ -3594,7 +3636,8 @@ class Elements extends Component
                         foreach ($map['map'] as $mapping) {
                             if (!empty($mapping['target'])) {
                                 $uniqueTargetElementIds[$mapping['target']] = true;
-                                $targetElementIdsBySourceIds[$mapping['source']][$mapping['target']] = true;
+                                // @phpstan-ignore offsetAccess.notFound (normalizeEagerLoadingMaps() sets each mapping's position)
+                                $targetElementIdsBySourceIds[$mapping['source']][$mapping['target']] ??= $mapping['position'];
                             }
                         }
 
@@ -3633,6 +3676,13 @@ class Elements extends Component
                         // Save the offset & limit params for later
                         $offset = ArrayHelper::remove($criteria, 'offset', 0);
                         $limit = ArrayHelper::remove($criteria, 'limit');
+                        $inReverse = !empty($criteria['inReverse']);
+
+                        if (count($maps) > 1) {
+                            $offset = $otherCriteria['offset'] ?? 0;
+                            $limit = $otherCriteria['limit'] ?? null;
+                            $inReverse = !empty($otherCriteria['inReverse']);
+                        }
 
                         Craft::configure($query, $criteria);
 
@@ -3676,7 +3726,7 @@ class Elements extends Component
                         }
 
                         // Loop through the source elements and count up their targets
-                        foreach ($filteredElements as $sourceElement) {
+                        foreach ($filteredElements as $i => $sourceElement) {
                             if (!empty($targetElementIdCounts) && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                                 $count = 0;
                                 foreach (array_keys($targetElementIdsBySourceIds[$sourceElement->id]) as $targetElementId) {
@@ -3684,9 +3734,7 @@ class Elements extends Component
                                         $count += $targetElementIdCounts[$targetElementId];
                                     }
                                 }
-                                if ($count !== 0) {
-                                    $sourceElement->setEagerLoadedElementCount($plan->alias, $count);
-                                }
+                                $loadedCounts[$i] = ($loadedCounts[$i] ?? 0) + $count;
                             }
                         }
 
@@ -3696,10 +3744,11 @@ class Elements extends Component
                     $targetElementData = $query ? ArrayHelper::index($query->asArray()->all(), null, ['id']) : [];
                     $targetElements = [];
 
-                    // Tell the source elements about their eager-loaded elements
-                    foreach ($filteredElements as $sourceElement) {
+                    // Collect the source elements' eager-loaded elements
+                    foreach ($filteredElements as $i => $sourceElement) {
                         $targetElementIdsForSource = [];
                         $targetElementsForSource = [];
+                        $positionsForSource = [];
 
                         if (isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                             // Does the path mapping want a custom order?
@@ -3719,7 +3768,7 @@ class Elements extends Component
                                 }
                             }
 
-                            if (!empty($criteria['inReverse'])) {
+                            if ($inReverse) {
                                 $targetElementIdsForSource = array_reverse($targetElementIdsForSource);
                             }
 
@@ -3741,6 +3790,7 @@ class Elements extends Component
                                         }
                                     }
                                     $targetElementsForSource[] = $element = $targetElements[$targetSiteId][$elementId];
+                                    $positionsForSource[] = $targetElementIdsBySourceIds[$sourceElement->id][$elementId];
 
                                     // If we're collecting cache info and the element is expirable, register its expiry date
                                     if (
@@ -3763,11 +3813,11 @@ class Elements extends Component
                                 ElementHelper::swapInProvisionalDrafts($targetElementsForSource);
                             }
 
-                            $sourceElement->setEagerLoadedElements($plan->alias, $targetElementsForSource, $plan);
-
-                            if ($plan->count) {
-                                $sourceElement->setEagerLoadedElementCount($plan->alias, count($targetElementsForSource));
-                            }
+                            $loadedElements[$i] = [...$loadedElements[$i] ?? [], ...$targetElementsForSource];
+                            // Fill the map's own mapping positions in the order the map produced its elements,
+                            // so its own reversal or custom order is kept when the maps get interleaved below
+                            sort($positionsForSource);
+                            $loadedPositions[$i] = [...$loadedPositions[$i] ?? [], ...$positionsForSource];
                         }
                     }
 
@@ -3796,6 +3846,32 @@ class Elements extends Component
                         );
                     }
                 }
+
+                // Tell the source elements about their eager-loaded elements
+                foreach ($filteredElements as $i => $sourceElement) {
+                    if (isset($loadedElements[$i]) && count($maps) > 1) {
+                        // Put the combined elements back in the order they were mapped in
+                        asort($loadedPositions[$i]);
+                        $combinedElements = $loadedElements[$i];
+                        $loadedElements[$i] = array_map(fn(int $key) => $combinedElements[$key], array_keys($loadedPositions[$i]));
+                        if ($combinedReverse) {
+                            $loadedElements[$i] = array_reverse($loadedElements[$i]);
+                        }
+                        if ($combinedOffset || $combinedLimit) {
+                            $loadedElements[$i] = array_slice($loadedElements[$i], $combinedOffset, $combinedLimit);
+                        }
+                    }
+
+                    if (!empty($loadedElements[$i])) {
+                        $sourceElement->setEagerLoadedElements($plan->alias, $loadedElements[$i], $plan);
+
+                        if ($plan->count) {
+                            $sourceElement->setEagerLoadedElementCount($plan->alias, count($loadedElements[$i]));
+                        }
+                    } elseif (!empty($loadedCounts[$i])) {
+                        $sourceElement->setEagerLoadedElementCount($plan->alias, $loadedCounts[$i]);
+                    }
+                }
             }
         }
     }
@@ -3804,8 +3880,22 @@ class Elements extends Component
      * @param EagerLoadingMap|EagerLoadingMap[]|false $map
      * @return EagerLoadingMap[]|false[]
      */
-    private function normalizeEagerLoadingMaps(array|false $map): array
+    private function normalizeEagerLoadingMaps(array|false $map, int &$position = 0): array
     {
+        if (isset($map['map'])) {
+            // Number the mappings, so elements from maps that get split up by element type can be put back in order.
+            // A map with its own inReverse is numbered in reverse, so the whole map gets reversed rather than each
+            // element type within it.
+            $reverse = !empty($map['criteria']['inReverse']);
+            $first = $position;
+            $last = $position + count($map['map']) - 1;
+            foreach ($map['map'] as &$mapping) {
+                $mapping['position'] = $reverse ? $first + $last - $position : $position;
+                $position++;
+            }
+            unset($mapping);
+        }
+
         if (isset($map['elementType']) || $map === false) {
             // a normal, one-dimensional map
             return [$map];
@@ -3829,7 +3919,7 @@ class Elements extends Component
         foreach ($map as $m) {
             if (isset($m['map'])) {
                 /** @phpstan-ignore-next-line */
-                array_push($maps, ...$this->normalizeEagerLoadingMaps($m));
+                array_push($maps, ...$this->normalizeEagerLoadingMaps($m, $position));
             }
         }
         return $maps;
@@ -3907,7 +3997,7 @@ class Elements extends Component
     ): ElementInterface {
         $supportedSites = ArrayHelper::index(ElementHelper::supportedSitesForElement($element), 'siteId');
 
-        $this->ensureBulkOp(function() use ($element, $supportedSites, $siteId, &$siteElement) {
+        $this->ensureBulkOp(function() use ($element, $supportedSites, $siteId, &$siteElement): void {
             $this->_propagateElement($element, $supportedSites, $siteId, $siteElement);
 
             // Track this element in bulk operations
@@ -3933,8 +4023,6 @@ class Elements extends Component
      * regardless of whether it’s being resaved
      * @param bool $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether all the element’s content should be saved. When false (default) only dirty fields will be saved.
-     * @param Element_SiteSettingsRecord|null $siteSettingsRecord
-     * @return bool
      * @throws ElementNotFoundException if $element has an invalid $id
      * @throws UnsupportedSiteException if the element is being saved for a site it doesn’t support
      * @throws Throwable if reasons
@@ -4094,7 +4182,7 @@ class Elements extends Component
                 !$element->getCanonical()->getEnabledForSite())
             ) {
                 $names = array_map(
-                    fn(string $handle) => "field:$handle",
+                    fn(string $handle): string => "field:$handle",
                     array_unique(array_merge($dirtyFields, $element->getModifiedFields()))
                 );
             } else {
@@ -4129,7 +4217,7 @@ class Elements extends Component
             $originalDateUpdated,
             $dirtyFields,
             &$siteSettingsRecord,
-        ) {
+        ): bool {
             // Figure out whether we will be updating the search index (and memoize that for nested element saves)
             $oldUpdateSearchIndex = $this->_updateSearchIndex;
             $updateSearchIndex = $this->_updateSearchIndex = $updateSearchIndex ?? $this->_updateSearchIndex ?? true;
@@ -4154,7 +4242,7 @@ class Elements extends Component
                         }
                     } else {
                         $elementRecord = new ElementRecord();
-                        $elementRecord->type = get_class($element);
+                        $elementRecord->type = $element::class;
                     }
 
                     // Set the attributes
@@ -4349,9 +4437,8 @@ class Elements extends Component
 
                     if (!empty($otherSiteIds)) {
                         if (!$isNewElement) {
-                            $siteElements = $this->_localizedElementQuery($element)
+                            $siteElements = $this->_otherSiteElements($element)
                                 ->siteId($otherSiteIds)
-                                ->status(null)
                                 ->indexBy('siteId')
                                 ->all();
                         }
@@ -4385,7 +4472,7 @@ class Elements extends Component
                     $siteElements[$element->siteId] = $element;
                     $siteSettingsRecords[$element->siteId] = $siteSettingsRecord;
 
-                    $element->on(Element::EVENT_AFTER_PROPAGATE, function() use ($generatedFields, $siteElements, $siteSettingsRecords) {
+                    $element->on(Element::EVENT_AFTER_PROPAGATE, function() use ($generatedFields, $siteElements, $siteSettingsRecords): void {
                         foreach ($siteElements as $siteId => $siteElement) {
                             $siteSettingsRecord = $siteSettingsRecords[$siteId];
                             $content = $siteSettingsRecord->content ?? [];
@@ -4571,8 +4658,6 @@ class Elements extends Component
      * Executes the given callback function within an element save scope, which lasts until the outermost
      * element save completes.
      *
-     * @param callable $callback
-     * @return mixed
      */
     private function _ensureSaveScope(callable $callback): mixed
     {
@@ -4649,16 +4734,42 @@ class Elements extends Component
     }
 
     /**
+     * Returns a query for an element’s copies in its other sites, whatever their status.
+     *
+     * Every site shares the `elements` row that stores the archived and trashed states. `archived()` can’t match both
+     * states, so it follows this element’s; `trashed(null)` matches either.
+     *
+     */
+    private function _otherSiteElements(ElementInterface $element): ElementQueryInterface
+    {
+        return $this->_localizedElementQuery($element)
+            ->status(null)
+            ->archived($element->archived)
+            ->trashed(null);
+    }
+
+    /**
+     * Returns an element’s copy in another site, whatever its status, if it has the given archived state.
+     *
+     * @see _otherSiteElements()
+     */
+    private function _siteElement(ElementInterface $element, int $siteId, bool $archived): ?ElementInterface
+    {
+        return $this->getElementById($element->id, $element::class, $siteId, [
+            'archived' => $archived,
+            'trashed' => null,
+        ]);
+    }
+
+    /**
      * Propagates an element to a different site
      *
-     * @param ElementInterface $element
      * @param array $supportedSites The element’s supported site info, indexed by site ID
      * @param int $siteId The site ID being propagated to
      * @param ElementInterface|false|null $siteElement The element loaded for the propagated site
      * @param-out ElementInterface $siteElement
      * @param bool $crossSiteValidate Whether the element should be validated across all supported sites
      * @param bool $saveContent Whether the element’s content should be saved
-     * @param Element_SiteSettingsRecord|null $siteSettingsRecord
      * @retrun bool
      * @throws Exception if the element couldn't be propagated
      */
@@ -4680,8 +4791,10 @@ class Elements extends Component
 
         // Try to fetch the element in this site
         if ($siteElement === null && $element->id) {
+            // The element’s archived state may not be saved yet, so also check the other one
             /** @phpstan-ignore-next-line */
-            $siteElement = $this->getElementById($element->id, get_class($element), $siteInfo['siteId']);
+            $siteElement = $this->_siteElement($element, $siteInfo['siteId'], $element->archived)
+                ?? $this->_siteElement($element, $siteInfo['siteId'], !$element->archived);
         } elseif (!$siteElement) {
             /** @phpstan-ignore-next-line */
             $siteElement = null;
@@ -4841,9 +4954,6 @@ class Elements extends Component
     }
 
     /**
-     * @param ElementInterface $siteElement
-     * @param ElementInterface $element
-     * @return bool
      * @throws Throwable
      */
     private function _crossSiteValidationErrors(
@@ -4853,7 +4963,7 @@ class Elements extends Component
         // get site we're propagating to
         $propagateToSite = Craft::$app->getSites()->getSiteById($siteElement->siteId);
         $user = Craft::$app->getUser()->getIdentity();
-        $message = Craft::t('app', 'Validation errors for site: “{siteName}“', [
+        $message = Craft::t('app', 'Validation errors for site: “{siteName}”', [
             'siteName' => $propagateToSite?->name,
         ]);
 
@@ -4925,11 +5035,6 @@ SQL;
     /**
      * Returns the replacement for a given reference tag.
      *
-     * @param ElementInterface|null $element
-     * @param string|null $attribute
-     * @param string $fallback
-     * @param string $fullMatch
-     * @return string
      * @see parseRefs()
      */
     private function _getRefTokenReplacement(?ElementInterface $element, ?string $attribute, string $fallback, string $fullMatch): string
@@ -4939,16 +5044,29 @@ SQL;
             return $fallback;
         }
 
-        if (empty($attribute) || !isset($element->$attribute)) {
-            // Default to the URL
+        if (
+            empty($attribute) ||
+            (!isset($element->$attribute) && !$element->canGetProperty($attribute))
+        ) {
+            // Default to the URL if no attribute was given, or the element doesn't have it.
+            // (Attributes that exist but are null, like an asset's alt text, resolve to an empty string.)
             return (string)$element->getUrl();
         }
+
+        // A value that references an attribute already being parsed would loop forever
+        $key = "$element->id:$element->siteId:$attribute";
+
+        if (isset($this->_parsingRefAttributes[$key])) {
+            return $fallback;
+        }
+
+        $this->_parsingRefAttributes[$key] = true;
 
         try {
             $value = $element->$attribute;
 
             if (is_object($value) && !method_exists($value, '__toString')) {
-                throw new Exception('Object of class ' . get_class($value) . ' could not be converted to string');
+                throw new Exception('Object of class ' . $value::class . ' could not be converted to string');
             }
 
             return $this->parseRefs((string)$value);
@@ -4958,15 +5076,14 @@ SQL;
 
             // Replace the token with the default value
             return $fallback;
+        } finally {
+            unset($this->_parsingRefAttributes[$key]);
         }
     }
 
     /**
      * Returns whether a user is authorized to view the given element’s edit page.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canView(ElementInterface $element, ?User $user = null): bool
@@ -4987,9 +5104,6 @@ SQL;
     /**
      * Returns whether a user is authorized to save the given element in its current form.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canSave(ElementInterface $element, ?User $user = null): bool
@@ -5010,9 +5124,6 @@ SQL;
     /**
      * Returns whether a user is authorized to save the canonical version of the given element.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 5.6.0
      */
     public function canSaveCanonical(ElementInterface $element, ?User $user = null): bool
@@ -5031,9 +5142,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canDuplicate(ElementInterface $element, ?User $user = null): bool
@@ -5051,9 +5159,6 @@ SQL;
     /**
      * Returns whether a user is authorized to duplicate the given element as an unpublished draft.
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 5.0.0
      */
     public function canDuplicateAsDraft(ElementInterface $element, ?User $user = null): bool
@@ -5074,9 +5179,6 @@ SQL;
      *
      *  This should always be called in conjunction with [[canView()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 5.7.0
      */
     public function canCopy(ElementInterface $element, ?User $user = null): bool
@@ -5096,9 +5198,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canDelete(ElementInterface $element, ?User $user = null): bool
@@ -5118,9 +5217,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canDeleteForSite(ElementInterface $element, ?User $user = null): bool
@@ -5140,9 +5236,6 @@ SQL;
      *
      * This should always be called in conjunction with [[canView()]] or [[canSave()]].
      *
-     * @param ElementInterface $element
-     * @param User|null $user
-     * @return bool
      * @since 4.3.0
      */
     public function canCreateDrafts(ElementInterface $element, ?User $user = null): bool

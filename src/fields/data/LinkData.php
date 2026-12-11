@@ -141,7 +141,7 @@ class LinkData extends BaseObject implements Serializable, Arrayable
         $fields['elementType'] = fn() => $this->getElement() ? $this->getElement()::class : null;
         $fields['elementId'] = fn() => $this->getElement()?->id;
         $fields['elementSiteId'] = fn() => $this->getElement()?->siteId;
-        $fields['elementTitle'] = fn() => $this->getElement() ? (string)$this->getElement() : null;
+        $fields['elementTitle'] = fn(): ?string => $this->getElement() ? (string)$this->getElement() : null;
 
         return $fields;
     }
@@ -226,7 +226,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Sets the link label.
      *
-     * @param string|null $label
      * @since 5.5.0
      */
     public function setLabel(?string $label): void
@@ -255,7 +254,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     /**
      * Sets the download filename.
      *
-     * @param string|null $filename
      * @since 5.7.0
      */
     public function setFilename(?string $filename): void

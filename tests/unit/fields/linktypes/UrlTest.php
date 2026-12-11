@@ -2,16 +2,14 @@
 
 namespace crafttests\unit\fields\linktypes;
 
+use Codeception\Attribute\DataProvider;
 use craft\fields\linktypes\Url;
 use craft\test\TestCase;
 
 class UrlTest extends TestCase
 {
-    /**
-     * @dataProvider validateValueDataProvider
-     * @return void
-     */
-    public function testValidateValue(string $value, bool $expected, array $config = [])
+    #[DataProvider('validateValueDataProvider')]
+    public function testValidateValue(string $value, bool $expected, array $config = []): void
     {
         $error = null;
         $urlField = new Url($config);

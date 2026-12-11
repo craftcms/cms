@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\cache;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\cache\DbCache;
 use craft\console\controllers\SetupController;
@@ -24,8 +25,8 @@ class DbCacheTest extends TestCase
 {
     /**
      * @see https://github.com/craftcms/cms/issues/19877
-     * @dataProvider enableSchemaCacheProvider
      */
+    #[DataProvider('enableSchemaCacheProvider')]
     public function testSetValueWithinQueryCacheScope(bool $enableSchemaCache): void
     {
         $originalDb = Craft::$app->getDb();

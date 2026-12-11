@@ -112,8 +112,6 @@ class Volumes extends Component
 
     /**
      * Returns all volume IDs that are viewable by the current user.
-     *
-     * @return array
      */
     public function getViewableVolumeIds(): array
     {
@@ -137,8 +135,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes.
-     *
-     * @return int
      */
     public function getTotalVolumes(): int
     {
@@ -147,8 +143,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes that are viewable by the current user.
-     *
-     * @return int
      */
     public function getTotalViewableVolumes(): int
     {
@@ -195,8 +189,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its ID.
      *
-     * @param int $volumeId
-     * @return Volume|null
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -204,7 +196,6 @@ class Volumes extends Component
     }
 
     /**
-     * @return Volume
      * @throws InvalidConfigException
      * @since 4.0.0
      */
@@ -222,11 +213,6 @@ class Volumes extends Component
         return $volume;
     }
 
-    /**
-     * Get the user photo volume.
-     *
-     * @return Volume|null
-     */
     public function getUserPhotoVolume(): ?Volume
     {
         $uid = Craft::$app->getProjectConfig()->get('users.photoVolumeUid') ?? '';
@@ -236,8 +222,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its UID.
      *
-     * @param string $volumeUid
-     * @return Volume|null
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -247,8 +231,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its handle.
      *
-     * @param string $handle
-     * @return Volume|null
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {
@@ -258,8 +240,6 @@ class Volumes extends Component
     /**
      * Returns the config for the given volume.
      *
-     * @param Volume $volume
-     * @return array
      * @since 3.5.0
      * @deprecated in 4.0.0. Use [[Volume::getConfig()]] instead.
      */
@@ -333,8 +313,6 @@ class Volumes extends Component
 
     /**
      * Handle volume change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedVolume(ConfigEvent $event): void
     {
@@ -476,8 +454,6 @@ class Volumes extends Component
     /**
      * Reorders asset volumes.
      *
-     * @param array $volumeIds
-     * @return bool
      * @throws Throwable
      */
     public function reorderVolumes(array $volumeIds): bool
@@ -499,8 +475,6 @@ class Volumes extends Component
     /**
      * Ensures a top level folder exists that matches the model.
      *
-     * @param Volume $volume
-     * @return VolumeFolder
      * @deprecated in 4.5.0. [[Assets::getRootFolderByVolumeId()]] should be used instead.
      */
     public function ensureTopFolder(Volume $volume): VolumeFolder
@@ -515,8 +489,6 @@ class Volumes extends Component
     /**
      * Deletes an asset volume by its ID.
      *
-     * @param int $volumeId
-     * @return bool
      * @throws Throwable
      */
     public function deleteVolumeById(int $volumeId): bool
@@ -534,7 +506,6 @@ class Volumes extends Component
      * Deletes an asset volume.
      *
      * @param Volume $volume The volume to delete
-     * @return bool
      * @throws Throwable
      */
     public function deleteVolume(Volume $volume): bool
@@ -552,8 +523,6 @@ class Volumes extends Component
 
     /**
      * Handle volume getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedVolume(ConfigEvent $event): void
     {
@@ -632,8 +601,6 @@ class Volumes extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving volumes.
-     *
-     * @return Query
      */
     private function _createVolumeQuery(): Query
     {
@@ -676,9 +643,7 @@ class Volumes extends Component
     /**
      * Gets a volume's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed volumes in search
-     * @return AssetVolumeRecord
      */
     private function _getVolumeRecord(string $uid, bool $withTrashed = false): AssetVolumeRecord
     {

@@ -51,19 +51,10 @@ class ElementIndexesController extends BaseElementsController
      */
     protected string $elementType;
 
-    /**
-     * @var string
-     */
     protected string $context;
 
-    /**
-     * @var string|null
-     */
     protected ?string $sourceKey = null;
 
-    /**
-     * @var array|null
-     */
     protected ?array $source = null;
 
     /**
@@ -73,23 +64,15 @@ class ElementIndexesController extends BaseElementsController
     protected ?array $fieldLayouts = null;
 
     /**
-     * @var ElementConditionInterface|null
      * @since 4.0.0
      */
     protected ?ElementConditionInterface $condition = null;
 
-    /**
-     * @var array|null
-     */
     protected ?array $viewState = null;
 
-    /**
-     * @var ElementQueryInterface|null
-     */
     protected ?ElementQueryInterface $elementQuery = null;
 
     /**
-     * @var ElementQueryInterface|null
      * @since 5.0.0
      */
     protected ?ElementQueryInterface $unfilteredElementQuery = null;
@@ -149,8 +132,6 @@ class ElementIndexesController extends BaseElementsController
      * ```php
      * $criteria = Craft::$app->controller->getElementQuery();
      * ```
-     *
-     * @return ElementQueryInterface
      */
     public function getElementQuery(): ElementQueryInterface
     {
@@ -183,7 +164,7 @@ class ElementIndexesController extends BaseElementsController
 
         if ($this->sourceKey) {
             $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey))
-                ->map(fn(array $option) => [
+                ->map(fn(array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -192,7 +173,7 @@ class ElementIndexesController extends BaseElementsController
                 ->all();
 
             $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey))
-                ->map(fn(array $attribute, string $key) => [
+                ->map(fn(array $attribute, string $key): array => [
                     ...$attribute,
                     'attr' => $key,
                 ])
@@ -205,7 +186,7 @@ class ElementIndexesController extends BaseElementsController
                 fieldLayouts: $this->fieldLayouts
             ))
                 ->map(fn(array $attribute) => $attribute[0])
-                ->filter(fn(string $attribute) => $attribute !== 'title')
+                ->filter(fn(string $attribute): bool => $attribute !== 'title')
                 ->values()
                 ->all();
         } else {
@@ -223,8 +204,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Renders and returns an element index container, plus its first batch of elements.
-     *
-     * @return Response
      */
     public function actionGetElements(): Response
     {
@@ -234,8 +213,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Renders and returns a subsequent batch of elements for an element index.
-     *
-     * @return Response
      */
     public function actionGetMoreElements(): Response
     {
@@ -246,7 +223,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the total number of elements that match the current criteria.
      *
-     * @return Response
      * @since 3.4.6
      */
     public function actionCountElements(): Response
@@ -269,7 +245,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Performs an action on one or more selected elements.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if the requested element action is not supported by the element type, or its parameters didn’t validate
      */
     public function actionPerformAction(): ?Response
@@ -285,7 +260,7 @@ class ElementIndexesController extends BaseElementsController
         if (!empty($this->actions)) {
             /** @var ElementAction $availableAction */
             foreach ($this->actions as $availableAction) {
-                if ($actionClass === get_class($availableAction)) {
+                if ($actionClass === $availableAction::class) {
                     $action = clone $availableAction;
                     break;
                 }
@@ -373,8 +348,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the source tree HTML for an element index.
-     *
-     * @return Response
      */
     public function actionGetSourceTreeHtml(): Response
     {
@@ -393,7 +366,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Exports element data.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.4.4
      */
@@ -418,7 +390,7 @@ class ElementIndexesController extends BaseElementsController
                 $export = $export();
             }
             if (!is_iterable($export)) {
-                throw new InvalidValueException(get_class($exporter) . '::export() must return an array or generator function since isFormattable() returns true.');
+                throw new InvalidValueException($exporter::class . '::export() must return an array or generator function since isFormattable() returns true.');
             }
 
             $this->response->data = $export;
@@ -449,7 +421,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the exporter for the request.
      *
-     * @return ElementExporterInterface
      * @throws BadRequestHttpException
      */
     private function _exporter(): ElementExporterInterface
@@ -466,7 +437,7 @@ class ElementIndexesController extends BaseElementsController
         $exporterClass = $this->request->getBodyParam('type', Raw::class);
         if (!empty($this->exporters)) {
             foreach ($this->exporters as $exporter) {
-                if ($exporterClass === get_class($exporter)) {
+                if ($exporterClass === $exporter::class) {
                     return $exporter;
                 }
             }
@@ -552,7 +523,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Saves inline-edited elements.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionSaveElements(): Response
@@ -565,12 +535,25 @@ class ElementIndexesController extends BaseElementsController
             throw new BadRequestHttpException('No element data provided.');
         }
 
+        // Elements are identified by their data keys, so their IDs can't be posted too
+        foreach ($data as $elementData) {
+            if (
+                is_array($elementData) && (
+                    array_key_exists('id', $elementData) ||
+                    array_key_exists('uid', $elementData) ||
+                    array_key_exists('canonicalId', $elementData)
+                )
+            ) {
+                throw new BadRequestHttpException('Changing an element’s ID is not allowed.');
+            }
+        }
+
         $elementsService = Craft::$app->getElements();
         $user = static::currentUser();
 
         // get all the elements
         $elementIds = array_map(
-            fn(string $key) => (int)StringHelper::removeLeft($key, 'element-'),
+            fn(string $key): int => (int)StringHelper::removeLeft($key, 'element-'),
             array_keys($data),
         );
         $elements = $this->elementType()::find()
@@ -617,7 +600,7 @@ class ElementIndexesController extends BaseElementsController
 
             $names = array_merge(
                 array_keys($attributes),
-                array_map(fn(string $handle) => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
+                array_map(fn(string $handle): string => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
             );
 
             if (!$element->validate($names)) {
@@ -655,7 +638,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns whether the element index has an administrative context (`index` or `embedded-index`).
      *
-     * @return bool
      * @since 5.0.0
      */
     protected function isAdministrative(): bool
@@ -666,7 +648,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the selected source info.
      *
-     * @return array|null
      * @throws ForbiddenHttpException if the user is not permitted to access the requested source
      */
     protected function source(): ?array
@@ -710,8 +691,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the current view state.
-     *
-     * @return array
      */
     protected function viewState(): array
     {
@@ -726,8 +705,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the element query based on the current params.
-     *
-     * @return ElementQueryInterface
      */
     protected function elementQuery(): ElementQueryInterface
     {
@@ -860,7 +837,6 @@ class ElementIndexesController extends BaseElementsController
      *
      * @param bool $includeContainer Whether the element container should be included in the response data
      * @param bool $includeActions Whether info about the available actions should be included in the response data
-     * @return array
      */
     protected function elementResponseData(bool $includeContainer, bool $includeActions): array
     {
@@ -1010,8 +986,6 @@ class ElementIndexesController extends BaseElementsController
 
     /**
      * Returns the data for the available actions.
-     *
-     * @return array|null
      */
     protected function actionData(): ?array
     {
@@ -1032,7 +1006,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the data for the available exporters.
      *
-     * @return array|null
      * @since 3.4.0
      */
     protected function exporterData(): ?array
@@ -1045,7 +1018,7 @@ class ElementIndexesController extends BaseElementsController
 
         foreach ($this->exporters as $exporter) {
             $exporterData[] = [
-                'type' => get_class($exporter),
+                'type' => $exporter::class,
                 'name' => $exporter::displayName(),
                 'formattable' => $exporter::isFormattable(),
             ];
@@ -1057,7 +1030,6 @@ class ElementIndexesController extends BaseElementsController
     /**
      * Returns the updated table attribute HTML for an element.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */

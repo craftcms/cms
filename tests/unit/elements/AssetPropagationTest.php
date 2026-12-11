@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ElementsController;
 use craft\db\Query;
@@ -38,9 +39,6 @@ use yii\web\BadRequestHttpException;
  */
 class AssetPropagationTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private Volume $volume;
@@ -158,7 +156,7 @@ class AssetPropagationTest extends TestCase
 
         // Only assets in volumes that propagate to all sites should be queried by the propagation job
         $job = $this->propagateElementsJob(Asset::class, $site->id);
-        self::assertNotNull($job);
+        self::assertInstanceOf(PropagateElements::class, $job);
         $query = Asset::find();
         Craft::configure($query, $job->criteria);
         $assetIds = $query->ids();
@@ -178,9 +176,8 @@ class AssetPropagationTest extends TestCase
     /**
      * Applying volume config saved before the propagation method setting existed shouldn’t change the
      * method set by m261022_000000_volume_propagation_method, or queue any propagation.
-     *
-     * @dataProvider legacyVolumeConfigProvider
      */
+    #[DataProvider('legacyVolumeConfigProvider')]
     public function testLegacyVolumeConfig(bool $multiSite, string $propagationMethod): void
     {
         $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
@@ -325,7 +322,7 @@ class AssetPropagationTest extends TestCase
             $newSiteIds[] = $this->createSite(count($newSiteIds) + 1)->id;
         }
 
-        $saveToAllSites = function() use (&$asset) {
+        $saveToAllSites = function() use (&$asset): void {
             $asset->setEnabledForSite(array_fill_keys(Craft::$app->getSites()->getAllSiteIds(), true));
             self::assertTrue(Craft::$app->getElements()->saveElement($asset), json_encode($asset->getErrors()));
             $asset = Craft::$app->getAssets()->getAssetById($asset->id, 1000);
@@ -413,7 +410,7 @@ class AssetPropagationTest extends TestCase
 
     private function actionTypes(string $source): array
     {
-        return array_map(fn($action) => is_array($action) ? $action['type'] : (is_string($action) ? $action : get_class($action)), Asset::actions($source));
+        return array_map(fn($action) => is_array($action) ? $action['type'] : (is_string($action) ? $action : $action::class), Asset::actions($source));
     }
 
     private function propagateElementsJob(string $elementType, int $siteId): ?PropagateElements

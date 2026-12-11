@@ -43,9 +43,6 @@ class IconData implements Serializable
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->name;
@@ -89,6 +86,6 @@ class IconData implements Serializable
         }
 
         $terms = self::$_fontAwesomeIcons[$this->name]['terms'] ?? '';
-        return array_values(array_filter(explode(' ', $terms), fn(string $term) => $term !== ''));
+        return array_values(array_filter(explode(' ', $terms), fn(string $term): bool => $term !== ''));
     }
 }

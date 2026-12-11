@@ -28,9 +28,6 @@ use yii\test\BaseActiveFixture;
  */
 class ActiveFixture extends YiiActiveFixture
 {
-    /**
-     * @var array
-     */
     protected array $ids = [];
 
     /**
@@ -109,9 +106,6 @@ class ActiveFixture extends YiiActiveFixture
     }
 
     /**
-     * @param TableSchema $table
-     * @param array $row
-     * @param string $column
      * @return array $row
      */
     public function ensureColumnIntegrity(TableSchema $table, array $row, string $column): array

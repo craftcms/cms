@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers\dbhelper;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\mysql\Schema as MysqlSchema;
@@ -26,29 +27,20 @@ use yii\base\NotSupportedException;
 class MysqlDbHelperTest extends TestCase
 {
     /**
-     * @dataProvider sqlTypesDataProvider
-     * @param string $type
-     * @param bool $supported
      * @throws NotSupportedException
      */
+    #[DataProvider('sqlTypesDataProvider')]
     public function testTypeSupport(string $type, bool $supported): void
     {
         self::assertSame($supported, Db::isTypeSupported($type));
     }
 
-    /**
-     * @dataProvider getTextualColumnStorageCapacityDataProvider
-     * @param int|null|false $expected
-     * @param string $columnType
-     */
+    #[DataProvider('getTextualColumnStorageCapacityDataProvider')]
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
         self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [
@@ -57,32 +49,23 @@ class MysqlDbHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider parseParamDataProvider
-     * @param mixed $expected
-     * @param string $column
      * @param string|int|array $value
-     * @param string $defaultOperator
-     * @param bool $caseInsensitive
      */
+    #[DataProvider('parseParamDataProvider')]
     public function testParseParam(mixed $expected, string $column, mixed $value, string $defaultOperator = '=', bool $caseInsensitive = false): void
     {
         self::assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive));
     }
 
     /**
-     * @dataProvider getTextualColumnTypeByContentLengthDataProvider
-     * @param string $expected
-     * @param int $contentLength
      * @throws Exception
      */
+    #[DataProvider('getTextualColumnTypeByContentLengthDataProvider')]
     public function testGetTextualColumnTypeByContentLength(string $expected, int $contentLength): void
     {
         self::assertSame($expected, Db::getTextualColumnTypeByContentLength($contentLength));
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnTypeByContentLengthDataProvider(): array
     {
         return [
@@ -93,9 +76,6 @@ class MysqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -143,9 +123,6 @@ class MysqlDbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sqlTypesDataProvider(): array
     {
         $mysqlSchema = new MysqlSchema();

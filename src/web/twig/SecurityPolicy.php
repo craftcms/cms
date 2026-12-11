@@ -188,7 +188,11 @@ class SecurityPolicy implements SecurityPolicyInterface
             return;
         }
 
-        if ($obj instanceof Template || $obj instanceof Markup) {
+        // The constructor and withContent() would let templates replace content that's already marked safe
+        if (
+            $obj instanceof Template ||
+            ($obj instanceof Markup && !in_array(strtolower($method), ['__construct', 'withcontent'], true))
+        ) {
             return;
         }
 
@@ -206,7 +210,7 @@ class SecurityPolicy implements SecurityPolicyInterface
             }
         }
 
-        $class = get_class($obj);
+        $class = $obj::class;
         throw new SecurityNotAllowedMethodError(sprintf('Calling "%s" method on a "%s" object is not allowed.', $method, $class), $class, $method);
     }
 
@@ -265,7 +269,7 @@ class SecurityPolicy implements SecurityPolicyInterface
             }
         }
 
-        $class = get_class($obj);
+        $class = $obj::class;
         throw new SecurityNotAllowedPropertyError(sprintf('Calling "%s" property on a "%s" object is not allowed.', $property, $class), $class, $property);
     }
 

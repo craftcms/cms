@@ -20,7 +20,6 @@ interface ElementExporterInterface extends ComponentInterface
     /**
      * Returns whether the response data can be formatted as CSV, JSON, or XML.
      *
-     * @return bool
      * @since 3.6.0
      */
     public static function isFormattable(): bool;
@@ -52,8 +51,6 @@ interface ElementExporterInterface extends ComponentInterface
      * Returns the filename that the export file should have.
      *
      * If the data is [[isFormattable()|formattable]], then a file extension will be added based on the selected format.
-     *
-     * @return string
      */
     public function getFilename(): string;
 }

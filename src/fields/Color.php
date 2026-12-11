@@ -106,7 +106,7 @@ class Color extends Field implements
         // presets => palette
         if (array_key_exists('presets', $config) || array_key_exists('defaultColor', $config)) {
             $defaultColor = ArrayHelper::remove($config, 'defaultColor');
-            $config['palette'] = array_map(fn(string $color) => [
+            $config['palette'] = array_map(fn(string $color): array => [
                 'color' => $color,
                 'label' => null,
                 'default' => ($color === $defaultColor),
@@ -142,7 +142,6 @@ class Color extends Field implements
     /**
      * Returns the default color
      *
-     * @return string|null
      * @since 5.6.0
      * @deprecated in 5.10.0. [[getDefaultValue()]] should be used instead.
      */
@@ -163,7 +162,6 @@ class Color extends Field implements
     /**
      * Sets the default color
      *
-     * @param string|null $defaultColor
      * @since 5.6.0
      */
     public function setDefaultValue(?string $defaultColor): void
@@ -200,7 +198,7 @@ class Color extends Field implements
     public function setPresets(array $presets): void
     {
         $this->palette = array_map(
-            fn(string $color) => ['color' => $color, 'label' => null, 'default' => false],
+            fn(string $color): array => ['color' => $color, 'label' => null, 'default' => false],
             $presets,
         );
     }
@@ -300,10 +298,10 @@ class Color extends Field implements
             [
                 ['palette'],
                 'required',
-                'when' => fn() => !$this->allowCustomColors,
+                'when' => fn(): bool => !$this->allowCustomColors,
                 'message' => Craft::t('app', 'Palette cannot be blank if custom colors aren’t allowed.'),
             ],
-            [['palette'], function() {
+            [['palette'], function(): void {
                 $validator = new ColorValidator(['allowAlpha' => true]);
                 foreach ($this->palette as $color) {
                     if (!$validator->validate($color['color'], $error)) {
@@ -363,7 +361,7 @@ class Color extends Field implements
         $value = new ColorData($value);
 
         // set the label on the value too?
-        $option = Arr::first($this->palette, fn(array $color) => $color['color'] === $value->getHex());
+        $option = Arr::first($this->palette, fn(array $color): bool => $color['color'] === $value->getHex());
         if (isset($option['label']) && $option['label'] !== '') {
             $value->label = $option['label'];
         }
@@ -379,12 +377,12 @@ class Color extends Field implements
         return [
             [ColorValidator::class, 'allowAlpha' => true],
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var ColorData $value */
                     $value = $element->getFieldValue($this->handle);
                     if (
                         (!$this->allowCustomColors || (!$this->allowCustomAlpha && $value->getAlpha() < 1)) &&
-                        !ArrayHelper::contains($this->palette, fn(array $color) => $color['color'] === $value->getHex())
+                        !ArrayHelper::contains($this->palette, fn(array $color): bool => $color['color'] === $value->getHex())
                     ) {
                         $element->addError("field:$this->handle", Craft::t('yii', '{attribute} is invalid.', [
                             'attribute' => $this->getUiLabel(),
@@ -415,7 +413,7 @@ class Color extends Field implements
         /** @var ColorData|null $value */
         $isInPalette = (
             $value &&
-            ArrayHelper::contains($this->palette, fn(array $color) => $color['color'] === $value->getHex())
+            ArrayHelper::contains($this->palette, fn(array $color): bool => $color['color'] === $value->getHex())
         );
         $isCustom = (
             $value &&
@@ -444,7 +442,7 @@ class Color extends Field implements
                 'name' => "$this->handle[color]",
                 'options' => array_filter([
                     ...array_map(
-                        fn(array $color) => [
+                        fn(array $color): array => [
                             'label' => isset($color['label']) && $color['label'] !== ''
                                 ? Craft::t('site', $color['label'])
                                 : $color['color'],

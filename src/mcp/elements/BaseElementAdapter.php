@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace craft\mcp\elements;
 
 use Craft;
+use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\User;
@@ -13,6 +14,7 @@ use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\schema\CustomFieldSchema;
 use craft\mcp\serializers\ElementSerializer;
+use craft\models\ElementActivity;
 use Illuminate\Support\Arr;
 use Mcp\Exception\ToolCallException;
 
@@ -21,6 +23,9 @@ use Mcp\Exception\ToolCallException;
  *
  * A subclass must define {@see handle()}, {@see elementType()}, and {@see updateAttributesSchema()}. It can opt into
  * creation by defining {@see createAttributesSchema()}, and override any other method to add type-specific rules.
+ *
+ * If the element type supports drafts, saved drafts can be loaded and updated by their own IDs, updating a draft saves
+ * only that draft, and new elements can be created as unpublished drafts.
  *
  * @since 5.12.0
  */
@@ -85,7 +90,16 @@ abstract class BaseElementAdapter implements ElementAdapter
      */
     protected function notes(): array
     {
-        return [];
+        if (!static::elementType()::hasDrafts()) {
+            return [];
+        }
+
+        $elements = static::elementType()::pluralLowerDisplayName();
+
+        return [
+            "elements_create with asUnpublishedDraft: true saves a new element as an unpublished draft instead of a live element, optionally named with draftName and draftNotes. The result sets savedAsDraft and explains the next step.",
+            "elements_get and elements_update load canonical $elements and saved drafts by their own element ID or UID. Updating a draft saves only the draft and leaves the canonical element unchanged until the draft is applied with drafts_apply. To find drafts of an element, use drafts_list with the canonical ID.",
+        ];
     }
 
     public function schema(): array
@@ -164,7 +178,25 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     public function createUnpublishedDraft(array $attributes, array $fields, User $actor, ?string $draftName = null, ?string $draftNotes = null): array
     {
-        throw new ToolCallException(sprintf('Creating %s as unpublished drafts is not supported.', static::elementType()::pluralLowerDisplayName()));
+        if (!static::elementType()::hasDrafts()) {
+            throw new ToolCallException(sprintf('Creating %s as unpublished drafts is not supported.', static::elementType()::pluralLowerDisplayName()));
+        }
+
+        $element = $this->prepareCreate($attributes, $fields, $actor);
+
+        if (!Authorization::allows($actor, 'createDrafts', $element)) {
+            throw new ToolCallException(sprintf('You are not authorized to create drafts of this %s.', $element::lowerDisplayName()));
+        }
+
+        $element->setScenario(Element::SCENARIO_ESSENTIALS);
+
+        if (!Craft::$app->getDrafts()->saveElementAsDraft($element, $actor->id, $draftName, $draftNotes, markAsSaved: true)) {
+            throw $this->saveFailed($element);
+        }
+
+        Craft::$app->getElements()->trackActivity($element, ElementActivity::TYPE_SAVE, $actor);
+
+        return $this->savedDraftResult($element, sprintf('The %s was saved as an unpublished draft (ID %s). It is not live until the draft is applied.', $element::lowerDisplayName(), $element->id));
     }
 
     public function update(ElementInterface $element, array $attributes, array $fields, User $actor): array
@@ -210,10 +242,18 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     /**
      * Returns the query `find()` loads an element with.
+     *
+     * If the element type supports drafts, it also loads saved drafts, and elements of any status.
      */
     protected function findQuery(): ElementQueryInterface
     {
-        return static::elementType()::find();
+        $query = static::elementType()::find();
+
+        if (static::elementType()::hasDrafts()) {
+            $query->drafts(null)->status(null);
+        }
+
+        return $query;
     }
 
     /**
@@ -258,10 +298,24 @@ abstract class BaseElementAdapter implements ElementAdapter
         }
     }
 
-    /** @return array{element: array<string, mixed>}&array<string, mixed> */
+    /**
+     * Saves an element, or changes to an existing draft, and returns the result for the MCP client.
+     *
+     * @return array{element: array<string, mixed>, savedAsDraft?: true, instructions?: string, ...}
+     */
     protected function save(ElementInterface $element, User $actor): array
     {
-        return ['element' => $this->serialize($this->saveElement($element, $actor))];
+        if (!$element->getIsDraft()) {
+            return ['element' => $this->serialize($this->saveElement($element, $actor))];
+        }
+
+        $this->saveExistingDraft($element, $actor);
+
+        $summary = $element->getIsUnpublishedDraft()
+            ? "Your changes were saved to unpublished draft {$element->id}. It is not live until the draft is applied."
+            : sprintf('Your changes were saved to draft %s. %s %s is unchanged until the draft is applied.', $element->id, $element::displayName(), $element->getCanonicalId());
+
+        return $this->savedDraftResult($element, $summary);
     }
 
     /**
@@ -276,6 +330,46 @@ abstract class BaseElementAdapter implements ElementAdapter
         }
 
         return $element;
+    }
+
+    /**
+     * Saves changes to an existing draft without creating another draft, as the control panel does.
+     */
+    protected function saveExistingDraft(ElementInterface $draft, User $actor): void
+    {
+        $lockKey = "element:$draft->id";
+        $mutex = Craft::$app->getMutex();
+
+        if (!$mutex->acquire($lockKey, 15)) {
+            throw new ToolCallException(sprintf('Could not acquire a lock to save the %s.', $draft::lowerDisplayName()));
+        }
+
+        try {
+            $draft->setScenario(Element::SCENARIO_ESSENTIALS);
+            $saved = Craft::$app->getElements()->saveElement($draft);
+        } finally {
+            $mutex->release($lockKey);
+        }
+
+        if (!$saved) {
+            throw $this->saveFailed($draft);
+        }
+
+        Craft::$app->getElements()->trackActivity($draft, ElementActivity::TYPE_SAVE, $actor);
+    }
+
+    /**
+     * Returns the result for a saved draft, with instructions for the MCP client.
+     *
+     * @return array{element: array<string, mixed>, savedAsDraft: true, instructions: string}
+     */
+    protected function savedDraftResult(ElementInterface $draft, string $summary): array
+    {
+        return [
+            'element' => $this->serialize($draft),
+            'savedAsDraft' => true,
+            'instructions' => "$summary Use the draft ID with elements_get, elements_update, and the drafts_* tools. Publish it with drafts_apply when it is ready.",
+        ];
     }
 
     protected function saveFailed(ElementInterface $element): ToolCallException

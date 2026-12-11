@@ -47,7 +47,7 @@ class ChangeSortOrder extends ElementAction
     public function getTriggerHtml(): ?string
     {
         Craft::$app->getView()->registerJsWithVars(
-            fn($type, $params) => <<<JS
+            fn($type, $params): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     type: $type,
@@ -120,7 +120,7 @@ JS,
             [
                 static::class,
                 [
-                    'ownerElementType' => get_class($this->owner),
+                    'ownerElementType' => $this->owner::class,
                     'ownerId' => $this->owner->id,
                     'ownerSiteId' => $this->owner->siteId,
                     'attribute' => $this->attribute,

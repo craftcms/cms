@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\helpers\Api;
 use craft\helpers\App;
@@ -20,9 +21,7 @@ use craft\test\TestCase;
  */
 class ApiHelperTest extends TestCase
 {
-    /**
-     * @dataProvider licensedDomainDataProvider
-     */
+    #[DataProvider('licensedDomainDataProvider')]
     public function testLicensedDomain(string $domain, bool $expectCached): void
     {
         Api::processResponseHeaders([

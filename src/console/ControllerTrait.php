@@ -179,7 +179,6 @@ MD
      * Returns whether a command should be executed depending on whether it's being run as a root user,
      * and whether they're OK with that.
      *
-     * @return bool
      * @since 3.7.0
      */
     protected function checkRootUser(): bool
@@ -215,10 +214,6 @@ MD
         return true;
     }
 
-    /**
-     * @param string $command
-     * @param bool $withScriptName
-     */
     protected function outputCommand(string $command, bool $withScriptName = true): void
     {
         Console::outputCommand($command, $withScriptName);
@@ -227,14 +222,11 @@ MD
     /**
      * Creates a function for the `validator` option of `Controller::prompt`.
      *
-     * @param Model $model
-     * @param string $attribute
-     * @return callable
      * @since 3.7.0
      */
     protected function createAttributeValidator(Model $model, string $attribute): callable
     {
-        return function($input, ?string &$error) use ($model, $attribute) {
+        return function($input, ?string &$error) use ($model, $attribute): bool {
             $model->$attribute = $input;
 
             if (!$model->validate([$attribute])) {
@@ -307,8 +299,6 @@ MD
     /**
      * Converts Markdown to be better readable in console environments by applying some ANSI format.
      *
-     * @param string $markdown
-     * @return string
      * @since 4.4.0
      */
     public function markdownToAnsi(string $markdown): string

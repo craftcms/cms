@@ -62,8 +62,6 @@ class PhpInfo extends Utility
 
     /**
      * Parses and returns the PHP info.
-     *
-     * @return array
      */
     private static function _phpInfo(): array
     {

@@ -21,14 +21,12 @@ use craft\helpers\StringHelper;
  */
 abstract class RelationArgumentHandler extends ArgumentHandler
 {
-    /** @var array */
     private array $_memoizedValues = [];
 
     /**
      * Get the IDs of elements returned by configuring the provided element query with given criteria.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $criteriaList
      * @return int[][]
      */
     protected function getIds(string $elementType, array $criteriaList = []): array
@@ -84,9 +82,8 @@ abstract class RelationArgumentHandler extends ArgumentHandler
             $relatedTo = ['and'];
         }
 
-        foreach ($idSets as $idSet) {
-            $relationParams = array_shift($relationParams) ?? [];
-            $relatedTo[] = ['element' => $idSet] + $relationParams;
+        foreach ($idSets as $i => $idSet) {
+            $relatedTo[] = ['element' => $idSet] + ($relationParams[$i] ?? []);
         }
 
         $argumentList['relatedTo'] = $relatedTo;
@@ -118,8 +115,6 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     /**
      * Prepare the `relatedTo` argument.
      *
-     * @param array $relatedTo
-     * @return array
      */
     protected function prepareRelatedTo(array $relatedTo): array
     {

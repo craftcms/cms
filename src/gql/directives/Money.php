@@ -44,7 +44,7 @@ class Money extends Directive
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new self([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,
@@ -102,8 +102,6 @@ class Money extends Directive
 
     /**
      * Returns the default time zone to be used.
-     *
-     * @return string
      */
     public static function defaultTimeZone(): string
     {

@@ -18,8 +18,6 @@ interface Describable
 {
     /**
      * Returns the component’s description.
-     *
-     * @return string|null
      */
     public function getDescription(): ?string;
 }

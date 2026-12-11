@@ -49,14 +49,12 @@ class Environment extends TwigEnvironment
         // don't have Twig escape HTML by default
         /** @var EscaperExtension $ext */
         $ext = $this->getExtension(EscaperExtension::class);
-        $ext->setDefaultStrategy($strategy ?? [$this, 'getDefaultEscaperStrategy']);
+        $ext->setDefaultStrategy($strategy ?? $this->getDefaultEscaperStrategy(...));
     }
 
     /**
      * Returns the default escaper strategy to use based on the template name.
      *
-     * @param string $name
-     * @return string|false
      */
     public function getDefaultEscaperStrategy(string $name): string|false
     {

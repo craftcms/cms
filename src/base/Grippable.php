@@ -18,8 +18,6 @@ interface Grippable
 {
     /**
      * Returns the handle of the component.
-     *
-     * @return string|null
      */
     public function getHandle(): ?string;
 }

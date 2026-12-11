@@ -67,8 +67,6 @@ class Settings extends Query
      *
      * Each definition is an array containing the plural query name, the singular query name, the GraphQL type,
      * a description of what’s being queried, and a callable that returns all of the models.
-     *
-     * @return array
      */
     private static function definitions(): array
     {
@@ -94,14 +92,12 @@ class Settings extends Query
     {
         return array_values(array_filter(
             Craft::$app->getSites()->getAllSites(true),
-            fn(SiteModel $site) => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
+            fn(SiteModel $site): bool => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
         ));
     }
 
     /**
      * Returns the arguments that the queries accept.
-     *
-     * @return array
      */
     private static function arguments(): array
     {
@@ -128,7 +124,6 @@ class Settings extends Query
      * Filters the given models by the query arguments.
      *
      * @param Model[] $models
-     * @param array $arguments
      * @return Model[]
      */
     private static function filter(array $models, array $arguments): array

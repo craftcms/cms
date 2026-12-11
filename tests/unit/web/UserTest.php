@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\User as UserElement;
 use craft\helpers\App;
@@ -27,24 +28,12 @@ use UnitTester;
  */
 class UserTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     public UnitTester $tester;
 
-    /**
-     * @var UserElement
-     */
     public UserElement $userElement;
 
-    /**
-     * @var Config
-     */
     public Config $config;
 
-    /**
-     * @var WebUser
-     */
     public WebUser $user;
 
     /**
@@ -145,7 +134,7 @@ class UserTest extends TestCase
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         $oldValue = $generalConfig->elevatedSessionDuration;
         $generalConfig->elevatedSessionDuration = 0;
-        self::assertSame(false, $this->user->getElevatedSessionTimeout());
+        self::assertFalse($this->user->getElevatedSessionTimeout());
         $generalConfig->elevatedSessionDuration = $oldValue;
 
         Session::reset();
@@ -173,9 +162,8 @@ class UserTest extends TestCase
     /**
      * Test that logging in with an identity cookie after the PHP session has expired keeps the remembered session duration,
      * even when the request said not to extend the session.
-     *
-     * @dataProvider cookieLoginDataProvider
      */
+    #[DataProvider('cookieLoginDataProvider')]
     public function testCookieLoginKeepsRememberedDuration(bool $extendSession): void
     {
         $duration = 1209600;
@@ -246,30 +234,22 @@ class UserTest extends TestCase
 
     /**
      * Sets the Craft::$app->getSession(); to a stub where the get() method returns what you want.
-     *
-     * @param int|null $returnValue
      */
-    private function _sessionGetStub(?int $returnValue)
+    private function _sessionGetStub(?int $returnValue): void
     {
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
+            'getHasSessionId' => fn(): bool => true,
             'get' => fn($tokenParam) => $returnValue,
         ]);
     }
 
-    /**
-     * @return UserElement|null
-     */
     private function _getUser(): ?UserElement
     {
         return Craft::$app->getUsers()->getUserById(1);
     }
 
-    /**
-     * @return mixed
-     */
     private function _getUsernameCookieName(): mixed
     {
         return Craft::$app->getUser()->usernameCookie['name'];

@@ -44,17 +44,13 @@ class NamespaceTokenParser extends AbstractTokenParser
             $stream->next();
         }
         $stream->expect(Token::BLOCK_END_TYPE);
-        $nodes['body'] = $this->parser->subparse([$this, 'decideNamespaceEnd'], true);
+        $nodes['body'] = $this->parser->subparse($this->decideNamespaceEnd(...), true);
         $stream->expect(Token::BLOCK_END_TYPE);
 
         return new NamespaceNode($nodes, $attributes, $lineno);
     }
 
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideNamespaceEnd(Token $token): bool
     {
         return $token->test('endnamespace');

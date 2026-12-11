@@ -20,8 +20,6 @@ interface FieldLayoutProviderInterface extends Grippable
 {
     /**
      * Returns the field layout defined by this component.
-     *
-     * @return FieldLayout
      */
     public function getFieldLayout(): FieldLayout;
 }

@@ -99,13 +99,9 @@ class Search extends Component
      */
     private array $_groups;
 
-    /**
-     * @var bool
-     */
     private bool $_isMysql;
 
     /**
-     * @var array|null
      * @see _isSupportedFullTextWord()
      */
     private ?array $_mysqlStopWords = null;
@@ -135,7 +131,6 @@ class Search extends Component
     /**
      * Indexes the attributes of a given element defined by its element type.
      *
-     * @param ElementInterface $element
      * @param string[]|null $fieldHandles The field handles that should be indexed,
      * or `null` if all fields should be indexed.
      * @return bool Whether the indexing was a success.
@@ -180,7 +175,7 @@ class Search extends Component
             'siteId' => $element->siteId,
         ];
         if (!empty($ignoreFieldIds)) {
-            $ignoreFieldIds = array_map(fn(int $fieldId) => (string)$fieldId, array_keys($ignoreFieldIds));
+            $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
                 $deleteCondition,
@@ -217,7 +212,7 @@ class Search extends Component
 
         // Invalidate search query caches for this element type
         TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', get_class($element)),
+            sprintf('element-search-query::%s', $element::class),
         ]);
 
         return true;
@@ -226,7 +221,6 @@ class Search extends Component
     /**
      * Queues up an element to be indexed.
      *
-     * @param ElementInterface $element
      * @param string[] $fieldHandles
      * @since 5.7.0
      */
@@ -240,7 +234,7 @@ class Search extends Component
         }
 
         Queue::push(new UpdateSearchIndex([
-            'elementType' => get_class($element),
+            'elementType' => $element::class,
             'elementId' => $element->id,
             'siteId' => $element->siteId,
             'queued' => true,
@@ -282,13 +276,13 @@ class Search extends Component
         }
 
         $db = Craft::$app->getDb();
-        $db->transaction(function() use ($element, $fieldHandles, $db) {
+        $db->transaction(function() use ($element, $fieldHandles, $db): void {
             Db::insert(Table::SEARCHINDEXQUEUE, [
                 'elementId' => $element->id,
                 'siteId' => $element->siteId,
             ], $db);
             $jobId = $db->getLastInsertID(Table::SEARCHINDEXQUEUE);
-            $fieldData = array_map(fn(string $fieldHandle) => [$jobId, $fieldHandle], $fieldHandles);
+            $fieldData = array_map(fn(string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
             Db::batchInsert(Table::SEARCHINDEXQUEUE_FIELDS, ['jobId', 'fieldHandle'], $fieldData, $db);
         });
     }
@@ -296,8 +290,6 @@ class Search extends Component
     /**
      * Indexes the attributes of a given element, only if it’s queued.
      *
-     * @param int $elementId
-     * @param int $siteId
      * @param class-string<ElementInterface>|null $elementType
      * @since 5.7.0
      */
@@ -389,8 +381,6 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
-     * @param ElementQuery $elementQuery
-     * @return bool
      * @since 4.8.0
      */
     public function shouldCallSearchElements(ElementQuery $elementQuery): bool
@@ -474,7 +464,6 @@ class Search extends Component
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
      * @param ElementQuery $elementQuery The element query being executed
-     * @return Query|false
      * @since 4.6.0
      */
     public function createDbQuery(string|array|SearchQuery $searchQuery, ElementQuery $elementQuery): Query|false
@@ -557,8 +546,6 @@ class Search extends Component
     /**
      * Normalizes a `search` param into a [[SearchQuery]] object.
      *
-     * @param string|array|SearchQuery $searchQuery
-     * @return SearchQuery
      * @since 4.4.0
      */
     public function normalizeSearchQuery(string|array|SearchQuery $searchQuery): SearchQuery
@@ -638,10 +625,6 @@ SQL;
     /**
      * Returns the `searchindex` row data for a specific element attribute/field’s keywords.
      *
-     * @param ElementInterface $element
-     * @param string $keywords
-     * @param string|null $attribute
-     * @param int|null $fieldId
      * @return array|null The row data, or `null` if a `beforeIndexKeywords` event handler cancelled it
      */
     private function _keywordsRow(ElementInterface $element, string $keywords, ?string $attribute = null, ?int $fieldId = null): ?array
@@ -843,7 +826,6 @@ SQL;
      *
      * @param int|int[]|null $siteId The site ID(s) to search within
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return string|false
      */
     private function _getWhereClause(array|int|null $siteId, ?MemoizableArray $customFields): string|false
     {
@@ -878,11 +860,8 @@ SQL;
     /**
      * Generates partial WHERE clause for search from given tokens
      *
-     * @param array $tokens
-     * @param bool $inclusive
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return string|false
      * @throws Throwable
      */
     private function _processTokens(array $tokens, bool $inclusive, array|int|null $siteId, ?MemoizableArray $customFields): string|false
@@ -941,10 +920,8 @@ SQL;
      * Generates a piece of WHERE clause for fallback (LIKE) search from search term
      * or returns keywords to use in a full text search clause
      *
-     * @param SearchQueryTerm $term
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return array
      * @throws Throwable
      */
     private function _getSqlFromTerm(SearchQueryTerm $term, array|int|null $siteId, ?MemoizableArray $customFields): array
@@ -987,7 +964,7 @@ SQL;
 
             // Make sure that it didn't result in an empty string (e.g. if they entered '&')
             // unless it's meant to search for *anything* (e.g. if they entered 'attribute:*').
-            if ($keywords !== '' || $term->subLeft) {
+            if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 // If we're on PostgreSQL and this is a phrase or exact match, we have to special case it.
                 $pgsqlPhrase = !$isMysql && $term->phrase;
                 if ($pgsqlPhrase && $term->exact) {
@@ -1061,9 +1038,7 @@ SQL;
     /**
      * Normalize term from tokens, keep a record for cache.
      *
-     * @param string $term
      * @param int|int[]|null $siteId
-     * @return string
      */
     private function _normalizeTerm(string $term, array|int|null $siteId = null): string
     {
@@ -1082,7 +1057,6 @@ SQL;
     /**
      * Get the fieldId for given attribute or `null` for unmatched.
      *
-     * @param string $attribute
      * @param MemoizableArray<FieldInterface>|null $customFields
      * @return int|int[]|null
      */
@@ -1105,7 +1079,6 @@ SQL;
      * @param string $key The attribute.
      * @param string $oper The operator.
      * @param string|int $val The value.
-     * @return string
      */
     private function _sqlWhere(string $key, string $oper, string|int $val): string
     {
@@ -1122,7 +1095,6 @@ SQL;
      * @param mixed $val String or Array of keywords
      * @param bool $bool Use In Boolean Mode or not
      * @param string $glue If multiple values are passed in as an array, the operator to combine them (AND or OR)
-     * @return string
      * @throws Throwable
      */
     private function _sqlFullText(mixed $val, bool $bool = true, string $glue = ' AND '): string
@@ -1161,9 +1133,7 @@ SQL;
     /**
      * Get SQL bit for sub-selects.
      *
-     * @param string $where
      * @param int|int[]|null $siteId
-     * @return string|false
      */
     private function _sqlSubSelect(string $where, array|int|null $siteId): string|false
     {
@@ -1188,9 +1158,6 @@ SQL;
     /**
      * Whether or not to do a full text search or not.
      *
-     * @param string $keywords
-     * @param SearchQueryTerm $term
-     * @return bool
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {
@@ -1249,10 +1216,6 @@ SQL;
         return $keywords;
     }
 
-    /**
-     * @param string $keyword
-     * @return bool
-     */
     private function _isSupportedFullTextWord(string $keyword): bool
     {
         if (!$this->_isMysql) {

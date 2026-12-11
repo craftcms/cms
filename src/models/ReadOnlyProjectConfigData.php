@@ -37,7 +37,6 @@ class ReadOnlyProjectConfigData extends Model
      * Get a stored data value for a path.
      *
      * @param string|string[] $path
-     * @return mixed
      */
     public function get(array|string $path): mixed
     {
@@ -46,8 +45,6 @@ class ReadOnlyProjectConfigData extends Model
 
     /**
      * Export the data to an array.
-     *
-     * @return array
      */
     public function export(): array
     {

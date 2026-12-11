@@ -6523,6 +6523,24 @@ $min2ColWidth: 400px;
   }
 }
 
+// The “Enable/Disable for all sites” menu beside the element editor’s Sites pane heading
+.element-sites-fieldset {
+  position: relative;
+
+  // Center the button on the legend, which sits above the fieldset’s padding box,
+  // and line it up with the status toggles below it
+  & > .element-sites-status-actions {
+    position: absolute;
+    inset-block-end: calc(100% + var(--s));
+    inset-inline-end: calc(var(--m) - var(--padding) - var(--xs));
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    line-height: 1.2;
+    height: 1lh;
+  }
+}
+
 // The element editor’s Sites pane lists its sites without hairlines or padding between them
 // (the “Add a site” field keeps its hairline)
 .meta.element-sites-pane > .element-site-field {
@@ -8086,6 +8104,156 @@ $min2ColWidth: 400px;
 
       &:hover {
         @include mixins.disclosure-link-hover-styles;
+      }
+    }
+  }
+}
+
+/* release badges */
+.release-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  box-sizing: border-box;
+  min-height: 24px;
+  margin: 0;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  padding-block: 0;
+  padding-inline: 8px;
+  background: transparent;
+  color: var(--gray-500);
+  font-size: calc(12.6rem / 16);
+  font-weight: normal;
+  line-height: 1;
+  white-space: nowrap;
+
+  .release-badge-icon {
+    flex-shrink: 0;
+    width: 1.25em;
+    height: 1.25em;
+  }
+
+  // Trim the label to its cap height so it centers with the shield
+  .release-badge-label {
+    display: inline-block;
+    text-transform: uppercase;
+    text-box: trim-both cap alphabetic;
+
+    // The cap height isn't a whole pixel at this size, so nudge it up to center
+    translate: 0 -0.04em;
+  }
+
+  // Advisory badges open a disclosure menu
+  &[aria-controls] {
+    cursor: pointer;
+
+    &::after {
+      @include mixins.angle;
+      margin-inline: 2px 0;
+      inset-block-start: -2px;
+    }
+
+    &:hover {
+      background-color: var(--gray-050);
+    }
+
+    &[aria-expanded='true']::after {
+      @include mixins.angle(up);
+    }
+  }
+
+  // --red-600 and --orange-600 fall short of 4.5:1 on release rows, so use -700
+  &--critical {
+    color: var(--red-700);
+  }
+
+  &--high {
+    color: var(--orange-700);
+  }
+
+  // --amber-700 is hard to tell apart from --orange-700
+  &--medium {
+    color: var(--yellow-700);
+  }
+}
+
+.release-advisories {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: 0;
+
+  .release-advisories-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s);
+    padding-block: 16px;
+    padding-inline: 24px;
+    border-block-end: 1px solid var(--hairline-color);
+
+    h2 {
+      margin: 0;
+    }
+
+    .close-btn {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      margin-block: -4px;
+      margin-inline-end: -4px;
+      border-radius: var(--radius-md);
+    }
+  }
+
+  ul {
+    max-height: calc(384rem / 16);
+    overflow-y: auto;
+
+    li {
+      display: grid;
+      gap: 8px;
+      padding-block: 16px;
+      padding-inline: 24px;
+
+      & + li {
+        border-block-start: 1px solid var(--hairline-color);
+      }
+
+      // Nested under `ul li` to override the menu’s link styles
+      .release-advisory-summary {
+        overflow-wrap: anywhere;
+
+        .release-badge {
+          min-height: 16px;
+          margin-inline-end: 6px;
+
+          // A whole-pixel cap height (8px), so the label centers with 3px above and below
+          font-size: calc(11rem / 16);
+
+          // Raise it by half the difference between the summary’s and badge’s cap heights
+          vertical-align: 1px;
+
+          .release-badge-label {
+            translate: none;
+          }
+        }
+      }
+
+      .release-advisory-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 16px;
+        color: var(--light-text-color);
+        font-size: calc(12rem / 16);
+
+        a {
+          display: inline;
+          width: auto;
+          margin: 0;
+          padding: 0;
+          font-size: inherit;
+        }
       }
     }
   }

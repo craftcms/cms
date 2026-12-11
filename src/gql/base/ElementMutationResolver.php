@@ -94,8 +94,6 @@ abstract class ElementMutationResolver extends MutationResolver
      *
      * @template T of ElementInterface
      * @param T $element
-     * @param array $arguments
-     * @param ResolveInfo|null $resolveInfo
      * @return T
      * @throws GqlException if data not found.
      */
@@ -168,10 +166,6 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
-     * Save an element.
-     *
-     * @param ElementInterface $element
-     * @return ElementInterface
      * @throws UserError if validation errors.
      */
     protected function saveElement(ElementInterface $element): ElementInterface
@@ -217,7 +211,6 @@ abstract class ElementMutationResolver extends MutationResolver
      * Ensures that the user an authenticated schema was created for (if any) is authorized to perform an action on
      * an element, and throws an exception if not.
      *
-     * @param ElementInterface $element
      * @param string $action `save`, `saveCanonical`, `delete`, or `createDrafts`
      * @throws Error
      * @since 5.12.0
@@ -246,9 +239,6 @@ abstract class ElementMutationResolver extends MutationResolver
     /**
      * Normalize argument values in a recursive manner
      *
-     * @param ResolveInfo $resolveInfo
-     * @param array $mutationArguments
-     * @return array
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -258,9 +248,6 @@ abstract class ElementMutationResolver extends MutationResolver
     /**
      * Traverse an argument list recursively and normalize the values.
      *
-     * @param array $argumentDefinitions
-     * @param array $mutationArguments
-     * @return array
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

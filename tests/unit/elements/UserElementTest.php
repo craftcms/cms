@@ -35,24 +35,12 @@ use yii\validators\InlineValidator;
  */
 class UserElementTest extends TestCase
 {
-    /**
-     * @var Users
-     */
     public Users $users;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $inactiveUser;
 
     /**
@@ -139,8 +127,8 @@ class UserElementTest extends TestCase
         Session::reset();
 
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => function($tokenParam) {
+            'getHasSessionId' => fn(): bool => true,
+            'get' => function($tokenParam): string {
                 self::assertSame(Craft::$app->getUser()->tokenParam, $tokenParam);
 
                 return 'TOKEN';
@@ -168,7 +156,7 @@ class UserElementTest extends TestCase
             'get' => null,
         ]);
 
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             $this->activeUser->getAuthKey();
         });
     }
@@ -316,21 +304,21 @@ class UserElementTest extends TestCase
     {
         // Change locked
         $this->activeUser->locked = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->locked = false;
 
         // Change suspended
         $this->activeUser->suspended = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->suspended = false;
 
         // Change pending
         $this->activeUser->pending = true;
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             $this->activeUser->afterSave(false);
         });
         $this->activeUser->pending = false;

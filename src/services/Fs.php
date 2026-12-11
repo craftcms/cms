@@ -65,14 +65,12 @@ class Fs extends Component
     /**
      * Returns the config for the given filesystem.
      *
-     * @param FsInterface $fs
-     * @return array
      */
     public function createFilesystemConfig(FsInterface $fs): array
     {
         $config = [
             'name' => $fs->name,
-            'type' => get_class($fs),
+            'type' => $fs::class,
             'settings' => ProjectConfigHelper::packAssociativeArrays($fs->getSettings()),
         ];
 
@@ -152,8 +150,6 @@ class Fs extends Component
     /**
      * Returns a filesystem by its handle.
      *
-     * @param string $handle
-     * @return FsInterface|null
      */
     public function getFilesystemByHandle(string $handle): ?FsInterface
     {
@@ -248,10 +244,7 @@ class Fs extends Component
     }
 
     /**
-     * Removes a filesystem.
-     *
      * @param FsInterface $fs The filesystem to remove
-     * @return bool
      * @throws Throwable
      */
     public function removeFilesystem(FsInterface $fs): bool

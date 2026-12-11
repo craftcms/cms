@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\models\UserGroup;
 use craft\records\UserGroup as UserGroupRecord;
 use craft\test\TestCase;
@@ -23,9 +24,6 @@ use yii\db\ActiveQueryInterface;
  */
 class UniqueValidatorTest extends TestCase
 {
-    /**
-     * @var UniqueValidator
-     */
     protected UniqueValidator $uniqueValidator;
 
     public function _fixtures(): array
@@ -37,14 +35,7 @@ class UniqueValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider uniqueValidatorValidateDataProvider
-     * @param string $attribute
-     * @param int|null $id
-     * @param array $config
-     * @param bool $mustValidate
-     * @param array $modelConfig
-     */
+    #[DataProvider('uniqueValidatorValidateDataProvider')]
     public function testValidation(string $attribute, ?int $id = null, array $config = [], bool $mustValidate = true, array $modelConfig = []): void
     {
         $uniqueValidator = new UniqueValidator($config);
@@ -67,9 +58,6 @@ class UniqueValidatorTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function uniqueValidatorValidateDataProvider(): array
     {
         return [

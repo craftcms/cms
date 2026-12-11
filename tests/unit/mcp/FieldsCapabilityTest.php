@@ -117,7 +117,10 @@ class FieldsCapabilityTest extends TestCase
             self::assertFalse($replaced['isError'] ?? false, json_encode($replaced));
             self::assertSame($layoutB['tabs'][0]['elements'][0]['fieldUid'], $replaced['structuredContent']['item']['fieldLayout']['config']['tabs'][0]['elements'][0]['fieldUid']);
 
-            $deleted = $this->callTool('configuration_delete', ['type' => 'entry-types', 'identifier' => $identifier, 'expectedRevision' => $replaced['structuredContent']['revision']]);
+            // The entry type is used by a Matrix field, so the delete needs that acknowledged too
+            $delete = ['type' => 'entry-types', 'identifier' => $identifier, 'expectedRevision' => $replaced['structuredContent']['revision']];
+            $blocked = $this->callTool('configuration_delete', $delete)['structuredContent'];
+            $deleted = $this->callTool('configuration_delete', [...$delete, 'acknowledgement' => $blocked['acknowledgement']]);
             self::assertSame(['type' => 'entry-types', 'deleted' => true], $deleted['structuredContent'] ?? $deleted);
         } finally {
             foreach ($fields as $field) {
@@ -132,7 +135,7 @@ class FieldsCapabilityTest extends TestCase
         $news = $this->createSection('mcpNews');
         $sections = [$news];
         $fieldsService = Craft::$app->getFields();
-        $entries = fn(array $sources, string $handle = 'mcpRelated') => [
+        $entries = fn(array $sources, string $handle = 'mcpRelated'): array => [
             'type' => 'fields',
             'attributes' => ['type' => Entries::class, 'name' => $handle, 'handle' => $handle, 'settings' => ['sources' => $sources]],
         ];

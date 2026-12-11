@@ -33,11 +33,11 @@ use craft\records\Volume;
 use craft\records\VolumeFolder;
 use DateTime;
 use ReflectionMethod;
-use Throwable;
 use yii\base\Component;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\db\Exception as DbException;
+use yii\db\Expression;
 use yii\di\Instance;
 
 /**
@@ -87,9 +87,6 @@ class Gc extends Component
      */
     public bool $silent = false;
 
-    /**
-     * @var GeneralConfig
-     */
     private GeneralConfig $_generalConfig;
 
     /**
@@ -121,6 +118,7 @@ class Gc extends Component
         $this->_deleteStaleElementActivity();
         $this->_deleteStaleBulkOpData();
         $this->_deleteStaleOAuthData();
+        $this->_deleteExpiredUploads();
 
         // elements should always go first
         $this->hardDeleteElements();
@@ -203,7 +201,7 @@ class Gc extends Component
         }
 
         $folders = (new Query())->select(['id', 'path'])->from([Table::VOLUMEFOLDERS])->where(['volumeId' => $volumeIds])->all();
-        usort($folders, fn($a, $b) => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
+        usort($folders, fn($a, $b): bool => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
 
         foreach ($folders as $folder) {
             VolumeFolder::deleteAll(['id' => $folder['id']]);
@@ -248,6 +246,27 @@ class Gc extends Component
         }
 
         if (!empty($nestedElementTypes)) {
+            // section entries aren't nested, so their revisions can't hold them back
+            $ids = (new Query())
+                ->select('e.id')
+                ->from(['e' => Table::ELEMENTS])
+                ->innerJoin(['en' => Table::ENTRIES], '[[en.id]] = [[e.id]]')
+                ->where([
+                    'and',
+                    $this->_hardDeleteCondition('e'),
+                    [
+                        'e.type' => $nestedElementTypes,
+                        'en.fieldId' => null,
+                    ],
+                ])
+                ->column();
+
+            foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                Db::delete(Table::ELEMENTS, ['canonicalId' => $idsChunk]);
+                Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
+            }
+
             // first get nested elements which are not nested (owned) and that don't have any revisions
             $ids1 = (new Query())
                 ->select('e.id')
@@ -347,7 +366,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgeUnsavedDrafts()
+    private function _purgeUnsavedDrafts(): void
     {
         if ($this->_generalConfig->purgeUnsavedDraftsDuration === 0) {
             return;
@@ -358,7 +377,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgePendingUsers()
+    private function _purgePendingUsers(): void
     {
         if ($this->_generalConfig->purgePendingUsersDuration === 0) {
             return;
@@ -402,8 +421,6 @@ class Gc extends Component
 
     /**
      * Returns whether we should be hard-deleting soft-deleted objects.
-     *
-     * @return bool
      */
     private function _shouldHardDelete(): bool
     {
@@ -457,6 +474,16 @@ class Gc extends Component
         foreach ([Table::BULKOPEVENTS, Table::ELEMENTS_BULKOPS] as $table) {
             Db::delete($table, $condition);
         }
+        $this->_stdout("done\n", Console::FG_GREEN);
+    }
+
+    /**
+     * Deletes expired uploads and their staged files.
+     */
+    private function _deleteExpiredUploads(): void
+    {
+        $this->_stdout('    > deleting expired uploads ... ');
+        Craft::$app->getUploads()->deleteExpiredUploads();
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
@@ -679,75 +706,74 @@ class Gc extends Component
     {
         $this->_stdout('    > deleting orphaned foreign key rows ... ');
 
-        // Do everything in a transaction, so disabling FK checks can't outlive it.
-        // On PostgreSQL, checkIntegrity(false) disables triggers on every table for all connections,
-        // so they must be re-enabled before the transaction commits, and get re-enabled by the
-        // rollback if anything fails. Other connections' writes wait until then.
-        // (https://github.com/craftcms/cms/issues/20386)
-        $isMysql = $this->db->getIsMysql();
-        $disabledFkChecks = false;
-        $transaction = $this->db->beginTransaction();
-        try {
-            // Disable FK checks
-            try {
-                $this->db->transaction(function() {
-                    $this->db->createCommand()->checkIntegrity(false)->execute();
-                });
-                $disabledFkChecks = true;
-            } catch (DbException) {
-                // the DB user probably didn't have permission
-                // see https://github.com/craftcms/cms/issues/15063#issuecomment-2194059768
-            }
+        // Find the orphaned rows a page at a time with plain SELECTs, which don't lock any rows,
+        // and delete each page in its own transaction.
+        // FK checks stay enabled, so the deletions cascade and set columns to NULL as the schema says,
+        // and other connections' writes only wait on the rows being deleted.
+        // (https://github.com/craftcms/cms/issues/20885)
+        $batchSize = 1000;
 
-            foreach ($this->db->getSchema()->getTableSchemas() as $table) {
-                /** @var TableSchema $table */
-                $extendedFkInfo = $table->getExtendedForeignKeys();
-                $counter = 0;
-                foreach ($table->foreignKeys as $fk) {
-                    if ($extendedFkInfo[$counter]['deleteType'] === 'CASCADE') {
-                        $fk = array_merge($fk);
-                        $refTable = array_shift($fk);
+        foreach ($this->db->getSchema()->getTableSchemas() as $table) {
+            /** @var TableSchema $table */
+            $extendedFkInfo = $table->getExtendedForeignKeys();
+            $counter = 0;
+            foreach ($table->foreignKeys as $fk) {
+                if ($extendedFkInfo[$counter]['deleteType'] === 'CASCADE') {
+                    $fk = array_merge($fk);
+                    $refTable = array_shift($fk);
 
-                        foreach ($fk as $fkColumn => $pkColumn) {
-                            if ($isMysql) {
-                                $sql = <<<SQL
-DELETE t.* FROM $table->name t
-LEFT JOIN $refTable t2 ON t2.$pkColumn = t.$fkColumn
-WHERE t.$fkColumn IS NOT NULL
-AND t2.$pkColumn IS NULL
-SQL;
-                            } else {
-                                $sql = <<<SQL
-DELETE FROM $table->name t
-WHERE t."$fkColumn" IS NOT NULL
-AND NOT EXISTS (
-    SELECT * FROM $refTable
-    WHERE "$pkColumn" = t."$fkColumn"
-)
-SQL;
+                    foreach ($fk as $fkColumn => $pkColumn) {
+                        // Identify the rows by their primary key, so each batch deletes at most $batchSize rows
+                        // (tables without one fall back to the FK value, which may match more rows).
+                        // Including the FK value means a row whose FK changed since the SELECT won't be deleted.
+                        $keyColumns = array_values(array_unique([...$table->primaryKey, $fkColumn]));
+                        $qualifiedKeyColumns = array_map(fn(string $column): string => "t.$column", $keyColumns);
+                        $quotedKeyColumns = implode(', ', array_map(fn(string $column) => $this->db->quoteColumnName($column), $qualifiedKeyColumns));
+
+                        $query = (new Query())
+                            ->select($qualifiedKeyColumns)
+                            ->distinct()
+                            ->from(['t' => $table->name])
+                            ->leftJoin(['t2' => $refTable], "[[t2.$pkColumn]] = [[t.$fkColumn]]")
+                            ->where(['not', ["t.$fkColumn" => null]])
+                            ->andWhere(["t2.$pkColumn" => null])
+                            ->orderBy(array_fill_keys($qualifiedKeyColumns, SORT_ASC))
+                            ->limit($batchSize);
+                        $lastKey = null;
+
+                        do {
+                            $pageQuery = clone $query;
+                            if ($lastKey !== null) {
+                                // Continue after the last page, skipping any rows that couldn't be deleted
+                                $params = [];
+                                foreach (array_values($lastKey) as $i => $value) {
+                                    $params[":lastKey$i"] = $value;
+                                }
+                                $pageQuery->andWhere(new Expression(
+                                    sprintf('(%s) > (%s)', $quotedKeyColumns, implode(', ', array_keys($params))),
+                                    $params,
+                                ));
                             }
 
-                            $this->db->createCommand($sql)->execute();
-                        }
+                            $keys = $pageQuery->all($this->db);
+                            if (empty($keys)) {
+                                break;
+                            }
+
+                            try {
+                                Db::delete($table->name, ['in', $keyColumns, $keys], db: $this->db);
+                            } catch (DbException $e) {
+                                // Most likely another foreign key restricts the deletion
+                                Craft::warning("Couldn't delete orphaned rows from $table->name: {$e->getMessage()}", __METHOD__);
+                            }
+
+                            $lastKey = end($keys);
+                        } while (count($keys) === $batchSize);
                     }
-
-                    $counter++;
                 }
-            }
 
-            // Re-enable FK checks
-            if ($disabledFkChecks) {
-                $this->db->createCommand()->checkIntegrity(true)->execute();
+                $counter++;
             }
-
-            $transaction->commit();
-        } catch (Throwable $e) {
-            $transaction->rollBack();
-            // MySQL's FK checks setting belongs to the session, so the rollback doesn't restore it
-            if ($disabledFkChecks && $isMysql) {
-                $this->db->createCommand()->checkIntegrity(true)->execute();
-            }
-            throw $e;
         }
 
         $this->_stdout("done\n", Console::FG_GREEN);
@@ -816,7 +842,6 @@ SQL;
      * Hard delete structures data
      * Any soft-deleted structure elements which have revisions will be skipped, as their revisions may still be needed by the owner element.
      *
-     * @return void
      * @throws \yii\db\Exception
      */
     private function _hardDeleteStructures(): void
@@ -832,17 +857,15 @@ SQL;
 
         $structureIds = (new Query())
             ->select('[[s.id]]')
-            ->distinct()
             ->from(['s' => $structuresTable])
-            ->leftJoin(['se' => $structureElementsTable], '[[s.id]] = [[se.structureId]]')
-            ->leftJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
-            ->leftJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
             ->where([
                 'and',
-                ['not', ['se.elementId' => null]],
                 $this->_hardDeleteCondition('s'),
-                [
-                    'r.canonicalId' => null,
+                ['not exists', (new Query())
+                    ->from(['se' => $structureElementsTable])
+                    ->innerJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
+                    ->innerJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
+                    ->where('[[se.structureId]] = [[s.id]]'),
                 ],
             ])
             ->column();
@@ -908,10 +931,6 @@ SQL;
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    /**
-     * @param string|null $tableAlias
-     * @return array
-     */
     private function _hardDeleteCondition(?string $tableAlias = null): array
     {
         $tableAlias = $tableAlias ? "$tableAlias." : '';

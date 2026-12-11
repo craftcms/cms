@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use craft\elements\Category;
 use craft\gql\resolvers\mutations\Category as CategoryResolver;
@@ -15,9 +16,6 @@ use UnitTester;
 
 class StructureOperationMutationTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -30,13 +28,8 @@ class StructureOperationMutationTest extends TestCase
 
     /**
      * Test structure operations
-     *
-     * @dataProvider structureOperationDataProvider
-     * @param array $elementProperties
-     * @param array $arguments
-     * @param string|null $requiredMethod
-     * @param string|null $exception
      */
+    #[DataProvider('structureOperationDataProvider')]
     public function testStructureOperations(array $elementProperties, array $arguments, ?string $requiredMethod = null, ?string $exception = null): void
     {
         $element = $this->make(Category::class, $elementProperties);
@@ -56,7 +49,7 @@ class StructureOperationMutationTest extends TestCase
 
         $this->tester->mockCraftMethods('structures', $methods);
         $this->tester->mockCraftMethods('elements', [
-            'getElementById' => fn($elementId) => $elementId > 0 ? new Category() : null,
+            'getElementById' => fn($elementId): ?Category => $elementId > 0 ? new Category() : null,
         ]);
 
         if ($exception) {

@@ -11,6 +11,8 @@ use craft\base\ElementInterface;
 use craft\base\McpOutputFieldInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\ElementCollection;
+use craft\elements\Entry;
+use craft\helpers\UrlHelper;
 use craft\mcp\Authorization;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\events\ElementSerializing;
@@ -31,7 +33,7 @@ class ElementSerializer extends \yii\base\Component
     public const FieldsSchema = [
         'type' => ['array', 'null'],
         'items' => ['type' => 'string'],
-        'description' => 'Custom-field handles. [] returns metadata; null returns all non-nested fields. Dot paths, such as "blocks.innerBlocks", also include nested fields of nested elements as summaries ({type, id, status}).',
+        'description' => 'Custom-field handles. [] returns metadata; null returns all non-nested fields. Dot paths, such as "blocks.innerBlocks", also include nested fields of nested elements as summaries ({type, id, status}, plus title and entryType when they have them).',
     ];
 
     private const MaxNestedElements = 100;
@@ -93,14 +95,11 @@ class ElementSerializer extends \yii\base\Component
     /**
      * Serializes the nested elements within a value, such as an element type’s native nested field.
      *
-     * Elements are summarized as `{type, id, status}`, or fully serialized if their element type
+     * Elements are summarized as `{type, id, status}` plus their title and entry type, or fully serialized if their element type
      * can’t be fetched through MCP. Elements the user can’t view are omitted.
      *
-     * @param mixed $value
      * @param list<string> $paths
-     * @param bool $public
      * @param Closure(ElementInterface, list<string>, bool): ?array<string, mixed>|null $serializeNested
-     * @return mixed
      */
     public function serializeNestedValue(
         mixed $value,
@@ -114,10 +113,10 @@ class ElementSerializer extends \yii\base\Component
     }
 
     /**
-     * Returns a summary of an element.
+     * Returns a summary of an element, with its title and entry type when it has them, so nested elements can be told
+     * apart without reading each one.
      *
-     * @param ElementInterface $element
-     * @return array{type: class-string<ElementInterface>, id: int|null, status: string|null}
+     * @return array{type: class-string<ElementInterface>, id: int|null, status: string|null, title?: string, entryType?: string}
      */
     public function summarize(ElementInterface $element): array
     {
@@ -125,6 +124,10 @@ class ElementSerializer extends \yii\base\Component
             'type' => $element::class,
             'id' => $element->getId(),
             'status' => $element->getStatus(),
+            ...Arr::whereNotNull([
+                'title' => $element::hasTitles() ? $element->title : null,
+                'entryType' => $element instanceof Entry ? $element->getType()->handle : null,
+            ]),
         ];
     }
 
@@ -146,6 +149,13 @@ class ElementSerializer extends \yii\base\Component
         }
 
         $data ??= ['type' => $element::class, ...$element->toArray($element->attributes())];
+
+        // MCP clients have no page to resolve a root-relative URL against, such as the URL of an asset in a volume whose
+        // URL is `/uploads`
+        if (is_string($data['url'] ?? null)) {
+            $data['url'] = UrlHelper::absoluteUrl($data['url'], $element->getSite()->getBaseUrl());
+        }
+
         $serializeNested ??= $this->defaultNestedSerializer($public);
         $requested = $fields !== null ? $this->parsePaths($fields) : null;
         $nested = $this->parsePaths($nestedPaths);
@@ -231,9 +241,19 @@ class ElementSerializer extends \yii\base\Component
      */
     private function defaultNestedSerializer(bool $public): Closure
     {
-        return fn(ElementInterface $nested, array $paths = [], bool $summary = false): ?array => !$public && Authorization::allows($this->actor->user(), 'view', $nested)
-            ? ($summary ? $this->summarize($nested) : $this->serialize($nested, nestedPaths: $paths))
-            : null;
+        return function(ElementInterface $nested, array $paths = [], bool $summary = false) use ($public): ?array {
+            if ($public || !Authorization::allows($this->actor->user(), 'view', $nested)) {
+                return null;
+            }
+
+            if (!$summary) {
+                return $this->serialize($nested, nestedPaths: $paths);
+            }
+
+            // A summary partway along a dot path, such as the columns in "sections.columns.blocks", also includes its
+            // non-nested fields and the next level, so a whole tree can be read in one call.
+            return $paths === [] ? $this->summarize($nested) : $this->serialize($nested, data: $this->summarize($nested), nestedPaths: $paths);
+        };
     }
 
     /**

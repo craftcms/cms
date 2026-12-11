@@ -694,6 +694,30 @@ class GeneralConfig extends BaseConfig
     public ?string $cpTrigger = 'admin';
 
     /**
+     * @var bool Whether requests should be protected against CSRF by their `Sec-Fetch-Site` and `Origin` headers alone, without CSRF tokens.
+     *
+     * Requests that browsers mark with a `Sec-Fetch-Site: same-origin` header, or without `Sec-Fetch-Site` and with an `Origin` header that
+     * matches the request’s scheme and host, are always accepted without a CSRF token. When this is enabled, CSRF tokens are never checked,
+     * so other requests are rejected even when they have one, and `csrfInput()` outputs nothing. Pages that call it can then be cached.
+     *
+     * Only applies if <config5:enableCsrfProtection> is enabled.
+     *
+     * ::: code
+     * ```php Static Config
+     * ->csrfOriginOnly(true)
+     * ```
+     * ```shell Environment Override
+     * CRAFT_CSRF_ORIGIN_ONLY=true
+     * ```
+     * :::
+     *
+     * @group Security
+     * @see enableCsrfProtection
+     * @since 5.13.0
+     */
+    public bool $csrfOriginOnly = false;
+
+    /**
      * @var string The name of CSRF token used for CSRF validation if <config5:enableCsrfProtection> is set to `true`.
      *
      * ::: code
@@ -2997,13 +3021,12 @@ class GeneralConfig extends BaseConfig
      *     'X-Forwarded-For',
      *     'X-Forwarded-Host',
      *     'X-Forwarded-Proto',
-     *     'X-Rewrite-Url',
      *     'X-Original-Host',
      *     'CF-Connecting-IP',
      * ])
      * ```
      * ```shell Environment Override
-     * CRAFT_SECURE_HEADERS=X-Forwarded-For,X-Forwarded-Host,X-Forwarded-Proto,X-Rewrite-Url,X-Original-Host,CF-Connecting-IP
+     * CRAFT_SECURE_HEADERS=X-Forwarded-For,X-Forwarded-Host,X-Forwarded-Proto,X-Original-Host,CF-Connecting-IP
      * ```
      * :::
      *
@@ -3611,8 +3634,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param array $value
-     * @return self
      * @see $accessibilityDefaults
      * @since 4.2.0
      */
@@ -3630,8 +3651,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string $value
-     * @return self
      * @see $actionTrigger
      * @since 4.2.0
      */
@@ -3651,8 +3670,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $activateAccountSuccessPath
      * @see getActivateAccountSuccessPath()
      * @since 4.2.0
@@ -3671,8 +3688,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param bool $value
-     * @return self
      * @see $addTrailingSlashesToUrls
      * @since 4.2.0
      */
@@ -3693,7 +3708,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Environment
      * @param array<string,string|null> $value
-     * @return self
      * @see $aliases
      * @since 4.2.0
      */
@@ -3714,9 +3728,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string $name
-     * @param string|null $path
-     * @return self
      * @see $aliases
      * @since 4.2.0
      */
@@ -3747,8 +3758,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $allowAdminChanges
      * @since 4.2.0
      */
@@ -3771,8 +3780,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param array|null|false $value
-     * @return self
      * @see $allowedGraphqlOrigins
      * @since 4.2.0
      * @deprecated in 4.11.0. [[\craft\filters\Cors]] should be used instead.
@@ -3794,8 +3801,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $allowUpdates
      * @since 4.2.0
      */
@@ -3817,7 +3822,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Assets
      * @param string[] $value
-     * @return self
      * @see $allowedFileExtensions
      * @since 4.2.0
      */
@@ -3835,8 +3839,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $allowSimilarTags
      * @since 4.2.0
      */
@@ -3854,8 +3856,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param bool $value
-     * @return self
      * @see $allowUppercaseInSlug
      * @since 4.2.0
      */
@@ -3873,8 +3873,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $autoLoginAfterAccountActivation
      * @since 4.2.0
      */
@@ -3892,8 +3890,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $backupOnUpdate
      * @since 4.2.0
      */
@@ -3926,8 +3922,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string|null|false|Closure $value
-     * @return self
      * @see $backupCommand
      * @since 4.2.0
      */
@@ -3947,8 +3941,6 @@ class GeneralConfig extends BaseConfig
      * @see https://www.postgresql.org/docs/current/app-pgdump.html
      *
      * @group Environment
-     * @param string $value
-     * @return self
      * @see $backupCommandFormat
      * @since 5.1.0
      */
@@ -3972,8 +3964,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string|null $value
-     * @return self
      * @see $baseCpUrl
      * @since 4.2.0
      */
@@ -4000,8 +3990,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param int $value
-     * @return self
      * @see $blowfishHashCost
      * @since 4.2.0
      */
@@ -4022,8 +4010,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param string|null $value
-     * @return self
      * @see $brokenImagePath
      * @since 4.2.0
      */
@@ -4043,8 +4029,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string|null $value
-     * @return self
      * @see $buildId
      * @since 4.2.0
      */
@@ -4067,8 +4051,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @defaultAlt 1 day
-     * @param mixed $value
-     * @return self
      * @see $cacheDuration
      * @since 4.2.0
      */
@@ -4090,8 +4072,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Assets
-     * @param bool $value
-     * @return self
      * @see $convertFilenamesToAscii
      * @since 4.2.0
      */
@@ -4115,8 +4095,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Security
      * @defaultAlt 5 minutes
-     * @param mixed $value
-     * @return self
      * @see $cooldownDuration
      * @since 4.2.0
      */
@@ -4147,8 +4125,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param array $value
-     * @return self
      * @see $cpHeadTags
      * @since 4.2.0
      */
@@ -4180,14 +4156,32 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string|null $value
-     * @return self
      * @see $cpTrigger
      * @since 4.2.0
      */
     public function cpTrigger(?string $value): self
     {
         $this->cpTrigger = $value;
+        return $this;
+    }
+
+    /**
+     * Whether requests should be protected against CSRF by their `Sec-Fetch-Site` and `Origin` headers alone, without CSRF tokens.
+     *
+     * ```php
+     * ->csrfOriginOnly(true)
+     * ```
+     *
+     * @group Security
+     * @param bool $value
+     * @return self
+     * @see $csrfOriginOnly
+     * @see enableCsrfProtection
+     * @since 5.13.0
+     */
+    public function csrfOriginOnly(bool $value = true): self
+    {
+        $this->csrfOriginOnly = $value;
         return $this;
     }
 
@@ -4199,8 +4193,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param string $value
-     * @return self
      * @see $csrfTokenName
      * @see enableCsrfProtection
      * @since 4.2.0
@@ -4219,8 +4211,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $customIconPath
      * @since 5.12.0
      */
@@ -4240,8 +4230,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string $value
-     * @return self
      * @see $defaultCookieDomain
      * @since 4.2.0
      */
@@ -4261,8 +4249,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string $value
-     * @return self
      * @see $defaultCountryCode
      * @since 4.5.0
      */
@@ -4284,8 +4270,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $defaultCpLanguage
      * @since 4.2.0
@@ -4319,8 +4303,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $defaultCpLocale
      * @since 4.2.0
      */
@@ -4340,8 +4322,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param mixed $value
-     * @return self
      * @see $defaultDirMode
      * @since 4.2.0
      */
@@ -4361,8 +4341,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param int|null $value
-     * @return self
      * @see $defaultFileMode
      * @since 4.2.0
      */
@@ -4381,8 +4359,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param int $value
-     * @return self
      * @see $defaultImageQuality
      * @since 4.2.0
      */
@@ -4403,8 +4379,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param int|false $value
-     * @return self
      * @see $defaultRateLimit
      * @since 5.12.0
      */
@@ -4426,8 +4400,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Security
      * @defaultAlt 1 minute
-     * @param mixed $value
-     * @return self
      * @see $defaultRateLimitDuration
      * @since 5.12.0
      */
@@ -4455,8 +4427,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param array $value
-     * @return self
      * @see $defaultSearchTermOptions
      * @since 4.2.0
      */
@@ -4474,8 +4444,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param array $value
-     * @return self
      * @see $defaultTemplateExtensions
      * @since 4.2.0
      */
@@ -4497,8 +4465,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Security
      * @defaultAlt 1 day
-     * @param mixed $value
-     * @return self
      * @see $defaultTokenDuration
      * @since 4.2.0
      */
@@ -4527,8 +4493,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @defaultAlt Monday
-     * @param int $value
-     * @return self
      * @see $defaultWeekStartDay
      * @since 4.2.0
      */
@@ -4548,8 +4512,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $deferPublicRegistrationPassword
      * @since 4.2.0
      */
@@ -4567,8 +4529,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $devMode
      * @since 4.2.0
      */
@@ -4591,8 +4551,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group Users
-     * @param bool $value
-     * @return self
      * @see $disable2fa
      * @since 5.6.0
      */
@@ -4629,8 +4587,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|array|null $value
-     * @return self
      * @see $disabledPlugins
      * @since 4.2.0
      */
@@ -4661,7 +4617,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @param string[] $value
-     * @return self
      * @see $disabledUtilities
      * @since 4.6.0
      */
@@ -4684,8 +4639,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $disallowRobots
      * @since 4.2.0
      */
@@ -4708,8 +4661,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $disableGraphqlTransformDirective
      * @since 4.2.0
      */
@@ -4726,8 +4677,6 @@ class GeneralConfig extends BaseConfig
      *  ->asyncCsrfInputs(true)
      *  ```
      *
-     * @param bool $value
-     * @return self
      * @see $asyncCsrfInputs
      * @since 5.1.0
      */
@@ -4745,8 +4694,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $enableBasicHttpAuth
      * @since 4.2.0
      */
@@ -4766,8 +4713,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $enableCsrfCookie
      * @since 4.2.0
      */
@@ -4785,8 +4730,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $enableGraphqlIntrospection
      * @since 4.2.0
      */
@@ -4806,8 +4749,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $enableGql
      * @since 4.2.0
      */
@@ -4830,8 +4771,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Security
      * @defaultAlt 5 minutes
-     * @param mixed $value
-     * @return self
      * @see $elevatedSessionDuration
      * @since 4.2.0
      */
@@ -4849,8 +4788,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $enableCsrfProtection
      * @since 4.2.0
      */
@@ -4874,8 +4811,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $enableGraphqlCaching
      * @since 4.2.0
      */
@@ -4893,8 +4828,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $setGraphqlDatesToSystemTimeZone
      * @since 4.2.0
      */
@@ -4912,8 +4845,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $enableTemplateCaching
      * @see https://craftcms.com/docs/templating/cache
      * @since 4.2.0
@@ -4932,8 +4863,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $enableTwigSandbox
      * @since 5.9.0
      */
@@ -4953,8 +4882,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string $value
-     * @return self
      * @see $errorTemplatePrefix
      * @since 4.2.0
      */
@@ -4973,7 +4900,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @param string[]|null $value
-     * @return self
      * @see $extraAllowedFileExtensions
      * @since 4.2.0
      */
@@ -4996,7 +4922,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @param string[]|null $value
-     * @return self
      * @throws InvalidConfigException
      * @see $extraAppLocales
      * @since 4.2.0
@@ -5041,8 +4966,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group Assets
-     * @param array $value
-     * @return self
      * @see $extraFileKinds
      * @since 4.2.0
      */
@@ -5061,7 +4984,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Users
      * @param string[] $value
-     * @return self
      * @see $extraLastNamePrefixes
      * @since 4.3.0
      */
@@ -5080,7 +5002,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Users
      * @param string[] $value
-     * @return self
      * @see $extraNameSalutations
      * @since 4.3.0
      */
@@ -5099,7 +5020,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Users
      * @param string[] $value
-     * @return self
      * @see $extraNameSuffixes
      * @since 4.3.0
      */
@@ -5117,8 +5037,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Assets
-     * @param string|false $value
-     * @return self
      * @see $filenameWordSeparator
      * @since 4.2.0
      */
@@ -5136,8 +5054,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $generateTransformsBeforePageLoad
      * @since 4.2.0
      */
@@ -5155,8 +5071,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param string $value
-     * @return self
      * @see $gqlTypePrefix
      * @since 4.2.0
      */
@@ -5180,9 +5094,7 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string $value
      * @phpstan-param self::CAMEL_CASE|self::PASCAL_CASE|self::SNAKE_CASE $value
-     * @return self
      * @see $handleCasing
      * @since 4.2.0
      */
@@ -5215,8 +5127,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $headlessMode
      * @since 4.2.0
      */
@@ -5236,8 +5146,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $httpProxy
      * @since 4.2.0
      */
@@ -5256,8 +5164,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param mixed $value
-     * @return self
      * @see $imageDriver
      * @since 4.2.0
      */
@@ -5282,8 +5188,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param array $value
-     * @return self
      * @see $imageEditorRatios
      * @since 4.2.0
      */
@@ -5303,7 +5207,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @param string[] $value
-     * @return self
      * @see $indexTemplateFilenames
      * @since 4.2.0
      */
@@ -5325,8 +5228,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Security
      * @defaultAlt 1 hour
-     * @param mixed $value
-     * @return self
      * @see $invalidLoginWindowDuration
      * @since 4.2.0
      */
@@ -5350,8 +5251,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $invalidUserTokenPath
      * @since 4.2.0
      */
@@ -5374,7 +5273,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group System
      * @param string[]|null $value
-     * @return self
      * @see $ipHeaders
      * @since 4.2.0
      */
@@ -5393,8 +5291,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool|null $value
-     * @return self
      * @see $isSystemLive
      * @since 4.2.0
      */
@@ -5412,8 +5308,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $lazyGqlTypes
      * @since 5.3.0
      */
@@ -5435,8 +5329,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $limitAutoSlugsToAscii
      * @since 4.2.0
      */
@@ -5455,8 +5347,6 @@ class GeneralConfig extends BaseConfig
      * - `aliasOf`: The original locale ID
      * - `displayName`: The locale alias’s display name _(optional)_
      *
-     * @param array $value
-     * @return self
      * @group System
      * @since 5.0.0
      */
@@ -5478,8 +5368,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $loginPath
      * @since 4.2.0
      */
@@ -5501,8 +5389,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $logoutPath
      * @since 4.2.0
      */
@@ -5520,8 +5406,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param int $value
-     * @return self
      * @see $maxCachedCloudImageSize
      * @since 4.2.0
      */
@@ -5539,8 +5423,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param int $value
-     * @return self
      * @see $maxGraphqlBatchSize
      * @since 4.5.5
      */
@@ -5558,8 +5440,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param int $value
-     * @return self
      * @see $maxGraphqlComplexity
      * @since 4.2.0
      */
@@ -5577,8 +5457,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param int $value
-     * @return self
      * @see $maxGraphqlDepth
      * @since 4.2.0
      */
@@ -5596,8 +5474,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param int $value
-     * @return self
      * @see $maxGraphqlResults
      * @since 4.2.0
      */
@@ -5615,8 +5491,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param int|false $value
-     * @return self
      * @see $maxInvalidLogins
      * @since 4.2.0
      */
@@ -5635,8 +5509,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param int|false $value
-     * @return self
      * @see $maxBackups
      * @since 4.2.0
      */
@@ -5656,8 +5528,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param int|null $value
-     * @return self
      * @see $maxRevisions
      * @since 4.2.0
      */
@@ -5675,8 +5545,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param int $value
-     * @return self
      * @see $maxSlugIncrement
      * @since 4.2.0
      */
@@ -5698,8 +5566,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Assets
      * @defaultAlt 16MB
-     * @param int|string $value
-     * @return self
      * @see $maxUploadFileSize
      * @since 4.2.0
      */
@@ -5727,8 +5593,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param bool $value
-     * @return self
      * @see $omitScriptNameInUrls
      * @since 4.2.0
      */
@@ -5747,8 +5611,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $optimizeImageFilesize
      * @since 4.2.0
      */
@@ -5779,8 +5641,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string $value
-     * @return self
      * @see $pageTrigger
      * @since 4.2.0
      */
@@ -5816,8 +5676,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group System
-     * @param string $value
-     * @return self
      * @see $partialTemplatesPath
      * @since 5.0.0
      */
@@ -5842,8 +5700,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string|null $value
-     * @return self
      * @see $pathParam
      * @since 4.2.0
      */
@@ -5861,8 +5717,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $permissionsPolicyHeader
      * @since 4.2.0
      * @deprecated in 4.11.0. [[\craft\filters\Headers]] should be used instead.
@@ -5884,8 +5738,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $phpMaxMemoryLimit
      * @since 4.2.0
      */
@@ -5903,8 +5755,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Session
-     * @param string $value
-     * @return self
      * @see $phpSessionName
      * @see https://php.net/manual/en/function.session-name.php
      * @since 4.2.0
@@ -5928,8 +5778,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $postCpLoginRedirect
      * @since 4.2.0
      */
@@ -5952,8 +5800,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $postLoginRedirect
      * @since 4.2.0
      */
@@ -5973,8 +5819,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $postLogoutRedirect
      * @since 4.2.0
      */
@@ -5992,8 +5836,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group GraphQL
-     * @param bool $value
-     * @return self
      * @see $prefixGqlRootTypes
      * @since 4.2.0
      */
@@ -6023,8 +5865,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $preloadSingles
      * @since 4.4.0
      */
@@ -6045,8 +5885,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $preserveCmykColorspace
      * @since 4.2.0
      */
@@ -6068,8 +5906,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $preserveExifData
      * @since 4.2.0
      */
@@ -6090,8 +5926,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $preserveImageColorProfiles
      * @since 4.2.0
      */
@@ -6113,8 +5947,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $preventUserEnumeration
      * @since 4.2.0
      */
@@ -6134,8 +5966,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param array $value
-     * @return self
      * @see $previewIframeResizerOptions
      * @since 4.2.0
      */
@@ -6158,8 +5988,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param mixed $value
-     * @return self
      * @see $previewTokenDuration
      * @since 4.2.0
      */
@@ -6180,8 +6008,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string $value
-     * @return self
      * @see $privateTemplateTrigger
      * @since 4.2.0
      */
@@ -6210,8 +6036,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Garbage Collection
-     * @param mixed $value
-     * @return self
      * @see $purgePendingUsersDuration
      * @since 4.2.0
      */
@@ -6235,8 +6059,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Garbage Collection
      * @defaultAlt 90 days
-     * @param mixed $value
-     * @return self
      * @see $purgeStaleUserSessionDuration
      * @since 4.2.0
      */
@@ -6259,8 +6081,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Garbage Collection
      * @defaultAlt 30 days
-     * @param mixed $value
-     * @return self
      * @see $purgeUnsavedDraftsDuration
      * @since 4.2.0
      */
@@ -6280,8 +6100,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $rasterizeSvgThumbs
      * @since 4.2.0
      */
@@ -6304,8 +6122,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Session
      * @defaultAlt 1 year
-     * @param mixed $value
-     * @return self
      * @see $rememberUsernameDuration
      * @since 4.2.0
      */
@@ -6328,8 +6144,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Session
      * @defaultAlt 14 days
-     * @param mixed $value
-     * @return self
      * @throws InvalidConfigException
      * @see $rememberedUserSessionDuration
      * @see getRememberedUserSessionDuration()
@@ -6357,8 +6171,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Session
-     * @param bool $value
-     * @return self
      * @see $requireMatchingUserAgentForSession
      * @since 4.2.0
      */
@@ -6376,8 +6188,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Session
-     * @param bool $value
-     * @return self
      * @see $requireUserAgentAndIpForSession
      * @since 4.2.0
      */
@@ -6395,8 +6205,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string $value
-     * @return self
      * @see $resourceBasePath
      * @since 4.2.0
      */
@@ -6414,8 +6222,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string $value
-     * @return self
      * @see $resourceBaseUrl
      * @since 4.2.0
      */
@@ -6446,8 +6252,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Environment
-     * @param string|null|false|Closure $value
-     * @return self
      * @see $restoreCommand
      * @since 4.2.0
      */
@@ -6465,8 +6269,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Assets
-     * @param bool $value
-     * @return self
      * @see $revAssetUrls
      * @since 4.2.0
      */
@@ -6484,8 +6286,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $rotateImagesOnUploadByExifData
      * @since 4.2.0
      */
@@ -6516,8 +6316,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $runQueueAutomatically
      * @since 4.2.0
      */
@@ -6537,8 +6335,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $safeMode
      * @since 5.1.0
      */
@@ -6556,8 +6352,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $sanitizeCpImageUploads
      * @since 4.2.0
      */
@@ -6577,9 +6371,7 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
      * @phpstan-param 'None'|'Lax'|'Strict'|null $value
-     * @return self
      * @see $sameSiteCookieValue
      * @since 4.2.0
      */
@@ -6599,8 +6391,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $sanitizeSvgUploads
      * @since 4.2.0
      */
@@ -6630,8 +6420,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param string $value
-     * @return self
      * @see $securityKey
      * @see https://craftcms.com/knowledge-base/securing-craft
      * @since 4.2.0
@@ -6650,8 +6438,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $sendContentLengthHeader
      * @since 4.2.0
      */
@@ -6670,8 +6456,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $sendPoweredByHeader
      * @since 4.2.0
      */
@@ -6695,8 +6479,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $setPasswordPath
      * @since 4.2.0
      */
@@ -6723,8 +6505,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $setPasswordRequestPath
      * @since 4.2.0
      */
@@ -6744,8 +6524,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $setPasswordSuccessPath
      * @since 4.2.0
      */
@@ -6763,8 +6541,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string $value
-     * @return self
      * @see $siteToken
      * @since 4.2.0
      */
@@ -6782,8 +6558,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string $value
-     * @return self
      * @see $slugWordSeparator
      * @since 4.2.0
      */
@@ -6805,15 +6579,12 @@ class GeneralConfig extends BaseConfig
      *     'X-Forwarded-For',
      *     'X-Forwarded-Host',
      *     'X-Forwarded-Proto',
-     *     'X-Rewrite-Url',
      *     'X-Original-Host',
      *     'CF-Connecting-IP',
      * ])
      * ```
      *
      * @group Security
-     * @param array|null $value
-     * @return self
      * @see $secureHeaders
      * @since 4.2.0
      */
@@ -6845,8 +6616,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param array|null $value
-     * @return self
      * @see $secureProtocolHeaders
      * @since 4.2.0
      */
@@ -6864,8 +6633,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Users
-     * @param bool $value
-     * @return self
      * @see $showFirstAndLastNameFields
      * @since 4.6.0
      */
@@ -6888,8 +6655,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Garbage Collection
      * @defaultAlt 30 days
-     * @param mixed $value
-     * @return self
      * @see $softDeleteDuration
      * @since 4.2.0
      */
@@ -6913,8 +6678,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $staticStatuses
      * @since 5.7.0
      */
@@ -6932,8 +6695,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $storeUserIps
      * @since 4.2.0
      */
@@ -6957,8 +6718,6 @@ class GeneralConfig extends BaseConfig
      * :::
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $systemTemplateCss
      * @since 5.6.0
      */
@@ -6977,8 +6736,6 @@ class GeneralConfig extends BaseConfig
      *  ```
      *
      * @group Assets
-     * @param string|null $value
-     * @return self
      * @see $tempAssetUploadFs
      * @since 5.0.0
      */
@@ -7000,8 +6757,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|array|null|false $value
-     * @return self
      * @see $testToEmailAddress
      * @since 4.2.0
      */
@@ -7021,8 +6776,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param string|null $value
-     * @return self
      * @see $timezone
      * @since 4.2.0
      */
@@ -7040,8 +6793,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $transformGifs
      * @since 4.2.0
      */
@@ -7059,8 +6810,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $transformSvgs
      * @since 4.2.0
      */
@@ -7089,8 +6838,6 @@ class GeneralConfig extends BaseConfig
      * Translations _may_ be nested or surrounded by multiple symbols.
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $translationDebugOutput
      * @since 4.2.0
      */
@@ -7108,8 +6855,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param string $value
-     * @return self
      * @see $tokenParam
      * @since 4.2.0
      */
@@ -7131,8 +6876,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param array $value
-     * @return self
      * @see $trustedHosts
      * @since 4.2.0
      */
@@ -7150,8 +6893,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Image Handling
-     * @param bool $value
-     * @return self
      * @see $upscaleImages
      * @since 4.2.0
      */
@@ -7175,8 +6916,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $useEmailAsUsername
      * @since 4.2.0
      */
@@ -7204,8 +6943,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $useIdnaNontransitionalToUnicode
      * @since 5.9.0
      */
@@ -7238,8 +6975,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool $value
-     * @return self
      * @see $useIframeResizer
      * @since 4.2.0
      */
@@ -7259,8 +6994,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param bool $value
-     * @return self
      * @see $usePathInfo
      * @since 4.2.0
      */
@@ -7281,8 +7014,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool|string $value
-     * @return self
      * @see $useSecureCookies
      * @since 4.2.0
      */
@@ -7304,8 +7035,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param bool|string $value
-     * @return self
      * @see $useSslOnTokenizedUrls
      * @since 4.2.0
      */
@@ -7329,8 +7058,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Session
      * @defaultAlt 1 hour
-     * @param mixed $value
-     * @return self
      * @see $userSessionDuration
      * @since 4.2.0
      */
@@ -7352,8 +7079,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group System
-     * @param bool|null $value
-     * @return self
      * @see $useFileLocks
      * @see https://php.net/manual/en/function.file-put-contents.php
      * @since 4.2.0
@@ -7376,8 +7101,6 @@ class GeneralConfig extends BaseConfig
      *
      * @group Security
      * @defaultAlt 1 day
-     * @param mixed $value
-     * @return self
      * @see $verificationCodeDuration
      * @since 4.2.0
      */
@@ -7397,8 +7120,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $verifyEmailPath
      * @see getVerifyEmailPath()
      * @since 4.2.0
@@ -7419,8 +7140,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Routing
-     * @param mixed $value
-     * @return self
      * @see $verifyEmailSuccessPath
      * @see getVerifyEmailSuccessPath()
      * @since 4.2.0
@@ -7435,7 +7154,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Activate Account Success Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see activateAccountSuccessPath
      */
     public function getActivateAccountSuccessPath(?string $siteHandle = null): string
@@ -7448,7 +7166,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Verify Email Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see verifyEmailPath
      * @since 3.4.0
      */
@@ -7462,7 +7179,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Verify Email Success Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see verifyEmailSuccessPath
      * @since 3.1.20
      */
@@ -7476,7 +7192,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Invalid User Token Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string|null
      * @see invalidUserTokenPath
      */
     public function getInvalidUserTokenPath(?string $siteHandle = null): ?string
@@ -7489,7 +7204,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Login Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return mixed
      * @see loginPath
      */
     public function getLoginPath(?string $siteHandle = null): mixed
@@ -7502,7 +7216,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Logout Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return mixed
      * @see logoutPath
      */
     public function getLogoutPath(?string $siteHandle = null): mixed
@@ -7514,7 +7227,6 @@ class GeneralConfig extends BaseConfig
     /**
      * Returns the localized Post-Login Redirect path for the control panel.
      *
-     * @return string
      * @see postCpLoginRedirect
      */
     public function getPostCpLoginRedirect(): string
@@ -7526,7 +7238,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Post-Login Redirect path.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see postLoginRedirect
      */
     public function getPostLoginRedirect(?string $siteHandle = null): string
@@ -7538,7 +7249,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Post-Logout Redirect path.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see postLogoutRedirect
      */
     public function getPostLogoutRedirect(?string $siteHandle = null): string
@@ -7550,7 +7260,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Set Password Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see setPasswordPath
      */
     public function getSetPasswordPath(?string $siteHandle = null): string
@@ -7563,7 +7272,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Set Password Request Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string|null
      * @see setPasswordRequestPath
      * @since 3.5.14
      */
@@ -7577,7 +7285,6 @@ class GeneralConfig extends BaseConfig
      * Returns the localized Set Password Success Path value.
      *
      * @param string|null $siteHandle The site handle the value should be defined for. Defaults to the current site.
-     * @return string
      * @see setPasswordSuccessPath
      */
     public function getSetPasswordSuccessPath(?string $siteHandle = null): string
@@ -7588,8 +7295,6 @@ class GeneralConfig extends BaseConfig
 
     /**
      * Returns whether the DB should be backed up before running new migrations.
-     *
-     * @return bool
      */
     public function getBackupOnUpdate(): bool
     {
@@ -7599,7 +7304,6 @@ class GeneralConfig extends BaseConfig
     /**
      * Returns the normalized page trigger.
      *
-     * @return string
      * @see pageTrigger
      * @since 3.2.0
      */
@@ -7629,7 +7333,6 @@ class GeneralConfig extends BaseConfig
     /**
      * Returns the normalized test email addresses.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getTestToEmailAddress(): array
@@ -7650,7 +7353,6 @@ class GeneralConfig extends BaseConfig
     /**
      * Returns the remembered user session duration as a [[\DateInterval]] object, if it’s set.
      *
-     * @return DateInterval|null
      * @since 4.2.1
      */
     public function getRememberedUserSessionDuration(): ?DateInterval

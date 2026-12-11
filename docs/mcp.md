@@ -4,7 +4,7 @@ Craft exposes content and configuration through the Model Context Protocol. It u
 
 ## Servers
 
-- **Authenticated HTTP:** a configurable endpoint, plus an authorization endpoint. They default to `/{cpTrigger}/mcp` and `/{cpTrigger}/mcp/auth`, such as `/admin/mcp`, or to `/mcp` and `/mcp/auth` when public registration is enabled or `cpTrigger` is empty. Users sign in through Craft and authorize the client through OAuth. Any active user can use it. Craft checks the user's current account state and permissions for each request. It is disabled until an administrator enables it under **Settings → MCP**.
+- **Authenticated HTTP:** a configurable endpoint, plus an authorization endpoint. They default to `/{cpTrigger}/mcp` and `/{cpTrigger}/mcp/auth`, such as `/admin/mcp`, or to `/mcp` and `/mcp/auth` when public registration is enabled or `cpTrigger` is empty. Users sign in through Craft and authorize the client through OAuth. Admins and users with the “Access the authenticated MCP server” (`accessMcp`) permission can use it. Craft checks the user's current account state and permissions for each request. It is disabled until an administrator enables it under **Settings → MCP**.
 - **Public HTTP:** a configurable endpoint, `/mcp` by default. It is disabled until an administrator enables it and approves capabilities and content sources under **Settings → MCP**.
 - **Stdio:** `php craft mcp/serve --user=…`. The argument accepts a user ID, username, or email. That user must be active. The process acts as that user.
 
@@ -47,13 +47,32 @@ Create `config/mcp.php` to configure the transport:
 
 return [
     'instructions' => 'Use the editorial style guide when changing article content.',
+    'serverInstructions' => 'Content is in Norwegian. Save new entries as drafts.',
     'filters' => [],
 ];
 ```
 
-`filters` contains Yii action-filter definitions applied to authenticated MCP requests. `instructions` adds site-specific guidance to the instructions returned by `info_get`.
+`filters` contains Yii action-filter definitions applied to authenticated MCP requests. `instructions` adds site-specific guidance to the instructions returned by `info_get`, which requires control panel access. Use it for longer or internal guidance.
+
+`serverInstructions` adds short site-specific guidance to the instructions the authenticated and stdio servers send every client when it connects. The public server doesn't send it. Every user who can connect receives it, including users without control panel access, so it mustn't contain anything internal. Keep it short, since it's sent with every session. Some clients truncate these instructions: Claude Code reads only the first 2,048 characters, and Craft's own connect-time instructions and those added through `EVENT_COLLECT_SERVER_INSTRUCTIONS` count toward that limit.
 
 Signing keys, token lifetimes, and client redirect restrictions are configured separately in [`config/oauth.php`](oauth.md#configuration).
+
+### HTTP basic auth
+
+Sites behind HTTP basic auth can't receive an access token, because the `Authorization` header holds the basic auth credentials. When a `craft\filters\BasicHttpAuthLogin` filter applies to the authenticated endpoint, Craft signs in the user whose username and password are in those credentials instead of checking for an access token. The filter only applies to site requests, so the authenticated endpoint must be a site route without the control panel trigger, such as `/mcp`, requested on a site's host rather than a separate `baseCpUrl` host. The filter can be attached to the whole site in `config/app.web.php`, or only to the MCP server in `config/mcp.php`:
+
+```php
+<?php
+
+return [
+    'filters' => [
+        craft\filters\BasicHttpAuthLogin::class,
+    ],
+];
+```
+
+Basic auth requests don't have OAuth scopes, so the user's Craft permissions alone determine what they can do. Clients send the credentials with each request, such as `claude mcp add --transport http --header "Authorization: Basic <base64 username:password>" craft https://example.com/mcp`. Requests without valid credentials receive a `401` response that asks for basic auth. When `requireUserAgentAndIpForSession` is enabled, as it is by default, requests also need a `User-Agent` header, or Craft won't sign the user in.
 
 ## Public content
 
@@ -124,9 +143,43 @@ Craft provides method attributes `RequiresPermission`, `RequiresAdmin`, `Require
 Additional extension points are:
 
 - `Craft::$app->get('mcp')->getElementAdapterRegistry()->register(MyAdapter::class)` for adapters implementing `craft\mcp\elements\ElementAdapter`.
+- `craft\mcp\elements\BaseElementAdapter` handles drafts for element types whose `hasDrafts()` returns `true`. `elements_get` and `elements_update` load and save drafts by their own IDs, and `elements_create` with `asUnpublishedDraft` creates unpublished drafts.
+- `craft\mcp\configuration\ConfigurationTypeRegistry::EVENT_REGISTER_TYPES`, with `craft\mcp\events\RegisteringConfigurationTypes`, to add configuration types to the `configuration_*` tools. See [Configuration types](#configuration-types).
 - `Craft::$app->get('mcp')->getCheckRegistry()->register(MyCheck::class)` for content-model checks implementing `craft\mcp\contentmodel\Check`.
 - `craft\mcp\serializers\ElementSerializer::EVENT_SERIALIZING`, with `craft\mcp\events\ElementSerializing`, to change serialized data. Check the event's `public` flag before adding fields.
 - `craft\base\InputSchemaFieldInterface` on custom field types to describe the values they accept with `getInputSchema()`.
 - `craft\mcp\AdminInstructions::EVENT_COLLECT_INSTRUCTIONS`, with `craft\mcp\events\CollectingAdminInstructions`, to append plugin guidance to `info_get`.
-- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS`, with `craft\mcp\events\CollectingServerInstructions`, to append short guidance to the instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these.
+- `craft\mcp\AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS`, with `craft\mcp\events\CollectingServerInstructions`, to append short guidance to the instructions the authenticated and stdio servers send every client when it connects. Unlike `info_get`, users without control panel access receive these. Sites can add the same kind of guidance without code through the [`serverInstructions`](#configuration) config setting.
 - `craft\services\Mcp::EVENT_DISCOVERING_CAPABILITY`, with `craft\mcp\events\DiscoveringCapability`, to hide a tool, resource, or prompt from the current user on the authenticated and stdio servers. It fires only for capabilities that already passed Craft's permission and token scope checks; set `allowed` to `false` to hide one. It can't hide capabilities approved for the public server.
+
+### Configuration types
+
+Plugins add configuration types to `configuration_schema`, `configuration_list`, `configuration_get`, `configuration_create`, `configuration_update`, and `configuration_delete` by registering objects that implement `craft\mcp\configuration\ConfigurationTypeInterface`. A backed enum can implement it for a set of related types, as `craft\mcp\enums\ConfigurationType` does for Craft's own.
+
+```php
+use craft\mcp\configuration\ConfigurationTypeRegistry;
+use craft\mcp\events\RegisteringConfigurationTypes;
+use yii\base\Event;
+
+Event::on(ConfigurationTypeRegistry::class, ConfigurationTypeRegistry::EVENT_REGISTER_TYPES, function(RegisteringConfigurationTypes $event) {
+    array_push($event->types, ...MyConfigurationType::cases());
+});
+```
+
+Prefix each type's `handle()` with your plugin handle, such as `my-plugin-widgets`.
+
+`capability()` returns a class with `list`, `get`, `create`, `update`, and `delete` methods. Craft calls the method named after the operation and builds the operation's input schema from its parameters:
+
+- `lookupParameters()` names the parameters that identify a record. Clients pass exactly one of them in `identifier`. A `currentHandle` parameter is passed as `handle`.
+- `scopeParameters()` names parameters that select where records live, such as `storeId`. Clients pass them in `scope` for every operation.
+- The remaining parameters of `create` and `update` are the `attributes`, and those of `delete` are the `options`. If the only remaining parameter is `array $attributes`, the method receives the attributes as that array.
+
+`list` returns the records under `itemsKey()` along with their `count`. `get`, `create`, and `update` return the record under `itemKey()`.
+
+Each record's revision is a hash of `revisionData()`, which returns the record's complete stored configuration. For project config records, return the record's project config. For records stored elsewhere, such as in their own database table, derive it from the item itself when the item holds the complete record. Reads don't hold the type's lock, so reading the record again from storage could pair the item with a newer revision. When a client passes `expectedRevision`, Craft calls `acquireLock()`, reads the record again, and refuses the change if its revision differs. It calls `releaseLock()` afterward, even when the check or the change fails. For project config records, acquire the project config lock in `acquireLock()` and leave it held in `releaseLock()`, as the project config releases it once it saves the change. Records stored elsewhere need a lock that your own services also acquire before saving them, so that the check excludes their writes too.
+
+Before `configuration_delete` deletes a record, it returns the deletion blockers the control panel would show and waits for the client to acknowledge them. Register your record's subject type with `craft\services\DeletionBlockers::EVENT_REGISTER_SUBJECT_TYPES`, add blockers with `EVENT_DEFINE_BLOCKERS`, and return the subject's type and ID from `deletionSubject()`. Return `null` when the record has no blockers.
+
+If a record has field layouts, return their element types from `fieldLayoutElementTypes()`, indexed by the attributes that hold them, such as `['fieldLayout' => Product::class, 'variantFieldLayout' => Variant::class]`. When an update removes fields from one of them, `configuration_update` then warns about conditions that still refer to those fields. The record must include each layout's ID under its attribute, such as `fieldLayout.id`, and `update` must take a parameter for each attribute with the `craft\mcp\schema\FieldLayoutConfig::Schema` schema.
+
+Element deletion blockers that implement `craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface` can move their references to another element, as the control panel's "Replace relations" action does. When a client passes `replaceRelationsWith` to `elements_delete`, Craft calls `getReplacementJobs()` before the element is deleted, and queues the jobs it returns once it's gone.

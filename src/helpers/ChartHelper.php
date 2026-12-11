@@ -40,7 +40,6 @@ class ChartHelper
      * @param string $func The aggregate function to call for each date interval ('count', 'sum', 'average', 'min', or 'max')
      * @param string $q The column name or expression to pass into the aggregate function (make sure column names are `[[quoted]]`)
      * @param array $options Any customizations that should be made over the default options
-     * @return array
      * @throws Exception
      */
     public static function getRunChartDataFromQuery(Query $query, DateTime $startDate, DateTime $endDate, string $dateColumn, string $func, string $q, array $options = []): array
@@ -103,8 +102,6 @@ class ChartHelper
     /**
      * Returns the interval unit that should be used in a run chart, based on the given start and end dates.
      *
-     * @param DateTime $startDate
-     * @param DateTime $endDate
      * @return string The unit that the chart should use ('hour', 'day', 'month', or 'year')
      */
     public static function getRunChartIntervalUnit(DateTime $startDate, DateTime $endDate): string
@@ -129,8 +126,6 @@ class ChartHelper
 
     /**
      * Returns the short date, decimal, percent and currency D3 formats based on Craft's locale settings
-     *
-     * @return array
      */
     public static function formats(): array
     {
@@ -141,8 +136,6 @@ class ChartHelper
 
     /**
      * Returns the D3 short date formats based on Yii's short date format
-     *
-     * @return array
      */
     public static function shortDateFormats(): array
     {
@@ -195,8 +188,6 @@ class ChartHelper
 
     /**
      * Returns the predefined date ranges with their label, start date and end date.
-     *
-     * @return array
      */
     public static function dateRanges(): array
     {

@@ -7,13 +7,18 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\UsersController;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\errors\ImageException;
+use craft\helpers\Db;
 use craft\mail\Message;
+use craft\models\UserGroup;
 use craft\records\User as UserRecord;
 use craft\test\TestCase;
+use DateTime;
 use UnitTester;
 use yii\web\Response;
 
@@ -27,20 +32,22 @@ class UsersControllerTest extends TestCase
 {
     private const EMAIL = 'registrant@example.com';
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private array $originalUserSettings;
     private bool $originalDeferPassword;
     private bool $originalAutoLogin;
     private bool $originalRequireUserAgentAndIp;
+    private bool $originalPreventUserEnumeration;
+    private mixed $originalCooldownDuration;
     private ?string $originalRequestMethod = null;
 
     /**
-     * @dataProvider publicRegistrationDataProvider
+     * @var UserGroup[]
      */
+    private array $groups = [];
+
+    #[DataProvider('publicRegistrationDataProvider')]
     public function testPublicRegistration(
         bool $deactivateByDefault,
         bool $requireEmailVerification,
@@ -109,9 +116,6 @@ class UsersControllerTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function publicRegistrationDataProvider(): array
     {
         return [
@@ -137,6 +141,8 @@ class UsersControllerTest extends TestCase
 
         $existingUser = $this->createInactiveUser();
         Craft::$app->getUserPermissions()->saveUserPermissions($existingUser->id, ['accesscp']);
+        $group = $this->createGroup('staff', ['accesscp']);
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$group->id]);
 
         $response = $this->saveUser([
             'username' => 'registrant',
@@ -149,6 +155,7 @@ class UsersControllerTest extends TestCase
         self::assertNull($response->data['user']['id']);
         self::assertStringNotContainsString('Existing', (string)json_encode($response->data));
         self::assertSame(['accesscp'], Craft::$app->getUserPermissions()->getPermissionsByUserId($existingUser->id));
+        self::assertSame([$group->id], $this->getGroupIds($existingUser->id));
     }
 
     public function testPublicRegistrationResetsInactiveUserPermissions(): void
@@ -172,9 +179,118 @@ class UsersControllerTest extends TestCase
         self::assertSame([], Craft::$app->getUserPermissions()->getPermissionsByUserId($existingUser->id));
     }
 
-    /**
-     * @dataProvider suspendedInactiveUserDataProvider
-     */
+    #[DataProvider('inactiveUserGroupsDataProvider')]
+    public function testPublicRegistrationResetsInactiveUserGroups(bool $requireEmailVerification, bool $useDefaultGroup): void
+    {
+        $staffGroup = $this->createGroup('staff', ['accesscp']);
+        $defaultGroup = $useDefaultGroup ? $this->createGroup('members', []) : null;
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => $requireEmailVerification,
+            'deactivateByDefault' => false,
+            'defaultGroup' => $defaultGroup?->uid,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+
+        // The registration took over the existing account...
+        $record = UserRecord::findOne($existingUser->id);
+        self::assertSame('registrant', $record->username);
+
+        // ...but not the groups it was in, only the default group (if any)
+        self::assertSame($defaultGroup ? [$defaultGroup->id] : [], $this->getGroupIds($existingUser->id));
+        self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
+    }
+
+    public static function inactiveUserGroupsDataProvider(): array
+    {
+        return [
+            // requireEmailVerification, useDefaultGroup
+            'no verification, no default group' => [false, false],
+            'no verification, default group' => [false, true],
+            'verification required, no default group' => [true, false],
+        ];
+    }
+
+    public function testPublicRegistrationResetsInactiveUserGroupsBeforePhotoProcessing(): void
+    {
+        $staffGroup = $this->createGroup('staff', ['accesscp']);
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => false,
+            'deactivateByDefault' => false,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        // A photo that isn't an image makes photo processing throw after the account was saved and activated
+        $thrown = false;
+        try {
+            $this->saveUser([
+                'username' => 'registrant',
+                'email' => self::EMAIL,
+                'password' => 'SuperSecret123!',
+                'photo' => [
+                    'data' => 'data:text/plain;base64,bm90IGFuIGltYWdl',
+                    'filename' => 'photo.txt',
+                ],
+            ]);
+        } catch (ImageException) {
+            $thrown = true;
+        }
+        self::assertTrue($thrown, 'Photo processing threw.');
+
+        self::assertSame([], $this->getGroupIds($existingUser->id));
+        Craft::$app->getUserPermissions()->reset();
+        self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
+    }
+
+    public function testPublicRegistrationAppliesDefaultGroupPermissionsToInactiveUser(): void
+    {
+        $staffGroup = $this->createGroup('staff', ['editusers']);
+        $defaultGroup = $this->createGroup('members', ['accesscp']);
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => false,
+            'deactivateByDefault' => false,
+            'defaultGroup' => $defaultGroup->uid,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame([$defaultGroup->id], $this->getGroupIds($existingUser->id));
+
+        // Checked in the same request, so stale cached permissions would fail this
+        $permissions = Craft::$app->getUserPermissions();
+        self::assertTrue($permissions->doesUserHavePermission($existingUser->id, 'accesscp'));
+        self::assertFalse($permissions->doesUserHavePermission($existingUser->id, 'editusers'));
+    }
+
+    #[DataProvider('suspendedInactiveUserDataProvider')]
     public function testPublicRegistrationIgnoresSuspendedInactiveUser(bool $requireEmailVerification): void
     {
         $this->setUserSettings([
@@ -200,15 +316,54 @@ class UsersControllerTest extends TestCase
         self::assertSame('existing', $record->username);
     }
 
-    /**
-     * @return array
-     */
     public static function suspendedInactiveUserDataProvider(): array
     {
         return [
             'verification required' => [true],
             'no verification' => [false],
         ];
+    }
+
+    public function testSetPasswordUnlocksLockedUser(): void
+    {
+        // Even when locked users would otherwise need an admin to unlock them
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+
+        $user = $this->createInactiveUser(['active' => true]);
+        $record = UserRecord::findOne($user->id);
+        $record->locked = true;
+        $record->lockoutDate = Db::prepareDateForDb(new DateTime());
+        $record->save();
+        $code = Craft::$app->getUsers()->setVerificationCodeOnUser($user);
+
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setBodyParams([
+            'code' => $code,
+            'id' => $user->uid,
+            'newPassword' => 'SuperSecret123!',
+        ]);
+        $request->getHeaders()->set('Accept', 'application/json');
+        $response = (new UsersController('users', Craft::$app))->actionSetPassword();
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        $record = UserRecord::findOne($user->id);
+        self::assertFalse((bool)$record->locked);
+        self::assertNull($record->lockoutDate);
+    }
+
+    public function testFailedPasskeyLoginIsPaddedWithPreventUserEnumeration(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->preventUserEnumeration = true;
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $_SERVER['REQUEST_TIME_FLOAT'] = microtime(true);
+        Craft::$app->getRequest()->getHeaders()->set('Accept', 'application/json');
+
+        // No passkey request options in the session, so it fails before looking up a user
+        $response = (new UsersController('users', Craft::$app))->actionLoginWithPasskey();
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertGreaterThanOrEqual(1.0, microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
     }
 
     private function createInactiveUser(array $attributes = []): User
@@ -222,6 +377,23 @@ class UsersControllerTest extends TestCase
         ], $attributes));
         self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
         return $user;
+    }
+
+    private function createGroup(string $handle, array $permissions): UserGroup
+    {
+        $group = new UserGroup([
+            'name' => ucfirst($handle),
+            'handle' => $handle,
+        ]);
+        self::assertTrue(Craft::$app->getUserGroups()->saveGroup($group), (string)json_encode($group->getErrors()));
+        Craft::$app->getUserPermissions()->saveGroupPermissions($group->id, $permissions);
+        $this->groups[] = $group;
+        return $group;
+    }
+
+    private function getGroupIds(int $userId): array
+    {
+        return array_map(fn(UserGroup $group) => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
     private function setUserSettings(array $settings): void
@@ -253,6 +425,8 @@ class UsersControllerTest extends TestCase
         $this->originalDeferPassword = $generalConfig->deferPublicRegistrationPassword;
         $this->originalAutoLogin = $generalConfig->autoLoginAfterAccountActivation;
         $this->originalRequireUserAgentAndIp = $generalConfig->requireUserAgentAndIpForSession;
+        $this->originalPreventUserEnumeration = $generalConfig->preventUserEnumeration;
+        $this->originalCooldownDuration = $generalConfig->cooldownDuration;
         $this->originalRequestMethod = $_SERVER['REQUEST_METHOD'] ?? null;
     }
 
@@ -264,11 +438,18 @@ class UsersControllerTest extends TestCase
             $this->tester->deleteElement($user);
         }
 
+        foreach ($this->groups as $group) {
+            Craft::$app->getUserGroups()->deleteGroup($group);
+        }
+        $this->groups = [];
+
         Craft::$app->getProjectConfig()->set('users', $this->originalUserSettings);
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         $generalConfig->deferPublicRegistrationPassword = $this->originalDeferPassword;
         $generalConfig->autoLoginAfterAccountActivation = $this->originalAutoLogin;
         $generalConfig->requireUserAgentAndIpForSession = $this->originalRequireUserAgentAndIp;
+        $generalConfig->preventUserEnumeration = $this->originalPreventUserEnumeration;
+        $generalConfig->cooldownDuration = $this->originalCooldownDuration;
 
         if ($this->originalRequestMethod === null) {
             unset($_SERVER['REQUEST_METHOD']);

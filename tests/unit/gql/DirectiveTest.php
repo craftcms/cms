@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\elements\Asset;
@@ -43,12 +44,11 @@ class DirectiveTest extends TestCase
     /**
      * Test directives
      *
-     * @dataProvider directiveDataProvider
      * @param mixed $in input
-     * @param mixed $directiveClass
      * @param array $directives an array of directive data as expected by GQL
      * @param string $result expected result
      */
+    #[DataProvider('directiveDataProvider')]
     public function testDirectivesBeingApplied(mixed $in, mixed $directiveClass, array $directives, string $result): void
     {
         $this->_registerDirective($directiveClass);
@@ -132,6 +132,14 @@ class DirectiveTest extends TestCase
             [$dateTime, $formatDateTime, [self::_buildDirective($formatDateTime, $dateTimeParameters[3])], $dateTime->setTimezone(new DateTimeZone($dateTimeParameters[3]['timezone']))->format($dateTimeParameters[3]['format'])],
             ['what time is it?', $formatDateTime, [self::_buildDirective($formatDateTime, $dateTimeParameters[2])], 'what time is it?'],
 
+            // format date time with output
+            'format-date' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'date', 'timezone' => 'UTC'])], '2026-11-24'],
+            'format-date-php' => [new DateTime('2026-11-24 03:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'date', 'format' => 'd/m/Y', 'timezone' => 'America/New_York'])], '23/11/2026'],
+            'format-time' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'time', 'timezone' => 'UTC'])], '13:45:10+00:00'],
+            'format-time-php' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'time', 'format' => 'H:i', 'timezone' => 'America/New_York'])], '08:45'],
+            'format-date-medium' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'date', 'format' => 'medium', 'locale' => 'en-US', 'timezone' => 'UTC'])], 'Nov 24, 2026'],
+            'format-time-medium' => [new DateTime('2026-11-24 13:45:10', new DateTimeZone('UTC')), $formatDateTime, [self::_buildDirective($formatDateTime, ['output' => 'time', 'format' => 'medium', 'locale' => 'de', 'timezone' => 'UTC'])], '13:45:10'],
+
             // Markdown
             ['Some *string*', $markDownDirective, [self::_buildDirective($markDownDirective, [])], "<p>Some <em>string</em></p>\n"],
 
@@ -174,10 +182,7 @@ class DirectiveTest extends TestCase
     /**
      * Build the JSON string to be used as a directive object
      *
-     * @param string $className
      * @phpstan-param class-string<Directive> $className
-     * @param array $arguments
-     * @return string
      */
     private static function _buildDirective(string $className, array $arguments = []): string
     {
@@ -195,10 +200,9 @@ class DirectiveTest extends TestCase
     /**
      * Register a directive by class name.
      *
-     * @param string $className
      * @phpstan-param class-string<Directive> $className
      */
-    private function _registerDirective(string $className)
+    private function _registerDirective(string $className): void
     {
         // Make sure the mock directive is available in the entity registry
         $directiveName = $className::name();

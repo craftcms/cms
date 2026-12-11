@@ -98,7 +98,7 @@ class m230511_215903_content_refactor extends BaseContentRefactorMigration
             ->all();
         $indexedMatrixFieldConfigs = [];
         $matrixFieldConfigs = $projectConfig->find(
-            fn(array $config) => ($config['type'] ?? null) === 'craft\fields\Matrix',
+            fn(array $config): bool => ($config['type'] ?? null) === 'craft\fields\Matrix',
         );
         foreach ($matrixFieldConfigs as $matrixFieldPath => $matrixFieldConfig) {
             $matrixFieldUid = ArrayHelper::lastValue(explode('.', $matrixFieldPath));

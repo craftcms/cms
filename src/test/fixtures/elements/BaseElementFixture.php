@@ -36,9 +36,6 @@ abstract class BaseElementFixture extends DbFixture
     use DbFixtureTrait;
     use ElementFixtureTrait;
 
-    /**
-     * @var array
-     */
     protected array $siteIds = [];
 
     /**
@@ -145,23 +142,16 @@ abstract class BaseElementFixture extends DbFixture
      * Get element model.
      *
      * @param string $key The key of the element in the [[$dataFile|data file]].
-     * @return ElementInterface|null
      */
     public function getElement(string $key): ?ElementInterface
     {
         return $this->_elements[$key] ?? null;
     }
 
-    /**
-     * Creates an element.
-     */
     abstract protected function createElement(): ElementInterface;
 
     /**
      * Populates an element’s attributes.
-     *
-     * @param ElementInterface $element
-     * @param array $attributes
      */
     protected function populateElement(ElementInterface $element, array $attributes): void
     {
@@ -171,8 +161,6 @@ abstract class BaseElementFixture extends DbFixture
     }
 
     /**
-     * Deletes an element.
-     *
      * @param ElementInterface $element The element to be deleted
      * @return bool Whether the deletion was successful
      */

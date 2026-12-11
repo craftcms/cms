@@ -130,12 +130,11 @@ step 'Install PHP dependencies' composer install --prefer-dist --no-interaction 
 [[ -f tests/.env ]] || cp tests/.env.example.pgsql tests/.env
 step 'Build Codeception testers' vendor/bin/codecept build
 
-# npm ci always reinstalls from scratch, so skip it while the lockfile is unchanged,
-# unless the optional Font Awesome kit (needed by `composer copy-icons`) is missing
-# and CRAFT_FONTAWESOME_TOKEN from the project environment can now install it.
-if [[ ! -f node_modules/.package-lock.json || package-lock.json -nt node_modules/.package-lock.json ]] ||
-    [[ -n ${CRAFT_FONTAWESOME_TOKEN:-} && ! -d node_modules/@awesome.me/kit-ddaed3f5c5 ]]; then
-    step 'Install frontend dependencies' env CRAFT_FONTAWESOME_TOKEN="${CRAFT_FONTAWESOME_TOKEN:-}" npm ci --no-audit --no-fund
+# npm ci always reinstalls from scratch, so skip it while the lockfile is unchanged.
+# An empty token makes npm skip the optional Font Awesome kit, which only
+# `composer copy-icons` needs; the generated icons are committed.
+if [[ ! -f node_modules/.package-lock.json || package-lock.json -nt node_modules/.package-lock.json ]]; then
+    step 'Install frontend dependencies' env CRAFT_FONTAWESOME_TOKEN= npm ci --no-audit --no-fund
 fi
 
 pg_major=$(dpkg-query -W -f='${Depends}' postgresql | grep -oP '^postgresql-\K[0-9]+')

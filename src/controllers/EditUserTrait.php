@@ -42,7 +42,6 @@ trait EditUserTrait
      * Returns the user being edited.
      *
      * @param int|null $userId The user’s ID, if specified in the request URI
-     * @return User
      * @throws BadRequestHttpException
      */
     protected function editedUser(?int $userId): User
@@ -74,9 +73,6 @@ trait EditUserTrait
     /**
      * Prepares the response for a user management screen.
      *
-     * @param User $user
-     * @param string $screen
-     * @return Response
      * @throws ForbiddenHttpException
      */
     protected function asEditUserScreen(User $user, string $screen): Response
@@ -178,7 +174,7 @@ trait EditUserTrait
 
             $response->actionMenuItems(fn() => array_filter(
                 $user->getActionMenuItems(),
-                fn(array $item) => !str_starts_with($item['id'] ?? '', 'action-edit-'),
+                fn(array $item): bool => !str_starts_with($item['id'] ?? '', 'action-edit-'),
             ));
 
             $response->metaSidebarHtml($user->getSidebarHtml(false) . Cp::metadataHtml($user->getMetadata()));

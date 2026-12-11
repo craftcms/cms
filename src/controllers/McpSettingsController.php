@@ -19,7 +19,7 @@ class McpSettingsController extends Controller
         $settings ??= Craft::$app->get('mcp')->getSettings();
         $definitions = Craft::$app->get('mcp')->getCapabilityContainer()->get(CapabilityDiscovery::class)->discoverPublic(dirname(__DIR__) . '/mcp/capabilities', ['.']);
         $option = static fn(string $attribute, string $value, string $label) => compact('attribute', 'value', 'label');
-        $group = static fn(string $label, array $options) => ['label' => Craft::t('app', $label), 'options' => $options];
+        $group = static fn(string $label, array $options): array => ['label' => Craft::t('app', $label), 'options' => $options];
         $models = static fn(string $attribute, array $models, string $message) => array_map(static fn($model) => $option(
             $attribute,
             $model->handle,
@@ -34,14 +34,14 @@ class McpSettingsController extends Controller
         ];
 
         $elementTypes = Craft::$app->get('mcp')->getCapabilityContainer()->get(PublicElementTypes::class);
-        $otherTypes = array_filter($elementTypes->all(), static fn($class, $name) => !$elementTypes->make($name)->isScopeControlled() && !is_a($class, User::class, true), ARRAY_FILTER_USE_BOTH);
+        $otherTypes = array_filter($elementTypes->all(), static fn($class, $name): bool => !$elementTypes->make($name)->isScopeControlled() && !is_a($class, User::class, true), ARRAY_FILTER_USE_BOTH);
         $content = [
             $group('Sites', $models('publicSiteHandles', Craft::$app->getSites()->getAllSites(withDisabled: true), 'Query elements in the “{name}” site')),
             $group('Entries', $models('publicSectionHandles', Craft::$app->getEntries()->getAllSections(), 'Query entries in the “{name}” section')),
             $group('Nested Entry Fields', $models('publicNestedEntryFieldHandles', array_values(array_filter(Craft::$app->getFields()->getAllFields(), static fn($field) => in_array($field::class, Craft::$app->getFields()->getNestedEntryFieldTypes(), true))), 'Query entries in the “{name}” field')),
             $group('Assets', $models('publicVolumeHandles', Craft::$app->getVolumes()->getAllVolumes(), 'Query assets in the “{name}” volume')),
             // Each other element type gets its own group, such as Addresses
-            ...array_map(static fn($name, $class) => ['label' => $class::pluralDisplayName(), 'options' => [
+            ...array_map(static fn($name, $class): array => ['label' => $class::pluralDisplayName(), 'options' => [
                 $option('publicElementTypes', $name, Craft::t('app', 'Query {type}', ['type' => $class::pluralLowerDisplayName()])),
             ]], array_keys($otherTypes), array_values($otherTypes)),
             $group('Users', [

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\ConfigHelper;
 use craft\test\TestCase;
 use DateTime;
@@ -23,27 +24,18 @@ use yii\base\InvalidConfigException;
  */
 class ConfigHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider sizeInBytesDataProvider
-     * @param int|float $expected
-     * @param int|string $value
-     */
+    #[DataProvider('sizeInBytesDataProvider')]
     public function testSizeInBytes(int|float $expected, int|string $value): void
     {
         self::assertSame($expected, ConfigHelper::sizeInBytes($value));
     }
 
     /**
-     * @dataProvider durationInSecondsDataProvider
-     * @param int $expected
-     * @param mixed $value
      * @throws InvalidConfigException
      */
+    #[DataProvider('durationInSecondsDataProvider')]
     public function testDurationInSeconds(int $expected, mixed $value): void
     {
         self::assertContains(ConfigHelper::durationInSeconds($value), [
@@ -59,40 +51,32 @@ class ConfigHelperTest extends TestCase
     public function testDurationSecondsException(): void
     {
         $this->tester->expectThrowable(
-            InvalidConfigException::class, function() {
+            InvalidConfigException::class, function(): void {
                 ConfigHelper::durationInSeconds(true);
             });
 
-        $this->tester->expectThrowable(InvalidConfigException::class, function() {
+        $this->tester->expectThrowable(InvalidConfigException::class, function(): void {
             ConfigHelper::durationInSeconds(['test' => 'test']);
         });
 
-        $this->tester->expectThrowable(InvalidConfigException::class, function() {
+        $this->tester->expectThrowable(InvalidConfigException::class, function(): void {
             $dateTime = new DateTime('2018-08-08 20:0:00');
             ConfigHelper::durationInSeconds($dateTime);
         });
 
-        $this->tester->expectThrowable(InvalidConfigException::class, function() {
+        $this->tester->expectThrowable(InvalidConfigException::class, function(): void {
             $std = new stdClass();
             $std->a = 'a';
             ConfigHelper::durationInSeconds($std);
         });
     }
 
-    /**
-     * @dataProvider localizedValueDataProvider
-     * @param mixed $expected
-     * @param mixed $value
-     * @param string|null $siteHandle
-     */
+    #[DataProvider('localizedValueDataProvider')]
     public function testLocalizedValue(mixed $expected, mixed $value, ?string $siteHandle = null): void
     {
         self::assertSame($expected, ConfigHelper::localizedValue($value, $siteHandle));
     }
 
-    /**
-     * @return array
-     */
     public static function localizedValueDataProvider(): array
     {
         return [
@@ -115,9 +99,6 @@ class ConfigHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sizeInBytesDataProvider(): array
     {
         return [
@@ -133,9 +114,6 @@ class ConfigHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function durationInSecondsDataProvider(): array
     {
         return [

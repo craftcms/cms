@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers\dbhelper;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\Query;
 use craft\db\Table;
@@ -47,40 +48,17 @@ class DbHelperTest extends TestCase
 
     public const MULTI_PARSEPARAM = ['foo' => ['field_1', 'field_2']];
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $systemTimezone;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $utcTimezone;
 
-    /**
-     * @var DateTimeZone
-     */
     protected DateTimeZone $asiaTokyoTimezone;
 
-    /**
-     * @var bool
-     */
     protected bool $isMysql;
 
-    /**
-     * @dataProvider parseParamDataProvider
-     * @param array|null $expected
-     * @param string $column
-     * @param mixed $value
-     * @param string $defaultOperator
-     * @param bool $caseInsensitive
-     * @param string|null $columnType
-     */
+    #[DataProvider('parseParamDataProvider')]
     public function testParseParam(
         ?array $expected,
         string $column,
@@ -92,39 +70,25 @@ class DbHelperTest extends TestCase
         self::assertSame($expected, Db::parseParam($column, $value, $defaultOperator, $caseInsensitive, $columnType));
     }
 
-    /**
-     * @dataProvider escapeParamDataProvider
-     * @param string $expected
-     * @param string $value
-     */
+    #[DataProvider('escapeParamDataProvider')]
     public function testEscapeParam(string $expected, string $value): void
     {
         self::assertSame($expected, Db::escapeParam($value));
     }
 
-    /**
-     * @dataProvider isSafeOrderByDataProvider
-     * @param bool $expected
-     * @param mixed $orderBy
-     */
+    #[DataProvider('isSafeOrderByDataProvider')]
     public function testIsSafeOrderBy(bool $expected, mixed $orderBy): void
     {
         self::assertSame($expected, Db::isSafeOrderBy($orderBy));
     }
 
-    /**
-     * @dataProvider escapeCommasDataProvider
-     * @param string $expected
-     * @param string $value
-     */
+    #[DataProvider('escapeCommasDataProvider')]
     public function testEscapeCommas(string $expected, string $value): void
     {
         self::assertSame($expected, Db::escapeCommas($value));
     }
 
-    /**
-     * @dataProvider escapeForLikeDataProvider
-     */
+    #[DataProvider('escapeForLikeDataProvider')]
     public function testEscapeForLike(string $expected, string $value): void
     {
         self::assertSame($expected, Db::escapeForLike($value));
@@ -161,58 +125,38 @@ class DbHelperTest extends TestCase
         self::assertEquals(['foo'], $value);
     }
 
-    /**
-     * @dataProvider parseColumnTypeDataProvider
-     * @param string|null $expected
-     * @param string $columnType
-     */
+    #[DataProvider('parseColumnTypeDataProvider')]
     public function testParseColumnType(?string $expected, string $columnType): void
     {
         self::assertSame($expected, Db::parseColumnType($columnType));
     }
 
     /**
-     * @dataProvider getNumericalColumnTypeDataProvider
-     * @param string $expected
-     * @param int|null $min
-     * @param int|null $max
-     * @param int|null $decimals
      * @throws \yii\base\Exception
      */
+    #[DataProvider('getNumericalColumnTypeDataProvider')]
     public function testGetNumericalColumnType(string $expected, ?int $min, ?int $max, ?int $decimals = null): void
     {
         self::assertSame($expected, Db::getNumericalColumnType($min, $max, $decimals));
     }
 
-    /**
-     * @dataProvider parseColumnLengthDataProvider
-     * @param int|null $expected
-     * @param string $columnType
-     */
+    #[DataProvider('parseColumnLengthDataProvider')]
     public function testParseColumnLength(?int $expected, string $columnType): void
     {
         self::assertSame($expected, Db::parseColumnLength($columnType));
     }
 
-    /**
-     * @dataProvider getSimplifiedColumnTypeDataProvider
-     * @param string $expected
-     * @param string $columnType
-     */
+    #[DataProvider('getSimplifiedColumnTypeDataProvider')]
     public function testGetSimplifiedColumnType(string $expected, string $columnType): void
     {
         self::assertSame($expected, Db::getSimplifiedColumnType($columnType));
     }
 
     /**
-     * @dataProvider deleteIfExistsDataProvider
-     * @param int $expected
-     * @param string $table
-     * @param string|array $condition
-     * @param array $params
      * @throws Exception
      * @todo Set this up with a fixture or a migration so that we can *actually* delete tables
      */
+    #[DataProvider('deleteIfExistsDataProvider')]
     public function testDeleteIfExists(int $expected, string $table, string|array $condition = '', array $params = []): void
     {
         self::assertSame($expected, Db::deleteIfExists($table, $condition, $params));
@@ -223,16 +167,12 @@ class DbHelperTest extends TestCase
      */
     public function testDeleteIfExistsException(): void
     {
-        $this->tester->expectThrowable(Exception::class, function() {
+        $this->tester->expectThrowable(Exception::class, function(): void {
             Db::deleteIfExists('iamnotatable12345678900987654321');
         });
     }
 
-    /**
-     * @dataProvider prepareValueForDbDataProvider
-     * @param mixed $expected
-     * @param mixed $value
-     */
+    #[DataProvider('prepareValueForDbDataProvider')]
     public function testPrepareValueForDb(mixed $expected, mixed $value): void
     {
         self::assertSame($expected, Db::prepareValueForDb($value));
@@ -270,72 +210,43 @@ class DbHelperTest extends TestCase
         self::assertNull(Db::prepareDateForDb(['date' => '']));
     }
 
-    /**
-     * @dataProvider areColumnTypesCompatibleDataProvider
-     * @param bool $expected
-     * @param string $typeA
-     * @param string $typeB
-     */
+    #[DataProvider('areColumnTypesCompatibleDataProvider')]
     public function testAreColumnTypesCompatible(bool $expected, string $typeA, string $typeB): void
     {
         self::assertSame($expected, Db::areColumnTypesCompatible($typeA, $typeB));
     }
 
-    /**
-     * @dataProvider isNumericColumnTypeDataProvider
-     * @param bool $expected
-     * @param string $columnType
-     */
+    #[DataProvider('isNumericColumnTypeDataProvider')]
     public function testIsNumericColumnType(bool $expected, string $columnType): void
     {
         self::assertSame($expected, Db::isNumericColumnType($columnType));
     }
 
-    /**
-     * @dataProvider isTextualColumnTypeDataProvider
-     * @param bool $expected
-     * @param string $columnType
-     */
+    #[DataProvider('isTextualColumnTypeDataProvider')]
     public function testIsTextualColumnType(bool $expected, string $columnType): void
     {
         self::assertSame($expected, Db::isTextualColumnType($columnType));
     }
 
-    /**
-     * @dataProvider getTextualColumnStorageCapacityDataProvider
-     * @param int|null|false $expected
-     * @param string $columnType
-     */
+    #[DataProvider('getTextualColumnStorageCapacityDataProvider')]
     public function testGetTextualColumnStorageCapacity(int|null|false $expected, string $columnType): void
     {
         self::assertSame($expected, Db::getTextualColumnStorageCapacity($columnType));
     }
 
-    /**
-     * @dataProvider getMaxAllowedValueForNumericColumnDataProvider
-     * @param int|false $expected
-     * @param string $columnType
-     */
+    #[DataProvider('getMaxAllowedValueForNumericColumnDataProvider')]
     public function testGetMaxAllowedValueForNumericColumn(int|false $expected, string $columnType): void
     {
         self::assertSame($expected, Db::getMaxAllowedValueForNumericColumn($columnType));
     }
 
-    /**
-     * @dataProvider getMinAllowedValueForNumericColumnDataProvider
-     * @param int|false $expected
-     * @param string $columnType
-     */
+    #[DataProvider('getMinAllowedValueForNumericColumnDataProvider')]
     public function testGetMinAllowedValueForNumericColumn(int|false $expected, string $columnType): void
     {
         self::assertSame($expected, Db::getMinAllowedValueForNumericColumn($columnType));
     }
 
-    /**
-     * @dataProvider prepareValuesForDbDataProvider
-     * @param array $expected
-     * @param mixed $values
-     */
+    #[DataProvider('prepareValuesForDbDataProvider')]
     public function testPrepareValuesForDb(array $expected, mixed $values): void
     {
         self::assertSame($expected, Db::prepareValuesForDb($values));
@@ -361,17 +272,12 @@ class DbHelperTest extends TestCase
         self::assertSame(50, $result->batchSize);
     }
 
-    /**
-     * @dataProvider rawTableShortNameDataProvider
-     */
+    #[DataProvider('rawTableShortNameDataProvider')]
     public function testRawTableShortName(string $expected, string $name): void
     {
         self::assertSame($expected, Db::rawTableShortName($name));
     }
 
-    /**
-     * @return array
-     */
     public static function parseParamDataProvider(): array
     {
         return [
@@ -544,9 +450,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isSafeOrderByDataProvider(): array
     {
         return [
@@ -572,9 +475,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeParamDataProvider(): array
     {
         return [
@@ -593,9 +493,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeCommasDataProvider(): array
     {
         return [
@@ -605,9 +502,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeForLikeDataProvider(): array
     {
         return [
@@ -617,9 +511,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseColumnTypeDataProvider(): array
     {
         return [
@@ -629,9 +520,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getNumericalColumnTypeDataProvider(): array
     {
         return [
@@ -650,9 +538,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseColumnLengthDataProvider(): array
     {
         return [
@@ -666,9 +551,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getSimplifiedColumnTypeDataProvider(): array
     {
         return [
@@ -683,9 +565,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function deleteIfExistsDataProvider(): array
     {
         return [
@@ -713,9 +592,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function areColumnTypesCompatibleDataProvider(): array
     {
         return [
@@ -729,9 +605,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isNumericColumnTypeDataProvider(): array
     {
         return [
@@ -746,9 +619,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isTextualColumnTypeDataProvider(): array
     {
         return [
@@ -770,9 +640,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getTextualColumnStorageCapacityDataProvider(): array
     {
         return [
@@ -785,9 +652,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getMaxAllowedValueForNumericColumnDataProvider(): array
     {
         return [
@@ -797,9 +661,6 @@ class DbHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getMinAllowedValueForNumericColumnDataProvider(): array
     {
         return [

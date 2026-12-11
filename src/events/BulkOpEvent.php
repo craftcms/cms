@@ -55,7 +55,7 @@ class BulkOpEvent extends ElementQueryEvent
             self::$handlers = [];
             self::$triggers = [];
 
-            Event::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, function(self $event) {
+            Event::on(Elements::class, Elements::EVENT_AFTER_BULK_OP, function(self $event): void {
                 $triggers = ArrayHelper::remove(self::$triggers, $event->key, []);
                 $db = Craft::$app->getElements()->bulkOpDb;
 
@@ -83,7 +83,7 @@ class BulkOpEvent extends ElementQueryEvent
                 }
             }, append: false);
 
-            Craft::$app->on(Application::EVENT_AFTER_REQUEST, function() {
+            Craft::$app->on(Application::EVENT_AFTER_REQUEST, function(): void {
                 // keep track of any event triggers that haven’t been handled yet
                 if (!empty(self::$triggers)) {
                     $timestamp = Db::prepareDateForDb(DateTimeHelper::now());
@@ -106,7 +106,7 @@ class BulkOpEvent extends ElementQueryEvent
 
         self::$handlers[$class][$name][] = [$handler, $data];
 
-        static::on($class, $name, function() use ($class, $name) {
+        static::on($class, $name, function() use ($class, $name): void {
             foreach (Craft::$app->getElements()->getBulkOpKeys() as $key) {
                 self::$triggers[$key][$class][$name] = true;
             }

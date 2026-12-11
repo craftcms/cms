@@ -2,6 +2,7 @@
 {% set title = "Sign In"|t('app') %}
 {% set bodyClass = 'login' %}
 
+{% set showResetPasswordForm = authFormData is not defined and craft.app.request.getQueryParam('resetPassword') %}
 {% set hasLogo = CraftEdition >= CraftPro and craft.rebrand.isLogoUploaded %}
 
 {% if hasLogo %}
@@ -24,6 +25,7 @@
 
     {% include '_special/login.twig' with {
       showResetPassword: true,
+      showResetPasswordForm: showResetPasswordForm,
       showRememberMeCheckbox: true,
     } %}
 
@@ -80,6 +82,8 @@
 
     {% if authFormData is defined %}
       loginForm.show2faForm({{ authFormData|json_encode|raw }});
+    {% elseif showResetPasswordForm %}
+      loginForm.showResetPasswordForm();
     {% endif %}
   })();
 {% endjs %}

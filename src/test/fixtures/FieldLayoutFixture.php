@@ -172,7 +172,6 @@ abstract class FieldLayoutFixture extends DbFixture
     }
 
     /**
-     * @param ModelInterface $model
      * @throws InvalidArgumentException
      */
     protected function throwModelError(ModelInterface $model): void

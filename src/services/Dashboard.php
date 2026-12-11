@@ -84,6 +84,12 @@ class Dashboard extends Component
     public const EVENT_AFTER_DELETE_WIDGET = 'afterDeleteWidget';
 
     /**
+     * @var string|null The widget type that [[doesUserHaveWidget()]] should report the user doesn’t have,
+     * while [[isWidgetTypeAvailable()]] checks it.
+     */
+    private ?string $_availabilityCheckType = null;
+
+    /**
      * Returns all available widget type classes.
      *
      * @return string[]
@@ -158,6 +164,31 @@ class Dashboard extends Component
     }
 
     /**
+     * Returns whether the current user is allowed to use widgets of the given type.
+     *
+     * The type must be registered via [[EVENT_REGISTER_WIDGET_TYPES]], and selectable for the current user.
+     * Unlike calling `isSelectable()` directly, this ignores whether the user already has a widget of that type,
+     * so it can be used to check the user’s existing widgets.
+     *
+     * @param string $type The widget type
+     * @since 5.12.2
+     */
+    public function isWidgetTypeAvailable(string $type): bool
+    {
+        if (!in_array($type, $this->getAllWidgetTypes(), true)) {
+            return false;
+        }
+
+        /** @var class-string<WidgetInterface> $type */
+        $this->_availabilityCheckType = $type;
+        try {
+            return $type::isSelectable();
+        } finally {
+            $this->_availabilityCheckType = null;
+        }
+    }
+
+    /**
      * Returns whether the current user has a widget of the given type.
      *
      * @param class-string<WidgetInterface> $type The widget type
@@ -165,6 +196,10 @@ class Dashboard extends Component
      */
     public function doesUserHaveWidget(string $type): bool
     {
+        if ($type === $this->_availabilityCheckType) {
+            return false;
+        }
+
         return WidgetRecord::find()
             ->where([
                 'userId' => Craft::$app->getUser()->getIdentity()->id,
@@ -221,7 +256,7 @@ class Dashboard extends Component
         try {
             $widgetRecord = $this->_getUserWidgetRecordById($widget->id);
 
-            $widgetRecord->type = get_class($widget);
+            $widgetRecord->type = $widget::class;
             $widgetRecord->settings = $widget->getSettings();
 
             if ($isNewWidget) {
@@ -277,8 +312,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Deletes a widget.
-     *
      * @param WidgetInterface $widget The widget to be deleted
      * @return bool Whether the widget was deleted successfully
      * @throws Throwable if reasons
@@ -319,8 +352,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Reorders widgets.
-     *
      * @param int[] $widgetIds The widget IDs
      * @return bool Whether the widgets were reordered successfully
      * @throws Throwable if reasons
@@ -349,9 +380,6 @@ class Dashboard extends Component
     /**
      * Changes the colspan of a widget.
      *
-     * @param int $widgetId
-     * @param int $colspan
-     * @return bool
      */
     public function changeWidgetColspan(int $widgetId, int $colspan): bool
     {
@@ -401,8 +429,6 @@ class Dashboard extends Component
     /**
      * Gets a widget's record.
      *
-     * @param int|null $widgetId
-     * @return WidgetRecord
      */
     private function _getUserWidgetRecordById(?int $widgetId = null): WidgetRecord
     {
@@ -428,7 +454,6 @@ class Dashboard extends Component
     /**
      * Throws a "No widget exists" exception.
      *
-     * @param int $widgetId
      * @throws WidgetNotFoundException
      */
     private function _noWidgetExists(int $widgetId): void
@@ -467,9 +492,6 @@ class Dashboard extends Component
         return $widgets;
     }
 
-    /**
-     * @return Query
-     */
     private function _createWidgetsQuery(): Query
     {
         return (new Query())

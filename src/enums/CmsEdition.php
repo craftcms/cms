@@ -42,8 +42,6 @@ enum CmsEdition: int
 
     /**
      * Returns the integer value of the edition.
-     *
-     * @return string
      */
     public function handle(): string
     {

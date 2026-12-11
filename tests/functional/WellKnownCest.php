@@ -22,9 +22,6 @@ use ReflectionProperty;
  */
 class WellKnownCest
 {
-    /**
-     * @param FunctionalTester $I
-     */
     public function testPasskeyEndpoints(FunctionalTester $I)
     {
         $I->amOnPage('/.well-known/passkey-endpoints');
@@ -32,9 +29,6 @@ class WellKnownCest
         $I->assertSame('{}', $I->grabPageSource());
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testOAuthDiscoveryDoesNotRevealCpTrigger(FunctionalTester $I)
     {
         $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
@@ -58,9 +52,6 @@ class WellKnownCest
         $I->seeResponseCodeIs(201);
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testOAuthEndpointsRespectScriptNameRouting(FunctionalTester $I)
     {
         $general = Craft::$app->getConfig()->getGeneral();
@@ -81,9 +72,6 @@ class WellKnownCest
         }
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testOAuthDiscoveryOnlyServesRoutedResources(FunctionalTester $I)
     {
         $general = Craft::$app->getConfig()->getGeneral();
@@ -105,9 +93,6 @@ class WellKnownCest
         }
     }
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function testOAuthDiscoveryOmitsRequestTokens(FunctionalTester $I)
     {
         // Front-end MCP resource URLs are built like any site URL

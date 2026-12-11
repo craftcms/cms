@@ -28,9 +28,6 @@ use yii\web\Application;
  */
 class CraftConnector extends Yii2
 {
-    /**
-     * @var array
-     */
     protected array $emails = [];
 
     /**
@@ -44,8 +41,6 @@ class CraftConnector extends Yii2
     /**
      * We override to prevent a bug with the matching of user agent and session.
      *
-     * @param mixed $user
-     * @param bool $disableRequiredUserAgent
      * @throws ConfigurationException
      */
     public function findAndLoginUser(mixed $user, bool $disableRequiredUserAgent = true): void
@@ -69,7 +64,7 @@ class CraftConnector extends Yii2
     {
         $config = parent::mockMailer($config);
         $config['components']['mailer'] = array_merge($config['components']['mailer'], [
-            'class' => TestMailer::class, 'callback' => function(MessageInterface $message) {
+            'class' => TestMailer::class, 'callback' => function(MessageInterface $message): void {
                 $this->emails[] = $message;
             },
         ]);
@@ -78,7 +73,6 @@ class CraftConnector extends Yii2
     }
 
     /**
-     * @param Application $app
      * @throws InvalidPluginException
      */
     protected function resetRequest(Application $app): void
@@ -91,7 +85,7 @@ class CraftConnector extends Yii2
 
         /** @var Module $module */
         foreach (Craft::$app->getModules(true) as $module) {
-            $moduleClass = get_class($module);
+            $moduleClass = $module::class;
             $moduleId = $module->id;
 
             if ($module instanceof PluginInterface) {

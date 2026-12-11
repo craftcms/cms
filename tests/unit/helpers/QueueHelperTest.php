@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Batchable;
 use craft\helpers\Queue as QueueHelper;
@@ -38,11 +39,11 @@ class QueueHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider customQueueTtrDataProvider
      * @param bool $retryable Whether the job defines its own retryable TTR
      * @param int|null $ttr The TTR passed to the helper
      * @param int $expected The effective TTR used by the target queue
      */
+    #[DataProvider('customQueueTtrDataProvider')]
     public function testCustomQueueTtr(bool $retryable, ?int $ttr, int $expected): void
     {
         $queue = new SyncQueue(['ttr' => 120]);
@@ -124,7 +125,7 @@ class QueueHelperTest extends TestCase
     {
         $targetQueue = $queue ?? Craft::$app->getQueue();
         $captured = false;
-        $handler = function(PushEvent $event) use ($job, $expected, &$captured) {
+        $handler = function(PushEvent $event) use ($job, $expected, &$captured): void {
             $event->handled = true;
             $captured = true;
             self::assertSame($job, $event->job);

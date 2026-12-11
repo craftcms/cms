@@ -134,8 +134,6 @@ class SectionsController extends Controller
 
     /**
      * Creates a section.
-     *
-     * @return int
      */
     public function actionCreate(): int
     {
@@ -174,7 +172,7 @@ class SectionsController extends Controller
             $section->handle = $getDefaultAttribute('handle', $categoryGroup->handle);
             $section->type = Section::TYPE_STRUCTURE;
             $section->setSiteSettings(array_map(
-                fn(CategoryGroup_SiteSettings $siteSettings) => new Section_SiteSettings([
+                fn(CategoryGroup_SiteSettings $siteSettings): Section_SiteSettings => new Section_SiteSettings([
                     'siteId' => $siteSettings->siteId,
                     'hasUrls' => $siteSettings->hasUrls,
                     'uriFormat' => $siteSettings->uriFormat,
@@ -243,7 +241,7 @@ class SectionsController extends Controller
 
         if (empty($section->getSiteSettings())) {
             $section->setSiteSettings(array_map(
-                fn(Site $site) => new Section_SiteSettings([
+                fn(Site $site): Section_SiteSettings => new Section_SiteSettings([
                     'siteId' => $site->id,
                     'hasUrls' => $this->uriFormat !== null,
                     'uriFormat' => $this->uriFormat,
@@ -308,7 +306,7 @@ class SectionsController extends Controller
                     $entryType->showStatusField = false;
                 }
 
-                $this->do('Saving the entry type', function() use ($entryType, $sourceFieldLayout, $entriesService) {
+                $this->do('Saving the entry type', function() use ($entryType, $sourceFieldLayout, $entriesService): void {
                     if ($sourceFieldLayout) {
                         $fieldLayout = FieldLayout::createFromConfig($sourceFieldLayout->getConfig() ?? []);
                         $entryType->setFieldLayout($fieldLayout);
@@ -324,7 +322,7 @@ class SectionsController extends Controller
         $section->setEntryTypes($entryTypes);
 
         try {
-            $this->do('Saving the section', function() use ($section, $entriesService) {
+            $this->do('Saving the section', function() use ($section, $entriesService): void {
                 if (!$entriesService->saveSection($section)) {
                     $message = ArrayHelper::firstValue($section->getFirstErrors()) ?? 'Unable to save the section';
                     throw new InvalidConfigException($message);
@@ -342,7 +340,6 @@ class SectionsController extends Controller
      * Deletes a section.
      *
      * @param string $handle The section handle
-     * @return int
      */
     public function actionDelete(string $handle): int
     {
@@ -359,7 +356,7 @@ class SectionsController extends Controller
             return ExitCode::OK;
         }
 
-        $this->do('Deleting section', function() use ($sectionsService, $section) {
+        $this->do('Deleting section', function() use ($sectionsService, $section): void {
             if (!$sectionsService->deleteSection($section)) {
                 $message = ArrayHelper::firstValue($section->getFirstErrors()) ?? 'Unable to delete the section.';
                 throw new InvalidConfigException($message);

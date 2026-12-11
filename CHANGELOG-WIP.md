@@ -10,20 +10,120 @@
 - Craft no longer bundles Composer. Installing, updating, and removing Composer packages now requires Composer 2.2 or later to be installed and available in the PHP process’s `PATH` environment variable. Control panel package installation and updating are disabled when Composer is unavailable; update information and management of already-downloaded plugins remain available.
 - Terminal commands shown in the control panel and console output for the current environment now use `ddev craft` and `ddev composer` when Craft is running in DDEV, including the Plugin Store’s installation instructions and the OAuth signing key instructions on the **Settings** → **MCP** and **My Account** → **Tokens** screens. The Plugin Store no longer shows separate “Shell” and “DDEV” tabs. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Commands suggested by the `entrify/*`, `entry-types/merge`, `fields/merge`, `fields/auto-merge`, `setup`, `setup/welcome`, and `update` console commands now use `ddev craft` when Craft is running in DDEV, and `php craft` otherwise. ([#20702](https://github.com/craftcms/cms/pull/20702))
+- Added the “HTML Purifier caches” option to the Caches utility and the `clear-caches/html-purifier` command. ([#20861](https://github.com/craftcms/cms/pull/20861))
+- Added the “Access the authenticated MCP server” and “Access the authenticated GraphQL API” user permissions, which non-admin users now need to use those APIs. Existing user groups get both; users who aren’t in a group need them assigned directly. ([#21274](https://github.com/craftcms/cms/discussions/21274), [#21344](https://github.com/craftcms/cms/pull/21344))
+- Users are now sent an email when their account gets locked due to too many failed login attempts. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Resetting a password now unlocks the account, even when `cooldownDuration` is `0`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+
+### Assets
+
+- Assets can now be uploaded straight to filesystems that accept direct uploads, such as Craft Cloud’s, so files don’t pass through Craft’s request handling or its request size limits. Uploads are started with the `uploads/start` action, sent to the returned URL, and completed with `uploads/complete`.
+- The `assets_upload_url` MCP tool now accepts an optional `size` argument, and returns `headers` that must be sent with the upload. Its upload URLs send files straight to the temporary asset upload filesystem when it accepts direct uploads.
+- Asset indexes, Assets fields and the “Replace file” action upload files this way for volumes whose filesystem implements `craft\base\TemporaryUploadUrlInterface`.
+- Front-end forms can upload files the same way by registering the `craft\web\assets\uploads\UploadsAsset` asset bundle and adding a `data-upload-session` attribute to file inputs. Chosen files are uploaded right away and replaced with hidden inputs holding the new asset IDs.
+- Guests can upload assets when a `craft\services\Uploads::EVENT_AUTHORIZE_UPLOAD` event handler allows them. Guests can start 60 uploads per minute per IP address, unless the `defaultRateLimit` config setting is disabled.
+
+### Control Panel
+
+- Element editors’ Sites panes now have “Enable for all sites” and “Disable for all sites” actions. ([#21486](https://github.com/craftcms/cms/discussions/21486), [#21492](https://github.com/craftcms/cms/pull/21492))
+- Deleting configuration in the control panel now lists where it’s used and what the deletion affects. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Filesystems can no longer be deleted from the control panel while a volume uses them. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Plugins can now show deletion blockers for any configuration deleted in the control panel. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Soft-deleting elements no longer asks for a second confirmation after the deletion blockers modal. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Craft Support widgets are now a list of links to the documentation, Knowledge Base, Craft Support, GitHub bug reports and feature requests, Discord, and Craft Partners. ([#21368](https://github.com/craftcms/cms/pull/21368))
+- Feed widgets, such as Craft News, now show each item’s summary and image. ([#21368](https://github.com/craftcms/cms/pull/21368))
+- The control panel is now available in Croatian, and its Indonesian, Kyrgyz, and Welsh translations are now complete. Previously, most of their strings were shown in English.
+- Fixed a bug where fields’ “Used by” lists didn’t have a consistent order. ([#21260](https://github.com/craftcms/cms/pull/21260))
 
 ### Development
 
+- Front-end forms no longer need CSRF tokens. Requests that browsers mark with a `Sec-Fetch-Site: same-origin` header, or without `Sec-Fetch-Site` and with an `Origin` header matching the site’s scheme and host, are accepted without one. ([#21020](https://github.com/craftcms/cms/pull/21020))
+- Added the `csrfOriginOnly` config setting. When enabled, CSRF tokens are never checked and `csrfInput()` outputs nothing, so pages that call it can be cached. ([#21020](https://github.com/craftcms/cms/pull/21020))
+- The control panel’s login page now opens its “Forgot password” form when the URL has a `resetPassword` query param. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 - Added the `craftCommand()` Twig function. ([#20487](https://github.com/craftcms/cms/pull/20487))
+- Added the `output` argument to the `@formatDateTime` GraphQL directive. It can be set to `date` or `time` to output only the date or time, using the locale’s date or time format for `short`, `medium`, `long`, and `full`. ([#21084](https://github.com/craftcms/cms/pull/21084))
 - GraphQL API requests can now pass a GraphQL token via an `X-Craft-Gql-Token` header. When the `Authorization` header also contains a user’s OAuth access token or personal access token, the GraphQL token determines the schema, and the user is logged in for the request, so queries with `withProvisionalDrafts` swap in their provisional drafts. ([#20587](https://github.com/craftcms/cms/issues/20587))
+- The authenticated MCP server now supports HTTP basic auth. When a `craft\filters\BasicHttpAuthLogin` filter applies to it, either site-wide or via `filters` in `config/mcp.php`, clients authenticate with a username and password instead of an access token. ([#20844](https://github.com/craftcms/cms/issues/20844))
+- Added the `serverInstructions` MCP config setting, for short instructions the authenticated and stdio MCP servers send every client when it connects. ([#21175](https://github.com/craftcms/cms/discussions/21175), [#21270](https://github.com/craftcms/cms/pull/21270))
+- Added the `element_sources_get` and `element_sources_save` MCP tools, for reading and saving element index sidebars. ([#21112](https://github.com/craftcms/cms/pull/21112))
+- Added the `assets_view` and `assets_download_url` MCP tools, for viewing image assets and downloading assets’ original files. ([#21174](https://github.com/craftcms/cms/discussions/21174), [#21252](https://github.com/craftcms/cms/pull/21252))
+- Added the `condition_schema` MCP tool, which lists the rules a condition accepts for custom sources, field layout visibility, and relation field selection. ([#21112](https://github.com/craftcms/cms/pull/21112))
+- MCP tools now reject condition rules that Craft would otherwise drop when saving field layouts and relation fields. ([#21112](https://github.com/craftcms/cms/pull/21112))
+- MCP tools now return field settings as plain objects, and accept field layouts in the shape `configuration_get` returns them. ([#21112](https://github.com/craftcms/cms/pull/21112))
+- Plugins can now add configuration types to the `configuration_*` MCP tools. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- The `configuration_*` MCP tools now accept a `scope` argument, for configuration types whose records belong to something else, such as a store. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- MCP element adapters that extend `craft\mcp\elements\BaseElementAdapter` now support drafts for element types that have them. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- The `configuration_delete` and `elements_delete` MCP tools now return deletion blockers, and only delete once they’re acknowledged. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Link fields can now be eager-loaded, including nested paths such as `linkField.image`, and counted. Their values remain links; aliased paths such as `linkField as linkedEntry` get the linked element. ([#20842](https://github.com/craftcms/cms/pull/20842))
 
 ### Extensibility
 
 - Added `craft\services\Composer::MIN_VERSION`, `getIsAvailable()`, `getIsAvailableForUi()`, and `getUnavailableReason()`.
+- Added `craft\gql\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
+- Added `craft\gql\resolvers\mutations\Address`. ([#20390](https://github.com/craftcms/cms/pull/20390))
 - Added `craft\helpers\App::composerCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::craftCommand()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\App::isDdev()`. ([#20487](https://github.com/craftcms/cms/pull/20487))
 - Added `craft\helpers\ElementHelper::getProvisionalDraftUser()`. ([#20587](https://github.com/craftcms/cms/issues/20587))
+- Added `craft\db\pgsql\Schema::ensureTrigramExtension()`. ([#21609](https://github.com/craftcms/cms/pull/21609))
+- Added `craft\db\pgsql\Schema::getTrigramExtensionSchema()`. ([#21609](https://github.com/craftcms/cms/pull/21609))
+- Added `craft\helpers\HtmlPurifier::enableDefinitionCache()`. ([#20861](https://github.com/craftcms/cms/pull/20861))
+- Added `craft\services\Path::getHtmlPurifierCachePath()`. ([#20861](https://github.com/craftcms/cms/pull/20861))
+- Added `craft\services\Users::sendAccountLockedEmail()`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Added `craft\elements\deletionblockers\BaseResolvableDeletionBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\ConditionReferencesBlocker`. ([#21229](https://github.com/craftcms/cms/pull/21229))
+- Added `craft\elements\deletionblockers\EntryTypeUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\FieldUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\FilesystemUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\queue\jobs\ReplaceRelations::create()`. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- Added `craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- Added `craft\elements\deletionblockers\ResolvableDeletionBlockerInterface`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\SiteSectionsBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\SourceUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\TrashedElementsBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\UserGroupUsageBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\elements\deletionblockers\UserPhotoVolumeBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\base\ApplicationTrait::getDeletionBlockers()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\controllers\DeletionBlockersController`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\events\DefineDeletionBlockersEvent`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\events\RegisterDeletionSubjectTypesEvent`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\services\DeletionBlockers`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- `craft\controllers\DeleteElementsController::actionDeletionBlockers()` now gets blockers via `craft\services\DeletionBlockers::getElementBlockers()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\services\Fields::countElementsWithValues()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `Craft.DeletionBlockersModal`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- `Craft.ElementDeletionManager` now extends `Craft.DeletionBlockersModal`, and `Craft.ElementDeletionManager.Blocker` is now an alias of `Craft.DeletionBlockersModal.Blocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Fixed a bug where deletion blocker actions that post to a controller action didn’t send the deletion params. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added the `deletionBlockers` option to `Craft.submitForm()`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added the `deletionBlockerType` setting to `Craft.AdminTable`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- `Craft.EntryMover` now accepts a `settings` argument, and its `elementIndex` argument can be `null`. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- `Craft.VueAdminTable`’s `beforeDelete` setting can now resolve to `{confirmed: true}` to continue without showing the confirmation message. ([#21104](https://github.com/craftcms/cms/pull/21104))
+- Added `craft\base\ApplicationTrait::getUploads()`.
+- Added `craft\base\TemporaryUploadUrlInterface`.
+- Added `craft\controllers\UploadsController`.
+- Added `craft\events\AuthorizeUploadEvent`.
+- Added `craft\services\Uploads`.
+- Added `craft\uploads\AssetUploadHandler`.
+- Added `craft\uploads\StagedUpload`.
+- Added `craft\uploads\TemporaryUploadHandler`.
+- Added `craft\uploads\UploadHandlerInterface`.
+- Added `craft\web\assets\uploads\UploadsAsset`.
+- Added `Craft.UploadSessionUploader` and `Craft.Uploads.FileUpload`.
+- `Craft.createUploader()` now returns a `Craft.UploadSessionUploader` for filesystems that implement `craft\base\TemporaryUploadUrlInterface`.
+- Added `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\configuration\ConfigurationTypeRegistry`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\elements\BaseElementAdapter::savedDraftResult()` and `saveExistingDraft()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\mcp\enums\ConfigurationType::acquireLock()`, `deletionSubject()`, `fieldLayoutElementTypes()`, `handle()`, `lookupParameters()`, `releaseLock()`, `revisionData()`, and `scopeParameters()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228), [#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- Added `craft\mcp\events\RegisteringConfigurationTypes`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Added `craft\services\Mcp::getConfigurationTypeRegistry()`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- `craft\elements\deletionblockers\RelationDeletionBlocker` now implements `craft\elements\deletionblockers\ReplaceableDeletionBlockerInterface`. ([#21363](https://github.com/craftcms/cms/discussions/21363), [#21455](https://github.com/craftcms/cms/pull/21455))
+- `craft\mcp\enums\ConfigurationType` now implements `craft\mcp\configuration\ConfigurationTypeInterface`. ([#21184](https://github.com/craftcms/cms/discussions/21184), [#21228](https://github.com/craftcms/cms/pull/21228))
+- Removed the `mcp/upload` action. MCP upload URLs now use `uploads/transfer`.
+- Deprecated `craft\models\CraftSupport`, `craft\web\assets\craftsupport\CraftSupportAsset`, and the `dashboard/send-support-request` action. ([#21368](https://github.com/craftcms/cms/pull/21368))
+- Added `craft\queue\BaseBatchedJob::stopped()`. ([#21224](https://github.com/craftcms/cms/pull/21224))
+- `craft\services\Elements::EVENT_AFTER_BULK_OP` is now triggered when a batched element job is released or fails partway through. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - `craft\fields\Link` now implements `craft\base\EagerLoadingFieldInterface`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Added `craft\fields\linktypes\BaseElementLinkType::parseReference()`. ([#20842](https://github.com/craftcms/cms/pull/20842))
@@ -31,9 +131,20 @@
 
 ### Performance
 
+- Improved the performance of address queries filtered by owner on PostgreSQL. ([#20834](https://github.com/craftcms/cms/issues/20834))
 - Improved the performance of element queries that use `unique()` on PostgreSQL. ([#20675](https://github.com/craftcms/cms/pull/20675))
+- Improved the performance of wildcard, exact, and excluded search terms on PostgreSQL. Craft now adds a trigram index to the search index when the `pg_trgm` extension is installed or can be installed, database backups include the extension, and database restores install it first. ([#21609](https://github.com/craftcms/cms/pull/21609))
 - Requests now read only the parts of the project config they use from the cache, rather than the whole config, which cuts cache traffic on sites with a networked cache such as Redis or Valkey. After a project config change, only one request rewrites the cached config. ([#20809](https://github.com/craftcms/cms/pull/20809))
+- `craft\helpers\HtmlPurifier::process()` now caches HTML Purifier’s HTML definition when it’s passed a config array or no config, rather than rebuilding it on every call. HTML Purifier’s definition caches are now stored in `storage/runtime/htmlpurifier/`. ([#20847](https://github.com/craftcms/cms/issues/20847))
 - Link fields now fetch the linked elements of all elements from the same query together, the first time one is needed, including in GraphQL queries. ([#20842](https://github.com/craftcms/cms/pull/20842))
+
+### System
+
+- When `preventUserEnumeration` is enabled, failed logins and password reset requests now take a random 1–2 seconds in total, regardless of whether an email was sent. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Site tokens now expire after the `defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
+- The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
+- Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed. ([#21224](https://github.com/craftcms/cms/pull/21224))
+- Fixed a bug where eager-loading maps that covered more than one element type, or were returned as a list of maps, only loaded the elements from one of them.
 
 ### Dependencies
 
@@ -42,6 +153,5 @@
 ### Bug Fixes
 
 - Fixed a bug where eager-loading a Link field replaced its value with an empty element collection. ([#20842](https://github.com/craftcms/cms/pull/20842))
-- Fixed a bug where only the first eager-loading map was used when a field returned several. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where eager-loading a handle shared by fields in different field layouts only loaded the first field’s elements. If one of those fields skips eager-loading, each of them now fetches its own value. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where `{% cache %}` tags didn’t include a Link field’s element if it had already been fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))

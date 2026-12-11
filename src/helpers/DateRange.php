@@ -45,7 +45,6 @@ class DateRange
     /**
      * Returns the start and end dates for a date range by its type.
      *
-     * @param string $rangeType
      * @phpstan-param self::TYPE_* $rangeType
      * @return DateTime[]
      * @phpstan-return array{DateTime,DateTime}
@@ -90,10 +89,7 @@ class DateRange
     }
 
     /**
-     * @param float|int $length
-     * @param string $periodType
      * @phpstan-param DateRange::PERIOD_* $periodType
-     * @return DateInterval
      * @since 4.3.0
      */
     public static function dateIntervalByTimePeriod(float|int $length, string $periodType): DateInterval

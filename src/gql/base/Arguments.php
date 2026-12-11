@@ -41,8 +41,6 @@ abstract class Arguments
 
     /**
      * Returns arguments defined by the content fields.
-     *
-     * @return array
      */
     public static function getContentArguments(): array
     {

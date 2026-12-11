@@ -45,7 +45,6 @@ class Schema extends \yii\db\pgsql\Schema
      * Returns whether a table supports 4-byte characters.
      *
      * @param string $table The table to check
-     * @return bool
      * @since 5.0.0
      */
     public function supportsMb4(string $table): bool
@@ -73,8 +72,6 @@ class Schema extends \yii\db\pgsql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @param string $name
-     * @return string
      * @deprecated in 5.4.0
      */
     public function quoteDatabaseName(string $name): string
@@ -138,6 +135,56 @@ class Schema extends \yii\db\pgsql\Schema
     }
 
     /**
+     * Returns the schema that the `pg_trgm` extension is installed in, if it’s installed.
+     *
+     * @return string|null
+     * @since 5.13.0
+     */
+    public function getTrigramExtensionSchema(): ?string
+    {
+        $schema = $this->db->createCommand(
+            'SELECT n.nspname FROM pg_catalog.pg_extension e ' .
+            'INNER JOIN pg_catalog.pg_namespace n ON n.oid = e.extnamespace ' .
+            'WHERE e.extname = :name',
+            [':name' => 'pg_trgm'],
+        )->queryScalar();
+
+        return $schema !== false ? $schema : null;
+    }
+
+    /**
+     * Installs the `pg_trgm` extension if it isn’t installed yet and the database user is allowed to.
+     *
+     * `pg_trgm` is a trusted extension, so any user with the `CREATE` privilege on the database can install it.
+     * If the installation fails, a warning is logged and `null` is returned.
+     *
+     * @return string|null The schema that the extension is installed in, or `null` if it isn’t available
+     * @since 5.13.0
+     */
+    public function ensureTrigramExtension(): ?string
+    {
+        $schema = $this->getTrigramExtensionSchema();
+
+        if ($schema !== null) {
+            return $schema;
+        }
+
+        // Use a savepoint so a failed installation doesn’t abort an outer transaction
+        $transaction = $this->db->beginTransaction();
+
+        try {
+            $this->db->createCommand('CREATE EXTENSION IF NOT EXISTS pg_trgm')->execute();
+            $transaction->commit();
+        } catch (Exception $e) {
+            $transaction->rollBack();
+            Craft::warning('Couldn’t install the pg_trgm extension: ' . $e->getMessage(), __METHOD__);
+            return null;
+        }
+
+        return $this->getTrigramExtensionSchema();
+    }
+
+    /**
      * Returns the default backup command to execute.
      *
      * @param string[]|null $ignoreTables The table names whose data should be excluded from the backup
@@ -157,6 +204,12 @@ class Schema extends \yii\db\pgsql\Schema
             ->addArg('--no-acl')
             ->addArg('--file=', '{file}')
             ->addArg('--schema=', '{schema}');
+
+        // Schema-only dumps leave out extensions, so include pg_trgm for the search index’s trigram index.
+        // (`--extension` requires pg_dump 14+, which is guaranteed for PostgreSQL 14+ servers.)
+        if ((int)$this->getServerVersion() >= 14 && $this->getTrigramExtensionSchema() !== null) {
+            $command->addArg('--extension=', 'pg_trgm');
+        }
 
         $ignoreTables ??= Craft::$app->getDb()->getIgnoredBackupTables();
         $format = $this->getBackupFormat();
@@ -277,7 +330,6 @@ class Schema extends \yii\db\pgsql\Schema
     /**
      * Whether `pg_restore` should be used for the restore command.
      *
-     * @return bool
      * @since 5.1.0
      */
     public function usePgRestore(): bool
@@ -384,8 +436,6 @@ ORDER BY i.relname, k';
 
     /**
      * Returns the PGPASSWORD command for backup/restore actions.
-     *
-     * @return string
      */
     private function _pgpasswordCommand(): string
     {
@@ -395,7 +445,6 @@ ORDER BY i.relname, k';
     /**
      * Returns the backup format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @return string|null
      * @since 5.2.0
      */
     public function getBackupFormat(): ?string
@@ -406,7 +455,6 @@ ORDER BY i.relname, k';
     /**
      * Sets the backup format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @param string|null $backupFormat
      * @since 5.2.0
      */
     public function setBackupFormat(?string $backupFormat): void
@@ -417,7 +465,6 @@ ORDER BY i.relname, k';
     /**
      * Returns the restore format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @return string|null
      * @since 5.2.0
      */
     public function getRestoreFormat(): ?string
@@ -428,7 +475,6 @@ ORDER BY i.relname, k';
     /**
      * Sets the restore format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @param string|null $restoreFormat
      * @since 5.2.0
      */
     public function setRestoreFormat(?string $restoreFormat): void

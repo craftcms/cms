@@ -103,7 +103,7 @@ class Plugin extends Module implements PluginInterface
         }
 
         // Base template directory
-        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $e) {
+        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $e): void {
             if (is_dir($baseDir = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates')) {
                 $e->roots[$this->id] = $baseDir;
             }
@@ -232,7 +232,7 @@ class Plugin extends Module implements PluginInterface
     private function settingsResponse(bool $readOnly): Response
     {
         $view = Craft::$app->getView();
-        $settingsHtml = $view->namespaceInputs(function() use ($readOnly) {
+        $settingsHtml = $view->namespaceInputs(function() use ($readOnly): string {
             if ($readOnly) {
                 // Just return the settings HTML with disabled inputs by default
                 return (string)Html::disableInputs(fn() => $this->settingsHtml());
@@ -286,7 +286,6 @@ class Plugin extends Module implements PluginInterface
      * @param string $operator The comparison operator to use. `=` by default,
      * meaning the method will return `true` if the active edition is equal to
      * the passed-in edition.
-     * @return bool
      * @throws InvalidArgumentException if `$edition` is an unsupported edition,
      * or if `$operator` is an invalid operator.
      * @since 3.1.0
@@ -396,8 +395,6 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * Creates and returns the model used to store the plugin’s settings.
-     *
-     * @return Model|null
      */
     protected function createSettingsModel(): ?Model
     {
@@ -417,7 +414,6 @@ class Plugin extends Module implements PluginInterface
     /**
      * Returns the path to the SVG icon that should be used in the plugin’s nav item in the control panel.
      *
-     * @return string|null
      * @see getCpNavItem()
      */
     protected function cpNavIconPath(): ?string

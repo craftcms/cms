@@ -20,8 +20,6 @@ interface Colorable
 {
     /**
      * Returns the HTML for the component’s thumbnail, if it has one.
-     *
-     * @return Color|null
      */
     public function getColor(): ?Color;
 }

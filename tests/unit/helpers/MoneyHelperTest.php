@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\helpers\MoneyHelper;
@@ -22,34 +23,19 @@ use Money\Money;
  */
 class MoneyHelperTest extends TestCase
 {
-    /**
-     * @dataProvider toMoneyDataProvider
-     * @param mixed $value
-     * @param Money|false $expected
-     */
+    #[DataProvider('toMoneyDataProvider')]
     public function testToMoney(mixed $value, Money|false $expected): void
     {
         self::assertEquals($expected, MoneyHelper::toMoney($value));
     }
 
-    /**
-     * @dataProvider toDecimalDataProvider
-     * @param mixed $value
-     * @param mixed $expected
-     * @return void
-     */
+    #[DataProvider('toDecimalDataProvider')]
     public function testToDecimal(mixed $value, mixed $expected): void
     {
         self::assertEquals($expected, MoneyHelper::toDecimal($value));
     }
 
-    /**
-     * @dataProvider toNumberDataProvider
-     * @param mixed $value
-     * @param mixed $expected
-     * @param string|null $locale
-     * @return void
-     */
+    #[DataProvider('toNumberDataProvider')]
     public function testToNumber(mixed $value, mixed $expected, ?string $locale = null): void
     {
         if ($locale) {
@@ -64,13 +50,7 @@ class MoneyHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider toStringDataProvider
-     * @param mixed $value
-     * @param mixed $expected
-     * @param string|null $locale
-     * @return void
-     */
+    #[DataProvider('toStringDataProvider')]
     public function testToString(mixed $value, mixed $expected, ?string $locale = null): void
     {
         self::assertEquals($expected, MoneyHelper::toString($value, $locale));
@@ -115,9 +95,6 @@ class MoneyHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toMoneyDataProvider(): array
     {
         return [

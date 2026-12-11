@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub;
 use Craft;
 use craft\elements\Asset as AssetElement;
@@ -41,9 +42,6 @@ use yii\base\UnknownMethodException;
 
 class InterfaceAndGeneratorTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -121,7 +119,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Test interfaces running type generators.
      *
-     * @dataProvider interfaceDataProvider
      * @param string $gqlInterfaceClass The interface class being tested
      * @phpstan-param class-string<SingularTypeInterface> $gqlInterfaceClass
      * @param callable $getAllContexts The callback that provides an array of all contexts for generated types
@@ -129,6 +126,7 @@ class InterfaceAndGeneratorTest extends TestCase
      * @param callable|null $generator The type generator that should be called
      * @param bool $preloaded Whether the type sholud be preloaded
      */
+    #[DataProvider('interfaceDataProvider')]
     public function testInterfacesGeneratingTypes(
         string $gqlInterfaceClass,
         callable $getAllContexts,
@@ -150,7 +148,7 @@ class InterfaceAndGeneratorTest extends TestCase
 
             // Make sure the generated types are pre-loaded, when asserting valid.
             if ($preloaded) {
-                self::assertTrue(array_key_exists($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap()));
+                self::assertArrayHasKey($typeName, Craft::$app->getGql()->getSchemaDef(null, true)->getTypeMap());
             }
         }
     }
@@ -196,23 +194,22 @@ class InterfaceAndGeneratorTest extends TestCase
     public static function interfaceDataProvider(): array
     {
         return [
-            [AssetInterface::class, fn() => static::mockVolumes(), [AssetElement::class, 'gqlTypeName']],
+            [AssetInterface::class, fn() => static::mockVolumes(), AssetElement::gqlTypeName(...)],
             [
                 EntryInterface::class,
                 fn() => array_filter(array_map(fn(array $context) => $context['entryType'], static::mockEntryContexts())),
-                [EntryElement::class, 'gqlTypeName'],
-                [EntryTypeGenerator::class, 'generateType'],
+                EntryElement::gqlTypeName(...),
+                EntryTypeGenerator::generateType(...),
                 false,
             ],
-            [CategoryInterface::class, fn() => static::mockCategoryGroups(), [CategoryElement::class, 'gqlTypeName']],
-            [TagInterface::class, fn() => static::mockTagGroups(), [TagElement::class, 'gqlTypeName']],
+            [CategoryInterface::class, fn() => static::mockCategoryGroups(), CategoryElement::gqlTypeName(...)],
+            [TagInterface::class, fn() => static::mockTagGroups(), TagElement::gqlTypeName(...)],
         ];
     }
 
     /**
      * Mock the volumes for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockVolumes(): array
@@ -242,7 +239,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock entry contexts for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockEntryContexts(): array
@@ -327,7 +323,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock the global sets for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockGlobalSets(): array
@@ -349,7 +344,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock a category group for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockCategoryGroups(): array
@@ -371,7 +365,6 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Mock a tag group for tests.
      *
-     * @return array
      * @throws Exception
      */
     public static function mockTagGroups(): array

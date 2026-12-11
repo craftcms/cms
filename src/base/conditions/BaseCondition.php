@@ -65,7 +65,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public ?string $addRuleLabel = null;
 
     /**
-     * @var Collection
      * @see getConditionRules()
      * @see setConditionRules()
      */
@@ -228,8 +227,6 @@ abstract class BaseCondition extends Component implements ConditionInterface
     /**
      * Ensures that a rule can be added to this condition.
      *
-     * @param ConditionRuleInterface $rule
-     * @return bool
      */
     protected function validateConditionRule(ConditionRuleInterface $rule): bool
     {
@@ -237,10 +234,10 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return false;
         }
 
-        $ruleClass = get_class($rule);
+        $ruleClass = $rule::class;
 
         foreach ($this->getSelectableConditionRules() as $selectableRule) {
-            if ($ruleClass === get_class($selectableRule)) {
+            if ($ruleClass === $selectableRule::class) {
                 return true;
             }
         }
@@ -254,7 +251,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id) => <<<JS
+        $view->registerJsWithVars(fn($id): string => <<<JS
 Craft.initUiElements('#' + $id);
 JS, [$view->namespaceInputId($this->id)]);
 
@@ -298,7 +295,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 ],
             ]);
 
-            $html .= Html::hiddenInput('class', get_class($this));
+            $html .= Html::hiddenInput('class', $this::class);
             $html .= Html::hiddenInput('config', Json::encode($this->getBuilderConfig()));
 
             foreach ($this->getConditionRules() as $rule) {
@@ -311,7 +308,7 @@ JS, [$view->namespaceInputId($this->id)]);
                                 'class' => 'visually-hidden',
                             ]) .
                             Html::hiddenInput('uid', $rule->uid) .
-                            Html::hiddenInput('class', get_class($rule));
+                            Html::hiddenInput('class', $rule::class);
 
                         if ($this->sortable) {
                             $ruleHtml .= Html::tag('div',
@@ -431,7 +428,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 }
             } else {
                 $view->registerJsWithVars(
-                    fn($containerSelector) => <<<JS
+                    fn($containerSelector): string => <<<JS
 htmx.process(htmx.find($containerSelector));
 htmx.trigger(htmx.find($containerSelector), 'htmx:load');
 JS,
@@ -446,10 +443,6 @@ JS,
 
     /**
      * @param ConditionRuleInterface[] $selectableRules
-     * @param ConditionRuleInterface|null $rule
-     * @param string|null $ruleValue
-     * @param array $buttonAttributes
-     * @return string
      */
     private function _ruleTypeMenu(
         array $selectableRules,
@@ -548,7 +541,7 @@ JS,
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId) => <<<JS
+            fn($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -608,7 +601,7 @@ JS,
     public function getConfig(): array
     {
         return array_merge($this->config(), [
-            'class' => get_class($this),
+            'class' => $this::class,
             'conditionRules' => $this->_conditionRules
                 ->map(function(ConditionRuleInterface $rule) {
                     try {
@@ -618,7 +611,7 @@ JS,
                         return null;
                     }
                 })
-                ->filter(fn(?array $config) => $config !== null)
+                ->filter(fn(?array $config): bool => $config !== null)
                 ->values()
                 ->all(),
         ]);
@@ -626,8 +619,6 @@ JS,
 
     /**
      * Returns the base config that should be maintained by the builder and included in the condition’s portable config.
-     *
-     * @return array
      */
     protected function config(): array
     {

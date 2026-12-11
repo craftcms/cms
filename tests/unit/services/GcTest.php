@@ -7,9 +7,9 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
-use craft\db\Command;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Entry;
@@ -21,6 +21,7 @@ use craft\services\Gc;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\EntryTypeFixture;
+use crafttests\fixtures\EntryWithMatrixFixture;
 use crafttests\fixtures\SectionsFixture;
 use crafttests\fixtures\SessionsFixture;
 use crafttests\fixtures\UserFixture;
@@ -30,7 +31,6 @@ use DateTime;
 use DateTimeZone;
 use Exception;
 use yii\base\InvalidArgumentException;
-use yii\db\Exception as DbException;
 
 /**
  * Unit tests for the garbage collector service.
@@ -41,14 +41,8 @@ use yii\db\Exception as DbException;
  */
 class GcTest extends TestCase
 {
-    /**
-     * @var Gc
-     */
     protected Gc $gc;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -60,6 +54,9 @@ class GcTest extends TestCase
             ],
             'entries' => [
                 'class' => EntryFixture::class,
+            ],
+            'entries-with-matrix' => [
+                'class' => EntryWithMatrixFixture::class,
             ],
             'users' => [
                 'class' => UserFixture::class,
@@ -111,13 +108,7 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider gcDataProvider
-     * @param int $remainingCount
-     * @param string $leftoverId
-     * @param string $table
-     * @param array $ids
-     */
+    #[DataProvider('gcDataProvider')]
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
         $this->gc->run(true);
@@ -247,7 +238,7 @@ class GcTest extends TestCase
         );
         self::assertSame(
             ['access-expired-refreshable-refresh'],
-            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id) => "$id-refresh", array_keys($accessTokens))),
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
         );
         self::assertSame(
             ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],
@@ -256,43 +247,108 @@ class GcTest extends TestCase
     }
 
     /**
-     * Foreign key checks must be back on when deleting orphaned FK rows fails partway through.
+     * Deleting orphaned FK rows must apply the foreign key actions of the tables that reference them.
      *
-     * @see https://github.com/craftcms/cms/issues/20386
+     * @see https://github.com/craftcms/cms/issues/20885
      */
-    public function testFkChecksRestoredWhenOrphanedFkRowDeletionFails(): void
+    public function testDeletingOrphanedFkRowsAppliesForeignKeyActions(): void
     {
         $db = Craft::$app->getDb();
-        $commandClass = $db->commandClass;
-        $db->commandClass = get_class(new class() extends Command {
-            public function execute()
-            {
-                // only fail the orphaned FK row deletions
-                if (preg_match('/^DELETE (t\.\* )?FROM \S+ t\s/', $this->getSql())) {
-                    throw new DbException('Simulated failure');
-                }
-                return parent::execute();
+        Db::insert(Table::DRAFTS, ['name' => 'Orphaned draft']);
+        $draftId = (int)$db->getLastInsertID(Table::DRAFTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'draftId' => $draftId]);
+        $draftElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $draftElementId]);
+        $derivativeElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+
+        // orphan the draft element
+        $db->createCommand()->checkIntegrity(false)->execute();
+        Db::delete(Table::DRAFTS, ['id' => $draftId]);
+        $db->createCommand()->checkIntegrity(true)->execute();
+
+        $this->gc->run(true);
+
+        self::assertFalse((new Query())->from(Table::ELEMENTS)->where(['id' => $draftElementId])->exists());
+        self::assertNull((new Query())
+            ->select('canonicalId')
+            ->from(Table::ELEMENTS)
+            ->where(['id' => $derivativeElementId])
+            ->scalar());
+    }
+
+    public function testHardDeletesOnlyTrashedStructuresWithoutRevisions(): void
+    {
+        $db = Craft::$app->getDb();
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $revisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $unrevisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::REVISIONS, ['canonicalId' => $revisedElementId, 'num' => 1]);
+        $revisionId = (int)$db->getLastInsertID(Table::REVISIONS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $revisedElementId, 'revisionId' => $revisionId]);
+
+        $createStructure = function(int ...$elementIds) use ($db): int {
+            Db::insert(Table::STRUCTURES, ['dateDeleted' => Db::prepareDateForDb(new DateTime('-40 days'))]);
+            $structureId = (int)$db->getLastInsertID(Table::STRUCTURES);
+
+            foreach ([null, ...$elementIds] as $elementId) {
+                Db::insert(Table::STRUCTUREELEMENTS, [
+                    'structureId' => $structureId,
+                    'elementId' => $elementId,
+                    'lft' => 0,
+                    'rgt' => 0,
+                    'level' => 0,
+                ]);
             }
-        });
 
-        try {
-            $this->gc->run(true);
-            self::fail('Garbage collection should have failed.');
-        } catch (DbException $e) {
-            self::assertSame('Simulated failure', $e->getMessage());
-        } finally {
-            $db->commandClass = $commandClass;
+            return $structureId;
+        };
+
+        $empty = $createStructure();
+        $unrevised = $createStructure($unrevisedElementId);
+        $mixed = $createStructure($revisedElementId, $unrevisedElementId);
+        $revised = $createStructure($revisedElementId);
+
+        $this->gc->run(true);
+
+        $remaining = (new Query())
+            ->select('id')
+            ->from(Table::STRUCTURES)
+            ->where(['id' => [$empty, $unrevised, $mixed, $revised]])
+            ->column();
+
+        self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+    }
+
+    public function testHardDeletesTrashedSectionEntriesWithRevisions(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $revisionsService = Craft::$app->getRevisions();
+
+        $sectionEntry = Entry::find()->title('Theories of life')->one();
+        $revisionId = $revisionsService->createRevision($sectionEntry, force: true);
+
+        $owner = Entry::find()->title('Matrix with relational field')->one();
+        $revisionsService->createRevision($owner, force: true);
+        $nestedEntry = Entry::find()->ownerId($owner->id)->status(null)->one();
+
+        foreach ([$sectionEntry, $nestedEntry] as $entry) {
+            self::assertTrue($elementsService->deleteElement($entry));
         }
 
-        if ($db->getIsMysql()) {
-            self::assertSame(1, (int)$db->createCommand('SELECT @@foreign_key_checks')->queryScalar());
-        } else {
-            self::assertSame(0, (int)$db->createCommand("SELECT count(*) FROM pg_trigger WHERE tgenabled = 'D'")->queryScalar());
-        }
+        Db::update(Table::ELEMENTS, [
+            'dateDeleted' => Db::prepareDateForDb(new DateTime('40 days ago')),
+        ], ['id' => [$sectionEntry->id, $nestedEntry->id]]);
+
+        $this->gc->hardDeleteElements();
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+        self::assertFalse($exists($sectionEntry->id));
+        self::assertFalse($exists($revisionId));
+        self::assertTrue($exists($nestedEntry->id));
     }
 
     /**
-     * @return array
      * @todo Other GC tables
      */
     public static function gcDataProvider(): array
@@ -319,11 +375,8 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
-     *
-     * @param int $expectedRemoval
-     * @param array $notAllowedTitles
      */
-    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
+    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {
         $totalEntries = Entry::find()->trashed()->count();
         $this->gc->run(true);
@@ -347,7 +400,7 @@ class GcTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _createExpiringPendingUsers()
+    private function _createExpiringPendingUsers(): void
     {
         $date = (new DateTime('now', new DateTimeZone('UTC')))->sub(new DateInterval('P3D'))->format('Y-m-d H:i:s');
 

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\Search;
 use craft\test\TestCase;
@@ -21,21 +22,14 @@ use craft\test\TestCase;
 class SearchHelperTest extends TestCase
 {
     /**
-     * @dataProvider normalizeKeywordsDataProviders
-     * @param string $expected
      * @param string|string[] $str
-     * @param array $ignore
-     * @param bool $processCharMap
-     * @param string|null $language
      */
+    #[DataProvider('normalizeKeywordsDataProviders')]
     public function testNormalizeKeywords(string $expected, array|string $str, array $ignore = [], bool $processCharMap = true, ?string $language = null): void
     {
         self::assertSame($expected, Search::normalizeKeywords($str, $ignore, $processCharMap, $language));
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeKeywordsDataProviders(): array
     {
         return [

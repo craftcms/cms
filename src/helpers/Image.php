@@ -26,6 +26,8 @@ class Image
 {
     // Bounds metadata scans for formats whose dimensions aren't in fixed header bytes.
     private const MAX_IMAGE_SIZE_STREAM_BYTES = 1024 * 1024;
+    // Bounds JPEG metadata reads. EXIF, XMP, ICC and Photoshop segments are each at most 64KB.
+    private const MAX_METADATA_STREAM_BYTES = 512 * 1024;
     private const JXL_CONTAINER_SIGNATURE = "\x00\x00\x00\x0CJXL \x0D\x0A\x87\x0A";
     // Bytes needed to parse a JPEG XL SizeHeader (68 bits max), plus the 2-byte codestream signature
     private const JXL_SIZE_HEADER_BYTES = 11;
@@ -47,10 +49,6 @@ class Image
     /**
      * Calculates a missing target dimension for an image.
      *
-     * @param float|int|null $targetWidth
-     * @param float|int|null $targetHeight
-     * @param float|int $sourceWidth
-     * @param float|int $sourceHeight
      * @return int[] Array of the width and height.
      */
     public static function calculateMissingDimension(float|int|null $targetWidth, float|int|null $targetHeight, float|int $sourceWidth, float|int $sourceHeight): array
@@ -82,10 +80,6 @@ class Image
      * Returns the target image width and height for an image, based on its transform type and constraints,
      * and whether the source image should be upscaled.
      *
-     * @param int $sourceWidth
-     * @param int $sourceHeight
-     * @param int|null $transformWidth
-     * @param int|null $transformHeight
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
@@ -140,8 +134,6 @@ class Image
     /**
      * Returns whether an image extension is considered manipulatable.
      *
-     * @param string $extension
-     * @return bool
      */
     public static function canManipulateAsImage(string $extension): bool
     {
@@ -174,8 +166,6 @@ class Image
     /**
      * Returns whether an extension is web-safe.
      *
-     * @param string $extension
-     * @return bool
      * @since 4.3.6
      */
     public static function isWebSafe(string $extension): bool
@@ -250,7 +240,6 @@ class Image
      * Returns whether an image can have EXIF information embedded.
      *
      * @param string $filePath the file path to check.
-     * @return bool
      */
     public static function canHaveExifData(string $filePath): bool
     {
@@ -261,8 +250,6 @@ class Image
 
     /**
      * Clean an image provided by path from all malicious code and the like.
-     *
-     * @param string $imagePath
      */
     public static function cleanImageByPath(string $imagePath): void
     {
@@ -300,7 +287,6 @@ class Image
      * Determines image dimensions by a stream pointing to the start of the image.
      *
      * @param resource $stream
-     * @return array|false
      * @throws TypeError
      */
     public static function imageSizeByStream($stream): array|false
@@ -438,6 +424,146 @@ class Image
     }
 
     /**
+     * Returns a JPEG’s alt text from its XMP or IPTC metadata, reading only the segments before the image data.
+     *
+     * XMP’s `Iptc4xmpCore:AltTextAccessibility` or `dc:description` is used first, then IPTC’s Caption/Abstract,
+     * the same as for uploaded images. Other formats return `null`, since their metadata can follow the image data.
+     *
+     * @param resource $stream
+     * @return string|null
+     * @internal
+     */
+    public static function altTextByStream($stream): ?string
+    {
+        if (!is_resource($stream)) {
+            throw new TypeError('Argument passed should be a resource.');
+        }
+
+        if (stream_get_contents($stream, 2) !== "\xFF\xD8") {
+            return null;
+        }
+
+        $xmp = null;
+        $iptc = null;
+        $bytesRead = 2;
+
+        while ($xmp === null || $iptc === null) {
+            if (stream_get_contents($stream, 1) !== "\xFF") {
+                break;
+            }
+
+            // Markers can be preceded by any number of 0xFF fill bytes
+            $type = 0xFF;
+            while ($type === 0xFF && $bytesRead <= self::MAX_METADATA_STREAM_BYTES) {
+                $byte = fgetc($stream);
+                if ($byte === false) {
+                    break 2;
+                }
+                $type = ord($byte);
+                $bytesRead++;
+            }
+
+            $lengthBytes = stream_get_contents($stream, 2);
+
+            if ($lengthBytes === false || strlen($lengthBytes) < 2) {
+                break;
+            }
+
+            $length = unpack('n', $lengthBytes)[1] - 2;
+            $bytesRead += 3 + $length;
+
+            // Stop at the image data, at the end of the file, or once the read would pass the limit
+            if ($type === 0xDA || $type === 0xD9 || $length < 0 || $bytesRead > self::MAX_METADATA_STREAM_BYTES) {
+                break;
+            }
+
+            $segment = $length ? stream_get_contents($stream, $length) : '';
+
+            if ($segment === false || strlen($segment) < $length) {
+                break;
+            }
+
+            if ($type === 0xE1 && $xmp === null && str_starts_with($segment, "http://ns.adobe.com/xap/1.0/\0")) {
+                $xmp = substr($segment, 29);
+            } elseif ($type === 0xED && $iptc === null && str_starts_with($segment, "Photoshop 3.0\0")) {
+                $iptc = $segment;
+            }
+        }
+
+        return ($xmp !== null ? self::altTextFromXmp($xmp) : null)
+            ?? ($iptc !== null ? self::altTextFromIptc($iptc) : null);
+    }
+
+    /**
+     * Returns alt text from an XMP packet: `Iptc4xmpCore:AltTextAccessibility`, then `dc:description`.
+     *
+     * @param string $xmp
+     * @return string|null
+     * @internal
+     */
+    public static function altTextFromXmp(string $xmp): ?string
+    {
+        $xmp = trim($xmp, "\0 \t\n\r");
+        // loadXML() throws on an empty string
+        if ($xmp === '') {
+            return null;
+        }
+
+        $dom = new \DOMDocument();
+        if (!@$dom->loadXML($xmp)) {
+            return null;
+        }
+
+        $xpath = new \DOMXPath($dom);
+        $xpath->registerNamespace('rdf', 'http://www.w3.org/1999/02/22-rdf-syntax-ns#');
+        $xpath->registerNamespace('dc', 'http://purl.org/dc/elements/1.1/');
+        $xpath->registerNamespace('Iptc4xmpCore', 'http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/');
+        $xpath->registerNamespace('Iptc4xmpExt', 'http://iptc.org/std/Iptc4xmpExt/2008-02-29/');
+
+        foreach ([
+            // Iptc4xmpCore:AltTextAccessibility (LangAlt rdf:Alt/rdf:li structure)
+            '//Iptc4xmpCore:AltTextAccessibility/rdf:Alt/rdf:li',
+            '//Iptc4xmpExt:AltTextAccessibility/rdf:Alt/rdf:li',
+            '//Iptc4xmpCore:AltTextAccessibility[not(rdf:Alt)]',
+            '//Iptc4xmpExt:AltTextAccessibility[not(rdf:Alt)]',
+            // dc:description as an rdf:Alt structure, then as a plain string value
+            '//dc:description/rdf:Alt/rdf:li',
+            '//dc:description[not(rdf:Alt)]',
+        ] as $query) {
+            $nodes = $xpath->query($query);
+            if ($nodes !== false) {
+                foreach ($nodes as $node) {
+                    $value = trim($node->textContent);
+                    if ($value !== '') {
+                        return $value;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the Caption/Abstract (field 2:120) from IPTC data, such as a JPEG’s APP13 segment.
+     *
+     * @param string $iptc
+     * @return string|null
+     * @internal
+     */
+    public static function altTextFromIptc(string $iptc): ?string
+    {
+        $values = iptcparse($iptc);
+
+        if (empty($values['2#120'])) {
+            return null;
+        }
+
+        $value = trim(implode(' ', $values['2#120']));
+        return $value !== '' ? $value : null;
+    }
+
+    /**
      * @param resource $stream
      */
     private static function _webpSizeByStream($stream, string $buffer): array
@@ -560,7 +686,6 @@ class Image
     /**
      * Returns a BMP’s dimensions from the bytes following its 2-byte signature.
      *
-     * @param string $buffer
      * @return array{int,int}|null
      */
     private static function _bmpSize(string $buffer): ?array
@@ -939,8 +1064,6 @@ class Image
     /**
      * Clean EXIF data from an image loaded inside an Imagick instance, taking
      * care not to wipe the ICC profile.
-     *
-     * @param Imagick $imagick
      */
     public static function cleanExifDataFromImagickImage(Imagick $imagick): void
     {
@@ -966,7 +1089,6 @@ class Image
     /**
      * Returns the multiplier that should be used to convert an image size unit to pixels.
      *
-     * @param string $unit
      * @return float The multiplier
      */
     private static function _getSizeUnitMultiplier(string $unit): float

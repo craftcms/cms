@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\db\Connection;
@@ -92,9 +93,7 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertSame(['plugin_configure', 'plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
     }
 
-    /**
-     * @dataProvider tokenScopeProvider
-     */
+    #[DataProvider('tokenScopeProvider')]
     public function testTokenScopeControlsDiscovery(?array $scopes, array $expected): void
     {
         $this->app->identity->admin = true;
@@ -132,7 +131,7 @@ class CapabilityDiscoveryTest extends TestCase
     {
         $this->app->identity->allowed = ['editContent'];
         $users = [];
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) use (&$users) {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) use (&$users): void {
             $users[] = $event->user;
             if ($event->reference instanceof ToolReference && $event->reference->tool->name === 'plugin_edit' && !$event->user?->can('accessCp')) {
                 $event->allowed = false;
@@ -150,7 +149,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     public function testPluginsCannotHideApprovedPublicCapabilities(): void
     {
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event): void {
             $event->allowed = false;
         });
         $settings = new Settings(['publicEnabled' => true, 'publicTools' => ['plugin_public']]);
@@ -165,7 +164,7 @@ class CapabilityDiscoveryTest extends TestCase
             new ElementQueryFactory(new Elements(['bulkOpDb' => new Connection()])),
             new EditionFeatures(new Users()),
         );
-        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event) {
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
             $event->instructions[] = 'Start with account.get.';
         });
 
@@ -179,6 +178,30 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertStringEndsWith("\n\nStart with account.get.", $brief);
     }
 
+    public function testServerInstructionsIncludeConfiguredInstructionsForAllUsers(): void
+    {
+        $instructions = new AdminInstructions(
+            new ElementQueryFactory(new Elements(['bulkOpDb' => new Connection()])),
+            new EditionFeatures(new Users()),
+        );
+        $this->app->getConfig()->getMcp()
+            ->instructions('Internal editorial notes.')
+            ->serverInstructions(' Content is in Norwegian. ');
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
+            $event->instructions[] = 'Start with account.get.';
+        });
+
+        $brief = $instructions->brief();
+        self::assertStringEndsWith("authorization.\n\nContent is in Norwegian.\n\nStart with account.get.", $brief);
+        self::assertStringNotContainsString('Internal editorial notes.', $brief);
+
+        $this->app->identity->allowed = ['accessCp'];
+        $brief = $instructions->brief();
+        self::assertStringStartsWith('Call info_get', $brief);
+        self::assertStringEndsWith("authorization.\n\nContent is in Norwegian.\n\nStart with account.get.", $brief);
+        self::assertStringNotContainsString('Internal editorial notes.', $brief);
+    }
+
     private function toolNames(DiscoveryState $state): array
     {
         $names = array_map(static fn($reference) => $reference->tool->name, array_values($state->getTools()));
@@ -190,10 +213,11 @@ class CapabilityDiscoveryTest extends TestCase
 class DiscoveryTestApplication extends Application
 {
     public DiscoveryTestUser $identity;
+    private ?\craft\services\Config $configService = null;
 
     public function getConfig(): \craft\services\Config
     {
-        return new \craft\services\Config();
+        return $this->configService ??= new \craft\services\Config();
     }
 
     public function getIsInstalled(): bool

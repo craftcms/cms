@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\Asset;
 use craft\elements\Category;
@@ -36,18 +37,16 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether it's possible to modify fields
      *
-     * @dataProvider integrationTestDataProvider
-     * @param string $argumentString
-     * @param array $expectedResult
      * @throws Exception
      */
+    #[DataProvider('integrationTestDataProvider')]
     public function testArgumentHandlerIntegration(string $argumentString, array $expectedResult): void
     {
         $gql = Craft::$app->getGql();
         $gql->flushCaches();
         Craft::$app->getConfig()->getGeneral()->enableGraphqlCaching = false;
 
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
             $event->queries['integrationQuery'] = [
                 'type' => Type::string(),
                 'args' => [
@@ -80,7 +79,7 @@ class ArgumentHandlerTest extends TestCase
             },
         ]);
 
-        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler) {
+        Event::on(ArgumentManager::class, ArgumentManager::EVENT_DEFINE_GQL_ARGUMENT_HANDLERS, function(RegisterGqlArgumentHandlersEvent $event) use ($handler): void {
             $event->handlers['initial'] = $handler;
         });
 
@@ -91,12 +90,9 @@ class ArgumentHandlerTest extends TestCase
     /**
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
-     * @dataProvider relationArgumentHandlerProvider
-     * @param array $handlers
-     * @param array $arguments
-     * @param array $expectedRelatedTo
      * @throws InvalidConfigException
      */
+    #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void
     {
         $argumentManager = new ArgumentManager();
@@ -110,6 +106,32 @@ class ArgumentHandlerTest extends TestCase
         $arguments = $argumentManager->prepareArguments($arguments);
 
         self::assertSame($expectedRelatedTo, $arguments['relatedTo']);
+    }
+
+    /**
+     * Test whether each relation criterion keeps its own `relatedViaField` value.
+     */
+    public function testRelationArgumentHandlerKeepsRelationParamsWithTheirCriteria(): void
+    {
+        $argumentManager = new ArgumentManager();
+        $handler = $this->make(RelatedEntries::class, ['getIds' => fn() => [[3], [4], [5]]]);
+        $handler->setArgumentManager($argumentManager);
+        $argumentManager->setHandler('relatedToEntries', $handler);
+
+        $arguments = $argumentManager->prepareArguments([
+            'relatedToEntries' => [
+                ['id' => 3, 'relatedViaField' => ['fieldA']],
+                ['id' => 4],
+                ['id' => 5, 'relatedViaField' => ['fieldC']],
+            ],
+        ]);
+
+        self::assertSame([
+            'and',
+            ['element' => [3], 'field' => ['fieldA']],
+            ['element' => [4]],
+            ['element' => [5], 'field' => ['fieldC']],
+        ], $arguments['relatedTo']);
     }
 
     public function relationArgumentHandlerProvider(): array

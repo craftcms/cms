@@ -27,8 +27,6 @@ class AsciiFilenamesController extends Controller
 {
     /**
      * Converts all non-ASCII asset filenames to ASCII.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

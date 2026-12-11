@@ -40,18 +40,12 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return QueryArgument
      */
     public static function getType(): QueryArgument
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self());
     }
 
-    /**
-     *
-     * @return string
-     */
     public static function getName(): string
     {
         return 'QueryArgument';

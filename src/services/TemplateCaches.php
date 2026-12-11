@@ -54,7 +54,6 @@ class TemplateCaches extends Component
      * @param string $key The template cache key
      * @param bool $global Whether the cache would have been stored globally.
      * @param bool $registerResources Whether JS and CSS resources captured by the cache should be registered
-     * @return string|null
      * @throws Exception if this is a console request and `false` is passed to `$global`
      */
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
@@ -136,8 +135,6 @@ class TemplateCaches extends Component
     }
 
     /**
-     * Ends a template cache.
-     *
      * @param string $key The template cache key.
      * @param bool $global Whether the cache should be stored globally.
      * @param string|null $duration How long the cache should be stored for. Should be a [relative time statement](https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative).
@@ -206,7 +203,7 @@ class TemplateCaches extends Component
             $bufferedMetaTags = $this->_parseSelfClosingTags($bufferedMetaTags);
 
             $bufferedAssetBundles = Collection::make($bufferedAssetBundles)
-                ->map(fn(AssetBundle $bundle, string $name) => [$name, $bundle->jsOptions['position'] ?? null])
+                ->map(fn(AssetBundle $bundle, string $name): array => [$name, $bundle->jsOptions['position'] ?? null])
                 ->values()
                 ->all();
 
@@ -267,7 +264,7 @@ class TemplateCaches extends Component
 
     private function _parseInlineResourceTags(array $tags): array
     {
-        return array_map(function($tag) {
+        return array_map(function($tag): array {
             $tag = Html::parseTag($tag);
             return [$tag['children'][0]['value'], $tag['attributes']];
         }, $tags);
@@ -277,8 +274,6 @@ class TemplateCaches extends Component
      * Parse each tag and return an array of its attributes
      * where the key is the name of the attribute and the value is its value.
      *
-     * @param array $tags
-     * @return array
      */
     private function _parseSelfClosingTags(array $tags): array
     {
@@ -287,7 +282,7 @@ class TemplateCaches extends Component
 
     private function _parseExternalResourceTags(array $tags, string $urlAttribute): array
     {
-        return array_map(function($tag) use ($urlAttribute) {
+        return array_map(function($tag) use ($urlAttribute): array {
             [$tag, $condition] = Html::unwrapCondition($tag);
             [$tag, $noscript] = Html::unwrapNoscript($tag);
             $tag = Html::parseTag($tag);
@@ -376,7 +371,7 @@ class TemplateCaches extends Component
             } else {
                 // Don't enable template caches for Live Preview/tokenized requests
                 $request = Craft::$app->getRequest();
-                if ($request->getIsPreview() || $request->getHadToken()) {
+                if ($request->getIsPreview() || $request->getHadToken() || $request->getSiteToken() !== null) {
                     $this->_enabled = $this->_enabledGlobally = false;
                 } else {
                     $this->_enabled = !$request->getIsConsoleRequest();
@@ -390,10 +385,6 @@ class TemplateCaches extends Component
     /**
      * Defines a data cache key that should be used for a template cache.
      *
-     * @param string $key
-     * @param bool $global
-     * @param int|null $siteId
-     * @return string
      * @throws Exception if this is a console request and `false` is passed to `$global`
      */
     private function _cacheKey(string $key, bool $global, ?int $siteId = null): string
@@ -410,7 +401,6 @@ class TemplateCaches extends Component
     /**
      * Returns the current request path, including a "site:" or "cp:" prefix.
      *
-     * @return string
      * @throws Exception if this is a console request
      */
     private function _path(): string

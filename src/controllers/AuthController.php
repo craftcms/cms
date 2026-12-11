@@ -116,7 +116,6 @@ class AuthController extends Controller
     /**
      * Remove auth type setup (for 2FA or Passkeys) from the database
      *
-     * @return Response|null
      * @throws \Throwable
      * @throws \yii\web\BadRequestHttpException
      */
@@ -145,8 +144,6 @@ class AuthController extends Controller
 
     /**
      * Verifies a TOTP code.
-     *
-     * @return Response
      */
     public function actionVerifyTotp(): Response
     {
@@ -165,8 +162,6 @@ class AuthController extends Controller
 
     /**
      * Verifies a recovery code.
-     *
-     * @return Response
      */
     public function actionVerifyRecoveryCode(): Response
     {
@@ -185,8 +180,6 @@ class AuthController extends Controller
 
     /**
      * Generates new passkey credential creation options for the user.
-     *
-     * @return Response
      */
     public function actionPasskeyCreationOptions(): Response
     {
@@ -208,8 +201,6 @@ class AuthController extends Controller
 
     /**
      * Returns the available passkey options.
-     *
-     * @return Response
      */
     public function actionPasskeyRequestOptions(): Response
     {
@@ -230,8 +221,6 @@ class AuthController extends Controller
 
     /**
      * Verifies the new passkey credential creation.
-     *
-     * @return Response
      */
     public function actionVerifyPasskeyCreation(): Response
     {
@@ -256,8 +245,6 @@ class AuthController extends Controller
 
     /**
      * Deletes a passkey.
-     *
-     * @return Response
      */
     public function actionDeletePasskey(): Response
     {
@@ -283,8 +270,6 @@ class AuthController extends Controller
 
     /**
      * Generates new recovery codes.
-     *
-     * @return Response
      */
     public function actionGenerateRecoveryCodes(): Response
     {
@@ -303,7 +288,6 @@ class AuthController extends Controller
     /**
      * Downloads the user’s recovery codes as a text file.
      *
-     * @return Response|null
      * @throws \Throwable
      * @throws \yii\web\BadRequestHttpException
      * @throws \yii\web\ForbiddenHttpException
@@ -333,7 +317,7 @@ class AuthController extends Controller
         $account = $username ? sprintf('%s (%s)', $username, $user->email) : $user->email;
         $generated = Craft::$app->getFormatter()->asDate($dateCreated, Locale::LENGTH_SHORT);
         $codeContent = implode('', array_map(
-            fn(string $code) => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
+            fn(string $code): string => $code ? "- $code\n" : "- ~~~~~~~~~~~~~\n",
             $codes,
         ));
 

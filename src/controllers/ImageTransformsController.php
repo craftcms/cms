@@ -54,15 +54,13 @@ class ImageTransformsController extends Controller
 
     /**
      * Shows the image transform index.
-     *
-     * @return Response
      */
     public function actionIndex(): Response
     {
         $variables = [];
 
         $variables['transforms'] = Craft::$app->getImageTransforms()->getAllTransforms();
-        usort($variables['transforms'], fn(ImageTransform $a, ImageTransform $b) => Craft::t('site', $a->name) <=> Craft::t('site', $b->name));
+        usort($variables['transforms'], fn(ImageTransform $a, ImageTransform $b): int => Craft::t('site', $a->name) <=> Craft::t('site', $b->name));
         $variables['modes'] = ImageTransform::modes();
         $variables['readOnly'] = $this->readOnly;
 
@@ -74,7 +72,6 @@ class ImageTransformsController extends Controller
      *
      * @param string|null $transformHandle The transform’s handle, if any.
      * @param ImageTransform|null $transform The transform being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested transform cannot be found
      */
     public function actionEdit(?string $transformHandle = null, ?ImageTransform $transform = null): Response
@@ -139,8 +136,6 @@ class ImageTransformsController extends Controller
 
     /**
      * Saves an image transform.
-     *
-     * @return Response|null
      */
     public function actionSave(): ?Response
     {
@@ -204,8 +199,6 @@ class ImageTransformsController extends Controller
 
     /**
      * Deletes an image transform.
-     *
-     * @return Response
      */
     public function actionDelete(): Response
     {

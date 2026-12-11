@@ -46,8 +46,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -140,7 +138,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      * Returns the rule’s value, prepped for [[Db::parseParam()]] based on the selected operator.
      *
      * @param callable|null $normalizeValue Method for normalizing a given selected value.
-     * @return string|array|null
      */
     protected function paramValue(?callable $normalizeValue = null): string|array|null
     {
@@ -177,7 +174,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      * Returns whether the condition rule matches the given value.
      *
      * @param string|string[]|null $value
-     * @return bool
      */
     protected function matchValue(array|string|null $value): bool
     {

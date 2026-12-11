@@ -47,8 +47,6 @@ class Request extends \yii\console\Request
 
     /**
      * Returns whether the control panel was requested. (Narrator: It wasn't.)
-     *
-     * @return bool
      */
     public function getIsCpRequest(): bool
     {
@@ -57,8 +55,6 @@ class Request extends \yii\console\Request
 
     /**
      * Returns whether the front end site was requested. (Narrator: It wasn't.)
-     *
-     * @return bool
      */
     public function getIsSiteRequest(): bool
     {
@@ -67,8 +63,6 @@ class Request extends \yii\console\Request
 
     /**
      * Returns whether a specific controller action was requested. (Narrator: There wasn't.)
-     *
-     * @return bool
      */
     public function getIsActionRequest(): bool
     {
@@ -78,7 +72,6 @@ class Request extends \yii\console\Request
     /**
      * Returns whether this was a Login request.
      *
-     * @return bool
      * @since 3.2.0
      */
     public function getIsLoginRequest(): bool
@@ -89,7 +82,6 @@ class Request extends \yii\console\Request
     /**
      * Returns the `x-craft-preview` param value, if passed.
      *
-     * @return string|null
      * @since 5.10.6
      */
     public function getPreviewParam(): ?string
@@ -100,7 +92,6 @@ class Request extends \yii\console\Request
     /**
      * Returns whether this is an element preview request.
      *
-     * @return bool
      * @since 3.2.1
      */
     public function getIsPreview(): bool
@@ -122,7 +113,6 @@ class Request extends \yii\console\Request
     /**
      * Returns whether the request initially had a token.
      *
-     * @return bool
      * @since 3.6.0
      */
     public function getHadToken(): bool
@@ -144,7 +134,6 @@ class Request extends \yii\console\Request
     /**
      * Sets the token value.
      *
-     * @param string|null $token
      * @since 3.6.0
      */
     public function setToken(?string $token): void

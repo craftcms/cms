@@ -23,7 +23,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      * @param object|array|string|null $object
      * @param array $properties
      * @param bool $recursive
-     * @return array
      */
     public static function toArray($object, $properties = [], $recursive = true): array
     {
@@ -336,12 +335,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
         return true;
     }
 
-    /**
-     * Filters empty strings from an array.
-     *
-     * @param array $array
-     * @return array
-     */
     public static function filterEmptyStringsFromArray(array $array): array
     {
         return array_filter($array, fn($value): bool => $value !== '');
@@ -350,7 +343,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Returns the first key in a given array.
      *
-     * @param array $array
      * @return string|int|null The first key, whether that is a number (if the array is numerically indexed) or a string, or `null` if `$array` is empty.
      * @deprecated in 4.5.0. `array_key_first()` should be used instead.
      */
@@ -362,7 +354,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Returns the first value in a given array.
      *
-     * @param array $array
      * @return mixed The first value, or `null` if `$array` is empty.
      */
     public static function firstValue(array $array): mixed
@@ -373,7 +364,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Returns the last value in a given array.
      *
-     * @param array $array
      * @return mixed The last value, or null if $array isn’t an array, or is empty.
      * @since 5.0.0
      */
@@ -401,9 +391,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Returns a copy of an array without a given key.
      *
-     * @param array $array
-     * @param string $key
-     * @return array
      * @since 3.0.9
      */
     public static function without(array $array, string $key): array
@@ -415,9 +402,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Returns a copy of an array without items matching the given value.
      *
-     * @param array $array
-     * @param mixed $value
-     * @return array
      */
     public static function withoutValue(array $array, mixed $value): array
     {
@@ -428,7 +412,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Ensures an array is non-associative.
      *
-     * @param array $array
      * @since 3.1.17.1
      */
     public static function ensureNonAssociative(array &$array): void
@@ -441,8 +424,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Checks whether a numerically-indexed array's keys are in ascending order.
      *
-     * @param array $array
-     * @return bool
      * @since 3.4.0
      */
     public static function isOrdered(array $array): bool
@@ -469,8 +450,6 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
     /**
      * Returns whether all the elements in the array are numeric.
      *
-     * @param array $array
-     * @return bool
      * @since 3.5.0
      */
     public static function isNumeric(array $array): bool

@@ -146,8 +146,6 @@ class Application extends \yii\console\Application
 
     /**
      * Returns the user component.
-     *
-     * @return User
      */
     public function getUser(): User
     {

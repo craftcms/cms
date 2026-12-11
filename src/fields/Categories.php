@@ -116,7 +116,7 @@ class Categories extends BaseRelationField
         // (e.g. via `.eagerly()`), there's no point doing this work just to throw it away.
         if (is_array($value) && $this->maintainHierarchy && $query instanceof ElementQuery) {
             $query->attachBehavior(self::class, new EventBehavior([
-                ElementQuery::EVENT_BEFORE_PREPARE => function(CancelableEvent $event, ElementQuery $query) use ($element) {
+                ElementQuery::EVENT_BEFORE_PREPARE => function(CancelableEvent $event, ElementQuery $query) use ($element): void {
                     /** @var Category[] $categories */
                     $categories = Category::find()
                         ->siteId($this->targetSiteId($element))

@@ -24,8 +24,6 @@ abstract class Api
 {
     /**
      * Returns the headers that should be sent with API requests.
-     *
-     * @return array
      */
     public static function headers(): array
     {
@@ -103,7 +101,6 @@ abstract class Api
      * Returns platform info.
      *
      * @param bool $useComposerOverrides Whether to factor in any `config.platform` overrides
-     * @return array
      */
     public static function platformVersions(bool $useComposerOverrides = false): array
     {

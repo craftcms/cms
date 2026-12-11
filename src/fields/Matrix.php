@@ -156,6 +156,11 @@ class Matrix extends Field implements
                 "[[elements_owners_$ns.ownerId]]" => new Expression('[[elements.id]]'),
             ]);
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -182,7 +187,6 @@ class Matrix extends Field implements
      * Returns the “Default Table Columns” options for the given entry types.
      *
      * @param EntryType[] $entryTypes
-     * @return array
      * @since 5.0.0
      */
     public static function defaultTableColumnOptions(array $entryTypes): array
@@ -469,7 +473,6 @@ class Matrix extends Field implements
      * Returns the available entry types for the given owner element.
      *
      * @param Entry[] $value
-     * @param ElementInterface|null $element
      * @return EntryType[]
      * @since 5.0.0
      */
@@ -717,7 +720,7 @@ class Matrix extends Field implements
             'defaultCreateButtonLabel' => $this->defaultCreateButtonLabel(),
             'indexViewModes' => array_filter(
                 Entry::indexViewModes(),
-                fn(array $viewMode) => !($viewMode['structuresOnly'] ?? false),
+                fn(array $viewMode): bool => !($viewMode['structuresOnly'] ?? false),
             ),
             'baseIconsUrl' => "$bundle->baseUrl/images/view-modes",
             'readOnly' => $readOnly,
@@ -775,7 +778,7 @@ class Matrix extends Field implements
                 ElementQuery::EVENT_BEFORE_PREPARE => function(
                     CancelableEvent $event,
                     EntryQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously
@@ -937,7 +940,7 @@ class Matrix extends Field implements
                 'type' => Entry::pluralLowerDisplayName(),
             ])),
         ];
-        $view->registerJsWithVars(fn($expandAllId, $collapseAllId, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn($expandAllId, $collapseAllId, $fieldId): string => <<<JS
 (() => {
   const field = $('#' + $fieldId);
   const expandBtn = $('#' + $expandAllId);
@@ -1000,7 +1003,7 @@ JS, [
             'fieldId' => $this->id,
         ]);
 
-        $view->registerJsWithVars(fn($id, $fieldId, $entrySelector) => <<<JS
+        $view->registerJsWithVars(fn($id, $fieldId, $entrySelector): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -1112,7 +1115,7 @@ JS, [
         $entryTypes = $this->getEntryTypesForField($value, $element);
 
         // Get the entry types data
-        $entryTypeInfo = array_map(fn(EntryType $entryType) => [
+        $entryTypeInfo = array_map(fn(EntryType $entryType): array => [
             'id' => $entryType->id,
             'handle' => $entryType->handle,
             'name' => Craft::t('site', $entryType->name),
@@ -1200,12 +1203,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param EntryQuery|ElementCollection|null $value
-     * @param ElementInterface|null $owner
-     * @param bool $static
-     * @return string
-     */
     private function nestedElementManagerHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $owner, bool $static = false): string
     {
         if ($this->hasEventHandlers(self::EVENT_DEFINE_ENTRY_TYPES)) {
@@ -1250,7 +1247,7 @@ JS;
   return true;
 }
 JS,
-                'createAttributes' => array_map(fn(EntryType $entryType) => [
+                'createAttributes' => array_map(fn(EntryType $entryType): array => [
                     'group' => $entryType->group,
                     'icon' => $entryType->icon,
                     'color' => $entryType->color,
@@ -1278,7 +1275,7 @@ JS,
                 ElementIndexViewMode::Cards,
                 $this->includeTableView ? ElementIndexViewMode::Table : null,
             ]),
-            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn(EntryType $entryType) => (
+            'showHeaderColumn' => ArrayHelper::contains($entryTypes, fn(EntryType $entryType): bool => (
                 $entryType->hasTitleField ||
                 $entryType->titleFormat ||
                 ($entryType->uiLabelFormat && $entryType->uiLabelFormat !== '{title}')
@@ -1286,7 +1283,7 @@ JS,
             'pageSize' => $this->pageSize ?? 50,
             'storageKey' => sprintf('field:%s', $this->uid),
             'defaultViewMode' => $this->defaultIndexViewMode,
-            'defaultTableColumns' => array_map(fn(string $attribute) => [$attribute], $this->defaultTableColumns),
+            'defaultTableColumns' => array_map(fn(string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
             'fieldLayouts' => array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes),
@@ -1629,7 +1626,6 @@ JS,
     /**
      * Handles nested entry saves.
      *
-     * @param BulkElementsEvent $event
      * @since 5.0.0
      */
     public function afterSaveEntries(BulkElementsEvent $event): void

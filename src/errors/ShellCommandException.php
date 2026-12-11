@@ -31,7 +31,7 @@ final class ShellCommandException extends Exception
     /**
      * @var string|null The command’s error output
      */
-    public ?string $error = null;
+    public ?string $error;
 
     /**
      * Creates a ShellCommandException from a [[Command]] object

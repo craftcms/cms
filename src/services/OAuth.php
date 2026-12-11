@@ -261,7 +261,7 @@ class OAuth extends Component
         }
         $resources = [];
         foreach ($scopes as $scope) {
-            $resource = ArrayHelper::firstWhere($this->getResources(), fn(Resource $resource) => isset($resource->scopes[$scope]));
+            $resource = ArrayHelper::firstWhere($this->getResources(), fn(Resource $resource): bool => isset($resource->scopes[$scope]));
             if (!$resource) {
                 throw new InvalidArgumentException("Invalid scope: $scope");
             }
@@ -385,9 +385,6 @@ class OAuth extends Component
      * Front-end requests get a site action URL, so the authorization flow can stay on the front end. Discovery
      * metadata and the issuer don’t vary by request; see [[serverUrl()]].
      *
-     * @param string $endpoint
-     * @param string $resource
-     * @return string
      */
     public function url(string $endpoint, string $resource): string
     {

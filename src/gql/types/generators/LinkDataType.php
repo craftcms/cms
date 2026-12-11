@@ -50,7 +50,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
     {
         // @TODO at next breaking change name space the types per field as they can have different settings
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new LinkData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): LinkData => new LinkData([
             'name' => $typeName,
             'fields' => function() use ($context, $typeName) {
                 $fields = [

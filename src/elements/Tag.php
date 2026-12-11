@@ -221,9 +221,6 @@ class Tag extends Element
     /**
      * Validates the tag title.
      *
-     * @param string $attribute
-     * @param array|null $params
-     * @param InlineValidator $validator
      * @since 3.4.12
      */
     public function validateTitle(string $attribute, ?array $params, InlineValidator $validator): void

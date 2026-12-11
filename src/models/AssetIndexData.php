@@ -87,8 +87,6 @@ class AssetIndexData extends Model
 
     /**
      * Use the translated volume name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {

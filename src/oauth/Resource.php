@@ -53,6 +53,12 @@ class Resource extends BaseObject
      */
     public function scopesForUser(User $user, array $scopes): array
     {
+        foreach ($this->permissions as $permission) {
+            if (!$user->can($permission)) {
+                return [];
+            }
+        }
+
         return $this->userScopes ? array_values(array_intersect($scopes, ($this->userScopes)($user, $scopes))) : $scopes;
     }
 
@@ -107,7 +113,7 @@ class Resource extends BaseObject
 
         return array_values(array_filter(
             $scopes,
-            fn(string $scope) => !in_array($scope, $this->scopeLevels, true) || in_array($scope, $granted, true),
+            fn(string $scope): bool => !in_array($scope, $this->scopeLevels, true) || in_array($scope, $granted, true),
         ));
     }
 

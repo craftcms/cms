@@ -27,7 +27,7 @@ class CpModalResponseBehavior extends Behavior
      * @var callable|null Callable that will be called before other properties are added to the modal.
      * @see prepareModal()
      */
-    public $prepareModal = null;
+    public $prepareModal;
 
     /**
      * @var array Custom attributes to add to the `<form>` tag.
@@ -55,20 +55,18 @@ class CpModalResponseBehavior extends Behavior
      * @see contentHtml()
      * @see contentTemplate()
      */
-    public $contentHtml = null;
+    public $contentHtml;
 
     /**
      * @var string|callable|null The errors summary HTML (DEV-212).
      * @see errorSummary()
      * @see errorSummaryTemplate()
      */
-    public $errorSummary = null;
+    public $errorSummary;
 
     /**
      * Sets a callable that will be called before other properties are added to the modal.
      *
-     * @param callable|null $value
-     * @return Response
      */
     public function prepareModal(?callable $value): Response
     {
@@ -81,8 +79,6 @@ class CpModalResponseBehavior extends Behavior
      *
      * See [[\yii\helpers\BaseHtml::renderTagAttributes()]] for supported attribute syntaxes.
      *
-     * @param array $value
-     * @return Response
      */
     public function formAttributes(array $value): Response
     {
@@ -93,8 +89,6 @@ class CpModalResponseBehavior extends Behavior
     /**
      * Sets the form action.
      *
-     * @param string|null $value
-     * @return Response
      */
     public function action(?string $value): Response
     {
@@ -105,8 +99,6 @@ class CpModalResponseBehavior extends Behavior
     /**
      * Sets the submit button label.
      *
-     * @param string|null $value
-     * @return Response
      */
     public function submitButtonLabel(?string $value): Response
     {
@@ -117,9 +109,6 @@ class CpModalResponseBehavior extends Behavior
     /**
      * Sets the content HTML.
      *
-     * @param callable|string|null $value
-     * @return Response
-
      */
     public function contentHtml(callable|string|null $value): Response
     {
@@ -130,9 +119,6 @@ class CpModalResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the content HTML.
      *
-     * @param string $template
-     * @param array $variables
-     * @return Response
      */
     public function contentTemplate(string $template, array $variables = []): Response
     {
@@ -144,8 +130,6 @@ class CpModalResponseBehavior extends Behavior
     /**
      * Sets the errors summary HTML.
      *
-     * @param callable|string|null $value
-     * @return Response
      */
     public function errorSummary(callable|string|null $value): Response
     {
@@ -156,9 +140,6 @@ class CpModalResponseBehavior extends Behavior
     /**
      * Sets a template that should be used to render the errors summary HTML.
      *
-     * @param string $template
-     * @param array $variables
-     * @return Response
      */
     public function errorSummaryTemplate(string $template, array $variables = []): Response
     {

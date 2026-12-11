@@ -86,10 +86,8 @@ class Assets
     /**
      * Generates the URL for an asset.
      *
-     * @param Asset $asset
      * @param string|null $uri Asset URI to use. Defaults to the filename.
      * @param DateTime|null $dateUpdated last datetime the target of the url was updated, if known
-     * @return string
      * @throws InvalidConfigException if the asset doesn’t have a filename.
      */
     public static function generateUrl(Asset $asset, ?string $uri = null, ?DateTime $dateUpdated = null): string
@@ -110,9 +108,6 @@ class Assets
     /**
      * Returns revision query parameters that should be appended to as asset URL.
      *
-     * @param Asset $asset
-     * @param DateTime|null $dateUpdated
-     * @return array
      * @since 4.0.0
      */
     public static function revParams(Asset $asset, ?DateTime $dateUpdated = null): array
@@ -138,11 +133,7 @@ class Assets
     /**
      * Appends revision parameters to a URL.
      *
-     * @param string $url
-     * @param Asset $asset
-     * @param DateTime|null $dateUpdated
      * @param bool $fsOnly Only append a revision param if the URL begins with the asset’s filesystem URL
-     * @return string
      * @since 4.3.7
      */
     public static function revUrl(string $url, Asset $asset, ?DateTime $dateUpdated = null, bool $fsOnly = false): string
@@ -174,9 +165,7 @@ class Assets
     /**
      * Get appendix for a URL based on its Source caching settings.
      *
-     * @param Asset $asset
      * @param DateTime|null $dateUpdated last datetime the target of the url was updated, if known
-     * @return string
      * @deprecated in 4.0.0. [[generateUrl()]] should be used instead.
      */
     public static function urlAppendix(Asset $asset, ?DateTime $dateUpdated = null): string
@@ -192,11 +181,9 @@ class Assets
     /**
      * Clean an Asset's filename.
      *
-     * @param string $name
      * @param bool $isFilename if set to true (default), will separate extension
      * and clean the filename separately.
      * @param bool $preventPluginModifications if set to true, will prevent plugins from modify
-     * @return string
      */
     public static function prepareAssetName(string $name, bool $isFilename = true, bool $preventPluginModifications = false): string
     {
@@ -251,7 +238,6 @@ class Assets
      * Generates a default asset title based on its filename.
      *
      * @param string $filename The asset's filename
-     * @return string
      */
     public static function filename2Title(string $filename): string
     {
@@ -309,7 +295,6 @@ class Assets
      *
      * @param array $assets List of assets
      * @param array $folderIdChanges A map of folder ID changes
-     * @return array
      */
     public static function fileTransferList(array $assets, array $folderIdChanges): array
     {
@@ -331,8 +316,6 @@ class Assets
 
     /**
      * Get a list of available periods for Cache duration settings.
-     *
-     * @return array
      */
     public static function periodList(): array
     {
@@ -399,8 +382,6 @@ class Assets
     /**
      * Returns the label of a given file kind.
      *
-     * @param string $kind
-     * @return string
      */
     public static function getFileKindLabel(string $kind): string
     {
@@ -432,8 +413,6 @@ class Assets
     /**
      * Parses a file location in the format of `{folder:X}filename.ext` returns the folder ID + filename.
      *
-     * @param string $location
-     * @return array
      * @throws InvalidArgumentException if the file location is invalid
      */
     public static function parseFileLocation(string $location): array
@@ -715,9 +694,6 @@ class Assets
     /**
      * Return an image path to use in the Image Editor for an asset by its ID and size.
      *
-     * @param int $assetId
-     * @param int $size
-     * @return string|false
      * @throws Exception in case of failure
      */
     public static function getImageEditorSource(int $assetId, int $size): string|false
@@ -787,8 +763,6 @@ class Assets
 
     /**
      * Returns the maximum allowed upload size in bytes per all config settings combined.
-     *
-     * @return int|float
      */
     public static function getMaxUploadSize(): float|int
     {
@@ -814,10 +788,6 @@ class Assets
     /**
      * Returns scaled width & height values for a maximum container size.
      *
-     * @param int $realWidth
-     * @param int $realHeight
-     * @param int $maxWidth
-     * @param int $maxHeight
      * @return array The scaled width and height
      * @since 3.4.21
      */
@@ -845,7 +815,6 @@ class Assets
     /**
      * Parses a srcset size (e.g. `100w` or `2x`).
      *
-     * @param mixed $size
      * @return array An array of the size value and unit (`w` or `x`)
      * @throws InvalidArgumentException if the size can’t be parsed
      * @since 3.5.0
@@ -868,10 +837,6 @@ class Assets
     /**
      * Save a file from a filesystem locally.
      *
-     * @param BaseFsInterface $fs
-     * @param string $uriPath
-     * @param string $localPath
-     * @return int
      * @throws FsException
      * @since 4.0.0
      */
@@ -891,8 +856,6 @@ class Assets
     /**
      * Returns the URL to an asset icon for a given extension.
      *
-     * @param string $extension
-     * @return string
      * @since 4.0.0
      * @deprecated in 4.5.0
      */
@@ -910,8 +873,6 @@ class Assets
     /**
      * Returns the file path to an asset icon for a given extension.
      *
-     * @param string $extension
-     * @return string
      * @since 4.0.0
      * @deprecated in 4.5.0. [[iconSvg()]] or [[Asset::getThumbSvg()]] should be used instead.
      */
@@ -936,8 +897,6 @@ class Assets
     /**
      * Returns the SVG contents for an asset icon with a given extension.
      *
-     * @param string $extension
-     * @return string
      * @since 4.5.0
      */
     public static function iconSvg(string $extension): string
@@ -978,8 +937,6 @@ class Assets
     /**
      * Returns whether the given filesystem is used to store temporary asset uploads.
      *
-     * @param FsInterface $fs
-     * @return bool
      */
     public static function isTempUploadFs(FsInterface $fs): bool
     {
@@ -1001,9 +958,6 @@ class Assets
      * Resolves a possibly dynamic subpath for a given element, and returns the rendered subpath and
      * matching volume folder (if one exists).
      *
-     * @param Volume $volume
-     * @param string|null $subpath
-     * @param ElementInterface|null $element
      * @return array{0:string,1:VolumeFolder|null}
      * @throws Exception
      * @throws InvalidSubpathException

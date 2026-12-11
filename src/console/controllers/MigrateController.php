@@ -224,7 +224,7 @@ class MigrateController extends BaseMigrateController
             if (!$this->traitBeforeAction($action)) {
                 return false;
             }
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             // migrations folder not created, but we don't mind.
         }
 
@@ -249,7 +249,6 @@ class MigrateController extends BaseMigrateController
      *
      * @param string $name the name of the new migration. This should only contain
      * letters, digits, and underscores.
-     * @return int
      * @throws Exception if the name argument is invalid.
      */
     public function actionCreate($name): int
@@ -283,7 +282,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Runs all pending Craft, plugin, and content migrations.
      *
-     * @return int
      * @throws MigrateException
      */
     public function actionAll(): int
@@ -443,8 +441,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Returns a plugin by its handle.
      *
-     * @param string $handle
-     * @return PluginInterface
      * @throws InvalidPluginException
      */
     private function _plugin(string $handle): PluginInterface
@@ -459,8 +455,6 @@ class MigrateController extends BaseMigrateController
     /**
      * Returns a migration manager.
      *
-     * @param string|null $track
-     * @return MigrationManager
      * @throws InvalidPluginException
      * @throws InvalidConfigException
      */
@@ -560,7 +554,7 @@ class MigrateController extends BaseMigrateController
      */
     protected function truncateDatabase(): void
     {
-        throw new NotSupportedException('This command is not implemented in ' . get_class($this));
+        throw new NotSupportedException('This command is not implemented in ' . $this::class);
     }
 
     /**

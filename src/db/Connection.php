@@ -88,8 +88,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether this is a MySQL (or MySQL-like) connection.
-     *
-     * @return bool
      */
     public function getIsMysql(): bool
     {
@@ -99,7 +97,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns whether this is a MariaDB connection.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function getIsMaria(): bool
@@ -112,8 +109,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether this is a PostgreSQL connection.
-     *
-     * @return bool
      */
     public function getIsPgsql(): bool
     {
@@ -123,7 +118,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns the human-facing driver label (MySQL, MariaDB, or PostgreSQL).
      *
-     * @return string
      * @since 4.4.1
      */
     public function getDriverLabel(): string
@@ -137,8 +131,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Returns whether the database supports 4+ byte characters.
-     *
-     * @return bool
      */
     public function getSupportsMb4(): bool
     {
@@ -155,8 +147,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Sets whether the database supports 4+ byte characters.
-     *
-     * @param bool $supportsMb4
      */
     public function setSupportsMb4(bool $supportsMb4): void
     {
@@ -216,7 +206,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns the path for a new backup file.
      *
-     * @return string
      * @since 3.0.38
      */
     public function getBackupFilePath(): string
@@ -329,7 +318,7 @@ class Connection extends \yii\db\Connection
             );
 
             // Sort them by file modified time descending (newest first).
-            usort($files, static fn($a, $b) => filemtime($b) <=> filemtime($a));
+            usort($files, static fn($a, $b): int => filemtime($b) <=> filemtime($a));
 
             if (count($files) >= $generalConfig->maxBackups) {
                 $backupsToDelete = array_slice($files, $generalConfig->maxBackups);
@@ -366,6 +355,14 @@ class Connection extends \yii\db\Connection
             $restoreCommand = $this->getSchema()->getDefaultRestoreCommand();
         }
 
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($this->getIsPgsql()) {
+            /** @var PgsqlSchema $schema */
+            $schema = $this->getSchema();
+            $schema->ensureTrigramExtension();
+        }
+
         // Create the shell command
         $restoreCommand = $this->_parseCommandTokens($restoreCommand, $filePath);
         $command = $this->_createShellCommand($restoreCommand);
@@ -380,10 +377,6 @@ class Connection extends \yii\db\Connection
         }
     }
 
-    /**
-     * @param string $name
-     * @return string
-     */
     public function quoteDatabaseName(string $name): string
     {
         return $this->getSchema()->quoteTableName($name);
@@ -392,9 +385,6 @@ class Connection extends \yii\db\Connection
     /**
      * Returns whether a table exists.
      *
-     * @param string $table
-     * @param bool|null $refresh
-     * @return bool
      */
     public function tableExists(string $table, ?bool $refresh = null): bool
     {
@@ -411,10 +401,6 @@ class Connection extends \yii\db\Connection
     /**
      * Checks if a column exists in a table.
      *
-     * @param string $table
-     * @param string $column
-     * @param bool|null $refresh
-     * @return bool
      * @throws NotSupportedException if there is no support for the current driver type
      */
     public function columnExists(string $table, string $column, ?bool $refresh = null): bool
@@ -429,8 +415,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a primary key name.
-     *
-     * @return string
      */
     public function getPrimaryKeyName(): string
     {
@@ -439,8 +423,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates a foreign key name.
-     *
-     * @return string
      */
     public function getForeignKeyName(): string
     {
@@ -449,8 +431,6 @@ class Connection extends \yii\db\Connection
 
     /**
      * Generates an index name.
-     *
-     * @return string
      */
     public function getIndexName(): string
     {
@@ -462,7 +442,6 @@ class Connection extends \yii\db\Connection
      *
      * If no transaction is currently active, the callback will be invoked immediately.
      *
-     * @param callable $callback
      * @since 4.5.12
      */
     public function onAfterTransaction(callable $callback): void
@@ -507,8 +486,6 @@ class Connection extends \yii\db\Connection
     /**
      * Generates a FK, index, or PK name.
      *
-     * @param string $prefix
-     * @return string
      */
     private function _objectName(string $prefix): string
     {
@@ -519,7 +496,6 @@ class Connection extends \yii\db\Connection
      * Creates a shell command set to the given string
      *
      * @param string $command The command to be executed
-     * @return ShellCommand
      */
     private function _createShellCommand(string $command): ShellCommand
     {
@@ -540,7 +516,6 @@ class Connection extends \yii\db\Connection
      *
      * @param string $command The command to parse tokens in
      * @param string $file The path to the backup file
-     * @return string
      */
     private function _parseCommandTokens(string $command, string $file): string
     {
@@ -562,7 +537,6 @@ class Connection extends \yii\db\Connection
     }
 
     /**
-     * @param ShellCommand $command
      * @throws ShellCommandException
      */
     private function _executeDatabaseShellCommand(ShellCommand $command): void

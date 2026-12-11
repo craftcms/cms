@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql\mutations;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\ElementInterface;
 use craft\elements\Asset;
@@ -45,9 +46,6 @@ use UnitTester;
  */
 class SiteScopedMutationsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private Site $siteA;
@@ -72,8 +70,8 @@ class SiteScopedMutationsTest extends TestCase
 
     /**
      * @param 'entry'|'category'|'tag'|'asset' $type
-     * @dataProvider deleteMutationDataProvider
      */
+    #[DataProvider('deleteMutationDataProvider')]
     public function testDeleteRequiresAllElementSites(string $type): void
     {
         $element = $this->createElement($type);

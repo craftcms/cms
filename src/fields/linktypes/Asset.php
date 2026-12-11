@@ -65,7 +65,7 @@ class Asset extends BaseElementLinkType
                 'label' => Craft::t('app', 'Allowed File Types'),
                 'name' => 'allowedKinds',
                 'options' => Collection::make(AssetsHelper::getAllowedFileKinds())
-                    ->map(fn(array $kind, string $value) => [
+                    ->map(fn(array $kind, string $value): array => [
                         'value' => $value,
                         'label' => $kind['label'],
                     ])
@@ -98,7 +98,7 @@ class Asset extends BaseElementLinkType
         }
 
         return $volumes
-            ->map(fn(Volume $volume) => "volume:$volume->uid")
+            ->map(fn(Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 

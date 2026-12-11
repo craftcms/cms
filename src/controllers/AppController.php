@@ -82,7 +82,7 @@ class AppController extends Controller
                 'class' => UtilityAccess::class,
                 'utility' => UpdatesUtility::class,
                 'only' => ['check-for-updates', 'cache-updates'],
-                'when' => fn() => !Craft::$app->getUser()->checkPermission('performUpdates'),
+                'when' => fn(): bool => !Craft::$app->getUser()->checkPermission('performUpdates'),
             ],
         ]);
     }
@@ -115,7 +115,6 @@ class AppController extends Controller
     /**
      * Returns the HTML for a control panel icon.
      *
-     * @return Response
      * @since 5.7.0
      */
     public function actionIconSvg(): Response
@@ -137,7 +136,6 @@ class AppController extends Controller
     /**
      * Returns the latest Craftnet API headers.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.3.16
      */
@@ -150,7 +148,6 @@ class AppController extends Controller
     /**
      * Processes an API response’s headers.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.3.16
      */
@@ -164,7 +161,7 @@ class AppController extends Controller
 
         // Only admins can relay headers that write license keys or affect trial licensing
         if (!Craft::$app->getUser()->getIsAdmin()) {
-            $headers = array_filter($headers, fn($name) => !in_array(strtolower((string)$name), [
+            $headers = array_filter($headers, fn($name): bool => !in_array(strtolower((string)$name), [
                 'x-craft-allow-trials',
                 'x-craft-license',
                 'x-craft-plugin-licenses',
@@ -180,7 +177,6 @@ class AppController extends Controller
     /**
      * Returns update info.
      *
-     * @return Response
      * @throws BadRequestHttpException if the request doesn't accept a JSON response
      * @throws ForbiddenHttpException if the user doesn't have permission to perform updates or use the Updates utility
      */
@@ -204,7 +200,6 @@ class AppController extends Controller
     /**
      * Caches new update info and then returns it.
      *
-     * @return Response
      * @throws ForbiddenHttpException
      * @since 3.3.16
      */
@@ -225,7 +220,6 @@ class AppController extends Controller
      *
      * @param Updates $updates The updates model
      * @param bool $includeDetails Whether to include update details
-     * @return Response
      */
     private function _updatesResponse(Updates $updates, bool $includeDetails): Response
     {
@@ -270,8 +264,6 @@ class AppController extends Controller
      * services (like [DeployBot](https://deploybot.com/) or [DeployPlace](https://deployplace.com/)) to minimize site
      * downtime after a deployment.
      *
-     * @param bool $applyProjectConfigChanges
-     * @return Response
      * @throws ServerErrorHttpException
      */
     public function actionMigrate(bool $applyProjectConfigChanges = false): Response
@@ -370,8 +362,6 @@ class AppController extends Controller
 
     /**
      * Returns the badge count for the Utilities nav item.
-     *
-     * @return Response
      */
     public function actionGetUtilitiesBadgeCount(): Response
     {
@@ -392,8 +382,6 @@ class AppController extends Controller
 
     /**
      * Returns any alerts that should be displayed in the control panel.
-     *
-     * @return Response
      */
     public function actionGetCpAlerts(): Response
     {
@@ -409,8 +397,6 @@ class AppController extends Controller
 
     /**
      * Shuns a control panel alert for 24 hours.
-     *
-     * @return Response
      */
     public function actionShunCpAlert(): Response
     {
@@ -430,9 +416,6 @@ class AppController extends Controller
     /**
      * Displays a licensing issues takeover page.
      *
-     * @param array $issues
-     * @param string $hash
-     * @return Response
      * @internal
      */
     public function actionLicensingIssues(array $issues, string $hash): Response
@@ -475,7 +458,6 @@ class AppController extends Controller
     /**
      * Sets the license shun cookie.
      *
-     * @return Response
      * @internal
      */
     public function actionSetLicenseShunCookie(): Response
@@ -511,7 +493,6 @@ class AppController extends Controller
     /**
      * Tries a Craft edition on for size.
      *
-     * @return Response
      * @throws BadRequestHttpException if Craft isn’t allowed to test edition upgrades
      */
     public function actionTryEdition(): Response
@@ -543,8 +524,6 @@ class AppController extends Controller
 
     /**
      * Fetches plugin license statuses.
-     *
-     * @return Response
      */
     public function actionGetPluginLicenseInfo(): Response
     {
@@ -557,8 +536,6 @@ class AppController extends Controller
 
     /**
      * Updates a plugin’s license key.
-     *
-     * @return Response
      */
     public function actionUpdatePluginLicense(): Response
     {
@@ -586,7 +563,6 @@ class AppController extends Controller
      * @param Update $update The update model
      * @param string $handle The handle of whatever this update is for
      * @param string $name The name of whatever this update is for
-     * @return array
      */
     private function _transformUpdate(bool $allowUpdates, Update $update, string $handle, string $name): array
     {
@@ -648,8 +624,6 @@ class AppController extends Controller
     /**
      * Returns plugin license info.
      *
-     * @param array|null $pluginLicenses
-     * @return array
      */
     private function _pluginLicenseInfo(?array $pluginLicenses = null): array
     {
@@ -732,7 +706,6 @@ class AppController extends Controller
     /**
      * Sends a broken image.
      *
-     * @return Response
      * @throws InvalidConfigException
      * @since 3.5.0
      */
@@ -753,7 +726,6 @@ class AppController extends Controller
     /**
      * Renders an element for the control panel.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 5.0.0
      */
@@ -852,7 +824,6 @@ class AppController extends Controller
     /**
      * Renders component chips the control panel.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 5.0.0
      */
@@ -877,12 +848,21 @@ class AppController extends Controller
                 throw new BadRequestHttpException('Missing component ID');
             }
 
+            if (!is_string($componentType) || !is_subclass_of($componentType, Chippable::class) || !is_callable([$componentType, 'get'])) {
+                throw new BadRequestHttpException('Invalid component type');
+            }
+
             $component = $componentType::get($id);
             if ($component) {
                 foreach ($componentInfo['instances'] as $config) {
-                    if (!empty($config['overrides'])) {
+                    // Only the name, handle, and description can be overridden (e.g. for entry types in Matrix fields)
+                    $overrides = is_array($config['overrides'] ?? null) ? array_filter(
+                        array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
+                        fn($value) => is_string($value),
+                    ) : [];
+                    if (!empty($overrides)) {
                         $component = clone $component;
-                        Craft::configure($component, Component::cleanseConfig($config['overrides']));
+                        Craft::configure($component, $overrides);
                     }
                     $componentHtml[$componentType][$id][] = Cp::chipHtml($component, $config);
                 }
@@ -893,7 +873,7 @@ class AppController extends Controller
                         'icon' => $component instanceof Iconic ? $component->getIcon() : null,
                         'attributes' => [
                             'data' => [
-                                'type' => get_class($component),
+                                'type' => $component::class,
                                 'id' => $component->getId(),
                             ],
                         ],
@@ -919,7 +899,6 @@ class AppController extends Controller
     /**
      * Returns icon picker options.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionIconPickerOptions(): Response
@@ -937,7 +916,7 @@ class AppController extends Controller
             $setHandles = array_keys($setNames);
         } else {
             // Preserve the requested order
-            $setHandles = array_values(array_unique(array_filter((array)$setHandles, fn($handle) => isset($setNames[$handle]))));
+            $setHandles = array_values(array_unique(array_filter((array)$setHandles, fn($handle): bool => isset($setNames[$handle]))));
         }
 
         $searchTerms = $search !== '' ? explode(' ', Search::normalizeKeywords($search)) : null;

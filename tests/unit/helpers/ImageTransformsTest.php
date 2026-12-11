@@ -18,9 +18,6 @@ use yii\base\InvalidArgumentException;
 
 class ImageTransformsTest extends Unit
 {
-    /**
-     * @var \UnitTester
-     */
     protected \UnitTester $tester;
 
     public array $fullTransform = [
@@ -39,18 +36,15 @@ class ImageTransformsTest extends Unit
         'upscale' => true,
     ];
 
-    public function testCreateTransformFromStringInvalid()
+    public function testCreateTransformFromStringInvalid(): void
     {
-        $this->tester->expectThrowable(ImageTransformException::class, function() {
+        $this->tester->expectThrowable(ImageTransformException::class, function(): void {
             ImageTransforms::createTransformFromString('some_invalid_string');
         });
     }
 
     /**
      * @dataProvider createTransformsFromStringProvider
-     * @param array $expected
-     * @param string $string
-     * @return void
      * @throws ImageTransformException
      */
     public function testCreateTransformFromString(array $expected, string $string): void
@@ -205,7 +199,7 @@ class ImageTransformsTest extends Unit
      */
     public function testNormalizeTransformInvalidClass(array $input): void
     {
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($input) {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function() use ($input): void {
             ImageTransforms::normalizeTransform($input);
         });
     }
@@ -223,9 +217,6 @@ class ImageTransformsTest extends Unit
 
     /**
      * @dataProvider getTransformStringProvider
-     * @param $expected
-     * @param $input
-     * @return void
      */
     public function testGetTransformString($expected, $input): void
     {
@@ -395,12 +386,9 @@ class ImageTransformsTest extends Unit
         $asset->setFilename($remoteFilename);
         (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
 
-        $cachePath = Craft::$app->getPath()->getAssetSourcesPath() . DIRECTORY_SEPARATOR . $asset->id . '.' . $asset->getExtension();
-
         try {
             // First read: nothing cached yet, so it should download the original bytes.
             $sourcePath = ImageTransforms::getLocalImageSource($asset);
-            self::assertSame($cachePath, $sourcePath);
             self::assertSame('original bytes', file_get_contents($sourcePath));
 
             // Change the remote file's content (and mtime) without going through Craft, simulating
@@ -414,7 +402,97 @@ class ImageTransformsTest extends Unit
             self::assertSame('updated bytes', file_get_contents($sourcePath));
         } finally {
             FileHelper::removeDirectory($remoteRoot);
-            FileHelper::unlink($cachePath);
+            FileHelper::deleteQueuedFiles();
+        }
+    }
+
+    /**
+     * Covers #21373: getLocalImageSource() deleted every in-progress temp download for the same file name,
+     * including other processes’ downloads. And with `maxCachedCloudImageSize` set to `0`, every process
+     * shared one cached copy and deleted it after its request, even while other processes were using it.
+     */
+    public function testGetLocalImageSourceLeavesOtherProcessesFilesAlone(): void
+    {
+        $remoteRoot = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . 'mock-non-local-fs-' . uniqid('', true);
+        FileHelper::createDirectory($remoteRoot);
+        $remoteFilename = 'test-image.jpg';
+        file_put_contents($remoteRoot . DIRECTORY_SEPARATOR . $remoteFilename, 'remote bytes');
+
+        $fs = new MockNonLocalFs([
+            'handle' => 'mockNonLocalFs',
+            'name' => 'Mock Non-Local Fs',
+            'path' => $remoteRoot,
+        ]);
+        $volume = new Volume();
+        $volume->setFs($fs);
+
+        $asset = new Asset();
+        $asset->id = 2147483000;
+        $asset->folderPath = '';
+        $asset->setFilename($remoteFilename);
+        (new ReflectionProperty(Asset::class, '_volume'))->setValue($asset, $volume);
+
+        $tempPath = Craft::$app->getPath()->getTempPath();
+
+        // Another process is in the middle of downloading the same asset,
+        $otherDownload = $tempPath . DIRECTORY_SEPARATOR . uniqid('test-image.delimiter.', true) . '.jpg';
+        file_put_contents($otherDownload, 'partial bytes');
+        // and another one is using the shared cached copy.
+        $sharedPath = $asset->getImageTransformSourcePath();
+        file_put_contents($sharedPath, 'shared bytes');
+
+        try {
+            $sourcePath = ImageTransforms::getLocalImageSource($asset);
+            self::assertNotSame($sharedPath, $sourcePath);
+            self::assertSame('remote bytes', file_get_contents($sourcePath));
+
+            // Later calls in the same request reuse this process’s copy
+            self::assertSame($sourcePath, ImageTransforms::getLocalImageSource($asset));
+            self::assertSame('partial bytes', file_get_contents($otherDownload));
+            self::assertSame('shared bytes', file_get_contents($sharedPath));
+
+            // until the asset’s transform data is deleted, such as when its file is replaced
+            Craft::$app->getImageTransforms()->deleteAllTransformData($asset);
+            $newSourcePath = ImageTransforms::getLocalImageSource($asset);
+            self::assertNotSame($sourcePath, $newSourcePath);
+
+            FileHelper::deleteQueuedFiles();
+            self::assertFileDoesNotExist($sourcePath);
+            self::assertFileDoesNotExist($newSourcePath);
+        } finally {
+            FileHelper::removeDirectory($remoteRoot);
+            FileHelper::unlink($otherDownload);
+            FileHelper::unlink($sharedPath);
+        }
+    }
+
+    /**
+     * Covers #21373: storeLocalSource() rewrote the destination in place, truncating it under other processes
+     * that had it open, which crashed ImageMagick with SIGBUS. It should replace the file in one step instead.
+     */
+    public function testStoreLocalSourceReplacesDestinationAtomically(): void
+    {
+        $dir = Craft::$app->getPath()->getTempPath() . DIRECTORY_SEPARATOR . 'store-local-source-' . uniqid('', true);
+        FileHelper::createDirectory($dir);
+        $source = $dir . DIRECTORY_SEPARATOR . 'source.jpg';
+        $destination = $dir . DIRECTORY_SEPARATOR . 'destination.jpg';
+        file_put_contents($source, 'new bytes');
+        file_put_contents($destination, 'old bytes');
+
+        try {
+            // Another process has the current destination open
+            $handle = fopen($destination, 'rb');
+
+            ImageTransforms::storeLocalSource($source, $destination);
+
+            self::assertSame('old bytes', stream_get_contents($handle));
+            fclose($handle);
+            self::assertSame('new bytes', file_get_contents($destination));
+            $files = array_map('basename', FileHelper::findFiles($dir));
+            sort($files);
+            self::assertSame(['destination.jpg', 'source.jpg'], $files);
+        } finally {
+            FileHelper::removeDirectory($dir);
         }
     }
 }

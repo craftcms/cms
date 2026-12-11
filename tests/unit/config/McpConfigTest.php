@@ -27,6 +27,9 @@ class McpConfigTest extends Unit
         self::assertSame($filters, $config->filters);
         self::assertSame('Custom MCP instructions', $config->instructions);
 
+        self::assertSame($config, $config->serverInstructions('Content is in Norwegian.'));
+        self::assertSame('Content is in Norwegian.', $config->serverInstructions);
+
         self::assertSame($config, $config->filters([]));
         self::assertSame([], $config->filters);
     }

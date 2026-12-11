@@ -4,7 +4,11 @@ namespace crafttests\unit\mcp;
 
 use Craft;
 use craft\elements\Entry;
+use craft\enums\PropagationMethod;
 use craft\errors\InvalidElementException;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\Matrix;
+use craft\gql\GqlEntityRegistry;
 use craft\mcp\schema\CustomFieldSchema;
 use craft\test\TestCase;
 use crafttests\fixtures\NemFieldLayoutFixture;
@@ -86,6 +90,137 @@ class CustomFieldSchemaMatrixTest extends TestCase
         ]]);
     }
 
+    public function testSortOrderMustListExistingEntries(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]],
+        ]);
+        [$first, $second] = $this->ids($owner);
+
+        try {
+            $this->save(Entry::find()->id($owner->id)->one(), ['sortOrder' => [$second]]);
+            self::fail('Leaving an existing entry out of sortOrder should be rejected.');
+        } catch (ToolCallException $exception) {
+            self::assertStringContainsString("nemMatrix: `sortOrder` leaves out existing entries $first.", $exception->getMessage());
+        }
+
+        self::assertSame(['First', 'Second'], $this->texts($owner));
+    }
+
+    public function testEmptyValuesKeepExistingEntries(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]],
+        ]);
+
+        $this->save(Entry::find()->id($owner->id)->one(), ['delete' => []]);
+        $this->save(Entry::find()->id($owner->id)->one(), []);
+
+        self::assertSame(['First', 'Second'], $this->texts($owner));
+    }
+
+    public function testEntriesGivenByUidAreCheckedLikeIds(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]],
+        ]);
+        [$first, $second] = array_map(fn(int $id) => Entry::find()->id($id)->status(null)->one(), $this->ids($owner));
+
+        try {
+            $this->save(Entry::find()->id($owner->id)->one(), ['sortOrder' => [$second->uid]]);
+            self::fail('Leaving an existing entry out of sortOrder by UID should be rejected.');
+        } catch (ToolCallException $exception) {
+            self::assertStringContainsString("leaves out existing entries $first->id.", $exception->getMessage());
+        }
+
+        $this->save(Entry::find()->id($owner->id)->one(), [
+            'delete' => [$first->uid],
+            'entries' => [['nemBlock' => ['id' => "uid:$second->uid", 'nemText' => 'Edited']]],
+        ]);
+
+        self::assertSame(['Edited'], $this->texts($owner));
+        self::assertSame([$second->id], $this->ids($owner));
+    }
+
+    public function testDeleteRemovesOnlyListedEntries(): void
+    {
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']], ['nemBlock' => ['nemText' => 'Third']]],
+        ]);
+        [, $second, $third] = $this->ids($owner);
+
+        $owner = $this->save(Entry::find()->id($owner->id)->one(), ['delete' => [$second]]);
+        self::assertSame(['First', 'Third'], $this->texts($owner));
+
+        $owner = $this->save(Entry::find()->id($owner->id)->one(), [
+            'sortOrder' => ['new1'],
+            'delete' => [$this->ids($owner)[0], $third],
+            'entries' => [['nemBlock' => ['id' => 'new1', 'nemText' => 'Replacement']]],
+        ]);
+        self::assertSame(['Replacement'], $this->texts($owner));
+    }
+
+    public function testNestedMatrixValuesFollowTheSameRules(): void
+    {
+        $this->nestMatrixInBlocks();
+        $owner = $this->save($this->owner(), [
+            'entries' => [['nemBlock' => ['nemText' => 'Column', 'nemInner' => ['entries' => [
+                ['nemBlock' => ['nemText' => 'A']],
+                ['nemBlock' => ['nemText' => 'B']],
+            ]]]]],
+        ]);
+        $column = $this->ids($owner)[0];
+        [$a, $b] = $this->ids(Entry::find()->id($column)->status(null)->one(), 'nemInner');
+        $reload = fn() => Entry::find()->id($owner->id)->one();
+        $update = fn(array $inner, int|string $id = null): array => ['entries' => [['nemBlock' => ['id' => $id ?? $column, 'nemInner' => $inner]]]];
+
+        // The parent entry can be given by ID or UID
+        foreach ([$column, 'uid:' . Entry::find()->id($column)->status(null)->one()->uid] as $id) {
+            try {
+                $this->save($reload(), $update(['sortOrder' => [$b]], $id));
+                self::fail('Leaving a nested entry out of sortOrder should be rejected.');
+            } catch (ToolCallException $exception) {
+                self::assertStringContainsString("nemMatrix[$column].nemInner: `sortOrder` leaves out existing entries $a.", $exception->getMessage());
+            }
+        }
+
+        $this->save($reload(), $update([
+            'sortOrder' => [$b, 'new1'],
+            'delete' => [$a],
+            'entries' => [['nemBlock' => ['id' => 'new1', 'nemText' => 'C']]],
+        ]));
+
+        self::assertSame(['B', 'C'], $this->texts(Entry::find()->id($column)->status(null)->one(), 'nemInner'));
+    }
+
+    public function testSchemaDescribesDeleteForNestedMatrixFields(): void
+    {
+        $this->nestMatrixInBlocks();
+        $schema = (new CustomFieldSchema())->forElement($this->owner());
+        $inner = $schema['properties']['nemMatrix']['properties']['entries']['items']['properties']['nemBlock']['properties']['nemInner'];
+
+        self::assertArrayHasKey('delete', $schema['properties']['nemMatrix']['properties']);
+        self::assertArrayHasKey('delete', $inner['properties']);
+    }
+
+    /**
+     * Adds a Matrix field to the NEM block entry type, so blocks can hold blocks.
+     */
+    private function nestMatrixInBlocks(): void
+    {
+        $inner = new Matrix(['name' => 'NEM Inner', 'handle' => 'nemInner', 'propagationMethod' => PropagationMethod::None]);
+        $inner->setEntryTypes([Craft::$app->getEntries()->getEntryTypeByHandle('nemBlock')]);
+        self::assertTrue(Craft::$app->getFields()->saveField($inner));
+
+        $layout = Craft::$app->getEntries()->getEntryTypeByHandle('nemBlock')->getFieldLayout();
+        $tab = $layout->getTabs()[0];
+        $tab->setElements([...$tab->getElements(), new CustomField($inner)]);
+        self::assertTrue(Craft::$app->getFields()->saveLayout($layout));
+
+        Craft::$app->getEntries()->refreshEntryTypes();
+        GqlEntityRegistry::flush();
+    }
+
     private function owner(): Entry
     {
         return new Entry([
@@ -107,11 +242,23 @@ class CustomFieldSchemaMatrixTest extends TestCase
     }
 
     /** @return list<string|null> */
-    private function texts(Entry $owner): array
+    private function texts(Entry $owner, string $handle = 'nemMatrix'): array
     {
         return array_map(
             static fn(Entry $entry): ?string => $entry->getFieldValue('nemText'),
-            Entry::find()->ownerId($owner->id)->status(null)->orderBy(['elements_owners.sortOrder' => SORT_ASC])->all(),
+            $this->entries($owner, $handle),
         );
+    }
+
+    /** @return list<int> */
+    private function ids(Entry $owner, string $handle = 'nemMatrix'): array
+    {
+        return array_map(static fn(Entry $entry): int => $entry->id, $this->entries($owner, $handle));
+    }
+
+    /** @return list<Entry> */
+    private function entries(Entry $owner, string $handle): array
+    {
+        return Entry::find()->ownerId($owner->id)->field($handle)->status(null)->orderBy(['elements_owners.sortOrder' => SORT_ASC])->all();
     }
 }

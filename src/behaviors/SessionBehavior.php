@@ -116,8 +116,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Retrieves a notice from the user’s flash data.
-     *
-     * @return string|null
      */
     public function getNotice(): ?string
     {
@@ -131,7 +129,6 @@ class SessionBehavior extends Behavior
     /**
      * Retrieves a success message from the user’s flash data.
      *
-     * @return string|null
      * @since 4.2.0
      */
     public function getSuccess(): ?string
@@ -145,8 +142,6 @@ class SessionBehavior extends Behavior
 
     /**
      * Retrieves an error message from the user’s flash data.
-     *
-     * @return string|null
      */
     public function getError(): ?string
     {
@@ -162,7 +157,7 @@ class SessionBehavior extends Behavior
         return $this->owner->getFlash("cp-notification-$type")[0] ?? null;
     }
 
-    private function _setNotificationFlash(string $type, string $message, array $settings = [])
+    private function _setNotificationFlash(string $type, string $message, array $settings = []): void
     {
         $this->owner->setFlash("cp-notification-$type", [$message, $settings]);
     }
@@ -260,8 +255,6 @@ JS
 
     /**
      * Authorizes the user to perform an action for the duration of the session.
-     *
-     * @param string $action
      */
     public function authorize(string $action): void
     {
@@ -282,8 +275,6 @@ JS
 
     /**
      * Deauthorizes the user from performing an action.
-     *
-     * @param string $action
      */
     public function deauthorize(string $action): void
     {
@@ -306,8 +297,6 @@ JS
     /**
      * Returns whether the user is authorized to perform an action.
      *
-     * @param string $action
-     * @return bool
      */
     public function checkAuthorization(string $action): bool
     {

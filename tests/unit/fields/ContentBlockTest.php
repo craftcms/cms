@@ -75,7 +75,7 @@ class ContentBlockTest extends TestCase
             'type' => Section::TYPE_CHANNEL,
         ]);
         $this->section->setEntryTypes([$this->entryType]);
-        $this->section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $this->section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => false,
         ]), [$this->_primarySiteId(), $this->_otherSiteId()]));
@@ -135,7 +135,7 @@ class ContentBlockTest extends TestCase
         self::assertCount(3, $entries);
 
         $entryQueries = 0;
-        $handler = function() use (&$entryQueries) {
+        $handler = function() use (&$entryQueries): void {
             $entryQueries++;
         };
         Event::on(EntryQuery::class, ElementQuery::EVENT_BEFORE_PREPARE, $handler);

@@ -21,9 +21,6 @@ use craft\elements\Tag;
  */
 abstract class TagFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     protected array $groupIds = [];
 
     /**

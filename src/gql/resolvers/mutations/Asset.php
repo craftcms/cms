@@ -52,11 +52,6 @@ class Asset extends ElementMutationResolver
     /**
      * Save an asset using the passed arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return AssetElement
      * @throws Throwable if reasons.
      */
     public function saveAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AssetElement
@@ -151,11 +146,6 @@ class Asset extends ElementMutationResolver
     /**
      * Delete an asset identified by the arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return bool
      * @throws Throwable if reasons.
      */
     public function deleteAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
@@ -213,9 +203,6 @@ class Asset extends ElementMutationResolver
     /**
      * Handle file upload.
      *
-     * @param AssetElement $asset
-     * @param array $fileInformation
-     * @return bool
      * @throws Exception
      */
     protected function handleUpload(AssetElement $asset, array $fileInformation): bool
@@ -353,7 +340,7 @@ class Asset extends ElementMutationResolver
             'curl' => [
                 CURLOPT_RESOLVE => ["$host:$port:" . implode(',', $ips)],
             ],
-            RequestOptions::ON_STATS => function(TransferStats $stats) use ($url) {
+            RequestOptions::ON_STATS => function(TransferStats $stats) use ($url): void {
                 // Validate the IP again, in case the cURL handler isn’t in use (so CURLOPT_RESOLVE was ignored)
                 $ip = $stats->getHandlerStat('primary_ip');
                 if ($ip && !$this->urlValidator()->validateIp($ip)) {
@@ -363,11 +350,6 @@ class Asset extends ElementMutationResolver
         ]);
     }
 
-    /**
-     * Create the guzzle client.
-     *
-     * @return Client
-     */
     protected function createGuzzleClient(): Client
     {
         return Craft::createGuzzleClient();

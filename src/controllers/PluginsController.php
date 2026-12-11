@@ -44,8 +44,6 @@ class PluginsController extends Controller
 
     /**
      * Installs a plugin.
-     *
-     * @return Response|null
      */
     public function actionInstallPlugin(): ?Response
     {
@@ -62,8 +60,6 @@ class PluginsController extends Controller
 
     /**
      * Installs a plugin.
-     *
-     * @return Response
      */
     public function actionSwitchEdition(): Response
     {
@@ -77,8 +73,6 @@ class PluginsController extends Controller
 
     /**
      * Uninstalls a plugin.
-     *
-     * @return Response|null
      */
     public function actionUninstallPlugin(): ?Response
     {
@@ -96,7 +90,6 @@ class PluginsController extends Controller
      *
      * @param string $handle The plugin’s handle
      * @param PluginInterface|null $plugin The plugin, if there were validation errors
-     * @return mixed
      * @throws NotFoundHttpException if the requested plugin cannot be found
      */
     public function actionEditPluginSettings(string $handle, ?PluginInterface $plugin = null): mixed
@@ -123,8 +116,6 @@ class PluginsController extends Controller
 
     /**
      * Enables a plugin.
-     *
-     * @return Response|null
      */
     public function actionEnablePlugin(): ?Response
     {
@@ -139,8 +130,6 @@ class PluginsController extends Controller
 
     /**
      * Disables a plugin.
-     *
-     * @return Response|null
      */
     public function actionDisablePlugin(): ?Response
     {
@@ -157,7 +146,6 @@ class PluginsController extends Controller
     /**
      * Saves a plugin’s settings.
      *
-     * @return Response|null
      * @throws NotFoundHttpException if the requested plugin cannot be found
      */
     public function actionSavePluginSettings(): ?Response

@@ -241,9 +241,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * Returns an address attribute label.
      *
-     * @param string $attribute
-     * @param string $countryCode
-     * @return string|null
      * @deprecated in 4.3.0. [[\craft\services\Addresses::getFieldLabel()]] should be used instead.
      */
     public static function addressAttributeLabel(string $attribute, string $countryCode): ?string
@@ -514,7 +511,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params) => <<<JS
+            $view->registerJsWithVars(fn($id, $params): string => <<<JS
     (() => {
       $('#' + $id).on('activate', function() {
         new Craft.CpScreenSlideout('fields/edit-field', {params: $params});
@@ -678,7 +675,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
 
     /**
      * Returns whether the element’s `title` attribute should be validated
-     * @return bool
      */
     protected function shouldValidateTitle(): bool
     {
@@ -701,7 +697,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
         $nullFields = array_filter(
             array_diff(self::_addressAttributes(), $usedFields),
-            fn(string $attribute) => !in_array($attribute, ['givenName', 'familyName', 'additionalName']),
+            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName']),
         );
 
         foreach ($nullFields as $field) {
@@ -756,7 +752,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                 $attr,
                 'required',
                 'on' => self::SCENARIO_LIVE,
-                'when' => function(Address $model, string $attribute) use ($addressesService) {
+                'when' => function(Address $model, string $attribute) use ($addressesService): bool {
                     $formatter = $addressesService->getAddressFormatRepository()->get($this->countryCode);
                     return in_array($attribute, $formatter->getRequiredFields());
                 },

@@ -39,9 +39,6 @@ use yii\base\InvalidConfigException;
  */
 class CustomField extends BaseField
 {
-    /**
-     * @var UserCondition
-     */
     private static UserCondition $defaultEditCondition;
 
     /**
@@ -49,9 +46,6 @@ class CustomField extends BaseField
      */
     private static array $defaultElementEditConditions = [];
 
-    /**
-     * @return UserCondition
-     */
     private static function defaultEditCondition(): UserCondition
     {
         return self::$defaultEditCondition ??= User::createCondition();
@@ -59,7 +53,6 @@ class CustomField extends BaseField
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @return ElementConditionInterface
      */
     private static function defaultElementEditCondition(string $elementType): ElementConditionInterface
     {
@@ -104,7 +97,6 @@ class CustomField extends BaseField
 
     /**
      * @inheritdoc
-     * @param FieldInterface|null $field
      */
     public function __construct(?FieldInterface $field = null, $config = [])
     {
@@ -356,7 +348,7 @@ class CustomField extends BaseField
             $field = $this->getField();
             // include field type display name in the field layout designer's keywords
             $fieldTypeKeyword = [$field->displayName()];
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // fail silently
         }
 
@@ -368,7 +360,6 @@ class CustomField extends BaseField
     /**
      * Returns the custom field this layout field is based on.
      *
-     * @return FieldInterface
      * @throws InvalidConfigException
      * @throws FieldNotFoundException
      */
@@ -389,8 +380,6 @@ class CustomField extends BaseField
 
     /**
      * Sets the custom field this layout field is based on.
-     *
-     * @param FieldInterface $field
      */
     public function setField(FieldInterface $field): void
     {
@@ -414,8 +403,6 @@ class CustomField extends BaseField
 
     /**
      * Returns the UID of the field this layout field is based on.
-     *
-     * @return string
      */
     public function getFieldUid(): string
     {
@@ -424,8 +411,6 @@ class CustomField extends BaseField
 
     /**
      * Sets the UID of the field this layout field is based on.
-     *
-     * @param string $uid
      */
     public function setFieldUid(string $uid): void
     {
@@ -436,7 +421,6 @@ class CustomField extends BaseField
     /**
      * Sets the ID of the field this layout field is based on.
      *
-     * @param int $id
      * @since 5.10.0
      */
     public function setFieldId(int $id): void
@@ -451,7 +435,6 @@ class CustomField extends BaseField
     /**
      * Returns the field’s original handle.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getOriginalHandle(): string
@@ -470,7 +453,6 @@ class CustomField extends BaseField
     /**
      * Returns the edit condition for this layout element.
      *
-     * @return UserCondition|null
      * @since 5.7.0
      */
     public function getEditCondition(): ?UserCondition
@@ -497,7 +479,6 @@ class CustomField extends BaseField
     /**
      * Returns the element edit condition for this layout element.
      *
-     * @return ElementConditionInterface|null
      * @since 5.9.0
      */
     public function getElementEditCondition(): ?ElementConditionInterface
@@ -596,7 +577,7 @@ class CustomField extends BaseField
         return ArrayHelper::merge($attributes, [
             'id' => "{$field->handle}-field",
             'data' => [
-                'type' => get_class($field),
+                'type' => $field::class,
             ],
         ]);
     }
@@ -800,8 +781,6 @@ class CustomField extends BaseField
     /**
      * Returns whether the field can be edited by the current user.
      *
-     * @param ElementInterface|null $element
-     * @return bool
      * @since 5.7.0
      */
     public function editable(?ElementInterface $element): bool
@@ -836,7 +815,7 @@ class CustomField extends BaseField
             ($element->id ?? false) &&
             !$static
         );
-        $html = $view->namespaceInputs(fn() => (string)parent::formHtml($element, $static), 'fields');
+        $html = $view->namespaceInputs(fn(): string => (string)parent::formHtml($element, $static), 'fields');
         $view->setIsDeltaRegistrationActive($isDeltaRegistrationActive);
 
         return $html;

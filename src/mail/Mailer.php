@@ -60,7 +60,7 @@ class Mailer extends \yii\symfonymailer\Mailer
     /**
      * Composes a new email based on a given key.
      *
-     * Craft has four predefined email keys: account_activation, verify_new_email, forgot_password, and test_email.
+     * Craft has five predefined email keys: account_activation, verify_new_email, forgot_password, account_locked, and test_email.
      *
      * ```php
      * $mailer = Craft::$app->getMailer();
@@ -240,11 +240,13 @@ class Mailer extends \yii\symfonymailer\Mailer
                 $sitesService->setCurrentSite($currentSite);
             }
 
-            $view->setTemplateMode($originalTemplateMode);
-
+            // Restore the site Twig environment before switching back to the original template mode,
+            // since setTwig() sets the environment for the current template mode
             if ($twig) {
                 $view->setTwig($twig);
             }
+
+            $view->setTemplateMode($originalTemplateMode);
 
             Craft::configure($this, $originalSettings);
         }

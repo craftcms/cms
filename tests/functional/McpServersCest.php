@@ -9,15 +9,20 @@ namespace crafttests\functional;
 
 use Craft;
 use craft\db\Table;
+use craft\elements\Asset;
 use craft\elements\User;
+use craft\filters\BasicHttpAuthLogin;
+use craft\helpers\Db;
 use craft\helpers\StringHelper;
 use craft\helpers\UrlHelper;
 use craft\mcp\Settings;
 use craft\oauth\User as OAuthUser;
 use craft\services\Mcp;
+use DateTime;
 use FunctionalTester;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
+use League\OAuth2\Server\Exception\OAuthServerException;
 use ReflectionProperty;
 
 /**
@@ -116,19 +121,73 @@ class McpServersCest
         $I->dontSeeResponseCodeIs(403);
     }
 
+    public function testControlPanelEndpointPagesAreOpenToEveryone(FunctionalTester $I): void
+    {
+        $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
+        $this->settings(['enabled' => true, 'route' => "/$cpTrigger/mcp", 'authorizationRoute' => "/$cpTrigger/mcp/auth"]);
+        $I->haveHttpHeader('Accept', 'text/html');
+
+        foreach ([null, [], ['accessCp']] as $permissions) {
+            if ($permissions !== null) {
+                $I->amLoggedInAs($this->user($permissions));
+            }
+
+            $I->amOnPage("/$cpTrigger/mcp");
+            $I->seeResponseCodeIs(200);
+            $I->see('Manage this site from your AI assistant');
+            $I->seeInSource("$cpTrigger/mcp/auth");
+        }
+    }
+
     public function testUploadUrlsWorkOnControlPanelEndpoints(FunctionalTester $I): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
         $this->settings(['enabled' => true, 'route' => "/$general->cpTrigger/mcp", 'authorizationRoute' => "/$general->cpTrigger/mcp"]);
 
-        // Upload URLs use the authenticated server's endpoint, and their token routes them to the upload action,
-        // which rejects this unreserved upload with a JSON error, even though upload clients like curl don't ask for
-        // JSON, rather than with a control panel page
-        $token = Craft::$app->getTokens()->createToken(['mcp/upload', ['uploadId' => StringHelper::UUID()]]);
+        // Upload URLs use the authenticated server's endpoint, and their token routes them to the uploads/transfer
+        // action, which rejects this unreserved upload with a JSON error, even though upload clients like curl don't
+        // ask for JSON, rather than with a control panel page
+        $token = Craft::$app->getTokens()->createToken(['uploads/transfer', ['uploadId' => StringHelper::UUID()]]);
         $I->haveHttpHeader('Accept', '*/*');
         $I->sendAjaxPostRequest("/$general->cpTrigger/mcp?$general->tokenParam=$token");
         $I->seeResponseCodeIs(404);
         $I->assertStringContainsString('This upload URL is not valid', json_decode($I->grabPageSource(), true)['error']);
+    }
+
+    public function testDownloadUrlsWorkOnceOnControlPanelEndpoints(FunctionalTester $I): void
+    {
+        $general = Craft::$app->getConfig()->getGeneral();
+        $this->settings(['enabled' => true, 'route' => "/$general->cpTrigger/mcp", 'authorizationRoute' => "/$general->cpTrigger/mcp"]);
+        $admin = User::find()->admin()->one();
+        $path = Craft::$app->getPath()->getTempPath() . '/notes.txt';
+        file_put_contents($path, 'Private notes');
+        $asset = new Asset([
+            'tempFilePath' => $path,
+            'filename' => 'notes.txt',
+            'newFolderId' => Craft::$app->getAssets()->getUserTemporaryUploadFolder($admin)->id,
+            'uploaderId' => $admin->id,
+        ]);
+        $asset->avoidFilenameConflicts = true;
+        $asset->setScenario(Asset::SCENARIO_CREATE);
+        $I->assertTrue(Craft::$app->getElements()->saveElement($asset));
+        $route = ['assets/download-file', ['assetId' => $asset->id, 'userId' => $admin->id]];
+
+        // Download URLs use the authenticated server's endpoint, and their token routes them to the asset's file
+        $token = Craft::$app->getTokens()->createToken($route, 1);
+        $I->amOnPage("/$general->cpTrigger/mcp?$general->tokenParam=$token");
+        $I->seeResponseCodeIs(200);
+        $I->assertSame('Private notes', $I->grabPageSource());
+
+        $I->amOnPage("/$general->cpTrigger/mcp?$general->tokenParam=$token");
+        $I->seeResponseCodeIsClientError();
+
+        // The user must still be able to view the asset. Functional tests share the URL manager, which would merge in
+        // the first request's route params.
+        Craft::$app->getUrlManager()->setRouteParams([], false);
+        $route[1]['userId'] = $this->user(['accessCp'])->id;
+        $token = Craft::$app->getTokens()->createToken($route, 1);
+        $I->amOnPage("/$general->cpTrigger/mcp?$general->tokenParam=$token");
+        $I->seeResponseCodeIs(404);
     }
 
     public function testSiteEndpointsDoNotRequireControlPanelAccess(FunctionalTester $I): void
@@ -138,6 +197,63 @@ class McpServersCest
         $I->sendAjaxPostRequest('/mcp');
         $I->dontSeeResponseCodeIs(401);
         $I->dontSeeResponseCodeIs(403);
+    }
+
+    public function testAuthenticatedServerRequiresPermission(FunctionalTester $I): void
+    {
+        $this->settings(['enabled' => true, 'route' => '/mcp']);
+
+        // Users without the permission can't authorize clients
+        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($this->user([], false)));
+
+        // Admins don't need it
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->token(User::find()->admin()->one()));
+        $I->sendAjaxPostRequest('/mcp');
+        $I->dontSeeResponseCodeIs(401);
+
+        // Tokens stop working when the user loses it
+        $user = $this->user([]);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->token($user));
+        $I->sendAjaxPostRequest('/mcp');
+        $I->dontSeeResponseCodeIs(401);
+        Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+        $I->sendAjaxPostRequest('/mcp');
+        $I->seeResponseCodeIs(401);
+    }
+
+    public function testBasicHttpAuthLogin(FunctionalTester $I): void
+    {
+        $this->settings(['enabled' => true, 'route' => '/mcp']);
+        $config = Craft::$app->getConfig()->getMcp();
+        $config->filters = [BasicHttpAuthLogin::class];
+        $user = $this->user([]);
+        $user->newPassword = 'correct horse';
+        Craft::$app->getElements()->saveElement($user, false);
+
+        try {
+            // Craft only signs in requests with a user agent and IP address
+            $I->haveHttpHeader('User-Agent', 'MCP client');
+            $I->haveServerParameter('REMOTE_ADDR', '127.0.0.1');
+            // Basic auth isn't scoped, so the user gets every MCP scope
+            $I->haveHttpHeader('Authorization', 'Basic ' . base64_encode("$user->username:correct horse"));
+            $I->sendAjaxPostRequest('/mcp');
+            $I->dontSeeResponseCodeIs(401);
+            $I->assertSame($user->id, Craft::$app->getUser()->getId());
+            $I->assertEqualsCanonicalizing([Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN], Craft::$app->get('mcp')->tokenScopes);
+
+            // Users without the permission are rejected, as with access tokens
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, []);
+            $I->sendAjaxPostRequest('/mcp');
+            $I->seeResponseCodeIs(401);
+            Craft::$app->getUserPermissions()->saveUserPermissions($user->id, ['accessMcp']);
+
+            // Locked accounts are rejected, as with access tokens
+            Craft::$app->getDb()->createCommand()->update(Table::USERS, ['locked' => true, 'lockoutDate' => Db::prepareDateForDb(new DateTime())], ['id' => $user->id])->execute();
+            $I->sendAjaxPostRequest('/mcp');
+            $I->seeResponseCodeIs(401);
+        } finally {
+            $config->filters = [];
+        }
     }
 
     public function testControlPanelDomainWithoutTrigger(FunctionalTester $I): void
@@ -239,14 +355,45 @@ class McpServersCest
         }
     }
 
+    public function testControlPanelEndpointsAreOnlyInTheControlPanel(FunctionalTester $I): void
+    {
+        $general = Craft::$app->getConfig()->getGeneral();
+        $original = ['baseCpUrl' => $general->baseCpUrl];
+        $this->settings(['enabled' => true, 'route' => "/$general->cpTrigger/mcp", 'authorizationRoute' => "/$general->cpTrigger/mcp/auth"]);
+        $I->haveHttpHeader('Authorization', 'Bearer ' . $this->token($this->user([])));
+
+        // Action URLs are site requests, which don't require control panel access
+        $I->sendAjaxPostRequest('/actions/mcp/authenticated');
+        $I->seeResponseCodeIs(404);
+
+        $general->baseCpUrl = 'https://cp.example.com';
+
+        try {
+            // On the site's domain, paths beginning with the trigger are site requests too
+            $I->sendAjaxPostRequest("/$general->cpTrigger/mcp/auth");
+            $I->seeResponseCodeIs(404);
+
+            $I->haveServerParameter('HTTP_HOST', 'cp.example.com');
+            $I->haveServerParameter('HTTPS', 'on');
+            $I->sendAjaxPostRequest("/$general->cpTrigger/mcp/auth");
+            $I->seeResponseCodeIs(403);
+        } finally {
+            Craft::configure($general, $original);
+        }
+    }
+
     private function settings(array $config): void
     {
         $mcp = Craft::$app->get('mcp');
         (new ReflectionProperty($mcp, 'settings'))->setValue($mcp, new Settings($config));
     }
 
-    private function user(array $permissions): User
+    private function user(array $permissions, bool $accessMcp = true): User
     {
+        if ($accessMcp) {
+            $permissions[] = 'accessMcp';
+        }
+
         $user = new User([
             'username' => 'mcp-' . StringHelper::randomString(6),
             'email' => 'mcp-' . StringHelper::randomString(6) . '@example.com',

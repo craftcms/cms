@@ -44,9 +44,6 @@ class IpRateLimitIdentityTest extends TestCase
         $this->request = Craft::$app->getRequest();
     }
 
-    /**
-     * @return void
-     */
     public function testGetRateLimit(): void
     {
         [$limit, $window] = $this->identity->getRateLimit($this->request, $this->action);
@@ -54,9 +51,6 @@ class IpRateLimitIdentityTest extends TestCase
         self::assertSame(10, $window);
     }
 
-    /**
-     * @return void
-     */
     public function testLoadAllowanceReturnsDefaultWhenCacheEmpty(): void
     {
         [$allowance, $timestamp] = $this->identity->loadAllowance($this->request, $this->action);
@@ -64,9 +58,6 @@ class IpRateLimitIdentityTest extends TestCase
         self::assertEqualsWithDelta(time(), $timestamp, 1);
     }
 
-    /**
-     * @return void
-     */
     public function testSaveAndLoadAllowance(): void
     {
         $this->identity->saveAllowance($this->request, $this->action, 1, 1000000);
@@ -76,9 +67,6 @@ class IpRateLimitIdentityTest extends TestCase
         self::assertSame(1000000, $timestamp);
     }
 
-    /**
-     * @return void
-     */
     public function testDifferentIpsGetIndependentAllowances(): void
     {
         // Save allowance for first IP

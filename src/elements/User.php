@@ -507,7 +507,7 @@ class User extends Element implements IdentityInterface
         return array_merge(parent::defineCardAttributes(), [
             'email' => [
                 'label' => Craft::t('app', 'Email'),
-                'placeholder' => fn() => 'test@example.com',
+                'placeholder' => fn(): string => 'test@example.com',
             ],
             'username' => [
                 'label' => Craft::t('app', 'Username'),
@@ -803,14 +803,12 @@ class User extends Element implements IdentityInterface
     private NestedElementManager $_addressManager;
 
     /**
-     * @var string|null
      * @see getName()
      * @see setName()
      */
     private ?string $_name = null;
 
     /**
-     * @var string|bool|null
      * @see getFriendlyName()
      * @see setFriendlyName()
      */
@@ -869,8 +867,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Use the full name or username as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -976,7 +972,7 @@ class User extends Element implements IdentityInterface
     {
         $rules = parent::defineRules();
 
-        $treatAsActive = fn() => $this->getIsCredentialed() || in_array($this->getScenario(), [
+        $treatAsActive = fn(): bool => $this->getIsCredentialed() || in_array($this->getScenario(), [
             self::SCENARIO_REGISTRATION,
             self::SCENARIO_ACTIVATION,
         ]);
@@ -987,7 +983,7 @@ class User extends Element implements IdentityInterface
         $rules[] = [['email', 'unverifiedEmail'], 'email', 'enableIDN' => App::supportsIdn(), 'enableLocalIDN' => App::supportsIdn()];
         $rules[] = [['email', 'username', 'fullName', 'firstName', 'lastName', 'password', 'unverifiedEmail'], 'string', 'max' => 255];
         $rules[] = [['verificationCode'], 'string', 'max' => 100];
-        $rules[] = [['email'], 'required', 'when' => fn() => !$this->getIsDraft()];
+        $rules[] = [['email'], 'required', 'when' => fn(): bool => !$this->getIsDraft()];
         $rules[] = [['lastLoginAttemptIp'], 'string', 'max' => 45];
 
         $generalConfig = Craft::$app->getConfig()->getGeneral();
@@ -1047,7 +1043,7 @@ class User extends Element implements IdentityInterface
         ];
 
         $rules[] = [
-            ['fullName', 'firstName', 'lastName', 'username'], function($attribute, $params, Validator $validator) {
+            ['fullName', 'firstName', 'lastName', 'username'], function($attribute, $params, Validator $validator): void {
                 if (str_contains($this->$attribute, '://')) {
                     $validator->addError($this, $attribute, Craft::t('app', 'Invalid value “{value}”.'));
                 }
@@ -1185,10 +1181,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Validates the unverifiedEmail value is unique.
-     *
-     * @param string $attribute
-     * @param array|null $params
-     * @param InlineValidator $validator
      */
     public function validateUnverifiedEmail(string $attribute, ?array $params, InlineValidator $validator): void
     {
@@ -1264,7 +1256,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns a nested element manager for the user’s addresses.
      *
-     * @return NestedElementManager
      * @since 5.0.0
      */
     public function getAddressManager(): NestedElementManager
@@ -1360,8 +1351,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Handles an invalid login for a user and sets the authError param.
-     *
-     * @return void
      */
     public function handleInvalidLoginParam(): void
     {
@@ -1379,7 +1368,6 @@ class User extends Element implements IdentityInterface
      * Determines whether the user is allowed to be logged in with a given password.
      *
      * @param string $password The user’s plain text password.
-     * @return bool
      */
     public function authenticate(string $password): bool
     {
@@ -1418,7 +1406,6 @@ class User extends Element implements IdentityInterface
      *
      * @param PublicKeyCredentialRequestOptions|array|string $requestOptions The public key credential request options
      * @param string $response The authentication response data
-     * @return bool
      * @since 5.0.0
      *
      * TODO: change the signature in v6 - $requestOptions only really accepts a string
@@ -1469,8 +1456,6 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     public function getRef(): ?string
     {
@@ -1526,10 +1511,10 @@ class User extends Element implements IdentityInterface
         }
 
         if (is_numeric($group)) {
-            return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g) => $g->id == $group);
+            return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->id == $group);
         }
 
-        return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g) => $g->handle === $group);
+        return ArrayHelper::contains($this->getGroups(), fn(UserGroup $g): bool => $g->handle === $group);
     }
 
     /**
@@ -1590,9 +1575,6 @@ class User extends Element implements IdentityInterface
         return $this->_name;
     }
 
-    /**
-     * @return string
-     */
     private function _defineName(): string
     {
         // Fire a 'defineName' event
@@ -1610,7 +1592,6 @@ class User extends Element implements IdentityInterface
     /**
      * Sets the user’s name.
      *
-     * @param string $name
      * @since 3.7.0
      */
     public function setName(string $name): void
@@ -1633,9 +1614,6 @@ class User extends Element implements IdentityInterface
         return $this->_friendlyName ?: null;
     }
 
-    /**
-     * @return string|null
-     */
     private function _defineFriendlyName(): ?string
     {
         // Fire a 'defineFriendlyName' event
@@ -1653,7 +1631,6 @@ class User extends Element implements IdentityInterface
     /**
      * Sets the user’s friendly name.
      *
-     * @param string $friendlyName
      * @since 3.7.0
      */
     public function setFriendlyName(string $friendlyName): void
@@ -1886,7 +1863,6 @@ XML;
     /**
      * Returns whether the user can register additional users.
      *
-     * @return bool
      * @since 5.0.0
      */
     final public function canRegisterUsers(): bool
@@ -1900,7 +1876,6 @@ XML;
     /**
      * Returns whether the user is authorized to assign any user groups to users.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function canAssignUserGroups(): bool
@@ -1925,8 +1900,6 @@ XML;
     /**
      * Returns whether the user has shunned a given message.
      *
-     * @param string $message
-     * @return bool
      */
     public function hasShunned(string $message): bool
     {
@@ -2162,7 +2135,7 @@ XML;
                         'label' => Craft::t('app', 'Copy impersonation URL…'),
                     ];
 
-                    $view->registerJsWithVars(fn($id, $userId, $message) => <<<JS
+                    $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
       Craft.sendActionRequest('POST', 'users/get-impersonation-url', {
@@ -2253,7 +2226,7 @@ JS, [
     {
         $id = sprintf('action-copy-password-reset-url-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $userId, $message) => <<<JS
+        $view->registerJsWithVars(fn($id, $userId, $message): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(() => {
     Craft.sendActionRequest('POST', 'users/get-password-reset-url', {
@@ -2338,7 +2311,6 @@ JS, [
     /**
      * Returns whether the user prefers to have form fields autofocused on page load.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function getAutofocusPreferred(): bool
@@ -2349,9 +2321,7 @@ JS, [
     /**
      * Validates and returns a locale ID.
      *
-     * @param string|null $locale
      * @param bool $checkAllLocales Whether to check all known locale IDs, rather than just the app locales
-     * @return string|null
      */
     private function _validateLocale(?string $locale, bool $checkAllLocales): ?string
     {
@@ -2404,8 +2374,6 @@ JS, [
 
     /**
      * Sets the user’s photo.
-     *
-     * @param Asset|null $photo
      */
     public function setPhoto(?Asset $photo = null): void
     {
@@ -2733,8 +2701,6 @@ JS, [
      * Validates a cookie's stored user agent against the current request's user agent string,
      * if the 'requireMatchingUserAgentForSession' config setting is enabled.
      *
-     * @param string $userAgent
-     * @return bool
      */
     private function _validateUserAgent(string $userAgent): bool
     {

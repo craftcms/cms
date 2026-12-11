@@ -47,9 +47,6 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
         parent::setAttributes($values, $safeOnly);
     }
 
-    /**
-     * @return array
-     */
     protected function options(): array
     {
         $options = [];

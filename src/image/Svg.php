@@ -29,19 +29,10 @@ class Svg extends Image
     public const SVG_CLEANUP_WIDTH_RE = '/(<svg[^>]*\s)width="[\d\.]+%"/i';
     public const SVG_CLEANUP_HEIGHT_RE = '/(<svg[^>]*\s)height="[\d\.]+%"/i';
 
-    /**
-     * @var string|null
-     */
     private ?string $_svgContent = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_height = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_width = null;
 
     /**
@@ -249,8 +240,6 @@ class Svg extends Image
 
     /**
      * Returns the SVG string.
-     *
-     * @return string
      */
     public function getSvgString(): string
     {

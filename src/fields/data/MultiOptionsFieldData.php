@@ -35,8 +35,6 @@ class MultiOptionsFieldData extends ArrayObject
     }
 
     /**
-     * Sets the options.
-     *
      * @param OptionData[] $options
      */
     public function setOptions(array $options): void

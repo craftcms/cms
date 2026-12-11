@@ -40,7 +40,7 @@ class AddressType extends Generator implements GeneratorInterface, SingleGenerat
      */
     public static function generateType(mixed $context): ObjectType
     {
-        return GqlEntityRegistry::getOrCreate(AddressElement::GQL_TYPE_NAME, fn() => new Address([
+        return GqlEntityRegistry::getOrCreate(AddressElement::GQL_TYPE_NAME, fn(): Address => new Address([
             'name' => AddressElement::GQL_TYPE_NAME,
             'fields' => function() use ($context) {
                 $context ??= Craft::$app->getFields()->getLayoutByType(AddressElement::class);

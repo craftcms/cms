@@ -47,6 +47,7 @@ use craft\gql\interfaces\elements\Entry as EntryInterface;
 use craft\gql\interfaces\elements\GlobalSet as GlobalSetInterface;
 use craft\gql\interfaces\elements\Tag as TagInterface;
 use craft\gql\interfaces\elements\User as UserInterface;
+use craft\gql\mutations\Address as AddressMutation;
 use craft\gql\mutations\Asset as AssetMutation;
 use craft\gql\mutations\Category as CategoryMutation;
 use craft\gql\mutations\Entry as EntryMutation;
@@ -393,13 +394,9 @@ class Gql extends Component
      */
     private ?TypeManager $_typeManager = null;
 
-    /**
-     * @var array
-     */
     private array $_typeDefinitions = [];
 
     /**
-     * @var GqlToken|null
      * @see getPublicToken()
      */
     private ?GqlToken $_publicToken = null;
@@ -407,9 +404,7 @@ class Gql extends Component
     /**
      * Returns the GraphQL schema.
      *
-     * @param GqlSchema|null $schema
      * @param bool $prebuildSchema should the schema be deep-scanned and pre-built instead of lazy-loaded
-     * @return Schema
      * @throws GqlException in case of invalid schema
      */
     public function getSchemaDef(?GqlSchema $schema = null, bool $prebuildSchema = false): Schema
@@ -476,7 +471,6 @@ class Gql extends Component
      *
      * @param bool $debug Whether debugging validation rules should be allowed.
      * @param bool $isIntrospectionQuery Whether this is an introspection query
-     * @return array
      */
     public function getValidationRules(bool $debug = false, bool $isIntrospectionQuery = false): array
     {
@@ -529,7 +523,6 @@ class Gql extends Component
      * @param array|null $variables The variables to use.
      * @param string|null $operationName The operation name.
      * @param bool $debugMode Whether debug mode validations rules should be used for GraphQL.
-     * @return array
      * @since 3.3.11
      */
     public function executeQuery(
@@ -663,8 +656,6 @@ class Gql extends Component
     /**
      * Returns the cached result for a key.
      *
-     * @param string $cacheKey
-     * @return array|null
      * @since 3.3.12
      */
     public function getCachedResult(string $cacheKey): ?array
@@ -690,10 +681,6 @@ class Gql extends Component
     /**
      * Cache a result for the key and tag it.
      *
-     * @param string $cacheKey
-     * @param array $result
-     * @param TagDependency|null $dependency
-     * @param int|null $duration
      * @since 3.3.12
      */
     public function setCachedResult(string $cacheKey, array $result, ?TagDependency $dependency = null, ?int $duration = null): void
@@ -723,7 +710,6 @@ class Gql extends Component
     /**
      * Returns the active GraphQL schema.
      *
-     * @return GqlSchema
      * @throws GqlException if no schema is currently active.
      */
     public function getActiveSchema(): GqlSchema
@@ -775,7 +761,6 @@ class Gql extends Component
     /**
      * Returns the public schema. If it does not exist and admin changes are allowed, it will be created.
      *
-     * @return GqlSchema|null
      * @throws Exception
      */
     public function getPublicSchema(): ?GqlSchema
@@ -786,7 +771,6 @@ class Gql extends Component
     /**
      * Returns all of the known GraphQL schema components.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getAllSchemaComponents(): array
@@ -853,7 +837,6 @@ class Gql extends Component
      *
      * @param User $user The user the request is authenticated as
      * @param bool $includeMutations Whether mutation components should be included
-     * @return GqlSchema
      * @since 5.12.0
      */
     public function getSchemaForUser(User $user, bool $includeMutations = true): GqlSchema
@@ -878,8 +861,6 @@ class Gql extends Component
     /**
      * Returns the schema components that are available to a user.
      *
-     * @param User $user
-     * @param bool $includeMutations
      * @return string[]
      */
     private function _userScope(User $user, bool $includeMutations): array
@@ -887,7 +868,7 @@ class Gql extends Component
         $components = $this->getAllSchemaComponents();
         $scope = [];
 
-        $collect = function(array $group) use (&$collect, &$scope, $user) {
+        $collect = function(array $group) use (&$collect, &$scope, $user): void {
             foreach ($group as $component => $config) {
                 $authenticated = $config['authenticated'] ?? false;
                 if ($authenticated === true || (is_callable($authenticated) && $authenticated($user))) {
@@ -903,6 +884,10 @@ class Gql extends Component
         array_map($collect, $components['queries']);
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
+
+            // Users can change their own addresses, and those of users they can edit
+            $scope[] = 'addresses.all:save';
+            $scope[] = 'addresses.all:delete';
         }
 
         $scope[] = 'directive:parseRefs';
@@ -914,8 +899,6 @@ class Gql extends Component
     /**
      * Returns a hash of a user’s current permissions.
      *
-     * @param User $user
-     * @return string
      */
     private function _userPermissionsHash(User $user): string
     {
@@ -927,7 +910,6 @@ class Gql extends Component
     /**
      * Returns the GraphQL API’s protected OAuth resource definition.
      *
-     * @return OAuthResource
      * @since 5.12.0
      */
     public function getOAuthResource(): OAuthResource
@@ -944,6 +926,7 @@ class Gql extends Component
                 self::SCOPE_READ => Craft::t('app', 'Read only'),
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
             ],
+            'permissions' => ['accessGraphql'],
             'resourceUrl' => function() {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
                 $actionTrigger = Craft::$app->getConfig()->getGeneral()->actionTrigger;
@@ -970,8 +953,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its ID.
      *
-     * @param int $id
-     * @return GqlToken|null
      * @since 3.4.0
      */
     public function getTokenById(int $id): ?GqlToken
@@ -986,8 +967,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its name.
      *
-     * @param string $tokenName
-     * @return GqlToken|null
      * @since 3.4.0
      */
     public function getTokenByName(string $tokenName): ?GqlToken
@@ -1002,8 +981,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its UID.
      *
-     * @param string $uid
-     * @return GqlToken
      * @throws InvalidArgumentException if $uid is invalid
      * @since 3.4.0
      */
@@ -1023,8 +1000,6 @@ class Gql extends Component
     /**
      * Returns a GraphQL token by its access token.
      *
-     * @param string $token
-     * @return GqlToken
      * @throws InvalidArgumentException if $token is invalid
      * @since 3.4.0
      */
@@ -1054,7 +1029,6 @@ class Gql extends Component
     /**
      * Returns the public token. If it does not exist and admin changes are allowed, it will be created.
      *
-     * @return GqlToken|null
      * @since 3.5.0
      */
     public function getPublicToken(): ?GqlToken
@@ -1077,8 +1051,6 @@ class Gql extends Component
     /**
      * Creates a public token with the given config.
      *
-     * @param array $config
-     * @return GqlToken|null
      */
     private function _createPublicToken(array $config): ?GqlToken
     {
@@ -1143,7 +1115,6 @@ class Gql extends Component
     /**
      * Handle public token settings being updated.
      *
-     * @param ConfigEvent $event
      * @since 3.5.0
      */
     public function handleChangedPublicToken(ConfigEvent $event): void
@@ -1210,7 +1181,6 @@ class Gql extends Component
     /**
      * Handle schema change
      *
-     * @param ConfigEvent $event
      * @since 3.4.0
      */
     public function handleChangedSchema(ConfigEvent $event): void
@@ -1280,8 +1250,6 @@ class Gql extends Component
     /**
      * Deletes a GraphQL schema.
      *
-     * @param GqlSchema $schema
-     * @return bool
      * @since 3.4.0
      */
     public function deleteSchema(GqlSchema $schema): bool
@@ -1294,7 +1262,6 @@ class Gql extends Component
     /**
      * Handle schema getting deleted
      *
-     * @param ConfigEvent $event
      * @since 3.4.0
      */
     public function handleDeletedSchema(ConfigEvent $event): void
@@ -1328,7 +1295,6 @@ class Gql extends Component
      * Get a schema by its ID.
      *
      * @param int $id The schema's ID
-     * @return GqlSchema|null
      */
     public function getSchemaById(int $id): ?GqlSchema
     {
@@ -1343,7 +1309,6 @@ class Gql extends Component
      * Get a schema by its UID.
      *
      * @param string $uid The schema's UID
-     * @return GqlSchema|null
      * @since 3.4.0
      */
     public function getSchemaByUid(string $uid): ?GqlSchema
@@ -1379,9 +1344,7 @@ class Gql extends Component
      * Returns the content arguments
      *
      * @param class-string<BaseElementInterface> $elementType
-     * @param callable $setter
      * @phpstan-param callable():array $setter
-     * @return array
      * @since 5.0.0
      */
     public function getOrSetContentArguments(string $elementType, callable $setter): array
@@ -1395,8 +1358,6 @@ class Gql extends Component
     /**
      * Returns arguments for fields in the given field layout.
      *
-     * @param FieldLayout $fieldLayout
-     * @return array
      * @since 5.6.0
      */
     public function getFieldLayoutArguments(FieldLayout $fieldLayout): array
@@ -1419,7 +1380,6 @@ class Gql extends Component
      *
      * @param class-string<BaseElementInterface> $elementType
      * @param FieldLayout[] $fieldLayouts
-     * @return array
      * @since 5.0.0
      */
     public function defineContentArgumentsForFieldLayouts(string $elementType, array $fieldLayouts): array
@@ -1450,7 +1410,6 @@ class Gql extends Component
      *
      * @param class-string<BaseElementInterface> $elementType
      * @param FieldInterface[] $fields
-     * @return array
      * @since 5.0.0
      */
     public function defineContentArgumentsForFields(string $elementType, array $fields): array
@@ -1475,8 +1434,6 @@ class Gql extends Component
      * Returns the content arguments for a given element type and generated fields.
      *
      * @param class-string<BaseElementInterface> $elementType
-     * @param array $fields
-     * @return array
      * @since 5.8.0
      */
     public function defineContentArgumentsForGeneratedFields(string $elementType, array $fields): array
@@ -1504,9 +1461,7 @@ class Gql extends Component
     /**
      * Returns the content arguments for an element class based on the given contexts.
      *
-     * @param array $contexts
      * @param class-string<BaseElementInterface> $elementType
-     * @return array
      */
     public function getContentArguments(array $contexts, string $elementType): array
     {
@@ -1535,7 +1490,6 @@ class Gql extends Component
      * Custom error handler for GraphQL query errors
      *
      * @param Error[] $errors
-     * @param callable $formatter
      * @return Error[]
      * @since 3.6.2
      */
@@ -1574,9 +1528,6 @@ class Gql extends Component
     /**
      * Prepare field definitions for a given GraphQL type by giving plugins a chance to modify them.
      *
-     * @param array $fields
-     * @param string $typeName
-     * @return array
      */
     public function prepareFieldDefinitions(array $fields, string $typeName): array
     {
@@ -1594,12 +1545,6 @@ class Gql extends Component
     /**
      * Generate a cache key for the GraphQL operation. Returns null if caching is disabled or unable to generate one.
      *
-     * @param GqlSchema $schema
-     * @param string $query
-     * @param mixed $rootValue
-     * @param array|null $variables
-     * @param string|null $operationName
-     * @return string|null
      */
     private function _getCacheKey(
         GqlSchema $schema,
@@ -1743,6 +1688,7 @@ class Gql extends Component
             CategoryMutation::getMutations(),
             GlobalSetMutation::getMutations(),
             AssetMutation::getMutations(),
+            AddressMutation::getMutations(),
         ];
 
         // Flatten them
@@ -1761,7 +1707,6 @@ class Gql extends Component
     /**
      * Get GraphQL query definitions
      *
-     * @param GqlSchema|null $schema
      * @return GqlDirective[]
      */
     private function _loadGqlDirectives(?GqlSchema $schema): array
@@ -1808,8 +1753,6 @@ class Gql extends Component
 
     /**
      * Return site schema components.
-     *
-     * @return array
      */
     private function siteSchemaComponents(): array
     {
@@ -1841,8 +1784,6 @@ class Gql extends Component
 
     /**
      * Return element schema components.
-     *
-     * @return array
      */
     private function elementSchemaComponents(): array
     {
@@ -1866,8 +1807,6 @@ class Gql extends Component
 
     /**
      * Return the available schema components for entries.
-     *
-     * @return array
      */
     private function entrySchemaComponents(): array
     {
@@ -2012,8 +1951,6 @@ class Gql extends Component
 
     /**
      * Return volume permissions.
-     *
-     * @return array
      */
     private function assetSchemaComponents(): array
     {
@@ -2069,8 +2006,6 @@ class Gql extends Component
 
     /**
      * Return global set permissions.
-     *
-     * @return array
      */
     private function globalSetSchemaComponents(): array
     {
@@ -2097,8 +2032,6 @@ class Gql extends Component
 
     /**
      * Return user permissions.
-     *
-     * @return array
      */
     private function userSchemaComponents(): array
     {
@@ -2144,8 +2077,6 @@ class Gql extends Component
 
     /**
      * Return category group permissions.
-     *
-     * @return array
      */
     private function categorySchemaComponents(): array
     {
@@ -2189,8 +2120,6 @@ class Gql extends Component
 
     /**
      * Return tag group permissions.
-     *
-     * @return array
      */
     private function tagSchemaComponents(): array
     {
@@ -2234,8 +2163,6 @@ class Gql extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving tokens.
-     *
-     * @return DbQuery
      */
     private function _createTokenQuery(): DbQuery
     {
@@ -2256,8 +2183,6 @@ class Gql extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving schemas.
-     *
-     * @return DbQuery
      */
     private function _createSchemaQuery(): DbQuery
     {
@@ -2274,8 +2199,6 @@ class Gql extends Component
 
     /**
      * Get the public schema, if it exists.
-     *
-     * @return GqlSchema|null
      */
     private function _getPublicSchema(): ?GqlSchema
     {
@@ -2286,8 +2209,6 @@ class Gql extends Component
 
     /**
      * Creates the public schema.
-     *
-     * @return GqlSchema
      */
     private function _createPublicSchema(): GqlSchema
     {
@@ -2306,8 +2227,6 @@ class Gql extends Component
     /**
      * Gets a schema's record by uid.
      *
-     * @param string $uid
-     * @return GqlSchemaRecord
      */
     private function _getSchemaRecord(string $uid): GqlSchemaRecord
     {
@@ -2317,8 +2236,6 @@ class Gql extends Component
 
     /**
      * Save a GQL Token record based on the model.
-     *
-     * @param GqlToken $token
      */
     private function _saveTokenInternal(GqlToken $token): void
     {

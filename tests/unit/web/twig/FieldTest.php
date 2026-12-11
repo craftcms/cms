@@ -21,9 +21,6 @@ use craft\web\View;
  */
 class FieldTest extends TestCase
 {
-    /**
-     * @var View
-     */
     protected View $view;
 
     /**

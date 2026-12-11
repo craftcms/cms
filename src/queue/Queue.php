@@ -22,6 +22,7 @@ use craft\helpers\UrlHelper;
 use craft\i18n\Translation;
 use craft\queue\jobs\Proxy;
 use DateTime;
+use Throwable;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
@@ -145,7 +146,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             $this->proxyQueue = Instance::ensure($this->proxyQueue, BaseQueue::class);
         }
 
-        $this->on(self::EVENT_BEFORE_EXEC, function(ExecEvent $e) {
+        $this->on(self::EVENT_BEFORE_EXEC, function(ExecEvent $e): void {
             $this->_executingJobId = $e->id;
 
             // Batched jobs should split based on the TTR the queue is actually enforcing,
@@ -156,7 +157,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
             }
         });
 
-        $this->on(self::EVENT_AFTER_EXEC, function(ExecEvent $e) {
+        $this->on(self::EVENT_AFTER_EXEC, function(ExecEvent $e): void {
             $this->_executingJobId = null;
         });
     }
@@ -169,7 +170,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function run(bool $repeat = false, int $timeout = 0): ?int
     {
-        return $this->runWorker(function(callable $canContinue) use ($repeat, $timeout) {
+        return $this->runWorker(function(callable $canContinue) use ($repeat, $timeout): void {
             while ($canContinue()) {
                 if (!$this->executeJob()) {
                     if (!$repeat) {
@@ -231,7 +232,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
     /**
      * Returns the ID of the current job being handled.
      *
-     * @return string
      * @since 5.2.0
      */
     public function getJobId(): string
@@ -241,7 +241,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * @param string $id The job ID.
-     * @return bool
      */
     public function isFailed(string $id): bool
     {
@@ -313,7 +312,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     private function _retry(array $condition): void
     {
-        $this->_lock(function() use ($condition) {
+        $this->_lock(function() use ($condition): void {
             // Move expired messages into waiting list
             $this->_moveExpired();
 
@@ -360,7 +359,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function release(string $id): void
     {
-        $this->_lock(function() use ($id) {
+        $this->_lock(function() use ($id): void {
             Db::delete($this->tableName, [
                 'id' => $id,
             ], [], $this->db);
@@ -376,7 +375,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function releaseAll(): void
     {
-        $this->_lock(function() {
+        $this->_lock(function(): void {
             Db::delete($this->tableName, [
                 'channel' => $this->channel(),
             ], [], $this->db);
@@ -392,7 +391,7 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function setProgress(int $progress, ?string $label = null): void
     {
-        $this->_lock(function() use ($progress, $label) {
+        $this->_lock(function() use ($progress, $label): void {
             $data = [
                 'progress' => $progress,
                 'timeUpdated' => DateTimeHelper::currentTimeStamp(),
@@ -432,8 +431,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of waiting jobs
-     *
-     * @return int
      */
     public function getTotalWaiting(): int
     {
@@ -445,8 +442,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of delayed jobs
-     *
-     * @return int
      */
     public function getTotalDelayed(): int
     {
@@ -458,8 +453,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of reserved jobs
-     *
-     * @return int
      */
     public function getTotalReserved(): int
     {
@@ -471,8 +464,6 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
 
     /**
      * Returns the total number of failed jobs
-     *
-     * @return int
      */
     public function getTotalFailed(): int
     {
@@ -580,12 +571,13 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
      */
     public function handleError(ExecEvent $event): bool
     {
+        $executedJobId = $this->_executingJobId;
         $this->_executingJobId = null;
 
         // Have we given up?
         if (parent::handleError($event)) {
             // Mark the job as failed
-            $this->_lock(function() use ($event) {
+            $this->_lock(function() use ($event): void {
                 if ($event->error) {
                     Craft::$app->getErrorHandler()->logException($event->error);
                 }
@@ -597,6 +589,16 @@ class Queue extends \yii\queue\cli\Queue implements QueueInterface
                     'id' => $event->id,
                 ], [], false, $this->db);
             });
+
+            // Only clean up after jobs this process ran. When a worker's isolated subprocess
+            // crashes or times out, the worker reports a fresh copy of the job instead.
+            if ($event->job instanceof BaseBatchedJob && (string)$event->id === $executedJobId) {
+                try {
+                    $event->job->handleFailure();
+                } catch (Throwable $e) {
+                    Craft::$app->getErrorHandler()->logException($e);
+                }
+            }
         }
 
         // Don't tell run() to release the job
@@ -678,13 +680,8 @@ EOD;
 
     /**
      * Pushes a new job to the proxy queue.
-     *
-     * @param string $id
-     * @param int|null $priority
-     * @param int|null $delay
-     * @param int|null $ttr
      */
-    private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr)
+    private function pushProxyJob(string $id, ?int $priority, ?int $delay, ?int $ttr): void
     {
         $job = new Proxy([
             'queue' => $this->componentId(),
@@ -723,7 +720,7 @@ EOD;
     {
         $payload = null;
 
-        $this->_lock(function() use (&$payload, $id) {
+        $this->_lock(function() use (&$payload, $id): void {
             // Move expired messages into waiting list
             $this->_moveExpired();
 
@@ -771,7 +768,6 @@ EOD;
      * Checks if $job is a resource and if so, convert it to a serialized format.
      *
      * @param string|resource $job
-     * @return string
      */
     private function _jobData(mixed $job): string
     {
@@ -826,8 +822,6 @@ EOD;
 
     /**
      * Returns a new query for jobs.
-     *
-     * @return Query
      */
     private function _createJobQuery(): Query
     {
@@ -839,7 +833,6 @@ EOD;
     /**
      * Returns the `channel` value to use.
      *
-     * @return string
      * @throws InvalidConfigException
      */
     private function channel(): string
@@ -849,8 +842,6 @@ EOD;
 
     /**
      * Returns a new query for waiting jobs.
-     *
-     * @return Query
      */
     private function _createWaitingJobQuery(): Query
     {
@@ -863,8 +854,6 @@ EOD;
 
     /**
      * Returns a new query for delayed jobs.
-     *
-     * @return Query
      */
     private function _createDelayedJobQuery(): Query
     {
@@ -877,8 +866,6 @@ EOD;
 
     /**
      * Returns a new query for reserved jobs.
-     *
-     * @return Query
      */
     private function _createReservedJobQuery(): Query
     {
@@ -888,8 +875,6 @@ EOD;
 
     /**
      * Returns a new query for failed jobs.
-     *
-     * @return Query
      */
     private function _createFailedJobQuery(): Query
     {
@@ -900,8 +885,6 @@ EOD;
     /**
      * Returns a job's status.
      *
-     * @param array|false $payload
-     * @return int
      */
     private function _status(array|false $payload): int
     {
@@ -923,9 +906,6 @@ EOD;
     /**
      * Acquires a lock and then executes the provided callback
      *
-     * @param callable $callback
-     * @param int|null $timeout
-     * @param bool $throwException
      * @throws MutexException
      */
     private function _lock(callable $callback, ?int $timeout = null, bool $throwException = true): void
@@ -958,8 +938,6 @@ EOD;
      * MySQL's text column can only hold 65535 bytes, so let's truncate if the
      * error message is longer than that.
      *
-     * @param string $message
-     * @return string
      */
     private function _truncateErrorMessage(string $message): string
     {

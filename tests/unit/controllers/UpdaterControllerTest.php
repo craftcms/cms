@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\BaseUpdaterController;
 use craft\controllers\ConfigSyncController;
@@ -83,9 +84,8 @@ class UpdaterControllerTest extends TestCase
     /**
      * Data signed with the global security key, as the `|hash` filter does, is only trusted for Composer
      * actions when the user can perform updates. Other steps stay anonymous so self-updates can finish.
-     *
-     * @dataProvider globalKeyDataProvider
      */
+    #[DataProvider('globalKeyDataProvider')]
     public function testGlobalKeyData(string $actionId, bool $admin, bool $expectAllowed): void
     {
         if ($admin) {
@@ -114,9 +114,7 @@ class UpdaterControllerTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider updatesDisabledDataProvider
-     */
+    #[DataProvider('updatesDisabledDataProvider')]
     public function testUpdatesDisabled(string $actionId, bool $allowUpdates, bool $allowAdminChanges): void
     {
         $this->loginAdmin();
@@ -170,9 +168,8 @@ class UpdaterControllerTest extends TestCase
     /**
      * Composer actions that a controller's own flow never uses must not run, even for data signed with the global key.
      * Project config syncs don't check `allowAdminChanges` or `allowUpdates`, and plugin removals don't check `allowUpdates`.
-     *
-     * @dataProvider unusedComposerActionDataProvider
      */
+    #[DataProvider('unusedComposerActionDataProvider')]
     public function testUnusedComposerActionsAreNotFound(string $class, string $controllerId, string $actionId): void
     {
         $this->loginAdmin();

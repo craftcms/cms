@@ -35,9 +35,6 @@ class EntryTypesController extends Controller
     /**
      * Merges two entry types.
      *
-     * @param string $handleA
-     * @param string $handleB
-     * @return int
      */
     public function actionMerge(string $handleA, string $handleB): int
     {
@@ -111,7 +108,7 @@ MD) . "\n\n");
         // including the new field handles we're going to need to assign them.
         // And create a map of field instance UUIDs we'll need to update within JSON data.
         /** @var array<string,true> $handlesIdx */
-        $handlesIdx = $persistingFields->map(fn() => true)->all();
+        $handlesIdx = $persistingFields->map(fn(): bool => true)->all();
         /** @var array<string,string> $handleMap */
         $handleMap = [];
         /** @var FieldInterface[] $addFields */
@@ -128,7 +125,7 @@ MD) . "\n\n");
             &$handleMap,
             &$addFields,
             &$uidMap,
-        ) {
+        ): void {
             foreach ($outgoingEntryType->getFieldLayout()->getCustomFields() as $outgoingField) {
                 $hasContent = $outgoingField::dbType() !== null;
                 // See if the same field already exists with the same handle
@@ -141,7 +138,7 @@ MD) . "\n\n");
 
                 // If it's a single-instance field, check if the field already exists by a different handle
                 if (!$outgoingField::isMultiInstance()) {
-                    $persistingField = $persistingFields->first(fn(FieldInterface $field) => $field->id === $outgoingField->id);
+                    $persistingField = $persistingFields->first(fn(FieldInterface $field): bool => $field->id === $outgoingField->id);
                     if ($persistingField) {
                         $handleMap[$outgoingField->handle] = $persistingField->handle;
                         if ($hasContent) {
@@ -186,16 +183,16 @@ MD));
                 &$handleMap,
                 &$addFields,
                 &$uidMap,
-            ) {
+            ): void {
                 $fieldLayout = $persistingEntryType->getFieldLayout();
                 /** @var array<string,true> $uidIdx */
                 $uidIdx = Collection::make($fieldLayout->getAllElements())
                     ->keyBy(fn(FieldLayoutElement $layoutElement) => $layoutElement->uid)
-                    ->map(fn() => true)
+                    ->map(fn(): bool => true)
                     ->all();
                 $tabs = $fieldLayout->getTabs();
                 /** @var FieldLayoutTab|null $tab */
-                $tab = Arr::first($tabs, fn(FieldLayoutTab $tab) => $tab->name === 'Merged Fields');
+                $tab = Arr::first($tabs, fn(FieldLayoutTab $tab): bool => $tab->name === 'Merged Fields');
                 if (!$tab) {
                     $tab = new FieldLayoutTab(['name' => 'Merged Fields']);
                     $fieldLayout->setTabs([...$tabs, $tab]);
@@ -229,7 +226,7 @@ MD));
             $persistingEntryType,
             $outgoingEntryType,
             $outgoingUsages,
-        ) {
+        ): void {
             foreach ($outgoingUsages as $usage) {
                 if ($usage->canGetProperty('entryTypes') && $usage->canSetProperty('entryTypes')) {
                     $usage->entryTypes = $this->modifyEntryTypes($usage->entryTypes, $persistingEntryType, $outgoingEntryType);
@@ -242,7 +239,7 @@ MD));
             }
         });
 
-        $this->do("Removing $outgoingEntryType->name", function() use ($entriesService, $outgoingEntryType) {
+        $this->do("Removing $outgoingEntryType->name", function() use ($entriesService, $outgoingEntryType): void {
             $entriesService->deleteEntryType($outgoingEntryType);
         });
 
@@ -256,7 +253,7 @@ MD));
             &$uidMap,
             $migrationName,
             $migrationPath,
-        ) {
+        ): void {
             $content = $this->getView()->renderFile('@app/updates/entry-type-merge.php.template', [
                 'namespace' => Craft::$app->getContentMigrator()->migrationNamespace,
                 'className' => $migrationName,
@@ -284,15 +281,13 @@ EOD,
 
     /**
      * @param EntryType[] $entryTypes
-     * @param EntryType $persistingEntryType
-     * @param EntryType $outgoingEntryType
      * @return EntryType[]
      */
     private function modifyEntryTypes(array $entryTypes, EntryType $persistingEntryType, EntryType $outgoingEntryType): array
     {
         $modified = [];
         $hasPersistingEntryType = Collection::make($entryTypes)
-            ->contains(fn(EntryType $entryType) => $entryType->uid === $persistingEntryType->uid);
+            ->contains(fn(EntryType $entryType): bool => $entryType->uid === $persistingEntryType->uid);
 
         // Replace the outgoing entry type with the persisting one, or tack it onto the end
         foreach ($entryTypes as $entryType) {

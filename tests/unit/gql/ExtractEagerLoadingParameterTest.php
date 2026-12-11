@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\db\EagerLoadPlan;
 use craft\fields\Assets;
@@ -15,6 +16,8 @@ use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use Exception;
@@ -29,12 +32,10 @@ use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use UnitTester;
+use yii\base\InvalidArgumentException;
 
 class ExtractEagerLoadingParameterTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -67,6 +68,20 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         'handle' => 'previewMatrixField',
                         'context' => 'global',
                         'getEagerLoadingGqlConditions' => ['withProvisionalDrafts' => false],
+                    ]),
+                    $this->make(Matrix::class, [
+                        'handle' => 'blocksField',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                        'getGqlFragmentEntityByName' => function(string $fragmentName) {
+                            if ($fragmentName !== 'block_Entry') {
+                                throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+                            }
+                            return $this->make(EntryType::class, [
+                                'handle' => 'block',
+                                'getFieldLayout' => $this->make(FieldLayout::class, ['getFieldByHandle' => null]),
+                            ]);
+                        },
                     ]),
                     $this->make(Entries::class, [
                         'handle' => 'entriesInMatrix',
@@ -124,8 +139,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param array $expectedParameters The expected eager-loading parameters.
      * @param string $returnType The return type of the GQL query
      * @throws SyntaxError
-     * @dataProvider eagerLoadingParameterExtractionProvider
      */
+    #[DataProvider('eagerLoadingParameterExtractionProvider')]
     public function testEagerLoadingParameterExtraction(string $query, array $variables, array $expectedParameters, string $returnType): void
     {
         $documentNode = Parser::parse(new Source($query ?: '', 'GraphQL'));
@@ -141,7 +156,142 @@ class ExtractEagerLoadingParameterTest extends TestCase
         self::assertEquals($expectedParameters, $extractedConditions);
     }
 
-    public function eagerLoadingParameterExtractionProvider(): array
+    /**
+     * Test that custom fields named like element attributes such as `drafts` keep behaving like custom fields within
+     * Matrix fragments, and only the attributes skip the entry type's eager-loading prefix.
+     *
+     * @param string $query The query string
+     * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
+     * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
+     * @throws SyntaxError
+     * @dataProvider customFieldsNamedLikeAttributesProvider
+     */
+    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null): void
+    {
+        $draftsField = $this->make(Entries::class, [
+            'id' => 101,
+            'handle' => 'drafts',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => ['sectionId' => [5]],
+        ]);
+        $relatedField = $this->make(Entries::class, [
+            'id' => 102,
+            'handle' => 'related',
+            'context' => 'global',
+            'getEagerLoadingGqlConditions' => [],
+        ]);
+        $overriddenField = clone $relatedField;
+        $overriddenField->handle = 'drafts';
+        $layoutFields = [
+            'custom' => ['drafts' => $draftsField],
+            'override' => ['drafts' => $overriddenField],
+            'plain' => [],
+            'generated' => [],
+        ];
+
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllFields' => [
+                $draftsField,
+                $relatedField,
+                $this->make(Matrix::class, [
+                    'handle' => 'blocks',
+                    'context' => 'global',
+                    'getEagerLoadingGqlConditions' => [],
+                    'getGqlFragmentEntityByName' => function(string $fragmentName) use ($layoutFields) {
+                        $handle = preg_replace('/_Entry$/', '', $fragmentName);
+                        if (!isset($layoutFields[$handle])) {
+                            throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+                        }
+                        return $this->make(EntryType::class, [
+                            'handle' => $handle,
+                            'getFieldLayout' => $this->make(FieldLayout::class, [
+                                'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
+                                'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
+                            ]),
+                        ]);
+                    },
+                ]),
+            ],
+        ]);
+
+        $documentNode = Parser::parse(new Source($query, 'GraphQL'));
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $this->_buildResolveInfo($documentNode, [], 'EntryInterface'),
+            'argumentManager' => new ArgumentManager(),
+        ]);
+
+        self::assertEquals([
+            'with' => $expectedPlans ?? [
+                new EagerLoadPlan(['handle' => 'blocks', 'alias' => 'blocks', 'nested' => $expectedNestedPlans, 'siteIds' => []]),
+            ],
+        ], $conditionBuilder->extractQueryConditions());
+    }
+
+    public static function customFieldsNamedLikeAttributesProvider(): array
+    {
+        return [
+            'aliased custom field' => [
+                '{ entry { blocks { ... on custom_Entry { first: drafts(id: 1) { id } second: drafts(id: 2) { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'aliased custom field in a nested interface fragment' => [
+                '{ entry { blocks { ... on custom_Entry { ... on EntryInterface { first: drafts(id: 1) { id } second: drafts(id: 2) { id } } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'first', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'second', 'criteria' => ['id' => 2, 'sectionId' => [5]], 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'drafts attribute in an interface fragment beside a custom field elsewhere' => [
+                '{ entry { blocks { ... on EntryInterface { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'field with an overridden handle' => [
+                '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
+                [],
+            ],
+            'aliased drafts attribute beside a custom field elsewhere' => [
+                '{ entry { revisions: drafts { id } }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['sectionId' => [5]], 'siteIds' => []])],
+            ],
+            'generated field' => [
+                '{ entry { blocks { ... on generated_Entry { drafts }}}}',
+                [],
+            ],
+            'drafts attribute beside a custom field elsewhere' => [
+                '{ entry { blocks { ... on plain_Entry { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+        ];
+    }
+
+    public static function eagerLoadingParameterExtractionProvider(): array
     {
         $complexGql = <<<'GQL'
 {
@@ -196,21 +346,21 @@ GQL;
             'with' => [
                 new EagerLoadPlan(['handle' => 'neverAllowed', 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []]),
                 new EagerLoadPlan([
-                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function() {
+                    'handle' => 'matrixField', 'alias' => 'matrixField', 'when' => function(): void {
                     }, 'nested' => [
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function() {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function() {
+                            'handle' => 'image', 'alias' => 'im', 'criteria' => ['volumeId' => 2], 'when' => function(): void {
                             }, 'siteIds' => [],
                         ]),
                         new EagerLoadPlan([
-                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function() {
+                            'handle' => 'entriesInMatrix', 'alias' => 'entriesInMatrix', 'criteria' => ['id' => 80], 'when' => function(): void {
                             }, 'nested' => [
                                 new EagerLoadPlan([
-                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function() {
+                                    'handle' => 'linkedEntriesThroughMatrix', 'alias' => 'linkedEntriesThroughMatrix', 'when' => function(): void {
                                     }, 'criteria' => ['id' => 99], 'siteIds' => [],
                                 ]),
                             ], 'siteIds' => [],
@@ -218,11 +368,11 @@ GQL;
                     ], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function() {
+                    'handle' => 'entryField', 'alias' => 'entryField', 'when' => function(): void {
                     }, 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => [],
                 ]),
                 new EagerLoadPlan([
-                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function() {
+                    'handle' => 'assetField', 'alias' => 'assetField', 'when' => function(): void {
                     }, 'criteria' => ['volumeId' => [5]], 'siteIds' => [],
                 ]),
             ],
@@ -257,6 +407,23 @@ GQL;
                             ['width' => 400],
                             'whammy',
                         ], 'volumeId' => [5, 7],
+                    ], 'siteIds' => [],
+                ]),
+            ],
+        ];
+
+        $nestedDraftsResult = [
+            'with' => [
+                new EagerLoadPlan([
+                    'handle' => 'blocksField', 'alias' => 'blocksField', 'nested' => [
+                        new EagerLoadPlan([
+                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                        new EagerLoadPlan([
+                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
                     ], 'siteIds' => [],
                 ]),
             ],
@@ -369,6 +536,18 @@ GQL;
                 ],
                 '[EntryInterface]',
             ],
+            [
+                '{ entry { blocksField { ... on EntryInterface { drafts { id } revisions { id } }}}}',
+                [],
+                $nestedDraftsResult,
+                'EntryInterface',
+            ],
+            [
+                '{ entry { blocksField { ... on block_Entry { drafts { id } revisions { id } }}}}',
+                [],
+                $nestedDraftsResult,
+                'EntryInterface',
+            ],
             [$complexGql, [], $complexResult, 'EntryInterface'],
             [$assetGql, [], $assetResult, 'AssetInterface'],
         ];
@@ -377,10 +556,6 @@ GQL;
     /**
      * Mock the ResolveInfo variable.
      *
-     * @param DocumentNode $documentNode
-     * @param array $variables
-     * @param string $returnType
-     * @return ResolveInfo
      * @throws Exception
      */
     private function _buildResolveInfo(DocumentNode $documentNode, array $variables, string $returnType): ResolveInfo

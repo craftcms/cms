@@ -22,9 +22,6 @@ class TemplateValueUserMapper extends Component implements UserMapInterface
 {
     use SetUserValueTrait;
 
-    /**
-     * @var string
-     */
     public string $template;
 
     /**

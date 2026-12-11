@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\ImageTransforms;
 use craft\models\ImageTransform;
@@ -16,12 +17,8 @@ class ImageTransformsTest extends TestCase
 {
     /**
      * Makes sure that extending transform correctly updates it.
-     *
-     * @dataProvider extendTransformDataProvider
-     * @param ImageTransform $transform
-     * @param array $parameters
-     * @param array $resultCheck
      */
+    #[DataProvider('extendTransformDataProvider')]
     public function testExtendTransform(ImageTransform $transform, array $parameters, array $resultCheck): void
     {
         $extendedTransform = ImageTransforms::extendTransform($transform, $parameters);

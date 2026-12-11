@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\Json;
 use craft\test\TestCase;
@@ -20,11 +21,7 @@ use craft\test\TestCase;
  */
 class JsonHelperTest extends TestCase
 {
-    /**
-     * @dataProvider decodeIfJsonDataProvider
-     * @param mixed $expected
-     * @param string $str
-     */
+    #[DataProvider('decodeIfJsonDataProvider')]
     public function testDecodeIfJson(mixed $expected, string $str): void
     {
         self::assertSame($expected, Json::decodeIfJson($str));
@@ -43,11 +40,7 @@ class JsonHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider isJsonObjectDataProvider
-     * @param bool $expected
-     * @param string $str
-     */
+    #[DataProvider('isJsonObjectDataProvider')]
     public function testIsJsonObject(bool $expected, string $str): void
     {
         self::assertSame($expected, Json::isJsonObject($str));
@@ -62,11 +55,7 @@ class JsonHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider detectIndentDataProvider
-     * @param string $expected
-     * @param string $json
-     */
+    #[DataProvider('detectIndentDataProvider')]
     public function testDetectIndent(string $expected, string $json): void
     {
         self::assertSame($expected, Json::detectIndent($json));

@@ -7,8 +7,18 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\db\Query;
+use craft\db\Table;
+use craft\elements\Entry;
 use craft\elements\User;
+use craft\helpers\Db;
+use craft\models\EntryType;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\models\Site;
+use craft\queue\QueueInterface;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use UnitTester;
@@ -21,14 +31,8 @@ use UnitTester;
  */
 class SitesTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -38,18 +42,14 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSitesByGroupIdDataProvider
-     * @param int $expectedCount
-     * @param int $groupId
-     */
+    #[DataProvider('getSitesByGroupIdDataProvider')]
     public function testGetSitesByGroupId(int $expectedCount, int $groupId): void
     {
         $sites = Craft::$app->getSites()->getSitesByGroupId($groupId);
-        self::assertEquals($expectedCount, count($sites));
+        self::assertCount($expectedCount, $sites);
     }
 
-    public function getSitesByGroupIdDataProvider(): array
+    public static function getSitesByGroupIdDataProvider(): array
     {
         return [
             [4, 1],
@@ -87,21 +87,14 @@ class SitesTest extends TestCase
         $sitesService->refreshSites();
     }
 
-    /**
-     * @dataProvider getSiteByIdDataProvider
-     * @param bool $expectedNotEmpty
-     * @param int $id
-     */
+    #[DataProvider('getSiteByIdDataProvider')]
     public function testGetSiteById(bool $expectedNotEmpty, int $id): void
     {
         $sites = Craft::$app->getSites()->getSiteById($id);
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    /**
-     * @return array
-     */
-    public function getSiteByIdDataProvider(): array
+    public static function getSiteByIdDataProvider(): array
     {
         return [
             [true, 1000],
@@ -111,21 +104,14 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSiteByHandleDataProvider
-     * @param bool $expectedNotEmpty
-     * @param string $handle
-     */
+    #[DataProvider('getSiteByHandleDataProvider')]
     public function testGetSiteByHandle(bool $expectedNotEmpty, string $handle): void
     {
         $sites = Craft::$app->getSites()->getSiteByHandle($handle);
         self::assertEquals($expectedNotEmpty, !empty($sites));
     }
 
-    /**
-     * @return array
-     */
-    public function getSiteByHandleDataProvider(): array
+    public static function getSiteByHandleDataProvider(): array
     {
         return [
             [true, 'testSite1'],
@@ -135,21 +121,14 @@ class SitesTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider getSitesByLanguageDataProvider
-     * @param int $expectedCount
-     * @param string $language
-     */
+    #[DataProvider('getSitesByLanguageDataProvider')]
     public function testGetSitesByLanguage(int $expectedCount, string $language): void
     {
         $sites = Craft::$app->getSites()->getSitesByLanguage($language);
-        self::assertEquals($expectedCount, count($sites));
+        self::assertCount($expectedCount, $sites);
     }
 
-    /**
-     * @return array
-     */
-    public function getSitesByLanguageDataProvider(): array
+    public static function getSitesByLanguageDataProvider(): array
     {
         return [
             [2, 'en-US'],
@@ -157,5 +136,96 @@ class SitesTest extends TestCase
             [0, 'en-us'],
             [0, 'en'],
         ];
+    }
+
+    public function testDeleteSiteMovesSearchIndexOfTransferredEntries(): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $entriesService = Craft::$app->getEntries();
+        $primarySiteId = $sitesService->getPrimarySite()->id;
+
+        $site = new Site([
+            'groupId' => $sitesService->getPrimarySite()->groupId,
+            'name' => 'Site to delete',
+            'handle' => 'siteToDelete',
+            'language' => 'en-US',
+            'hasUrls' => false,
+        ]);
+        self::assertTrue($sitesService->saveSite($site));
+
+        $entryType = new EntryType(['name' => 'Transfer', 'handle' => 'transfer']);
+        self::assertTrue($entriesService->saveEntryType($entryType));
+
+        $section = new Section([
+            'name' => 'Transfer',
+            'handle' => 'transfer',
+            'type' => Section::TYPE_CHANNEL,
+        ]);
+        $section->setEntryTypes([$entryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings(['siteId' => $site->id, 'hasUrls' => false]),
+        ]);
+        self::assertTrue($entriesService->saveSection($section));
+
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'siteId' => $site->id,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($entry));
+
+        $nestedEntry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'siteId' => $site->id,
+        ]);
+        self::assertTrue(Craft::$app->getElements()->saveElement($nestedEntry));
+        Db::update(Table::ENTRIES, ['sectionId' => null, 'primaryOwnerId' => $entry->id], ['id' => $nestedEntry->id]);
+        Db::delete(Table::SEARCHINDEX, ['elementId' => [$entry->id, $nestedEntry->id]]);
+
+        foreach ([
+            [$entry->id, $site->id, ' orchard '],
+            [$nestedEntry->id, $primarySiteId, ' stale '],
+            [$nestedEntry->id, $site->id, ' pear '],
+        ] as [$elementId, $siteId, $keywords]) {
+            Db::insert(Table::SEARCHINDEX, [
+                'elementId' => $elementId,
+                'attribute' => 'title',
+                'fieldId' => 0,
+                'siteId' => $siteId,
+                'keywords' => $keywords,
+                ...(Craft::$app->getDb()->getIsPgsql() ? ['keywords_vector' => $keywords] : []),
+            ]);
+        }
+
+        Db::insert(Table::SEARCHINDEXQUEUE, ['elementId' => $entry->id, 'siteId' => $site->id]);
+        $jobId = (int)Craft::$app->getDb()->getLastInsertID(Table::SEARCHINDEXQUEUE);
+
+        self::assertTrue($sitesService->deleteSite($site, $primarySiteId));
+
+        self::assertSame(0, (int)(new Query())->from(Table::SEARCHINDEX)->where(['siteId' => $site->id])->count());
+        foreach ([[$entry->id, ' orchard '], [$nestedEntry->id, ' pear ']] as [$elementId, $keywords]) {
+            self::assertSame(
+                [$primarySiteId => $keywords],
+                (new Query())
+                    ->select(['keywords', 'siteId'])
+                    ->from(Table::SEARCHINDEX)
+                    ->where(['elementId' => $elementId])
+                    ->indexBy('siteId')
+                    ->column(),
+            );
+        }
+        self::assertSame(
+            $primarySiteId,
+            (int)(new Query())->select('siteId')->from(Table::SEARCHINDEXQUEUE)->where(['id' => $jobId])->scalar(),
+        );
+
+        $queue = Craft::$app->getQueue();
+        if (!$queue instanceof QueueInterface) {
+            self::fail('The queue doesn’t implement ' . QueueInterface::class);
+        }
+        $queue->run();
+
+        self::assertFalse((new Query())->from(Table::SEARCHINDEXQUEUE)->where(['id' => $jobId])->exists());
     }
 }

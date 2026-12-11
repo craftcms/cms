@@ -15,7 +15,9 @@ use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\McpActor;
 use craft\mcp\McpOutputContext;
 use craft\mcp\serializers\ElementSerializer;
+use craft\models\EntryType;
 use craft\models\FieldLayout;
+use craft\models\Site;
 use craft\services\Config;
 use Mcp\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
@@ -69,6 +71,21 @@ class ElementSerializerTest extends TestCase
         self::assertSame(['custom' => ['value' => 'raw', 'public' => true, 'requested' => true]], $data);
     }
 
+    public function testRootRelativeUrlsAreMadeAbsolute(): void
+    {
+        // Such as the URL of an asset in a volume whose URL is `/uploads`
+        $element = new class(1, [], []) extends TestEntry {
+            public function getSite(): Site
+            {
+                return new Site(['baseUrl' => 'https://site.test/fr/']);
+            }
+        };
+        $serializer = $this->serializer();
+
+        self::assertSame(['url' => 'https://site.test/uploads/a.png'], $serializer->serialize($element, data: ['url' => '/uploads/a.png'], fields: []));
+        self::assertSame(['url' => 'https://cdn.test/a.png'], $serializer->serialize($element, data: ['url' => 'https://cdn.test/a.png'], fields: []));
+    }
+
     public function testElementsReturnedByFieldsAreExpandedAsNestedElements(): void
     {
         $element = $this->element(
@@ -104,7 +121,7 @@ class ElementSerializerTest extends TestCase
         $expected = ['blocks' => [[
             'id' => 10,
             'heading' => 'Block',
-            'inner' => [['type' => TestEntry::class, 'id' => 20, 'status' => 'live']],
+            'inner' => [['type' => TestEntry::class, 'id' => 20, 'status' => 'live', 'title' => 'Inner', 'entryType' => 'testType']],
         ]]];
 
         self::assertSame($expected, $serializer->serialize($element, data: [], fields: ['blocks', 'blocks.inner'], serializeNested: $this->visible($serializer)));
@@ -243,7 +260,7 @@ class ElementSerializerTest extends TestCase
 
         self::assertSame([], $serializer->serialize($user, data: [], fields: [], serializeNested: $this->visible($serializer)));
         self::assertSame(
-            ['type' => TestEntry::class, 'id' => 201, 'status' => 'live'],
+            ['type' => TestEntry::class, 'id' => 201, 'status' => 'live', 'entryType' => 'testType'],
             $serializer->serialize($user, data: [], fields: ['addresses'], serializeNested: $this->visible($serializer))['addresses'][0],
         );
 
@@ -261,6 +278,7 @@ class ElementSerializerTest extends TestCase
     private function tree(): TestEntry
     {
         $inner = new TestEntry(20, [], []);
+        $inner->title = 'Inner';
         $block = new TestEntry(10, [
             new Lightswitch(['handle' => 'heading']),
             new McpOutputTestField(['handle' => 'inner']),
@@ -364,7 +382,7 @@ class TestEntry extends Entry
 {
     private FieldLayout $testLayout;
 
-    public function __construct(int $id, private array $testFields, private array $testValues)
+    public function __construct(int $id, array $testFields, private array $testValues)
     {
         $this->id = $id;
         $this->testLayout = new class($testFields) extends FieldLayout {
@@ -397,6 +415,11 @@ class TestEntry extends Entry
     public function getStatus(): ?string
     {
         return 'live';
+    }
+
+    public function getType(): EntryType
+    {
+        return new EntryType(['handle' => 'testType']);
     }
 }
 

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -33,9 +34,6 @@ use crafttests\fixtures\UserFixture;
  */
 class SearchTest extends TestCase
 {
-    /**
-     * @var Search
-     */
     protected Search $search;
 
     public function _fixtures(): array
@@ -47,13 +45,8 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider searchElementsDataProvider
-     * @param array $usernameOrEmailsForResult
-     * @param array $usernameOrEmailsForQuery
-     * @param string $searchQuery
-     */
-    public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string $searchQuery): void
+    #[DataProvider('searchElementsDataProvider')]
+    public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
         // Repackage the dataProvider data into something that can be used by the filter function
         $result = $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForResult);
@@ -104,7 +97,7 @@ class SearchTest extends TestCase
 
         $inserts = array_filter(
             $this->_recordStatements(fn() => $this->search->indexElementAttributes($user)),
-            fn(string $sql) => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
         self::assertCount(1, $inserts);
 
@@ -126,7 +119,7 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(3);
         $firedFor = [];
 
-        $handler = function(IndexKeywordsEvent $event) use (&$firedFor) {
+        $handler = function(IndexKeywordsEvent $event) use (&$firedFor): void {
             $firedFor[] = $event->attribute;
             if ($event->attribute === 'lastname') {
                 $event->isValid = false;
@@ -190,7 +183,7 @@ class SearchTest extends TestCase
 
         $inserts = array_filter(
             $this->_recordStatements(fn() => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
-            fn(string $sql) => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
 
         // 20 rows × ~60KB should be split into two statements, to stay under ~1MB each
@@ -204,8 +197,6 @@ class SearchTest extends TestCase
 
     /**
      * Provide an array with input user names
-     *
-     * @return array
      */
     public static function searchElementsDataProvider(): array
     {
@@ -225,6 +216,15 @@ class SearchTest extends TestCase
             // User4 goes first as it has both user and someemail keywords
             [['user4', 'user1', 'user2', 'user3'], ['user1', 'user2', 'user3', 'user4'], 'user OR someemail'],
             [['user4', 'user1'], ['user1', 'user2', 'user3', 'user4'], 'someemail OR -firstname:*'],
+
+            'punctuation with subLeft' => [[], [], ['query' => '&', 'subLeft' => true]],
+            'empty phrase with subLeft' => [[], [], ['query' => '""', 'subLeft' => true]],
+            'punctuation in an OR group with subLeft' => [['user1'], [], ['query' => 'user1 OR &', 'subLeft' => true]],
+            'explicit attribute wildcard with subLeft' => [
+                ['user1', 'user2', 'user3', 'user4'],
+                ['user1', 'user2', 'user3', 'user4'],
+                ['query' => 'username:*', 'subLeft' => true],
+            ],
         ];
     }
 
@@ -238,11 +238,6 @@ class SearchTest extends TestCase
         $this->search = Craft::$app->getSearch();
     }
 
-    /**
-     * @param mixed $attributeName
-     * @param iterable $searchIndex
-     * @return string
-     */
     private function _getSearchIndexValueByAttribute(mixed $attributeName, iterable $searchIndex): string
     {
         foreach (ArrayHelper::where($searchIndex, 'attribute', $attributeName) as $array) {
@@ -255,7 +250,6 @@ class SearchTest extends TestCase
     }
 
     /**
-     * @param array $usernameOrEmails
      * @return string[]
      */
     private function _usernameEmailArrayToScoreKeyList(array $usernameOrEmails): array

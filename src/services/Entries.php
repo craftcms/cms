@@ -18,6 +18,7 @@ use craft\elements\Entry;
 use craft\enums\PropagationMethod;
 use craft\errors\EntryTypeNotFoundException;
 use craft\errors\InvalidElementException;
+use craft\errors\OperationAbortedException;
 use craft\errors\SectionNotFoundException;
 use craft\errors\UnsupportedSiteException;
 use craft\events\ConfigEvent;
@@ -44,6 +45,7 @@ use craft\models\Site;
 use craft\models\Structure;
 use craft\queue\jobs\ApplyNewPropagationMethod;
 use craft\queue\jobs\ResaveElements;
+use craft\queue\jobs\UpdateElementSlugsAndUris;
 use craft\records\EntryType as EntryTypeRecord;
 use craft\records\Section as SectionRecord;
 use craft\records\Section_SiteSettings as Section_SiteSettingsRecord;
@@ -167,6 +169,12 @@ class Entries extends Component
     private ?MemoizableArray $_entryTypes = null;
 
     /**
+     * @var array<int,array<int,array<string,mixed>>>|null Each section’s entry type assignments, in order, by section ID
+     * @see getEntryTypesBySectionId()
+     */
+    private ?array $_sectionEntryTypes = null;
+
+    /**
      * @var array<int,array<string,Entry|false>>
      */
     private array $_singleEntries = [];
@@ -233,6 +241,7 @@ class Entries extends Component
     {
         $this->_sections = null;
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
     }
 
     /**
@@ -267,7 +276,7 @@ class Entries extends Component
                 $siteSettings = ArrayHelper::remove($siteSettingsBySection, $section->id);
                 if ($siteSettings !== null) {
                     $section->setSiteSettings(
-                        array_map(fn(array $config) => new Section_SiteSettings($config), $siteSettings),
+                        array_map(fn(array $config): Section_SiteSettings => new Section_SiteSettings($config), $siteSettings),
                     );
                 }
                 return $section;
@@ -279,8 +288,6 @@ class Entries extends Component
 
     /**
      * Returns a Query object prepped for retrieving sections.
-     *
-     * @return Query
      */
     private function _createSectionQuery(): Query
     {
@@ -401,7 +408,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalSections(): int
@@ -421,7 +427,6 @@ class Entries extends Component
      * {% set total = craft.app.entries.totalEditableSections %}
      * ```
      *
-     * @return int
      * @since 5.0.0
      */
     public function getTotalEditableSections(): int
@@ -441,8 +446,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionById(1) %}
      * ```
      *
-     * @param int $sectionId
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionById(int $sectionId): ?Section
@@ -462,8 +465,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByUid('b3a9eef3-9444-4995-84e2-6dc6b60aebd2') %}
      * ```
      *
-     * @param string $uid
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByUid(string $uid): ?Section
@@ -483,8 +484,6 @@ class Entries extends Component
      * {% set section = craft.app.entries.getSectionByHandle('news') %}
      * ```
      *
-     * @param string $sectionHandle
-     * @return Section|null
      * @since 5.0.0
      */
     public function getSectionByHandle(string $sectionHandle): ?Section
@@ -495,7 +494,6 @@ class Entries extends Component
     /**
      * Returns a section’s site-specific settings.
      *
-     * @param int $sectionId
      * @return Section_SiteSettings[] The section’s site-specific settings.
      * @since 5.0.0
      */
@@ -514,8 +512,6 @@ class Entries extends Component
 
     /**
      * Returns a new section site settings query.
-     *
-     * @return Query
      */
     private function _createSectionSiteSettingsQuery(): Query
     {
@@ -539,8 +535,6 @@ class Entries extends Component
     }
 
     /**
-     * Saves a section.
-     *
      * ---
      *
      * ```php
@@ -567,7 +561,6 @@ class Entries extends Component
      *
      * @param Section $section The section to be saved
      * @param bool $runValidation Whether the section should be validated
-     * @return bool
      * @throws SectionNotFoundException if $section->id is invalid
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -642,7 +635,6 @@ class Entries extends Component
     /**
      * Handle section change
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleChangedSection(ConfigEvent $event): void
@@ -735,7 +727,7 @@ class Entries extends Component
                 Collection::make($data['entryTypes'] ?? [])
                     ->map(fn($entryType) => $this->getEntryType($entryType))
                     ->filter()
-                    ->map(fn(EntryType $entryType, int $i) => [
+                    ->map(fn(EntryType $entryType, int $i): array => [
                         $sectionRecord->id,
                         $entryType->id,
                         $i + 1,
@@ -865,8 +857,9 @@ class Entries extends Component
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the section’s entry type assignments
         $this->_sections = null;
+        $this->_sectionEntryTypes = null;
 
         if ($wasTrashed) {
             /** @var Entry[] $entries */
@@ -884,7 +877,7 @@ class Entries extends Component
             $entriesByType = ArrayHelper::index($entries, null, ['typeId']);
             foreach ($entriesByType as $typeEntries) {
                 try {
-                    array_walk($typeEntries, function(Entry $entry) {
+                    array_walk($typeEntries, function(Entry $entry): void {
                         $entry->deletedWithSection = false;
                     });
                     Craft::$app->getElements()->restoreElements($typeEntries);
@@ -917,7 +910,6 @@ class Entries extends Component
     /**
      * Adds existing entries to a newly-created structure, if the section type was just converted to Structure.
      *
-     * @param SectionRecord $sectionRecord
      * @throws Exception if reasons
      * @see saveSection()
      */
@@ -945,8 +937,6 @@ class Entries extends Component
     /**
      * Ensures that the given Single section has its one and only entry, and returns it.
      *
-     * @param Section $section
-     * @param array|null $siteSettings
      * @throws Exception if reasons
      * @see saveSection()
      */
@@ -969,7 +959,7 @@ class Entries extends Component
         }
 
         $siteIds = Collection::make(Craft::$app->getSites()->getAllSites())
-            ->filter(fn(Site $site) => isset($siteSettings[$site->uid]))
+            ->filter(fn(Site $site): bool => isset($siteSettings[$site->uid]))
             ->map(fn(Site $site) => $site->id)
             ->values()
             ->all();
@@ -1096,7 +1086,6 @@ class Entries extends Component
      * $success = Craft::$app->entries->deleteSectionById(1);
      * ```
      *
-     * @param int $sectionId
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1113,15 +1102,12 @@ class Entries extends Component
     }
 
     /**
-     * Deletes a section.
-     *
      * ---
      *
      * ```php
      * $success = Craft::$app->entries->deleteSection($section);
      * ```
      *
-     * @param Section $section
      * @return bool Whether the section was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1143,7 +1129,6 @@ class Entries extends Component
     /**
      * Handle a section getting deleted
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleDeletedSection(ConfigEvent $event): void
@@ -1221,8 +1206,9 @@ SQL)->execute();
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the section’s entry type assignments
         $this->_sections = null;
+        $this->_sectionEntryTypes = null;
 
         // Fire an 'afterDeleteSection' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_SECTION)) {
@@ -1238,9 +1224,7 @@ SQL)->execute();
     /**
      * Gets a sections's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed sections in search
-     * @return SectionRecord
      */
     private function _getSectionRecord(string $uid, bool $withTrashed = false): SectionRecord
     {
@@ -1254,7 +1238,6 @@ SQL)->execute();
     /**
      * Prune a deleted site from section site settings.
      *
-     * @param DeleteSiteEvent $event
      * @since 5.0.0
      */
     public function pruneDeletedSite(DeleteSiteEvent $event): void
@@ -1282,12 +1265,6 @@ SQL)->execute();
     /**
      * Returns data for the Sections index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     * @return array
      * @since 5.5.0
      */
     public function getSectionTableData(
@@ -1331,13 +1308,6 @@ SQL)->execute();
     /**
      * Returns query results needed for the VueAdminTable accounting for the pagination, search terms and sorting options.
      *
-     * @param Query $query
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     * @return array
      * @since 5.5.0
      */
     private function prepTableData(
@@ -1385,7 +1355,6 @@ SQL)->execute();
      * $entryTypes = Craft::$app->entries->getEntryTypesBySectionId(1);
      * ```
      *
-     * @param int $sectionId
      * @return EntryType[]
      * @since 5.0.0
      */
@@ -1401,24 +1370,30 @@ SQL)->execute();
                 ])
                 ->orderBy(['sortOrder' => SORT_DESC])
                 ->all();
-            return array_map(fn(array $result) => new EntryType($result), $results);
+            return array_map(fn(array $result): EntryType => new EntryType($result), $results);
         }
 
-        $query = (new Query())
-            ->select(['id' => 'typeId', 'name', 'handle'])
-            ->from(Table::SECTIONS_ENTRYTYPES)
-            ->where(['sectionId' => $sectionId])
-            ->orderBy(['sortOrder' => SORT_ASC]);
+        // Every section’s assignments are fetched at once, as pages list many sections’ entry types.
+        if (!isset($this->_sectionEntryTypes)) {
+            $query = (new Query())
+                ->select(['sectionId', 'id' => 'typeId', 'name', 'handle'])
+                ->from(Table::SECTIONS_ENTRYTYPES)
+                ->orderBy(['sortOrder' => SORT_ASC]);
 
-        // todo: remove after the next breakpoint
-        if ($db->columnExists(Table::ENTRYTYPES, 'description')) {
-            $query->addSelect('description');
+            // todo: remove after the next breakpoint
+            if ($db->columnExists(Table::ENTRYTYPES, 'description')) {
+                $query->addSelect('description');
+            }
+
+            $this->_sectionEntryTypes = [];
+            foreach ($query->all() as $assignment) {
+                $assignmentSectionId = ArrayHelper::remove($assignment, 'sectionId');
+                $this->_sectionEntryTypes[$assignmentSectionId][] = $assignment;
+            }
         }
-
-        $entryTypes = $query->all();
 
         return array_values(array_filter(
-            array_map(fn($entryType) => $this->getEntryType($entryType), $entryTypes),
+            array_map(fn($entryType) => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 
@@ -1432,16 +1407,13 @@ SQL)->execute();
         if (!isset($this->_entryTypes)) {
             $this->_entryTypes = new MemoizableArray(
                 $this->_createEntryTypeQuery()->all(),
-                fn(array $result) => new EntryType($result),
+                fn(array $result): EntryType => new EntryType($result),
             );
         }
 
         return $this->_entryTypes;
     }
 
-    /**
-     * @return Query
-     */
     private function _createEntryTypeQuery(): Query
     {
         $query = (new Query())
@@ -1516,9 +1488,6 @@ SQL)->execute();
      * $entryType = Craft::$app->entries->getEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
-     * @param bool $withTrashed
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeById(int $entryTypeId, bool $withTrashed = false): ?EntryType
@@ -1547,8 +1516,6 @@ SQL)->execute();
     /**
      * Returns an entry type by its UID.
      *
-     * @param string $uid
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByUid(string $uid): ?EntryType
@@ -1565,8 +1532,6 @@ SQL)->execute();
      * $entryType = Craft::$app->entries->getEntryTypeByHandle('article');
      * ```
      *
-     * @param string $entryTypeHandle
-     * @return EntryType|null
      * @since 5.0.0
      */
     public function getEntryTypeByHandle(string $entryTypeHandle): ?EntryType
@@ -1578,7 +1543,6 @@ SQL)->execute();
      * Returns an entry type by its usage config.
      *
      * @param EntryType|int|string|array{id?:int,uid?:string,name?:string,handle?:string} $entryType
-     * @return EntryType|null
      * @since 5.6.0
      */
     public function getEntryType(mixed $entryType): ?EntryType
@@ -1627,8 +1591,6 @@ SQL)->execute();
     }
 
     /**
-     * Saves an entry type.
-     *
      * @param EntryType $entryType The entry type to be saved
      * @param bool $runValidation Whether the entry type should be validated
      * @return bool Whether the entry type was saved successfully
@@ -1673,7 +1635,6 @@ SQL)->execute();
     /**
      * Handle entry type change
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleChangedEntryType(ConfigEvent $event): void
@@ -1754,13 +1715,14 @@ SQL)->execute();
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the sections’ entry type assignments
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
 
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
             // (see https://github.com/craftcms/cms/issues/15787)
-            Craft::$app->onAfterRequest(function() use ($entryTypeRecord) {
+            Craft::$app->onAfterRequest(function() use ($entryTypeRecord): void {
                 /** @var Entry[] $entries */
                 $entries = Entry::find()
                     ->typeId($entryTypeRecord->id)
@@ -1824,7 +1786,6 @@ SQL)->execute();
      * $success = Craft::$app->entries->deleteEntryTypeById(1);
      * ```
      *
-     * @param int $entryTypeId
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1841,15 +1802,12 @@ SQL)->execute();
     }
 
     /**
-     * Deletes an entry type.
-     *
      * ---
      *
      * ```php
      * $success = Craft::$app->entries->deleteEntryType($entryType);
      * ```
      *
-     * @param EntryType $entryType
      * @return bool Whether the entry type was deleted successfully
      * @throws Throwable if reasons
      * @since 5.0.0
@@ -1870,7 +1828,6 @@ SQL)->execute();
     /**
      * Handle an entry type getting deleted
      *
-     * @param ConfigEvent $event
      * @since 5.0.0
      */
     public function handleDeletedEntryType(ConfigEvent $event): void
@@ -1948,8 +1905,9 @@ SQL)->execute();
             throw $e;
         }
 
-        // Clear caches
+        // Clear caches, including the sections’ entry type assignments
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
 
         // Fire an 'afterDeleteEntryType' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_DELETE_ENTRY_TYPE)) {
@@ -1970,17 +1928,12 @@ SQL)->execute();
     public function refreshEntryTypes(): void
     {
         $this->_entryTypes = null;
+        $this->_sectionEntryTypes = null;
     }
 
     /**
      * Returns data for the Entry Types index page in the control panel.
      *
-     * @param int $page
-     * @param int $limit
-     * @param string|null $searchTerm
-     * @param string $orderBy
-     * @param int $sortDir
-     * @return array
      * @since 5.0.0
      * @internal
      */
@@ -2064,8 +2017,6 @@ SQL)->execute();
     /**
      * Returns the sql expression to be used in the 'where' param for the query.
      *
-     * @param string $term
-     * @return array
      */
     private function _getSearchParams(string $term): array
     {
@@ -2085,9 +2036,7 @@ SQL)->execute();
     /**
      * Gets an entry type's record by uid.
      *
-     * @param int|string $id
      * @param bool $withTrashed Whether to include trashed entry types in search
-     * @return EntryTypeRecord
      */
     private function _getEntryTypeRecord(int|string $id, bool $withTrashed = false): EntryTypeRecord
     {
@@ -2115,7 +2064,6 @@ SQL)->execute();
      * @param int $entryId The entry’s ID.
      * @param int|string|int[]|null $siteId The site(s) to fetch the entry in.
      * Defaults to the current site.
-     * @param array $criteria
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
      */
     public function getEntryById(int $entryId, array|int|string $siteId = null, array $criteria = []): ?Entry
@@ -2204,9 +2152,6 @@ SQL)->execute();
     /**
      * Move entry to a different section.
      *
-     * @param Entry $entry
-     * @param Section $section
-     * @return bool
      * @throws Exception
      * @throws InvalidElementException
      * @throws Throwable
@@ -2276,7 +2221,7 @@ SQL)->execute();
             $section,
             $oldSection,
             $elementsService,
-        ) {
+        ): void {
             $transaction = Craft::$app->getDb()->beginTransaction();
             try {
                 // Start with $entry’s site
@@ -2305,7 +2250,43 @@ SQL)->execute();
 
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === Section::TYPE_STRUCTURE) {
+                        // Find the entry's children in each site, which may differ with custom propagation
+                        $structuredEntry = Entry::find()
+                            ->id($entry->id)
+                            ->siteId($entry->siteId)
+                            ->structureId($oldSection->structureId)
+                            ->status(null)
+                            ->one();
+                        $childIdsBySite = [];
+
+                        if ($structuredEntry) {
+                            foreach ($oldSection->getSiteIds() as $siteId) {
+                                $childIds = Entry::find()
+                                    ->structureId($oldSection->structureId)
+                                    ->descendantOf($structuredEntry)
+                                    ->descendantDist(1)
+                                    ->siteId($siteId)
+                                    ->status(null)
+                                    ->ids();
+
+                                if (!empty($childIds)) {
+                                    $childIdsBySite[$siteId] = $childIds;
+                                }
+                            }
+                        }
+
                         $structuresService->remove($oldSection->structureId, $entry);
+
+                        // The children move up a level, so their URIs may no longer reference the entry.
+                        // Each site gets its own job, so descendants are updated wherever their parent's URI changes.
+                        foreach ($childIdsBySite as $siteId => $childIds) {
+                            Queue::push(new UpdateElementSlugsAndUris([
+                                'elementId' => $childIds,
+                                'elementType' => Entry::class,
+                                'siteId' => $siteId,
+                                'updateOtherSites' => false,
+                            ]));
+                        }
 
                         // remove drafts and revisions from the structure, too
                         foreach (Db::each($draftsQuery) as $draft) {
@@ -2330,6 +2311,25 @@ SQL)->execute();
                         } else {
                             $structuresService->appendToRoot($section->structureId, $entry, Structures::MODE_INSERT);
                         }
+                    }
+                }
+
+                // Give the entry’s other sites the new section’s URI formats, without propagating its content
+                // (Load them on this connection, so they see the uncommitted section change.)
+                $localizedEntries = Entry::find()
+                    ->id($entry->id)
+                    ->siteId(['not', $entry->siteId])
+                    ->drafts($entry->getIsDraft())
+                    ->provisionalDrafts($entry->isProvisionalDraft)
+                    ->status(null)
+                    ->archived($entry->archived)
+                    ->all();
+
+                foreach ($localizedEntries as $localized) {
+                    try {
+                        $elementsService->updateElementSlugAndUri($localized, false, false);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI, as propagation does
                     }
                 }
 
@@ -2371,7 +2371,6 @@ SQL)->execute();
      * Reassigns entries to a new author.
      *
      * @param int|int[] $oldUserId
-     * @param int $newUserId
      * @return int The number of affected entries
      * @since 5.10.0
      */

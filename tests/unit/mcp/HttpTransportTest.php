@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\cache\FileCache;
 use craft\elements\User;
@@ -35,7 +36,7 @@ class HttpTransportTest extends TestCase
         FileHelper::removeDirectory($this->cachePath);
     }
 
-    /** @dataProvider handshakeVersions */
+    #[DataProvider('handshakeVersions')]
     public function testHandshakeSessionSurvivesRequestsAndCanBeClosed(string $version): void
     {
         $response = $this->exchange('public', $this->initialize($version));

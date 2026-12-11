@@ -7,6 +7,7 @@ use craft\elements\User;
 use craft\events\RegisterComponentTypesEvent;
 use craft\mcp\CapabilityContainer;
 use craft\mcp\CapabilityRegistry;
+use craft\mcp\configuration\ConfigurationTypeRegistry;
 use craft\mcp\contentmodel\CheckRegistry;
 use craft\mcp\elements\ElementAdapterRegistry;
 use craft\mcp\Settings;
@@ -46,6 +47,7 @@ class Mcp extends Component
     private ?Settings $settings = null;
     private ?CapabilityRegistry $capabilities = null;
     private ?ElementAdapterRegistry $adapters = null;
+    private ?ConfigurationTypeRegistry $configurationTypes = null;
     private ?CheckRegistry $checks = null;
     private ?CapabilityContainer $container = null;
 
@@ -67,6 +69,7 @@ class Mcp extends Component
                 self::SCOPE_ADMIN => Craft::t('app', 'Full access'),
             ],
             'userScopes' => fn(User $user, array $scopes) => $user->admin ? $scopes : array_diff($scopes, [self::SCOPE_ADMIN]),
+            'permissions' => ['accessMcp'],
             'resourceUrl' => fn() => $this->getSettings()->url($this->getSettings()->authorizationRoute),
             'consentDescription' => Craft::t('app', 'It will be able to use Craft’s MCP server on your behalf.'),
         ]);
@@ -107,6 +110,12 @@ class Mcp extends Component
     public function getElementAdapterRegistry(): ElementAdapterRegistry
     {
         return $this->adapters ??= new ElementAdapterRegistry();
+    }
+
+    /** @since 5.13.0 */
+    public function getConfigurationTypeRegistry(): ConfigurationTypeRegistry
+    {
+        return $this->configurationTypes ??= new ConfigurationTypeRegistry();
     }
 
     public function getCheckRegistry(): CheckRegistry

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\elements\User;
 use craft\helpers\Cp;
@@ -24,9 +25,6 @@ use yii\base\InvalidArgumentException;
  */
 class CpHelperTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -67,8 +65,8 @@ class CpHelperTest extends TestCase
 
         // label
         $labelPattern = '/<craft-element-label id="[^"]+" class="label">/';
-        self::assertEquals(1, preg_match($labelPattern, $indexHtml));
-        self::assertEquals(0, preg_match($labelPattern, Cp::elementChipHtml($user, ['showLabel' => false])));
+        self::assertMatchesRegularExpression($labelPattern, $indexHtml);
+        self::assertDoesNotMatchRegularExpression($labelPattern, Cp::elementChipHtml($user, ['showLabel' => false]));
 
         // errors
         self::assertStringNotContainsString('error', $indexHtml);
@@ -111,8 +109,8 @@ class CpHelperTest extends TestCase
 
         // label
         $labelPattern = '/<craft-element-label id="[^"]+" class="label">/';
-        self::assertEquals(1, preg_match($labelPattern, $indexHtml));
-        self::assertEquals(0, preg_match($labelPattern, Cp::elementHtml($user, showLabel: false)));
+        self::assertMatchesRegularExpression($labelPattern, $indexHtml);
+        self::assertDoesNotMatchRegularExpression($labelPattern, Cp::elementHtml($user, showLabel: false));
 
         // errors
         self::assertStringNotContainsString('error', $indexHtml);
@@ -136,7 +134,7 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('<label id="id-label" for="id">Label</label>', Cp::fieldHtml('<input>', ['label' => 'Label', 'id' => 'id']));
         self::assertStringNotContainsString('<label', Cp::fieldHtml('<input>', ['label' => '__blank__', ]));
         // invalid site ID
-        $this->tester->expectThrowable(InvalidArgumentException::class, function() {
+        $this->tester->expectThrowable(InvalidArgumentException::class, function(): void {
             Cp::fieldHtml('<input>', ['siteId' => -1]);
         });
         // fieldset + legend
@@ -164,25 +162,17 @@ class CpHelperTest extends TestCase
         self::assertStringContainsString('has-errors', $withErrors);
         self::assertRegExp('/<ul id="[\w\-]+" class="errors">/', $withErrors);
         // invalid template path
-        $this->tester->expectThrowable(TemplateLoaderException::class, function() {
+        $this->tester->expectThrowable(TemplateLoaderException::class, function(): void {
             Cp::fieldHtml('template:invalid/template.twig', []);
         });
     }
 
-    /**
-     * @dataProvider fieldMethodsDataProvider
-     * @param string $needle
-     * @param string $method
-     * @param array $config
-     */
+    #[DataProvider('fieldMethodsDataProvider')]
     public function testFieldMethods(string $needle, string $method, array $config = []): void
     {
         self::assertStringContainsString($needle, call_user_func([Cp::class, $method], $config));
     }
 
-    /**
-     * @return array
-     */
     public static function fieldMethodsDataProvider(): array
     {
         return [

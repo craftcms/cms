@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\i18n;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\test\TestCase;
@@ -19,12 +20,7 @@ use craft\test\TestCase;
  */
 class FormatterTest extends TestCase
 {
-    /**
-     * @param string $expected
-     * @param mixed $value
-     * @param int|null $decimals
-     * @dataProvider asPercentDataProvider
-     */
+    #[DataProvider('asPercentDataProvider')]
     public function testAsPercent(string $expected, mixed $value, ?int $decimals = null): void
     {
         self::assertSame($expected, Craft::$app->getFormatter()->asPercent($value, $decimals));

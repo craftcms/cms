@@ -20,6 +20,7 @@ use craft\mail\Message;
 use craft\services\Users;
 use craft\test\EventItem;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use crafttests\fixtures\UserGroupsFixture;
 use DateTime;
 use DateTimeZone;
@@ -41,34 +42,16 @@ use yii\web\ServerErrorHttpException;
  */
 class UsersTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Users
-     */
     protected Users $users;
 
-    /**
-     * @var User
-     */
     protected User $pendingUser;
 
-    /**
-     * @var User
-     */
     protected User $lockedUser;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $suspendedUser;
 
     public function _fixtures(): array
@@ -76,6 +59,9 @@ class UsersTest extends TestCase
         return [
             'user-groups' => [
                 'class' => UserGroupsFixture::class,
+            ],
+            'sites' => [
+                'class' => SitesFixture::class,
             ],
         ];
     }
@@ -367,7 +353,7 @@ class UsersTest extends TestCase
         self::assertFalse((bool)$user['locked']);
 
         // Wrap this in an event check - because the EVENT_AFTER_LOCK_USER only get's thrown under specific circumstances.
-        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime) {
+        $this->tester->expectEvent(Users::class, Users::EVENT_AFTER_LOCK_USER, function() use ($dateTime): void {
             // The user should now be locked out.
             $this->users->handleInvalidLogin($this->activeUser);
             $user = $this->getUserQuery($this->activeUser->id);
@@ -386,6 +372,123 @@ class UsersTest extends TestCase
                 ],
             ],
         ]));
+    }
+
+    public function testHandleInvalidLoginSendsAccountLockedEmail(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->invalidLoginWindowDuration = 3600;
+        $generalConfig->cooldownDuration = 300;
+        $generalConfig->setPasswordRequestPath = 'request-password';
+
+        try {
+            // The first invalid login doesn't lock the account, so no email
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(0, $this->tester->grabSentEmails());
+
+            // The second one locks it
+            $this->users->handleInvalidLogin($this->activeUser);
+            $emails = $this->tester->grabSentEmails();
+            self::assertCount(1, $emails);
+            /** @var Message $email */
+            $email = $emails[0];
+            self::assertSame('account_locked', $email->key);
+            self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
+            self::assertSame('Your account has been locked', $email->getSubject());
+            $body = $email->getSymfonyEmail()->getTextBody();
+            self::assertStringContainsString('You can try signing in again in 5 minutes, or [reset your password](', $body);
+            // Users without control panel access get the setPasswordRequestPath page
+            self::assertStringContainsString('/request-password', $body);
+            // The email doesn't replace any reset or activation code the user already has
+            self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
+
+            // Further invalid logins while locked don't send another one
+            $this->users->handleInvalidLogin($this->activeUser);
+            self::assertCount(1, $this->tester->grabSentEmails());
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+    }
+
+    public function testHandleInvalidLoginSkipsAccountLockedEmailForShortCooldown(): void
+    {
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $generalConfig->maxInvalidLogins = 2;
+        $generalConfig->cooldownDuration = 90;
+
+        $this->users->handleInvalidLogin($this->activeUser);
+        $this->users->handleInvalidLogin($this->activeUser);
+
+        self::assertTrue($this->activeUser->locked);
+        self::assertCount(0, $this->tester->grabSentEmails());
+    }
+
+    public function testAccountLockedEmailLinksToCpForgotPasswordForm(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+        $this->activeUser->admin = true;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again, or [reset your password](', $body);
+        self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', $body);
+    }
+
+    public function testAccountLockedEmailUsesAffiliatedSite(): void
+    {
+        $this->tester->mockCraftMethods('request', [
+            'getIsSiteRequest' => false,
+            'getIsCpRequest' => true,
+        ]);
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        // Only the affiliated site has a Set Password Request page
+        $generalConfig->setPasswordRequestPath = [
+            Craft::$app->getSites()->getCurrentSite()->handle => null,
+            'testSite3' => 'request-password',
+        ];
+        $this->activeUser->affiliatedSiteId = Craft::$app->getSites()->getSiteByHandle('testSite3')->id;
+
+        try {
+            $this->users->sendAccountLockedEmail($this->activeUser);
+        } finally {
+            $generalConfig->setPasswordRequestPath = null;
+        }
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailFormatsCooldownInRecipientLanguage(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 300;
+        // Only users with control panel access have a preferred language
+        $this->activeUser->admin = true;
+        $this->activeUser->locked = true;
+        $this->activeUser->lockoutDate = new DateTime();
+        $this->users->saveUserPreferences($this->activeUser, ['language' => 'de']);
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        self::assertSame('de', $email->language);
+        self::assertStringContainsString('5 Minuten', $email->getSymfonyEmail()->getTextBody());
+    }
+
+    public function testAccountLockedEmailWithoutLink(): void
+    {
+        Craft::$app->getConfig()->getGeneral()->cooldownDuration = 0;
+
+        $this->users->sendAccountLockedEmail($this->activeUser);
+        /** @var Message $email */
+        $email = $this->tester->grabLastSentEmail();
+        $body = $email->getSymfonyEmail()->getTextBody();
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again.', $body);
+        self::assertStringNotContainsString('reset your password', $body);
     }
 
     /**
@@ -521,10 +624,6 @@ class UsersTest extends TestCase
     }
 
 
-    /**
-     * @param string $desiredKey
-     * @param string $desiredLinkResult
-     */
     protected function testUsersEmailFunctions(string $desiredKey, string $desiredLinkResult)
     {
         /* @var Message $lastEmail */
@@ -544,9 +643,6 @@ class UsersTest extends TestCase
     }
 
     /**
-     * @param array $collumns
-     * @param array $conditions
-     * @return int
      * @throws YiiDbException
      */
     protected function updateUser(array $collumns, array $conditions): int
@@ -557,10 +653,6 @@ class UsersTest extends TestCase
             ->execute();
     }
 
-    /**
-     * @param int|null $userId
-     * @return array|null
-     */
     protected function getUserQuery(?int $userId): ?array
     {
         return (new Query())
@@ -570,10 +662,6 @@ class UsersTest extends TestCase
             ->one();
     }
 
-    /**
-     * @param int|null $userId
-     * @return User|null
-     */
     protected function getUser(?int $userId): ?User
     {
         return Craft::$app->getUsers()->getUserById($userId);
@@ -609,8 +697,8 @@ class UsersTest extends TestCase
         $userSession->setIdentity($this->activeUser);
         Session::reset();
         $this->tester->mockCraftMethods('session', [
-            'getHasSessionId' => fn() => true,
-            'get' => fn(string $key) => 'token-current',
+            'getHasSessionId' => fn(): bool => true,
+            'get' => fn(string $key): string => 'token-current',
         ]);
 
         try {

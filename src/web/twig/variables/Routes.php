@@ -21,8 +21,6 @@ class Routes
 {
     /**
      * Returns the routes defined in the control panel.
-     *
-     * @return array
      */
     public function getProjectConfigRoutes(): array
     {

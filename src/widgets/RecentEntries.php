@@ -189,8 +189,6 @@ class RecentEntries extends Widget
 
     /**
      * Returns the Channel and Structure section IDs that the user is allowed to edit.
-     *
-     * @return array
      */
     private function _getEditableSectionIds(): array
     {
@@ -207,8 +205,6 @@ class RecentEntries extends Widget
 
     /**
      * Returns the target site ID for the widget.
-     *
-     * @return int|null
      */
     private function _getTargetSiteId(): int|null
     {
