@@ -11,6 +11,7 @@ use Craft;
 use craft\elements\db\EagerLoadPlan;
 use craft\fields\Assets;
 use craft\fields\Entries;
+use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
@@ -79,6 +80,16 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                     $this->make(Assets::class, [
                         'handle' => 'image',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                    ]),
+                    $this->make(Link::class, [
+                        'handle' => 'linkField',
+                        'context' => 'global',
+                        'getEagerLoadingGqlConditions' => [],
+                    ]),
+                    $this->make(Entries::class, [
+                        'handle' => 'entry',
                         'context' => 'global',
                         'getEagerLoadingGqlConditions' => [],
                     ]),
@@ -323,6 +334,12 @@ GQL;
                 '{ entries { _count(field: "assetField") assetField { filename }}}',
                 [],
                 ['with' => [new EagerLoadPlan(['handle' => 'assetField', 'count' => true, 'alias' => 'assetField', 'criteria' => ['volumeId' => [5, 7]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { linkField { url entry { title } } aliased: linkField { label } } }',
+                [],
+                ['with' => []],
                 '[EntryInterface]',
             ],
             [

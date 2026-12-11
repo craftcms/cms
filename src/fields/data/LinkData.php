@@ -8,6 +8,7 @@
 namespace craft\fields\data;
 
 use Closure;
+use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\Serializable;
@@ -154,6 +155,17 @@ class LinkData extends BaseObject implements Serializable, Arrayable
     public function getType(): string
     {
         return $this->linkType::id();
+    }
+
+    /**
+     * Returns the link type.
+     *
+     * @return BaseLinkType
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
     }
 
     /**
@@ -332,7 +344,13 @@ class LinkData extends BaseObject implements Serializable, Arrayable
 
         $this->loadElement();
 
-        return $this->eagerLoadState->element ?? $this->linkType->element($this->value);
+        if (isset($this->eagerLoadState->element)) {
+            // Include it in any active caches, as fetching it would have
+            Craft::$app->getElements()->collectCacheInfoForElement($this->eagerLoadState->element);
+            return $this->eagerLoadState->element;
+        }
+
+        return $this->linkType->element($this->value);
     }
 
     /**

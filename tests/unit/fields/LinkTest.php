@@ -9,34 +9,36 @@ namespace crafttests\unit\fields;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\base\Field;
 use craft\base\FieldInterface;
+use craft\db\Query;
 use craft\db\Table;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\db\ElementQueryInterface;
+use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\events\EagerLoadElementsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\data\LinkData;
 use craft\fields\Entries;
+use craft\fields\Link;
 use craft\fields\linktypes\BaseElementLinkType;
 use craft\fields\linktypes\Entry as EntryLinkType;
 use craft\fields\linktypes\Url;
 use craft\helpers\Db;
+use craft\helpers\Json;
 use craft\helpers\StringHelper;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
 use craft\models\FieldLayoutTab;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
-use craft\queue\Queue as CraftQueue;
 use craft\services\Elements;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryWithFieldsFixture;
 use ReflectionProperty;
 use WeakReference;
-use yii\base\Event;
-use yii\queue\ExecEvent;
-use yii\queue\Queue;
+use yii\base\InvalidArgumentException;
 
 /**
  * Unit tests for the Link custom field.
@@ -45,6 +47,13 @@ use yii\queue\Queue;
  */
 class LinkTest extends TestCase
 {
+    /**
+     * A link serialized by Craft 5.13.0, before Link fields could be eager-loaded. `~` stands for a NUL byte.
+     */
+    private const LEGACY_PAYLOAD = <<<'TXT'
+O:26:"craft\fields\data\LinkData":12:{s:9:"urlSuffix";N;s:6:"target";s:6:"_blank";s:5:"title";N;s:5:"class";N;s:2:"id";N;s:3:"rel";N;s:9:"ariaLabel";N;s:8:"download";b:0;s:33:"~craft\fields\data\LinkData~label";s:7:"Example";s:36:"~craft\fields\data\LinkData~filename";N;s:33:"~craft\fields\data\LinkData~value";s:19:"https://example.com";s:36:"~craft\fields\data\LinkData~linkType";O:26:"craft\fields\linktypes\Url":9:{s:27:"~yii\base\Component~_events";a:0:{}s:35:"~yii\base\Component~_eventWildcards";a:0:{}s:30:"~yii\base\Component~_behaviors";a:0:{}s:23:"~yii\base\Model~_errors";N;s:27:"~yii\base\Model~_validators";N;s:25:"~yii\base\Model~_scenario";s:7:"default";s:21:"allowRootRelativeUrls";b:0;s:12:"allowAnchors";b:0;s:18:"allowCustomSchemes";b:0;}}
+TXT;
+
     /**
      * @inheritdoc
      */
@@ -82,6 +91,32 @@ class LinkTest extends TestCase
         self::assertSame('', $this->link($owners[3])->getUrl());
     }
 
+    /**
+     * @dataProvider linkReadersProvider
+     */
+    public function testReadingALinkLoadsTheLinkedElementsOfTheOtherQueriedElements(callable $read): void
+    {
+        $targets = [$this->createEntry(), $this->createEntry()];
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+        $owners = Entry::find()->id($ids)->fixedOrder()->all();
+
+        $read($this->link($owners[0]));
+        Db::delete(Table::ELEMENTS, ['id' => $targets[1]->id]);
+
+        self::assertSame($targets[1]->id, $this->link($owners[1])->getElement()?->id);
+    }
+
+    public static function linkReadersProvider(): array
+    {
+        return [
+            'getElement()' => [fn(LinkData $link) => $link->getElement()],
+            'getUrl()' => [fn(LinkData $link) => $link->getUrl()],
+            'getValue()' => [fn(LinkData $link) => $link->getValue()],
+            'getLabel()' => [fn(LinkData $link) => $link->getLabel()],
+            'getFilename(false)' => [fn(LinkData $link) => $link->getFilename(false)],
+        ];
+    }
+
     public function testLinkedElementsAndTheirNestedElementsCanBeEagerLoaded(): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
@@ -113,33 +148,123 @@ class LinkTest extends TestCase
         );
     }
 
+    public function testEagerLoadedAndLazyLoadedLinksResolveToTheSameSite(): void
+    {
+        $sitesService = Craft::$app->getSites();
+        $primarySiteId = $sitesService->getPrimarySite()->id;
+        $otherSiteId = 1000;
+        $entryType = $this->entryTypeWithField('multiSite', Craft::$app->getFields()->getFieldByHandle('plainTextField'), 'plainTextField');
+        $section = $this->createSection('multiSite', [$entryType], [$primarySiteId, $otherSiteId]);
+
+        try {
+            $multiSiteTarget = $this->createEntry(['sectionId' => $section->id, 'typeId' => $entryType->id]);
+            $primarySiteTarget = $this->createEntry();
+            $ids = $this->createLinkOwners([
+                ['type' => 'entry', 'value' => "{entry:$multiSiteTarget->id@$primarySiteId:url}"],
+                ['type' => 'entry', 'value' => "{entry:$multiSiteTarget->id@$otherSiteId:url}"],
+                ['type' => 'entry', 'value' => "{entry:$multiSiteTarget->id:url}"],
+                ['type' => 'entry', 'value' => "{entry:$primarySiteTarget->id:url}"],
+            ]);
+            $sitesService->setCurrentSite($otherSiteId);
+            $expected = [
+                [$multiSiteTarget->id, $primarySiteId],
+                [$multiSiteTarget->id, $otherSiteId],
+                [$multiSiteTarget->id, $otherSiteId],
+                [$primarySiteTarget->id, $primarySiteId],
+            ];
+
+            foreach ([[], ['linkField']] as $with) {
+                $this->forgetFetchedElements();
+                $owners = Entry::find()->id($ids)->siteId($primarySiteId)->fixedOrder()->with($with)->all();
+
+                self::assertSame($expected, array_map(function(Entry $owner) {
+                    $element = $this->link($owner)->getElement();
+                    return [$element?->id, $element?->siteId];
+                }, $owners));
+            }
+        } finally {
+            $sitesService->setCurrentSite($primarySiteId);
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getEntries()->deleteEntryType($entryType);
+        }
+    }
+
     public function testEagerLoadingPlansThatCouldLoadOtherElementsLeaveLinksAlone(): void
     {
         $target = $this->createEntry();
         $ids = $this->createLinkOwners([$this->entryLink($target), $this->entryLink($target)]);
-        $filtered = Entry::find()->id($ids)->with([['linkField', ['slug' => 'not-a-target']]])->all();
-        $aliased = Entry::find()->id($ids)->with(['linkField as linkedEntry'])->all();
+        $plans = [
+            [['linkField', ['slug' => 'not-a-target']]],
+            [new EagerLoadPlan(['handle' => 'linkField', 'alias' => 'linkField', 'siteIds' => [$target->siteId]])],
+            [new EagerLoadPlan(['handle' => 'linkField', 'alias' => 'linkField', 'configureQuery' => fn(ElementQueryInterface $query) => $query->slug('not-a-target')])],
+        ];
 
-        self::assertSame($target->id, $this->link($filtered[0])->getElement()->id);
-        self::assertNull($aliased[0]->getEagerLoadedElements('linkedEntry'));
-        self::assertInstanceOf(LinkData::class, $aliased[0]->getFieldValue('linkField'));
+        foreach ($plans as $with) {
+            $this->forgetFetchedElements();
+            $owners = Entry::find()->id($ids)->with($with)->all();
+
+            self::assertSame($target->id, $this->link($owners[0])->getElement()?->id);
+        }
     }
 
-    public function testOnlyLinksToASpecificSiteAreEagerLoadedForPlansLimitedToSomeSites(): void
+    public function testAliasedPlansGetTheLinkedElements(): void
     {
-        $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners([
-            $this->entryLink($targets[0]),
-            ['type' => 'entry', 'value' => "{entry:{$targets[1]->id}:url}"],
-        ]);
-        $owners = Entry::find()->id($ids)->fixedOrder()->with([
-            new EagerLoadPlan(['handle' => 'linkField', 'alias' => 'linkField', 'siteIds' => [$targets[0]->siteId]]),
-        ])->all();
+        $target = $this->createEntry();
+        $ids = $this->createLinkOwners([$this->entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
+        $owners = Entry::find()->id($ids)->fixedOrder()->with(['linkField as linkedEntry'])->all();
 
-        Db::delete(Table::ELEMENTS, ['id' => array_map(fn(Entry $target) => $target->id, $targets)]);
+        // Read the alias like a template would
+        $linkedEntries = array_map(fn(Entry $owner) => $owner->__get('linkedEntry'), $owners);
 
-        self::assertSame($targets[0]->id, $this->link($owners[0])->getElement()?->id);
-        self::assertNull($this->link($owners[1])->getElement());
+        self::assertInstanceOf(ElementCollection::class, $linkedEntries[0]);
+        self::assertSame([[$target->id], []], array_map(fn(ElementCollection $elements) => $elements->ids()->all(), $linkedEntries));
+        self::assertSame($target->id, $this->link($owners[0])->getElement()?->id);
+    }
+
+    public function testLinkedElementsCanBeCounted(): void
+    {
+        $ids = $this->createLinkOwners([$this->entryLink($this->createEntry()), ['type' => 'url', 'value' => 'https://example.com']]);
+        $owners = Entry::find()->id($ids)->fixedOrder()->with([['linkField', ['count' => true]]])->all();
+
+        self::assertSame([1, 0], array_map(fn(Entry $owner) => $owner->getEagerLoadedElementCount('linkField'), $owners));
+        self::assertInstanceOf(LinkData::class, $owners[0]->getFieldValue('linkField'));
+    }
+
+    public function testProviderPlansLeaveTheLinksOfOtherProvidersAlone(): void
+    {
+        $this->withLinkFieldsSharingAHandle(function(Section $section, EntryType $typeA, EntryType $typeB) {
+            $targets = [$this->createEntry(), $this->createEntry()];
+            $ownerIds = [
+                $this->createOwner($section, $typeA, 'linkField', $this->entryLink($targets[0]))->id,
+                $this->createOwner($section, $typeB, 'linkField', $this->entryLink($targets[1]))->id,
+            ];
+            $this->forgetFetchedElements();
+            $owners = Entry::find()->id($ownerIds)->fixedOrder()->with(["$typeA->handle:linkField"])->all();
+
+            self::assertSame($targets[1]->id, $this->link($owners[1])->getElement()?->id);
+            self::assertSame($targets[1]->id, (new EntryLinkType())->element($this->entryLink($targets[1])['value'])?->id);
+            self::assertSame($targets[0]->id, $this->link($owners[0])->getElement()?->id);
+        });
+    }
+
+    public function testLinksOnlyLoadTogetherWithTheLinksOfTheSameField(): void
+    {
+        $this->withLinkFieldsSharingAHandle(function(Section $section, EntryType $typeA, EntryType $typeB) {
+            $targets = [$this->createEntry(), $this->createEntry(), $this->createEntry()];
+            $ownerIds = [
+                $this->createOwner($section, $typeA, 'linkField', $this->entryLink($targets[0]))->id,
+                $this->createOwner($section, $typeA, 'linkField', $this->entryLink($targets[1]))->id,
+                $this->createOwner($section, $typeB, 'linkField', $this->entryLink($targets[2]))->id,
+            ];
+            $this->forgetFetchedElements();
+            $owners = Entry::find()->id($ownerIds)->fixedOrder()->all();
+
+            $this->link($owners[0])->getElement();
+            Db::delete(Table::ELEMENTS, ['id' => [$targets[1]->id, $targets[2]->id]]);
+
+            self::assertSame($targets[1]->id, $this->link($owners[1])->getElement()?->id);
+            self::assertNull($this->link($owners[2])->getElement());
+        });
     }
 
     public function testReadingAMissingLinkKeepsTheOtherLinksEagerLoadedElements(): void
@@ -152,6 +277,139 @@ class LinkTest extends TestCase
 
         self::assertNull($this->link($owners[2])->getElement());
         self::assertTrue($this->link($owners[0])->getElement()->hasEagerLoadedElements('matrixFirst'));
+    }
+
+    public function testCacheBlocksCollectTheirOwnLinkedElements(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $targets = [$this->createEntry(), $this->createEntry(), $this->createEntry()];
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+
+        foreach ([[], ['linkField']] as $with) {
+            $this->forgetFetchedElements();
+            $owners = Entry::find()->id($ids)->fixedOrder()->with($with)->all();
+            $collected = [];
+
+            foreach ($owners as $i => $owner) {
+                foreach ([fn(LinkData $link) => $link->getUrl(), fn(LinkData $link) => $link->getElement()] as $read) {
+                    $elementsService->startCollectingCacheInfo();
+                    $read($this->link($owner));
+                    [$dependency] = $elementsService->stopCollectingCacheInfo();
+                    $collected[] = in_array("element::{$targets[$i]->id}", $dependency->tags ?? [], true);
+                }
+            }
+
+            self::assertSame(array_fill(0, 6, true), $collected);
+        }
+    }
+
+    public function testSourceElementsCanBeFreedAfterTheirLinksAreRead(): void
+    {
+        $targets = [$this->createEntry(), $this->createEntry()];
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+
+        foreach ([[], ['linkField']] as $with) {
+            $owners = Entry::find()->id($ids)->with($with)->all();
+            foreach ($owners as $owner) {
+                $this->link($owner)->getUrl();
+            }
+            $source = WeakReference::create($owners[0]);
+            unset($owners, $owner);
+            gc_collect_cycles();
+
+            self::assertNull($source->get());
+        }
+    }
+
+    public function testEagerLoadedLinksProvideTheirRelationTargets(): void
+    {
+        $target = $this->createEntry();
+        $ids = $this->createLinkOwners([$this->entryLink($target), $this->entryLink($target)]);
+        $owners = Entry::find()->id($ids)->with(['linkField'])->all();
+
+        $field = Craft::$app->getFields()->getFieldByHandle('linkField');
+        self::assertInstanceOf(Link::class, $field);
+
+        Db::delete(Table::ELEMENTS, ['id' => $target->id]);
+
+        self::assertSame([$target->id], $field->getRelationTargetIds($owners[0]));
+    }
+
+    public function testEagerLoadedLinksAreLocalizedWhenPropagated(): void
+    {
+        $fieldsService = Craft::$app->getFields();
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+        $field = new Link([
+            'name' => 'Site Link',
+            'handle' => 'siteLink',
+            'types' => ['entry', 'url'],
+            'translationMethod' => Field::TRANSLATION_METHOD_SITE,
+        ]);
+        self::assertTrue($fieldsService->saveField($field));
+        $entryType = $this->entryTypeWithField('siteLinks', $field, 'siteLink');
+        $section = $this->createSection('siteLinks', [$entryType], [$primarySiteId, $otherSiteId]);
+
+        try {
+            $target = $this->createEntry(['sectionId' => $section->id, 'typeId' => $entryType->id]);
+            $link = ['type' => 'entry', 'value' => "{entry:$target->id@$primarySiteId:url}"];
+            $ids = [
+                $this->createOwner($section, $entryType, 'siteLink', $link)->id,
+                $this->createOwner($section, $entryType, 'siteLink', $link)->id,
+            ];
+            $this->forgetFetchedElements();
+            $source = Entry::find()->id($ids)->siteId($primarySiteId)->with(['siteLink'])->all()[0];
+
+            $copy = new Entry([
+                'sectionId' => $section->id,
+                'typeId' => $entryType->id,
+                'title' => StringHelper::randomString(),
+            ]);
+            $copy->setFieldValue('siteLink', $source->getFieldValue('siteLink'));
+            self::assertTrue(Craft::$app->getElements()->saveElement($copy, false));
+
+            $localized = Entry::find()->id($copy->id)->siteId($otherSiteId)->one();
+            self::assertSame("{entry:$target->id@$otherSiteId:url}", $localized->getFieldValue('siteLink')->serialize()['value']);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getEntries()->deleteEntryType($entryType);
+            $fieldsService->deleteField($field);
+        }
+    }
+
+    public function testLinkTypesWithTheirOwnQueryArentEagerLoaded(): void
+    {
+        $typesProperty = new ReflectionProperty(Link::class, '_types');
+        $types = Link::types();
+        $typesProperty->setValue(null, [...$types, SlugScopedEntryLinkType::id() => SlugScopedEntryLinkType::class]);
+        $fieldsService = Craft::$app->getFields();
+        $field = new Link(['name' => 'Scoped Link', 'handle' => 'scopedLink', 'types' => [SlugScopedEntryLinkType::id()]]);
+        self::assertTrue($fieldsService->saveField($field));
+        $entryType = $this->entryTypeWithField('scopedLinks', $field, 'scopedLink');
+        $section = $this->createSection('scopedLinks', [$entryType]);
+
+        try {
+            $target = $this->createEntry();
+            $link = ['type' => SlugScopedEntryLinkType::id(), 'value' => $this->entryLink($target)['value']];
+            $ids = [
+                $this->createOwner($section, $entryType, 'scopedLink', $link)->id,
+                $this->createOwner($section, $entryType, 'scopedLink', $link)->id,
+            ];
+
+            foreach ([[], ['scopedLink']] as $with) {
+                $this->forgetFetchedElements();
+                $owner = Entry::find()->id($ids)->with($with)->all()[0];
+                $value = $owner->getFieldValue('scopedLink');
+
+                self::assertInstanceOf(LinkData::class, $value);
+                self::assertNull($value->getElement());
+            }
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getEntries()->deleteEntryType($entryType);
+            $fieldsService->deleteField($field);
+            $typesProperty->setValue(null, $types);
+        }
     }
 
     public function testLinksThatHaventBeenReadCanBeSerialized(): void
@@ -177,6 +435,17 @@ class LinkTest extends TestCase
         self::assertSame($target->id, unserialize($serialized)->getElement()->id);
     }
 
+    public function testLinksSerializedBeforeEagerLoadingCanBeRestored(): void
+    {
+        $link = unserialize(str_replace('~', "\0", self::LEGACY_PAYLOAD));
+
+        self::assertInstanceOf(LinkData::class, $link);
+        self::assertSame('https://example.com', $link->getValue());
+        self::assertSame('url', $link->getType());
+        self::assertSame('Example', $link->getLabel());
+        self::assertSame('_blank', $link->target);
+    }
+
     public function testSerializedLinksCanBeRestored(): void
     {
         $link = unserialize(serialize(new LinkData('https://example.com', new Url(), ['target' => '_blank'])));
@@ -194,37 +463,47 @@ class LinkTest extends TestCase
         self::assertSame('Kept', unserialize(serialize($link))->note());
     }
 
+    public function testRelationFieldsThatShareAHandleAreAllEagerLoaded(): void
+    {
+        $fieldsService = Craft::$app->getFields();
+        $otherField = new Entries(['name' => 'Other Related', 'handle' => 'otherRelated']);
+        self::assertTrue($fieldsService->saveField($otherField));
+        $entryTypes = [
+            $this->entryTypeWithField('relatedA', $fieldsService->getFieldByHandle('relatedEntry'), 'related'),
+            $this->entryTypeWithField('relatedB', $otherField, 'related'),
+        ];
+        $section = $this->createSection('related', $entryTypes);
+
+        try {
+            $targets = [$this->createEntry(), $this->createEntry()];
+            $ownerIds = [
+                $this->createOwner($section, $entryTypes[0], 'related', [$targets[0]->id])->id,
+                $this->createOwner($section, $entryTypes[1], 'related', [$targets[1]->id])->id,
+            ];
+            $owners = Entry::find()->id($ownerIds)->fixedOrder()->with(['related'])->all();
+
+            self::assertSame(
+                [[$targets[0]->id], [$targets[1]->id]],
+                array_map(fn(Entry $owner) => $owner->getEagerLoadedElements('related')?->ids()->all(), $owners),
+            );
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+            foreach ($entryTypes as $entryType) {
+                Craft::$app->getEntries()->deleteEntryType($entryType);
+            }
+            $fieldsService->deleteField($otherField);
+        }
+    }
+
     public function testFieldsThatShareAHandleAreAllEagerLoaded(): void
     {
-        $entriesService = Craft::$app->getEntries();
-        $layout = new FieldLayout(['type' => Entry::class]);
-        $tab = new FieldLayoutTab(['name' => 'Content']);
-        $tab->setLayout($layout);
-        $tab->setElements([new CustomField(Craft::$app->getFields()->getFieldByHandle('relatedEntry'), ['handle' => 'linkField'])]);
-        $layout->setTabs([$tab]);
-        $entryType = new EntryType(['name' => 'Related', 'handle' => 'related']);
-        $entryType->setFieldLayout($layout);
-        $section = new Section(['name' => 'Related', 'handle' => 'related', 'type' => Section::TYPE_CHANNEL]);
-        $section->setEntryTypes([$entryType]);
-        $section->setSiteSettings([
-            new Section_SiteSettings([
-                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
-                'hasUrls' => false,
-            ]),
-        ]);
-        self::assertTrue($entriesService->saveEntryType($entryType));
-        self::assertTrue($entriesService->saveSection($section));
+        $entryType = $this->entryTypeWithField('related', Craft::$app->getFields()->getFieldByHandle('relatedEntry'), 'linkField');
+        $section = $this->createSection('related', [$entryType]);
 
         try {
             $target = $this->createEntry();
             [$linkOwnerId] = $this->createLinkOwners([['type' => 'url', 'value' => 'https://example.com']]);
-            $entriesOwner = new Entry([
-                'sectionId' => $section->id,
-                'typeId' => $entryType->id,
-                'title' => StringHelper::randomString(),
-            ]);
-            $entriesOwner->setFieldValue('linkField', [$target->id]);
-            Craft::$app->getElements()->saveElement($entriesOwner, false);
+            $entriesOwner = $this->createOwner($section, $entryType, 'linkField', [$target->id]);
             $owners = Entry::find()->id([$linkOwnerId, $entriesOwner->id])->fixedOrder()->with(['linkField'])->all();
 
             self::assertSame(
@@ -232,54 +511,56 @@ class LinkTest extends TestCase
                 array_map(fn(ElementInterface $element) => $element->id, $owners[1]->getEagerLoadedElements('linkField')?->all() ?? []),
             );
         } finally {
-            $entriesService->deleteSection($section);
-            $entriesService->deleteEntryType($entryType);
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getEntries()->deleteEntryType($entryType);
         }
     }
 
     public function testFieldsThatShareAHandleFetchTheirOwnValuesWhenOneSkipsEagerLoading(): void
     {
         $fieldsService = Craft::$app->getFields();
-        $entriesService = Craft::$app->getEntries();
         $skippingField = new SkippingEntries(['name' => 'Skipping', 'handle' => 'skippingRelated']);
         self::assertTrue($fieldsService->saveField($skippingField));
-        $skippingType = $this->entryTypeWithField('skipping', $skippingField, 'skippingRelated');
-        $entriesType = $this->entryTypeWithField('entries', $fieldsService->getFieldByHandle('relatedEntry'), 'skippingRelated');
-        $section = new Section(['name' => 'Skipping', 'handle' => 'skipping', 'type' => Section::TYPE_CHANNEL]);
-        $section->setEntryTypes([$skippingType, $entriesType]);
-        $section->setSiteSettings([
-            new Section_SiteSettings([
-                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
-                'hasUrls' => false,
-            ]),
-        ]);
-        self::assertTrue($entriesService->saveSection($section));
+        $entryTypes = [
+            $this->entryTypeWithField('skipping', $skippingField, 'skippingRelated'),
+            $this->entryTypeWithField('entries', $fieldsService->getFieldByHandle('relatedEntry'), 'skippingRelated'),
+        ];
+        $section = $this->createSection('skipping', $entryTypes);
 
         try {
             $targets = [$this->createEntry(), $this->createEntry()];
-            $ownerIds = [];
-            foreach ([$skippingType, $entriesType] as $i => $entryType) {
-                $owner = new Entry([
-                    'sectionId' => $section->id,
-                    'typeId' => $entryType->id,
-                    'title' => StringHelper::randomString(),
-                ]);
-                $owner->setFieldValue('skippingRelated', [$targets[$i]->id]);
-                Craft::$app->getElements()->saveElement($owner, false);
-                $ownerIds[] = $owner->id;
-            }
+            $ownerIds = [
+                $this->createOwner($section, $entryTypes[0], 'skippingRelated', [$targets[0]->id])->id,
+                $this->createOwner($section, $entryTypes[1], 'skippingRelated', [$targets[1]->id])->id,
+            ];
             $owners = Entry::find()->id($ownerIds)->fixedOrder()->with(['skippingRelated'])->all();
 
             self::assertSame(
-                [$targets[0]->id],
-                array_map(fn(ElementInterface $element) => $element->id, $owners[0]->getFieldValue('skippingRelated')->all()),
+                [[$targets[0]->id], [$targets[1]->id]],
+                array_map(fn(Entry $owner) => $owner->getFieldValue('skippingRelated')->ids(), $owners),
             );
+            self::assertFalse($owners[1]->hasEagerLoadedElements('skippingRelated'));
         } finally {
-            $entriesService->deleteSection($section);
-            $entriesService->deleteEntryType($skippingType);
-            $entriesService->deleteEntryType($entriesType);
+            Craft::$app->getEntries()->deleteSection($section);
+            foreach ($entryTypes as $entryType) {
+                Craft::$app->getEntries()->deleteEntryType($entryType);
+            }
             $fieldsService->deleteField($skippingField);
         }
+    }
+
+    public function testLinksWithAnUnknownTypeDontStopTheOtherLinksFromResolving(): void
+    {
+        $target = $this->createEntry();
+        [$validId, $invalidId] = $this->createLinkOwners([$this->entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
+        $content = (new Query())->select('content')->from(Table::ELEMENTS_SITES)->where(['elementId' => $invalidId])->scalar();
+        Db::update(Table::ELEMENTS_SITES, ['content' => Json::decode(preg_replace('/"type":\s*"url"/', '"type":"removedPlugin"', $content))], ['elementId' => $invalidId]);
+        $owners = Entry::find()->id([$validId, $invalidId])->fixedOrder()->all();
+
+        self::assertSame($target->id, $this->link($owners[0])->getElement()?->id);
+
+        $this->expectException(InvalidArgumentException::class);
+        $owners[1]->getFieldValue('linkField');
     }
 
     public function testLinksSkippedByTheirBatchStillResolve(): void
@@ -309,21 +590,28 @@ class LinkTest extends TestCase
         self::assertNull((new SlugScopedEntryLinkType())->element($this->entryLink($target)['value']));
     }
 
-    public function testQueueJobsDontKeepTheLinkedElementsOfEarlierJobs(): void
+    /**
+     * Runs a test with a section whose two entry types each have a different Link field under the `linkField` handle.
+     *
+     * @param callable(Section,EntryType,EntryType):void $test
+     */
+    private function withLinkFieldsSharingAHandle(callable $test): void
     {
-        $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
-        $owners = Entry::find()->id($ids)->with(['linkField'])->all();
-        foreach ($owners as $owner) {
-            $this->link($owner)->getUrl();
+        $fieldsService = Craft::$app->getFields();
+        $otherField = new Link(['name' => 'Other Link', 'handle' => 'otherLinkField', 'types' => ['entry', 'url']]);
+        self::assertTrue($fieldsService->saveField($otherField));
+        $typeA = $this->entryTypeWithField('linksA', $fieldsService->getFieldByHandle('linkField'), 'linkField');
+        $typeB = $this->entryTypeWithField('linksB', $otherField, 'linkField');
+        $section = $this->createSection('links', [$typeA, $typeB]);
+
+        try {
+            $test($section, $typeA, $typeB);
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+            Craft::$app->getEntries()->deleteEntryType($typeA);
+            Craft::$app->getEntries()->deleteEntryType($typeB);
+            $fieldsService->deleteField($otherField);
         }
-        $source = WeakReference::create($owners[0]);
-        unset($owners, $owner);
-
-        Event::trigger(CraftQueue::class, Queue::EVENT_BEFORE_EXEC, new ExecEvent());
-        gc_collect_cycles();
-
-        self::assertNull($source->get());
     }
 
     private function entryTypeWithField(string $handle, FieldInterface $field, string $fieldHandle): EntryType
@@ -338,6 +626,40 @@ class LinkTest extends TestCase
         self::assertTrue(Craft::$app->getEntries()->saveEntryType($entryType));
 
         return $entryType;
+    }
+
+    /**
+     * @param EntryType[] $entryTypes
+     * @param int[]|null $siteIds
+     */
+    private function createSection(string $handle, array $entryTypes, ?array $siteIds = null): Section
+    {
+        $section = new Section([
+            'name' => $handle,
+            'handle' => $handle,
+            'type' => Section::TYPE_CHANNEL,
+        ]);
+        $section->setEntryTypes($entryTypes);
+        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+            'siteId' => $siteId,
+            'hasUrls' => false,
+        ]), $siteIds ?? [Craft::$app->getSites()->getPrimarySite()->id]));
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        return $section;
+    }
+
+    private function createOwner(Section $section, EntryType $entryType, string $fieldHandle, mixed $value): Entry
+    {
+        $owner = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'title' => StringHelper::randomString(),
+        ]);
+        $owner->setFieldValue($fieldHandle, $value);
+        self::assertTrue(Craft::$app->getElements()->saveElement($owner, false));
+
+        return $owner;
     }
 
     private function createEntry(array $attributes = []): Entry
@@ -371,9 +693,14 @@ class LinkTest extends TestCase
             return $owner->id;
         }, $values);
 
-        (new ReflectionProperty(BaseElementLinkType::class, 'fetchedElements'))->setValue(null, []);
+        $this->forgetFetchedElements();
 
         return $ids;
+    }
+
+    private function forgetFetchedElements(): void
+    {
+        (new ReflectionProperty(BaseElementLinkType::class, 'fetchedElements'))->setValue(null, []);
     }
 
     private function link(Entry $owner): LinkData
@@ -407,6 +734,11 @@ class NotedLinkData extends LinkData
 
 class SlugScopedEntryLinkType extends EntryLinkType
 {
+    public static function id(): string
+    {
+        return 'slugScopedEntry';
+    }
+
     public function elementQuery(?string $value): ?ElementQueryInterface
     {
         return parent::elementQuery($value)?->slug('not-a-target');
