@@ -37,7 +37,7 @@
   import {useShortcut} from '@/common/shortcuts';
   import {topStackedPanel} from '@/common/slideouts/panel-stack';
   import {initialOf} from '@/common/utils/initialIcon';
-  import type {DetailsPanel} from './detailsPanels';
+  import type {DetailsColumnSlide, DetailsPanel} from './detailsPanels';
 
   export type {DetailsPanel, DetailsPanelStatus} from './detailsPanels';
 
@@ -48,12 +48,18 @@
       idPrefix?: string;
       /** Whether the open panel is mirrored in the URL hash. */
       syncLocationHash?: boolean;
+      /** Slides the column open, as a panel opens on it folded. */
+      reveal?: () => void;
+      /** Slides the column shut, before the open panel closes and folds it. */
+      conceal?: () => DetailsColumnSlide | null;
     }>(),
     {idPrefix: 'details-panel', syncLocationHash: false}
   );
 
   const visiblePanels = props.registry.panels;
+  const railPanels = props.registry.railPanels;
   const openPanelId = props.registry.openPanelId;
+  const closingPanelId = props.registry.closingPanelId;
 
   /** Where the rail goes when the shell keeps it apart from the panels. */
   const rail = useScreenDetailsRail();
@@ -72,6 +78,10 @@
 
   function isVisible(panelId: string): boolean {
     return findPanel(panelId) !== undefined;
+  }
+
+  function hasTrigger(panelId: string): boolean {
+    return railPanels.value.some((panel) => panel.id === panelId);
   }
 
   /**
@@ -182,15 +192,31 @@
     withFocus: boolean,
     focus?: PanelFocusTarget
   ): void {
-    props.registry.select(panelId);
-    updateLocationHash();
-
-    if (slideoutPanelId) {
-      slideoutPanelId.value = panelId;
+    // Opened again as it slides shut, it slides back open.
+    if (concealing) {
+      concealing.reverse();
+      concealing = null;
+      props.registry.setClosing(null);
     }
 
-    if (pageFolded) {
-      pageFolded.value = false;
+    const unfolding = openPanelId.value === null && !(overlaid?.value ?? false);
+
+    props.registry.select(panelId);
+
+    if (unfolding) {
+      props.reveal?.();
+    }
+
+    updateLocationHash();
+
+    if (hasTrigger(panelId)) {
+      if (slideoutPanelId) {
+        slideoutPanelId.value = panelId;
+      }
+
+      if (pageFolded) {
+        pageFolded.value = false;
+      }
     }
 
     if (withFocus) {
@@ -198,8 +224,40 @@
     }
   }
 
-  function close(panelId: string, returnFocus: boolean): void {
+  /** The column sliding shut, before the panel closes. */
+  let concealing: DetailsColumnSlide | null = null;
+
+  async function close(panelId: string, returnFocus: boolean): Promise<void> {
+    if (openPanelId.value !== panelId || concealing) {
+      return;
+    }
+
+    const slide = overlaid?.value ? null : props.conceal?.();
+
+    if (slide) {
+      concealing = slide;
+      props.registry.setClosing(panelId);
+      await slide.finished;
+
+      // Opened again before it was done.
+      if (concealing !== slide) {
+        return;
+      }
+
+      concealing = null;
+      props.registry.setClosing(null);
+      // Held shut until the column has folded.
+      void nextTick(() => slide.cancel());
+    }
+
     if (!props.registry.deselect(panelId)) {
+      return;
+    }
+
+    clearLocationHash(panelId);
+
+    // The page that opened it puts focus back itself.
+    if (!hasTrigger(panelId)) {
       return;
     }
 
@@ -212,8 +270,6 @@
     if (pageFolded && !(overlaid?.value ?? false)) {
       pageFolded.value = true;
     }
-
-    clearLocationHash(panelId);
 
     if (returnFocus) {
       focusAfterRender(triggerId(panelId));
@@ -264,7 +320,11 @@
       return;
     }
 
-    if (openPanelId.value !== panelId && isVisible(panelId)) {
+    if (
+      (openPanelId.value !== panelId ||
+        props.registry.closingPanelId.value === panelId) &&
+      isVisible(panelId)
+    ) {
       open(panelId, withFocus);
     }
   }
@@ -322,9 +382,9 @@
     }
 
     const panelId =
-      foldedPanelId && isVisible(foldedPanelId)
+      foldedPanelId && hasTrigger(foldedPanelId)
         ? foldedPanelId
-        : visiblePanels.value[0]?.id;
+        : railPanels.value[0]?.id;
 
     if (panelId) {
       open(panelId, false);
@@ -335,7 +395,7 @@
   if (!isSlideout) {
     useShortcut('Mod+Shift+[Backslash]', toggleFromShortcut, {
       description: () => t('Collapse or expand the sidebar'),
-      isAvailable: () => !topStackedPanel() && visiblePanels.value.length > 0,
+      isAvailable: () => !topStackedPanel() && railPanels.value.length > 0,
     });
   }
 
@@ -412,10 +472,14 @@
         :data-open="String(openPanelId !== null)"
       >
         <craft-disclosure
-          v-for="panel in visiblePanels"
+          v-for="panel in railPanels"
           :key="panel.id"
           :class="{'details-panels__tab--end': panel.atRailEnd}"
-          :state="openPanelId === panel.id ? 'expanded' : 'collapsed'"
+          :state="
+            openPanelId === panel.id && closingPanelId !== panel.id
+              ? 'expanded'
+              : 'collapsed'
+          "
           @click.capture="rememberClick(panel.id)"
           @craft-show="onShow(panel.id)"
           @craft-hide="close(panel.id, false)"
@@ -448,7 +512,7 @@
         </craft-disclosure>
       </div>
       <craft-tooltip
-        v-for="panel in visiblePanels"
+        v-for="panel in railPanels"
         :key="panel.id"
         :for="triggerId(panel.id)"
         placement="left"

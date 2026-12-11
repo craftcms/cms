@@ -9,6 +9,8 @@
   const props = defineProps<{
     widget: DashboardWidget;
     ready: boolean;
+    /** Whether to outline it, as its row in the widget manager is hovered. */
+    highlighted?: boolean;
   }>();
 
   // The component rendering the widget colors its card with it.
@@ -68,6 +70,7 @@
     :data-id="widget.id"
     :data-type="widget.type"
     :data-title="widget.title"
+    :data-highlighted="highlighted || undefined"
   >
     <!-- The legacy Craft.Widget API finds the card inside .front. -->
     <div class="front">
@@ -140,6 +143,24 @@
   .dashboard-widget {
     position: relative;
     height: auto !important;
+  }
+
+  /* An overlay, since the card paints inside its own shadow root. */
+  .dashboard-widget::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: var(--c-card-radius, var(--c-radius-md));
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .dashboard-widget[data-highlighted]::after {
+    box-shadow:
+      0 0 0 1px var(--c-color-accent-border-normal),
+      0 0 2px 3px var(--c-color-accent-border-quiet);
+    opacity: 1;
   }
 
   /* The title row the widget's component renders at the top of its card's

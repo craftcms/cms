@@ -21,6 +21,7 @@ use CraftCms\Cms\User\Models\User;
 use DateTimeInterface;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -431,6 +432,35 @@ class Dashboard
         });
 
         Once::flush();
+    }
+
+    /**
+     * Returns whether the current user's dashboard differs from the one they inherit, so resetting it would change it.
+     */
+    public function isCustomized(): bool
+    {
+        $userId = currentUser()->getCraftUserId();
+
+        if (User::where('id', $userId)->value('hasDashboard')) {
+            return true;
+        }
+
+        if (Models\DashboardTab::query()->where('userId', $userId)->exists()) {
+            return true;
+        }
+
+        // Inherited widgets get rows of their own as they're shown, which only count once they hold a change.
+        return Models\Widget::query()
+            ->where('userId', $userId)
+            ->where(fn (Builder $query) => $query
+                ->whereNull('inheritedKey')
+                ->orWhere('hidden', true)
+                ->orWhereNotNull('tab')
+                ->orWhereNotNull('sortOrder')
+                ->orWhereNotNull('colspan')
+                ->orWhereNotNull('color')
+                ->orWhereNotNull('settings'))
+            ->exists();
     }
 
     /**

@@ -23,6 +23,16 @@ export default css`
     --c-button-group-border-end-color: var(--c-color-neutral-border-quiet);
   }
 
+  /* A fill button's own border would run between them, where the divider
+     goes instead. */
+  ::slotted([variant~='fill']:not([data-button-group-start])) {
+    border-inline-start-color: transparent;
+  }
+
+  ::slotted([variant~='fill']:not([data-button-group-end])) {
+    border-inline-end-color: transparent;
+  }
+
   ::slotted([data-button-group-divider]) {
     --c-button-divider-start-color: color-mix(
       in srgb,

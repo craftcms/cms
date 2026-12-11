@@ -31,8 +31,12 @@ export interface ScreenPanelsController {
 export interface ScreenPanels {
   /** The panels, in rail order. */
   readonly panels: ComputedRef<readonly DetailsPanel[]>;
+  /** The panels with a button in the rail, in rail order. */
+  readonly railPanels: ComputedRef<readonly DetailsPanel[]>;
   /** The open panel, or `null` when the column is folded to its rail. */
   readonly openPanelId: Readonly<ShallowRef<string | null>>;
+  /** The open panel while the column slides shut, which counts as closed. */
+  readonly closingPanelId: Readonly<ShallowRef<string | null>>;
   /**
    * The panel the shell folded the column on for lack of room, which comes
    * back once there's room again, or `null`.
@@ -71,6 +75,8 @@ export interface ScreenPanels {
   // The details column's side: it renders the panels and carries out the
   // policy below, which decides which one is open.
 
+  /** Records that the open panel is closing, or no longer is. */
+  setClosing(panelId: string | null): void;
   /** Records, or forgets, the element a panel goes in. */
   setSection(panelId: string, element: HTMLElement | null): void;
   /**
@@ -104,6 +110,7 @@ export type PreferredPanel = string | null | undefined;
 export function createScreenPanels(): ScreenPanels {
   const registered = shallowReactive(new Map<string, DetailsPanel>());
   const openPanelId = shallowRef<string | null>(null);
+  const closingPanelId = shallowRef<string | null>(null);
   const pageGeneration = shallowRef(0);
   const sections = shallowReactive(new Map<string, HTMLElement>());
   let controller: ScreenPanelsController | null = null;
@@ -127,6 +134,10 @@ export function createScreenPanels(): ScreenPanels {
     )
   );
 
+  const railPanels = computed(() =>
+    panels.value.filter((panel) => !panel.withoutTrigger)
+  );
+
   function isVisible(panelId: string | null): boolean {
     return panels.value.some((panel) => panel.id === panelId);
   }
@@ -134,12 +145,12 @@ export function createScreenPanels(): ScreenPanels {
   /**
    * The panel a column opens on: the page's first, so a panel that stays from
    * page to page doesn't take over the page's details, or that one when the
-   * page has none.
+   * page has none. A panel without a trigger is only opened by its page.
    */
   function defaultPanelId(): string | null {
     return (
-      panels.value.find((panel) => !panel.persistent)?.id ??
-      panels.value[0]?.id ??
+      railPanels.value.find((panel) => !panel.persistent)?.id ??
+      railPanels.value[0]?.id ??
       null
     );
   }
@@ -179,7 +190,9 @@ export function createScreenPanels(): ScreenPanels {
 
   return {
     panels,
+    railPanels,
     openPanelId: readonly(openPanelId),
+    closingPanelId: readonly(closingPanelId),
     panelClosedByShell: readonly(panelClosedByShell),
     pageGeneration,
     sections,
@@ -229,6 +242,10 @@ export function createScreenPanels(): ScreenPanels {
     attach(next) {
       controller = next;
       flushPendingOpen();
+    },
+
+    setClosing(panelId) {
+      closingPanelId.value = panelId;
     },
 
     setSection(panelId, element) {

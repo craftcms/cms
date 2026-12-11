@@ -206,6 +206,38 @@ describe('PageScreen', () => {
     await vi.waitFor(() => expect(rail().style.display).toBe('none'));
   });
 
+  it('hides the details column once the page’s open panel goes away', async () => {
+    stubViewport(true);
+
+    const shown = ref(true);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const app = createApp({
+      render: () =>
+        h(PageScreen, {title: 'Entry'}, () =>
+          shown.value
+            ? h(ScreenPanel, {id: 'meta', label: 'Meta', icon: 'info'})
+            : null
+        ),
+    });
+    app.mount(container);
+    teardown = () => {
+      app.unmount();
+      container.remove();
+    };
+
+    const details = () =>
+      container.querySelector<HTMLElement>('.cp-content__details')!;
+    await vi.waitFor(() => {
+      expect(screenPanels.openPanelId.value).toBe('meta');
+      expect(details().style.display).toBe('');
+    });
+
+    shown.value = false;
+
+    await vi.waitFor(() => expect(details().style.display).toBe('none'));
+  });
+
   it('makes a page’s details content a panel of its own while there are other panels', async () => {
     stubViewport(true);
 
