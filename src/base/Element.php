@@ -4949,9 +4949,7 @@ JS,
             $query->status(null);
             $this->_prevSibling = $query->one();
 
-            if (!isset($this->_prevSibling)) {
-                $this->_prevSibling = false;
-            }
+            $this->_prevSibling ??= false;
         }
 
         return $this->_prevSibling ?: null;
@@ -4971,9 +4969,7 @@ JS,
             $query->status(null);
             $this->_nextSibling = $query->one();
 
-            if (!isset($this->_nextSibling)) {
-                $this->_nextSibling = false;
-            }
+            $this->_nextSibling ??= false;
         }
 
         return $this->_nextSibling ?: null;

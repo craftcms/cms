@@ -322,9 +322,7 @@ class NestedElementManager extends Component
 
         if ($this->propagationMethod === PropagationMethod::Custom && $this->propagationKeyFormat !== null) {
             $cacheKey = sprintf('%s-%s-%s', md5($this->propagationKeyFormat), $owner->id, $owner->siteId);
-            if (!isset(self::$renderedPropagationFormats[$cacheKey])) {
-                self::$renderedPropagationFormats[$cacheKey] = $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
-            }
+            self::$renderedPropagationFormats[$cacheKey] ??= $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
             $propagationKey = self::$renderedPropagationFormats[$cacheKey];
         }
 

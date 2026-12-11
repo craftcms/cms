@@ -75,9 +75,7 @@ class CategoryQuery extends ElementQuery
      */
     public function init(): void
     {
-        if (!isset($this->withStructure)) {
-            $this->withStructure = true;
-        }
+        $this->withStructure ??= true;
 
         parent::init();
     }

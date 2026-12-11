@@ -58,9 +58,7 @@ class DateTimeValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = Craft::t('app', '{attribute} must be a date.');
-        }
+        $this->message ??= Craft::t('app', '{attribute} must be a date.');
 
         if (isset($this->min) && !isset($this->tooEarly)) {
             $this->tooEarly = Craft::t('app', '{attribute} must be no earlier than {min}.');

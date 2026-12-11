@@ -2791,9 +2791,7 @@ JS, [
         }
 
         foreach ($allOptions as $key => &$option) {
-            if (!isset($option['value'])) {
-                $option['value'] = $key;
-            }
+            $option['value'] ??= $key;
         }
 
         return $allOptions;
@@ -2842,9 +2840,7 @@ JS, [
         }
 
         foreach ($allOptions as $key => &$option) {
-            if (!isset($option['value'])) {
-                $option['value'] = $key;
-            }
+            $option['value'] ??= $key;
         }
 
         return $allOptions;
@@ -3049,9 +3045,7 @@ JS, [
         // (We do this here instead of from FieldLayoutComponent::init() because the we don't want field layout forms to
         // get the impression that tabs/elements have persisting UUIDs if they don't.)
         foreach ($tabs as $tab) {
-            if (!isset($tab->uid)) {
-                $tab->uid = StringHelper::UUID();
-            }
+            $tab->uid ??= StringHelper::UUID();
 
             $layoutElements = [];
 
@@ -3065,9 +3059,7 @@ JS, [
                     }
                 }
 
-                if (!isset($layoutElement->uid)) {
-                    $layoutElement->uid = StringHelper::UUID();
-                }
+                $layoutElement->uid ??= StringHelper::UUID();
 
                 $layoutElements[] = $layoutElement;
             }
@@ -3113,9 +3105,7 @@ JS;
         if (isset($fieldLayoutConfig['tabs'])) {
             foreach ($fieldLayoutConfig['tabs'] as &$tabConfig) {
                 foreach ($tabConfig['elements'] as &$elementConfig) {
-                    if (!isset($elementConfig['dateAdded'])) {
-                        $elementConfig['dateAdded'] = DateTimeHelper::toIso8601((new DateTime())->modify('-1 minute'));
-                    }
+                    $elementConfig['dateAdded'] ??= DateTimeHelper::toIso8601((new DateTime())->modify('-1 minute'));
                 }
             }
         }
@@ -3615,9 +3605,7 @@ JS, [
         ?Site $selectedSite = null,
         array $config = [],
     ): array {
-        if ($sites === null) {
-            $sites = Craft::$app->getSites()->getEditableSites();
-        }
+        $sites ??= Craft::$app->getSites()->getEditableSites();
 
         $config += [
             'showSiteGroupHeadings' => null,

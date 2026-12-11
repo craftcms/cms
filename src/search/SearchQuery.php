@@ -166,9 +166,7 @@ class SearchQuery
 
             // Now apply the default options
             foreach ($this->_defaultTermOptions as $name => $value) {
-                if (!isset($term->$name)) {
-                    $term->$name = $value;
-                }
+                $term->$name ??= $value;
             }
 
             $term->term = $token;
