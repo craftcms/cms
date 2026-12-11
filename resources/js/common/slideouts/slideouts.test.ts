@@ -1447,3 +1447,38 @@ describe('SlideoutPanel', () => {
     expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);
   });
 });
+
+describe('overlapping reloads', () => {
+  it('keeps the newest screen when an older reload finishes last', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let finishOld!: (page: object) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((resolve) => (finishOld = resolve))
+    );
+    const old = reloadSlideout(panel.id, {preserveState: true});
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q?p=2',
+    });
+    const newer = reloadSlideout(panel.id, {
+      href: '/q?p=2',
+      preserveState: true,
+    });
+    await newer;
+
+    finishOld({component, props: {page: 1}, url: '/q'});
+    await old;
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.props).toEqual({page: 2});
+    expect(current?.href).toBe('/q?p=2');
+  });
+});

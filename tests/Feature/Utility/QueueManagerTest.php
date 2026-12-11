@@ -43,7 +43,7 @@ it('lists jobs with the actions their status allows', function () {
             ->etc());
 });
 
-it('links its pages with the page trigger', function () {
+it('links its pages with the page trigger, keeping the page size', function () {
     Cms::config()->routing->pageTrigger('?p=');
     $progress = app(JobProgress::class);
     $progress->queued('first', 'First Job');
@@ -53,7 +53,11 @@ it('links its pages with the page trigger', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('ui.nodes.1.props.pagination.current_page', 2)
-            ->where('ui.nodes.1.props.pagination.prev_page_url', fn (string $url): bool => str_contains($url, 'p=1') && ! str_contains($url, 'page='))
+            ->where('ui.nodes.1.props.pagination.prev_page_url', function (string $url): bool {
+                parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+                return $query === ['per_page' => '1', 'p' => '1'];
+            })
             ->etc());
 });
 

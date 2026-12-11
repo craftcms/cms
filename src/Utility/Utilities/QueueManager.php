@@ -106,7 +106,7 @@ class QueueManager extends Utility
             $request->integer('per_page', self::PER_PAGE),
             pageName: $pageParam,
             page: $request->integer($pageParam, 1),
-        );
+        )->appends($request->except($pageParam));
 
         return Ui::make([
             $tracker,
