@@ -11,6 +11,7 @@ use Composer\Repository\PlatformRepository;
 use Craft;
 use craft\enums\LicenseKeyStatus;
 use craft\errors\InvalidLicenseKeyException;
+use craft\web\Request as WebRequest;
 use ErrorException;
 use Throwable;
 
@@ -277,12 +278,13 @@ abstract class Api
      * Returns the host that the Craft API’s response applies to.
      *
      * Web requests send their own host in `X-Craft-Host`. Console requests send the host of `baseCpUrl`, or none if
-     * it isn’t an absolute URL.
+     * it isn’t an absolute URL. This checks the request’s class rather than [[\craft\base\RequestTrait::getIsWebRequest()]],
+     * which is based on the PHP SAPI.
      */
     private static function requestHost(): ?string
     {
         $request = Craft::$app->getRequest();
-        if ($request->getIsWebRequest()) {
+        if ($request instanceof WebRequest) {
             return $request->getHostName();
         }
 
