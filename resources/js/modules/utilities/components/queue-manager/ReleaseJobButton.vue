@@ -9,11 +9,6 @@
     job: JobInfo;
   }>();
 
-  const emit = defineEmits<{
-    /** The job was released or retried. */
-    done: [];
-  }>();
-
   const messages = useMessages();
   const form = useForm({});
 
@@ -29,12 +24,7 @@
     }
 
     form.submit(cancel({id: props.job.uid}), {
-      only: ['contentHtml'],
       preserveScroll: true,
-      onSuccess: () => {
-        messages.success(t('Job released.'));
-        emit('done');
-      },
       onError: () => {
         messages.error(t('Failed to release job.'));
       },
@@ -46,6 +36,7 @@
   <craft-button
     type="button"
     @click="releaseJob"
+    variant="danger-plain"
     size="small"
     .loading="form.processing"
     v-bind="$attrs"

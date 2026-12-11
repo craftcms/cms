@@ -27,6 +27,8 @@
   type ChoiceOption = {
     label: string;
     labelHtml?: string;
+    /** Trusted HTML describing a checkbox option, shown below its label. */
+    info?: string;
     /**
      * Icon name. A button renders it in place of the label; a checkbox or
      * radio shows it before the label, tinted with `color`.
@@ -523,6 +525,7 @@
               ...(option.labelHtml !== undefined
                 ? {labelHtml: option.labelHtml}
                 : {}),
+              ...(option.info !== undefined ? {info: option.info} : {}),
               value,
               disabled: !!option.disabled,
             },
@@ -757,6 +760,11 @@
           <span v-else-if="option.labelHtml" v-html="option.labelHtml" />
           <template v-else>{{ option.label }}</template>
         </label>
+        <div
+          v-if="option.info && control.props.multiple"
+          slot="help-text"
+          v-html="option.info"
+        ></div>
       </component>
     </div>
     <template v-if="customCheckboxes">

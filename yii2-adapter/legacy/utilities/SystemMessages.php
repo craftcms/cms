@@ -45,6 +45,14 @@ class SystemMessages extends Utility
     /**
      * @inheritdoc
      */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\SystemMessages::ui();
+    }
+
+    /**
+     * @inheritdoc
+     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\SystemMessages::contentHtml();

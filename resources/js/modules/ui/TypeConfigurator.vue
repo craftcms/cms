@@ -61,6 +61,7 @@
         class="type-configurator__fields flex flex-wrap items-start gap-sm min-w-0"
       >
         <UiRenderer
+          layout="none"
           ref="uiRenderer"
           :payload="ui"
           :errors="errors"

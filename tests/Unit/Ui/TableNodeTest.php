@@ -27,6 +27,34 @@ it('renders dated cells as readable times and missing dates as empty cells witho
         ->and($cells->eq(1)->text())->toBe('');
 });
 
+it('renders action cells as forms that post without JavaScript', function () {
+    $ui = Ui::make([
+        Table::make('jobs')
+            ->columns([['key' => 'actions', 'label' => 'Actions']])
+            ->rows([[
+                'actions' => ['actions' => [[
+                    'label' => 'Release',
+                    'url' => 'https://example.com/release',
+                    'confirm' => 'Release it?',
+                    'params' => ['force' => true, 'quiet' => false, 'ids' => [3, 5]],
+                    'context' => 'Import assets',
+                ]]],
+            ]]),
+    ]);
+    $payload = app(UiResolver::class)->resolve($ui, new UiContext);
+    $form = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('tbody td form');
+
+    expect($form->attr('method'))->toBe('post')
+        ->and($form->attr('action'))->toBe('https://example.com/release')
+        ->and($form->attr('data-confirm'))->toBe('Release it?')
+        ->and($form->filter('input[name="force"]')->attr('value'))->toBe('1')
+        ->and($form->filter('input[name="quiet"]')->attr('value'))->toBe('0')
+        ->and($form->filter('input[name="ids[0]"]')->attr('value'))->toBe('3')
+        ->and($form->filter('input[name="ids[1]"]')->attr('value'))->toBe('5')
+        ->and($form->filter('button')->text())->toBe('Release')
+        ->and($form->filter('button')->attr('aria-label'))->toBe('Release Import assets');
+});
+
 it('serializes keyed rows as a JSON list in their supplied order', function (bool $asCollection) {
     $rows = [
         'review' => ['id' => 20, 'name' => 'Editorial review'],
@@ -99,4 +127,38 @@ it('sends whether its create action opens in a slideout, and how wide', function
 
     expect($props['createSlideout'])->toBeFalse()
         ->and($props['createSlideoutWidth'])->toBeNull();
+});
+
+it('renders a row header column’s cells as row headers without JavaScript', function () {
+    $ui = Ui::make([
+        Table::make('settings')
+            ->columns([
+                ['key' => 'name', 'label' => 'Name', 'rowHeader' => true],
+                ['key' => 'value', 'label' => 'Value'],
+            ])
+            ->rows([['name' => 'memory_limit', 'value' => '512M']]),
+    ]);
+    $payload = app(UiResolver::class)->resolve($ui, new UiContext);
+    $row = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('tbody tr');
+
+    expect($row->filter('th[scope="row"]')->text())->toBe('memory_limit')
+        ->and($row->filter('td')->text())->toBe('512M');
+});
+
+it('links to the other pages of a paginated table without JavaScript', function () {
+    $ui = Ui::make([
+        Table::make('jobs')
+            ->columns([['key' => 'name', 'label' => 'Name']])
+            ->rows([['name' => 'Second page job']])
+            ->pagination([
+                'total' => 120, 'per_page' => 50, 'current_page' => 2, 'last_page' => 3,
+                'next_page_url' => '/admin/queue?p=3', 'prev_page_url' => '/admin/queue?p=1', 'from' => 51, 'to' => 100,
+            ]),
+    ]);
+    $payload = app(UiResolver::class)->resolve($ui, new UiContext);
+    $nav = new Crawler(app(UiHtmlRenderer::class)->render($payload))->filter('nav');
+
+    expect($nav->filter('a[rel="prev"]')->attr('href'))->toBe('/admin/queue?p=1')
+        ->and($nav->filter('a[rel="next"]')->attr('href'))->toBe('/admin/queue?p=3')
+        ->and($nav->text())->toContain('51–100 of 120');
 });

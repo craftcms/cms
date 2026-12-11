@@ -84,8 +84,8 @@
     @close="emit('close')"
     @submit="submit"
   >
-    <craft-field-group v-if="modal" ref="body">
+    <div v-if="modal" ref="body">
       <UiRenderer ref="renderer" :payload="modal.ui" :errors="errors" />
-    </craft-field-group>
+    </div>
   </ModalForm>
 </template>

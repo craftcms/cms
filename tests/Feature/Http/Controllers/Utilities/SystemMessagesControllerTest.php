@@ -7,10 +7,11 @@ use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
 use CraftCms\Cms\Support\Facades\UserPermissions;
 use CraftCms\Cms\SystemMessage\Models\SystemMessage;
 use CraftCms\Cms\User\Elements\User;
+use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
-use function Pest\Laravel\getJson;
+use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -41,12 +42,39 @@ it('needs authentication for the routes', function (string $method, array $route
     ['postJson', [SystemMessagesController::class, 'store'], ['key' => 'account_activation']],
 ]);
 
-it('can get a modal for a system message', function () {
-    getJson(action([SystemMessagesController::class, 'show'], [
+it('edits a system message in the language asked for', function () {
+    SystemMessage::create([
         'key' => 'account_activation',
+        'language' => 'en-US',
+        'subject' => 'Konto aktivieren',
+        'body' => 'Hallo {{user.friendlyName}}',
+    ]);
+
+    get(action([SystemMessagesController::class, 'show'], [
+        'key' => 'account_activation',
+        'language' => 'en-US',
     ]))
         ->assertOk()
-        ->assertSee(t('account_activation_subject'));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Ui')
+            ->where('title', 'Edit Message')
+            ->where('ui.values.key', 'account_activation')
+            ->where('ui.values.language', 'en-US')
+            ->where('ui.values.subject', 'Konto aktivieren')
+            ->where('ui.values.body', 'Hallo {{user.friendlyName}}')
+            ->where('submit.url', action([SystemMessagesController::class, 'store']))
+            ->etc()
+        );
+
+    get(action([SystemMessagesController::class, 'show'], ['key' => 'verify_new_email']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.values.subject', t('verify_new_email_subject'))
+            ->etc()
+        );
+});
+
+it('404s for an unknown system message', function () {
+    get(action([SystemMessagesController::class, 'show'], ['key' => 'nope']))->assertNotFound();
 });
 
 it('can store a system message', function () {

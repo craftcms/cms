@@ -7,6 +7,12 @@ use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Ui\Nodes\Button;
+use CraftCms\Cms\Ui\Nodes\Form;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\AssetIndexes;
@@ -14,6 +20,7 @@ use CraftCms\Cms\Utility\Utilities\DbBackup;
 use CraftCms\Cms\Utility\Utilities\Migrations;
 use CraftCms\Cms\Utility\Utilities\SystemMessages;
 use CraftCms\Cms\Utility\Utility;
+use CraftCms\Cms\Utility\UtilityForm;
 use CraftCms\Cms\Utility\UtilityTypes;
 use Illuminate\Support\Facades\DB;
 
@@ -65,18 +72,25 @@ it('lists pending content migrations under the names they are recorded with', fu
     File::ensureDirectoryExists(database_path('migrations'));
     File::put(database_path("migrations/$name.php"), '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
 
+    $statuses = fn () => collect(app(UiResolver::class)->resolve(Migrations::ui(), new UiContext)->jsonSerialize()['nodes'])
+        ->firstWhere('uid', 'migrations')['props']['rows'];
+
     try {
-        expect(Migrations::contentHtml())->toContain(":newMigrations='[\"$name\"]'");
+        expect($statuses())->toContain(['name' => $name, 'status' => 'New', 'batch' => null]);
 
         app(Migrator::class)->track('content')->run();
 
         expect(DB::table(Table::MIGRATIONS)->whereNull('track')->pluck('migration'))->toContain($name)
-            ->and(Migrations::contentHtml())->toContain(":newMigrations='[]'");
+            ->and(collect($statuses())->firstWhere('name', $name)['status'])->toBe('Applied');
     } finally {
         app()->useDatabasePath($databasePath);
         File::deleteDirectory($temporaryPath);
     }
 });
+
+it('refuses to render a UI with both a form and a Form node as nested HTML forms', function () {
+    FormInFormUtility::contentHtml();
+})->throws(LogicException::class);
 
 class DummyUtility extends Utility
 {
@@ -111,5 +125,36 @@ class UnselectableUtility extends DummyUtility
     public static function isSelectable(): bool
     {
         return false;
+    }
+}
+
+class FormInFormUtility extends Utility
+{
+    #[Override]
+    public static function displayName(): string
+    {
+        return 'Form in form';
+    }
+
+    #[Override]
+    public static function id(): string
+    {
+        return 'form-in-form';
+    }
+
+    #[Override]
+    public static function ui(): Ui
+    {
+        return Ui::make([
+            Group::make('section', [
+                Form::make('inner', [Button::make('inner-submit', 'Go')->submit()])->action('/admin/inner'),
+            ]),
+        ]);
+    }
+
+    #[Override]
+    public static function form(): UtilityForm
+    {
+        return UtilityForm::make('/admin/outer');
     }
 }

@@ -98,7 +98,11 @@
           <span v-if="label && hasPreviews" class="sr-only">{{ label }}</span>
         </dt>
         <dd :data-change-side="key">
-          <UiRenderer v-if="'payload' in side" :payload="side.payload" />
+          <UiRenderer
+            layout="none"
+            v-if="'payload' in side"
+            :payload="side.payload"
+          />
           <ChangeValue v-else :value="side.value" />
         </dd>
       </div>

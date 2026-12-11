@@ -71,6 +71,7 @@ export function defineLayoutComponentSettingsUiHost(
               return () =>
                 this.#payload.value
                   ? h(UiRenderer, {
+                      layout: 'none',
                       ref: this.#renderer,
                       payload: this.#payload.value,
                       errors: this.#errors.value,

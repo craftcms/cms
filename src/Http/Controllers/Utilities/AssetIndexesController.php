@@ -42,13 +42,14 @@ readonly class AssetIndexesController
             'analyzeImages' => ['nullable', 'boolean'],
         ]);
 
-        $volumeIds = array_map(fn ($volumeId) => (int) $volumeId, $validated['volumes']);
         $listEmptyFolders = (bool) ($validated['listEmptyFolders'] ?? false);
         $analyzeImages = (bool) ($validated['analyzeImages'] ?? false);
 
         // Filter out any disallowed volumes
         $allowedVolumeIds = array_map(fn ($volume) => $volume->id, AssetIndexes::volumes());
-        $volumeIds = array_intersect($volumeIds, $allowedVolumeIds);
+        $volumeIds = in_array('*', $validated['volumes'], true)
+            ? $allowedVolumeIds
+            : array_intersect(array_map(fn ($volumeId) => (int) $volumeId, $validated['volumes']), $allowedVolumeIds);
 
         if (empty($volumeIds)) {
             return $this->asFailure(t('No volumes specified.'));

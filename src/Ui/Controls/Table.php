@@ -75,7 +75,7 @@ class Table extends Control implements ReadableValueControl, WritableValueContro
         $payload = new UiPayload(
             scope: [],
             refreshable: false,
-            nodes: [new NodePayload(type: Field::class, component: 'craft:field', props: [], control: $control)],
+            nodes: [new NodePayload(type: Field::class, component: 'craft:field', props: [], control: $control, gridItem: true)],
             values: $values,
             errors: $renderer->controlErrors($control->path),
             globalErrors: [],

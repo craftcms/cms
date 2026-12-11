@@ -104,7 +104,7 @@ class BackupCommand extends Command
         );
 
         if ($this->option('zip')) {
-            $zipPath = File::zip($path);
+            $zipPath = File::zip($path, $backups->zipPath($path));
             File::delete($path);
             $path = $zipPath;
         }

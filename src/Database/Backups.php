@@ -53,12 +53,21 @@ final readonly class Backups
         $backupPath = Path::dbBackup();
         $path = $backupPath.DIRECTORY_SEPARATOR.$filename.$this->dumpExtension($connection, $backupFormat);
 
+        // A dump is often zipped and then deleted, so its zip holds the name too.
         $i = 0;
-        while (file_exists($path)) {
+        while (file_exists($path) || file_exists($this->zipPath($path))) {
             $path = $backupPath.DIRECTORY_SEPARATOR.$filename.'--'.++$i.$this->dumpExtension($connection, $backupFormat);
         }
 
         return $path;
+    }
+
+    /**
+     * Returns the path a backup is zipped to, which {@see getBackupFilePath()} also keeps from being reused.
+     */
+    public function zipPath(string $backupPath): string
+    {
+        return "$backupPath.zip";
     }
 
     /** @param string[]|null $ignoreTables */

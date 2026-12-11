@@ -21,6 +21,8 @@ abstract class Control implements ControlContract
 
     protected bool $reactive = false;
 
+    private bool $reloadsScreen = false;
+
     private ?string $valueScope = null;
 
     /** @var string|list<string>|null */
@@ -147,6 +149,22 @@ abstract class Control implements ControlContract
     final public function isReactive(): bool
     {
         return $this->reactive;
+    }
+
+    /**
+     * Fetches the screen again when the value changes, with the value in the query
+     * string under the path’s last segment. Unsaved changes are discarded, after confirming.
+     */
+    final public function reloadsScreen(bool $reloadsScreen = true): static
+    {
+        $this->reloadsScreen = $reloadsScreen;
+
+        return $this;
+    }
+
+    final public function getReloadsScreen(): bool
+    {
+        return $this->reloadsScreen;
     }
 
     /**

@@ -53,6 +53,7 @@ import type {
   UiChange,
   UiControlPayload,
   UiControlOverrideProps,
+  UiNodePayload,
   UiPayload,
   UiProperties,
   UiValue,
@@ -1955,7 +1956,7 @@ describe('UiRenderer', () => {
     expect(disclosure?.label).toBe('Field Limit');
     expect(disclosure?.classList).toContain('width-25');
     expect(
-      disclosure?.querySelector('craft-field-group[slot="content"]')
+      disclosure?.querySelector(':scope > [slot="content"] > craft-field-group')
     ).not.toBeNull();
   });
 
@@ -2239,6 +2240,56 @@ describe('UiRenderer', () => {
         )
       ).not.toBeNull();
     }
+  });
+
+  it('renders a labelled group under a heading, or as a fieldset when asked', async () => {
+    app.unmount();
+    const group = (
+      uid: string,
+      props: Record<string, unknown>,
+      children: UiNodePayload[] = []
+    ): UiNodePayload => ({
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
+      component: 'craft:group',
+      props: {label: uid, ...props},
+      uid,
+      children,
+    });
+    app = createApp({
+      render: () =>
+        h(UiRenderer, {
+          payload: {
+            scope: [],
+            refreshable: false,
+            nodes: [
+              group('section', {}, [group('nested', {})]),
+              group('inputs', {fieldset: true}),
+            ],
+            values: {},
+            errors: [],
+            globalErrors: [],
+          },
+        }),
+    });
+    const components = createCpComponentRegistry();
+    registerUiComponents(components);
+    components.install(app);
+    app.mount(container);
+    await nextTick();
+
+    const heading = (uid: string, tag: string) =>
+      container
+        .querySelector(`[data-ui-node="${uid}"] > ${tag}`)
+        ?.textContent?.trim();
+    expect(container.querySelector('[data-ui-node="section"]')!.tagName).toBe(
+      'DIV'
+    );
+    expect(heading('section', 'h2')).toBe('section');
+    expect(heading('nested', 'h3')).toBe('nested');
+    expect(container.querySelector('[data-ui-node="inputs"]')!.tagName).toBe(
+      'FIELDSET'
+    );
+    expect(heading('inputs', 'legend')).toBe('inputs');
   });
 
   const resolvedCardError = {
@@ -3078,8 +3129,8 @@ describe('UiRenderer', () => {
       'Expected the field limit group.'
     ).props.dependsOn = ['settings', 'placeholder'];
     required(
-      refreshable.nodes[3],
-      'Expected the behavior group.'
+      refreshable.nodes[5],
+      'Expected the multiline group.'
     ).props.dependsOn = ['settings', 'uiMode'];
     await mount(refreshable, {refresh});
 
@@ -3101,7 +3152,7 @@ describe('UiRenderer', () => {
     );
     const otherGroup = required(
       container.querySelector<HTMLElement>(
-        '[data-ui-node="plain-text-behavior"]'
+        '[data-ui-node="plain-text-multiline-settings"]'
       ),
       'Expected the other group.'
     );
@@ -3225,8 +3276,7 @@ describe('UiRenderer', () => {
     const refreshable = clonePayload();
     Object.assign(refreshable, {refreshable: true});
     required(
-      required(refreshable.nodes[3], 'Expected the behavior field group.')
-        .children?.[0],
+      refreshable.nodes[3],
       'Expected the code field node.'
     ).control!.reactive = true;
     await mount(refreshable, {refresh});
@@ -3254,8 +3304,7 @@ describe('UiRenderer', () => {
     const refreshable = clonePayload();
     Object.assign(refreshable, {refreshable: true});
     required(
-      required(refreshable.nodes[3], 'Expected the behavior field group.')
-        .children?.[0],
+      refreshable.nodes[3],
       'Expected the code field node.'
     ).control!.reactive = true;
     await mount(refreshable, {refresh});

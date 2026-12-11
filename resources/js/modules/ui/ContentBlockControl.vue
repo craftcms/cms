@@ -85,6 +85,7 @@
     <div v-else data-content-block>
       <template v-if="control.uis?.[0]">
         <UiNodeList
+          layout="none"
           :nodes="control.uis[0].nodes"
           :values="values"
           :errors="errors"

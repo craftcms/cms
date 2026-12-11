@@ -8,6 +8,7 @@ use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\Spacing;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Tab;
 use InvalidArgumentException;
@@ -42,7 +43,7 @@ class UiHtmlRenderer
         return new UiPayload(
             scope: $this->scope(),
             refreshable: $this->payload->refreshable ?? false,
-            nodes: [new NodePayload(Field::class, 'craft:field', [], control: $control)],
+            nodes: [new NodePayload(Field::class, 'craft:field', [], control: $control, gridItem: true)],
             values: $value,
             errors: array_values(array_filter(
                 $this->payload->errors ?? [],
@@ -57,7 +58,16 @@ class UiHtmlRenderer
         $this->payload = $payload;
 
         try {
-            return $this->globalErrors($payload->globalErrors).$this->renderNodes($payload->nodes, $payload);
+            $html = $this->renderNodes($payload->nodes, $payload);
+
+            if ($payload->gap !== null) {
+                $html = Html::tag('div', $html, [
+                    'class' => 'ui-layout',
+                    'style' => '--ui-layout-gap: '.Spacing::from($payload->gap)->cssValue(),
+                ]);
+            }
+
+            return $this->globalErrors($payload->globalErrors).$html;
         } finally {
             $this->payload = null;
         }

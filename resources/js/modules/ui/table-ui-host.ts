@@ -22,6 +22,7 @@ export function defineTableUiHost(components: CpComponentRegistry): void {
         const payload = this.#scoped(JSON.parse(this.dataset.payload!));
         this.#mount = mountUiHost(this, components, () =>
           h(UiRenderer, {
+            layout: 'none',
             payload,
             ref: (renderer) => {
               this.#renderer = renderer as Renderer | null;

@@ -76,7 +76,7 @@ it('hides a group in either appearance, keeping its children resolved', function
     $sectionHtml = new Crawler(app(UiHtmlRenderer::class)->render($section));
     $fieldHtml = new Crawler(app(UiHtmlRenderer::class)->render($field));
 
-    expect($sectionHtml->filter('fieldset')->attr('hidden'))->not->toBeNull()
+    expect($sectionHtml->filter('[data-ui-node="section"]')->attr('hidden'))->not->toBeNull()
         ->and($fieldHtml->filter('craft-field[fieldset]')->attr('hidden'))->not->toBeNull()
         ->and($section->values)->toBe(['subpath' => 'a/b'])
         ->and($field->values)->toBe(['subpath' => 'a/b']);

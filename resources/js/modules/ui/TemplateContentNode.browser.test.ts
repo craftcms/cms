@@ -53,3 +53,30 @@ it('allows keyboard navigation and actions in trusted template content', async (
     .element(page.getByRole('button', {name: 'Downloaded'}))
     .toBeVisible();
 });
+
+it('highlights code blocks with a language', async () => {
+  container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    render: () =>
+      h(TemplateContentNode, {
+        node: {
+          type: 'CraftCms\\Cms\\Ui\\Nodes\\TemplateContent',
+          component: 'craft:template-content',
+          uid: 'config',
+          props: {
+            html: '<pre><code class="language-yaml">system:\n  live: true</code></pre>',
+            width: 100,
+          },
+        },
+      }),
+  });
+  app.mount(container);
+
+  await expect
+    .poll(() => container!.querySelectorAll('code [class^="th-"]').length)
+    .toBeGreaterThan(0);
+  expect(container.querySelector('code')!.textContent).toBe(
+    'system:\n  live: true'
+  );
+});

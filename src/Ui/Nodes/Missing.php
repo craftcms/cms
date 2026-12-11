@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Ui\Nodes;
 use CraftCms\Cms\Component\MissingComponents;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Ui\Contracts\Control;
-use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -19,7 +19,7 @@ use function CraftCms\Cms\template;
 /**
  * @since 6.0.0
  */
-class Missing implements Node
+class Missing implements FieldGridItem
 {
     use Conditionable;
 

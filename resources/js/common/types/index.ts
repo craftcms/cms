@@ -366,6 +366,8 @@ export type EditableTableCellType =
   | 'icon';
 
 /**
+ * Mirrors `CraftCms\Cms\Cp\Enums\TableSpacing`.
+ *
  * @TODO this could probably be a more generic `spacing` constant
  */
 export const TableSpacing = {

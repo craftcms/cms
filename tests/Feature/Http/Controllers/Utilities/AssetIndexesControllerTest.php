@@ -44,6 +44,24 @@ test('start indexing with no allowed volumes returns error', function () {
         ->assertJson(['message' => 'No volumes specified.']);
 });
 
+test('start indexing with “*” indexes every volume', function () {
+    config()->set('filesystems.disks.asset-indexes', [
+        'driver' => 'local',
+        'root' => storage_path('framework/testing/asset-indexes'),
+    ]);
+    Storage::fake('asset-indexes');
+    Storage::disk('asset-indexes')->put('photo.jpg', 'photo');
+    $volume = Volume::factory()->create(['disk' => 'asset-indexes']);
+
+    $response = postJson(action([AssetIndexesController::class, 'startIndexing']), [
+        'volumes' => ['*'],
+    ])->assertOk();
+
+    $session = AssetIndexingSession::findOrFail($response->json('session.id'));
+
+    expect(json_decode($session->indexedVolumes, true))->toHaveKey((string) $volume->id);
+});
+
 test('stop indexing session requires sessionId parameter', function () {
     postJson(action([AssetIndexesController::class, 'stopIndexingSession']), [])
         ->assertJsonValidationErrors(['sessionId']);

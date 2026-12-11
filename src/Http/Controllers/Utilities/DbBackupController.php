@@ -7,9 +7,13 @@ namespace CraftCms\Cms\Http\Controllers\Utilities;
 use CraftCms\Cms\Database\Backups;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\DbBackup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
@@ -21,6 +25,8 @@ use function CraftCms\Cms\t;
 readonly class DbBackupController
 {
     use RespondsWithFlash;
+
+    private const string DOWNLOAD_CACHE_KEY = 'craft.dbBackup.download.';
 
     public function __construct(Utilities $utilitiesService)
     {
@@ -44,7 +50,7 @@ readonly class DbBackupController
         }
 
         // Zip it up and delete the SQL file
-        $zipPath = File::zip($backupPath);
+        $zipPath = File::zip($backupPath, $backups->zipPath($backupPath));
 
         File::delete($backupPath);
 
@@ -52,6 +58,55 @@ readonly class DbBackupController
             return $this->asSuccess(t('Backup created.'));
         }
 
-        return response()->download($zipPath);
+        if (! $request->inertia() && ! $request->expectsJson()) {
+            return response()->download($zipPath);
+        }
+
+        // An Inertia visit or JSON request can't receive a file, so the browser
+        // is sent to fetch it, staying on the page as the download starts. Each
+        // backup gets its own token, so overlapping backups don't swap files.
+        $token = Str::random(40);
+        Cache::put(self::DOWNLOAD_CACHE_KEY.$token, [
+            'path' => $zipPath,
+            'userId' => $request->user()?->getAuthIdentifier(),
+        ], now()->addHour());
+        $downloadUrl = action([self::class, 'download'], ['token' => $token]);
+
+        if ($request->inertia()) {
+            return Inertia::location($downloadUrl);
+        }
+
+        return $this->asJsonSuccess(t('Backup created.'), ['downloadUrl' => $downloadUrl]);
+    }
+
+    /**
+     * Downloads a backup a request created, once, for the user who created it.
+     *
+     * The token is only used up once its owner downloads the file, so another
+     * user following the URL can't cancel the owner's download.
+     */
+    public function download(Request $request): BinaryFileResponse
+    {
+        $key = self::DOWNLOAD_CACHE_KEY.$request->string('token');
+
+        $path = Cache::lock("$key.lock", 10)->block(5, function () use ($key, $request): ?string {
+            $backup = Cache::get($key);
+
+            if (
+                ! is_array($backup)
+                || $backup['userId'] !== $request->user()?->getAuthIdentifier()
+                || ! is_file($backup['path'])
+            ) {
+                return null;
+            }
+
+            Cache::forget($key);
+
+            return $backup['path'];
+        });
+
+        abort_if($path === null, 404);
+
+        return response()->download($path);
     }
 }

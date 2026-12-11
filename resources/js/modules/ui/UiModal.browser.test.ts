@@ -26,6 +26,7 @@ function field(name: string, label: string): UiNodePayload {
     type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
     component: 'craft:field',
     props: {label},
+    gridItem: true,
     control: {
       type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
       component: 'craft:text',
@@ -51,6 +52,7 @@ async function mount(unsupportedControl = false): Promise<HTMLElement> {
         type: 'CraftCms\\Cms\\Ui\\Nodes\\Group',
         component: 'craft:group',
         uid: 'asset-location',
+        gridItem: true,
         props: {
           asField: true,
           label: 'Asset Location',

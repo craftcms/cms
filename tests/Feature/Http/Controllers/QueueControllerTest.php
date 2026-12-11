@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Auth;
 use function CraftCms\Cms\action_url;
 use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
@@ -207,10 +208,19 @@ it('requires Queue Manager utility access to page through jobs', function () {
 it('cancels a job', function () {
     app(JobProgress::class)->queued('job-1', 'Pending Job');
 
-    post(action([QueueController::class, 'cancel'], ['job-1']))
-        ->assertRedirectBack();
+    postJson(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertJsonPath('message', 'Job released.');
 
     expect(app(JobProgress::class)->getProgress('job-1'))->toBeNull();
+});
+
+it('leaves a released job’s page for the Queue Manager', function () {
+    app(JobProgress::class)->queued('job-1', 'Pending Job');
+    $queueManager = route('craft.cp.utilities.show', ['id' => 'queue-manager']);
+
+    from("$queueManager/job-1")
+        ->post(action([QueueController::class, 'cancel'], ['job-1']))
+        ->assertRedirect($queueManager);
 });
 
 it('cancels all jobs', function () {

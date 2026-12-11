@@ -56,9 +56,9 @@
     <div v-if="!form" class="flex justify-center p-lg">
       <craft-spinner :label="t('Loading')"></craft-spinner>
     </div>
-    <craft-field-group v-else ref="body">
+    <div v-else ref="body">
       <UiRenderer ref="renderer" :payload="form.ui" :errors="errors" />
-    </craft-field-group>
+    </div>
     <div class="flex flex-wrap justify-end gap-sm">
       <craft-button type="button" @click="emit('back')">
         {{ t('Cancel') }}

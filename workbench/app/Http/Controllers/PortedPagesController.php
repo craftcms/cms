@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Workbench\App\Http\Controllers;
 
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Sleep;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -25,6 +27,7 @@ class PortedPagesController
         'email-taken' => 'Email taken',
         'licensing-issue' => 'Licensing: one issue',
         'licensing-issues' => 'Licensing: several issues',
+        'deprecation-warnings' => 'Deprecation warnings',
     ];
 
     /** @var list<string> */
@@ -55,6 +58,7 @@ class PortedPagesController
                 'Commerce Pro is installed, but no license has been purchased.',
                 'The license for SEOmatic is for a different domain.',
             ], 5),
+            'deprecation-warnings' => $this->deprecationWarnings(),
             default => abort(404),
         };
     }
@@ -117,6 +121,40 @@ class PortedPagesController
     private function stepUrl(int $step): string
     {
         return Url::cpUrl("workbench/ported-pages/updater-step/{$step}");
+    }
+
+    /**
+     * Logs sample deprecation warnings, then shows the real utility. They're
+     * stored when the request ends, and logging them again only updates them.
+     */
+    private function deprecationWarnings(): RedirectResponse
+    {
+        Deprecator::log(
+            'workbench.craft.entry',
+            'The `craft.entry()` function has been deprecated. Use `craft.entries().one()` instead.',
+            base_path('templates/blog/_entry.twig'),
+            12,
+        );
+        Deprecator::log(
+            'workbench.getUrl',
+            '`asset.getUrl({ width: 300 })` has been deprecated. Use `asset.getUrl({ width: 300 }, true)` or a named transform instead, so transforms are generated when the page loads rather than on request.',
+            base_path('templates/_partials/card.twig'),
+            48,
+        );
+        Deprecator::log(
+            'workbench.includeCss',
+            'The `{% includeCss %}` tag has been deprecated. Use `{% css %}` instead.',
+            base_path('templates/_layouts/base.twig'),
+            7,
+        );
+        Deprecator::log(
+            'workbench.defaultImageQuality',
+            'The `defaultImageQuality` config setting has been deprecated. Set `imageQuality` on each transform instead.',
+            base_path('config/general.php'),
+            31,
+        );
+
+        return redirect(Url::cpUrl('utilities/deprecation-errors'));
     }
 
     /** @param list<string> $issues */

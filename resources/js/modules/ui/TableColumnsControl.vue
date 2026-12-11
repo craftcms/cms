@@ -342,6 +342,7 @@
     </TableControl>
     <Teleport v-if="settingsTarget" :to="settingsTarget">
       <UiNodeList
+        layout="none"
         v-if="settingsNodes.length && settingsUi"
         :nodes="settingsNodes"
         :values="values"

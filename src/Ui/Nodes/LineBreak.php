@@ -6,7 +6,7 @@ namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
-use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -15,7 +15,7 @@ use Illuminate\Support\Traits\Conditionable;
 /**
  * @since 6.0.0
  */
-class LineBreak implements Node
+class LineBreak implements FieldGridItem
 {
     use Conditionable;
 

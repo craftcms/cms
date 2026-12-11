@@ -1447,3 +1447,98 @@ describe('SlideoutPanel', () => {
     expect(slideoutPanels().map((panel) => panel.id)).toContain(instance.id);
   });
 });
+
+describe('overlapping reloads', () => {
+  it('keeps the newest screen when an older reload finishes last', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let finishOld!: (page: object) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((resolve) => (finishOld = resolve))
+    );
+    const old = reloadSlideout(panel.id, {preserveState: true});
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q?p=2',
+    });
+    const newer = reloadSlideout(panel.id, {
+      href: '/q?p=2',
+      preserveState: true,
+    });
+    await newer;
+
+    finishOld({component, props: {page: 1}, url: '/q'});
+    await old;
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.props).toEqual({page: 2});
+    expect(current?.href).toBe('/q?p=2');
+  });
+});
+
+describe('a kept-state reload over a spinner', () => {
+  it('clears the spinner it supersedes', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let finishOld!: (page: object) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((resolve) => (finishOld = resolve))
+    );
+    const old = reloadSlideout(panel.id);
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q',
+    });
+    await reloadSlideout(panel.id, {preserveState: true});
+    finishOld({component, props: {page: 1}, url: '/q'});
+    await old;
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.loading).toBe(false);
+    expect(current?.props).toEqual({page: 2});
+  });
+});
+
+describe('a superseded kept-state reload that fails', () => {
+  it('waits for the newer reload instead of rejecting', async () => {
+    const component = defineComponent({render: () => h('div')});
+    fetchSlideoutPage.mockResolvedValue({
+      component,
+      props: {page: 1},
+      url: '/q',
+    });
+    const panel = required(await openSlideout('/q'), 'Expected the slideout.');
+
+    let failOld!: (error: Error) => void;
+    fetchSlideoutPage.mockReturnValueOnce(
+      new Promise((_resolve, reject) => (failOld = reject))
+    );
+    const old = reloadSlideout(panel.id, {preserveState: true});
+    fetchSlideoutPage.mockResolvedValueOnce({
+      component,
+      props: {page: 2},
+      url: '/q?p=2',
+    });
+    await reloadSlideout(panel.id, {href: '/q?p=2', preserveState: true});
+
+    failOld(new Error('boom'));
+    await expect(old).resolves.toBeUndefined();
+
+    const current = slideoutPanels().find((p) => p.id === panel.id);
+    expect(current?.props).toEqual({page: 2});
+  });
+});

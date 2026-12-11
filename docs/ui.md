@@ -4,8 +4,9 @@ Craft's Control Panel UI system describes a UI once in PHP and renders the resol
 renderer or the Inertia/Vue renderer. It does not own validation, authorization, persistence, routes, requests, CSRF, or
 save actions. Those remain the host controller's responsibility.
 
-Use this system for Control Panel settings and element-editing interfaces. It is not an API for front-end site forms,
-and it does not render an HTML `<form>` element.
+Use this system for Control Panel settings, element-editing interfaces, and utilities. It is not an API for front-end
+site forms. The screen's form belongs to the host; a [`Form` Node](#forms-and-buttons) only sends a separate request of
+its own.
 
 For row editing, table cell types, and plugin extensions, see [Editable tables](editable-tables.md).
 
@@ -240,6 +241,75 @@ The settings scope is `settings`, and the UI is refreshable. A `discrete` change
 UI. Use that instead of client-side scripting when one setting should change another's state. For example, hiding a
 field's label disables its label Control on the next refresh.
 
+## Layout
+
+`Group`, `Card`, and `Form` lay out their children with the `HasLayout` concern, and `Ui::gap()` sets the space between a
+UI's top-level Nodes:
+
+```php
+use CraftCms\Cms\Ui\Enums\Alignment;
+use CraftCms\Cms\Ui\Enums\Direction;
+use CraftCms\Cms\Ui\Enums\Spacing;
+
+Ui::make([
+    Group::make('details', [...])->gap(Spacing::Medium),
+    Group::make('buttons', [...])
+        ->direction(Direction::Horizontal)
+        ->gap(Spacing::Small)
+        ->align(Alignment::Center)
+        ->wrap(),
+])->gap(Spacing::XLarge);
+```
+
+Without a layout, children stack vertically with the space between fields (`Spacing::Large`). In a horizontal layout, a
+child's `width()` is its share of the row. A labelled `Group` renders its label as a heading, one level
+below the labelled `Group` it's in. `fieldset()` makes it a `<fieldset>` with the label as its `<legend>` instead, for
+related inputs that answer one question; `asField()` makes them one field.
+
+Nodes that sit among fields, such as `Field`, `Heading`, `Callout`, `MarkdownContent`, and `Group`, implement
+`FieldGridItem`, so a run of them is laid out together as fields.
+
+## Forms and buttons
+
+A `Form` Node sends its own request when a `Button::submit()` inside it is pressed, apart from the screen's form. The
+request carries the values of the Controls inside the Form, merged with its `params()`, and the errors that come back
+show on those Controls:
+
+```php
+Form::make('invalidate-tags', [
+    Field::make(t('Data Caches'), Choice::make('tags')->multiple()->options($options)),
+    Button::make('invalidate-tags-submit', t('Invalidate caches'))->variant('accent')->submit(),
+])
+    ->action(action([ClearCachesController::class, 'invalidateTags']))
+    ->confirm(t('Are you sure?'));
+```
+
+`method()` sets the HTTP method (`post` by default). The PHP renderer outputs a `<form>` with the CSRF token and the
+params as hidden inputs, so a Form can't sit inside the screen's own form there. Forms aren't supported in slideouts.
+
+Outside a Form, a `Button` goes to its `url()`, opens it in a slideout with `slideout()`, or downloads it with
+`download()`; `submit()` makes it submit the screen's form. `variant()` takes a `<craft-button>` variant, such as
+`accent`.
+
+## Utilities
+
+A utility can return its content as a UI from `ui()` rather than HTML from `contentHtml()`. When the whole UI submits to
+one action, `form()` returns a `UtilityForm`, and the submit button sits in the page footer:
+
+```php
+public static function ui(): Ui
+{
+    return Ui::make([Field::make(t('Find'), Text::make('find'))]);
+}
+
+public static function form(): UtilityForm
+{
+    return UtilityForm::make(action(FindAndReplaceController::class), t('Replace'));
+}
+```
+
+A utility with several actions leaves `form()` unset and gives each its own `Form` Node instead.
+
 ## Custom Nodes and Controls
 
 Use a core Node or Control when one already has the required value shape and behavior. A plugin-specific type is needed
@@ -402,6 +472,9 @@ through the documented Markdown types.
 Refreshable scopes send a complete snapshot of the scope's current values, without saving them. The client owns unsaved
 values, dirty and touched state, focus, and selected tabs. Hidden paths keep their values temporarily but are omitted
 from mutations. Changed delta groups submit complete canonical group values, including explicit empty values.
+
+A Control marked `reloadsScreen()` fetches the screen again when its value changes, with the value in the query string
+under its path's last segment, rather than refreshing in place. Unsaved changes are discarded after confirming.
 
 Because the client owns unsaved values, no payload arriving from the server clears them. Only the host can, by calling
 the renderer's `resetValues()`. Reserve it for when the user has abandoned their edits, such as by discarding a

@@ -696,6 +696,23 @@ class CustomField extends BaseField
                     ...$this->noticeSettingsNodes($context),
                 ])->dependsOn('fieldId'),
             ]))),
+            // Group::make('custom-field-settings', array_values(array_filter([
+            //     $originalField === null ? null : Field::make(t('Field'), FieldSelect::make('fieldId')
+            //         ->limit(1)
+            //         ->value($originalField->id)
+            //         ->reactive())
+            //         ->warning(t('Changing this may result in data loss.')),
+            //     Group::make('custom-field-configuration', [
+            //         $this->labelSettingsNode($context),
+            //         Field::make(t('Handle'), Handle::make('handle')
+            //             ->maxLength(64)
+            //             ->value($this->handle)
+            //             ->placeholder($this->_originalHandle))
+            //             ->required(),
+            //         ...$this->instructionsSettingsNodes($context),
+            //         ...$this->noticeSettingsNodes($context),
+            //     ])->dependsOn('fieldId'),
+            // ]))),
         ];
     }
 

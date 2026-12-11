@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Ui;
 use Closure;
 use CraftCms\Cms\Ui\Concerns\InsertsNodes;
 use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Enums\Spacing;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\Tab;
 use Illuminate\Support\Str;
@@ -20,6 +21,8 @@ class Ui
     use Conditionable;
     use InsertsNodes;
 
+    private ?Spacing $gap = null;
+
     /** @param list<Node> $nodes */
     private function __construct(private array $nodes = []) {}
 
@@ -27,6 +30,21 @@ class Ui
     public static function make(array $nodes = []): self
     {
         return new self($nodes);
+    }
+
+    /**
+     * Sets the space between the top-level nodes. Defaults to `lg`.
+     */
+    public function gap(?Spacing $gap): static
+    {
+        $this->gap = $gap;
+
+        return $this;
+    }
+
+    public function getGap(): ?Spacing
+    {
+        return $this->gap;
     }
 
     public function add(Node ...$nodes): static

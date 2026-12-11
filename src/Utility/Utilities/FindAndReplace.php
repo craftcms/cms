@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Utility\Utilities;
 
-use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Http\Controllers\Utilities\FindAndReplaceController;
+use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Nodes\Field;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
+use CraftCms\Cms\Utility\UtilityForm;
 use Override;
 
 use function CraftCms\Cms\t;
 
 /**
- * FindAndReplace represents a FindAndReplace dashboard widget.
+ * Finds and replaces text across all content.
  *
  * @since 6.0.0
  */
@@ -36,8 +40,21 @@ class FindAndReplace extends Utility
     }
 
     #[Override]
-    public static function contentHtml(): string
+    public static function ui(): Ui
     {
-        return Html::tag('FindReplace');
+        return Ui::make([
+            Field::make(t('Find Text'), Text::make('find'))->required(),
+            Field::make(t('Replace Text'), Text::make('replace'))->required(),
+        ]);
+    }
+
+    #[Override]
+    public static function form(): UtilityForm
+    {
+        return UtilityForm::make(
+            action(FindAndReplaceController::class),
+            t('Find and Replace'),
+            resetOnSuccess: true,
+        );
     }
 }

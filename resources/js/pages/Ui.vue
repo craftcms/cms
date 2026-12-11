@@ -1,8 +1,8 @@
 <script setup lang="ts">
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
   import type {UrlMethodPair} from '@inertiajs/core';
-  import {useForm, usePage} from '@inertiajs/vue3';
-  import {computed, provide, shallowRef, toRaw, watch} from 'vue';
+  import {router, useForm, usePage} from '@inertiajs/vue3';
+  import {computed, nextTick, provide, shallowRef, toRaw, watch} from 'vue';
   import type {
     ActionItem,
     ActionItemButton,
@@ -14,8 +14,9 @@
     type UseAppLayoutOptions,
   } from '@/common/composables/useAppLayout';
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
+  import {useSlideout} from '@/common/slideouts';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
-  import {UiTableFlush} from '@/modules/ui/runtime';
+  import {UiTableFlush, unsetValue, valueAt} from '@/modules/ui/runtime';
   import type {
     UiChange,
     UiChangeKind,
@@ -49,7 +50,18 @@
        * it's a lone admin table, which spans the pane. See
        * `ScreenProps.contentMaxWidth`.
        */
-      contentMaxWidth?: boolean;
+      contentMaxWidth?: boolean | string;
+      /** Overrides the footer submit button's text. */
+      submitButtonLabel?: string;
+      /**
+       * Puts the fields back to the values the page is sent after a successful
+       * submission, rather than keeping what was submitted.
+       */
+      resetOnSuccess?: boolean;
+      /** Heads the summary of a failed submission's errors. */
+      errorSummaryTitle?: string;
+      /** Whether cmd/ctrl + S submits, which suits saves but not one-off actions. */
+      saveShortcut?: boolean;
       formAdditionalButtons?: ActionItemButton[];
       /**
        * Leaves the form actions out of the footer, for a page that renders its
@@ -61,7 +73,7 @@
     }>(),
     // Without a default, Vue casts an absent boolean prop to `false`, which
     // would read as the page opting out.
-    {contentMaxWidth: undefined}
+    {contentMaxWidth: undefined, saveShortcut: true}
   );
   const emit = defineEmits<{
     (event: 'change', change: UiChange, values: UiPayload['values']): void;
@@ -104,6 +116,7 @@
 
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
+        keyboardShortcutEnabled: () => props.saveShortcut,
         onSaveShortcut: (event) => {
           const action = shortcutAction(event.shiftKey);
 
@@ -119,10 +132,21 @@
               item.shortcut && item.shift && !item.hidden && !item.disabled
           ),
         transform: currentValues,
-        onSuccess: () => {
+        onSuccess: (data) => {
+          // A slideout's save can't receive a file, so the browser fetches it.
+          const {downloadUrl} = (data ?? {}) as {downloadUrl?: unknown};
+          if (typeof downloadUrl === 'string') {
+            window.location.assign(downloadUrl);
+          }
+
+          if (props.resetOnSuccess) {
+            renderer.value?.resetValues();
+            sidebarRenderer.value?.resetValues();
+          } else {
+            advanceBaseline();
+            advanceSidebarBaseline();
+          }
           elevatedBaseline.value = structuredClone(currentValues());
-          advanceBaseline();
-          advanceSidebarBaseline();
         },
         passwordConfirmation: {
           required: () => {
@@ -258,6 +282,7 @@
         : props.defaultFormActions,
     formActions: props.formActionsInSidebar ? [] : translatedFormActions.value,
     formAdditionalButtons: props.formAdditionalButtons,
+    submitButtonLabel: props.submitButtonLabel,
     hideFooter: props.hideFooter,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
     onSave: isSlideout && save ? saveInSlideout : save,
@@ -283,6 +308,55 @@
 
   function onChange(change: UiChange, values: UiPayload['values']): void {
     emit('change', change, values);
+
+    if (change.reloadsScreen) {
+      reloadScreen(change.path, values);
+    }
+  }
+
+  const slideout = useSlideout();
+  let revertingReload = false;
+
+  /** Fetches the screen again for a changed value. See `Control::reloadsScreen()`. */
+  function reloadScreen(path: string[], values: UiPayload['values']): void {
+    if (revertingReload) {
+      return;
+    }
+
+    const baseline = shownUi.value.values;
+    // Everything but the changed control, so unsaved edits to its siblings still prompt.
+    const others = (source: UiPayload['values']) => {
+      const rest = JSON.parse(JSON.stringify(source ?? {}));
+      unsetValue(rest, path);
+
+      return JSON.stringify(rest);
+    };
+
+    if (
+      others(values) !== others(baseline) &&
+      !window.confirm(t('Are you sure you want to discard your changes?'))
+    ) {
+      // Next tick, so the control renders the chosen value before it's put back.
+      void nextTick(() => {
+        revertingReload = true;
+        setValue(path, valueAt(baseline, path));
+        revertingReload = false;
+      });
+
+      return;
+    }
+
+    const url = new URL(
+      slideout?.instance.href || window.location.href,
+      window.location.origin
+    );
+    url.searchParams.set(path.at(-1)!, String(valueAt(values, path) ?? ''));
+
+    if (slideout) {
+      void slideout.reload({href: url.toString()});
+    } else {
+      router.visit(url.toString(), {preserveScroll: true});
+    }
   }
 
   defineExpose({save, setValue});
@@ -336,18 +410,29 @@
 
 <template>
   <component :is="submit ? 'form' : 'div'" @submit.prevent="save?.()">
+    <!-- The submit button is in the footer, outside the form, so pressing
+         Enter in a field needs one here to submit. -->
+    <button
+      v-if="submit"
+      type="submit"
+      class="implicit-submitter"
+      tabindex="-1"
+      aria-hidden="true"
+      :disabled="inertiaForm.processing"
+    ></button>
     <!-- The shell's own summary can't tell where a key's field is rendered. -->
     <LayoutSlot v-if="submit && inertiaForm.hasErrors" name="error-summary">
-      <ErrorSummary :errors="inertiaForm.errors" :error-paths="errorPaths" />
+      <ErrorSummary
+        :errors="inertiaForm.errors"
+        :error-paths="errorPaths"
+        :title="errorSummaryTitle"
+      />
     </LayoutSlot>
     <CpContainer>
       <template #[contentSlot]>
-        <component
-          :is="isBareTable ? 'div' : 'craft-field-group'"
+        <div
           :class="
-            isBareTable
-              ? undefined
-              : ['ui-page__fields pb-lg', hasTabs ? 'pt-md' : 'pt-lg']
+            isBareTable ? undefined : ['pb-lg', hasTabs ? 'pt-md' : 'pt-lg']
           "
         >
           <UiRenderer
@@ -366,19 +451,19 @@
               <slot :name="slotName" v-bind="slotProps" />
             </template>
           </UiRenderer>
-        </component>
+        </div>
       </template>
     </CpContainer>
     <MetadataDetails :html="metadataHtml">
       <template v-if="shownSidebarUi" #default>
-        <craft-field-group>
+        <div>
           <UiRenderer
             ref="sidebarRenderer"
             :payload="shownSidebarUi"
             :errors="sidebarErrors"
             @update:mutation="onSidebarMutation"
           />
-        </craft-field-group>
+        </div>
         <slot
           name="sidebar-actions"
           :form="inertiaForm"
@@ -398,12 +483,16 @@
 </template>
 
 <style scoped>
-  /* The tab strip spaces itself from the panels (see UiNodeList.vue), so the
-     group's gap comes out of that space instead of adding to it. */
-  .ui-page__fields > :deep(.ui-node-list__tabs) {
-    margin-block-end: calc(
-      var(--c-tabs-gap, var(--c-spacing-lg)) -
-        var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
-    );
+  .implicit-submitter {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

@@ -64,6 +64,14 @@ class AssetIndexes extends Utility
     }
 
     /**
+     * @inheritdoc
+     */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\AssetIndexes::ui();
+    }
+
+    /**
      * {@inheritdoc}
      */
     public static function contentHtml(): string

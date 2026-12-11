@@ -731,7 +731,7 @@
         >
           <div ref="settingsPane">
             <template v-for="source in sources" :key="source.key ?? undefined">
-              <craft-field-group
+              <div
                 v-if="source.mounted && source.ui && source.key"
                 v-show="source.key === selectedKey"
               >
@@ -746,7 +746,7 @@
                   "
                   @change="(change, values) => onChange(source, change, values)"
                 />
-              </craft-field-group>
+              </div>
             </template>
 
             <craft-spinner v-if="settingsLoading" />

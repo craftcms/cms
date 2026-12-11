@@ -35,12 +35,19 @@ function renderGroup(Group $group): Crawler
     return new Crawler(app(UiHtmlRenderer::class)->render($payload));
 }
 
-it('renders a section as a fieldset with a legend by default', function () {
+it('renders a section under a heading by default', function () {
     $crawler = renderGroup(locationGroup()->width(FieldWidth::Quarter));
 
-    expect($crawler->filter('fieldset > legend')->text())->toBe('Asset Location')
-        ->and($crawler->filter('fieldset')->attr('class'))->toContain('width-25')
+    expect($crawler->filter('[data-ui-node] > h2.group-label')->text())->toBe('Asset Location')
+        ->and($crawler->filter('[data-ui-node]')->first()->attr('class'))->toContain('width-25')
+        ->and($crawler->filter('fieldset'))->toHaveCount(0)
         ->and($crawler->filter('craft-field[fieldset]'))->toHaveCount(0);
+});
+
+it('renders a section as a fieldset with a legend with fieldset()', function () {
+    $crawler = renderGroup(locationGroup()->fieldset());
+
+    expect($crawler->filter('fieldset > legend')->text())->toBe('Asset Location');
 });
 
 it('renders a craft-field in fieldset mode with asField()', function () {

@@ -1,6 +1,10 @@
 import type {AdminTableStatusOption} from '@/modules/admin-table/types';
 import type {UiNodePayload, UiValues} from './types';
-import type {PaginationData, TableAppearanceValue} from '@/common/types';
+import type {
+  PaginationData,
+  TableAppearanceValue,
+  TableSpacingValue,
+} from '@/common/types';
 
 export interface TableColumn {
   key: string;
@@ -11,6 +15,8 @@ export interface TableColumn {
   thin?: boolean;
   headerSrOnly?: boolean;
   wrap?: boolean;
+  /** Makes the column's cells headers for their rows. */
+  rowHeader?: boolean;
 }
 
 export interface TableLink {
@@ -38,6 +44,8 @@ export interface TableMenu {
 export interface TableIcon {
   icon: string;
   label?: string;
+  /** A palette color, such as `success`. */
+  color?: string;
 }
 
 export interface TableHtml {
@@ -46,6 +54,24 @@ export interface TableHtml {
 
 export interface TableDate {
   date: string;
+}
+
+/** A button that posts to a URL, then reloads the table. */
+export interface TableAction {
+  label: string;
+  url: string;
+  icon?: string;
+  /** A `craft-button` variant, such as `danger-plain`. */
+  variant?: string;
+  /** Asked before posting. */
+  confirm?: string;
+  params?: Record<string, unknown>;
+  /** What the action applies to, such as the row's title. It follows the label in the accessible name. */
+  context?: string;
+}
+
+export interface TableActions {
+  actions: TableAction[];
 }
 
 export interface BulkActionSingle {
@@ -74,7 +100,8 @@ export type TableCellValue =
   | TableMenu
   | TableIcon
   | TableHtml
-  | TableDate;
+  | TableDate
+  | TableActions;
 
 export interface TableStatus {
   value?: string;
@@ -128,6 +155,8 @@ export interface TableProps {
   searchPlaceholder: string | null;
   /** Null when the page decides; see `AdminTableNode`. */
   appearance: TableAppearanceValue | null;
+  layout?: 'auto' | 'fixed';
+  spacing?: TableSpacingValue | null;
   showFooter?: boolean;
 }
 
