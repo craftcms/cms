@@ -543,6 +543,7 @@
       <div v-if="!readOnly" class="dashboard-settings__footer">
         <craft-button
           type="button"
+          class="dashboard-settings__new-tab"
           icon="plus"
           .disabled="busy"
           @click="emit('addTab')"
@@ -602,6 +603,10 @@
     background-image: var(--fld-dots);
     background-size: var(--workspace-bg-size);
     background-position: calc(var(--c-spacing-lg) - 1px) 0;
+    /* Bands of the background color, so no row of dots is cut by an edge. */
+    box-shadow:
+      inset 0 2px 0 var(--fld-halo),
+      inset 0 -3px 0 var(--fld-halo);
   }
 
   /* A widget's settings are a form, not something to arrange on the grid. */
@@ -694,5 +699,13 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--c-spacing-sm);
+  }
+
+  /* Ringed like the tabs, keeping the dots clear of it, and its edge on the
+     same grid line as theirs. */
+  .dashboard-settings__new-tab {
+    margin-inline-start: -1px;
+    border-radius: var(--c-button-radius, var(--c-form-control-radius));
+    box-shadow: 0 0 0 3px var(--fld-halo);
   }
 </style>

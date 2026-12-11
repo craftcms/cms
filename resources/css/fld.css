@@ -378,6 +378,16 @@ body:not(.dragging) .fld-tab .tab.draggable {
     0 0 0 3px var(--fld-halo);
 }
 
+/* In a details pane, the ring matches the pane rather than the page. The
+   shadow is declared again too, as it resolves the ring where it's declared. */
+.cp-content__details,
+.screen-details-layout__details {
+  --fld-halo: var(--cp-details-bg);
+  --fld-surface-shadow:
+    0 0 0 1px var(--fld-surface-ring), var(--c-shadow-sm),
+    0 0 0 3px var(--fld-halo);
+}
+
 .fld-tab .tab,
 .fld-tabcontent {
   background-color: var(--fld-surface);
