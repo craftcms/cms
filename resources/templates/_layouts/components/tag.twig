@@ -17,7 +17,7 @@
     }
       |merge(style ?? {})
       |merge((attributes.style ?? {})|explodeStyle)
-      |map(v => "#{v} !important")
+      |map(v => "#{v|replace('/\\s*!\\s*important\\s*$/i', '')} !important")
   })
 %}
 

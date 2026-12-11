@@ -125,7 +125,7 @@ it('keeps an alert tag’s own inline styles over the defaults', function () {
     Cache::put(License::CACHE_KEY_LICENSE_INFO, []);
 
     Event::listen(function (CpAlertsResolving $event) {
-        $event->alerts[] = 'Check <span style="color: purple; width: 10px">this</span>.';
+        $event->alerts[] = 'Check <span style="color: purple; width: 10px ! IMPORTANT">this</span>.';
     });
 
     $contents = array_map(fn (string|array $alert) => is_array($alert) ? $alert['content'] : $alert, app(Alerts::class)->get());
