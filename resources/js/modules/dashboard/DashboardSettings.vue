@@ -700,6 +700,10 @@
     margin-block-start: var(--c-spacing-sm);
   }
 
+  .dashboard-settings :deep(craft-empty) {
+    --c-empty-min-height: calc(112rem / 16 + 1px);
+  }
+
   .dashboard-settings__new-widget craft-button {
     --c-size-control-sm: calc(24rem / 16 + 1px);
   }
