@@ -40,6 +40,9 @@ it('can process response headers', function () {
     $previousPath = getenv('CRAFT_LICENSE_KEY_PATH');
     putenv("CRAFT_LICENSE_KEY_PATH=$directory/license.key");
 
+    // Web requests cache the trial info under the request's host
+    (fn () => $this->isRunningInConsole = false)->call(app());
+
     try {
         $this->api->processResponseHeaders([
             'X-Craft-Allow-Trials' => true,
@@ -52,6 +55,7 @@ it('can process response headers', function () {
         expect($this->license->key())->toBe($key);
         expect(File::get("$directory/license.key"))->toBe(chunk_split($key, 50));
     } finally {
+        (fn () => $this->isRunningInConsole = true)->call(app());
         putenv($previousPath === false ? 'CRAFT_LICENSE_KEY_PATH' : "CRAFT_LICENSE_KEY_PATH=$previousPath");
         File::deleteDirectory($directory);
     }
@@ -163,19 +167,21 @@ it('identifies the install and reports its health', function () {
     expect($headers['X-Craft-System-Uid'])->toBe(Cms::systemUid())
         ->and($headers['X-Craft-Primary-Site-Url'])->toBe(Sites::getPrimarySite()->getBaseUrl())
         ->and($headers['X-Craft-Cp-Url'])->toBe('https://cms.example.com/'.Cms::config()->routing->cpTrigger)
-        ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1');
+        ->and($headers['X-Craft-Health'])->toBe('devMode:'.(int) app()->hasDebugModeEnabled().',allowAdminChanges:1,disallowRobots:0');
 });
 
-it('reports devMode and allowAdminChanges in the health header', function () {
+it('reports devMode, allowAdminChanges and disallowRobots in the health header', function () {
     config(['app.debug' => true]);
     Cms::config()->allowAdminChanges = false;
+    Cms::config()->disallowRobots = true;
 
-    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:1,allowAdminChanges:0');
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:1,allowAdminChanges:0,disallowRobots:1');
 
     config(['app.debug' => false]);
     Cms::config()->allowAdminChanges = true;
+    Cms::config()->disallowRobots = false;
 
-    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1');
+    expect($this->api->headers()['X-Craft-Health'])->toBe('devMode:0,allowAdminChanges:1,disallowRobots:0');
 });
 
 it('leaves off a primary site URL that isn’t an absolute HTTP(S) URL', function (string $baseUrl) {
@@ -232,15 +238,17 @@ it('sends the control panel host on console requests when baseCpUrl is set', fun
     try {
         expect($this->api->headers())->not->toHaveKey('X-Craft-Host');
 
-        $this->api->processResponseHeaders(['X-Craft-License-Info' => 'craft:1;pro;mismatched']);
-        expect(Cache::has(License::CACHE_KEY_LICENSE_INFO_HOST))->toBeFalse();
+        $this->api->processResponseHeaders(['X-Craft-Allow-Trials' => '0', 'X-Craft-License-Info' => 'craft:1;pro;mismatched']);
+        expect(Cache::has(License::CACHE_KEY_LICENSE_INFO_HOST))->toBeFalse()
+            ->and(Cache::has('editionTestableDomain@localhost'))->toBeFalse();
 
         Cms::config()->routing->baseCpUrl = 'https://CMS.example.com:8443/';
 
         expect($this->api->headers()['X-Craft-Host'])->toBe('cms.example.com');
 
-        $this->api->processResponseHeaders(['X-Craft-License-Info' => 'craft:1;pro;mismatched']);
-        expect(Cache::get(License::CACHE_KEY_LICENSE_INFO_HOST))->toBe('cms.example.com');
+        $this->api->processResponseHeaders(['X-Craft-Allow-Trials' => '0', 'X-Craft-License-Info' => 'craft:1;pro;mismatched']);
+        expect(Cache::get(License::CACHE_KEY_LICENSE_INFO_HOST))->toBe('cms.example.com')
+            ->and(Cache::get('editionTestableDomain@cms.example.com'))->toBe(0);
     } finally {
         $property->setValue(app(), $runningInConsole);
     }
