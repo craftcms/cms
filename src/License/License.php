@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\License;
 
+use Carbon\CarbonInterface;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
@@ -22,8 +23,11 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Uri;
+use Throwable;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -97,6 +101,37 @@ readonly class License
     public function shunCookieName(): string
     {
         return sprintf('%s_license_shun', md5('Craft.'.User::class.'.'.config('app.name')));
+    }
+
+    /**
+     * Returns the data in the request’s license_shun cookie, or `null` if the request has none or it’s malformed.
+     *
+     * @return array{hash: string, timestamp: CarbonInterface, count: int}|null
+     */
+    public function shunCookieData(Request $request): ?array
+    {
+        $data = JsonHelper::decodeIfJson($request->cookie($this->shunCookieName()));
+
+        if (
+            ! is_array($data) ||
+            ! is_string($data['hash'] ?? null) ||
+            ! is_string($data['timestamp'] ?? null) ||
+            ! is_int($data['count'] ?? null)
+        ) {
+            return null;
+        }
+
+        try {
+            $timestamp = Date::parse($data['timestamp']);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return [
+            'hash' => $data['hash'],
+            'timestamp' => $timestamp,
+            'count' => $data['count'],
+        ];
     }
 
     /**

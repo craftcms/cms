@@ -52,3 +52,20 @@ test('set license shun cookie queues count and hash', function () {
         ->and($data['count'])->toBe(3)
         ->and($data['timestamp'])->toBeString();
 });
+
+test('set license shun cookie starts the count over when the old cookie is malformed', function (string $oldCookie) {
+    $cookieName = app(License::class)->shunCookieName();
+
+    $response = $this->withCredentials()
+        ->withCookie($cookieName, $oldCookie)
+        ->postJson(action([LicensesController::class, 'setShunCookie']), ['hash' => 'new-hash'])
+        ->assertOk();
+
+    $data = json_decode((string) $response->getCookie($cookieName)->getValue(), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($data['hash'])->toBe('new-hash')
+        ->and($data['count'])->toBe(1);
+})->with([
+    'not JSON' => 'not-json',
+    'non-numeric count' => '{"hash":"old-hash","timestamp":"2026-01-01T00:00:00+00:00","count":"many"}',
+]);
