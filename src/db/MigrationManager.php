@@ -230,7 +230,7 @@ class MigrationManager extends Component
         $start = microtime(true);
         try {
             if ($migration instanceof Migration) {
-                $success = ($migration->up(true) !== false);
+                $success = ($migration->up(true));
             } else {
                 $success = ($migration->up() !== false);
             }
@@ -291,7 +291,7 @@ class MigrationManager extends Component
         $start = microtime(true);
         try {
             if ($migration instanceof Migration) {
-                $success = ($migration->down(true) !== false);
+                $success = ($migration->down(true));
             } else {
                 $success = ($migration->down() !== false);
             }
