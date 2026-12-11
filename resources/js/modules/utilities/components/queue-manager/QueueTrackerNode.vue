@@ -18,10 +18,32 @@
    * Brings the screen up to date, including the job page's title and toolbar.
    * In a slideout, that's the panel's screen, not the page behind it.
    */
+  let slideoutReloading = false;
+  let slideoutReloadQueued = false;
+
   function reload(): void {
     if (slideout) {
+      // Updates can come faster than the panel reloads, and each reload
+      // supersedes the last, so they share one reload and one after it.
+      if (slideoutReloading) {
+        slideoutReloadQueued = true;
+
+        return;
+      }
+
+      slideoutReloading = true;
       // A failed reload leaves the panel as it was, for the next update to retry.
-      slideout.reload({preserveState: true}).catch(() => {});
+      void slideout
+        .reload({preserveState: true})
+        .catch(() => {})
+        .finally(() => {
+          slideoutReloading = false;
+
+          if (slideoutReloadQueued) {
+            slideoutReloadQueued = false;
+            reload();
+          }
+        });
 
       return;
     }

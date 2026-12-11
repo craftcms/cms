@@ -91,3 +91,25 @@ it('runs the queue when a reload brings waiting jobs', async () => {
 
   expect(queue.runQueue).toHaveBeenCalledTimes(1);
 });
+
+it('shares one slideout reload, plus one after it, between rapid job updates', async () => {
+  let finish!: () => void;
+  const panel = {
+    instance: {containerId: 'slideout-1'},
+    reload: vi
+      .fn()
+      .mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)))
+      .mockResolvedValue(undefined),
+  };
+  const queue = await mount(panel);
+
+  for (let i = 0; i < 5; i++) {
+    queue.dispatchEvent(new Event('job-update'));
+  }
+  expect(panel.reload).toHaveBeenCalledOnce();
+
+  finish();
+  await vi.waitFor(() => expect(panel.reload).toHaveBeenCalledTimes(2));
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(panel.reload).toHaveBeenCalledTimes(2);
+});

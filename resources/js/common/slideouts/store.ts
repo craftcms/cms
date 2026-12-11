@@ -456,7 +456,19 @@ async function fetchInto(
   // panel already showing a spinner or an error has no screen to keep, so it
   // loads as usual, clearing them.
   if (preserveState && !panel.loading && !panel.error) {
-    const page = await loadSlideoutPage(panel.href, panel.containerId);
+    let page: SlideoutPage;
+
+    try {
+      page = await loadSlideoutPage(panel.href, panel.containerId);
+    } catch (error) {
+      // A newer load decides what the panel shows, so a stale failure
+      // mustn't set off the caller's fallback.
+      if (superseded()) {
+        return latestLoads.get(key);
+      }
+
+      throw error;
+    }
 
     if (superseded()) {
       return latestLoads.get(key);
