@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Utility;
 
 use CraftCms\Cms\Component\Contracts\ComponentInterface;
+use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Nodes\Button;
 use CraftCms\Cms\Ui\Nodes\Form;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
+use LogicException;
 
 use function CraftCms\Cms\t;
 
@@ -74,7 +76,9 @@ abstract class Utility implements ComponentInterface
      * Returns the utility's content HTML.
      *
      * By default, this renders {@see self::ui()} as HTML, inside a form with a
-     * submit button when {@see self::form()} returns one.
+     * submit button when {@see self::form()} returns one. HTML can't nest
+     * forms, so a UI with both {@see self::form()} and a {@see Form} node
+     * throws a {@see LogicException}.
      */
     public static function contentHtml(): string
     {
@@ -87,6 +91,12 @@ abstract class Utility implements ComponentInterface
         $form = static::form();
 
         if ($form !== null) {
+            // HTML can't nest forms: the browser drops an inner form's tag, so
+            // its controls would post to the utility's action.
+            if (self::containsForm($ui->nodes())) {
+                throw new LogicException(sprintf('%s can’t render its UI as HTML, as it has a form() and a Form node.', static::class));
+            }
+
             $ui = Ui::make([
                 Form::make('utility-form', [
                     ...$ui->nodes(),
@@ -98,6 +108,12 @@ abstract class Utility implements ComponentInterface
         }
 
         return app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve($ui, new UiContext));
+    }
+
+    /** @param list<Node> $nodes */
+    private static function containsForm(array $nodes): bool
+    {
+        return array_any($nodes, fn ($node) => $node instanceof Form || self::containsForm($node->children()));
     }
 
     /**

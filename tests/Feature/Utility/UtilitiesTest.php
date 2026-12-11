@@ -7,6 +7,10 @@ use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Ui\Nodes\Button;
+use CraftCms\Cms\Ui\Nodes\Form;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Cms\User\Elements\User;
@@ -16,6 +20,7 @@ use CraftCms\Cms\Utility\Utilities\DbBackup;
 use CraftCms\Cms\Utility\Utilities\Migrations;
 use CraftCms\Cms\Utility\Utilities\SystemMessages;
 use CraftCms\Cms\Utility\Utility;
+use CraftCms\Cms\Utility\UtilityForm;
 use CraftCms\Cms\Utility\UtilityTypes;
 use Illuminate\Support\Facades\DB;
 
@@ -83,6 +88,10 @@ it('lists pending content migrations under the names they are recorded with', fu
     }
 });
 
+it('refuses to render a UI with both a form and a Form node as nested HTML forms', function () {
+    FormInFormUtility::contentHtml();
+})->throws(LogicException::class);
+
 class DummyUtility extends Utility
 {
     #[Override]
@@ -116,5 +125,36 @@ class UnselectableUtility extends DummyUtility
     public static function isSelectable(): bool
     {
         return false;
+    }
+}
+
+class FormInFormUtility extends Utility
+{
+    #[Override]
+    public static function displayName(): string
+    {
+        return 'Form in form';
+    }
+
+    #[Override]
+    public static function id(): string
+    {
+        return 'form-in-form';
+    }
+
+    #[Override]
+    public static function ui(): Ui
+    {
+        return Ui::make([
+            Group::make('section', [
+                Form::make('inner', [Button::make('inner-submit', 'Go')->submit()])->action('/admin/inner'),
+            ]),
+        ]);
+    }
+
+    #[Override]
+    public static function form(): UtilityForm
+    {
+        return UtilityForm::make('/admin/outer');
     }
 }
