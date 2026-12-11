@@ -3767,6 +3767,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Samo tokeni mogu biti u vitičastim zagradama.',
     'Invalid controller action.' => 'Nevažeća akcija kontrolera.',
     'Controller action {action} doesn’t exist.' => 'Akcija kontrolera {action} ne postoji.',
+    'Updating license info…' => 'Ažuriranje podataka o licenci…',
     'Moderate' => 'Umjereno',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{sigurnosna ispravka} =2{sigurnosne ispravke} =3{sigurnosne ispravke} =4{sigurnosne ispravke} one{sigurnosna ispravka} few{sigurnosne ispravke} other{sigurnosnih ispravaka}} u verziji {version}',
     'Affects {versions}' => 'Odnosi se na {versions}',

@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Csak tokenek tehetők kapcsos zárójelek közé.',
     'Invalid controller action.' => 'Érvénytelen vezérlőművelet.',
     'Controller action {action} doesn’t exist.' => 'Nem létezik ilyen vezérlőművelet: {action}.',
+    'Updating license info…' => 'Licencadatok frissítése…',
     'Moderate' => 'Mérsékelt',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{biztonsági javítás} other{biztonsági javítás}} a(z) {version} verzióban',
     'Affects {versions}' => 'Érintett verziók: {versions}',

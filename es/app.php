@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Solo los tokens pueden ir entre llaves.',
     'Invalid controller action.' => 'Acción de controlador no válida.',
     'Controller action {action} doesn’t exist.' => 'La acción de controlador {action} no existe.',
+    'Updating license info…' => 'Actualizando la información de la licencia…',
     'Moderate' => 'Moderado',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{corrección de seguridad} other{correcciones de seguridad}} en {version}',
     'Affects {versions}' => 'Afecta a {versions}',

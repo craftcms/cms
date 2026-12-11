@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Μόνο τα tokens μπορούν να περικλείονται σε άγκιστρα.',
     'Invalid controller action.' => 'Μη έγκυρη ενέργεια controller.',
     'Controller action {action} doesn’t exist.' => 'Η ενέργεια controller {action} δεν υπάρχει.',
+    'Updating license info…' => 'Ενημέρωση πληροφοριών άδειας…',
     'Moderate' => 'Μέτριο',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{διόρθωση ασφαλείας} other{διορθώσεις ασφαλείας}} στην έκδοση {version}',
     'Affects {versions}' => 'Επηρεάζει τις εκδόσεις {versions}',

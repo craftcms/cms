@@ -3768,6 +3768,7 @@ return [
     'Only tokens can be wrapped in braces.' => 'Do složených závorek lze uzavřít pouze tokeny.',
     'Invalid controller action.' => 'Neplatná akce kontroleru.',
     'Controller action {action} doesn’t exist.' => 'Akce kontroleru {action} neexistuje.',
+    'Updating license info…' => 'Aktualizace informací o licenci…',
     'Moderate' => 'Mírné',
     '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}' => '{num, number} {num, plural, =1{bezpečnostní oprava} =2{bezpečnostní opravy} =3{bezpečnostní opravy} =4{bezpečnostní opravy} one{bezpečnostní oprava} few{bezpečnostní opravy} many{bezpečnostní opravy} other{bezpečnostních oprav}} ve verzi {version}',
     'Affects {versions}' => 'Týká se verzí {versions}',
