@@ -135,6 +135,7 @@
 ### System
 
 - When `preventUserEnumeration` is enabled, failed logins and password reset requests now take a random 1–2 seconds in total, regardless of whether an email was sent. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
+- Front-end requests with an invalid `x-craft-preview` or `x-craft-live-preview` param no longer get no-cache headers. ([#21671](https://github.com/craftcms/cms/pull/21671))
 - Site tokens now expire after the `defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
 - The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
 - Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed. ([#21224](https://github.com/craftcms/cms/pull/21224))

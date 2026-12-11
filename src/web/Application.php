@@ -184,7 +184,7 @@ class Application extends \yii\web\Application
             $hasPreviewParam = $request->getPreviewParam() !== null;
 
             // Set no-cache headers for all action/CP/preview requests
-            if ($request->getIsActionRequest() || $request->getIsCpRequest() || $hasPreviewParam) {
+            if ($request->getIsActionRequest() || $request->getIsCpRequest() || $request->getIsPreview()) {
                 $response->setNoCacheHeaders();
             }
 
