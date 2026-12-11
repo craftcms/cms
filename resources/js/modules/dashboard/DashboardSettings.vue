@@ -592,8 +592,10 @@
     display: none;
   }
 
+  /* With no header above them, the tabs' outlines need the extra pixel to
+     land on a row of dots. */
   .dashboard-settings--in-panel {
-    padding-block-start: calc(var(--c-spacing-lg) - 1px);
+    padding-block-start: calc(var(--c-spacing-lg) + 1px);
   }
 
   /* The first row of dots runs along the top of the hairline, or from
@@ -714,7 +716,7 @@
   .dashboard-settings__new-tab {
     --c-button-height: calc(var(--c-size-control-md) + 1px);
     margin-inline-start: -1px;
-    translate: 0 1px;
+    translate: 0 -1px;
     border-radius: var(--c-button-radius, var(--c-form-control-radius));
     box-shadow: 0 0 0 3px var(--fld-halo);
   }
