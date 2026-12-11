@@ -73,12 +73,6 @@
     :data-color="isTintedColor(widget.color) ? widget.color : undefined"
     :data-highlighted="highlighted || undefined"
   >
-    <!--    <div class="absolute inset-0 bg-overlay/80 z-10 grid place-items-center">-->
-    <!--      <div class="grid gap-sm justify-items-center">-->
-    <!--        <craft-reorder-button variant="fill"></craft-reorder-button>-->
-    <!--        <craft-button type="button" icon="gear">Configure</craft-button>-->
-    <!--      </div>-->
-    <!--    </div>-->
     <!-- The legacy Craft.Widget API finds the card inside .front. -->
     <div class="front">
       <component
