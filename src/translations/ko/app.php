@@ -2071,6 +2071,7 @@ return [
     'Updates' => '업데이트',
     'Updating Composer dependencies (this may take a minute)…' => '작성기 종속성 업데이트 중(1분 정도 소요됩니다)...',
     'Updating database…' => '데이터베이스 업데이트 중...',
+    'Updating license info…' => '라이선스 정보 업데이트 중…',
     'Updating element references' => '엘레먼트 레퍼런스 업데이트',
     'Updating element slugs and URIs' => '엘레멘트 슬러그와 URIs 업데이트',
     'Updating search indexes' => '검색 인덱스 업데이트',
