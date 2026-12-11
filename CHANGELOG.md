@@ -12,6 +12,7 @@
 - Fixed a bug where `craft:up` continued after its licensing issues prompt was declined. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
+- Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
 - Fixed a bug where eager-loading a Link field replaced its value with an empty element collection. ([#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed a bug where eager-loading a handle shared by fields in different field layouts only loaded the first field’s elements. ([#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed a bug where `{% cache %}` tags didn’t include a Link field’s element if it had already been fetched during the request. ([#20841](https://github.com/craftcms/cms/pull/20841))
