@@ -186,7 +186,7 @@ class Plugins extends Component
      */
     public function loadPlugins(): void
     {
-        if ($this->_pluginsLoaded === true || $this->_loadingPlugins === true || Craft::$app->getIsInstalled() === false) {
+        if ($this->_pluginsLoaded || $this->_loadingPlugins || Craft::$app->getIsInstalled() === false) {
             return;
         }
 

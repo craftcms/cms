@@ -75,9 +75,7 @@ class AssetLocationValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->allowedExtensions)) {
-            $this->allowedExtensions = Craft::$app->getConfig()->getGeneral()->allowedFileExtensions;
-        }
+        $this->allowedExtensions ??= Craft::$app->getConfig()->getGeneral()->allowedFileExtensions;
 
         $this->disallowedExtension ??= Craft::t('app', '“{extension}” is not an allowed file extension.');
 

@@ -45,11 +45,11 @@ class Raster extends Image
 
     private bool $_isAnimated = false;
 
-    private int $_quality = 0;
+    private int $_quality;
 
     private ?ImageInterface $_image = null;
 
-    private ?AbstractImagine $_instance = null;
+    private ?AbstractImagine $_instance;
 
     private ?RGB $_palette = null;
 
