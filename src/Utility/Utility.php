@@ -5,7 +5,14 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Utility;
 
 use CraftCms\Cms\Component\Contracts\ComponentInterface;
+use CraftCms\Cms\Ui\Nodes\Button;
+use CraftCms\Cms\Ui\Nodes\Form;
 use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Ui\UiHtmlRenderer;
+use CraftCms\Cms\Ui\UiResolver;
+
+use function CraftCms\Cms\t;
 
 /**
  * @since 6.0.0
@@ -45,7 +52,8 @@ abstract class Utility implements ComponentInterface
     /**
      * Returns the utility’s content as UI nodes.
      *
-     * When this returns a UI, it’s shown in place of {@see contentHtml()}.
+     * When this returns a UI, it’s shown in place of {@see contentHtml()}, and
+     * {@see contentHtml()} renders it as HTML for code that still asks for HTML.
      */
     public static function ui(): ?Ui
     {
@@ -64,10 +72,32 @@ abstract class Utility implements ComponentInterface
 
     /**
      * Returns the utility's content HTML.
+     *
+     * By default, this renders {@see self::ui()} as HTML, inside a form with a
+     * submit button when {@see self::form()} returns one.
      */
     public static function contentHtml(): string
     {
-        return '';
+        $ui = static::ui();
+
+        if ($ui === null) {
+            return '';
+        }
+
+        $form = static::form();
+
+        if ($form !== null) {
+            $ui = Ui::make([
+                Form::make('utility-form', [
+                    ...$ui->nodes(),
+                    Button::make('utility-form-submit', $form->submitButtonLabel ?? t('Save'))
+                        ->submit()
+                        ->variant('primary'),
+                ])->action($form->action),
+            ])->gap($ui->getGap());
+        }
+
+        return app(UiHtmlRenderer::class)->render(app(UiResolver::class)->resolve($ui, new UiContext));
     }
 
     /**

@@ -13,3 +13,10 @@ it('shows the core utilities’ UI from their legacy classes', function() {
         ->and(LegacyDbBackup::form())->toEqual(DbBackup::form())
         ->and(LegacyDbBackup::form())->not->toBeNull();
 });
+
+it('renders the core utilities’ UI as HTML from their legacy classes', function() {
+    $action = preg_quote(htmlspecialchars(DbBackup::form()->action), '/');
+
+    expect(LegacyDbBackup::contentHtml())
+        ->toMatch("/<form method=\"post\" action=\"$action\"[^>]*>.*name=\"downloadBackup\".*<button type=\"submit\" class=\"btn submit\"[^>]*>.*<\\/button>.*<\\/form>/s");
+});
