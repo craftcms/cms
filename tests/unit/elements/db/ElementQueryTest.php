@@ -50,7 +50,7 @@ class ElementQueryTest extends TestCase
         $query->query = new Query();
         $query->subQuery = new Query();
         $this->setInaccessibleProperty($query, '_searchResults', array_fill_keys(
-            array_map(fn(int $i) => sprintf('%s-1', $i + 100), range(0, 11)),
+            array_map(fn(int $i): string => sprintf('%s-1', $i + 100), range(0, 11)),
             1,
         ));
 
