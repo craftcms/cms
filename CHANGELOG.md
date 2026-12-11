@@ -22,8 +22,13 @@
 - `CraftCms\Cms\Ui\Nodes\Group` nodes without a label no longer render a fieldset. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Labelled `CraftCms\Cms\Ui\Nodes\Group` nodes now render under a heading rather than as a fieldset, unless `fieldset()` is called. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Ui\Nodes\Group::fieldset()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
+- Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))
+- Fixed a bug where `craft:up` continued after its licensing issues prompt was declined. ([#21667](https://github.com/craftcms/cms/pull/21667))
+- Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
+- Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
+- Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
 - Fixed a bug where a database backup made in the same second as another one overwrote its zip file. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Fixed a bug where row headers in control panel tables weren’t announced as row headers by screen readers. ([#21370](https://github.com/craftcms/cms/pull/21370))
 

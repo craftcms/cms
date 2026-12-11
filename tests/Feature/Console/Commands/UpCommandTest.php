@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\Commands\ClearCachesCommand;
 use CraftCms\Cms\Console\Commands\UpCommand;
 use CraftCms\Cms\License\LicenseInfoRefresh;
@@ -95,6 +96,31 @@ it('succeeds when no compiled views directory is configured', function () {
         ->doesntExpectOutputToContain('Compiled views')
         ->assertSuccessful();
 });
+
+it('lists licensing issues and only continues if confirmed', function (bool $confirmed) {
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []], headers: [
+        'X-Craft-License-Info' => 'craft:1;pro;astray',
+    ])]);
+
+    $ran = false;
+    UpCommand::add('Tracking', function () use (&$ran) {
+        $ran = true;
+    });
+
+    $version = Cms::VERSION;
+
+    $command = artisan('craft:up', ['--noBackup' => true])
+        ->expectsOutputToContain("Craft isn’t licensed to run version $version")
+        ->expectsConfirmation('Continue anyway?', $confirmed ? 'yes' : 'no');
+
+    $confirmed ? $command->assertSuccessful() : $command->assertFailed();
+    $command->run();
+
+    expect($ran)->toBe($confirmed);
+})->with([
+    'confirmed' => true,
+    'declined' => false,
+]);
 
 it('updates the license info again at the end when something changed', function (bool $changed) {
     Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
