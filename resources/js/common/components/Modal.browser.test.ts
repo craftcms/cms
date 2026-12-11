@@ -1,5 +1,8 @@
 import '../../../css/cp.css';
 import '@craftcms/ui/components/pane/pane';
+import '@craftcms/ui/components/action-menu/action-menu';
+import '@craftcms/ui/components/action-item/action-item';
+import '@craftcms/ui/components/button/button';
 import {createApp, defineComponent, h, ref} from 'vue';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
@@ -346,4 +349,57 @@ it('shows a scrollbar only when its content overflows', async () => {
     expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
     expect(box.offsetWidth - box.clientWidth).toBe(scrollbar);
   });
+});
+
+it('lets one Escape close a menu inside it, and only the next close the modal', async () => {
+  const active = ref(true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  const app = createApp(
+    defineComponent({
+      setup: () => () =>
+        h(
+          Modal,
+          {
+            isActive: active.value,
+            label: 'Compare images',
+            onClose: () => (active.value = false),
+          },
+          () =>
+            h('craft-action-menu', [
+              h(
+                'craft-button',
+                {slot: 'invoker', type: 'button'},
+                'Choose an image'
+              ),
+              h('div', {slot: 'content'}, [
+                h('craft-action-item', 'Night Street'),
+              ]),
+            ])
+        ),
+    })
+  );
+  app.config.compilerOptions.isCustomElement = (tag) => tag.includes('-');
+  app.mount(host);
+  teardown = () => app.unmount();
+
+  const dialog = page.getByRole('dialog', {name: 'Compare images'});
+  await expect.element(dialog).toBeVisible();
+  const invoker = page.getByRole('button', {name: 'Choose an image'});
+  await invoker.click();
+  const menu = document.querySelector<HTMLElement & {open: boolean}>(
+    'craft-action-menu'
+  )!;
+  await vi.waitFor(() => expect(menu.open).toBe(true));
+
+  await userEvent.keyboard('{Escape}');
+
+  await vi.waitFor(() => expect(menu.open).toBe(false));
+  await expect.element(invoker).toHaveFocus();
+  await expect.element(dialog).toBeVisible();
+  expect(active.value).toBe(true);
+
+  await userEvent.keyboard('{Escape}');
+
+  await vi.waitFor(() => expect(active.value).toBe(false));
 });

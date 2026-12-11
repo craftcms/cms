@@ -113,6 +113,9 @@
     )
       return;
 
+    // An open menu or popover inside claimed this Escape, so it closes, not the modal
+    if (event.type === 'keydown' && event.defaultPrevented) return;
+
     event.preventDefault();
     event.stopPropagation();
     if (props.isActive && props.dismissible && isTop.value)

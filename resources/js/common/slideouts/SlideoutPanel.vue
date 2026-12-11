@@ -336,7 +336,12 @@
     </AppLayout>
     <!-- Where `announce()` speaks while this panel is the top modal
       layer; the page's global region sits behind `aria-hidden` by then. -->
-    <span class="sr-only" role="status" data-slideout-live-region></span>
+    <span
+      class="sr-only"
+      role="status"
+      aria-atomic="false"
+      data-slideout-live-region
+    ></span>
   </div>
 </template>
 

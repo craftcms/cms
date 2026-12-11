@@ -21,13 +21,37 @@ vi.mock('@craftcms/ui', () => ({
   actionClient: {post: ui.post},
 }));
 
+const compareModal = vi.hoisted(() => vi.fn());
+vi.mock('./open-upload-duplicates-modal', () => ({
+  openUploadDuplicatesModal: compareModal,
+}));
+
 const notices: HTMLElement[] = [];
-function displayNotice(message: string, {details}: {details: HTMLElement}) {
+/** What the notices announced, and whether each was announced on appearing. */
+const announced: string[] = [];
+const announcedOnShow: boolean[] = [];
+/** Type changes and finished choices, in order. */
+const events: string[] = [];
+function displayNotice(
+  message: string,
+  {details, announce}: {details: HTMLElement; announce?: boolean}
+) {
+  announcedOnShow.push(announce !== false);
   const notice = document.createElement('div');
-  notice.append(message, details);
+  const title = document.createElement('strong');
+  title.textContent = message;
+  notice.append(title, details);
   document.body.append(notice);
   notices.push(notice);
   return {
+    updateMessage: (text: string, {announce = true} = {}) => {
+      title.textContent = text;
+      if (announce) announced.push(text);
+    },
+    setType: async (type: string) => void events.push(`type: ${type}`),
+    doneWaiting: () => void events.push('done waiting'),
+    announce: (text: string, {action = false} = {}) =>
+      announced.push(action ? `${text} [needs a choice]` : text),
     close: () => notice.remove(),
     on: (_event: string, callback: () => void) => queueMicrotask(callback),
     $closeBtn: {hide: () => {}, on: () => {}},
@@ -48,9 +72,16 @@ async function clickNotice(index: number, label: string): Promise<void> {
   );
   const button = [
     ...notices[index]!.querySelectorAll<HTMLElement>('craft-button'),
-  ].find((button) => button.textContent?.trim() === label && !button.hidden);
+  ].find((button) => visibleText(button) === label && !button.hidden);
   expect(button, `Visible ${label} button`).toBeDefined();
   button!.click();
+}
+
+/** A button's text without its visually hidden context. */
+function visibleText(button: HTMLElement): string {
+  const copy = button.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('.sr-only').forEach((hidden) => hidden.remove());
+  return copy.textContent?.trim() ?? '';
 }
 
 const transfers: TestUpload[] = [];
@@ -90,8 +121,10 @@ class TestUpload {
     this.options.onStateChange?.(this.state);
     this.result.resolve(result);
   }
+  // Like the real upload: failed with no message, then the error
   fail(message: string): void {
     this.state = 'failed';
+    this.options.onStateChange?.(this.state);
     this.result.reject(new Error(message));
   }
 }
@@ -120,6 +153,16 @@ const chip = (id: number, title: string) => ({
   title,
   url: `/admin/assets/edit/${id}`,
   chipHtml: `<craft-chip data-id="${id}"><a class="label-link" href="/admin/assets/edit/${id}"><span>${title}</span></a></craft-chip>`,
+  thumbUrl: null,
+  luminance: null,
+  filename: 'photo.png',
+  width: null,
+  height: null,
+  size: null,
+  extension: 'png',
+  location: 'Images',
+  dateCreated: null,
+  uploader: null,
 });
 const duplicated = {
   assetId: 12,
@@ -127,10 +170,14 @@ const duplicated = {
 };
 
 beforeEach(() => {
+  compareModal.mockReset();
   ui.on.mockReset().mockReturnValue(vi.fn());
   ui.visit.mockReset();
   transfers.length = 0;
   notices.length = 0;
+  announced.length = 0;
+  announcedOnShow.length = 0;
+  events.length = 0;
   ui.post.mockReset().mockResolvedValue({data: {}});
   vi.stubGlobal('Craft', {
     csrfTokenValue: 'token',
@@ -237,43 +284,71 @@ it('holds uploads that look like images already uploaded, linking to them', asyn
   link.click();
   expect(ui.visit).toHaveBeenCalledWith('/admin/assets/edit/5');
 
-  await clickNotice(0, 'Keep both');
+  await clickNotice(0, 'Keep');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
   expect(ui.post).not.toHaveBeenCalled();
 });
 
-it('replaces the image an upload looks like a copy of, on request', async () => {
-  await uploadDuplicate();
-  await clickNotice(0, 'Replace');
+it.each([
+  [1, '“photo.png” looks like an image you already have.'],
+  [2, '“photo.png” looks like 2 images you already have.'],
+])(
+  'leaves discarding and replacing an upload that looks like a copy of %i to the comparison',
+  async (count, message) => {
+    await uploadDuplicate({
+      ...duplicated,
+      duplicates: [chip(5, 'Harbor at dusk'), chip(6, 'Harbor at night')].slice(
+        0,
+        count
+      ),
+    });
+    expect(notices[0]!.textContent).toContain(message);
+    expect(
+      [...notices[0]!.querySelectorAll('craft-button')].map((button) =>
+        button.textContent?.trim()
+      )
+    ).toEqual(['Keep photo.png', 'Compare photo.png']);
+  }
+);
+
+it('replaces the image picked in the comparison, of several an upload looks like a copy of', async () => {
+  const duplicates = [...duplicated.duplicates, chip(6, 'Harbor at night')];
+  const luminance = [[[0.3, 0.9]]];
+  await uploadDuplicate({...duplicated, duplicates, luminance});
+  compareModal.mockResolvedValue({choice: 'replace', assetId: 6});
+
+  await clickNotice(0, 'Compare');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
-  expect(ui.post).toHaveBeenCalledWith(
-    '/admin/actions/assets/resolve-upload-conflict',
-    {sourceAssetId: 12, assetId: 5}
-  );
-});
-
-it('offers to keep all, and not replace, when an upload looks like a copy of several', async () => {
-  await uploadDuplicate({
-    ...duplicated,
-    duplicates: [...duplicated.duplicates, chip(6, 'Harbor at night')],
+  expect(compareModal).toHaveBeenCalledWith({
+    file: expect.objectContaining({name: 'photo.png'}),
+    location: 'Images',
+    duplicates,
+    luminance,
   });
-  expect(notices[0]!.textContent).toContain(
-    '“photo.png” looks like 2 images you already have.'
+  expect(ui.post).toHaveBeenCalledExactlyOnceWith(
+    '/admin/actions/assets/resolve-upload-conflict',
+    {sourceAssetId: 12, assetId: 6}
   );
-  const choices = notices[0]!.querySelector<LitElement>(
-    'craft-asset-conflict-resolution'
-  )!;
-  await choices.updateComplete;
-  expect(
-    [...choices.querySelectorAll('craft-button')].map((button) =>
-      button.textContent?.trim()
-    )
-  ).toEqual(['Cancel', 'Keep all']);
 });
 
-it('discards an upload that looks like a copy when canceled', async () => {
+it('keeps an upload held when its comparison is closed without a choice', async () => {
   await uploadDuplicate();
-  await clickNotice(0, 'Cancel');
+  compareModal.mockResolvedValue(undefined);
+
+  await clickNotice(0, 'Compare');
+  await vi.waitFor(() => expect(compareModal).toHaveBeenCalledOnce());
+  await Promise.resolve();
+  expect(queue.hasPending).toBe(true);
+  expect(ui.post).not.toHaveBeenCalled();
+
+  await clickNotice(0, 'Keep');
+  await vi.waitFor(() => expect(queue.hasPending).toBe(false));
+});
+
+it('discards an upload that looks like a copy when its comparison discards it', async () => {
+  await uploadDuplicate();
+  compareModal.mockResolvedValue({choice: 'cancel', assetId: 5});
+  await clickNotice(0, 'Compare');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
   expect(ui.post).toHaveBeenCalledWith('/admin/actions/assets/delete-asset', {
     assetId: 12,
@@ -290,7 +365,8 @@ it('holds a copy after keeping both files for its filename conflict', async () =
   );
   expect(queue.hasPending).toBe(true);
 
-  await clickNotice(0, 'Replace');
+  compareModal.mockResolvedValue({choice: 'replace', assetId: 5});
+  await clickNotice(0, 'Compare');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
   expect(ui.post).toHaveBeenCalledWith(
     '/admin/actions/assets/resolve-upload-conflict',
@@ -387,9 +463,68 @@ it('retains a conflict and its error when replacement fails', async () => {
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
 });
 
+it('titles a held copy’s notification for why it’s waiting, and the file again while it saves', async () => {
+  await uploadDuplicate();
+  const title = () => notices[0]!.querySelector('strong')!.textContent;
+  expect(title()).toBe('Possible duplicate upload');
+
+  const saving = deferred<{data: object}>();
+  ui.post.mockReturnValue(saving.promise);
+  compareModal.mockResolvedValue({choice: 'replace', assetId: 5});
+  await clickNotice(0, 'Compare');
+
+  await vi.waitFor(() => expect(title()).toBe('photo.png'));
+  expect(events).toContain('done waiting');
+  saving.resolve({data: {}});
+  await vi.waitFor(() => expect(queue.hasPending).toBe(false));
+});
+
+it('announces only the moments that matter: not each file or its progress', async () => {
+  await uploadDuplicate();
+
+  expect(announcedOnShow).toEqual([false]);
+  expect(announced).toEqual([
+    'Possible duplicate upload. “photo.png” looks like an image you already have. [needs a choice]',
+  ]);
+});
+
+it('announces a filename conflict', async () => {
+  await uploadConflict();
+
+  expect(announced).toEqual(['That filename exists. [needs a choice]']);
+});
+
+it('announces an upload that fails, by name', async () => {
+  queue.enqueue(file(), destination, []);
+  await vi.waitFor(() => expect(transfers[0]!.upload).toHaveBeenCalled());
+
+  transfers[0]!.fail('This file extension is not allowed.');
+
+  await vi.waitFor(() =>
+    expect(announced).toEqual([
+      'photo.png. This file extension is not allowed. [needs a choice]',
+    ])
+  );
+  expect(events).toContain('type: error');
+});
+
+it('shows why a choice failed for an upload that looks like a copy', async () => {
+  await uploadDuplicate();
+  compareModal.mockResolvedValue({choice: 'replace', assetId: 5});
+  ui.post.mockRejectedValue(new Error('The image was deleted.'));
+
+  await clickNotice(0, 'Compare');
+
+  await vi.waitFor(() =>
+    expect(notices[0]!.textContent).toContain('The image was deleted.')
+  );
+  expect(announced.at(-1)).toBe('The image was deleted. [needs a choice]');
+  expect(queue.hasPending).toBe(true);
+});
+
 it('discards the uploaded copy when canceling a conflict', async () => {
   await uploadConflict();
-  await clickNotice(0, 'Cancel');
+  await clickNotice(0, 'Discard upload');
   await vi.waitFor(() => expect(queue.hasPending).toBe(false));
   expect(ui.post).toHaveBeenCalledWith('/admin/actions/assets/delete-asset', {
     assetId: 21,

@@ -3,6 +3,7 @@ import {iconSvg} from '@/common/craft/icon-svg';
 import {initLegacyUi} from '@/common/craft/legacy-ui';
 import {loadElementThumbs} from '@/modules/element-thumb-loader/globals';
 import type {CpMessages} from './components/cp-messages';
+import {MESSAGE_ICONS, type MessageType} from './message-types';
 
 export interface NotificationSettings {
   icon?: string;
@@ -14,6 +15,12 @@ export interface NotificationSettings {
   details?: string | Node | ArrayLike<Node> | null;
   /** Stays until it's dismissed. */
   persist?: boolean;
+  /**
+   * Whether it's announced when it appears: its message, with its details when
+   * they're plain text. Defaults to `true`. Callers that announce at the
+   * moments that matter themselves, with `announce()`, set it to `false`.
+   */
+  announce?: boolean;
   class?: string | null;
   animate?: boolean;
   [key: string]: unknown;
@@ -51,6 +58,7 @@ export class Notification {
   closeButton: HTMLElement | null = null;
 
   #messageElement: HTMLElement | null = null;
+  #iconElement: HTMLElement | null = null;
   #details: HTMLElement | null = null;
   #originalActiveElement: Element | null = null;
   #listeners = new Map<string, Set<Listener>>();
@@ -117,6 +125,7 @@ export class Notification {
     // `<craft-icon>` sizes the SVG and makes it an image or decorative,
     // depending on whether it has a label
     const icon = document.createElement('craft-icon');
+    this.#iconElement = icon;
     icon.className = 'notification-icon';
     if (this.settings.iconLabel) {
       icon.setAttribute('label', this.settings.iconLabel);
@@ -187,6 +196,17 @@ export class Notification {
     element.classList.toggle('notification--entering', this.#animate());
     messages.addNotification(this);
 
+    if (this.settings.announce !== false) {
+      this.announce(
+        [
+          this.message,
+          typeof details === 'string' ? this.#details?.textContent : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
+      );
+    }
+
     if (this.#originalActiveElement) {
       element.focus();
     }
@@ -224,11 +244,55 @@ export class Notification {
     return Notification.createIconButton(t('Close'));
   }
 
-  updateMessage(message: string): void {
+  /** Stops counting it as waiting for a choice, once the choice is made. */
+  doneWaiting(): void {
+    messagesElement()?.doneWaiting(this.element);
+  }
+
+  /**
+   * Makes it another type, such as an upload that failed becoming an error:
+   * its icon, the icon's label, and the type read before what it announces.
+   */
+  async setType(type: MessageType): Promise<void> {
+    const [icon, label] = MESSAGE_ICONS[type];
+    this.type = type;
+    this.settings.icon = icon;
+    this.settings.iconLabel = t(label);
+    if (this.element) {
+      this.element.dataset.type = type;
+    }
+    const element = this.#iconElement;
+    if (element) {
+      element.setAttribute('label', this.settings.iconLabel);
+      const svg = await iconSvg(icon).catch(() => null);
+      if (svg) {
+        element.replaceChildren(svg);
+      }
+    }
+  }
+
+  /** Replaces its message, announcing the new one unless told not to. */
+  updateMessage(message: string, {announce = true} = {}): void {
+    const changed = message !== this.message;
     this.message = message;
     if (this.#messageElement) {
       this.#messageElement.textContent = message;
     }
+    if (announce && changed) {
+      this.announce(message);
+    }
+  }
+
+  /**
+   * Announces `text` to screen readers, as a line of its own, after what kind of
+   * notification it is. With `action`, it says where the choice it needs is made.
+   */
+  announce(text: string, {action = false} = {}): void {
+    messagesElement()?.announce(text, {
+      type: this.settings.iconLabel ?? undefined,
+      action,
+      notification: this.element,
+    });
   }
 
   async getDetails(): Promise<
@@ -389,14 +453,12 @@ export class Notification {
       return;
     }
 
-    if (
-      this.#originalActiveElement instanceof HTMLElement &&
-      this.element.contains(document.activeElement)
-    ) {
-      this.#originalActiveElement.focus();
+    const messages = messagesElement();
+
+    if (this.element.contains(document.activeElement)) {
+      messages?.returnFocus(this.element, this.#originalActiveElement);
     }
 
-    const messages = messagesElement();
     this.element.classList.add('notification--leaving');
     messages?.updateStack();
     await this.#waitForTransition();

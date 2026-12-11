@@ -43,6 +43,13 @@ it('is named by its heading', () => {
   expect(computeAccessibleName(dialog)).toBe('Authenticator App Setup');
 });
 
+it('gives announcements a live region that reads each line as it’s added', () => {
+  slideout = new Slideout(setupContents);
+
+  const region = document.querySelector('.slideout > [role="status"]');
+  expect(region?.getAttribute('aria-atomic')).toBe('false');
+});
+
 it('focuses its heading when it opens, with "Disable autofocus" on', async () => {
   slideout = new Slideout(setupContents);
 

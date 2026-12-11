@@ -3,7 +3,9 @@
 ## Unreleased
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- Upload notifications for images that look like copies of existing ones now offer to keep the upload or compare it with the existing images, where it can be discarded or replace one of them. ([#21159](https://github.com/craftcms/cms/pull/21159))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
+- Fixed a bug where volume names with `&`, `<`, `>`, or quotes were shown HTML-encoded in the Assets index’s folder breadcrumbs and upload notifications. ([#21159](https://github.com/craftcms/cms/pull/21159))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

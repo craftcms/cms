@@ -2106,6 +2106,7 @@ return [
     'Job restarted.' => 'Úloha bola znovu spustená.',
     'Job retried.' => 'Úloha bola znovu spustená.',
     'Job' => 'Úloha',
+    'Keep' => 'Ponechať',
     'Keep all' => 'Ponechať všetky',
     'Keep both' => 'Ponechať obe',
     'Keep me signed in' => 'Zostať prihlásený',

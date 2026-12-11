@@ -67,6 +67,27 @@ describe('onPageActions', () => {
     expect(action('toggle-global-navigation')?.shortcut).toBeNull();
   });
 
+  it('goes to the messages while there are any, showing the shortcut', async () => {
+    expect(action('go-to-messages')).toBeUndefined();
+
+    document.body.innerHTML = '<cp-messages tabindex="-1"></cp-messages>';
+    document.documentElement.setAttribute('data-cp-messages', '');
+    cleanups.push(() =>
+      document.documentElement.removeAttribute('data-cp-messages')
+    );
+    cleanups.push(
+      registerShortcut('Alt+Shift+[KeyM]', () => {}, {
+        description: 'Go to messages',
+      }).unregister
+    );
+
+    const item = action('go-to-messages')!;
+    expect(item.label).toBe('Go to messages');
+    expect(item.shortcut).toBe('Alt+Shift+[KeyM]');
+    await item.run!();
+    expect(document.activeElement).toBe(document.querySelector('cp-messages'));
+  });
+
   it('shows the sidebar’s shortcut only when it’s registered', () => {
     document.body.innerHTML = `
       <div class="details-panels__rail">

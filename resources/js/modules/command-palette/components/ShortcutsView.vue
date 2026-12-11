@@ -11,7 +11,8 @@
   import {detectPlatform} from '@tanstack/hotkeys';
   import {useId} from 'vue';
   import {uiLayerManager} from '@/common/slideouts/panel-stack';
-  import {listedShortcuts, type ListedShortcut} from '@/common/shortcuts';
+  import type {ListedShortcut} from '@/common/shortcuts';
+  import {shortcutsAsOpened} from '../registry';
   import {keysOf, type Key} from '../keys';
 
   defineEmits<{
@@ -89,7 +90,7 @@
   }> = [];
 
   for (const shortcut of [
-    ...listedShortcuts(),
+    ...shortcutsAsOpened(),
     escape,
     ...garnishShortcuts(),
   ]) {

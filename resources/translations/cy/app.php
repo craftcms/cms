@@ -2106,6 +2106,7 @@ return [
     'Job restarted.' => 'Ailgychwynnwyd y dasg.',
     'Job retried.' => 'Ailgynigiwyd y dasg.',
     'Job' => 'Tasg',
+    'Keep' => 'Cadw',
     'Keep all' => 'Cadw’r cyfan',
     'Keep both' => 'Cadw’r ddau',
     'Keep me signed in' => 'Cadw fi wedi mewngofnodi',

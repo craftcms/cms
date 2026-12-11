@@ -2106,6 +2106,7 @@ return [
     'Job restarted.' => 'Job restarted.',
     'Job retried.' => 'Job retried.',
     'Job' => 'Job',
+    'Keep' => 'Keep',
     'Keep all' => 'Keep all',
     'Keep both' => 'Keep both',
     'Keep me signed in' => 'Keep me signed in',
