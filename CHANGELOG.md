@@ -1,5 +1,10 @@
 # Release Notes for Craft CMS 4
 
+## Unreleased
+
+- Craft now sends its `disallowRobots` config setting to the Craft API. ([#21658](https://github.com/craftcms/cms/pull/21658))
+- Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21658](https://github.com/craftcms/cms/pull/21658))
+
 ## 4.18.10 - 2026-12-10
 
 - Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
