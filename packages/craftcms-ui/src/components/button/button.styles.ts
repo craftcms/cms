@@ -406,11 +406,13 @@ export default css`
 
   /* Fill (default) — neutral quiet fill. */
   :host([variant~='fill']) {
-    border-color: transparent;
-    background-color: var(
+    --c-fill-current: var(
       --c-color-fill-quiet,
       var(--c-color-neutral-fill-quiet)
     );
+    border: 1px solid
+      color-mix(var(--c-fill-current) 90%, var(--c-color-border-loud));
+    background-color: var(--c-fill-current);
     color: var(--c-color-on-normal, var(--c-color-neutral-on-normal));
   }
 

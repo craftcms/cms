@@ -285,7 +285,7 @@ it('shows a widget’s settings read-only, with nothing else to change', async (
   await expect
     .element(page.getByRole('button', {name: 'Remove widget'}))
     .toBeDisabled();
-  await page.getByRole('button', {name: 'Widget settings'}).click();
+  await page.getByRole('button', {name: 'Edit'}).click();
 
   await expect
     .element(page.getByRole('heading', {name: 'Updates'}))

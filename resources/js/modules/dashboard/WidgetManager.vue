@@ -3,7 +3,7 @@
   import type CraftSlidePickerButton from '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
-  import {computed} from 'vue';
+  import {computed, onBeforeUnmount} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
@@ -29,6 +29,17 @@
     }
   );
 
+  /** The widget whose row is hovered. */
+  let hovered: DashboardWidget | null = null;
+
+  function highlight(widget: DashboardWidget | null): void {
+    hovered = widget;
+    emit('highlight', widget);
+  }
+
+  // A row that goes away under the pointer gets no mouseleave.
+  onBeforeUnmount(() => hovered && highlight(null));
+
   /** The color select's value for "No color". */
   const NO_COLOR = '__blank__';
 
@@ -46,6 +57,8 @@
     editSettings: [widget: DashboardWidget];
     /** A widget from another tab was dropped into the list, at `index`. */
     dropIn: [id: number, index: number];
+    /** The widget whose row is hovered, to point it out on the dashboard. */
+    highlight: [widget: DashboardWidget | null];
   }>();
 
   /** A widget's menu, at the end of its row. */
@@ -54,8 +67,8 @@
       ...(widget.hasSettings
         ? [
             {
-              label: t('Widget settings'),
-              icon: 'gear',
+              label: t('Edit'),
+              icon: 'pencil',
               onClick: () => emit('editSettings', widget),
             },
           ]
@@ -170,6 +183,8 @@
         class="widget-manager__item fld-element fld-field"
         :class="{'widget-manager__item--dragging': isDragging(widget)}"
         @dblclick="openSettings(widget, $event)"
+        @mouseenter="highlight(widget)"
+        @mouseleave="highlight(null)"
       >
         <craft-reorder-button
           :ref="

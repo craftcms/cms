@@ -217,7 +217,9 @@ export function useDashboard(
    *
    * The grid lays itself out again from a resize observer created before
    * this one, so by the time this one reports, the widgets are in their new
-   * places but not yet painted there.
+   * places but not yet painted there. A width that changes over a moment,
+   * such as while the details column slides open, is followed until it
+   * changes how many columns there are.
    */
   function reflow(change: () => void) {
     const element = container.value;
@@ -231,14 +233,17 @@ export function useDashboard(
       Array.from(element.children).filter((child): child is HTMLElement =>
         child.matches('.item')
       );
-    const before = new Map(
-      items().map((item) => [item, item.getBoundingClientRect()])
-    );
+    const rects = () =>
+      new Map(items().map((item) => [item, item.getBoundingClientRect()]));
+    let before = rects();
     const cols = columns.value;
     const observer = new ResizeObserver(() => {
-      observer.disconnect();
+      if (columns.value === cols) {
+        before = rects();
+        return;
+      }
 
-      if (columns.value === cols) return;
+      observer.disconnect();
 
       for (const item of items()) {
         const from = before.get(item);
@@ -259,6 +264,7 @@ export function useDashboard(
     });
 
     observer.observe(element);
+    setTimeout(() => observer.disconnect(), 400);
     change();
   }
 

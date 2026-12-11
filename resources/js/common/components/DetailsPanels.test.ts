@@ -27,6 +27,7 @@ import {useResizable} from '@/common/composables/useResizable';
 import {announcement} from '@/common/announcer';
 import DetailsPanels from './DetailsPanels.vue';
 import ScreenPanel from './ScreenPanel.vue';
+import type {DetailsColumnSlide} from './detailsPanels';
 
 vi.mock('@craftcms/ui', () => ({t: (message: string) => message}));
 
@@ -60,6 +61,8 @@ const chatPanel = ref(false);
 const latePanel = ref(false);
 /** Whether a panel with its own SVG icon is mounted. */
 const svgIconPanel = ref(false);
+/** Whether a page panel the page opens itself, with no trigger, is mounted. */
+const triggerlessPanel = ref(false);
 /** Whether the shell is overlaying the column, which tests can flip. */
 const overlay = ref(false);
 
@@ -85,6 +88,11 @@ async function mount(
     overlaid = false,
     screenMode = 'page' as ScreenMode,
     chat = false,
+    triggerless = false,
+    slides = {} as {
+      reveal?: () => void;
+      conceal?: () => DetailsColumnSlide | null;
+    },
   } = {}
 ): Promise<HTMLElement> {
   document.body.innerHTML = '<div id="details"></div><div id="rail"></div>';
@@ -93,6 +101,7 @@ async function mount(
   chatPanel.value = chat;
   latePanel.value = false;
   svgIconPanel.value = false;
+  triggerlessPanel.value = triggerless;
   registry = createScreenPanels();
 
   app = createApp(
@@ -104,7 +113,7 @@ async function mount(
         provide(ScreenPanelsKey, registry);
 
         return () => [
-          h(DetailsPanels, {registry, syncLocationHash}),
+          h(DetailsPanels, {registry, syncLocationHash, ...slides}),
           pagePanels.value ? h(PagePanels, {key: pageKey.value}) : null,
           latePanel.value
             ? h(
@@ -124,6 +133,19 @@ async function mount(
                     '<svg viewBox="0 0 16 16"><path d="M0 0h16v16H0z"/></svg>',
                 },
                 () => h('p', 'News content')
+              )
+            : null,
+          triggerlessPanel.value
+            ? h(
+                ScreenPanel,
+                {
+                  id: 'settings',
+                  label: 'Settings',
+                  icon: 'gear',
+                  order: -10,
+                  withoutTrigger: true,
+                },
+                () => h('p', 'Settings content')
               )
             : null,
           chatPanel.value
@@ -739,6 +761,121 @@ describe('remembering a folded column on pages', () => {
     await mount('#rail');
 
     expect(panel('info').hidden).toBe(false);
+  });
+});
+
+describe('with a panel the page opens itself', () => {
+  it('leaves it out of the rail, and doesn’t open on it', async () => {
+    await mount('#rail', {triggerless: true});
+
+    expect(trigger('settings')).toBeNull();
+    expect(panel('settings').hidden).toBe(true);
+    expect(panel('info').hidden).toBe(false);
+  });
+
+  it('opens and closes it when the page asks', async () => {
+    await mount('#rail', {triggerless: true});
+
+    registry.open('settings');
+    await settle();
+    expect(panel('settings').hidden).toBe(false);
+
+    registry.close('settings');
+    await settle();
+    expect(panel('settings').hidden).toBe(true);
+  });
+
+  it('doesn’t fold the next page when it closes', async () => {
+    await mount('#rail', {triggerless: true});
+    registry.open('settings');
+    await settle();
+    registry.close('settings');
+    await settle();
+
+    expect(localStorage.getItem('Page.detailsFolded')).not.toBe('true');
+  });
+
+  it('opens it from the URL hash', async () => {
+    window.history.replaceState(null, '', '/#settings');
+
+    await mount('#rail', {syncLocationHash: true, triggerless: true});
+
+    expect(panel('settings').hidden).toBe(false);
+  });
+});
+
+describe('sliding the column', () => {
+  /** A slide that finishes when the test says. */
+  function slide() {
+    let finish!: () => void;
+    const handle = {
+      finished: new Promise<void>((resolve) => (finish = resolve)),
+      cancel: vi.fn(),
+      reverse: vi.fn(),
+    };
+
+    return {handle, finish: () => finish()};
+  }
+
+  it('slides it open when a panel opens on it folded', async () => {
+    const reveal = vi.fn();
+    await mount('#rail', {slides: {reveal}});
+    trigger('info').click();
+    await settle();
+    expect(reveal).not.toHaveBeenCalled();
+
+    trigger('info').click();
+    await settle();
+    expect(reveal).toHaveBeenCalledOnce();
+
+    trigger('history').click();
+    await settle();
+    expect(reveal).toHaveBeenCalledOnce();
+  });
+
+  it('slides it shut before the panel closes', async () => {
+    const {handle, finish} = slide();
+    await mount('#rail', {slides: {conceal: () => handle}});
+
+    trigger('info').click();
+    await settle();
+    expect(panel('info').hidden).toBe(false);
+    expect(registry.closingPanelId.value).toBe('info');
+    expect(trigger('info').getAttribute('aria-expanded')).toBe('false');
+
+    finish();
+    await settle();
+    expect(panel('info').hidden).toBe(true);
+    expect(registry.closingPanelId.value).toBeNull();
+    expect(handle.cancel).toHaveBeenCalled();
+  });
+
+  it('slides it back open when the panel opens again on its way out', async () => {
+    const {handle, finish} = slide();
+    await mount('#rail', {slides: {conceal: () => handle}});
+
+    trigger('info').click();
+    await settle();
+    trigger('info').click();
+    await settle();
+    expect(handle.reverse).toHaveBeenCalled();
+
+    finish();
+    await settle();
+    expect(panel('info').hidden).toBe(false);
+    expect(trigger('info').getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('doesn’t slide it while the shell overlays it', async () => {
+    const conceal = vi.fn(() => null);
+    await mount('#rail', {overlaid: true, slides: {conceal}});
+    trigger('info').click();
+    await settle();
+    trigger('info').click();
+    await settle();
+
+    expect(conceal).not.toHaveBeenCalled();
+    expect(panel('info').hidden).toBe(true);
   });
 });
 

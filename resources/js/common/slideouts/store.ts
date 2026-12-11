@@ -27,6 +27,13 @@ import type {ScreenPageProps} from '@/common/composables/screen';
  */
 const panels = reactive<SlideoutInstance[]>([]);
 
+/**
+ * Panels that have closed but are still sliding away. They're out of the
+ * stack, so nothing else treats them as open, and only rendered until
+ * they're gone.
+ */
+const leaving = reactive<SlideoutInstance[]>([]);
+
 let nextId = 0;
 
 type SlideoutPageLoader = (
@@ -49,6 +56,20 @@ export function useSlideoutStack(): readonly SlideoutInstance[] {
 
 export function slideoutPanels(): SlideoutInstance[] {
   return panels;
+}
+
+/** See {@link leaving}. */
+export function leavingSlideoutPanels(): readonly SlideoutInstance[] {
+  return leaving;
+}
+
+/** Stops rendering a closed panel, once it has slid away. */
+export function slideoutLeft(id: string): void {
+  const index = leaving.findIndex((panel) => panel.id === id);
+
+  if (index !== -1) {
+    leaving.splice(index, 1);
+  }
 }
 
 export function findSlideout(id: string): SlideoutInstance | undefined {
@@ -352,6 +373,7 @@ function removePanel(id: string, {restoreFocus = true} = {}): void {
   }
 
   const [panel] = panels.splice(index, 1);
+  if (panel) leaving.push(panel);
   dirtyChecks.delete(id);
   panel?.onClosed?.();
 
@@ -420,6 +442,9 @@ export function closeAllSlideouts(): void {
   while (panels.length) {
     closeSlideout(panels[panels.length - 1]!.id, {force: true});
   }
+
+  // Gone at once, rather than sliding away.
+  leaving.splice(0);
 }
 
 /** Fetches a panel's screen into it, as opening or reloading it does. */

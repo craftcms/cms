@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import {computed, nextTick, useTemplateRef} from 'vue';
+  import {computed, nextTick, shallowRef, useTemplateRef, watch} from 'vue';
   import {actionClient, t} from '@craftcms/ui';
   import {router} from '@inertiajs/vue3';
   import {index as dashboardIndex} from '@actions/Dashboard/DashboardController';
@@ -19,9 +19,14 @@
   import {useMessages} from '@/modules/messages/useMessages';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
+  import ScreenPanel from '@/common/components/ScreenPanel.vue';
+  import {useScreenPanels} from '@/common/composables/screenPanels';
   import {useAppLayout} from '@/common/composables/useAppLayout';
   import Widget from '@/modules/dashboard/Widget.vue';
   import DashboardSettings from '@/modules/dashboard/DashboardSettings.vue';
+  import WidgetSettings from '@/modules/dashboard/WidgetSettings.vue';
+  import {openWidgetSettings as openWidgetSettingsSlideout} from '@/modules/dashboard/widgetSettingsSlideout';
+  import {closeSlideout} from '@/common/slideouts';
   import {useDashboard} from '@/modules/dashboard/useDashboard';
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
@@ -351,21 +356,28 @@
   }
 
   const settingsButton = useTemplateRef<HTMLElement>('settingsButton');
-  const settings =
-    useTemplateRef<InstanceType<typeof DashboardSettings>>('settings');
-  let closing = false;
 
-  function openManager() {
-    reflow(() => (managing.value = true));
+  /** The settings are a details panel, opened from the gear button. */
+  const SETTINGS_PANEL = 'dashboard-settings';
+  /** The details column's element for it, which the gear button controls. */
+  const SETTINGS_PANEL_ELEMENT = `details-panel-${SETTINGS_PANEL}-panel`;
+  const screenPanels = useScreenPanels();
+  const settingsOpen = computed(
+    () => screenPanels?.openPanelId.value === SETTINGS_PANEL
+  );
+  /** Whether they're open, and not on their way out, as the gear button shows. */
+  const settingsShown = computed(
+    () =>
+      settingsOpen.value &&
+      screenPanels?.closingPanelId.value !== SETTINGS_PANEL
+  );
+
+  function openManager(withFocus = true) {
+    reflow(() => {
+      managing.value = true;
+      screenPanels?.open(SETTINGS_PANEL, {withFocus});
+    });
   }
-
-  const newWidgetButton = useTemplateRef<HTMLElement>('newWidgetButton');
-
-  /**
-   * The button to put focus back on when the settings close, if they were
-   * opened just for a widget's settings.
-   */
-  let returnFocus: (() => HTMLElement | null | undefined) | null = null;
 
   /** A widget's settings button, on its card. */
   function widgetSettingsButton(id: number) {
@@ -374,27 +386,117 @@
     );
   }
 
+  /** The button that opens a widget's menu in the settings. */
+  function widgetActionsButton(id: number) {
+    return document.querySelector<HTMLElement>(
+      `[data-widget-actions="${id}"] [slot="invoker"]`
+    );
+  }
+
+  /** The widget whose settings are open in a slideout, and its tab. */
+  const editing = shallowRef<{widget: DashboardWidget; tab: string} | null>(
+    null
+  );
   /**
-   * Opens a widget's settings. If the settings were closed, they open just
-   * for it, and close again when it's saved or cancelled.
+   * The slideout's body, which the settings are teleported into, and the
+   * widget they're for. They stay until the slideout has slid away.
    */
-  async function openWidgetSettings(id: number) {
-    // Other settings are being saved. A new widget isn't added without its settings.
-    if (settings.value?.saving) {
-      if (id < 0) cancel(id);
+  const slideoutBody = shallowRef<HTMLElement | null>(null);
+  const shown = shallowRef<DashboardWidget | null>(null);
+  const widgetForm =
+    useTemplateRef<InstanceType<typeof WidgetSettings>>('widgetForm');
+  /** The settings as last changed, for the slideout's unsaved-changes prompt. */
+  const editedSettings = shallowRef('');
+  let editingPanel: string | null = null;
+  /** The widget as saved, once it is. */
+  let savedWidget: DashboardWidget | false | null = null;
+
+  /** Opens a widget's settings by its ID, wherever it is. */
+  function openWidgetSettings(id: number) {
+    for (const tab of settingsTabs.value) {
+      const widget = tab.widgets.find((widget) => widget.id === id);
+
+      if (widget) {
+        editWidget(widget, tab.key);
+        return;
+      }
+    }
+  }
+
+  /** Opens a widget's settings in a slideout. */
+  function editWidget(widget: DashboardWidget, tab: string) {
+    // A new widget isn't added without its settings.
+    if (editing.value) {
+      if (widget.id < 0) cancel(widget.id);
       return;
     }
 
-    const alone = !managing.value;
+    editing.value = {widget, tab};
+    editedSettings.value = '';
+    savedWidget = null;
+    let body: HTMLElement | null = null;
 
-    if (alone) {
-      returnFocus =
-        id < 0 ? () => newWidgetButton.value : () => widgetSettingsButton(id);
-      openManager();
+    const panel = openWidgetSettingsSlideout({
+      title: () => (editing.value ? widgetName(editing.value.widget) : ''),
+      settings: () => editedSettings.value,
+      mount: (target) => {
+        if (target) {
+          body = target;
+          slideoutBody.value = target;
+          shown.value = widget;
+        } else if (slideoutBody.value === body) {
+          // Unless another widget's settings have opened since.
+          slideoutBody.value = null;
+          shown.value = null;
+        }
+      },
+      save: () => widgetForm.value?.save(),
+      // A saved widget is drawn again, so focus goes to its new button.
+      returnFocus: () =>
+        savedWidget
+          ? managing.value
+            ? widgetActionsButton(savedWidget.id)
+            : widgetSettingsButton(savedWidget.id)
+          : null,
+      onClosed: () => {
+        const current = editing.value;
+        editing.value = null;
+        editingPanel = null;
+
+        if (current && current.widget.id < 0 && savedWidget === null) {
+          cancel(current.widget.id);
+        }
+      },
+    });
+
+    if (panel) {
+      editingPanel = panel.id;
+    } else {
+      editing.value = null;
+      if (widget.id < 0) cancel(widget.id);
     }
+  }
 
-    await nextTick();
-    settings.value?.openWidget(id, alone);
+  function closeWidgetSettings() {
+    if (editingPanel) closeSlideout(editingPanel, {force: true});
+  }
+
+  function widgetSaved(result: DashboardWidget | false) {
+    const current = editing.value;
+    if (!current) return;
+
+    savedWidget = result || current.widget;
+    savedOn(current.widget, result, current.tab);
+    closeWidgetSettings();
+  }
+
+  /** The widget whose settings form is showing, to say when it goes. */
+  let formWidget: DashboardWidget | null = null;
+
+  function formToggled(open: boolean) {
+    if (open) formWidget = shown.value;
+    if (formWidget) settingsToggled(formWidget.id, open);
+    if (!open) formWidget = null;
   }
 
   /** A widget's settings were saved, on the tab shown or another one. */
@@ -406,43 +508,55 @@
     // A new widget is put on its tab by `saved()`, wherever it is.
     if (widget.id < 0 || tab === props.selectedTab) {
       saved(widget.id, result);
-
-      // A new widget, now on the dashboard, is where focus goes back to.
-      if (returnFocus && widget.id < 0 && result && tab === props.selectedTab) {
-        returnFocus = () => widgetSettingsButton(result.id);
-      }
     } else {
       router.reload({only: ['dashboardTabs']});
     }
   }
 
-  /**
-   * Slides the settings out, then closes them, putting focus back on the
-   * button that opened them.
-   */
-  async function closeManager() {
-    if (closing || settings.value?.saving) return;
-
-    closing = true;
-    const target = returnFocus;
-    returnFocus = null;
-    (target?.() ?? settingsButton.value)?.focus();
-
-    try {
-      const restore = (await settings.value?.leave()) ?? (() => {});
-      // A new widget isn't added unless its settings are saved.
-      for (const {id} of widgets.value) {
-        if (id < 0) cancel(id);
-      }
-      reflow(() => (managing.value = false));
-      await nextTick();
-      restore();
-      // A saved widget's card is drawn again, with a new settings button.
-      target?.()?.focus();
-    } finally {
-      closing = false;
-    }
+  function closeManager() {
+    screenPanels?.close(SETTINGS_PANEL, {returnFocus: false});
   }
+
+  // The panel can close from its own header, Escape, or the shell, and open
+  // from the URL hash, so `managing` follows it.
+  watch(settingsOpen, async (open) => {
+    if (open) {
+      managing.value = true;
+      return;
+    }
+
+    if (!managing.value) return;
+
+    // Focus was in the panel, which is hidden now.
+    const lost =
+      document.activeElement === document.body ||
+      !!document
+        .getElementById(SETTINGS_PANEL_ELEMENT)
+        ?.contains(document.activeElement);
+
+    // A new widget isn't added unless its settings are saved.
+    for (const {id} of widgets.value) {
+      if (id < 0) cancel(id);
+    }
+    reflow(() => (managing.value = false));
+
+    if (lost) {
+      await nextTick();
+      settingsButton.value?.focus();
+    }
+  });
+
+  // Reset closes them, and the dashboard can be asked to open them.
+  watch(managing, (value) => {
+    if (value && !settingsOpen.value) {
+      screenPanels?.open(SETTINGS_PANEL);
+    } else if (!value && settingsOpen.value) {
+      closeManager();
+    }
+  });
+
+  /** The widget whose row in the settings is hovered. */
+  const highlightedId = shallowRef<number | null>(null);
 
   /** Remounts a widget whenever its settings, data, or markup change. */
   const widgetKeys = computed(
@@ -462,13 +576,12 @@
 </script>
 
 <template>
-  <div class="dashboard" :class="{'dashboard--managing': managing}">
+  <div class="dashboard">
     <LayoutSlot name="content-actions">
       <div class="flex gap-2">
         <ActionMenu :actions="actions" :label="t('New widget')"
           ><template #invoker
             ><craft-button
-              ref="newWidgetButton"
               slot="invoker"
               type="button"
               icon="plus"
@@ -482,13 +595,14 @@
           type="button"
           icon="gear"
           :aria-label="t('Settings')"
-          :aria-expanded="managing"
-          :aria-controls="managing ? 'widget-settings' : undefined"
-          @click="managing ? closeManager() : openManager()"
+          :aria-expanded="settingsShown"
+          .active="settingsShown"
+          :aria-controls="SETTINGS_PANEL_ELEMENT"
+          @click="settingsShown ? closeManager() : openManager()"
         ></craft-button>
       </div>
     </LayoutSlot>
-    <div class="dashboard__main">
+    <div>
       <craft-tabs
         v-if="dashboardTabs.length > 1"
         class="dashboard-tabs"
@@ -519,6 +633,7 @@
             <craft-button
               slot="action"
               type="button"
+              size="small"
               .disabled="busy"
               @click="undo"
               >{{ t('Undo') }}</craft-button
@@ -529,10 +644,21 @@
             <craft-button
               slot="action"
               type="button"
+              size="small"
+              inherit
               .disabled="busy"
               @click="undoReset"
               >{{ t('Undo') }}</craft-button
             >
+            <craft-button
+              slot="dismiss"
+              type="button"
+              variant="plain"
+              inherit
+              size="small"
+              icon="xmark"
+              aria-label="Dismiss"
+            ></craft-button>
           </craft-callout>
           <craft-empty
             v-if="!savedWidgets.length"
@@ -559,86 +685,67 @@
               :data-colspan="widget.colspan"
               :widget="widget"
               :ready="ready"
+              :highlighted="highlightedId === widget.id"
               @resize="refreshGrid"
               @open-settings="openWidgetSettings(widget.id)"
-              @close-settings="settings?.closeWidget(widget.id)"
+              @close-settings="
+                editing?.widget.id === widget.id && closeWidgetSettings()
+              "
             />
           </div>
         </template>
       </section>
     </div>
-    <DashboardSettings
-      v-if="managing"
-      id="widget-settings"
-      ref="settings"
-      class="dashboard__settings"
-      :anchor="settingsButton"
-      :tabs="settingsTabs"
-      :selected-tab="selectedTab"
-      :columns="columns"
-      :busy="busy"
-      :colors="widgetColors"
-      @close="closeManager"
-      @remove="remove"
-      @reorder="reorderOn"
-      @move="move"
-      @resize="resizeOn"
-      @recolor="recolorOn"
-      @add-tab="addTab"
-      @rename-tab="renameTab"
-      @remove-tab="removeTab"
-      @reorder-tabs="moveTab"
-      @reset="reset"
-      :widget-types="newWidgetTypes"
-      @add-widget="(type, tab) => add(type, tab)"
-      @saved="savedOn"
-      @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
-      @settings-toggled="(widget, open) => settingsToggled(widget.id, open)"
-    />
+    <ScreenPanel
+      :id="SETTINGS_PANEL"
+      :label="t('Dashboard Settings')"
+      icon="gear"
+      without-trigger
+    >
+      <DashboardSettings
+        v-if="managing"
+        in-panel
+        :tabs="settingsTabs"
+        :selected-tab="selectedTab"
+        :columns="columns"
+        :busy="busy"
+        :colors="widgetColors"
+        @remove="remove"
+        @reorder="reorderOn"
+        @move="move"
+        @resize="resizeOn"
+        @recolor="recolorOn"
+        @add-tab="addTab"
+        @rename-tab="renameTab"
+        @remove-tab="removeTab"
+        @reorder-tabs="moveTab"
+        @reset="reset"
+        :widget-types="newWidgetTypes"
+        @add-widget="(type, tab) => add(type, tab)"
+        :edit-widget="editWidget"
+        @highlight="(widget) => (highlightedId = widget?.id ?? null)"
+      />
+    </ScreenPanel>
+    <Teleport v-if="shown && slideoutBody" :to="slideoutBody">
+      <WidgetSettings
+        ref="widgetForm"
+        :key="shown.id"
+        :widget="shown"
+        autofocus
+        hide-actions
+        @saved="widgetSaved"
+        @cancel="closeWidgetSettings"
+        @change="editedSettings = widgetForm?.values() ?? ''"
+        @vue:mounted="formToggled(true)"
+        @vue:before-unmount="formToggled(false)"
+      />
+    </Teleport>
   </div>
 </template>
 
 <style scoped>
-  /* The content's gutters, then the settings, against the end of the pane,
-     which they slide in from. */
   .dashboard {
-    display: grid;
-    grid-template-columns:
-      var(--cp-container-padding) minmax(0, 1fr)
-      var(--cp-container-padding);
-    overflow-x: clip;
-  }
-
-  .dashboard__main {
-    grid-area: 1 / 2;
-  }
-
-  /* Too narrow for both, the settings cover the widgets, which keep their
-     place, so their grid doesn't lay itself out again. */
-  .dashboard__settings {
-    grid-area: 1 / 1 / auto / -1;
-    background-color: var(--c-surface-default);
-  }
-
-  .dashboard--managing > .dashboard__main {
-    visibility: hidden;
-  }
-
-  @container cp-content-view (width >= 695.5px) {
-    .dashboard--managing {
-      grid-template-columns:
-        var(--cp-container-padding) minmax(0, 1fr)
-        var(--cp-container-padding) var(--dashboard-settings-width);
-    }
-
-    .dashboard__settings {
-      grid-area: 1 / 4;
-      background-color: transparent;
-    }
-
-    .dashboard--managing > .dashboard__main {
-      visibility: visible;
-    }
+    padding-inline: var(--cp-container-padding);
   }
 
   .dashboard-tabs {
@@ -683,63 +790,5 @@
       2cqi + var(--c-spacing-md),
       calc(var(--c-spacing) * 6)
     );
-  }
-</style>
-
-<style>
-  /* The dashboard's settings take the place of a widget column, and are
-     about as wide as one: the grid's width without them, split into the
-     columns it would have had (one per 320px), rounded down to a whole
-     number of dots, less a pixel so the outlines in them fall on the dots.
-     Beside them, the grid keeps one column fewer, and at most four. The
-     title row ends where the grid does, so the button that opens them is
-     beside them.
-
-     Container queries can't read custom properties, so the widths each
-     column count starts at are worked out from the content's gutters,
-     which are 4% of its width, between 16px and 48px. */
-  .dashboard,
-  #cp-content-header:has(~ .dashboard--managing) {
-    --dashboard-grid-width: calc(100cqi - 2 * var(--cp-container-padding));
-  }
-
-  @container cp-content-view (width >= 695.5px) {
-    .dashboard,
-    #cp-content-header:has(~ .dashboard--managing) {
-      --dashboard-settings-width: calc(
-        round(down, var(--dashboard-grid-width) / 2, var(--c-spacing-lg)) - 1px
-      );
-    }
-
-    #cp-content-header:has(~ .dashboard--managing) {
-      padding-inline-end: var(--dashboard-settings-width);
-    }
-  }
-
-  @container cp-content-view (width >= 1043.5px) {
-    .dashboard,
-    #cp-content-header:has(~ .dashboard--managing) {
-      --dashboard-settings-width: calc(
-        round(down, var(--dashboard-grid-width) / 3, var(--c-spacing-lg)) - 1px
-      );
-    }
-  }
-
-  @container cp-content-view (width >= 1376px) {
-    .dashboard,
-    #cp-content-header:has(~ .dashboard--managing) {
-      --dashboard-settings-width: calc(
-        round(down, var(--dashboard-grid-width) / 4, var(--c-spacing-lg)) - 1px
-      );
-    }
-  }
-
-  @container cp-content-view (width >= 1696px) {
-    .dashboard,
-    #cp-content-header:has(~ .dashboard--managing) {
-      --dashboard-settings-width: calc(
-        round(down, var(--dashboard-grid-width) / 5, var(--c-spacing-lg)) - 1px
-      );
-    }
   }
 </style>

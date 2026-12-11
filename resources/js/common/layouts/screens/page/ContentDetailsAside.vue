@@ -9,10 +9,11 @@
    * template ref.
    */
   import {t} from '@craftcms/ui/utilities/translate';
-  import {useTemplateRef} from 'vue';
+  import {nextTick, ref, useTemplateRef} from 'vue';
   import DetailsPanels from '@/common/components/DetailsPanels.vue';
   import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
   import ScreenPanel from '@/common/components/ScreenPanel.vue';
+  import type {DetailsColumnSlide} from '@/common/components/detailsPanels';
   import {
     DETAILS_PANEL_ID,
     type ScreenPanels,
@@ -35,21 +36,110 @@
   }>();
 
   const column = useTemplateRef<{$el: HTMLElement}>('column');
+  const aside = useTemplateRef<HTMLElement>('aside');
+  /** The pane's width while the column slides, which it keeps throughout. */
+  const slideWidth = ref<number | null>(null);
+  let current: Animation | null = null;
 
   defineExpose({
     /** The resizable column, which the shell's resizer measures. */
     column: (): HTMLElement | undefined => column.value?.$el,
   });
+
+  /**
+   * Slides the open column in, as though it had been behind the content all
+   * along and the content's edge were moving back to uncover it, or out, the
+   * content's edge moving over it again.
+   */
+  function slide(direction: 'in' | 'out'): DetailsColumnSlide | null {
+    current?.cancel();
+
+    const layout = aside.value?.parentElement;
+    const pane = aside.value?.firstElementChild;
+
+    if (
+      !layout ||
+      !pane ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return null;
+    }
+
+    // The shell's three columns, resolved to pixels: the nav, the content
+    // and this one.
+    const tracks = getComputedStyle(layout).gridTemplateColumns.split(' ');
+    const [nav, main, details] = tracks.map(parseFloat);
+
+    if (tracks.length !== 3 || !details) return null;
+
+    const open = tracks.join(' ');
+    const shut = `${nav}px ${main! + details}px 0px`;
+    slideWidth.value = pane.getBoundingClientRect().width;
+    const animation = layout.animate(
+      {gridTemplateColumns: direction === 'in' ? [shut, open] : [open, shut]},
+      {
+        duration: 150,
+        easing: direction === 'in' ? 'ease-out' : 'ease-in',
+        // Shut, it stays shut until the column folds.
+        fill: direction === 'in' ? 'none' : 'forwards',
+      }
+    );
+    current = animation;
+
+    const cancel = () => {
+      animation.cancel();
+
+      if (current === animation) {
+        current = null;
+        slideWidth.value = null;
+      }
+    };
+
+    if (direction === 'in') {
+      void animation.finished.then(cancel, () => {});
+    }
+
+    return {
+      finished: animation.finished.then(
+        () => {},
+        () => {}
+      ),
+      cancel,
+      reverse() {
+        animation.reverse();
+        void animation.finished.then(cancel, () => {});
+      },
+    };
+  }
+
+  /** Once the column has opened, so it's laid out to slide in. */
+  function reveal() {
+    void nextTick(() => slide('in'));
+  }
+
+  const conceal = () => slide('out');
 </script>
 
 <template>
-  <aside :id="legacyIds ? 'details' : undefined" class="cp-content__details">
+  <aside
+    ref="aside"
+    :id="legacyIds ? 'details' : undefined"
+    class="cp-content__details"
+    :class="{'cp-content__details--sliding': slideWidth !== null}"
+    :style="
+      slideWidth !== null
+        ? {'--cp-details-slide-width': `${slideWidth}px`}
+        : undefined
+    "
+  >
     <div class="cp-content__details-pane" :class="{details: legacyIds}">
       <ContentDetails ref="column" :resizer="resizer">
         <DetailsPanels
           v-if="panels.panels.value.length > 0"
           :registry="panels"
           sync-location-hash
+          :reveal="reveal"
+          :conceal="conceal"
         />
         <LayoutSlotOutlet v-else name="content-details">
           <slot name="details"></slot>
@@ -97,5 +187,16 @@
     z-index: 2;
     pointer-events: none;
     box-shadow: var(--cp-details-edge-shadow, none);
+  }
+
+  /* While the content's edge slides over it, the pane keeps its width, held
+     against the far edge, as though it were behind the content. */
+  .cp-content__details--sliding {
+    overflow: clip;
+  }
+
+  .cp-content__details--sliding > .cp-content__details-pane {
+    inline-size: var(--cp-details-slide-width);
+    margin-inline-start: calc(100% - var(--cp-details-slide-width));
   }
 </style>

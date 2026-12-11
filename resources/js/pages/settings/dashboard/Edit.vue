@@ -262,6 +262,8 @@
 
   const settings =
     useTemplateRef<InstanceType<typeof DashboardSettings>>('settings');
+  /** The widget whose row in the settings is hovered. */
+  const highlightedId = shallowRef<number | null>(null);
 
   const busy = ref(false);
   const ready = ref(false);
@@ -738,6 +740,7 @@
                         :data-colspan="widget.colspan"
                         :widget="widget"
                         :ready="ready"
+                        :highlighted="highlightedId === widget.id"
                         @resize="refreshGrid"
                         @open-settings="settings?.openWidget(widget.id)"
                         @close-settings="settings?.closeWidget(widget.id)"
@@ -798,6 +801,7 @@
             @reorder-tabs="moveTab"
             @saved="(widget, result) => saved(widget.id, result)"
             @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
+            @highlight="(widget) => (highlightedId = widget?.id ?? null)"
           >
             <!-- Removed widgets are in the New widget menus instead. -->
             <template v-if="!isDefault && removedTabs.length" #removed>

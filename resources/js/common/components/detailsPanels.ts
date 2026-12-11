@@ -34,9 +34,25 @@ export interface DetailsPanel {
   initialFocus?: () => HTMLElement | null | undefined;
   /** Left out of the command palette's panels, for a panel it offers its own way into. */
   unlistedInPalette?: boolean;
+  /**
+   * Whether the panel has no button in the rail, for one the page opens and
+   * closes itself. The column never opens on it by default, and opening or
+   * closing it doesn't change how the next page opens.
+   */
+  withoutTrigger?: boolean;
 }
 
 export interface DetailsPanelStatus {
   label: string;
   indicator: string;
+}
+
+/** The details column sliding open or shut. */
+export interface DetailsColumnSlide {
+  /** Settles once it's done, or cancelled. */
+  finished: Promise<void>;
+  /** Stops it, putting the column back as it is without it. */
+  cancel(): void;
+  /** Plays it back the way it came from where it's got to. */
+  reverse(): void;
 }

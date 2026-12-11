@@ -364,7 +364,7 @@
               class="cp-body"
               :class="{
                 'cp-body--sidebar': hasSidebar(),
-                'cp-body--details': regions.hasDetails(),
+                'cp-body--details': regions.hasRail(),
               }"
             >
               <!-- Wraps the `page-main` slot, so a page that takes it over still
@@ -587,7 +587,7 @@
               <!-- Holds only the buttons that open each panel, which DetailsPanels teleports in. The panels
                 themselves are in the details aside. -->
               <nav
-                v-show="regions.hasDetails()"
+                v-show="regions.hasRail()"
                 id="cp-details-rail"
                 class="cp-details-rail"
                 :aria-label="t('Panels')"

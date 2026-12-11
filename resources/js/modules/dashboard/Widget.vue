@@ -3,12 +3,14 @@
   import {t} from '@craftcms/ui';
   import {useResizeObserver} from '@vueuse/core';
   import type {DashboardWidget} from './types';
-  import {provideWidgetColor} from './useWidgetColor';
+  import {isTintedColor, provideWidgetColor} from './useWidgetColor';
   import {provideWidgetHeader} from './useWidgetHeader';
 
   const props = defineProps<{
     widget: DashboardWidget;
     ready: boolean;
+    /** Whether to outline it, as its row in the widget manager is hovered. */
+    highlighted?: boolean;
   }>();
 
   // The component rendering the widget colors its card with it.
@@ -68,7 +70,15 @@
     :data-id="widget.id"
     :data-type="widget.type"
     :data-title="widget.title"
+    :data-color="isTintedColor(widget.color) ? widget.color : undefined"
+    :data-highlighted="highlighted || undefined"
   >
+    <!--    <div class="absolute inset-0 bg-overlay/80 z-10 grid place-items-center">-->
+    <!--      <div class="grid gap-sm justify-items-center">-->
+    <!--        <craft-reorder-button variant="fill"></craft-reorder-button>-->
+    <!--        <craft-button type="button" icon="gear">Configure</craft-button>-->
+    <!--      </div>-->
+    <!--    </div>-->
     <!-- The legacy Craft.Widget API finds the card inside .front. -->
     <div class="front">
       <component
@@ -140,6 +150,29 @@
   .dashboard-widget {
     position: relative;
     height: auto !important;
+  }
+
+  /* Outlined like a Matrix block being edited (see matrix.css), by an overlay
+   since the card paints inside its own shadow root. */
+  .dashboard-widget::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: var(--c-card-radius, var(--c-radius-md));
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .dashboard-widget[data-highlighted]::after {
+    box-shadow:
+      0 0 0 1px var(--c-color-accent-border-normal),
+      0 0 2px 3px var(--c-color-accent-border-quiet);
+    opacity: 1;
+  }
+
+  .dashboard-widget[data-highlighted][data-color]::after {
+    outline-color: var(--c-color-border-loud);
   }
 
   /* The title row the widget's component renders at the top of its card's

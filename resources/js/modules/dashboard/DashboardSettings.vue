@@ -3,9 +3,8 @@
    * The dashboard's settings, drawn like a field layout designer's sidebar:
    * each tab with a handle to reorder it, a heading that shows or hides its
    * widgets, and a menu to rename or remove it, then buttons to add a tab and
-   * reset the dashboard. Shown beside the dashboard, starting level with the
-   * button that opens it, or, without an `anchor`, always open beside a
-   * dashboard being built.
+   * reset the dashboard. Shown in the dashboard's details panel, or always open
+   * beside a dashboard being built.
    *
    * Like the designer's, the tabs' outlines fall on the grid of dots behind
    * them, so the gaps between them are a pixel wider than a grid cell, and
@@ -13,16 +12,8 @@
    */
   import {t} from '@craftcms/ui';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
-  import {useEventListener, useResizeObserver} from '@vueuse/core';
-  import {
-    computed,
-    nextTick,
-    onMounted,
-    ref,
-    shallowRef,
-    useTemplateRef,
-    watch,
-  } from 'vue';
+  import {useResizeObserver} from '@vueuse/core';
+  import {computed, nextTick, ref, useTemplateRef, watch} from 'vue';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import type {ActionItems} from '@/common/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
@@ -48,11 +39,10 @@
       busy: boolean;
       colors: CraftCms.Cms.Shared.Enums.Color[];
       /**
-       * The button that opens the settings, which they and their divider
-       * start level with. Without one, the settings are always open, with no
-       * Close button, and their divider runs their full height.
+       * Whether they're in a details panel, whose header names them and
+       * closes them.
        */
-      anchor?: HTMLElement | null;
+      inPanel?: boolean;
       /** Whether to offer putting the dashboard back to the one inherited. */
       resettable?: boolean;
       /**
@@ -69,9 +59,14 @@
       removedWidgets?: {key: string; label: string; tab: string}[];
       /** Where a widget's settings are sent instead of being saved. */
       preview?: (widget: DashboardWidget) => WidgetPreview | undefined;
+      /**
+       * Shows a widget's settings somewhere else, such as a slideout, rather
+       * than in place of the tabs.
+       */
+      editWidget?: (widget: DashboardWidget, tab: string) => void;
     }>(),
     {
-      anchor: null,
+      inPanel: false,
       resettable: true,
       readOnly: false,
       widgetTypes: () => [],
@@ -100,7 +95,6 @@
     removeTab: [key: string];
     reorderTabs: [from: number, to: number];
     reset: [];
-    close: [];
     /** A widget's settings were saved, giving the widget as saved. */
     saved: [
       widget: DashboardWidget,
@@ -111,6 +105,8 @@
     cancel: [widget: DashboardWidget, tab: string];
     /** A widget's settings form showed or went away. */
     settingsToggled: [widget: DashboardWidget, open: boolean];
+    /** The widget whose row is hovered, to point it out on the dashboard. */
+    highlight: [widget: DashboardWidget | null];
   }>();
 
   /** Whether changes can't be made, for now or at all. */
@@ -140,30 +136,9 @@
   });
 
   /**
-   * Whether the settings were opened just for this widget's settings, so
-   * there are no tabs to go back to: saving, cancelling or going back
-   * closes them instead.
+   * Shows a widget's settings, keeping its tab expanded to go back to.
    */
-  const standalone = ref(false);
-
-  /**
-   * What the settings show. Closing them standalone keeps the widget's
-   * settings showing as they slide out, even once a new widget is saved and
-   * has another ID.
-   */
-  const pinned = shallowRef<typeof editing.value>(null);
-  const view = computed(() => pinned.value ?? editing.value);
-
-  function finishStandalone() {
-    pinned.value = editing.value;
-    emit('close');
-  }
-
-  /**
-   * Shows a widget's settings, keeping its tab expanded to go back to, or
-   * with `alone`, as all the settings show.
-   */
-  async function edit(id: number, alone = false) {
+  async function edit(id: number) {
     const tab = props.tabs.find(({widgets}) =>
       widgets.some((widget) => widget.id === id)
     );
@@ -171,11 +146,18 @@
     // Switching away would lose the saved widget, as with going back.
     if (!tab || saving.value) return;
 
+    if (props.editWidget) {
+      props.editWidget(
+        tab.widgets.find((widget) => widget.id === id)!,
+        tab.key
+      );
+      return;
+    }
+
     expanded.value = new Set([...expanded.value, tab.key]);
-    standalone.value = alone;
     editingId.value = id;
     await nextTick();
-    heading.value?.scrollIntoView({block: 'nearest'});
+    (heading.value ?? root.value)?.scrollIntoView({block: 'nearest'});
   }
 
   /**
@@ -191,11 +173,6 @@
 
     if (current.widget.id < 0) {
       emit('cancel', current.widget, current.tab);
-    }
-
-    if (standalone.value) {
-      finishStandalone();
-      return;
     }
 
     editingId.value = null;
@@ -215,68 +192,26 @@
   let formWidget: DashboardWidget | undefined;
 
   function formToggled(open: boolean) {
-    if (open) formWidget = view.value!.widget;
+    if (open) formWidget = editing.value!.widget;
     if (formWidget) emit('settingsToggled', formWidget, open);
   }
 
   function saved(result: DashboardWidget | false) {
     const current = editing.value!;
-    // Before the form says so, as saving standalone settings closes them.
     saving.value = false;
-
-    if (standalone.value) {
-      pinned.value = current;
-      emit('saved', current.widget, result, current.tab);
-      emit('close');
-      return;
-    }
-
     editingId.value = null;
     emit('saved', current.widget, result, current.tab);
     nextTick(() => widgetActionsButton((result || current.widget).id)?.focus());
   }
 
   defineExpose({
-    /** Whether a widget's settings are being saved, so they can't close yet. */
-    saving,
-    /**
-     * Shows a widget's settings in place of the tabs, or with `alone`, as
-     * all the settings show, with no tabs to go back to.
-     */
+    /** Shows a widget's settings in place of the tabs. */
     openWidget: edit,
     /** Goes back from a widget's settings to the tabs. */
     closeWidget(id: number) {
       if (editingId.value === id) back();
     },
-    /**
-     * Slides the settings out of view, resolving with a function that puts
-     * them back, for once they're gone.
-     */
-    async leave(): Promise<() => void> {
-      const animation = slide('out');
-      await animation?.finished.catch(() => {});
-
-      return () => animation?.cancel();
-    },
   });
-
-  /** Slides the settings in from the end of the page, or out to it. */
-  function slide(direction: 'in' | 'out') {
-    if (!root.value || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return null;
-    }
-
-    const offscreen = isRtl() ? '-100% 0' : '100% 0';
-
-    return root.value.animate(
-      {translate: direction === 'in' ? [offscreen, '0 0'] : ['0 0', offscreen]},
-      {
-        duration: 200,
-        easing: direction === 'in' ? 'ease-out' : 'ease-in',
-        fill: direction === 'in' ? 'none' : 'forwards',
-      }
-    );
-  }
 
   const tabContents = useTemplateRef<HTMLElement[]>('tabContents');
 
@@ -303,60 +238,6 @@
       }
     }
   );
-
-  /**
-   * How far the settings are moved up from where the page puts them, so
-   * they start level with the anchor, which is above them, and, as they
-   * stick there while the page scrolls, how far down its scrolling area
-   * that is and how tall they are, to end a grid cell above its bottom.
-   */
-  const top = ref(0);
-  const stickyTop = ref(0);
-  const height = ref(0);
-
-  function measureTop() {
-    const parent = root.value?.parentElement;
-
-    if (!props.anchor || !parent) return;
-
-    const anchorTop = props.anchor.getBoundingClientRect().top;
-    // Measured from the page rather than the settings, which may be stuck.
-    top.value = anchorTop - parent.getBoundingClientRect().top;
-
-    let scroller: HTMLElement | null = parent;
-    while (
-      scroller &&
-      !/auto|scroll/.test(getComputedStyle(scroller).overflowY)
-    ) {
-      scroller = scroller.parentElement;
-    }
-
-    const scrollerTop = scroller
-      ? scroller.getBoundingClientRect().top + scroller.clientTop
-      : 0;
-    stickyTop.value =
-      anchorTop - scrollerTop + (scroller?.scrollTop ?? window.scrollY);
-    height.value =
-      (scroller?.clientHeight ?? window.innerHeight) -
-      stickyTop.value -
-      parseFloat(getComputedStyle(root.value!).paddingInlineEnd);
-  }
-
-  useEventListener(window, 'resize', measureTop);
-
-  // Settings opened from a button come after the dashboard in the page, so
-  // focus goes to them rather than leaving keyboard users to Tab past every
-  // widget.
-  onMounted(() => {
-    if (!props.anchor) return;
-
-    measureTop();
-    slide('in');
-    // Unless they opened at a widget's settings, which focused a field.
-    if (!root.value?.contains(document.activeElement)) {
-      heading.value?.focus();
-    }
-  });
 
   const expanded = ref(new Set([props.selectedTab]));
 
@@ -506,21 +387,16 @@
     ref="root"
     class="dashboard-settings"
     :class="{
-      'dashboard-settings--embedded': !anchor,
-      'dashboard-settings--view': view,
+      'dashboard-settings--in-panel': inPanel,
+      'dashboard-settings--view': editing,
     }"
-    role="region"
-    aria-labelledby="dashboard-settings-heading"
-    :style="{
-      '--dashboard-settings-top': `${top}px`,
-      '--dashboard-settings-sticky-top': `${stickyTop}px`,
-      '--dashboard-settings-height': `${height}px`,
-    }"
+    :role="inPanel ? undefined : 'region'"
+    :aria-labelledby="inPanel ? undefined : 'dashboard-settings-heading'"
   >
-    <div class="dashboard-settings__header">
+    <div v-if="!inPanel || editing" class="dashboard-settings__header">
       <div class="flex items-center gap-md min-w-0">
         <craft-button
-          v-if="view && !standalone"
+          v-if="editing"
           type="button"
           size="small"
           variant="plain"
@@ -531,32 +407,21 @@
           >{{ t('Back') }}</craft-button
         >
         <h2
+          v-if="!inPanel"
           id="dashboard-settings-heading"
           ref="heading"
           class="cp-h4 m-0 truncate"
           tabindex="-1"
         >
-          {{ view ? widgetName(view.widget) : t('Dashboard Settings') }}
+          {{ editing ? widgetName(editing.widget) : t('Dashboard Settings') }}
         </h2>
       </div>
-      <craft-button
-        v-if="anchor"
-        type="button"
-        size="small"
-        variant="plain"
-        flush="inline-end block"
-        icon
-        .disabled="saving"
-        @click="emit('close')"
-      >
-        <craft-icon name="xmark" :label="t('Close')"></craft-icon>
-      </craft-button>
     </div>
-    <div v-if="view" class="dashboard-settings__widget">
+    <div v-if="editing" class="dashboard-settings__widget">
       <WidgetSettings
-        :key="view.widget.id"
-        :widget="view.widget"
-        :preview="preview(view.widget)"
+        :key="editing.widget.id"
+        :widget="editing.widget"
+        :preview="preview(editing.widget)"
         :read-only="readOnly"
         autofocus
         @saved="saved"
@@ -570,7 +435,7 @@
       />
     </div>
     <!-- Kept while hidden, so the tabs stay padded to the grid (see above). -->
-    <div v-show="!view">
+    <div v-show="!editing">
       <ul class="dashboard-settings__tabs">
         <li
           v-for="(tab, index) in tabs"
@@ -649,6 +514,7 @@
                 @move="(widget, to) => emit('move', widget, to, tab.key)"
                 @drop-in="(id, index) => dropIn(tab.key, id, index)"
                 @edit-settings="(widget) => edit(widget.id)"
+                @highlight="(widget) => emit('highlight', widget)"
               />
               <!-- Like a field layout designer tab's Add button. -->
               <ActionMenu
@@ -677,7 +543,6 @@
       <div v-if="!readOnly" class="dashboard-settings__footer">
         <craft-button
           type="button"
-          class="fld-new-tab-btn"
           icon="plus"
           .disabled="busy"
           @click="emit('addTab')"
@@ -706,64 +571,24 @@
     isolation: isolate;
     box-sizing: border-box;
     min-block-size: 100%;
-    margin-block-start: var(--dashboard-settings-top);
-    padding-block: 0 var(--c-spacing-lg);
-    padding-inline: var(--c-spacing-lg);
-  }
-
-  .dashboard-settings--embedded {
-    --dashboard-settings-top: 0px;
-    padding-block-start: var(--c-spacing-lg);
-  }
-
-  /* Opened from a button, the settings stay in view as the dashboard
-     scrolls, and scroll on their own. The hairline is a shadow and the dots
-     the background, so the hairline stays put and the dots scroll with
-     what's on them. */
-  .dashboard-settings:not(.dashboard-settings--embedded) {
-    position: sticky;
-    inset-block-start: var(--dashboard-settings-sticky-top);
-    align-self: start;
-    min-block-size: 0;
-    block-size: var(--dashboard-settings-height);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-shadow: inset 1px 0 var(--fld-hairline);
-    background-image: var(--fld-dots);
-    background-size: var(--workspace-bg-size);
-    background-position: calc(var(--c-spacing-lg) - 1px) 0;
-    background-attachment: local;
-
-    &:dir(rtl) {
-      box-shadow: inset -1px 0 var(--fld-hairline);
-      background-position: right calc(var(--c-spacing-lg) - 1px) top 0;
-    }
-
-    &.dashboard-settings--view {
-      background-image: none;
-    }
-
-    &::before,
-    &::after {
-      display: none;
-    }
+    padding: var(--c-spacing-lg);
   }
 
   .dashboard-settings::before,
   .dashboard-settings::after {
     content: '';
     position: absolute;
-    inset-block: 0 var(--c-spacing-lg);
+    inset-block: 0;
     inset-inline-start: 0;
-  }
-
-  .dashboard-settings--embedded::before,
-  .dashboard-settings--embedded::after {
-    inset-block-end: 0;
   }
 
   .dashboard-settings::before {
     border-inline-start: 1px solid var(--fld-hairline);
+  }
+
+  /* The panel has its own edge. */
+  .dashboard-settings--in-panel::before {
+    display: none;
   }
 
   /* The first row of dots runs along the top of the hairline, or from
