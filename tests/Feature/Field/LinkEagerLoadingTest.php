@@ -1,0 +1,346 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Data\LinkData;
+use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Link;
+use CraftCms\Cms\Field\LinkTypes;
+use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
+use CraftCms\Cms\Field\LinkTypes\Entry as EntryLinkType;
+use CraftCms\Cms\Field\LinkTypes\Url;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\ElementCaches;
+use CraftCms\Cms\Support\Facades\Elements;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * @param  list<array<string, string>>  $values
+ * @return list<int>
+ */
+function linkOwnerIds(array $values): array
+{
+    $first = EntryModel::factory()
+        ->withField('link', Link::class, ['types' => ['entry', 'url']], value: $values[0])
+        ->createElementWithFields()
+        ->element;
+    $ids = [$first->id];
+
+    foreach (array_slice($values, 1) as $value) {
+        $owner = Elements::duplicateElement($first);
+        $owner->setFieldValue('link', $value);
+        Elements::saveElement($owner);
+        $ids[] = $owner->id;
+    }
+
+    BaseElementLinkType::forgetFetchedElements();
+
+    return $ids;
+}
+
+function entryLink(Entry $target): array
+{
+    return ['type' => 'entry', 'value' => "{entry:$target->id@$target->siteId:url}"];
+}
+
+it('loads the linked elements of all queried elements together', function () {
+    [$live, $disabled, $deleted] = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $disabled->enabled = false;
+    Elements::saveElement($disabled);
+    $ids = linkOwnerIds([entryLink($live), entryLink($disabled), ['type' => 'url', 'value' => 'https://example.com'], entryLink($deleted)]);
+    Elements::deleteElement($deleted, true);
+    $links = Entry::find()->id($ids)->fixedOrder()->all();
+
+    expect($links[0]->link->getElement()->id)->toBe($live->id);
+
+    DB::enableQueryLog();
+
+    expect($links[1]->link->getElement()->id)->toBe($disabled->id)
+        ->and($links[1]->link->getUrl(anyStatus: false))->toBe('')
+        ->and((string) $links[2]->link)->toBe('https://example.com')
+        ->and($links[3]->link->getElement())->toBeNull()
+        ->and($links[3]->link->getUrl())->toBe('')
+        ->and($links[0]->link->getLabel())->toBe($live->title)
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
+it('eager-loads linked elements and their nested elements with()', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $ids = linkOwnerIds(array_map(entryLink(...), $targets));
+    $owners = Entry::find()->id($ids)->fixedOrder()->with(['link.authors'])->all();
+
+    DB::enableQueryLog();
+
+    expect($owners[0]->link)->toBeInstanceOf(LinkData::class)
+        ->and(array_map(fn (Entry $owner) => $owner->link->getElement()->id, $owners))->toBe(array_column($targets, 'id'))
+        ->and(array_map(fn (Entry $owner) => $owner->link->getUrl(), $owners))->toBe(array_map(fn (Entry $target) => $target->getUrl() ?? '', $targets))
+        ->and($owners[1]->link->getElement()->getAuthors())->toBe([])
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
+it('eager-loads links to specific and current sites together', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $ids = linkOwnerIds([entryLink($targets[0]), ['type' => 'entry', 'value' => "{entry:{$targets[1]->id}:url}"]]);
+    $owners = Entry::find()->id($ids)->fixedOrder()->with(['link'])->all();
+
+    DB::enableQueryLog();
+
+    expect(array_map(fn (Entry $owner) => $owner->link->getElement()?->id, $owners))->toBe(array_column($targets, 'id'))
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
+it('only loads the links of the same field together', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $ids = [
+        ...linkOwnerIds([entryLink($targets[0]), entryLink($targets[0])]),
+        ...linkOwnerIds([entryLink($targets[1]), entryLink($targets[1])]),
+    ];
+    $owners = Entry::find()->id($ids)->fixedOrder()->all();
+
+    expect($owners[0]->link->getElement()->id)->toBe($targets[0]->id)
+        ->and($owners[2]->link->getElement()?->id)->toBe($targets[1]->id);
+});
+
+it('leaves links alone when eager-loading plans could load other elements', function () {
+    $target = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([entryLink($target), entryLink($target)]);
+    $filtered = Entry::find()->id($ids)->with([['link', ['slug' => 'not-a-target']]])->all();
+
+    expect($filtered[0]->link->getElement()->id)->toBe($target->id);
+});
+
+it('gets the linked elements under an alias', function () {
+    $target = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
+    $owners = Entry::find()->id($ids)->fixedOrder()->with(['link as linkedEntry'])->all();
+
+    expect(array_map(fn (Entry $owner) => $owner->linkedEntry->ids()->all(), $owners))->toBe([[$target->id], []])
+        ->and($owners[0]->link)->toBeInstanceOf(LinkData::class);
+});
+
+it('counts the linked elements', function () {
+    $ids = linkOwnerIds([entryLink(EntryModel::factory()->createElement()), ['type' => 'url', 'value' => 'https://example.com']]);
+    $owners = Entry::find()->id($ids)->fixedOrder()->with([['link', ['count' => true]]])->all();
+
+    expect(array_map(fn (Entry $owner) => $owner->getEagerLoadedElementCount('link'), $owners))->toBe([1, 0])
+        ->and($owners[0]->link)->toBeInstanceOf(LinkData::class);
+});
+
+it('leaves links alone for plans limited to some sites', function () {
+    $site = Site::factory()->create();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($site)->create();
+    $targets = [
+        EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(),
+        EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement(),
+    ];
+    array_walk($targets, Elements::saveElement(...));
+    $ids = linkOwnerIds([
+        ['type' => 'entry', 'value' => "{entry:{$targets[0]->id}@$site->id:url}"],
+        ['type' => 'entry', 'value' => "{entry:{$targets[1]->id}:url}"],
+    ]);
+    $owners = Entry::find()->id($ids)->fixedOrder()->with([new EagerLoadPlan(handle: 'link', alias: 'link', siteIds: [$site->id])])->all();
+
+    DB::enableQueryLog();
+
+    expect($owners[0]->link->getElement()->id)->toBe($targets[0]->id)
+        ->and(DB::getQueryLog())->not->toBe([])
+        ->and($owners[1]->link->getElement()->siteId)->toBe($targets[1]->siteId);
+});
+
+it('serializes links that haven’t been read', function () {
+    $target = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([entryLink($target), entryLink($target)]);
+    $link = Entry::find()->id($ids)->fixedOrder()->all()[0]->link;
+    $serialized = serialize($link);
+
+    expect($serialized)->not->toContain('Closure')
+        ->and(unserialize($serialized)->getElement()->id)->toBe($target->id);
+});
+
+it('serializes links that have been read without their element', function () {
+    $target = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([entryLink($target), entryLink($target)]);
+    $link = Entry::find()->id($ids)->fixedOrder()->with(['link'])->all()[0]->link;
+    $link->getElement();
+    $serialized = serialize($link);
+
+    expect($serialized)->not->toContain(sprintf('O:%d:"%s"', strlen(Entry::class), Entry::class))
+        ->and(unserialize($serialized)->getElement()->id)->toBe($target->id);
+});
+
+it('restores serialized links', function () {
+    $link = new LinkData('https://example.com', new Url);
+    $link->target = '_blank';
+    $restored = unserialize(serialize($link));
+
+    expect($restored->getValue())->toBe('https://example.com')
+        ->and($restored->getType())->toBe('url')
+        ->and($restored->target)->toBe('_blank');
+});
+
+it('keeps the private properties of LinkData subclasses when serialized', function () {
+    $link = new NotedLinkData('https://example.com', new Url);
+    $link->setNote('Kept');
+
+    expect(unserialize(serialize($link))->note())->toBe('Kept');
+});
+
+it('eager-loads every field that shares a handle', function () {
+    $target = EntryModel::factory()->createElement();
+    $linkOwner = EntryModel::factory()
+        ->withField('related', Link::class, ['types' => ['entry', 'url']], value: ['type' => 'url', 'value' => 'https://example.com'])
+        ->createElementWithFields()
+        ->element;
+    $entriesOwner = EntryModel::factory()
+        ->withField('related', Entries::class, value: [$target->id])
+        ->createElementWithFields()
+        ->element;
+    $owners = Entry::find()->id([$linkOwner->id, $entriesOwner->id])->fixedOrder()->with(['related'])->all();
+
+    expect(array_map(fn (Entry $entry) => $entry->id, $owners[1]->getEagerLoadedElements('related')?->all() ?? []))->toBe([$target->id]);
+});
+
+it('lets every field that shares a handle fetch its own value when one skips eager-loading', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $skippingOwner = EntryModel::factory()
+        ->withField('related', SkippingEntries::class, value: [$targets[0]->id])
+        ->createElementWithFields()
+        ->element;
+    $entriesOwner = EntryModel::factory()
+        ->withField('related', Entries::class, value: [$targets[1]->id])
+        ->createElementWithFields()
+        ->element;
+    $owners = Entry::find()->id([$skippingOwner->id, $entriesOwner->id])->fixedOrder()->with(['related'])->all();
+
+    expect(array_map(fn (Entry $owner) => $owner->getFieldValue('related')->ids(), $owners))->toBe([[$targets[0]->id], [$targets[1]->id]]);
+});
+
+it('eager-loads every relation field that shares a handle', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $owners = [
+        EntryModel::factory()->withField('related', Entries::class, value: [$targets[0]->id])->createElementWithFields()->element,
+        EntryModel::factory()->withField('related', Entries::class, value: [$targets[1]->id])->createElementWithFields()->element,
+    ];
+    $owners = Entry::find()->id(array_column($owners, 'id'))->fixedOrder()->with(['related'])->all();
+
+    expect(array_map(fn (Entry $owner) => $owner->getEagerLoadedElements('related')?->ids()->all(), $owners))->toBe([[$targets[0]->id], [$targets[1]->id]]);
+});
+
+it('frees source elements once their links have been read', function (array $with) {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $ids = linkOwnerIds(array_map(entryLink(...), $targets));
+    $owners = Entry::find()->id($ids)->with($with)->all();
+    foreach ($owners as $owner) {
+        $owner->getFieldValue('link')->getUrl();
+    }
+    $source = WeakReference::create($owners[0]);
+    unset($owners, $owner);
+
+    gc_collect_cycles();
+
+    expect($source->get())->toBeNull();
+})->with([
+    'lazily loaded' => [[]],
+    'eager-loaded' => [['link']],
+]);
+
+it('collects each cache block’s linked element', function (array $with) {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $ids = linkOwnerIds(array_map(entryLink(...), $targets));
+    $owners = Entry::find()->id($ids)->fixedOrder()->with($with)->all();
+    $collected = [];
+
+    foreach ($owners as $i => $owner) {
+        foreach ([fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getElement()] as $read) {
+            ElementCaches::startCollectingCacheInfo();
+            $read($owner->link);
+            [$dependency] = ElementCaches::stopCollectingCacheInfo();
+            $collected[] = in_array("element::{$targets[$i]->id}", $dependency->tags ?? [], true);
+        }
+    }
+
+    expect($collected)->toBe(array_fill(0, 6, true));
+})->with([
+    'lazily loaded' => [[]],
+    'eager-loaded' => [['link']],
+]);
+
+it('loads the other links when one has an unknown link type', function () {
+    $target = EntryModel::factory()->createElement();
+    [$validId, $invalidId] = linkOwnerIds([entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
+    $content = DB::table(Table::ELEMENTS_SITES)->where('elementId', $invalidId)->value('content');
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $invalidId)->update([
+        'content' => preg_replace('/"type":\s*"url"/', '"type":"removedPlugin"', (string) $content),
+    ]);
+    $owners = Entry::find()->id([$validId, $invalidId])->fixedOrder()->all();
+
+    expect($owners[0]->link->getElement()?->id)->toBe($target->id)
+        ->and(fn () => $owners[1]->link)->toThrow(InvalidArgumentException::class);
+});
+
+it('keeps fetched elements apart per link type', function () {
+    $target = EntryModel::factory()->createElement();
+    $value = "{entry:$target->id@$target->siteId:url}";
+    $ids = linkOwnerIds([['type' => 'entry', 'value' => $value], ['type' => 'entry', 'value' => $value]]);
+    Entry::find()->id($ids)->with(['link'])->all();
+
+    expect(new SlugScopedEntryLinkType()->element($value))->toBeNull();
+});
+
+it('leaves link types with their own element query to them', function () {
+    app(LinkTypes::class)->register(SlugScopedEntryLinkType::class);
+    $target = EntryModel::factory()->createElement();
+    $owner = EntryModel::factory()
+        ->withField('link', Link::class, ['types' => ['slugScopedEntry']], value: ['type' => 'slugScopedEntry', 'value' => "{entry:$target->id@$target->siteId:url}"])
+        ->createElementWithFields()
+        ->element;
+    BaseElementLinkType::forgetFetchedElements();
+
+    expect(Entry::find()->id($owner->id)->with(['link'])->one()->link->getElement())->toBeNull();
+
+    app(LinkTypes::class)->remove(SlugScopedEntryLinkType::class);
+});
+
+class SlugScopedEntryLinkType extends EntryLinkType
+{
+    public static function id(): string
+    {
+        return 'slugScopedEntry';
+    }
+
+    protected static function referencedElementsQuery(array $ids, ?int $siteId): ElementQueryInterface
+    {
+        return parent::referencedElementsQuery($ids, $siteId)->slug('not-a-target');
+    }
+}
+
+class NotedLinkData extends LinkData
+{
+    private string $note = '';
+
+    public function setNote(string $note): void
+    {
+        $this->note = $note;
+    }
+
+    public function note(): string
+    {
+        return $this->note;
+    }
+}
+
+class SkippingEntries extends Entries
+{
+    public function getEagerLoadingMap(array $sourceElements): array|null|false
+    {
+        return null;
+    }
+}

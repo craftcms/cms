@@ -7,9 +7,13 @@ namespace CraftCms\Cms\Field;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Events\SetEagerLoadedElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Field\Concerns\ProvidesLinkField;
 use CraftCms\Cms\Field\Conditions\LinkFieldConditionRule;
+use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
 use CraftCms\Cms\Field\Contracts\InputSchemaFieldInterface;
 use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
@@ -25,6 +29,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Number;
@@ -33,17 +38,28 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use GraphQL\Type\Definition\Type;
 use Override;
+use ReflectionMethod;
+use WeakReference;
 
 use function CraftCms\Cms\t;
 
 /**
  * Link represents a Link field.
  *
+ * @phpstan-import-type EagerLoadingMap from ElementInterface
+ *
  * @since 6.0.0
  */
-class Link extends Field implements InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, TracksReferencesFieldInterface
+class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFieldInterface, InputSchemaFieldInterface, MergeableFieldInterface, TracksReferencesFieldInterface
 {
     use ProvidesLinkField;
+
+    /**
+     * @var array<class-string<BaseLinkType>, bool> Whether each link type’s elements can be eager-loaded
+     *
+     * @see canEagerLoad()
+     */
+    private static array $eagerLoadableTypes = [];
 
     #[Override]
     public static function displayName(): string
@@ -260,7 +276,146 @@ class Link extends Field implements InlineEditableFieldInterface, InputSchemaFie
             return $resolver->localize($value, $element);
         }
 
-        return $resolver->normalize($value);
+        $link = $resolver->normalize($value);
+
+        if ($link !== null && $link !== $value && $element !== null && isset($this->id, $this->handle) && self::canEagerLoad($link)) {
+            $this->setEagerLoader($link, $element, $this->id, $this->handle);
+        }
+
+        return $link;
+    }
+
+    /**
+     * Fetches the link’s element together with the elements this field links to on the other elements from the same
+     * query, the first time it’s needed.
+     */
+    private function setEagerLoader(LinkData $link, ElementInterface $element, int $fieldId, string $handle): void
+    {
+        $owner = WeakReference::create($element);
+
+        $link->setEagerLoader(static function () use ($owner, $fieldId, $handle): void {
+            $element = $owner->get();
+
+            if (! isset($element->elementQueryResult)) {
+                return;
+            }
+
+            $valuesByType = [];
+            foreach ($element->elementQueryResult as $sibling) {
+                if ($sibling->getFieldLayout()?->getFieldByHandle($handle)?->id !== $fieldId) {
+                    continue;
+                }
+
+                // Leave a link of an unknown type for its own element to report
+                $value = $sibling instanceof Element ? $sibling->getCustomFieldRawValue($handle) : null;
+                if (is_array($value) && ! isset(self::types()[$value['type'] ?? UrlType::id()])) {
+                    continue;
+                }
+
+                $link = $sibling->getFieldValue($handle);
+
+                if ($link instanceof LinkData && self::canEagerLoad($link)) {
+                    $valuesByType[self::elementLinkType($link)::class][] = $link->serialize()['value'] ?? '';
+                }
+            }
+
+            foreach ($valuesByType as $type => $values) {
+                $type::preloadElements($values);
+            }
+        });
+    }
+
+    /**
+     * @param  list<ElementInterface>  $sourceElements
+     * @return list<EagerLoadingMap>|null|false
+     */
+    public function getEagerLoadingMap(array $sourceElements): array|null|false
+    {
+        $valuesByType = [];
+        foreach ($sourceElements as $sourceElement) {
+            $link = $sourceElement->getFieldValue((string) $this->handle);
+
+            if ($link instanceof LinkData && self::canEagerLoad($link)) {
+                $valuesByType[self::elementLinkType($link)::class][$sourceElement->id] = $link->serialize()['value'] ?? '';
+            }
+        }
+
+        $maps = [];
+        foreach ($valuesByType as $type => $values) {
+            array_push($maps, ...$type::eagerLoadingMaps($values));
+        }
+
+        return $maps ?: false;
+    }
+
+    /**
+     * Sets eager-loaded elements on the Link field values they were eager-loaded for, rather than on the elements,
+     * so the field values remain links.
+     *
+     * Aliased plans are left alone, so the elements are stored under the alias, as they are for other fields. Plans
+     * that could load other elements than the links resolve to are discarded, see loadsLinkedElement().
+     *
+     * @internal
+     */
+    public static function handleSetEagerLoadedElements(SetEagerLoadedElements $event): void
+    {
+        if ($event->plan->alias !== $event->plan->handle) {
+            return;
+        }
+
+        $handle = Str::after((string) $event->plan->handle, ':');
+
+        if (! $event->element->getFieldLayout()?->getFieldByHandle($handle) instanceof self) {
+            return;
+        }
+
+        $event->handled = true;
+
+        if ($event->elements === []) {
+            return;
+        }
+
+        $link = $event->element->getFieldValue($handle);
+
+        if ($link instanceof LinkData && self::loadsLinkedElement($event->plan)) {
+            $link->setEagerLoadedElement($event->elements[0]);
+        }
+    }
+
+    /**
+     * Returns whether the plan loads the elements the links resolve to.
+     *
+     * Plans with extra criteria or a query callback could load other elements, and plans limited to some sites could
+     * change which site a link without one resolves to.
+     */
+    private static function loadsLinkedElement(EagerLoadPlan $plan): bool
+    {
+        return $plan->configureQuery === null &&
+            $plan->siteIds === null &&
+            array_diff(array_keys($plan->criteria), ['status', 'drafts', 'revisions', 'withTransforms']) === [];
+    }
+
+    /**
+     * Returns the element link type of a link that can be eager-loaded.
+     */
+    private static function elementLinkType(LinkData $link): BaseElementLinkType
+    {
+        /** @var BaseElementLinkType */
+        return $link->getLinkType();
+    }
+
+    /**
+     * Returns whether the link’s element can be eager-loaded, which requires an element link type that fetches
+     * elements the default way.
+     */
+    private static function canEagerLoad(LinkData $link): bool
+    {
+        $type = $link->getLinkType()::class;
+
+        return self::$eagerLoadableTypes[$type] ??= is_subclass_of($type, BaseElementLinkType::class) &&
+            new ReflectionMethod($type, 'element')->class === BaseElementLinkType::class &&
+            new ReflectionMethod($type, 'elementQuery')->class === BaseElementLinkType::class &&
+            new ReflectionMethod($type, 'referencedElementsQuery')->class === BaseElementLinkType::class;
     }
 
     #[Override]

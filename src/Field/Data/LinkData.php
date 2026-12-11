@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field\Data;
 
+use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -11,6 +12,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Shared\Contracts\Serializable;
+use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
@@ -65,6 +67,11 @@ class LinkData implements Arrayable, Serializable, Stringable
 
     private ?LinkElementLoader $elementLoader = null;
 
+    /**
+     * @var LinkEagerLoadState|null Eager loader and eager-loaded element, shared with clones of the link
+     */
+    private ?LinkEagerLoadState $eagerLoadState = null;
+
     public function __construct(
         private readonly string $value,
         private readonly BaseLinkType $linkType,
@@ -85,13 +92,23 @@ class LinkData implements Arrayable, Serializable, Stringable
     }
 
     /**
+     * Returns the link type.
+     *
+     * @internal
+     */
+    public function getLinkType(): BaseLinkType
+    {
+        return $this->linkType;
+    }
+
+    /**
      * Returns the link value.
      */
     #[AllowedInSandbox]
     public function getValue(): string
     {
         if (! isset($this->renderedValue)) {
-            $this->elementLoader?->load();
+            $this->loadElement();
             $this->renderedValue = $this->linkType->renderValue($this->value);
         }
 
@@ -134,7 +151,7 @@ class LinkData implements Arrayable, Serializable, Stringable
             return $this->label;
         }
 
-        $this->elementLoader?->load();
+        $this->loadElement();
 
         return $this->linkType->linkLabel($this->value);
     }
@@ -159,7 +176,7 @@ class LinkData implements Arrayable, Serializable, Stringable
             return $this->filename;
         }
 
-        $this->elementLoader?->load();
+        $this->loadElement();
 
         return $this->linkType->filename($this->value);
     }
@@ -244,7 +261,14 @@ class LinkData implements Arrayable, Serializable, Stringable
             return null;
         }
 
-        $this->elementLoader?->load();
+        $this->loadElement();
+
+        if (isset($this->eagerLoadState->element)) {
+            // Include it in any active caches, as fetching it would have
+            ElementCaches::collectCacheInfoForElement($this->eagerLoadState->element);
+
+            return $this->eagerLoadState->element;
+        }
 
         return $this->linkType->element($this->value);
     }
@@ -257,6 +281,53 @@ class LinkData implements Arrayable, Serializable, Stringable
     public function setElementLoader(LinkElementLoader $loader): void
     {
         $this->elementLoader = $loader;
+    }
+
+    /**
+     * Sets the callback that eager-loads this link’s element, together with the elements of the same field on other
+     * elements, the first time it’s needed.
+     *
+     * @internal
+     */
+    public function setEagerLoader(Closure $eagerLoader): void
+    {
+        $this->eagerLoadState()->loader = $eagerLoader;
+    }
+
+    /**
+     * Sets the element that was eager-loaded for this link.
+     *
+     * @internal
+     */
+    public function setEagerLoadedElement(ElementInterface $element): void
+    {
+        $state = $this->eagerLoadState();
+        $state->loader = null;
+        $state->element = $element;
+
+        if ($this->linkType instanceof BaseElementLinkType) {
+            $this->linkType::rememberElement($this->value, $element);
+        }
+    }
+
+    private function eagerLoadState(): LinkEagerLoadState
+    {
+        return $this->eagerLoadState ??= new LinkEagerLoadState;
+    }
+
+    private function loadElement(): void
+    {
+        $eagerLoader = $this->eagerLoadState?->loader;
+
+        if ($eagerLoader !== null) {
+            $this->eagerLoadState->loader = null;
+
+            if ($this->linkType instanceof BaseElementLinkType && ! $this->linkType::hasFetchedElement($this->value)) {
+                $eagerLoader();
+            }
+        }
+
+        $this->elementLoader?->load();
     }
 
     /** @return array{type: string, value?: string, label?: string, urlSuffix?: string, target?: string, title?: string, class?: string, id?: string, rel?: string, ariaLabel?: string, download?: true, filename?: string} */

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Link fields can now be eager-loaded, including nested paths such as `linkField.image`, and counted. Their values remain links; aliased paths such as `linkField as linkedEntry` get the linked element. Without eager-loading, the linked elements of all elements from the same query are fetched together the first time one is needed. ([#20841](https://github.com/craftcms/cms/pull/20841))
+- `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20841](https://github.com/craftcms/cms/pull/20841))
+- Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20841](https://github.com/craftcms/cms/pull/20841))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
@@ -10,6 +13,9 @@
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
+- Fixed a bug where eager-loading a Link field replaced its value with an empty element collection. ([#20841](https://github.com/craftcms/cms/pull/20841))
+- Fixed a bug where eager-loading a handle shared by fields in different field layouts only loaded the first field’s elements. ([#20841](https://github.com/craftcms/cms/pull/20841))
+- Fixed a bug where `{% cache %}` tags didn’t include a Link field’s element if it had already been fetched during the request. ([#20841](https://github.com/craftcms/cms/pull/20841))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
