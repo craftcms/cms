@@ -159,11 +159,13 @@ export class UploadDuplicatesNotificationElement extends LitElement {
           ${this.chips}
         </div>
       </div>
-      ${this.hiddenCount
-        ? html`<p class="upload-duplicates-more">
-            ${t('and {count} more', {count: this.hiddenCount})}
-          </p>`
-        : nothing}
+      ${
+        this.hiddenCount
+          ? html`<p class="upload-duplicates-more">
+              ${t('and {count} more', {count: this.hiddenCount})}
+            </p>`
+          : nothing
+      }
     `;
   }
 }
