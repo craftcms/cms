@@ -114,7 +114,10 @@ export function createFileUploadNotification(
         close();
       }
     },
-    showDetails(content: HTMLElement, {title, announcement} = {}) {
+    showDetails(
+      content: HTMLElement,
+      {title, announcement}: {title?: string; announcement?: string} = {}
+    ) {
       swap(content);
       retitle(title ?? file.name);
       if (announcement) {
