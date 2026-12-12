@@ -31,6 +31,14 @@ it('redirects requests with a preview param but no valid token to the URL withou
         'name=Hello%20World&x-craft-preview=foo&tags[]=a%2Bb&x-craft-live-preview[]=bar&signature=a.b%2Fc',
         '/preview-page?name=Hello%20World&tags[]=a%2Bb&signature=a.b%2Fc',
     ],
+    'empty segments kept' => [
+        'name=Hello%20World&&signature=a.b%2Fc&x-craft-preview=1&',
+        '/preview-page?name=Hello%20World&&signature=a.b%2Fc&',
+    ],
+    // Names PHP reads as a preview param go, so the redirect can't point back to itself
+    'leading space' => ['foo=bar&%20x-craft-preview=1', '/preview-page?foo=bar'],
+    'null byte' => ['foo=bar&x-craft-live-preview%00suffix=1', '/preview-page?foo=bar'],
+    'array key' => ['foo=bar&x-craft-preview[a]=1', '/preview-page?foo=bar'],
 ]);
 
 it('lets shared caches store site redirects', function () {

@@ -34,14 +34,16 @@ readonly class RedirectPreviewParams
             return $next($request);
         }
 
-        // Only the preview params go, and the rest of the query string stays byte for byte, so signed URLs still match
+        // Only the preview params go, and the rest of the query string stays byte for byte, so signed URLs still match.
+        // PHP parses each segment's name, as it does for the query bag, so every name it reads as a preview param goes,
+        // and the redirect can't point back to itself.
         [$path, $query] = array_pad(explode('?', $request->getRequestUri(), 2), 2, '');
-        $params = array_filter(explode('&', $query), fn (string $param): bool => $param !== '' && ! in_array(
-            preg_replace('/\[.*$/', '', urldecode(explode('=', $param, 2)[0])),
-            self::PREVIEW_PARAMS,
-            true,
-        ));
-        $url = $params === [] ? $path : $path.'?'.implode('&', $params);
+        $params = array_filter(explode('&', $query), function (string $param): bool {
+            parse_str($param, $parsed);
+
+            return array_intersect(array_keys($parsed), self::PREVIEW_PARAMS) === [];
+        });
+        $url = implode('', $params) === '' ? $path : $path.'?'.implode('&', $params);
 
         // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect, with a single
         // leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
