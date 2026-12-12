@@ -578,9 +578,9 @@ class Url extends \Illuminate\Support\Facades\URL
             if (! isset($params[$generalConfig->routing->siteToken]) && ($siteToken = $request->siteToken()) !== null) {
                 $params[$generalConfig->routing->siteToken] = $siteToken;
             }
-            if ($request->isSiteRequest()) {
+            // Action URLs don't need tokens or preview params
+            if ($addToken && $request->isSiteRequest()) {
                 if (
-                    $addToken &&
                     ! isset($params[$generalConfig->routing->tokenParam]) &&
                     ($token = $request->getToken()) !== null &&
                     app(RouteTokens::class)->getRemainingTokenUsages($token) !== 0
@@ -589,15 +589,11 @@ class Url extends \Illuminate\Support\Facades\URL
                 }
 
                 if (
-                    ! isset($params['x-craft-preview']) &&
                     ! isset($params['x-craft-live-preview']) &&
-                    $request->isPreview()
+                    $request->isPreview() &&
+                    ($previewToken = $request->query('x-craft-live-preview')) !== null
                 ) {
-                    if (($previewToken = $request->query('x-craft-preview')) !== null) {
-                        $params['x-craft-preview'] = $previewToken;
-                    } elseif (($previewToken = $request->query('x-craft-live-preview')) !== null) {
-                        $params['x-craft-live-preview'] = $previewToken;
-                    }
+                    $params['x-craft-live-preview'] = $previewToken;
                 }
             }
         }

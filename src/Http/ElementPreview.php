@@ -79,8 +79,6 @@ class ElementPreview
 
         return array_values(array_map(function (array $target) use ($isLive, $siteToken, $tokenParams): array {
             $params = array_filter([
-                // Randomized so CDNs don't serve a cached page.
-                'x-craft-preview' => $isLive ? null : Crypt::encrypt(Str::random(10)),
                 Cms::config()->routing->siteToken => $siteToken,
             ], fn (mixed $value): bool => $value !== null);
 
@@ -134,7 +132,6 @@ class ElementPreview
             'token' => $this->token(),
             'tokenDuration' => app(RouteTokens::class)->previewTokenDuration(),
             'tokenParam' => $config->routing->tokenParam,
-            'paramValue' => Crypt::encrypt(Str::random(10)),
             'siteTokenParam' => $config->routing->siteToken,
             'siteToken' => $this->siteToken(),
         ];

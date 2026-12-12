@@ -1245,21 +1245,18 @@ Craft.ElementEditor = Garnish.Base.extend(
      */
     getTokenizedPreviewUrl: function (url, previewParam, asPromise = true) {
       const params = {};
-      const withPreviewParam =
-        this.settings.previewParamValue &&
-        (previewParam || !this.settings.isLive);
+      const tokenized = previewParam || !this.settings.isLive;
 
-      if (withPreviewParam) {
-        // Randomize the URL so CDNs don't return cached pages
-        params[previewParam || 'x-craft-preview'] =
-          this.settings.previewParamValue;
+      if (previewParam) {
+        // The token makes it a preview, so the value doesn't matter
+        params[previewParam] = '1';
       }
 
       if (this.settings.siteToken) {
         params[Craft.siteToken] = this.settings.siteToken;
       }
 
-      if (!withPreviewParam) {
+      if (!tokenized) {
         const previewUrl = Craft.getUrl(url, params);
 
         if (asPromise) {
@@ -1695,7 +1692,6 @@ Craft.ElementEditor = Garnish.Base.extend(
         }
       }
 
-      this.settings.previewParamValue = response.data.previewParamValue;
       await this._afterUpdateFieldLayout(response);
       const newInitialDeltaValues = {};
 
@@ -2339,7 +2335,6 @@ Craft.ElementEditor = Garnish.Base.extend(
       previewTargets: [],
       previewToken: null,
       hashedPreviewToken: null,
-      previewParamValue: null,
       revisionId: null,
       fieldId: null,
       ownerId: null,

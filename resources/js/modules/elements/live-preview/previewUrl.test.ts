@@ -4,8 +4,6 @@ import {isSameOrigin, tokenizedPreviewUrl} from './previewUrl';
 const params = {
   tokenParam: 'token',
   token: 'abc',
-  previewParam: 'x-craft-live-preview',
-  paramValue: 'signed',
   siteTokenParam: 'siteToken',
   siteToken: null,
 };
@@ -17,7 +15,7 @@ describe('tokenizedPreviewUrl', () => {
     );
 
     expect(url.searchParams.get('page')).toBe('2');
-    expect(url.searchParams.get('x-craft-live-preview')).toBe('signed');
+    expect(url.searchParams.get('x-craft-live-preview')).toBe('1');
     expect(url.searchParams.get('token')).toBe('abc');
     expect(url.hash).toBe('#top');
   });
@@ -39,7 +37,7 @@ describe('tokenizedPreviewUrl', () => {
   it('resolves relative URLs against the given base', () => {
     expect(
       tokenizedPreviewUrl('/news/a', params, 'https://cp.test/admin/entries')
-    ).toBe('https://cp.test/news/a?x-craft-live-preview=signed&token=abc');
+    ).toBe('https://cp.test/news/a?x-craft-live-preview=1&token=abc');
   });
 });
 

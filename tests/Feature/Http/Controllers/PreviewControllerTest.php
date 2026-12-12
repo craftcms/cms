@@ -278,7 +278,7 @@ it('rejects a pre-generated token that routes somewhere else', function () {
         ->assertBadRequest();
 });
 
-it('keeps the preview param on the previewed request', function () {
+it('treats requests with a preview token as previews, without a preview param', function () {
     $token = postJson(action([PreviewController::class, 'createToken']), [
         'elementType' => CraftCms\Cms\Entry\Elements\Entry::class,
         'siteId' => Site::firstOrFail()->id,
@@ -287,7 +287,7 @@ it('keeps the preview param on the previewed request', function () {
 
     Route::get('/', fn () => request()->isPreview() ? 'is preview' : 'not preview');
 
-    get('/?token='.$token.'&x-craft-live-preview='.urlencode(Crypt::encrypt('x')))
+    get('/?token='.$token)
         ->assertOk()
         ->assertSee('is preview');
 });

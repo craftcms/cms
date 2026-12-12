@@ -15,7 +15,6 @@ function payload(overrides: Partial<ElementPreview> = {}): ElementPreview {
     token: 'token-1',
     tokenDuration: 3600,
     tokenParam: 'token',
-    paramValue: 'param-1',
     siteTokenParam: 'siteToken',
     siteToken: null,
     ...overrides,
@@ -86,7 +85,7 @@ describe('useLivePreview', () => {
     const url = frameUrl(preview);
     expect(url.pathname).toBe('/a');
     expect(url.searchParams.get('token')).toBe('token-1');
-    expect(url.searchParams.get('x-craft-live-preview')).toBe('param-1');
+    expect(url.searchParams.get('x-craft-live-preview')).toBe('1');
   });
 
   it('reloads auto-refreshing targets, and others only when asked', async () => {
@@ -126,7 +125,6 @@ describe('useLivePreview', () => {
 
     data.value = payload({
       token: 'token-2',
-      paramValue: 'param-2',
       tokenParams: {canonicalId: 1, siteId: 1, previewToken: 'enc-2'},
     });
     await nextTick();
@@ -134,9 +132,6 @@ describe('useLivePreview', () => {
 
     expect(post).toHaveBeenCalledOnce();
     expect(frameUrl(preview).searchParams.get('token')).toBe('token-1');
-    expect(frameUrl(preview).searchParams.get('x-craft-live-preview')).toBe(
-      'param-2'
-    );
   });
 
   it('asks for its token again halfway through its life, which keeps it alive', async () => {

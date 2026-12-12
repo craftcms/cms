@@ -500,7 +500,6 @@ describe('store', function () {
             ->assertJsonPath('docTitle', fn (string $docTitle) => str_contains($docTitle, '(CP Draft)'))
             ->assertJsonStructure([
                 'previewTargets',
-                'previewParamValue',
                 'deltaNames',
                 'initialDeltaValues',
                 'updatedTimestamp',
@@ -601,7 +600,6 @@ describe('store', function () {
             'docTitle',
             'title',
             'previewTargets',
-            'previewParamValue',
             'updatedTimestamp',
             'canonicalUpdatedTimestamp',
         ]);

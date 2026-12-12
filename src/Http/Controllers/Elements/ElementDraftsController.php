@@ -26,7 +26,6 @@ use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Workflow\Contracts\WorkflowableInterface;
 use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
@@ -34,7 +33,6 @@ use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -230,7 +228,6 @@ class ElementDraftsController
                 'docTitle' => $docTitle,
                 'title' => $title,
                 'previewTargets' => $previewTargets,
-                'previewParamValue' => $previewTargets ? Crypt::encrypt(Str::random(10)) : null,
                 'deltaNames' => DeltaRegistry::getNames(),
                 'initialDeltaValues' => DeltaRegistry::getInitialValues(),
                 'updatedTimestamp' => $element->dateUpdated->getTimestamp(),
