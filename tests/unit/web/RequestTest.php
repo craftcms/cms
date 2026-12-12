@@ -454,6 +454,29 @@ class RequestTest extends TestCase
         self::assertNull($this->request->getPreviewParam());
     }
 
+    public function testGetIsPreview(): void
+    {
+        $tokens = Craft::$app->getTokens();
+        $tokenParam = Craft::$app->getConfig()->getGeneral()->tokenParam;
+        $previewToken = $tokens->createPreviewToken(['preview/preview', ['elementType' => 'foo']]);
+        $otherToken = $tokens->createToken('foo/bar');
+        $previewParam = Craft::$app->getSecurity()->hashData('foo');
+
+        $cases = [
+            'preview token without preview param' => [true, [$tokenParam => $previewToken]],
+            'other token with preview param' => [true, [$tokenParam => $otherToken, 'x-craft-preview' => $previewParam]],
+            'other token with unsigned preview param' => [false, [$tokenParam => $otherToken, 'x-craft-preview' => 'foo']],
+            'other token without preview param' => [false, [$tokenParam => $otherToken]],
+            'preview param without token' => [false, ['x-craft-live-preview' => $previewParam]],
+        ];
+
+        foreach ($cases as $name => [$expected, $params]) {
+            $request = new Request(['cookieValidationKey' => 'foo']);
+            $request->setQueryParams($params);
+            self::assertSame($expected, $request->getIsPreview(), $name);
+        }
+    }
+
     public function testArrayTokenParamIsInvalid(): void
     {
         $this->request->setQueryParams([Craft::$app->getConfig()->getGeneral()->tokenParam => ['foobar']]);

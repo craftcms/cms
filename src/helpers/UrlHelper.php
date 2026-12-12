@@ -705,9 +705,9 @@ class UrlHelper
             if (!isset($params[$generalConfig->siteToken]) && ($siteToken = $request->getSiteToken()) !== null) {
                 $params[$generalConfig->siteToken] = $siteToken;
             }
-            if ($request->getIsSiteRequest()) {
+            // Action URLs don't need tokens or preview params
+            if ($addToken && $request->getIsSiteRequest()) {
                 if (
-                    $addToken &&
                     !isset($params[$generalConfig->tokenParam]) &&
                     ($token = $request->getToken()) !== null &&
                     Craft::$app->getTokens()->getRemainingTokenUsages($token) !== 0

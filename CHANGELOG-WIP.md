@@ -56,6 +56,7 @@
 - The `configuration_delete` and `elements_delete` MCP tools now return deletion blockers, and only delete once they’re acknowledged. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - Added the `transferContentTo` and `replaceRelationsWith` arguments to the `elements_delete` MCP tool. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
+- `craft.app.request.isPreview` is now `true` for any request with a preview token, including action requests made from preview pages, such as Sprig component renders.
 - Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
 
 ### Extensibility
@@ -137,6 +138,8 @@
 - When `preventUserEnumeration` is enabled, failed logins and password reset requests now take a random 1–2 seconds in total, regardless of whether an email was sent. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 - Site tokens now expire after the `defaultTokenDuration` config setting’s duration. ([#21283](https://github.com/craftcms/cms/issues/21283), [#21342](https://github.com/craftcms/cms/pull/21342))
 - The `preview/create-token` action now only redirects to URLs that include the preview token, and only accepts pre-generated preview tokens from the current user’s element editor. ([#21326](https://github.com/craftcms/cms/issues/21326), [#21358](https://github.com/craftcms/cms/pull/21358))
+- Requests with an `x-craft-preview` or `x-craft-live-preview` query param, or an `X-Craft-Preview-Token` header, now respond with a 400 error unless they also have a token.
+- Action URLs generated during preview requests no longer include `x-craft-preview` or `x-craft-live-preview` params.
 - Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - Fixed a bug where eager-loading maps that covered more than one element type, or were returned as a list of maps, only loaded the elements from one of them.
 

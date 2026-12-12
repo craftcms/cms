@@ -106,6 +106,11 @@ class Application extends \yii\web\Application
             throw new BadRequestHttpException('Invalid token');
         }
 
+        // Preview params are only valid alongside a token
+        if ($this->getRequest()->getPreviewParam() !== null && $this->getRequest()->getToken() === null) {
+            throw new BadRequestHttpException('Missing token');
+        }
+
         // Process resource requests before we do anything to establish the user session
         $this->_processResourceRequest();
 
