@@ -186,10 +186,11 @@ class Application extends \yii\web\Application
             $response = $this->getResponse();
             $headers = $response->getHeaders();
             $generalConfig = $this->getConfig()->getGeneral();
-            $hasPreviewParam = $request->getPreviewParam() !== null;
+            // Preview params are only accepted alongside a token (see init())
+            $hasToken = $request->getToken() !== null || $request->getSiteToken() !== null;
 
-            // Set no-cache headers for all action/CP/preview requests
-            if ($request->getIsActionRequest() || $request->getIsCpRequest() || $hasPreviewParam) {
+            // Set no-cache headers for all action/CP/tokenized requests
+            if ($request->getIsActionRequest() || $request->getIsCpRequest() || $hasToken) {
                 $response->setNoCacheHeaders();
             }
 
@@ -198,13 +199,11 @@ class Application extends \yii\web\Application
                 $headers->set('Permissions-Policy', $generalConfig->permissionsPolicyHeader);
             }
 
-            // Tell bots not to index/follow control panel and tokenized/preview requests
+            // Tell bots not to index/follow control panel and tokenized requests
             if (
                 $generalConfig->disallowRobots ||
                 $isCpRequest ||
-                $request->getToken() !== null ||
-                $request->getSiteToken() !== null ||
-                $hasPreviewParam ||
+                $hasToken ||
                 ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
             ) {
                 $headers->set('X-Robots-Tag', 'none');
