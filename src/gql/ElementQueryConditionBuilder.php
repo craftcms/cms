@@ -21,6 +21,7 @@ use craft\fields\Assets as AssetField;
 use craft\fields\BaseRelationField;
 use craft\fields\Categories as CategoryField;
 use craft\fields\Entries as EntryField;
+use craft\fields\Link;
 use craft\fields\Matrix;
 use craft\fields\Users as UserField;
 use craft\gql\interfaces\elements\Asset as AssetInterface;
@@ -106,7 +107,9 @@ class ElementQueryConditionBuilder extends Component
         $allFields = Craft::$app->getFields()->getAllFields(false);
 
         foreach ($allFields as $field) {
-            if ($field instanceof EagerLoadingFieldInterface) {
+            // Link fields’ elements load together the first time one of their links is read, and their subfields
+            // aren’t elements, so they aren’t eager-loaded from here
+            if ($field instanceof EagerLoadingFieldInterface && !$field instanceof Link) {
                 $this->_eagerLoadableFieldsByContext[$field->context][$field->handle] = $field;
             }
         }

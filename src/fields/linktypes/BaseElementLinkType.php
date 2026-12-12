@@ -9,6 +9,7 @@ namespace craft\fields\linktypes;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\elements\db\ElementQuery;
 use craft\elements\db\ElementQueryInterface;
 use craft\errors\SiteNotFoundException;
 use craft\fields\Link;
@@ -17,6 +18,7 @@ use craft\helpers\Html;
 use craft\services\ElementSources;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Collection;
+use WeakReference;
 use yii\base\InvalidArgumentException;
 
 /**
@@ -28,8 +30,11 @@ use yii\base\InvalidArgumentException;
 abstract class BaseElementLinkType extends BaseLinkType
 {
     /**
-     * @var array<string,ElementInterface|false>
+     * @var array<class-string,array<string,ElementInterface|WeakReference<ElementInterface>|false>> Fetched elements,
+     * by link type and value. Eager-loaded elements are only weakly referenced, as their links keep them, and they keep
+     * the elements they were eager-loaded for.
      * @see element()
+     * @see rememberElement()
      */
     private static array $fetchedElements = [];
 
@@ -286,6 +291,104 @@ JS, [
      */
     public function elementQuery(?string $value): ?ElementQueryInterface
     {
+        $reference = static::parseReference($value);
+
+        if (!$reference) {
+            return null;
+        }
+
+        $query = static::elementType()::find()->id($reference['id']);
+        Craft::configure($query, static::referencedElementsCriteria($reference['siteId']));
+
+        return $query;
+    }
+
+    /**
+     * Returns the eager-loading maps for the elements linked by the given values, with one map per site.
+     *
+     * @param array<int,string> $valuesBySourceId Link values, indexed by the IDs of the elements that link with them
+     * @return array[]
+     * @since 5.13.0
+     */
+    public static function eagerLoadingMaps(array $valuesBySourceId): array
+    {
+        $mapsBySite = [];
+        foreach ($valuesBySourceId as $sourceId => $value) {
+            $reference = static::parseReference($value);
+
+            if ($reference) {
+                $mapsBySite[$reference['siteId'] ?? 0][] = ['source' => $sourceId, 'target' => $reference['id']];
+            }
+        }
+
+        $maps = [];
+        foreach ($mapsBySite as $siteId => $map) {
+            $maps[] = [
+                'elementType' => static::elementType(),
+                'map' => $map,
+                'criteria' => static::referencedElementsCriteria($siteId ?: null),
+            ];
+        }
+
+        return $maps;
+    }
+
+    /**
+     * Returns whether the element linked by the given value has been fetched.
+     *
+     * @param string $value
+     * @return bool
+     * @internal
+     */
+    public static function hasFetchedElement(string $value): bool
+    {
+        return self::fetchedElement($value) !== null;
+    }
+
+    /**
+     * Remembers the eager-loaded element linked by the given value, or that there is none, so element() doesn’t fetch
+     * it again.
+     *
+     * The element is only weakly referenced: the link it was eager-loaded for keeps it, and it keeps the elements it was
+     * eager-loaded for through its eager-loading info.
+     *
+     * @param string $value
+     * @param ElementInterface|null $element
+     * @internal
+     */
+    public static function rememberElement(string $value, ?ElementInterface $element): void
+    {
+        self::$fetchedElements[static::class][$value] = $element ? WeakReference::create($element) : false;
+    }
+
+    /**
+     * Returns the fetched element linked by the given value, `false` if there is none, or `null` if it hasn’t been
+     * fetched or is no longer kept.
+     */
+    private static function fetchedElement(string $value): ElementInterface|false|null
+    {
+        $element = self::$fetchedElements[static::class][$value] ?? null;
+
+        if ($element instanceof WeakReference) {
+            $element = $element->get();
+
+            if ($element === null) {
+                unset(self::$fetchedElements[static::class][$value]);
+            }
+        }
+
+        return $element;
+    }
+
+    /**
+     * Parses a link value into the linked element’s ID and site ID.
+     *
+     * @param string|null $value
+     * @return array{id:int,siteId:int|null}|null
+     * @since 5.13.0
+     */
+    protected static function parseReference(?string $value): ?array
+    {
         if (
             !$value ||
             !preg_match(sprintf('/^\{%s:(\d+)(?:@(\d+))?:url\}$/', static::elementType()::refHandle()), $value, $match)
@@ -293,25 +396,36 @@ JS, [
             return null;
         }
 
-        $id = $match[1];
-        $siteId = $match[2] ?? null;
+        return [
+            'id' => (int)$match[1],
+            'siteId' => !empty($match[2]) ? (int)$match[2] : null,
+        ];
+    }
 
-        $query = static::elementType()::find()
-            ->id((int)$id)
-            ->status(null)
-            ->drafts(null)
-            ->revisions(null);
+    /**
+     * Returns the criteria for fetching linked elements, which ignore their status and include drafts and revisions.
+     *
+     * @param int|null $siteId
+     * @return array
+     * @since 5.13.0
+     */
+    protected static function referencedElementsCriteria(?int $siteId): array
+    {
+        $criteria = [
+            'status' => null,
+            'drafts' => null,
+            'revisions' => null,
+        ];
 
         if ($siteId) {
-            $query->siteId((int)$siteId);
-        } else {
-            $query
-                ->site('*')
-                ->unique()
-                ->preferSites([Craft::$app->getSites()->getCurrentSite()->id]);
+            return $criteria + ['siteId' => $siteId];
         }
 
-        return $query;
+        return $criteria + [
+            'site' => '*',
+            'unique' => true,
+            'preferSites' => [Craft::$app->getSites()->getCurrentSite()->id],
+        ];
     }
 
     /**
@@ -321,16 +435,31 @@ JS, [
      */
     public function element(?string $value): ?ElementInterface
     {
-        if (!isset(self::$fetchedElements[$value])) {
-            $query = $this->elementQuery($value);
+        $element = self::fetchedElement($value ?? '');
 
-            if (!$query) {
-                return null;
+        if ($element !== null) {
+            // Include it in any active caches, as fetching it would have
+            $elementsService = Craft::$app->getElements();
+            if ($elementsService->getIsCollectingCacheInfo()) {
+                if ($element) {
+                    $elementsService->collectCacheInfoForElement($element);
+                } elseif (($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                    $elementsService->collectCacheTags($query->getCacheTags());
+                }
             }
 
-            self::$fetchedElements[$value] = $query->one() ?? false;
+            return $element ?: null;
         }
 
-        return self::$fetchedElements[$value] ?: null;
+        $query = $this->elementQuery($value);
+
+        if (!$query) {
+            return null;
+        }
+
+        $element = $query->one();
+        self::$fetchedElements[static::class][$value] = $element ?? false;
+
+        return $element;
     }
 }
