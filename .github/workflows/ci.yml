@@ -18,6 +18,9 @@ jobs:
     with:
       craft_version: '4'
       jobs: '["ecs", "prettier", "phpstan", "tests"]'
+      # Pull requests test the lowest supported PHP version on each database; pushes test them all.
+      test_php_versions: ${{ github.event_name == 'pull_request' && '["8.0"]' || '' }}
+      test_shards: 4
       notify_slack: true
       slack_subteam: <!subteam^SGFL9NKNZ>
     secrets:
