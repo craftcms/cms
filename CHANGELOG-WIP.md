@@ -141,7 +141,7 @@
 - `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21672](https://github.com/craftcms/cms/pull/21672))
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21672](https://github.com/craftcms/cms/pull/21672))
 - Requests with a token or site token now always respond with no-cache headers. ([#21672](https://github.com/craftcms/cms/pull/21672))
-- Element editors’ View links no longer include an `x-craft-preview` query param. ([#21672](https://github.com/craftcms/cms/pull/21672))
+- Element editors’ View links no longer include an `x-craft-preview` query param. Decoupled front ends that check for `x-craft-preview` or `X-Craft-Preview-Token` to detect previews should check for the token param (`token` by default) instead. ([#21672](https://github.com/craftcms/cms/pull/21672))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include `x-craft-live-preview` params. ([#21672](https://github.com/craftcms/cms/pull/21672))
 - Fixed a bug where batched element jobs didn’t end their bulk operation when they were released or failed. ([#21224](https://github.com/craftcms/cms/pull/21224))
 - Fixed a bug where eager-loading maps that covered more than one element type, or were returned as a list of maps, only loaded the elements from one of them.

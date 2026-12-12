@@ -166,8 +166,11 @@ class Application extends \yii\web\Application
                 $request->getToken() === null &&
                 ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
             ) {
-                $url = UrlHelper::removeParams($request->getAbsoluteUrl(), ['x-craft-preview', 'x-craft-live-preview']);
-                return $this->getResponse()->redirect($url, 301);
+                // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect
+                $response = $this->getResponse();
+                $response->getHeaders()->set('Location', UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']));
+                $response->setStatusCode(301);
+                return $response;
             }
 
             // Disable read/write splitting for most POST requests
