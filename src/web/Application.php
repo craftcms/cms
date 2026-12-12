@@ -225,8 +225,10 @@ class Application extends \yii\web\Application
                 $request->getToken() === null &&
                 ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
             ) {
-                // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect
-                $headers->set('Location', UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']));
+                // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect,
+                // with a single leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
+                $url = UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']);
+                $headers->set('Location', preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url));
                 $response->setStatusCode(301);
                 return $response;
             }
