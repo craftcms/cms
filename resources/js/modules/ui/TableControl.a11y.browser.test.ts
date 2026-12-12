@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
-import {page} from 'vite-plus/test/browser/context';
+import {page, userEvent} from 'vite-plus/test/browser/context';
 import {createApp, h, nextTick, type App} from 'vue';
 import '../../../css/cp.css';
 import {createCpComponentRegistry} from '@/bootstrap/components';
@@ -366,6 +366,90 @@ it('labels a column without a heading “Value” only on phone-width screens', 
     page.getByRole('textbox', {name: 'Value, row 1', exact: true}).elements()
   ).toHaveLength(1);
   expect(visibleText()).toEqual(['Value']);
+});
+
+it('names each cell’s help button and keeps Enter navigation on the inputs on phone-width screens', async () => {
+  const nameCell = (scope: string[]): UiNodePayload[] => [
+    {
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+      component: 'craft:field',
+      props: {label: 'Name', labelSrOnly: true},
+      control: {
+        type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+        component: 'craft:text',
+        props: {},
+        path: [...scope, 'name'],
+        mode: 'editable',
+        deltaGroup: ['info'],
+      },
+    },
+  ];
+  await page.viewport(390, 720);
+  const root = await mount({
+    scope: [],
+    refreshable: false,
+    globalErrors: [],
+    errors: [],
+    values: {info: [{name: 'Alpha'}, {name: 'Beta'}]},
+    nodes: [
+      {
+        type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+        component: 'craft:field',
+        props: {},
+        control: {
+          type: 'CraftCms\\Cms\\Ui\\Controls\\Table',
+          component: 'craft:table',
+          nestsUis: true,
+          path: ['info'],
+          deltaGroup: ['info'],
+          mode: 'editable',
+          props: {
+            columns: {
+              name: {
+                heading: 'Name',
+                type: 'singleline',
+                infoHtml: '<p>What it’s called.</p>',
+              },
+            },
+            allowAdd: true,
+            rowTemplate: {scope: [], refreshable: false, nodes: nameCell([])},
+          },
+          uis: ['0', '1'].map((index) => ({
+            scope: ['info', index],
+            refreshable: false,
+            nodes: nameCell(['info', index]),
+          })),
+        },
+      },
+    ],
+  });
+
+  for (const name of [
+    'More info about Name, row 1',
+    'More info about Name, row 2',
+  ]) {
+    expect
+      .soft(page.getByRole('button', {name, exact: true}).elements(), name)
+      .toHaveLength(1);
+  }
+
+  const input = (row: number) =>
+    page
+      .getByRole('textbox', {name: `Name, row ${row}`, exact: true})
+      .element();
+  const rowsBefore = root.querySelectorAll('tbody tr').length;
+
+  (input(1) as HTMLElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await vi.waitFor(() => expect(document.activeElement).toBe(input(2)));
+
+  const icon = root.querySelectorAll('tbody craft-info-icon')[1]!;
+  (icon.shadowRoot!.querySelector('craft-button') as HTMLElement).focus();
+  await userEvent.keyboard('{Enter}');
+  await nextTick();
+  expect(root.querySelectorAll('tbody tr')).toHaveLength(rowsBefore);
+  expect(icon.contains(document.activeElement)).toBe(true);
+  await userEvent.keyboard('{Escape}');
 });
 
 it('labels inputs from their own table when tables share column keys', async () => {

@@ -92,6 +92,7 @@
       v-if="infoHtml"
       slot="label-extra"
       class="cp-table-cell-info"
+      :label="t('More info about {name}', {name: narrowLabel ?? label})"
       .disabled="!editable"
     >
       <span v-html="infoHtml" />

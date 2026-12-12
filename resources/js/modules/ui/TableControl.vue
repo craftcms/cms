@@ -321,10 +321,14 @@
 
     const field = cell.querySelector('craft-field');
     if (field && 'updateComplete' in field) await field.updateComplete;
-    const control = field?.querySelector('[slot="input"]');
+    const control = field?.querySelector<HTMLElement>('[slot="input"]');
     if (control && 'updateComplete' in control) await control.updateComplete;
 
-    firstFocusableWithin(cell)?.focus();
+    // Skip the help buttons in the field's label row
+    const target = control?.matches('input, textarea, select')
+      ? control
+      : control && firstFocusableWithin(control);
+    (target ?? firstFocusableWithin(cell))?.focus();
   }
 
   /**
@@ -461,6 +465,7 @@
       event.ctrlKey ||
       event.metaKey ||
       event.isComposing ||
+      (event.target as Element).closest('craft-info-icon') ||
       !compatible(key, 'enterNavigation') ||
       disabledCell(rows.value[index]!, key) ||
       props.control.props.columns[key]?.static
@@ -671,6 +676,15 @@
                   <craft-info-icon
                     v-if="column.infoHtml"
                     class="cp-table-cell-info"
+                    :label="
+                      t('More info about {name}', {
+                        name: cellLabel(
+                          heading(key) || t('Value'),
+                          name,
+                          index
+                        ),
+                      })
+                    "
                     .disabled="!editable"
                   >
                     <span v-html="column.infoHtml" />
