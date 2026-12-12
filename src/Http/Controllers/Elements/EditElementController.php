@@ -238,7 +238,6 @@ class EditElementController
                         'previewTargets' => $previewTargets,
                         'previewToken' => $previewToken,
                         'hashedPreviewToken' => $previewToken ? Crypt::encrypt(sprintf('preview:%s:%s', $previewToken, $this->request->craftUser()?->getCraftUserId())) : null,
-                        'previewParamValue' => $previewTargets ? Crypt::encrypt(Str::random(10)) : null,
                         'revisionId' => $element->revisionId,
                         'fieldId' => $element instanceof NestedElementInterface ? $element->getField()?->id : null,
                         'ownerId' => $element instanceof NestedElementInterface ? $element->getOwnerId() : null,
