@@ -176,7 +176,7 @@ it('eager loads nested elements per site and collects cache expiry data', functi
         ['id' => 402, 'siteId' => 2, 'title' => 'Child B'],
     ]);
 
-    $elementCaches->startCollectingCacheInfo();
+    startCacheCollection();
 
     $loader->eagerLoadElements(TestElementEagerLoaderSourceElement::class, [$sourceA, $sourceB, $sourceC], [
         new EagerLoadPlan(
@@ -195,7 +195,7 @@ it('eager loads nested elements per site and collects cache expiry data', functi
         ),
     ]);
 
-    [, $duration] = $elementCaches->stopCollectingCacheInfo();
+    [, $duration] = stopCacheCollection();
 
     $relatedForSourceA = $sourceA->getEagerLoadedElements('related');
     $relatedForSourceB = $sourceB->getEagerLoadedElements('related');

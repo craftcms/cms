@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -293,7 +294,7 @@ readonly class ElementWrites
             try {
                 // A regular closure, so the inner closure's &$position refers to the shared counter rather than a copy
                 $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds) {
-                    $this->elementCaches->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds) {
+                    app(Caches::class)->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds) {
                         $position++;
 
                         event(new ElementPropagating($query, $element, $position));
@@ -839,7 +840,7 @@ readonly class ElementWrites
             }
         }
 
-        $this->elementCaches->flushBeforeFinalEvent();
+        app(Caches::class)->flushBeforeFinalEvent();
 
         event(new ElementSaved($element, $isNewElement));
 

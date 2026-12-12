@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Events;
 
+use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 
 /**
+ * Fired when Craft invalidates the caches of elements: from {@see ElementCaches::invalidateAll()},
+ * {@see ElementCaches::invalidateForElementType()} and {@see ElementCaches::invalidateForElement()}.
+ *
  * @since 6.0.0
+ * @deprecated in 6.0.0. Listen to {@see CacheTagsInvalidated} instead, which also fires for custom tags invalidated
+ * with {@see Caches::invalidateTags()}.
  */
 class ElementCachesInvalidated
 {
     public function __construct(
         /**
-         * @var string[] An array of TagDependency tag names that are being invalidated
+         * @var string[] The tags being invalidated
          */
         public array $tags,
 

@@ -11,6 +11,7 @@ use CraftCms\Cms\Activity\EventTypes\ElementRestored as ElementRestoredActivity;
 use CraftCms\Cms\Activity\EventTypes\ElementSiteRemoved;
 use CraftCms\Cms\Activity\EventTypes\ElementTrashed;
 use CraftCms\Cms\Activity\StructuralElementActivity;
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -270,7 +271,7 @@ readonly class ElementDeletions
         bool $hardDelete = false,
         bool $recordActivity = true,
     ): bool {
-        return $this->elementCaches->deferInvalidations(
+        return app(Caches::class)->deferInvalidations(
             fn () => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
@@ -566,7 +567,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return $this->elementCaches->deferInvalidations(fn () => $this->restoreElementsInScope($elements));
+        return app(Caches::class)->deferInvalidations(fn () => $this->restoreElementsInScope($elements));
     }
 
     /**

@@ -8,7 +8,6 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 beforeEach(function () {
@@ -71,13 +70,3 @@ it('only accepts site tokens until the default token duration has passed', funct
     'token without a timestamp' => [false, fn (int $siteId) => Crypt::encrypt((string) $siteId)],
     'unencrypted token' => [false, fn (int $siteId) => "$siteId:".time()],
 ]);
-
-it('sets no-cache headers for site token requests on routes outside Craft', function () {
-    Route::middleware('web')->get('app-route', fn () => response('page')->setPublic()->setMaxAge(3600));
-
-    $response = $this->get('/app-route', [
-        'X-Craft-Site-Token' => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
-    ])->assertOk();
-
-    expect($response->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
-});

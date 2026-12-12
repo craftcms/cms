@@ -3,6 +3,20 @@
 ## Unreleased
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- GET and HEAD responses outside the control panel now record the elements they query, and responses on Craft’s and plugins’ routes now expire no later than the earliest expiry date of those elements. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Responses on Craft’s and plugins’ routes that link to transforms that haven’t been generated yet are now marked `no-cache`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- `{% cache %}` tags and cached GraphQL results stored by an earlier beta are regenerated once, as they’re now stored in a new format. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Action responses now keep the cache headers their controller sets, and get Laravel’s `no-cache, private` rather than Craft’s `no-store` headers when it sets none. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- The no-cache headers Craft sends for control panel, preview and token requests, and for responses that save a lazy session or contain the CSRF token, now come from the new global `CraftCms\Cms\Http\Middleware\RestrictCacheControl` middleware rather than `SetHeaders`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Cache\Caches` and `CraftCms\Cms\Http\ResponseCacheability`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Cache\Events\CacheTagsInvalidated`, which fires whenever Craft invalidates cache tags. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\Middleware\StartResponseCacheCollection` and `CraftCms\Cms\Http\Middleware\RestrictCacheControl`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Deprecated `CraftCms\Cms\Element\Events\ElementCachesInvalidated`. `CraftCms\Cms\Cache\Events\CacheTagsInvalidated` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Deprecated `CraftCms\Cms\Element\ElementCaches::collectCacheTags()`, `setCacheExpiryDate()`, and `collectCacheInfoForElement()`. `CraftCms\Cms\Cache\Caches::addTags()`, `addExpiryDate()`, and `addElement()` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Deprecated `CraftCms\Cms\Element\ElementCaches::isCollectingCacheInfo()`, `startCollectingCacheInfo()`, and `stopCollectingCacheInfo()`. `CraftCms\Cms\Cache\Caches::isCollecting()` and `collect()` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Deprecated `CraftCms\Cms\Element\ElementCaches::deferInvalidations()`, `hasAnyPendingInvalidations()`, and `hasPendingInvalidations()`. `CraftCms\Cms\Cache\Caches::deferInvalidations()` and `hasPendingInvalidations()` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Deprecated `CraftCms\Cms\Element\ElementCaches::invalidateTags()`. `CraftCms\Cms\Cache\Caches::invalidateTags()` should be used instead. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Deprecated `CraftCms\Cms\View\CacheCollectors\DependencyCollector::normalizeCacheInfo()`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))
@@ -10,6 +24,8 @@
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
+- Fixed a bug where a GraphQL query that threw an exception left Craft collecting cache tags for the rest of the request. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

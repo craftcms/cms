@@ -304,6 +304,9 @@
 - Pages that print a CSRF token save the visitor’s session and are marked `no-cache`, so shared caches can’t store them. To make them cacheable, enable origin-only request forgery checks with `$middleware->preventRequestForgery(originOnly: true)`, and `csrfInput()` prints nothing. Requests from clients that send neither `Sec-Fetch-Site` nor `Origin` then get a 403 response. Sites can also remove `csrfInput()` from their own templates. ([#20429](https://github.com/craftcms/cms/pull/20429))
 - Plugins that render forms should keep using `csrfInput()` rather than `csrf_field()`, so their forms follow the site’s request forgery settings. ([#20429](https://github.com/craftcms/cms/pull/20429))
 - `csrfInput()` no longer accepts an `async` option or tag attributes. ([#20429](https://github.com/craftcms/cms/pull/20429))
+- For GET and HEAD requests outside the control panel, Craft now records which elements the response queries, for cache integrations to read with `CraftCms\Cms\Http\ResponseCacheability`. On Craft’s and plugins’ routes, it also caps the response’s `max-age`, `s-maxage` and `Expires` at the earliest expiry date of those elements, so caches stop serving an expired entry on time. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Craft now fires `CraftCms\Cms\Cache\Events\CacheTagsInvalidated` whenever it invalidates cache tags: element tags when elements change, and custom tags invalidated with `Caches::invalidateTags()`, the Caches utility or `craft:invalidate-tags`. Cache integrations purge the responses tagged with them. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Responses on Craft’s and plugins’ routes that link to transforms that haven’t been generated yet are now marked `no-cache`, like Craft’s template and GraphQL caches already skip them. To make those pages cacheable on their first render, give the `craft` transformer `generateTransformsBeforePageLoad`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 
 #### GraphQL
 - Added the `hasUrls` field to volumes in GraphQL queries.
@@ -428,6 +431,10 @@
 - Added the `assertCpMessage()`, `assertNoCpMessages()`, and `cpMessages()` `Illuminate\Testing\TestResponse` macros, for testing the control panel messages a response delivers. ([#21161](https://github.com/craftcms/cms/pull/21161))
 
 ##### Added
+- Added `CraftCms\Cms\Cache\Caches`, for adding tags and expiry dates to what’s being cached, collecting them, and invalidating tags. Custom tags, such as `my-plugin:nav`, added inside `{% cache %}` blocks are added again on cache hits. Craft doesn’t send tags itself; cache integrations such as `craftcms/http-cache` do. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Cache\Events\CacheTagsInvalidated`. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\ResponseCacheability`, for reading the response’s cache tags and expiry date and checking whether a shared cache may store it. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Added `CraftCms\Cms\Http\Middleware\StartResponseCacheCollection` and `CraftCms\Cms\Http\Middleware\RestrictCacheControl`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - The base `CraftCms\Cms\Plugin\Plugin` class is now a [Laravel ServiceProvider](https://laravel.com/docs/12.x/providers) which provides a new way to register components for your plugins.
 
 ##### Deprecations
@@ -1051,12 +1058,12 @@ Craft 6 now uses [Laravel's authorization system](https://laravel.com/docs/12.x/
 
 #### Elements
 - Added `CraftCms\Cms\Element\ElementCaches` and `CraftCms\Cms\Support\Facades\ElementCaches`.
-  - Deprecated `craft\services\Elements::getIsCollectingCacheInfo()`. `CraftCms\Cms\Element\ElementCaches::isCollectingCacheInfo()` should be used instead.
-  - Deprecated `craft\services\Elements::startCollectingCacheInfo()`. `CraftCms\Cms\Element\ElementCaches::startCollectingCacheInfo()` should be used instead.
-  - Deprecated `craft\services\Elements::collectCacheTags()`. `CraftCms\Cms\Element\ElementCaches::collectCacheTags()` should be used instead.
-  - Deprecated `craft\services\Elements::setCacheExpiryDate()`. `CraftCms\Cms\Element\ElementCaches::setCacheExpiryDate()` should be used instead.
-  - Deprecated `craft\services\Elements::collectCacheInfoForElement()`. `CraftCms\Cms\Element\ElementCaches::collectCacheInfoForElement()` should be used instead.
-  - Deprecated `craft\services\Elements::stopCollectingCacheInfo()`. `CraftCms\Cms\Element\ElementCaches::stopCollectingCacheInfo()` should be used instead.
+  - Deprecated `craft\services\Elements::getIsCollectingCacheInfo()`. `CraftCms\Cms\Cache\Caches::isCollecting()` should be used instead.
+  - Deprecated `craft\services\Elements::startCollectingCacheInfo()`. `CraftCms\Cms\Cache\Caches::collect()` should be used instead.
+  - Deprecated `craft\services\Elements::collectCacheTags()`. `CraftCms\Cms\Cache\Caches::addTags()` should be used instead.
+  - Deprecated `craft\services\Elements::setCacheExpiryDate()`. `CraftCms\Cms\Cache\Caches::addExpiryDate()` should be used instead.
+  - Deprecated `craft\services\Elements::collectCacheInfoForElement()`. `CraftCms\Cms\Cache\Caches::addElement()` should be used instead.
+  - Deprecated `craft\services\Elements::stopCollectingCacheInfo()`. `CraftCms\Cms\Cache\Caches::collect()` should be used instead.
   - Deprecated `craft\services\Elements::invalidateAllCaches()`. `CraftCms\Cms\Element\ElementCaches::invalidateAll()` should be used instead.
   - Deprecated `craft\services\Elements::invalidateCachesForElementType()`. `CraftCms\Cms\Element\ElementCaches::invalidateForElementType()` should be used instead.
   - Deprecated `craft\services\Elements::invalidateCachesForElement()`. `CraftCms\Cms\Element\ElementCaches::invalidateForElement()` should be used instead.

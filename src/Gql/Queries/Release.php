@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Queries;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Gql\GqlHelper;
 use CraftCms\Cms\Gql\Types\Release as ReleaseType;
 use CraftCms\Cms\Release\Models\Release as ReleaseModel;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\Type;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,7 +70,7 @@ class Release extends Query
      */
     private static function query(array $arguments): Builder
     {
-        ElementCaches::collectCacheTags([ReleaseModel::CACHE_TAG]);
+        app(Caches::class)->addTags(ReleaseModel::CACHE_TAG);
 
         return ReleaseModel::query()
             ->when(isset($arguments['id']), fn (Builder $query) => $query->whereIn('id', $arguments['id']))

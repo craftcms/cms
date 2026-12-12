@@ -20,9 +20,13 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
+use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
+use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Routing\RouteCollection;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use Pest\Browser\Api\AwaitableWebpage;
@@ -387,4 +391,33 @@ function passportKey(): OpenSSLAsymmetricKey
     static $key = openssl_pkey_new(['private_key_bits' => 2048]);
 
     return $key;
+}
+
+/**
+ * Makes the dependency cache store fail to invalidate tags, and fakes exception reporting.
+ */
+function failCacheStore(): void
+{
+    Exceptions::fake();
+    // Only invalidation fails; everything else still reaches the real store.
+    $store = Mockery::mock(DependencyCache::store())->makePartial();
+    $store->shouldReceive('deleteMultiple')->andThrow(new RuntimeException('Cache store unavailable'));
+    DependencyCache::partialMock()->shouldReceive('store')->andReturn($store);
+}
+
+/**
+ * Starts a collection until {@see stopCacheCollection()}, for tests that check what a block of code
+ * collects without wrapping it in `Caches::collect()`.
+ */
+function startCacheCollection(bool $withNextStatusChange = true): void
+{
+    app(DependencyCollector::class)->startCollecting($withNextStatusChange);
+}
+
+/**
+ * @return array{TagDependency|null, int|null}
+ */
+function stopCacheCollection(): array
+{
+    return app(DependencyCollector::class)->stop();
 }

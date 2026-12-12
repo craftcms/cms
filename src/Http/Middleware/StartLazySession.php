@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Http\BufferedSessionHandler;
 use CraftCms\Cms\Http\Events\LazySessionSaved;
-use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Cookie\QueueingFactory;
 use Illuminate\Http\Request;
@@ -30,9 +29,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * can store them. Requests that arrive with a session cookie are handled by
  * {@see StartSession} as usual.
  *
- * Responses that save or refresh the session get no-cache headers, replacing any
- * cache headers the page set. When a request without a session cookie saves one,
- * {@see LazySessionSaved} reports why.
+ * Responses that save or refresh the session get no-cache headers from
+ * {@see RestrictCacheControl}, replacing any cache headers the page set. When a
+ * request without a session cookie saves one, {@see LazySessionSaved} reports why.
  *
  * Routes opt in with `Route::withLazySession()`, which replaces
  * {@see StartSession} with this middleware. If the route's middleware includes a
@@ -60,6 +59,13 @@ readonly class StartLazySession
      * The route metadata key set by `withLazySession()`.
      */
     public const string METADATA = 'craft.lazySession';
+
+    /**
+     * The request attribute set when the response saves or refreshes the session.
+     *
+     * @internal
+     */
+    public const string SAVED_ATTRIBUTE = 'craft.lazySession.saved';
 
     /**
      * Registers the `withLazySession()` macro on the router, route registrars, and routes.
@@ -122,17 +128,10 @@ readonly class StartLazySession
             return $startSession->handle($request, $next, ...$parameters);
         }
 
-        // Responses that save or refresh the session get no-cache headers. This sets them on the response instead
-        // of queueing them, because SetHeaders has already applied the queue. It also covers routes without
-        // SetHeaders.
         if ($request->cookies->get($config['cookie']) !== null) {
-            $response = $startSession->handle($request, $next, ...$parameters);
+            $request->attributes->set(self::SAVED_ATTRIBUTE, true);
 
-            if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
-            }
-
-            return $response;
+            return $startSession->handle($request, $next, ...$parameters);
         }
 
         $session = $this->manager->driver();
@@ -164,10 +163,7 @@ readonly class StartLazySession
 
         if ($regenerated || $keys !== [] || $tokenLocation !== null) {
             $bufferedHandler->flush();
-
-            if ($response instanceof Response) {
-                ResponseHeaders::setNoCacheHeaders($response);
-            }
+            $request->attributes->set(self::SAVED_ATTRIBUTE, true);
 
             $this->report($request, $keys, $regenerated, $tokenLocation);
         } elseif ($response instanceof Response) {

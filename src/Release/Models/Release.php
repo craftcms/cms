@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Release\Models;
 
+use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Database\Table;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Release\Enums\ReleaseStatus;
 use CraftCms\Cms\Shared\BaseModel;
 use CraftCms\Cms\User\Models\User;
@@ -50,7 +50,7 @@ class Release extends BaseModel
      */
     public static function invalidateCaches(): void
     {
-        app(ElementCaches::class)->invalidateTags([self::CACHE_TAG]);
+        app(Caches::class)->invalidateTags(self::CACHE_TAG);
     }
 
     #[\Override]

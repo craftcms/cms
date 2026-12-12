@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Element\Drafts;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
 use CraftCms\Cms\Element\Events\ElementDeleted;
@@ -71,7 +72,7 @@ it('returns false when beforeDelete vetoes the delete', function () {
     Event::fake([
         ElementDeleting::class,
         ElementDeleted::class,
-        ElementCachesInvalidated::class,
+        CacheTagsInvalidated::class,
     ]);
 
     Event::listen(ElementLifecycleDeleting::class, function (ElementLifecycleDeleting $event) use ($entry) {
@@ -88,7 +89,7 @@ it('returns false when beforeDelete vetoes the delete', function () {
 
     Event::assertDispatched(fn (ElementDeleting $event): bool => $event->element->id === $entry->id && $event->hardDelete === false);
     Event::assertNotDispatched(ElementDeleted::class);
-    Event::assertNotDispatched(ElementCachesInvalidated::class);
+    Event::assertNotDispatched(CacheTagsInvalidated::class);
 });
 
 it('soft deletes an element, cascades drafts and revisions, and tracks it in the current bulk op', function () {
@@ -109,7 +110,7 @@ it('soft deletes an element, cascades drafts and revisions, and tracks it in the
         ElementLifecycleDeleted::class,
         ElementDeleting::class,
         ElementDeleted::class,
-        ElementCachesInvalidated::class,
+        CacheTagsInvalidated::class,
     ]);
 
     $key = $this->bulkOps->start();
@@ -132,7 +133,7 @@ it('soft deletes an element, cascades drafts and revisions, and tracks it in the
         Event::assertDispatched(fn (ElementDeleted $event): bool => $event->element->id === $entry->id);
         Event::assertDispatched(fn (ElementLifecycleDeleting $event): bool => $event->element->id === $entry->id);
         Event::assertDispatched(fn (ElementLifecycleDeleted $event): bool => $event->element->id === $entry->id);
-        Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->element?->id === $entry->id);
+        Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->element?->id === $entry->id);
     } finally {
         $this->bulkOps->end($key);
     }
@@ -148,7 +149,7 @@ it('hard deletes an element and removes its search indexes without tracking it',
         ElementLifecycleDeleted::class,
         ElementDeleting::class,
         ElementDeleted::class,
-        ElementCachesInvalidated::class,
+        CacheTagsInvalidated::class,
     ]);
 
     $key = $this->bulkOps->start();
@@ -166,7 +167,7 @@ it('hard deletes an element and removes its search indexes without tracking it',
         Event::assertDispatched(fn (ElementDeleted $event): bool => $event->element->id === $entry->id);
         Event::assertDispatched(fn (ElementLifecycleDeleting $event): bool => $event->element->id === $entry->id);
         Event::assertDispatched(fn (ElementLifecycleDeleted $event): bool => $event->element->id === $entry->id);
-        Event::assertDispatched(fn (ElementCachesInvalidated $event): bool => $event->element?->id === $entry->id);
+        Event::assertDispatched(fn (CacheTagsInvalidated $event): bool => $event->element?->id === $entry->id);
     } finally {
         $this->bulkOps->end($key);
     }
@@ -337,7 +338,7 @@ it('invalidates element caches only after the delete is committed', function () 
     $outerLevel = DB::transactionLevel();
     $invalidationLevels = [];
 
-    Event::listen(function (ElementCachesInvalidated $event) use ($entry, &$invalidationLevels) {
+    Event::listen(function (CacheTagsInvalidated $event) use ($entry, &$invalidationLevels) {
         if ($event->element?->id === $entry->id) {
             $invalidationLevels[] = DB::transactionLevel();
         }
@@ -391,7 +392,7 @@ it('bypasses a deleted element’s caches until an enclosing transaction rolls b
     });
 
     $invalidatedEvents = 0;
-    Event::listen(ElementCachesInvalidated::class, function () use (&$invalidatedEvents) {
+    Event::listen(CacheTagsInvalidated::class, function () use (&$invalidatedEvents) {
         $invalidatedEvents++;
     });
 
@@ -407,10 +408,10 @@ it('bypasses a deleted element’s caches until an enclosing transaction rolls b
         ->and($invalidatedEvents)->toBe(0);
 });
 
-it('invalidates the caches of every deleted element after the commit when an ElementCachesInvalidated listener throws', function () {
+it('invalidates the caches of every deleted element after the commit when an CacheTagsInvalidated listener throws', function () {
     $first = EntryModel::factory()->createElement();
     $second = EntryModel::factory()->createElement();
-    Event::listen(function (ElementCachesInvalidated $event) use ($first) {
+    Event::listen(function (CacheTagsInvalidated $event) use ($first) {
         if ($event->element?->id === $first->id) {
             throw new RuntimeException('Listener failed');
         }
@@ -427,7 +428,7 @@ it('invalidates the caches of every deleted element after the commit when an Ele
         ->and($this->deletions->deleteElement($second))->toBeTrue()
         ->and(fn () => DB::commit())->toThrow(RuntimeException::class, 'Listener failed')
         ->and($invalidated)->toContain("element::$first->id", "element::$second->id")
-        ->and(app(ElementCaches::class)->hasPendingInvalidations(["element::$first->id", "element::$second->id"]))->toBeFalse();
+        ->and(app(Caches::class)->hasPendingInvalidations(["element::$first->id", "element::$second->id"]))->toBeFalse();
 });
 
 it('keeps the structure lock through later moves until the outer transaction commits', function () {

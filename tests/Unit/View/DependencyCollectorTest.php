@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
@@ -73,4 +74,19 @@ it('leaves collections without a deadline unconstrained', function () {
     $this->collector->begin($this->context);
     $this->collector->setExpiryDate(now()->subSecond());
     expect($this->collector->stop())->toBe([null, null]);
+});
+
+it('collects an element’s expiry when its tag was added first', function () {
+    // An ID query or Caches::addTags() can add the element's tag before Twig reads the element.
+    $expiryDate = now()->addMinutes(10);
+    $entry = new Entry(['id' => 5, 'expiryDate' => $expiryDate]);
+
+    $this->collector->begin($this->context);
+    $this->collector->collectTags(['element::5']);
+    $this->collector->collectElement($entry);
+    [$dependency, $duration] = $this->collector->stop();
+
+    // Element expiry dates round down to the minute.
+    expect($duration)->toBe($expiryDate->copy()->startOfMinute()->getTimestamp() - now()->getTimestamp())
+        ->and($dependency?->tags)->toEqualCanonicalizing(['element::5', 'element', 'element::'.Entry::class]);
 });
