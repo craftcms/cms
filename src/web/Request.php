@@ -711,16 +711,17 @@ class Request extends \yii\web\Request
      */
     public function getIsPreview(): bool
     {
-        $previewParamValue = $this->getPreviewParam();
-        if (!$previewParamValue) {
-            return false;
-        }
-        if (!Craft::$app->getSecurity()->validateData($previewParamValue)) {
+        if ($this->getToken() === null) {
             return false;
         }
 
-        // If there's a token but it expired, they're looking at the live site
-        return !$this->getHadToken() || $this->getToken() !== null;
+        // Preview tokens identify previews on their own, including action requests made from preview pages
+        if (($this->getTokenRoute()[0] ?? null) === 'preview/preview') {
+            return true;
+        }
+
+        $previewParamValue = $this->getPreviewParam();
+        return $previewParamValue && Craft::$app->getSecurity()->validateData($previewParamValue) !== false;
     }
 
     /**

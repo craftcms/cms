@@ -181,10 +181,10 @@ class Application extends \yii\web\Application
             $response = $this->getResponse();
             $headers = $response->getHeaders();
             $generalConfig = $this->getConfig()->getGeneral();
-            $hasPreviewParam = $request->getPreviewParam() !== null;
+            $hasToken = $request->getToken() !== null || $request->getSiteToken() !== null;
 
-            // Set no-cache headers for all action/CP/preview requests
-            if ($request->getIsActionRequest() || $request->getIsCpRequest() || $hasPreviewParam) {
+            // Set no-cache headers for all action/CP/tokenized requests
+            if ($request->getIsActionRequest() || $request->getIsCpRequest() || $hasToken) {
                 $response->setNoCacheHeaders();
             }
 
@@ -193,13 +193,11 @@ class Application extends \yii\web\Application
                 $headers->set('Permissions-Policy', $generalConfig->permissionsPolicyHeader);
             }
 
-            // Tell bots not to index/follow control panel and tokenized/preview requests
+            // Tell bots not to index/follow control panel and tokenized requests
             if (
                 $generalConfig->disallowRobots ||
                 $isCpRequest ||
-                $request->getToken() !== null ||
-                $request->getSiteToken() !== null ||
-                $hasPreviewParam ||
+                $hasToken ||
                 ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
             ) {
                 $headers->set('X-Robots-Tag', 'none');
@@ -219,6 +217,20 @@ class Application extends \yii\web\Application
             } else {
                 // In case PHP is already setting one
                 header_remove('X-Powered-By');
+            }
+
+            // Preview params do nothing without a token, so redirect to the URL without them
+            if (
+                ($request->getIsGet() || $request->getIsHead()) &&
+                $request->getToken() === null &&
+                ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
+            ) {
+                // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect,
+                // with a single leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
+                $url = UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']);
+                $headers->set('Location', preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url));
+                $response->setStatusCode(301);
+                return $response;
             }
 
             // Process install requests
