@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Middleware\RedirectPreviewParams;
+use CraftCms\Cms\RouteToken\RouteTokens;
+use CraftCms\Cms\Support\Facades\Sites;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Route;
+
+beforeEach(function () {
+    Cms::config()->disallowRobots(false);
+
+    Route::middleware(['web', 'craft', 'craft.web'])->match(['GET', 'HEAD', 'POST'], 'preview-page', fn () => 'page');
+});
+
+it('redirects requests with a preview param but no valid token to the URL without it', function (string $query, string $location) {
+    $this->get("/preview-page?$query")
+        ->assertStatus(301)
+        ->assertHeader('Location', $location)
+        ->assertHeaderMissing('X-Robots-Tag');
+})->with([
+    'x-craft-preview' => ['x-craft-preview=foo&bar=baz', '/preview-page?bar=baz'],
+    'x-craft-live-preview' => ['x-craft-live-preview=foo', '/preview-page'],
+    'expired token' => ['x-craft-live-preview=foo&token=expired', '/preview-page'],
+]);
+
+it('redirects HEAD requests', function () {
+    $this->call('HEAD', '/preview-page?x-craft-preview=foo')
+        ->assertStatus(301)
+        ->assertHeader('Location', '/preview-page');
+});
+
+it('leaves other methods alone, as a redirect would drop their body', function () {
+    $this->withoutMiddleware(PreventRequestForgery::class)
+        ->post('/preview-page?x-craft-preview=foo')
+        ->assertOk();
+});
+
+it('leaves requests with a valid token alone', function () {
+    $token = app(RouteTokens::class)->createToken('preview-page');
+
+    $this->get("/?x-craft-preview=foo&token=$token")->assertOk()->assertSee('page');
+});
+
+it('sends the usual headers with site token redirects', function () {
+    $siteToken = Crypt::encrypt(Sites::getPrimarySite()->id.':'.time());
+
+    $response = $this->get('/preview-page?'.http_build_query([
+        'x-craft-preview' => 'foo',
+        Cms::config()->routing->siteToken => $siteToken,
+    ]))->assertStatus(301);
+
+    expect($response->headers->get('Location'))->toBe('/preview-page?'.http_build_query([Cms::config()->routing->siteToken => $siteToken]))
+        ->and($response->headers->get('X-Robots-Tag'))->toBe('none')
+        ->and($response->headers->get('Cache-Control'))->toContain('no-store');
+});
+
+it('keeps the redirect on the same host', function (string $requestUri) {
+    $request = Request::create('/preview-page?x-craft-preview=foo', server: ['HTTP_HOST' => 'evil.example']);
+    $request->server->set('REQUEST_URI', $requestUri);
+
+    $response = app(RedirectPreviewParams::class)->handle($request, fn () => new Response('page'));
+
+    expect($response->getStatusCode())->toBe(301)
+        ->and($response->headers->get('Location'))->toBe('/evil.example/preview-page');
+})->with([
+    '//' => '//evil.example/preview-page?x-craft-preview=foo',
+    '///' => '///evil.example/preview-page?x-craft-preview=foo',
+    '/\\' => '/\\evil.example/preview-page?x-craft-preview=foo',
+    '/\\/' => '/\\/evil.example/preview-page?x-craft-preview=foo',
+]);

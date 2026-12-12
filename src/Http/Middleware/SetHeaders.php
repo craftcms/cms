@@ -16,10 +16,11 @@ use Illuminate\Support\Facades\Context;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Applies the headers queued with {@see ResponseHeaders}. Then it sends no-cache headers for control panel, action,
- * and preview requests, and for responses that contain the session’s CSRF token. Control panel and action responses
- * that only let the browser cache them, with `private` and `max-age`, keep their headers. {@see ResolveSite} sends
- * no-cache headers for site token requests, because it also runs on site routes outside the `craft` group.
+ * Applies the headers queued with {@see ResponseHeaders}. Then it sends no-cache headers for control panel and action
+ * requests, and for responses that contain the session’s CSRF token. Control panel and action responses that only let
+ * the browser cache them, with `private` and `max-age`, keep their headers. {@see HandleTokenRequest} and
+ * {@see ResolveSite} send no-cache headers for token and site token requests, because they also run on routes outside
+ * the `craft` group.
  *
  * @since 6.0.0
  */
@@ -38,15 +39,12 @@ class SetHeaders
             return $response;
         }
 
-        $hasPreviewParam = $request->previewParam() !== null;
-
         // Tell bots not to index/follow control panel and tokenized pages
         if (
             $this->generalConfig->disallowRobots ||
             $request->isCpRequest() ||
             $request->getHadToken() ||
             Context::getHidden(ResolveSite::HAD_SITE_TOKEN_KEY) === true ||
-            $hasPreviewParam ||
             $request->isActionRequest()
         ) {
             $response->headers->set('X-Robots-Tag', 'none');
@@ -75,7 +73,6 @@ class SetHeaders
         // session cookie. Control panel and action responses can still let the browser cache them, such as file icons.
         if (
             (($request->isCpRequest() || $request->isActionRequest()) && ! $this->isPrivatelyCacheable($response)) ||
-            $hasPreviewParam ||
             $this->containsCsrfToken($request, $response)
         ) {
             ResponseHeaders::setNoCacheHeaders($response);

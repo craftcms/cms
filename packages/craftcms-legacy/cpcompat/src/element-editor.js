@@ -1245,21 +1245,21 @@ Craft.ElementEditor = Garnish.Base.extend(
      */
     getTokenizedPreviewUrl: function (url, previewParam, asPromise = true) {
       const params = {};
-      const withPreviewParam =
+      const tokenized =
         this.settings.previewParamValue &&
         (previewParam || !this.settings.isLive);
 
-      if (withPreviewParam) {
-        // Randomize the URL so CDNs don't return cached pages
-        params[previewParam || 'x-craft-preview'] =
-          this.settings.previewParamValue;
+      if (tokenized && previewParam) {
+        // The value changes after each content change, so every refresh points the iframe at a new URL. That keeps
+        // CDNs from returning cached pages, and is much more reliable than calling reload() on the iframe.
+        params[previewParam] = this.settings.previewParamValue;
       }
 
       if (this.settings.siteToken) {
         params[Craft.siteToken] = this.settings.siteToken;
       }
 
-      if (!withPreviewParam) {
+      if (!tokenized) {
         const previewUrl = Craft.getUrl(url, params);
 
         if (asPromise) {
