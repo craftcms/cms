@@ -1357,8 +1357,10 @@ Craft.ElementEditor = Garnish.Base.extend(
         (previewParam || !this.settings.isLive);
 
       if (tokenized && previewParam) {
-        // Live Preview reloads the same tokenized URL after each change,
-        // so randomize it so CDNs don't return cached pages
+        // Live Preview keeps the same token for the whole session, but the param value changes
+        // after each content change, so every refresh points the iframe at a new URL. That keeps
+        // CDNs from returning cached pages, and is much more reliable than calling reload() on
+        // the iframe. Keep it that way when refactoring.
         params[previewParam] = this.settings.previewParamValue;
       }
 
