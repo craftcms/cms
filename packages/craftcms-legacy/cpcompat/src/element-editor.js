@@ -1245,14 +1245,11 @@ Craft.ElementEditor = Garnish.Base.extend(
      */
     getTokenizedPreviewUrl: function (url, previewParam, asPromise = true) {
       const params = {};
-      const tokenized =
-        this.settings.previewParamValue &&
-        (previewParam || !this.settings.isLive);
+      const tokenized = previewParam || !this.settings.isLive;
 
-      if (tokenized && previewParam) {
-        // The value changes after each content change, so every refresh points the iframe at a new URL. That keeps
-        // CDNs from returning cached pages, and is much more reliable than calling reload() on the iframe.
-        params[previewParam] = this.settings.previewParamValue;
+      if (previewParam) {
+        // The token makes it a preview, so the value doesn't matter
+        params[previewParam] = '1';
       }
 
       if (this.settings.siteToken) {
@@ -1695,7 +1692,6 @@ Craft.ElementEditor = Garnish.Base.extend(
         }
       }
 
-      this.settings.previewParamValue = response.data.previewParamValue;
       await this._afterUpdateFieldLayout(response);
       const newInitialDeltaValues = {};
 
@@ -2339,7 +2335,6 @@ Craft.ElementEditor = Garnish.Base.extend(
       previewTargets: [],
       previewToken: null,
       hashedPreviewToken: null,
-      previewParamValue: null,
       revisionId: null,
       fieldId: null,
       ownerId: null,

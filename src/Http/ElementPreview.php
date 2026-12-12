@@ -132,9 +132,6 @@ class ElementPreview
             'token' => $this->token(),
             'tokenDuration' => app(RouteTokens::class)->previewTokenDuration(),
             'tokenParam' => $config->routing->tokenParam,
-            // The `x-craft-live-preview` value. It changes with each payload, such as after a draft save, so each refresh
-            // loads a new URL and CDNs can't return a cached page.
-            'paramValue' => Crypt::encrypt(Str::random(10)),
             'siteTokenParam' => $config->routing->siteToken,
             'siteToken' => $this->siteToken(),
         ];

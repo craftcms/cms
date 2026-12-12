@@ -2,9 +2,6 @@ export interface PreviewUrlParams {
   /** The `tokenParam` config setting's name, and the token. */
   tokenParam: string;
   token: string;
-  /** `x-craft-preview` or `x-craft-live-preview`. */
-  previewParam: string;
-  paramValue: string;
   siteTokenParam: string;
   siteToken: string | null;
 }
@@ -20,7 +17,8 @@ export function tokenizedPreviewUrl(
 ): string {
   const tokenized = new URL(url, base);
 
-  tokenized.searchParams.set(params.previewParam, params.paramValue);
+  // Marks the request as Live Preview. The token makes it a preview, so the value doesn't matter.
+  tokenized.searchParams.set('x-craft-live-preview', '1');
 
   if (params.siteToken) {
     tokenized.searchParams.set(params.siteTokenParam, params.siteToken);
