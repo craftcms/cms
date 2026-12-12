@@ -42,18 +42,22 @@ interface ElementActionInterface extends ComponentInterface, ConfigurableCompone
     public function setElementType(string $elementType): void;
 
     /**
-     * Returns the ID the trigger element should have.
+     * Returns the ID the action’s trigger element should have in the legacy element index.
      *
-     * This should be overridden with something unique if the same action can be
-     * included multiple times for the same elements.
+     * Override this with something unique if the same action can be listed more than once,
+     * and pass the same value as the `triggerId` setting of `Craft.ElementActionTrigger`.
      *
-     * If this is overridden, ensure you configure the `Craft.ElementActionTrigger`
-     * JavaScript object with a `triggerId` setting, set to the same value.
+     * @deprecated in 6.0.0-beta.4. Only the legacy element index uses trigger IDs.
      */
     public function getTriggerId(): string;
 
     public function getTriggerLabel(): string;
 
+    /**
+     * Returns the action’s trigger markup for the legacy element index, or `null` to list it in the actions menu.
+     *
+     * @deprecated in 6.0.0-beta.4. Only the legacy element index renders trigger markup.
+     */
     public function getTriggerHtml(): ?string;
 
     public function getConfirmationMessage(): ?string;

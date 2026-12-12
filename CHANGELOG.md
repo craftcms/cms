@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- Deprecated `getTriggerHtml()` and `getTriggerId()` in `CraftCms\Cms\Element\Contracts\ElementActionInterface` and `CraftCms\Cms\Element\Actions\ElementAction`. ([#20592](https://github.com/craftcms/cms/pull/20592))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))

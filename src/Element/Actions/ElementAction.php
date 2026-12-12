@@ -56,6 +56,9 @@ abstract class ElementAction extends Component implements ElementActionInterface
         $this->elementType = $elementType;
     }
 
+    /**
+     * @deprecated in 6.0.0-beta.4. Only the legacy element index uses trigger IDs.
+     */
     public function getTriggerId(): string
     {
         return sprintf('%s-actiontrigger', static::class);
@@ -66,6 +69,9 @@ abstract class ElementAction extends Component implements ElementActionInterface
         return static::displayName();
     }
 
+    /**
+     * @deprecated in 6.0.0-beta.4. Only the legacy element index renders trigger markup.
+     */
     public function getTriggerHtml(): ?string
     {
         return null;
