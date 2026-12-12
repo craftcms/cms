@@ -45,6 +45,10 @@ readonly class RedirectPreviewParams
 
         // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect, with a single
         // leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
-        return new RedirectResponse((string) preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url), 301);
+        $response = new RedirectResponse((string) preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url), 301);
+
+        // Shared caches can store it, so crawlers that keep requesting a leaked URL don't reach Craft. SetHeaders and
+        // ResolveSite still send no-cache headers for control panel and site token requests.
+        return $response->setPublic();
     }
 }

@@ -33,6 +33,17 @@ it('redirects requests with a preview param but no valid token to the URL withou
     ],
 ]);
 
+it('lets shared caches store site redirects', function () {
+    $response = $this->get('/some-page?x-craft-preview=foo')
+        ->assertStatus(301)
+        ->assertHeader('Location', '/some-page')
+        ->assertHeaderMissing('Set-Cookie');
+
+    expect($response->headers->getCacheControlDirective('public'))->toBeTrue()
+        ->and($response->headers->hasCacheControlDirective('no-cache'))->toBeFalse()
+        ->and($response->headers->hasCacheControlDirective('private'))->toBeFalse();
+});
+
 it('leaves action requests alone, as they always get no-cache headers', function (string $url) {
     $this->get($url)->assertOk();
 })->with([
