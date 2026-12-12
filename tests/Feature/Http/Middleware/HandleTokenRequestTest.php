@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
-use CraftCms\Cms\Http\Middleware\RequireToken;
+use CraftCms\Cms\RouteToken\Model\RouteToken;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -13,6 +13,7 @@ use CraftCms\Cms\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\get;
 
@@ -68,25 +69,30 @@ it('adds the token to the context', function () {
     expect(Request::create('foo')->getHadToken())->toBeTrue();
 });
 
-it('does nothing more when the token does not return a route', function () {
-    $result = $this->middleware->handle(Request::create('foo', parameters: [
-        Cms::config()->routing->tokenParam => Str::random(32),
-    ]), fn () => 'bar');
+it('throws if the token is unknown or expired', function (Closure $token, bool $inHeader) {
+    $token = $token();
+    $request = $inHeader
+        ? Request::create('foo', server: ['HTTP_'.str_replace('-', '_', strtoupper(HandleTokenRequest::TOKEN_HEADER)) => $token])
+        : Request::create('foo', parameters: [Cms::config()->routing->tokenParam => $token]);
 
-    expect($result)->toBe('bar');
+    try {
+        $this->middleware->handle($request, fn () => 'bar');
+        $this->fail('Expected an exception');
+    } catch (HttpException $e) {
+        expect($e->getStatusCode())->toBe(400)
+            ->and($e->getMessage())->toBe('Invalid token');
+    }
+
     expect(Context::getHidden(HandleTokenRequest::TOKEN_KEY))->toBeNull();
-    expect(Request::create('foo')->getHadToken())->toBeFalse();
-});
+})->with([
+    'unknown' => fn () => Str::random(32),
+    'expired' => function () {
+        $token = app(RouteTokens::class)->createToken('token/route');
+        RouteToken::where('token', $token)->update(['expiryDate' => now()->subSecond()]);
 
-it('does not let an unknown token satisfy token-required routes', function () {
-    $this->middleware->handle(Request::create('foo', parameters: [
-        Cms::config()->routing->tokenParam => Str::random(32),
-    ]), fn () => 'bar');
-
-    $this->expectExceptionMessage('Valid token required');
-
-    app(RequireToken::class)->handle(Request::create('users/impersonate-with-token'), fn () => 'bar');
-});
+        return $token;
+    },
+])->with(['query param' => false, 'header' => true]);
 
 it('returns the response of the token route', function () {
     $token = app(RouteTokens::class)->createToken('token/route');
