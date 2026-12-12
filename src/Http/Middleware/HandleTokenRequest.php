@@ -46,9 +46,8 @@ readonly class HandleTokenRequest
 
         $tokenRoute = $this->tokens->getTokenRoute($token);
 
-        if ($tokenRoute === false) {
-            return $next($request);
-        }
+        // Unknown and expired tokens too, so a stale tokenized URL isn't served as if it had no token
+        abort_if($tokenRoute === false, 400, 'Invalid token');
 
         Context::addHidden(self::TOKEN_KEY, $token);
         Context::addHidden(self::HAD_TOKEN_KEY, true);
