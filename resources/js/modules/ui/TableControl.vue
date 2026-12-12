@@ -319,7 +319,9 @@
       : row;
     if (!cell) return;
 
-    const field = cell.querySelector('craft-field');
+    const field = [...cell.querySelectorAll('craft-field')].find(
+      (field) => !field.closest('[hidden]')
+    );
     if (field && 'updateComplete' in field) await field.updateComplete;
     const control = field?.querySelector<HTMLElement>('[slot="input"]');
     if (control && 'updateComplete' in control) await control.updateComplete;

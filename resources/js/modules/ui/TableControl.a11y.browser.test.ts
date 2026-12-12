@@ -368,8 +368,21 @@ it('labels a column without a heading “Value” only on phone-width screens', 
   expect(visibleText()).toEqual(['Value']);
 });
 
-it('names each cell’s help button and keeps Enter navigation on the inputs on phone-width screens', async () => {
+it('names each cell’s help button and keeps row focus on the inputs on phone-width screens', async () => {
   const nameCell = (scope: string[]): UiNodePayload[] => [
+    {
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+      component: 'craft:field',
+      props: {label: 'ID', labelSrOnly: true},
+      control: {
+        type: 'CraftCms\\Cms\\Ui\\Controls\\Hidden',
+        component: 'craft:hidden',
+        props: {},
+        path: [...scope, 'id'],
+        mode: 'editable',
+        deltaGroup: ['info'],
+      },
+    },
     {
       type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
       component: 'craft:field',
@@ -390,7 +403,12 @@ it('names each cell’s help button and keeps Enter navigation on the inputs on 
     refreshable: false,
     globalErrors: [],
     errors: [],
-    values: {info: [{name: 'Alpha'}, {name: 'Beta'}]},
+    values: {
+      info: [
+        {id: '1', name: 'Alpha'},
+        {id: '2', name: 'Beta'},
+      ],
+    },
     nodes: [
       {
         type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
@@ -405,6 +423,7 @@ it('names each cell’s help button and keeps Enter navigation on the inputs on 
           mode: 'editable',
           props: {
             columns: {
+              id: {heading: 'ID', type: 'hidden'},
               name: {
                 heading: 'Name',
                 type: 'singleline',
@@ -450,6 +469,9 @@ it('names each cell’s help button and keeps Enter navigation on the inputs on 
   expect(root.querySelectorAll('tbody tr')).toHaveLength(rowsBefore);
   expect(icon.contains(document.activeElement)).toBe(true);
   await userEvent.keyboard('{Escape}');
+
+  (root.querySelector('[data-add-row]') as HTMLElement).click();
+  await vi.waitFor(() => expect(document.activeElement).toBe(input(3)));
 });
 
 it('labels inputs from their own table when tables share column keys', async () => {
