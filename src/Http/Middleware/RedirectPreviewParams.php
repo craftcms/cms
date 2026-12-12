@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Support\Url;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -14,7 +13,9 @@ use Illuminate\Http\Request;
  * same URL without the param, so leaked preview URLs end up at a page shared caches can store. {@see HandleTokenRequest}
  * rejects unknown and expired tokens before this runs.
  *
- * It runs inside {@see SetHeaders}, so the redirect gets the same cache and robots headers as any other response.
+ * Action requests are left alone, as they always get no-cache headers, and {@see HandleActionRequest} has already
+ * replaced their URI. It runs inside {@see SetHeaders}, so the redirect gets the same cache and robots headers as any
+ * other response.
  *
  * @since 6.0.0
  */
@@ -27,12 +28,20 @@ readonly class RedirectPreviewParams
         if (
             ! in_array($request->getMethod(), ['GET', 'HEAD'], true) ||
             $request->getHadToken() ||
+            $request->isActionRequest() ||
             ! array_any(self::PREVIEW_PARAMS, fn (string $param): bool => $request->query->has($param))
         ) {
             return $next($request);
         }
 
-        $url = Url::removeParam($request->getRequestUri(), self::PREVIEW_PARAMS);
+        // Only the preview params go, and the rest of the query string stays byte for byte, so signed URLs still match
+        [$path, $query] = array_pad(explode('?', $request->getRequestUri(), 2), 2, '');
+        $params = array_filter(explode('&', $query), fn (string $param): bool => $param !== '' && ! in_array(
+            preg_replace('/\[.*$/', '', urldecode(explode('=', $param, 2)[0])),
+            self::PREVIEW_PARAMS,
+            true,
+        ));
+        $url = $params === [] ? $path : $path.'?'.implode('&', $params);
 
         // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect, with a single
         // leading slash, so `//evil.example/` can't turn it into a protocol-relative URL

@@ -27,6 +27,17 @@ it('redirects requests with a preview param but no valid token to the URL withou
 })->with([
     'x-craft-preview' => ['x-craft-preview=foo&bar=baz', '/preview-page?bar=baz'],
     'x-craft-live-preview' => ['x-craft-live-preview=foo', '/preview-page'],
+    'other params kept byte for byte' => [
+        'name=Hello%20World&x-craft-preview=foo&tags[]=a%2Bb&x-craft-live-preview[]=bar&signature=a.b%2Fc',
+        '/preview-page?name=Hello%20World&tags[]=a%2Bb&signature=a.b%2Fc',
+    ],
+]);
+
+it('leaves action requests alone, as they always get no-cache headers', function (string $url) {
+    $this->get($url)->assertOk();
+})->with([
+    'action path' => '/actions/app/health-check?foo=bar&x-craft-preview=1',
+    'action param' => '/?action=app/health-check&foo=bar&x-craft-preview=1',
 ]);
 
 it('rejects expired tokens rather than redirecting', function () {
