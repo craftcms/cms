@@ -226,14 +226,14 @@ class Application extends \yii\web\Application
                 ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
             ) {
                 // Only the preview params go, and the rest of the query string stays byte for byte, so signed URLs
-                // still match
+                // still match. PHP parses each segment's name, as it does for $_GET, so every name it reads as a
+                // preview param goes, and the redirect can't point back to itself.
                 [$path, $query] = array_pad(explode('?', $request->getUrl(), 2), 2, '');
-                $params = array_filter(explode('&', $query), fn(string $param) => $param !== '' && !in_array(
-                    preg_replace('/\[.*$/', '', urldecode(explode('=', $param, 2)[0])),
-                    ['x-craft-preview', 'x-craft-live-preview'],
-                    true,
-                ));
-                $url = $params ? $path . '?' . implode('&', $params) : $path;
+                $params = array_filter(explode('&', $query), function(string $param) {
+                    parse_str($param, $parsed);
+                    return !array_intersect(array_keys($parsed), ['x-craft-preview', 'x-craft-live-preview']);
+                });
+                $url = implode('', $params) === '' ? $path : $path . '?' . implode('&', $params);
 
                 // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect,
                 // with a single leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
