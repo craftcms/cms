@@ -225,9 +225,18 @@ class Application extends \yii\web\Application
                 $request->getToken() === null &&
                 ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
             ) {
+                // Only the preview params go, and the rest of the query string stays byte for byte, so signed URLs
+                // still match. PHP parses each segment's name, as it does for $_GET, so every name it reads as a
+                // preview param goes, and the redirect can't point back to itself.
+                [$path, $query] = array_pad(explode('?', $request->getUrl(), 2), 2, '');
+                $params = array_filter(explode('&', $query), function(string $param) {
+                    parse_str($param, $parsed);
+                    return !array_intersect(array_keys($parsed), ['x-craft-preview', 'x-craft-live-preview']);
+                });
+                $url = implode('', $params) === '' ? $path : $path . '?' . implode('&', $params);
+
                 // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect,
                 // with a single leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
-                $url = UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']);
                 $headers->set('Location', preg_replace('/^[\/\\\\\s\x00-\x1f]+/', '/', $url));
                 $response->setStatusCode(301);
                 return $response;
