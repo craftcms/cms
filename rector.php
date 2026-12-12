@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
@@ -95,6 +96,8 @@ return RectorConfig::configure()
             __DIR__ . '/src/test/mockclasses/ToString.php',
         ],
     ])
+    // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
+    ->withCache(cacheClass: FileCacheStorage::class)
     ->withPhpSets(php80: true)
     ->withTypeCoverageLevel(6)
     ->withDeadCodeLevel(30)
