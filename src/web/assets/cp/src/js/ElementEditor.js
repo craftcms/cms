@@ -1352,21 +1352,21 @@ Craft.ElementEditor = Garnish.Base.extend(
      */
     getTokenizedPreviewUrl: function (url, previewParam, asPromise = true) {
       const params = {};
-      const withPreviewParam =
+      const tokenized =
         this.settings.previewParamValue &&
         (previewParam || !this.settings.isLive);
 
-      if (withPreviewParam) {
-        // Randomize the URL so CDNs don't return cached pages
-        params[previewParam || 'x-craft-preview'] =
-          this.settings.previewParamValue;
+      if (tokenized && previewParam) {
+        // Live Preview reloads the same tokenized URL after each change,
+        // so randomize it so CDNs don't return cached pages
+        params[previewParam] = this.settings.previewParamValue;
       }
 
       if (this.settings.siteToken) {
         params[Craft.siteToken] = this.settings.siteToken;
       }
 
-      if (!withPreviewParam) {
+      if (!tokenized) {
         const previewUrl = Craft.getUrl(url, params);
 
         if (asPromise) {

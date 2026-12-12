@@ -716,15 +716,11 @@ class UrlHelper
                 }
 
                 if (
-                    !isset($params['x-craft-preview']) &&
                     !isset($params['x-craft-live-preview']) &&
-                    $request->getIsPreview()
+                    $request->getIsPreview() &&
+                    ($previewToken = $request->getQueryParam('x-craft-live-preview')) !== null
                 ) {
-                    if (($previewToken = $request->getQueryParam('x-craft-preview')) !== null) {
-                        $params['x-craft-preview'] = $previewToken;
-                    } elseif (($previewToken = $request->getQueryParam('x-craft-live-preview')) !== null) {
-                        $params['x-craft-live-preview'] = $previewToken;
-                    }
+                    $params['x-craft-live-preview'] = $previewToken;
                 }
             }
         }

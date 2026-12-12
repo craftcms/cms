@@ -229,13 +229,13 @@ class UrlHelperTest extends TestCase
         $this->tester->mockCraftMethods('request', [
             'getToken' => 't0k3n',
             'getIsPreview' => true,
-            'getQueryParam' => fn(string $name) => $name === 'x-craft-preview' ? 'p4r4m' : null,
+            'getQueryParam' => fn(string $name) => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
         ]);
         $this->tester->mockCraftMethods('tokens', [
             'getRemainingTokenUsages' => 1,
         ]);
 
-        self::assertSame(TestSetup::SITE_URL . 'endpoint?token=t0k3n&x-craft-preview=p4r4m', UrlHelper::siteUrl('endpoint'));
+        self::assertSame(TestSetup::SITE_URL . 'endpoint?token=t0k3n&x-craft-live-preview=p4r4m', UrlHelper::siteUrl('endpoint'));
         self::assertSame(Craft::getAlias('@web/index.php?p=actions/endpoint'), UrlHelper::actionUrl('endpoint'));
     }
 

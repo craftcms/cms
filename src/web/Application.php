@@ -106,11 +106,6 @@ class Application extends \yii\web\Application
             throw new BadRequestHttpException('Invalid token');
         }
 
-        // Preview params are only valid alongside a token
-        if ($this->getRequest()->getPreviewParam() !== null && $this->getRequest()->getToken() === null) {
-            throw new BadRequestHttpException('Missing token');
-        }
-
         // Process resource requests before we do anything to establish the user session
         $this->_processResourceRequest();
 
@@ -165,6 +160,16 @@ class Application extends \yii\web\Application
     public function handleRequest($request, bool $skipSpecialHandling = false): BaseResponse
     {
         if (!$skipSpecialHandling) {
+            // Preview params do nothing without a token, so redirect to the URL without them
+            if (
+                ($request->getIsGet() || $request->getIsHead()) &&
+                $request->getToken() === null &&
+                ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
+            ) {
+                $url = UrlHelper::removeParams($request->getAbsoluteUrl(), ['x-craft-preview', 'x-craft-live-preview']);
+                return $this->getResponse()->redirect($url, 301);
+            }
+
             // Disable read/write splitting for most POST requests
             if (
                 $request->getIsPost() &&
@@ -186,7 +191,6 @@ class Application extends \yii\web\Application
             $response = $this->getResponse();
             $headers = $response->getHeaders();
             $generalConfig = $this->getConfig()->getGeneral();
-            // Preview params are only accepted alongside a token (see init())
             $hasToken = $request->getToken() !== null || $request->getSiteToken() !== null;
 
             // Set no-cache headers for all action/CP/tokenized requests
