@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page} from 'vite-plus/test/browser/context';
 import {createApp, h, nextTick, type App} from 'vue';
+import '../../../css/cp.css';
 import {createCpComponentRegistry} from '@/bootstrap/components';
 import UiRenderer from './UiRenderer.vue';
 import {registerUiComponents} from './register';
@@ -251,6 +252,120 @@ it('names each row after its heading column value when it has one', async () => 
       .soft(page.getByRole(role, {name, exact: true}).elements(), name)
       .toHaveLength(1);
   }
+});
+
+it('shows each cell’s column heading above its control only on phone-width screens', async () => {
+  await page.viewport(390, 720);
+  const root = await mount();
+  const table = root.querySelector('table')!;
+  const cellsWithControls = [
+    ...table.querySelectorAll<HTMLElement>('tbody tr:first-child td'),
+  ].filter((cell) => cell.querySelector('craft-field'));
+  expect(cellsWithControls).toHaveLength(Object.keys(roles).length);
+
+  const painted = (element: Element): boolean => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2
+    );
+    return box.width > 1 && hit !== null && element.contains(hit);
+  };
+
+  expect(table.querySelector('thead')!.getBoundingClientRect().height).toBe(0);
+  for (const cell of cellsWithControls) {
+    const heading = cell.querySelector(
+      'craft-field > [slot="label"] > [aria-hidden="true"]'
+    )!;
+    const control = cell.querySelector('craft-field > [slot="input"]')!;
+    expect
+      .soft(heading.textContent)
+      .toBe(columns[cell.dataset.column as keyof typeof columns].heading);
+    expect.soft(painted(heading), heading.textContent!).toBe(true);
+    expect
+      .soft(heading.getBoundingClientRect().bottom, heading.textContent!)
+      .toBeLessThanOrEqual(control.getBoundingClientRect().top);
+  }
+
+  await page.viewport(1024, 720);
+  await nextTick();
+  expect(
+    table.querySelector('thead')!.getBoundingClientRect().height
+  ).toBeGreaterThan(0);
+  for (const cell of cellsWithControls) {
+    const heading = cell.querySelector(
+      'craft-field > [slot="label"] > [aria-hidden="true"]'
+    )!;
+    expect.soft(painted(heading), heading.textContent!).toBe(false);
+  }
+});
+
+it('labels a column without a heading “Value” only on phone-width screens', async () => {
+  const untitled = (scope: string[]): UiNodePayload[] => [
+    {
+      type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+      component: 'craft:field',
+      props: {label: '', labelSrOnly: true},
+      control: {
+        type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+        component: 'craft:text',
+        props: {},
+        path: [...scope, 'col1'],
+        mode: 'editable',
+        deltaGroup: ['untitled'],
+      },
+    },
+  ];
+  await page.viewport(1024, 720);
+  const root = await mount({
+    scope: [],
+    refreshable: false,
+    globalErrors: [],
+    errors: [],
+    values: {untitled: [{col1: 'a'}]},
+    nodes: [
+      {
+        type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+        component: 'craft:field',
+        props: {},
+        control: {
+          type: 'CraftCms\\Cms\\Ui\\Controls\\Table',
+          component: 'craft:table',
+          nestsUis: true,
+          path: ['untitled'],
+          deltaGroup: ['untitled'],
+          mode: 'editable',
+          props: {
+            columns: {col1: {heading: '', type: 'singleline'}},
+            rowTemplate: {scope: [], refreshable: false, nodes: untitled([])},
+          },
+          uis: [
+            {
+              scope: ['untitled', '0'],
+              refreshable: false,
+              nodes: untitled(['untitled', '0']),
+            },
+          ],
+        },
+      },
+    ],
+  });
+  const visibleText = () =>
+    [...root.querySelectorAll('tbody td [slot="label"] span')]
+      .filter((span) => span.getBoundingClientRect().width > 1)
+      .map((span) => span.textContent!.trim());
+
+  expect(
+    page.getByRole('textbox', {name: ', row 1', exact: true}).elements()
+  ).toHaveLength(1);
+  expect(visibleText()).toEqual([]);
+
+  await page.viewport(390, 720);
+  await nextTick();
+  expect(
+    page.getByRole('textbox', {name: 'Value, row 1', exact: true}).elements()
+  ).toHaveLength(1);
+  expect(visibleText()).toEqual(['Value']);
 });
 
 it('labels inputs from their own table when tables share column keys', async () => {
