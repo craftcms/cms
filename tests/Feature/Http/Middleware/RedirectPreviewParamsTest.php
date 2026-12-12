@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Middleware\RedirectPreviewParams;
+use CraftCms\Cms\RouteToken\Model\RouteToken;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -26,8 +27,14 @@ it('redirects requests with a preview param but no valid token to the URL withou
 })->with([
     'x-craft-preview' => ['x-craft-preview=foo&bar=baz', '/preview-page?bar=baz'],
     'x-craft-live-preview' => ['x-craft-live-preview=foo', '/preview-page'],
-    'expired token' => ['x-craft-live-preview=foo&token=expired', '/preview-page'],
 ]);
+
+it('rejects expired tokens rather than redirecting', function () {
+    $token = app(RouteTokens::class)->createToken('preview-page');
+    RouteToken::where('token', $token)->update(['expiryDate' => now()->subSecond()]);
+
+    $this->get("/preview-page?x-craft-live-preview=foo&token=$token")->assertStatus(400);
+});
 
 it('redirects HEAD requests', function () {
     $this->call('HEAD', '/preview-page?x-craft-preview=foo')

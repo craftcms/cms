@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Redirects GET and HEAD requests that have an `x-craft-preview` or `x-craft-live-preview` param but no valid token to
- * the same URL without the param, or the expired token, so leaked preview URLs end up at a page shared caches can store.
+ * Redirects GET and HEAD requests that have an `x-craft-preview` or `x-craft-live-preview` param but no token to the
+ * same URL without the param, so leaked preview URLs end up at a page shared caches can store. {@see HandleTokenRequest}
+ * rejects unknown and expired tokens before this runs.
  *
  * It runs inside {@see SetHeaders}, so the redirect gets the same cache and robots headers as any other response.
  *
@@ -21,10 +21,6 @@ use Illuminate\Http\Request;
 readonly class RedirectPreviewParams
 {
     private const array PREVIEW_PARAMS = ['x-craft-preview', 'x-craft-live-preview'];
-
-    public function __construct(
-        private GeneralConfig $generalConfig,
-    ) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
@@ -36,10 +32,7 @@ readonly class RedirectPreviewParams
             return $next($request);
         }
 
-        $url = Url::removeParam($request->getRequestUri(), [
-            ...self::PREVIEW_PARAMS,
-            $this->generalConfig->routing->tokenParam,
-        ]);
+        $url = Url::removeParam($request->getRequestUri(), self::PREVIEW_PARAMS);
 
         // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect, with a single
         // leading slash, so `//evil.example/` can't turn it into a protocol-relative URL
