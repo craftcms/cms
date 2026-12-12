@@ -3,7 +3,13 @@
 ## Unreleased
 
 - Editable tables now stack their cells on phone-width screens, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
+- `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))
@@ -11,6 +17,7 @@
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
+- Fixed a bug where requests with an unknown or expired token were handled as if they had no token, rather than getting a 400 response. ([#21674](https://github.com/craftcms/cms/pull/21674))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

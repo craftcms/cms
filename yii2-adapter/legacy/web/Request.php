@@ -676,6 +676,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      *
      * @return string|null
      * @since 5.10.6
+     * @deprecated in 6.0.0. [[getIsPreview()]] should be used to tell whether this is a preview request.
      */
     public function getPreviewParam(): ?string
     {
@@ -703,19 +704,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     public function getIsPreview(): bool
     {
-        $previewParamValue = $this->getPreviewParam();
-        if (!$previewParamValue) {
-            return false;
-        }
-
-        try {
-            Crypt::decrypt($previewParamValue);
-        } catch (DecryptException) {
-            return false;
-        }
-
-        // If there's a token but it expired, they're looking at the live site
-        return !$this->getHadToken() || $this->getToken() !== null;
+        return request()->isPreview();
     }
 
     /**
