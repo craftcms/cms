@@ -160,19 +160,6 @@ class Application extends \yii\web\Application
     public function handleRequest($request, bool $skipSpecialHandling = false): BaseResponse
     {
         if (!$skipSpecialHandling) {
-            // Preview params do nothing without a token, so redirect to the URL without them
-            if (
-                ($request->getIsGet() || $request->getIsHead()) &&
-                $request->getToken() === null &&
-                ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
-            ) {
-                // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect
-                $response = $this->getResponse();
-                $response->getHeaders()->set('Location', UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']));
-                $response->setStatusCode(301);
-                return $response;
-            }
-
             // Disable read/write splitting for most POST requests
             if (
                 $request->getIsPost() &&
@@ -230,6 +217,18 @@ class Application extends \yii\web\Application
             } else {
                 // In case PHP is already setting one
                 header_remove('X-Powered-By');
+            }
+
+            // Preview params do nothing without a token, so redirect to the URL without them
+            if (
+                ($request->getIsGet() || $request->getIsHead()) &&
+                $request->getToken() === null &&
+                ($request->getQueryParam('x-craft-preview') !== null || $request->getQueryParam('x-craft-live-preview') !== null)
+            ) {
+                // Keep the Location relative, so a spoofed Host header can't end up in a cacheable redirect
+                $headers->set('Location', UrlHelper::removeParams($request->getUrl(), ['x-craft-preview', 'x-craft-live-preview']));
+                $response->setStatusCode(301);
+                return $response;
             }
 
             // Process install requests
