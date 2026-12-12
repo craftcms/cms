@@ -769,7 +769,7 @@
     padding-inline: var(--c-spacing-xs);
   }
 
-  @media (width < 40rem) {
+  @media (width < var(--breakpoint-sm)) {
     .row-actions > div {
       flex-direction: column;
     }
