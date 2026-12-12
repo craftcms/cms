@@ -39,7 +39,8 @@ readonly class RedirectPreviewParams
         // and the redirect can't point back to itself.
         [$path, $query] = array_pad(explode('?', $request->getRequestUri(), 2), 2, '');
         $params = array_filter(explode('&', $query), function (string $param): bool {
-            parse_str($param, $parsed);
+            // An over-nested name, which PHP drops, gets a warning that Laravel would turn into an exception
+            @parse_str($param, $parsed);
 
             return array_intersect(array_keys($parsed), self::PREVIEW_PARAMS) === [];
         });

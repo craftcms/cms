@@ -97,6 +97,23 @@ it('sends the usual headers with site token redirects', function () {
         ->and($response->headers->get('Cache-Control'))->toContain('no-store');
 });
 
+it('keeps over-nested params without an error', function () {
+    // PHP only warns about over-nested names with `display_errors` off, as Laravel sets it outside tests
+    $nested = 'a'.str_repeat('[b]', 70).'=1';
+    $request = Request::create('/preview-page?x-craft-preview=foo');
+    $request->server->set('REQUEST_URI', "/preview-page?$nested&x-craft-preview=foo");
+    $displayErrors = ini_set('display_errors', '0');
+
+    try {
+        $response = app(RedirectPreviewParams::class)->handle($request, fn () => new Response('page'));
+    } finally {
+        ini_set('display_errors', (string) $displayErrors);
+    }
+
+    expect($response->getStatusCode())->toBe(301)
+        ->and($response->headers->get('Location'))->toBe("/preview-page?$nested");
+});
+
 it('keeps the redirect on the same host', function (string $requestUri) {
     $request = Request::create('/preview-page?x-craft-preview=foo', server: ['HTTP_HOST' => 'evil.example']);
     $request->server->set('REQUEST_URI', $requestUri);
