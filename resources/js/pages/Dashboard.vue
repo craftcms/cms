@@ -31,6 +31,7 @@
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
   import {askTabName} from '@/modules/dashboard/askTabName';
+  import {confirmTabRemoval} from '@/modules/dashboard/confirmInDialog';
 
   /** A tab of the user's dashboard. `own` is set for tabs they added. */
   type DashboardTab = {
@@ -216,15 +217,7 @@
     const tab = tabByKey(key);
     const count = tab.widgets.length;
 
-    if (
-      count &&
-      !window.confirm(
-        t(
-          'Remove “{name}”? Its {num, number} {num, plural, =1{widget} other{widgets}} will be removed with it.',
-          {name: tab.name, num: count}
-        )
-      )
-    ) {
+    if (count && !(await confirmTabRemoval(tab.name, count))) {
       return;
     }
 

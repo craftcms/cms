@@ -33,6 +33,10 @@
   } from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
   import {askTabName} from '@/modules/dashboard/askTabName';
+  import {
+    confirmInDialog,
+    confirmTabRemoval,
+  } from '@/modules/dashboard/confirmInDialog';
 
   /**
    * A widget in the builder. Customizations know widgets by their keys; the
@@ -570,21 +574,13 @@
    * inherited widgets moved onto it go back to their inherited tab. An
    * inherited tab is hidden, with its widgets, so it can be restored.
    */
-  function removeTab(key: string) {
+  async function removeTab(key: string) {
     const tab = tabInfo(key);
     const count =
       settingsTabs.value.find((current) => current.key === key)?.widgets
         .length ?? 0;
 
-    if (
-      count &&
-      !window.confirm(
-        t(
-          'Remove “{name}”? Its {num, number} {num, plural, =1{widget} other{widgets}} will be removed with it.',
-          {name: tab.name, num: count}
-        )
-      )
-    ) {
+    if (count && !(await confirmTabRemoval(tab.name, count))) {
       return;
     }
 
@@ -618,12 +614,14 @@
   }
 
   /** Only resets the builder; nothing changes until the dashboard is saved. */
-  function reset(): void {
+  async function reset(): Promise<void> {
     if (
       form.isDirty &&
-      !window.confirm(
-        t('Reset the dashboard? Your unsaved changes will be lost.')
-      )
+      !(await confirmInDialog({
+        label: t('Reset to defaults'),
+        message: t('Reset the dashboard? Your unsaved changes will be lost.'),
+        confirmLabel: t('Reset'),
+      }))
     ) {
       return;
     }
