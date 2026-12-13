@@ -52,3 +52,36 @@ test('empty params check each placement of a relation field used twice in a layo
         ->and($ids('otherEntries', ':empty:'))->toBe([$missing, $empty, $first, $onceEmpty, $onceFilled])
         ->and($ids('otherEntries', ':notempty:'))->toBe([$second]);
 });
+
+test('empty params combined with related element IDs match either condition', function () {
+    $field = Field::factory()->create(['handle' => 'relatedEntries', 'type' => Entries::class]);
+    app(Fields::class)->invalidateCaches();
+    app(Fields::class)->refreshFields();
+
+    $layout = FieldLayout::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $field->uid]),
+    ])->create();
+    $target = EntryModel::factory()->create()->id;
+    $otherTarget = EntryModel::factory()->create()->id;
+
+    $saveEntry = function (array $relatedIds) use ($layout): int {
+        $entry = entryQuery()->id(EntryModel::factory()->withFieldLayout($layout)->create()->id)->one();
+        $entry->setFieldValue('relatedEntries', $relatedIds);
+        expect(Elements::saveElement($entry))->toBeTrue();
+
+        return $entry->id;
+    };
+
+    $empty = $saveEntry([]);
+    $relatedToTarget = $saveEntry([$target]);
+    $relatedToOther = $saveEntry([$otherTarget]);
+
+    $ids = fn (array $value) => entryQuery()
+        ->id([$empty, $relatedToTarget, $relatedToOther])
+        ->relatedEntries($value)
+        ->orderBy('elements.id')
+        ->ids();
+
+    expect($ids([':empty:', $target]))->toBe([$empty, $relatedToTarget])
+        ->and($ids([':notempty:', $target]))->toBe([$relatedToTarget, $relatedToOther]);
+});
