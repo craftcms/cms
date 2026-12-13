@@ -103,7 +103,10 @@ class MigrateCommand extends Command implements Isolatable
             return self::FAILURE;
         }
 
-        $this->prepareProjectConfig($projectConfig);
+        // Previews can't write the project config YAML
+        if (! $this->option('pretend')) {
+            $this->prepareProjectConfig($projectConfig);
+        }
 
         $this->updates = $updates;
         $this->plugins = $plugins;
@@ -203,10 +206,15 @@ class MigrateCommand extends Command implements Isolatable
             return;
         }
 
-        // Only print the SQL; leave maintenance mode and the stored versions alone
+        // Only print the SQL; leave maintenance mode, the stored versions, and the project config alone
         if ($this->option('pretend')) {
-            foreach ($migrationsByTrack as $track => $migrations) {
-                $this->getMigrator($track)->run(options: ['pretend' => true]);
+            try {
+                foreach ($migrationsByTrack as $track => $migrations) {
+                    $this->getMigrator($track)->run(options: ['pretend' => true]);
+                }
+            } finally {
+                // Discard project config changes, which would otherwise be saved when the command finishes
+                app(ProjectConfig::class)->reset();
             }
 
             return;

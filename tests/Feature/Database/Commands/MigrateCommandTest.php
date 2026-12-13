@@ -53,6 +53,7 @@ it('only prints the SQL when pretending', function () {
         public function up(): void
         {
             Illuminate\Support\Facades\Schema::create("pretend_test", fn ($table) => $table->id());
+            CraftCms\Cms\Support\Facades\ProjectConfig::set("pretendTest", true);
         }
     };');
 
@@ -62,16 +63,36 @@ it('only prints the SQL when pretending', function () {
             '--pretend' => true,
             '--no-interaction' => true,
         ])
-            ->expectsOutputToContain('create table "pretend_test"')
+            ->expectsOutputToContain('create table '.Schema::getConnection()->getSchemaGrammar()->wrapTable('pretend_test'))
             ->doesntExpectOutputToContain('maintenance mode')
             ->assertSuccessful();
     } finally {
         File::delete($migration);
     }
 
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->flushChanges();
+    $projectConfig->reset();
+
     expect(Schema::hasTable('pretend_test'))->toBeFalse()
+        ->and($projectConfig->get('pretendTest'))->toBeNull()
         ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
         ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0');
+});
+
+it('does not write the project config YAML when pretending', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->writeYamlAutomatically = true;
+
+    expect($projectConfig->getDoesExternalConfigExist())->toBeFalse();
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--pretend' => true,
+        '--track' => 'custom',
+    ])->assertSuccessful();
+
+    expect($projectConfig->getDoesExternalConfigExist())->toBeFalse();
 });
 
 it('leaves a Yii-era migration table alone when pretending', function () {
