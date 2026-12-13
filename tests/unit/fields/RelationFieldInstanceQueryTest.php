@@ -8,6 +8,7 @@
 namespace crafttests\unit\fields;
 
 use Craft;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\Entries;
@@ -110,7 +111,7 @@ class RelationFieldInstanceQueryTest extends TestCase
         Craft::configure($query, [$handle => $value($this->targetA, $this->targetB)]);
 
         self::assertSame(
-            array_map(fn(int $i) => $this->sourceIds[$i], $expected),
+            array_map(fn(int $i): int => $this->sourceIds[$i], $expected),
             $query->ids(),
         );
     }
@@ -118,13 +119,13 @@ class RelationFieldInstanceQueryTest extends TestCase
     public static function queryDataProvider(): array
     {
         return [
-            'first, ID' => ['firstEntries', fn(int $a, int $b) => [$b], [1]],
-            'second, ID' => ['secondEntries', fn(int $a, int $b) => [$a], [2]],
-            'first, any of' => ['firstEntries', fn(int $a, int $b) => [$a, $b], [0, 1]],
-            'first, all of' => ['firstEntries', fn(int $a, int $b) => ['and', $a, $b], []],
-            'second, all of' => ['secondEntries', fn(int $a, int $b) => ['and', $a, $b], [2]],
-            'first, element' => ['firstEntries', fn(int $a, int $b) => [Entry::find()->id($b)->status(null)->one()], [1]],
-            'second, element query' => ['secondEntries', fn(int $a, int $b) => Entry::find()->id($b)->status(null), [0, 2]],
+            'first, ID' => ['firstEntries', fn(int $a, int $b): array => [$b], [1]],
+            'second, ID' => ['secondEntries', fn(int $a, int $b): array => [$a], [2]],
+            'first, any of' => ['firstEntries', fn(int $a, int $b): array => [$a, $b], [0, 1]],
+            'first, all of' => ['firstEntries', fn(int $a, int $b): array => ['and', $a, $b], []],
+            'second, all of' => ['secondEntries', fn(int $a, int $b): array => ['and', $a, $b], [2]],
+            'first, element' => ['firstEntries', fn(int $a, int $b): array => [Entry::find()->id($b)->status(null)->one()], [1]],
+            'second, element query' => ['secondEntries', fn(int $a, int $b): EntryQuery => Entry::find()->id($b)->status(null), [0, 2]],
         ];
     }
 
