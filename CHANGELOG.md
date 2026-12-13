@@ -27,6 +27,7 @@
 - Fixed a bug where relational fields offered to paste elements their criteria excluded by ID. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Author” condition rules whose IDs resolved to nothing excluded entries from queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Uploaded By” condition rules matched assets by uploaders other than the first one listed, unlike their queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
+- Fixed an error that occurred on volume asset indexes sorted by a custom field.
 
 ## 6.0.0-beta.4 - 2026-12-10
 
