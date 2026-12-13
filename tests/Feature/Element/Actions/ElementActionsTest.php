@@ -75,6 +75,38 @@ it('flags non-bulk actions when serializing action items', function () {
         ->and($flags[Delete::class] ?? null)->toBeNull();
 });
 
+it('asks with a danger button only for destructive actions', function () {
+    $publish = new class extends ElementAction
+    {
+        public function getTriggerLabel(): string
+        {
+            return 'Publish';
+        }
+
+        public function getConfirmationMessage(): string
+        {
+            return 'Publish these?';
+        }
+
+        public function performAction(ElementQueryInterface $query): bool
+        {
+            return true;
+        }
+    };
+
+    $delete = $this->elementActions->createAction(Delete::class, Entry::class);
+    [$publishItem, $deleteItem] = $this->elementActions->serializeActionItems([$publish, $delete]);
+
+    expect($deleteItem['action']['confirm'])->toMatchArray([
+        'label' => $deleteItem['label'],
+        'variant' => 'danger',
+    ])
+        ->and($publishItem['action']['confirm'])->toBe([
+            'message' => 'Publish these?',
+            'label' => 'Publish',
+        ]);
+});
+
 it('serializes client-owned element actions as events', function () {
     $actions = $this->elementActions->availableActions(Entry::class, '*', Entry::find());
     $items = collect($this->elementActions->serializeActionItems($actions))->keyBy('key');
