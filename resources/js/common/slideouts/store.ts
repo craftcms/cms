@@ -94,6 +94,20 @@ export function setSlideoutDirtyCheck(
   }
 }
 
+/**
+ * Panels whose screens are saving. They stay open until the save finishes, so
+ * its result isn't lost with them, except when closed with `force`.
+ */
+const busyPanels = new Set<string>();
+
+export function setSlideoutBusy(id: string, busy: boolean): void {
+  if (busy) {
+    busyPanels.add(id);
+  } else {
+    busyPanels.delete(id);
+  }
+}
+
 function anyDirty(ids: string[]): boolean {
   return ids.some((id) => {
     try {
@@ -107,6 +121,10 @@ function anyDirty(ids: string[]): boolean {
 
 /** Returns false when the user chooses to keep editing. */
 function confirmDiscard(ids: string[]): boolean {
+  if (ids.some((id) => busyPanels.has(id))) {
+    return false;
+  }
+
   if (!anyDirty(ids)) {
     return true;
   }
@@ -371,6 +389,7 @@ function removePanel(id: string, {restoreFocus = true} = {}): void {
   const [panel] = panels.splice(index, 1);
   if (panel) leaving.push(panel);
   dirtyChecks.delete(id);
+  busyPanels.delete(id);
   panel?.onClosed?.();
 
   if (restoreFocus && panel) {

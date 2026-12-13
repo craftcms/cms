@@ -26,7 +26,7 @@
   import DashboardSettings from '@/modules/dashboard/DashboardSettings.vue';
   import WidgetSettings from '@/modules/dashboard/WidgetSettings.vue';
   import {openWidgetSettings as openWidgetSettingsSlideout} from '@/modules/dashboard/widgetSettingsSlideout';
-  import {closeSlideout} from '@/common/slideouts';
+  import {closeSlideout, setSlideoutBusy} from '@/common/slideouts';
   import {useDashboard} from '@/modules/dashboard/useDashboard';
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
@@ -405,6 +405,8 @@
   const editedSettings = shallowRef('');
   let editingPanel: string | null = null;
   let savedWidget: DashboardWidget | false | null = null;
+  /** Whether the settings are saving, during which they stay open. */
+  let saving = false;
 
   /** Opens a widget's settings by its ID, wherever it is. */
   function openWidgetSettings(id: number) {
@@ -428,6 +430,7 @@
     editing.value = {widget, tab};
     editedSettings.value = '';
     savedWidget = null;
+    saving = false;
     let body: HTMLElement | null = null;
 
     const panel = openWidgetSettingsSlideout({
@@ -472,7 +475,12 @@
   }
 
   function closeWidgetSettings() {
-    if (editingPanel) closeSlideout(editingPanel, {force: true});
+    if (editingPanel && !saving) closeSlideout(editingPanel, {force: true});
+  }
+
+  function widgetProcessing(processing: boolean) {
+    saving = processing;
+    if (editingPanel) setSlideoutBusy(editingPanel, processing);
   }
 
   function widgetSaved(result: DashboardWidget | false) {
@@ -480,8 +488,9 @@
     if (!current) return;
 
     savedWidget = result || current.widget;
+    saving = false;
     savedOn(current.widget, result, current.tab);
-    closeWidgetSettings();
+    if (editingPanel) closeSlideout(editingPanel, {force: true});
   }
 
   /** The widget whose settings form is showing, to say when it goes. */
@@ -731,6 +740,7 @@
         hide-actions
         @saved="widgetSaved"
         @cancel="closeWidgetSettings"
+        @processing="widgetProcessing"
         @change="editedSettings = widgetForm?.values() ?? ''"
         @vue:mounted="formToggled(true)"
         @vue:before-unmount="formToggled(false)"

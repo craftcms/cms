@@ -14,7 +14,6 @@ use CraftCms\Cms\Dashboard\Widgets\Markdown as MarkdownWidget;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Shared\Enums\Color;
-use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Models\User;
@@ -573,10 +572,28 @@ class Dashboard
             return false;
         }
 
+        $widgetModel = $this->getUserWidgetModelById($widget->id);
+        $inherited = $widgetModel->inheritedKey === null
+            ? null
+            : $this->resolvableWidgets()[$widgetModel->inheritedKey] ?? null;
+        $inheritedWidget = $inherited === null ? null : $this->createWidget($inherited);
+        $changedSettings = null;
+
+        // Only what differs from the inherited widget is kept.
+        if ($inheritedWidget !== null) {
+            $inheritedSettings = $inheritedWidget->getSettings();
+            $changedSettings = array_filter(
+                $widget->getSettings(),
+                fn (mixed $value, string $name) => ! array_key_exists($name, $inheritedSettings) || ! $this->customizer->same($value, $inheritedSettings[$name]),
+                ARRAY_FILTER_USE_BOTH,
+            );
+        }
+
         /**
-         * Legacy widgets run validation through the ->validate() method.
+         * Legacy widgets run validation through the ->validate() method. Inherited settings were validated where
+         * they were set, which may allow more, such as templates in project config.
          */
-        if ($runValidation && ! $widget->validate()) {
+        if ($runValidation && ! $widget->validate($changedSettings === null ? null : array_keys($changedSettings))) {
             Log::info('Widget not saved due to validation error.', ['widget' => $widget]);
 
             throw ValidationException::withMessages($widget->getFirstErrors());
@@ -585,21 +602,9 @@ class Dashboard
         DB::beginTransaction();
 
         try {
-            $widgetModel = $this->getUserWidgetModelById($widget->id);
-            $inherited = $widgetModel->inheritedKey === null
-                ? null
-                : $this->resolvableWidgets()[$widgetModel->inheritedKey] ?? null;
-
-            if ($inherited !== null) {
-                // Only what differs from the inherited widget is kept.
-                $inheritedWidget = $this->createWidget($inherited);
-                $inheritedSettings = $inheritedWidget->getSettings();
+            if ($inheritedWidget !== null && $changedSettings !== null) {
                 $widgetModel->color = $widget->color === $inheritedWidget->color ? null : ($widget->color ?? '');
-                $widgetModel->settings = array_filter(
-                    $widget->getSettings(),
-                    fn (mixed $value, string $name) => ! array_key_exists($name, $inheritedSettings) || Json::encode($value) !== Json::encode($inheritedSettings[$name]),
-                    ARRAY_FILTER_USE_BOTH,
-                ) ?: null;
+                $widgetModel->settings = $changedSettings ?: null;
             } else {
                 $widgetModel->type = $widget::class;
                 $widgetModel->color = $widget->color;

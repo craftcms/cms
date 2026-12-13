@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\Contracts\ProjectConfigCompatible;
 use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\CustomWidgets;
 use CraftCms\Cms\Dashboard\Dashboard;
+use CraftCms\Cms\Dashboard\DashboardCustomizer;
 use CraftCms\Cms\Dashboard\Widgets\Custom;
 use CraftCms\Cms\Dashboard\Widgets\Markdown;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
@@ -34,6 +35,7 @@ readonly class WidgetsController
 
     public function __construct(
         private Dashboard $dashboard,
+        private DashboardCustomizer $customizer,
         private CustomWidgets $customWidgets,
         private WidgetTypes $widgetTypes,
     ) {}
@@ -146,7 +148,16 @@ readonly class WidgetsController
             ? $widget->getSettings()
             : $request->input('settings', []);
 
-        Validator::validate($settings, $widget->getRules());
+        // Settings left as they were were validated where they were set, which may allow more, such as templates in
+        // project config.
+        $current = $widget->getSettings();
+        Validator::validate($settings, array_filter(
+            $widget->getRules(),
+            fn (mixed $rules, string $name) => ! array_key_exists($name, $settings)
+                || ! array_key_exists($name, $current)
+                || ! $this->customizer->same($settings[$name], $current[$name]),
+            ARRAY_FILTER_USE_BOTH,
+        ));
 
         $widget = $this->dashboard->createWidget([
             'id' => $widget->id,

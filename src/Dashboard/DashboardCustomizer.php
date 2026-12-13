@@ -390,8 +390,23 @@ class DashboardCustomizer
         return $changes;
     }
 
-    private function same(mixed $a, mixed $b): bool
+    /**
+     * Whether two widget attribute or setting values are the same. Condition rules get new UIDs each time a widget is
+     * created from a config without them, so `uid` values are ignored.
+     */
+    public function same(mixed $a, mixed $b): bool
     {
-        return Json::encode($a) === Json::encode($b);
+        return Json::encode($this->withoutUids($a)) === Json::encode($this->withoutUids($b));
+    }
+
+    private function withoutUids(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        unset($value['uid']);
+
+        return array_map($this->withoutUids(...), $value);
     }
 }

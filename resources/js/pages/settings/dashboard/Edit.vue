@@ -66,7 +66,7 @@
     /** Whether user groups can have their own dashboards, and any exist. */
     hasUserGroups: boolean;
     widgets: BuilderWidget[];
-    /** Craft's default widgets, with nothing customized, for resetting to. */
+    /** The widgets the dashboard inherits, with nothing customized here, for resetting to. */
     defaultWidgets: BuilderWidget[];
     /** The dashboard's tabs, in order, hidden ones included. */
     dashboardTabs: BuilderTab[];
@@ -452,8 +452,10 @@
    */
   function remove(widget: DashboardWidget) {
     const item = itemFor(widget);
+    // Widgets added on the Default dashboard have builder keys too, but a group's dashboard inherits them.
+    const inherited = props.defaultWidgets.some(({key}) => key === item.key);
 
-    items.value = item.key.startsWith('w-')
+    items.value = !inherited
       ? items.value.filter((current) => current !== item)
       : items.value.map((current) =>
           current === item ? {...current, hidden: true} : current

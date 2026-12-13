@@ -58,6 +58,7 @@ const {
   reloadSlideout,
   setSlideoutPageLoader,
   setSlideoutDirtyCheck,
+  setSlideoutBusy,
   slideoutPanels,
 } = await import('./store');
 const {registerPanel, stackedPanels, unregisterPanel} =
@@ -219,6 +220,33 @@ describe('slideout store', () => {
     closeSlideout(first.id);
 
     // The nested panel has nowhere to sit once its parent is gone.
+    expect(slideoutPanels()).toHaveLength(0);
+  });
+
+  it('stays open while busy, unless forced', async () => {
+    fetchSlideoutPage.mockResolvedValue({
+      component: defineComponent({render: () => h('div')}),
+      props: {},
+      url: '/a',
+    });
+
+    const panel = (await openSlideout('/a'))!;
+    setSlideoutBusy(panel.id, true);
+
+    closeSlideout(panel.id);
+    expect(slideoutPanels()).toHaveLength(1);
+
+    // Nor does opening another panel replace it.
+    await openSlideout('/b');
+    expect(slideoutPanels().map((p) => p.href)).toEqual(['/a']);
+
+    setSlideoutBusy(panel.id, false);
+    closeSlideout(panel.id);
+    expect(slideoutPanels()).toHaveLength(0);
+
+    const forced = (await openSlideout('/a'))!;
+    setSlideoutBusy(forced.id, true);
+    closeSlideout(forced.id, {force: true});
     expect(slideoutPanels()).toHaveLength(0);
   });
 
