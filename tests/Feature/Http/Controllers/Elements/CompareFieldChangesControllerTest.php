@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
 
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
@@ -506,6 +507,40 @@ it('previews Matrix fields in Content Blocks as cards, and doesn’t call them u
     // The Content Block’s own control has a view mode too.
     expect($matrixModes('current'))->toContain(Matrix::VIEW_MODE_CARDS)->not->toContain(Matrix::VIEW_MODE_INDEX)
         ->and($matrixModes('proposed'))->toContain(Matrix::VIEW_MODE_CARDS)->not->toContain(Matrix::VIEW_MODE_INDEX);
+});
+
+it('compares independently saved Matrix revisions from the nested entry’s Versions panel', function () {
+    $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'enableVersioning' => true]]);
+    Fields::refreshFields();
+    $entry = comparisonEntry();
+    travel(1)->minutes();
+    $entry->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'Intro', 'fields' => ['heading' => 'Original']],
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $block = $entry->getFieldValue('blocks')->status(null)->one();
+
+    foreach (['March', 'April', 'May'] as $heading) {
+        travel(1)->minutes();
+        $block->setFieldValue('heading', $heading);
+        expect(Elements::saveElement($block))->toBeTrue();
+    }
+
+    $items = get($block->getCpEditUrl())->assertOk()->inertiaProps('contextMenu.items');
+    $links = collect($items)->pluck('compareHref', 'label');
+    expect($links['Revision 1'])->toBeNull();
+
+    foreach ([
+        'Revision 2' => ['Original', 'March'],
+        'Revision 3' => ['March', 'April'],
+        'Current' => ['April', 'May'],
+    ] as $label => [$from, $to]) {
+        app()->forgetScopedInstances();
+        $props = get($links[$label])->assertOk()->inertiaProps();
+        expect(data_get($props, 'from.ui.values.*.fields.heading'))->toBe([$from])
+            ->and(data_get($props, 'to.ui.values.*.fields.heading'))->toBe([$to])
+            ->and($props['to']['label'])->toBe($label);
+    }
 });
 
 it('compares a field in a nested entry with the owner’s previous revision', function () {
