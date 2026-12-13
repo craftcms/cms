@@ -14,6 +14,7 @@
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))
 - Fixed a bug where `craft:up` continued after its licensing issues prompt was declined. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
+- Fixed a bug where `craft:up --noBackup` backed up the database before running content migrations. ([#21693](https://github.com/craftcms/cms/pull/21693))
 - Fixed a bug where `craft:migrate:all` and `craft:up` exited successfully when the database backup failed, and `craft:up` continued with its remaining tasks. ([#21691](https://github.com/craftcms/cms/pull/21691))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
@@ -28,6 +29,7 @@
 - Fixed a bug where “Author” condition rules whose IDs resolved to nothing excluded entries from queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Uploaded By” condition rules matched assets by uploaders other than the first one listed, unlike their queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where uploaded images’ other sites could keep a copy of their own site’s alt text, rather than getting the alt text embedded in their language. ([#21694](https://github.com/craftcms/cms/pull/21694))
+- Fixed a bug where eager-loaded image transforms were treated as not generated for the rest of the request that generated them. ([#21689](https://github.com/craftcms/cms/pull/21689))
 - Fixed a bug where `craft:migrate:all --pretend` toggled maintenance mode and updated the stored Craft and plugin versions. ([#21688](https://github.com/craftcms/cms/pull/21688))
 
 ## 6.0.0-beta.4 - 2026-12-10
