@@ -551,7 +551,7 @@ readonly class SaveUserController
         }
 
         $extension = $this->base64PhotoExtension($photo['filename'] ?? null, $matches['type'] ?: null);
-        if ($extension && ! ImageHelper::canManipulateAsImage($extension)) {
+        if (! $extension || ! ImageHelper::canManipulateAsImage($extension)) {
             $user->errors()->add('photo', t('The user photo provided is not an image.'));
 
             return null;
@@ -577,17 +577,15 @@ readonly class SaveUserController
             return null;
         }
 
-        if ($extension) {
-            $tempPath = AssetsHelper::tempFilePath($extension);
-            File::writeToFile($tempPath, $data);
-            $isImage = $this->isImageFile($tempPath);
-            File::delete($tempPath);
+        $tempPath = AssetsHelper::tempFilePath($extension);
+        File::writeToFile($tempPath, $data);
+        $isImage = $this->isImageFile($tempPath);
+        File::delete($tempPath);
 
-            if (! $isImage) {
-                $user->errors()->add('photo', t('The user photo provided is not an image.'));
+        if (! $isImage) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
 
-                return null;
-            }
+            return null;
         }
 
         return $data;
