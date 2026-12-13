@@ -596,9 +596,9 @@ readonly class SaveUserController
      */
     private function isImageFile(string $path): bool
     {
-        // SVG sizes fall back to 100×100, so check that the contents parse as SVG markup instead
+        // SVG sizes fall back to 100×100, so check that the contents survive sanitizing, as Images::cleanImage() requires
         if (File::isSvg($path)) {
-            return (new Sanitizer)->sanitize((string) file_get_contents($path)) !== false;
+            return (bool) (new Sanitizer)->sanitize((string) file_get_contents($path));
         }
 
         return ImageHelper::imageSize($path) !== [0, 0];
