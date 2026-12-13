@@ -43,21 +43,55 @@ it('runs migrations', function () {
     expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
 });
 
-it('leaves maintenance mode and the schema version alone when pretending', function () {
+it('only prints the SQL when pretending', function () {
     Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
     app()->forgetInstance(Updates::class);
 
-    artisan('craft:migrate:all', [
+    File::ensureDirectoryExists(database_path('migrations'));
+    $migration = database_path('migrations/2026_01_01_000000_create_pretend_test.php');
+    File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        public function up(): void
+        {
+            Illuminate\Support\Facades\Schema::create("pretend_test", fn ($table) => $table->id());
+        }
+    };');
+
+    try {
+        artisan('craft:migrate:all', [
+            '--force' => true,
+            '--pretend' => true,
+            '--no-interaction' => true,
+        ])
+            ->expectsOutputToContain('create table "pretend_test"')
+            ->doesntExpectOutputToContain('maintenance mode')
+            ->assertSuccessful();
+    } finally {
+        File::delete($migration);
+    }
+
+    expect(Schema::hasTable('pretend_test'))->toBeFalse()
+        ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
+        ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0');
+});
+
+it('leaves a Yii-era migration table alone when pretending', function () {
+    Schema::dropIfExists(Table::MIGRATIONS);
+    Schema::create(Table::MIGRATIONS, function (Blueprint $table) {
+        $table->id();
+        $table->string('track');
+        $table->string('name');
+        $table->dateTime('applyTime');
+    });
+    DB::table(Table::MIGRATIONS)->insert(['track' => 'craft', 'name' => 'm250101_000000_test', 'applyTime' => now()]);
+
+    expect(fn () => artisan('craft:migrate:all', [
         '--force' => true,
         '--pretend' => true,
-        '--track' => 'craft',
         '--no-interaction' => true,
-    ])
-        ->expectsOutputToContain('Craft migration')
-        ->doesntExpectOutputToContain('maintenance mode')
-        ->assertSuccessful();
+    ])->run())->toThrow(RuntimeException::class, 'Migrations can’t be previewed');
 
-    expect(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0');
+    expect(Schema::hasColumn(Table::MIGRATIONS, 'migration'))->toBeFalse()
+        ->and(DB::table(Table::MIGRATIONS)->value('name'))->toBe('m250101_000000_test');
 });
 
 it('fails without running migrations when production confirmation is declined', function () {

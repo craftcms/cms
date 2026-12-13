@@ -10,6 +10,7 @@ use CraftCms\Cms\Console\PromptTask;
 use CraftCms\Cms\Database\Commands\Concerns\BackupTrait;
 use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -20,10 +21,12 @@ use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Foundation\Console\DownCommand;
 use Illuminate\Foundation\Console\UpCommand;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Concerns\Colors;
 use Laravel\Prompts\Support\Logger;
 use Laravel\Prompts\Themes\Default\Concerns\DrawsBoxes;
 use Override;
+use RuntimeException;
 use Throwable;
 
 use function Laravel\Prompts\confirm;
@@ -304,6 +307,15 @@ class MigrateCommand extends Command implements Isolatable
      */
     private function prepareDatabase(): void
     {
+        // Previews can't create or convert the migrations table
+        if ($this->option('pretend')) {
+            if (! Schema::hasColumns(Table::MIGRATIONS, ['migration', 'track'])) {
+                throw new RuntimeException('Migrations can’t be previewed until the migrations table is created or upgraded, which happens when migrations run without `--pretend`.');
+            }
+
+            return;
+        }
+
         $laravelMigrations = app(LaravelMigrations::class);
         $laravelMigrations->ensureMigrationTableFormat();
         $laravelMigrations->ensureMigrationTableTrackColumn();
