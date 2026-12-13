@@ -21,6 +21,7 @@ use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
 use crafttests\fixtures\SitesFixture;
 use RuntimeException;
+use yii\db\Connection;
 
 /**
  * Tests querying a relation field that is used more than once in a field layout.
@@ -173,6 +174,27 @@ class RelationFieldInstanceQueryTest extends TestCase
         Craft::configure($query, ['firstEntries' => $target]);
 
         self::assertSame([$this->sourceIds[0]], $query->ids());
+    }
+
+    public function testResolvesATargetQueryOnce(): void
+    {
+        $target = new class(Entry::class) extends EntryQuery {
+            public int $idsCalls = 0;
+
+            public function ids(?Connection $db = null): array
+            {
+                $this->idsCalls++;
+                return parent::ids($db);
+            }
+        };
+        $target->id($this->targetA)->status(null);
+
+        // `firstEntries` is in a multi-instance layout and a single-instance layout
+        $query = Entry::find()->id($this->sourceIds)->orderBy('elements.id');
+        Craft::configure($query, ['firstEntries' => $target]);
+
+        self::assertSame([$this->sourceIds[0], $this->sourceIds[3]], $query->ids());
+        self::assertSame(1, $target->idsCalls);
     }
 
     public static function queryDataProvider(): array

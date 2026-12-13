@@ -199,17 +199,24 @@ abstract class BaseRelationField extends Field implements
                 $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value]);
                 $glue = array_shift($criteria['targetElement']);
                 $targetIds = [];
+                // The relations-table condition below reuses the resolved query IDs
+                $resolvedTargets = [$glue];
 
                 foreach ($criteria['targetElement'] as $target) {
                     if (is_numeric($target)) {
                         $targetIds[] = (int)$target;
+                        $resolvedTargets[] = $target;
                     } elseif ($target instanceof ElementInterface) {
                         // Unsaved elements have no ID, and match nothing
                         $targetIds[] = $target->getCanonicalId();
+                        $resolvedTargets[] = $target;
                     } elseif ($target instanceof ElementQueryInterface) {
-                        array_push($targetIds, ...$target->ids());
+                        $ids = $target->ids();
+                        array_push($targetIds, ...$ids);
+                        array_push($resolvedTargets, ...$ids);
                     }
                 }
+                $value = $resolvedTargets;
 
                 if (!empty($targetIds)) {
                     $qb = Craft::$app->getDb()->getQueryBuilder();
