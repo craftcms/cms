@@ -79,7 +79,7 @@ class ResaveElements extends BatchedElementJob
     public function handle(): void
     {
         if (isset($this->setEnabledForSite) && $this->selectionKey === null) {
-            // The worker retries the original payload, before it knew which rows it had saved.
+            // A worker can retry even after handle() returns. Leave cleanup to DeleteStaleBulkOpData.
             $key = $this->job?->uuid() ?? (string) Str::uuid();
             $rows = DB::table(Table::ELEMENTS_RESAVES)->where('key', $key);
             $this->totalItems = $rows->count();
@@ -90,7 +90,7 @@ class ResaveElements extends BatchedElementJob
             }
             $this->selectionKey = $key;
             // Keep the hydration context without reapplying filters that may no longer match.
-            $this->criteria = Arr::only($this->criteria, ['ownerId', 'owner', 'trashed']);
+            $this->criteria = Arr::only($this->criteria, ['fieldId', 'field', 'ownerId', 'owner', 'trashed']);
         }
 
         parent::handle();
@@ -150,15 +150,6 @@ class ResaveElements extends BatchedElementJob
     protected function queryOffset(): int
     {
         return $this->selectionKey === null ? parent::queryOffset() : -$this->itemOffset;
-    }
-
-    #[Override]
-    protected function after(): void
-    {
-        parent::after();
-        if ($this->selectionKey !== null) {
-            DB::table(Table::ELEMENTS_RESAVES)->where('key', $this->selectionKey)->delete();
-        }
     }
 
     protected function processElement(ElementInterface $element): void

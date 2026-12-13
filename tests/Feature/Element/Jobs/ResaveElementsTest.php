@@ -2,16 +2,21 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address as AddressElement;
+use CraftCms\Cms\Address\Models\Address;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
+use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -162,7 +167,24 @@ it('keeps selected entries when their titles stop matching between batches', fun
     expect(EntryElement::find()->ids())->toBeEmpty();
 });
 
-it('retries the original selection after a first batch fails following a save', function () {
+it('disables an address selected by field and owner', function () {
+    $field = Field::factory()->create(['type' => Addresses::class]);
+    Fields::refreshFields();
+    $owner = Entry::factory()->create();
+    $address = Address::factory()->create(['primaryOwnerId' => $owner->id, 'fieldId' => $field->id]);
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $address->id, 'ownerId' => $owner->id, 'sortOrder' => 1]);
+    expect(AddressElement::find()->fieldId($field->id)->ownerId($owner->id)->ids())->toBe([$address->id]);
+
+    new ResaveElements(
+        elementType: AddressElement::class,
+        criteria: ['fieldId' => $field->id, 'ownerId' => $owner->id],
+        setEnabledForSite: false,
+    )->handle();
+
+    expect(AddressElement::find()->id($address->id)->status('disabled')->ids())->toBe([$address->id]);
+});
+
+it('retries the original selection when interrupted before acknowledgement', function () {
     $entries = Entry::factory()->forSection(Section::factory()->create())->count(2)->create();
     config(['queue.default' => 'database']);
     dispatch(new InterruptedResaveElements(
@@ -336,8 +358,9 @@ class PluginResaveElements extends ResaveElements {}
 
 class InterruptedResaveElements extends ResaveElements
 {
-    protected function afterBatch(): void
+    public function handle(): void
     {
+        parent::handle();
         if ($this->attempts() === 1) {
             throw new RuntimeException('Interrupted after saving');
         }
