@@ -388,7 +388,7 @@ it('excludes newly created site copies from later resave batches', function (str
     'ordinary resave' => '',
 ]);
 
-it('keeps the original live selection when propagation changes site status', function (bool $enable) {
+it('keeps the original live selection when propagation changes site status', function (bool $enable, string $limit, array $liveIndexes) {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
     $entries = Entry::factory()->forSection($section)->count(3)->create();
@@ -400,14 +400,18 @@ it('keeps the original live selection when propagation changes site status', fun
         ->and(EntryElement::find()->site('secondary')->status('live')->count())->toBe($enable ? 0 : 3);
 
     config(['queue.default' => 'database']);
-    $this->artisan('craft:resave:entries --no-interaction --queue --site=* --batch-size=1 --limit=2 --status=live --propagate-to=secondary --set-enabled-for-site='.($enable ? 'true' : 'false'))->assertSuccessful();
+    $this->artisan("craft:resave:entries --no-interaction --queue --site=* --batch-size=1 $limit --status=live --propagate-to=secondary --set-enabled-for-site=".($enable ? 'true' : 'false'))->assertSuccessful();
     while (Queue::size(Cms::config()->queue->name)) {
         $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
     }
 
-    $live = $enable ? $entries->take(2) : $entries->skip(1);
-    expect(EntryElement::find()->site('secondary')->orderBy('elements.id')->ids())->toBe($live->values()->modelKeys());
-})->with(['copies enter the filter' => true, 'copies leave the filter' => false]);
+    expect(EntryElement::find()->site('secondary')->orderBy('elements.id')->ids())
+        ->toBe(array_map(fn (int $index) => $entries[$index]->id, $liveIndexes));
+})->with([
+    'copies enter the filter' => [true, '--limit=2', [0, 1]],
+    'copies leave the filter' => [false, '--limit=2', [1, 2]],
+    'all batches without a limit' => [false, '', []],
+]);
 
 it('preserves a disabled site copy when propagating an archived entry', function () {
     $site = Site::factory()->create(['handle' => 'secondary']);
