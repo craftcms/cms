@@ -101,6 +101,7 @@
 - Fixed a bug where eager-loading users’ addresses included addresses from their Addresses fields. ([#21564](https://github.com/craftcms/cms/pull/21564))
 - Fixed a bug where inline-edited drafts’ validation errors weren’t shown on their element index rows. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed an error that occurred when saving inline-edited elements that failed validation on attributes that weren’t edited. ([#21685](https://github.com/craftcms/cms/pull/21685))
+- Fixed a bug where the control panel edit URLs of nested entries edited in a draft opened the live entries. ([#21695](https://github.com/craftcms/cms/pull/21695))
 
 #### Entries
 - Added support for disabling Matrix entries for individual sites. ([#19686](https://github.com/craftcms/cms/pull/19686))

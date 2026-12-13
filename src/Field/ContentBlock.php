@@ -598,17 +598,18 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 ->owner($owner)
                 ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
 
-            $query->beforeQuery(function (ContentBlockQuery $query) use ($owner) {
+            // If the owner is a revision, allow revision elements to be returned as well. (Set before the query is
+            // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
+            if ($owner->getIsRevision()) {
+                $query
+                    ->revisions(null)
+                    ->trashed(null);
+            }
+
+            $query->beforeQuery(function (ContentBlockQuery $query) {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
-                }
-
-                // If the owner is a revision, allow revision elements to be returned as well
-                if ($owner->getIsRevision()) {
-                    $query
-                        ->revisions(null)
-                        ->trashed(null);
                 }
             });
 
