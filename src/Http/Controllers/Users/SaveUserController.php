@@ -484,7 +484,7 @@ readonly class SaveUserController
                 }
 
                 // Name the photo with the extension that came from its MIME type
-                if ($filename && ! pathinfo((string) $filename, PATHINFO_EXTENSION)) {
+                if ($filename !== null && $filename !== '' && ! pathinfo((string) $filename, PATHINFO_EXTENSION)) {
                     $filename = rtrim((string) $filename, '.').".$extension";
                 }
 

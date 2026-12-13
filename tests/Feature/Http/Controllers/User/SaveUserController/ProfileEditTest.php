@@ -349,19 +349,19 @@ describe('photo selection', function () {
         'uploaded text named as an image' => fn () => UploadedFile::fake()->createWithContent('note.png', 'a'),
     ]);
 
-    it('saves base64 photo data named without an extension', function () {
+    it('saves base64 photo data named without an extension', function (string $filename) {
         postJson(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'photo' => [
-                'filename' => 'portrait',
+                'filename' => $filename,
                 'data' => 'data:image/png;base64,'.base64_encode($this->bytes),
             ],
         ])->assertOk();
 
         $photo = User::findOne($this->user->id)->getPhoto();
-        expect($photo->getFilename())->toBe('portrait.png')
+        expect($photo->getFilename())->toBe("$filename.png")
             ->and($this->disk->mimeType($photo->getPath()))->toBe('image/png');
-    });
+    })->with(['portrait', '0']);
 
     it('rejects an image the user cannot view', function () {
         $user = UserFactory::new()->createElement();
