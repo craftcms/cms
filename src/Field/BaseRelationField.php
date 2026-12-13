@@ -176,8 +176,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->where(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
-                                    ->whereNot($valueSql, '[]');
+                                $query->whereNull($valueSql)
+                                    ->orWhere($valueSql, '[]');
                             });
                         }
                     });
