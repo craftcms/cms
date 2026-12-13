@@ -37,6 +37,7 @@ use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
 use CraftCms\Cms\Element\NestedElementManager;
+use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
@@ -1232,16 +1233,17 @@ readonly class ElementHtml
             return false;
         }
 
-        $containerHandles = array_values(array_map(
-            fn (FieldInterface $field): string => $field->handle,
-            array_filter(
-                $element->getFieldLayout()?->getCustomFields() ?? [],
-                fn (FieldInterface $field): bool => $field instanceof ElementContainerFieldInterface,
-            ),
-        ));
+        return array_all($element->getFieldLayout()?->getCustomFields() ?? [], fn ($field) => ! ($field instanceof ElementContainerFieldInterface && Json::encode($this->serializedContainerValue($field, $previous)) !== Json::encode($this->serializedContainerValue($field, $element))));
+    }
 
-        return $containerHandles === [] ||
-            Json::encode($previous->getSerializedFieldValues($containerHandles)) === Json::encode($element->getSerializedFieldValues($containerHandles));
+    /**
+     * Returns a field's serialized nested elements, disabled ones included.
+     */
+    private function serializedContainerValue(FieldInterface $field, ElementInterface $element): mixed
+    {
+        $value = $element->getFieldValue($field->handle);
+
+        return $field->serializeValue($value instanceof ElementQueryInterface ? (clone $value)->status(null) : $value, $element);
     }
 
     /**

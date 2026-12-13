@@ -550,6 +550,60 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
+    it('marks the nested entries whose disabled nested entries changed in an owner revision', function () {
+        $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
+        $innerField = Field::factory()->create([
+            'handle' => 'inner',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$leafType->id], 'enableVersioning' => true],
+        ]);
+        $blockType = EntryTypeModel::factory()->withField($innerField)->create(['handle' => 'block', 'hasTitleField' => true]);
+        $blocksField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id], 'enableVersioning' => true],
+        ]);
+        Fields::refreshFields();
+        $pageType = EntryTypeModel::factory()->withField($blocksField)->create(['hasTitleField' => true]);
+        EntryTypes::refreshEntryTypes();
+        $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
+
+        $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
+        $page->setFieldValue('blocks', [
+            'new1' => ['type' => 'block', 'title' => 'A'],
+            'new2' => ['type' => 'block', 'title' => 'B', 'fields' => [
+                'inner' => ['new1' => ['type' => 'leaf', 'title' => 'Hidden', 'enabled' => false]],
+            ]],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+        [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+        $hidden = EntryElement::find()->ownerId($b->id)->status(null)->one();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => [$a->id, $b->id],
+            'entries' => [
+                $b->id => ['type' => 'block', 'fields' => [
+                    'inner' => [
+                        'sortOrder' => [$hidden->id],
+                        'entries' => [$hidden->id => ['type' => 'leaf', 'title' => 'Hidden edited', 'enabled' => false]],
+                    ],
+                ]],
+            ],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        $secondRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[1];
+        $secondRevisionB = EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->title('B')->one();
+
+        expect(EntryElement::find()->ownerId($secondRevisionB->id)->revisions(null)->status(null)->one()?->title)->toBe('Hidden edited')
+            ->and(($this->cardStatuses)($secondRevision))->toBe([
+                'A' => null,
+                'B' => 'This entry has been edited.',
+            ]);
+    });
+
     it('compares a restored owner revision’s nested entries without a query per card', function () {
         $related = Entry::factory()->createElement(['title' => 'Related']);
         $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);
