@@ -30,6 +30,7 @@
 - Fixed a bug where “Uploaded By” condition rules matched assets by uploaders other than the first one listed, unlike their queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where uploaded images’ other sites could keep a copy of their own site’s alt text, rather than getting the alt text embedded in their language. ([#21694](https://github.com/craftcms/cms/pull/21694))
 - Fixed a bug where eager-loaded image transforms were treated as not generated for the rest of the request that generated them. ([#21689](https://github.com/craftcms/cms/pull/21689))
+- Fixed an error that occurred on volume asset indexes sorted by a custom field. ([#21696](https://github.com/craftcms/cms/pull/21696))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
