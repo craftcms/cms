@@ -11,7 +11,9 @@ use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Queue\ArrayBatcher;
 use CraftCms\Cms\Queue\BatchedElementJob;
+use CraftCms\Cms\Queue\Contracts\Batchable;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
@@ -29,6 +31,9 @@ class ResaveElements extends BatchedElementJob
     private ?array $lastElementSite = null;
 
     private ?int $maxSiteSettingsId = null;
+
+    /** @var list<int>|null */
+    private ?array $orderedSiteSettingsIds = null;
 
     /** @var array<int, int>|null Sites that matched for the current element before propagation, keyed by site ID. */
     private ?array $remainingSites = null;
@@ -71,6 +76,16 @@ class ResaveElements extends BatchedElementJob
     }
 
     #[Override]
+    protected function loadData(): Batchable
+    {
+        $data = parent::loadData();
+
+        return $this->orderedSiteSettingsIds !== null
+            ? new ArrayBatcher($this->orderedSiteSettingsIds)
+            : $data;
+    }
+
+    #[Override]
     protected function getQuery(): Builder
     {
         $query = parent::getQuery();
@@ -92,6 +107,14 @@ class ResaveElements extends BatchedElementJob
         $descending = (array_first($orders)['direction'] ?? 'asc') === 'desc';
         $reverse = $this->isReversed();
         $query->orderBy('elements_sites.siteId')->inReverse($reverse);
+        if (! in_array(array_first($orders)['column'] ?? null, ['elements.id', 'id'], true)) {
+            // A custom sort can interleave copies of different elements, so an ID cursor can't resume it.
+            $this->orderedSiteSettingsIds ??= $query->offset($this->queryOffset())->limit($this->queryLimit())
+                ->pluck('elements_sites.id')->all();
+
+            return $query;
+        }
+
         if ($this->lastElementSite === null) {
             if (! $query->unique && isset($this->maxSiteSettingsId) &&
                 ($descending || count($orders) > 1 || (isset($this->propagateTo) && $query->status))) {
@@ -132,6 +155,25 @@ class ResaveElements extends BatchedElementJob
     {
         // Changing a site's status can remove rows from the query. Resume at the cursor instead.
         return $this->lastElementSite === null ? parent::queryOffset() : -$this->itemOffset;
+    }
+
+    #[Override]
+    protected function processItem(mixed $item): void
+    {
+        if ($this->orderedSiteSettingsIds === null) {
+            parent::processItem($item);
+
+            return;
+        }
+
+        $query = parent::getQuery();
+        assert($query instanceof ElementQuery);
+        $element = $query->offset(null)
+            ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
+            ->where('elements_sites.id', $item)->one();
+        if ($element !== null) {
+            $this->processElement($element);
+        }
     }
 
     protected function processElement(ElementInterface $element): void

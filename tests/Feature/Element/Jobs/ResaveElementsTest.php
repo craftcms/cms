@@ -162,6 +162,26 @@ it('resumes status changes in the requested direction', function (array $criteri
     'descending IDs' => [['orders' => [['column' => 'elements.id', 'direction' => 'desc']]], 0],
 ]);
 
+it('resumes a custom title order across entry IDs', function () {
+    $section = Section::factory()->create();
+    foreach (['Bravo', 'Zulu', 'Alpha'] as $title) {
+        Entry::factory()->forSection($section)->title($title)->createElement();
+    }
+    Queue::fake();
+
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['orders' => [['column' => 'elements_sites.title', 'direction' => 'asc']], 'limit' => 2],
+        batchSize: 1,
+        setEnabledForSite: false,
+    );
+    $job->handle();
+    expect(EntryElement::find()->orderBy('title')->pluck('title')->all())->toBe(['Bravo', 'Zulu']);
+    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+
+    expect(EntryElement::find()->pluck('title')->all())->toBe(['Zulu']);
+});
+
 it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles, string $type = EntryElement::class) {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
