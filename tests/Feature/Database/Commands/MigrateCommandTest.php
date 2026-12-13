@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
@@ -69,11 +70,17 @@ it('only prints the SQL when pretending', function () {
     $delta = Path::configDelta(ProjectConfig::CONFIG_DELTA_FILENAME);
     File::delete($delta);
 
+    app(ProjectConfig::class)->regenerateExternalConfig();
+
     // Migrations read the project config from the database, not the cache
     $systemName = app(ProjectConfig::class)->get('system.name');
     $configVersion = DB::table(Table::INFO)->value('configVersion');
     Cache::flush();
-    app(ProjectConfig::class)->reset();
+
+    // With automatic YAML writes, project config changes would mark the YAML files as parsed when the command finishes
+    app()->forgetInstance(ProjectConfig::class);
+    ProjectConfigFacade::clearResolvedInstance(ProjectConfig::class);
+    app(ProjectConfig::class)->writeYamlAutomatically = true;
 
     try {
         $exitCode = Artisan::call('craft:migrate:all', [
@@ -162,7 +169,7 @@ it('previews project config changes alongside pending YAML changes in read-only 
         $migrator->allows('setOutput')->andReturnSelf();
         $migrator->allows('getMigrationName')->andReturn('Custom migration');
         $migrator->expects('run')->andReturnUsing(function () {
-            CraftCms\Cms\Support\Facades\ProjectConfig::set('pretendTest', true);
+            ProjectConfigFacade::set('pretendTest', true);
 
             return [];
         });
