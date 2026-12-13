@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
+use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Queue\JobProgress;
@@ -140,14 +141,14 @@ it('spawns next batch when there are more items', function () {
     }
 });
 
-it('resumes status changes in the requested direction', function (bool|string $reverse, int $remainingIndex) {
+it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex) {
     $section = Section::factory()->withSites(Site::factory()->create())->create();
     $entries = Entry::factory()->forSection($section)->count(3)->create();
     Queue::fake();
 
     $job = new ResaveElements(
         elementType: EntryElement::class,
-        criteria: ['inReverse' => $reverse, 'limit' => 2, 'status' => 'live'],
+        criteria: $criteria + ['limit' => 2, 'status' => 'live'],
         batchSize: 1,
         setEnabledForSite: false,
     );
@@ -156,11 +157,12 @@ it('resumes status changes in the requested direction', function (bool|string $r
 
     expect(EntryElement::find()->ids())->toBe([$entries[$remainingIndex]->id]);
 })->with([
-    'reverse' => [true, 0],
-    'forward' => ['false', 2],
+    'reverse' => [['inReverse' => true], 0],
+    'forward' => [['inReverse' => 'false'], 2],
+    'descending IDs' => [['orders' => [['column' => 'elements.id', 'direction' => 'desc']]], 0],
 ]);
 
-it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles) {
+it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles, string $type = EntryElement::class) {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->title('Zulu')->enabledForSites($site)->createElement();
@@ -169,7 +171,7 @@ it('disables localized copies in title order across batches', function (array $c
     Queue::fake();
 
     $job = new ResaveElements(
-        elementType: EntryElement::class,
+        elementType: $type,
         criteria: ['site' => '*', 'orderBy' => 'title'] + $criteria,
         batchSize: 1,
         setEnabledForSite: false,
@@ -182,6 +184,7 @@ it('disables localized copies in title order across batches', function (array $c
     expect(EntryElement::find()->site('*')->pluck('title')->all())->toBe($remainingTitles);
 })->with([
     'both batches' => [[], []],
+    'inherited limit' => [[], [], LimitedResaveEntry::class],
     'first copy' => [['limit' => 1], ['Zulu']],
     'skip first copy' => [['offset' => 1], ['Alpha']],
 ]);
@@ -247,3 +250,11 @@ it('includes batch info in description for multi-batch jobs', function () {
 
     expect($description)->toContain('batch');
 });
+
+class LimitedResaveEntry extends EntryElement
+{
+    public static function find(): EntryQuery
+    {
+        return parent::find()->limit(1);
+    }
+}

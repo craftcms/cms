@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Jobs;
 
+use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Operations\ElementWrites;
@@ -85,18 +86,22 @@ class ResaveElements extends BatchedElementJob
             return $query;
         }
 
+        // QueryBatcher owns pagination, including when find() supplies defaults.
+        $query->limit(null)->offset(null);
+        $orders = array_filter($query->getQuery()->orders ?? [], fn (array $order): bool => ! (($order['column'] ?? null) instanceof OrderByPlaceholderExpression));
+        $descending = (array_first($orders)['direction'] ?? 'asc') === 'desc';
         $reverse = $this->isReversed();
         $query->orderBy('elements_sites.siteId')->inReverse($reverse);
         if ($this->lastElementSite === null) {
             if (! $query->unique && isset($this->maxSiteSettingsId) &&
-                (isset($this->criteria['orderBy']) || (isset($this->propagateTo) && $query->status))) {
+                ($descending || count($orders) > 1 || (isset($this->propagateTo) && $query->status))) {
                 $this->remainingSites = [];
             }
 
             return $query;
         }
 
-        $operator = $reverse ? '<' : '>';
+        $operator = $descending !== $reverse ? '<' : '>';
         if (! $query->unique && $this->remainingSites === null) {
             $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], $operator, $this->lastElementSite);
 
@@ -138,7 +143,8 @@ class ResaveElements extends BatchedElementJob
                     $query = parent::getQuery();
                     assert($query instanceof ElementQuery);
                     $this->archived = $element->archived;
-                    $this->remainingSites = $query->where('elements.id', $element->id)
+                    $this->remainingSites = $query->limit(null)->offset(null)
+                        ->where('elements.id', $element->id)
                         ->orderBy('elements_sites.siteId')->inReverse($this->isReversed())
                         ->pluck('elements_sites.id', 'elements_sites.siteId')
                         ->skipUntil(fn (int $id, int $siteId): bool => $siteId === $element->siteId)
