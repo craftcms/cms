@@ -126,6 +126,7 @@
     sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
+    submitted,
     startEditingDraft,
     releaseDraftLocked,
     submitAction,
@@ -949,12 +950,12 @@
             :is="hasUntabbedFields ? 'craft-field-group' : 'div'"
             v-if="uiPayload"
           >
-            <!-- Until a save fails, the payload's own errors show, such as a
-                 prevalidated editor's. -->
+            <!-- The payload's own errors, such as a prevalidated editor's, show
+                 until a submission or its errors supersede them. -->
             <UiRenderer
               ref="renderer"
               :payload="uiPayload"
-              :errors="form.hasErrors ? errors : undefined"
+              :errors="form.hasErrors || submitted ? errors : undefined"
               :refresh="uiPayload.refreshable ? refreshLayout : undefined"
               :modified="autosave.modified.value"
               :read-only="fieldsLocked"
@@ -1058,7 +1059,9 @@
                 <UiRenderer
                   ref="sidebarRenderer"
                   :payload="sidebarPayload"
-                  :errors="form.hasErrors ? sidebarErrors : undefined"
+                  :errors="
+                    form.hasErrors || submitted ? sidebarErrors : undefined
+                  "
                   :modified="autosave.modified.value"
                   :read-only="fieldsLocked"
                   @update:mutation="onSidebarMutation"

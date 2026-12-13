@@ -1592,6 +1592,25 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
+  it('lets a submission supersede the payload’s errors until a newer payload loads', async () => {
+    const {editor, page} = mount(payload({canAutosave: false}));
+    const save = interceptSave();
+
+    expect(editor.submitted.value).toBe(false);
+
+    editor.save();
+    // A panel kept open after the save has nothing newer to show.
+    await save.last().options.onSuccess({props: page.props});
+    await nextTick();
+    expect(editor.submitted.value).toBe(true);
+
+    page.props = payload({canAutosave: false});
+    await nextTick();
+    expect(editor.submitted.value).toBe(false);
+
+    save.restore();
+  });
+
   it('reloads the owner when another tab reorders the same draft, but not an unrelated draft', async () => {
     const slideout = slideoutController();
     mount(payload({draftId: 7}), slideout);

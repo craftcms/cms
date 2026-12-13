@@ -529,12 +529,16 @@ it.each([
 it.each([
   [
     'shows a prevalidated editor’s errors on its fields',
-    false,
+    'loaded',
     'The *Body* field is required.',
   ],
-  ['shows a failed save’s errors instead', true, 'Body is too long.'],
-] as const)('%s', async (_, failedSave, expected) => {
+  ['shows a failed save’s errors instead', 'failed', 'Body is too long.'],
+  // A panel kept open after a save still has the payload it loaded with.
+  ['shows none of them once a save succeeds', 'saved', null],
+] as const)('%s', async (_, submission, expected) => {
+  const failedSave = submission === 'failed';
   state.editor.workflowReviewLocked = computed(() => false);
+  state.editor.submitted = computed(() => submission !== 'loaded');
   // As the editor maps them from the form's errors.
   state.editor.errors = computed(() =>
     failedSave
@@ -573,10 +577,14 @@ it.each([
   mount('page');
   await nextTick();
 
-  const field = container.querySelector('craft-field')!;
-  expect(
-    field.querySelector('ul.errors, [slot="feedback"]')?.textContent
-  ).toContain(expected.replace(/\*/g, ''));
+  const errors = container
+    .querySelector('craft-field')!
+    .querySelector('ul.errors, [slot="feedback"]')?.textContent;
+  if (expected === null) {
+    expect(errors ?? '').not.toContain('Body');
+  } else {
+    expect(errors).toContain(expected.replace(/\*/g, ''));
+  }
 });
 
 it('points a withdrawn draft back to the workflow panel to resubmit it', async () => {

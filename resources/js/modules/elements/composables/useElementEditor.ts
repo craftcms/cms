@@ -332,6 +332,13 @@ export function useElementEditor({
   // the drafts menu all belong to the draft rather than to the page that
   // loaded. Dropped again as soon as a visit brings a newer payload.
   const savedScreen = shallowRef<Partial<ElementEditPayload> | null>(null);
+  /**
+   * Whether the editor has been submitted since its payload loaded. The
+   * submission's errors, or its lack of them, then supersede the payload's
+   * own, such as a prevalidated editor's, which a panel kept open after a
+   * save would otherwise go on showing.
+   */
+  const submitted = shallowRef(false);
 
   // Read through a computed rather than capturing the props object: it's
   // replaced wholesale on each visit, and saving in place — the normal path for
@@ -708,6 +715,7 @@ export function useElementEditor({
       savedUi.value = null;
       savedScreen.value = null;
       autosave.clearSaved();
+      submitted.value = false;
     }
   );
 
@@ -1078,6 +1086,7 @@ export function useElementEditor({
         uiRefreshes.invalidate();
         autosave.cancel();
         autosave.resetStatus();
+        submitted.value = true;
       },
       onSuccess: (data) => {
         draftElementIds.clear();
@@ -1650,6 +1659,7 @@ export function useElementEditor({
     sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
+    submitted: readonly(submitted),
     releaseDraftLocked,
     startEditingDraft,
     updatePayload,
