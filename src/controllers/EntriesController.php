@@ -324,11 +324,10 @@ class EntriesController extends BaseEntriesController
 
         if (!$success) {
             if (isset($source)) {
-                // A corrected submission must target the source, not the rolled-back copy.
-                $entry->id = $source->id;
-                $entry->uid = $source->uid;
-                $entry->siteSettingsId = $source->siteSettingsId;
-                $entry->setCanonicalId($source->getCanonicalId());
+                // Nested entries on the copy were rolled back too, so bind the submitted values to the source.
+                $this->_populateEntryModel($source);
+                $source->addErrors($entry->getErrors());
+                $entry = $source;
             }
 
             return $this->asModelFailure(

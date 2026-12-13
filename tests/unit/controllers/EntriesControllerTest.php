@@ -14,13 +14,13 @@ use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\test\TestCase;
-use crafttests\fixtures\EntryFixture;
+use crafttests\fixtures\EntryWithFieldsFixture;
 
 class EntriesControllerTest extends TestCase
 {
     public function _fixtures(): array
     {
-        return ['entries' => ['class' => EntryFixture::class]];
+        return ['entries' => ['class' => EntryWithFieldsFixture::class]];
     }
 
     public static function responseFormats(): array
@@ -35,7 +35,9 @@ class EntriesControllerTest extends TestCase
     public function testDuplicateOnlyPersistsOnSuccessfulSave(bool $json): void
     {
         Craft::$app->edition = CmsEdition::Pro;
-        $source = Entry::find()->title('Theories of life')->one();
+        $source = Entry::find()->title('Theories of matrix')->one();
+        $nestedIds = $source->getFieldValue('matrixFirst')->ids();
+        self::assertCount(2, $nestedIds);
         $section = $source->getSection();
         $editor = new User(['username' => 'editor', 'email' => 'editor@example.com', 'active' => true]);
         self::assertTrue(Craft::$app->getElements()->saveElement($editor));
@@ -57,7 +59,7 @@ class EntriesControllerTest extends TestCase
         $method = $_SERVER['REQUEST_METHOD'] ?? null;
         $_SERVER['REQUEST_METHOD'] = 'POST';
         try {
-            $request->setBodyParams($params + ['fields' => ['plainTextField' => '']]);
+            $request->setBodyParams($params + ['fields' => ['plainTextField' => '', 'matrixFirst' => '*']]);
             $response = $controller->actionSaveEntry(true);
             if ($json) {
                 self::assertSame(400, $response->statusCode);
@@ -69,6 +71,7 @@ class EntriesControllerTest extends TestCase
                 $failed = Craft::$app->getUrlManager()->getRouteParams()['entry'];
                 self::assertTrue($failed->hasErrors('plainTextField'));
                 self::assertSame('Copy', $failed->title);
+                self::assertSame($nestedIds, array_column($failed->getFieldValue('matrixFirst')->all(), 'id'));
                 $params['entryId'] = $failed->id;
             }
             self::assertSame($before, $entries());
@@ -84,8 +87,8 @@ class EntriesControllerTest extends TestCase
             self::assertSame('Copy body', $copy->getFieldValue('plainTextField'));
             $original = Entry::find()->id($source->id)->one();
             self::assertInstanceOf(Entry::class, $original);
-            self::assertSame('Theories of life', $original->title);
-            self::assertSame('foo', $original->getFieldValue('plainTextField'));
+            self::assertSame($source->title, $original->title);
+            self::assertSame($source->getFieldValue('plainTextField'), $original->getFieldValue('plainTextField'));
         } finally {
             Craft::$app->getUser()->logout(false);
             if ($method === null) {
