@@ -336,6 +336,40 @@ it('applies site options when resaving entries', function (string $options, arra
     ]],
 ])->with(['inline' => false, 'queued' => true]);
 
+it('disables an existing site copy without changing the source', function (bool $queued) {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
+    $target = fn () => EntryElement::find()->id($entry->id)->site('secondary')->status(null)->one();
+    expect($target()->getEnabledForSite())->toBeTrue();
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --element-id=$entry->id --propagate-to=secondary --set-enabled-for-site=false".($queued ? ' --queue' : ''))
+        ->assertSuccessful();
+    if ($queued) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect($target()->getEnabledForSite())->toBeFalse()
+        ->and(EntryElement::findOne($entry->id)->getEnabledForSite())->toBeTrue();
+})->with(['inline' => false, 'queued' => true]);
+
+it('keeps the selected range when disabling live entries across batches', function () {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    Entry::factory()->forSection($section)->count(4)->create();
+    expect(EntryElement::find()->status('live')->count())->toBe(4);
+
+    config(['queue.default' => 'database']);
+    $this->artisan('craft:resave:entries --no-interaction --queue --batch-size=1 --offset=1 --limit=2 --status=live --set-enabled-for-site=false')->assertSuccessful();
+    for ($batch = 0; $batch < 2; $batch++) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->status(null)->orderBy('elements.id')->get()->map(fn (EntryElement $entry) => $entry->getEnabledForSite())->all())
+        ->toBe([true, false, false, true]);
+});
+
 it('runs registered resave commands', function () {
     $handled = false;
     Artisan::setArtisan(null);

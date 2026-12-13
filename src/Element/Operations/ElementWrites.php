@@ -315,7 +315,7 @@ readonly class ElementWrites
                                 }
 
                                 $siteElement = $this->siteElement($element, $siteId, $element->archived);
-                                if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+                                if ($this->shouldPropagateToSite($element, $siteElement)) {
                                     $siteElement ??= false;
                                     $this->propagate($element, $supportedSites, $siteId, $siteElement);
                                     $siteElements[$siteId] = $siteElement;
@@ -361,13 +361,24 @@ readonly class ElementWrites
             }
 
             $siteElement = $this->siteElement($element, $siteId, $element->archived);
-            if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+            if ($this->shouldPropagateToSite($element, $siteElement)) {
                 $siteElements[$siteId] = $this->propagateElement($element, $siteId, $siteElement ?? false);
             }
         }
 
         $element->markAsDirty();
         $this->afterPropagate($element, false, $siteElements);
+    }
+
+    private function shouldPropagateToSite(ElementInterface $element, ?ElementInterface $siteElement): bool
+    {
+        if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+            return true;
+        }
+
+        $enabled = $element->getEnabledForSite($siteElement->siteId);
+
+        return $siteElement->dateUpdated == $element->dateUpdated && $enabled !== null && $enabled !== $siteElement->getEnabledForSite();
     }
 
     public function propagateElement(

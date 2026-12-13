@@ -8,11 +8,13 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
+use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Queue\BatchedElementJob;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
+use Illuminate\Contracts\Database\Query\Builder;
 use Override;
 use Throwable;
 
@@ -21,6 +23,9 @@ use Throwable;
  */
 class ResaveElements extends BatchedElementJob
 {
+    /** @var array{int, int}|null */
+    private ?array $lastElementSite = null;
+
     /**
      * Creates a new ResaveElements job.
      *
@@ -56,8 +61,35 @@ class ResaveElements extends BatchedElementJob
         $this->batchSize = $batchSize;
     }
 
+    #[Override]
+    protected function getQuery(): Builder
+    {
+        $query = parent::getQuery();
+        assert($query instanceof ElementQuery);
+
+        if (isset($this->setEnabledForSite)) {
+            $query->orderBy('elements_sites.siteId');
+            if ($this->lastElementSite !== null) {
+                $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], '>', $this->lastElementSite);
+            }
+        }
+
+        return $query;
+    }
+
+    #[Override]
+    protected function queryOffset(): int
+    {
+        // Changing a site's status can remove rows from the query. Resume at the cursor instead.
+        return $this->lastElementSite === null ? parent::queryOffset() : -$this->itemOffset;
+    }
+
     protected function processElement(ElementInterface $element): void
     {
+        if (isset($this->setEnabledForSite)) {
+            $this->lastElementSite = [$element->id, $element->siteId];
+        }
+
         // Jobs queued before the site options were added have neither property initialized.
         ResaveMutation::applySiteStatus($element, $this->propagateTo ?? null, $this->setEnabledForSite ?? null);
         if (isset($this->propagateTo)) {
