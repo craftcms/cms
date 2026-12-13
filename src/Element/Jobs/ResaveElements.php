@@ -85,9 +85,10 @@ class ResaveElements extends BatchedElementJob
         }
 
         $reverse = (bool) ($this->criteria['inReverse'] ?? false);
-        $query->reorder('elements.id')->orderBy('elements_sites.siteId')->inReverse($reverse);
+        $query->orderBy('elements_sites.siteId')->inReverse($reverse);
         if ($this->lastElementSite === null) {
-            if (! $query->unique && isset($this->propagateTo, $this->maxSiteSettingsId) && $query->status) {
+            if (! $query->unique && isset($this->maxSiteSettingsId) &&
+                (isset($this->criteria['orderBy']) || (isset($this->propagateTo) && $query->status))) {
                 $this->remainingSites = [];
             }
 
@@ -118,15 +119,17 @@ class ResaveElements extends BatchedElementJob
     protected function processElement(ElementInterface $element): void
     {
         if (isset($this->setEnabledForSite)) {
-            // Propagation can change which other copies of this element match the status filter.
+            // Capture the remaining copies in query order before a save changes their status or sort values.
             if ($this->remainingSites !== null) {
                 if (($this->lastElementSite[0] ?? null) !== $element->id) {
                     $query = parent::getQuery();
                     assert($query instanceof ElementQuery);
                     $this->archived = $element->archived;
                     $this->remainingSites = $query->where('elements.id', $element->id)
-                        ->where('elements_sites.siteId', ($this->criteria['inReverse'] ?? false) ? '<' : '>', $element->siteId)
-                        ->pluck('elements_sites.id', 'elements_sites.siteId')->all();
+                        ->orderBy('elements_sites.siteId')->inReverse((bool) ($this->criteria['inReverse'] ?? false))
+                        ->pluck('elements_sites.id', 'elements_sites.siteId')
+                        ->skipUntil(fn (int $id, int $siteId): bool => $siteId === $element->siteId)
+                        ->skip(1)->take($this->totalItems() - $this->itemOffset - 1)->all();
                 } else {
                     unset($this->remainingSites[$element->siteId]);
                 }

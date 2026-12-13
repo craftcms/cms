@@ -157,7 +157,7 @@ it('resumes reverse status changes at the next lower element id', function () {
     expect(EntryElement::find()->ids())->toBe([$entries->first()->id]);
 });
 
-it('disables both localized copies even when titles sort against site ids', function () {
+it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles) {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
     $entry = Entry::factory()->forSection($section)->title('Zulu')->enabledForSites($site)->createElement();
@@ -167,15 +167,21 @@ it('disables both localized copies even when titles sort against site ids', func
 
     $job = new ResaveElements(
         elementType: EntryElement::class,
-        criteria: ['site' => '*', 'orderBy' => 'title'],
+        criteria: ['site' => '*', 'orderBy' => 'title'] + $criteria,
         batchSize: 1,
         setEnabledForSite: false,
     );
     $job->handle();
-    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+    foreach (Queue::pushed(ResaveElements::class) as $next) {
+        unserialize(serialize($next))->handle();
+    }
 
-    expect(EntryElement::find()->site('*')->ids())->toBeEmpty();
-});
+    expect(EntryElement::find()->site('*')->pluck('title')->all())->toBe($remainingTitles);
+})->with([
+    'both batches' => [[], []],
+    'first copy' => [['limit' => 1], ['Zulu']],
+    'skip first copy' => [['offset' => 1], ['Alpha']],
+]);
 
 it('disables one preferred copy per unique entry across batches', function () {
     $site = Site::factory()->create();
