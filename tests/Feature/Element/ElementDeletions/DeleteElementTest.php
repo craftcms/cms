@@ -399,11 +399,15 @@ it('bypasses a deleted element’s caches until an enclosing transaction rolls b
 
     expect($this->deletions->deleteElement($entry))->toBeTrue()
         ->and($existsInListener)->toBe([false])
+        ->and($entry->trashed)->toBeTrue()
+        ->and($entry->dateDeleted)->not->toBeNull()
         ->and($cachedExists())->toBeFalse();
 
     DB::rollBack();
 
     expect($cachedExists())->toBeTrue()
+        ->and($entry->trashed)->toBeFalse()
+        ->and($entry->dateDeleted)->toBeNull()
         ->and($invalidatedEvents)->toBe(0);
 });
 
@@ -525,6 +529,8 @@ it('rolls back the delete when afterDelete throws', function () {
     expect($beforeDeleteElementDispatched)->toBeTrue()
         ->and($afterDeleteElementDispatched)->toBeFalse()
         ->and(DB::table(Table::ELEMENTS)->where('id', $entry->id)->value('dateDeleted'))->toBeNull()
+        ->and($entry->trashed)->toBeFalse()
+        ->and($entry->dateDeleted)->toBeNull()
         ->and(DB::table(Table::SEARCHINDEX)->where('elementId', $entry->id)->exists())->toBeTrue();
 });
 

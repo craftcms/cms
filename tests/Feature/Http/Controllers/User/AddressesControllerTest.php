@@ -7,7 +7,6 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\Duplicate;
 use CraftCms\Cms\Element\ElementSources;
-use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Http\Controllers\Users\AddressesController;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -94,11 +93,10 @@ test('index renders the Inertia addresses page', function () {
             ->has('addresses.cards', 0));
 });
 
-test('store & destroy', function () {
-    expect(new AddressQuery()->count())->toBe(0);
+test('saving and deleting a personal address returns its current trash status', function () {
+    actingAs(UserModel::factory()->createElement());
 
-    postJson(action([AddressesController::class, 'store']), [
-        'userId' => auth()->id(),
+    $response = postJson(action([AddressesController::class, 'store']), [
         'firstName' => 'John',
         'lastName' => 'Doe',
         'title' => 'Home',
@@ -106,15 +104,18 @@ test('store & destroy', function () {
         'administrativeArea' => 'CA',
         'locality' => 'San Francisco',
         'postalCode' => '94107',
+    ])->assertOk()->assertJsonPath('model.trashed', false);
+
+    $id = $response->json('model.id');
+    expect(Address::find()->ownerId(auth()->id())->ids())->toBe([$id]);
+
+    $response = postJson(action([AddressesController::class, 'destroy']), [
+        'addressId' => $id,
     ])->assertOk();
 
-    expect(new AddressQuery()->count())->toBe(1);
-
-    postJson(action([AddressesController::class, 'destroy']), [
-        'addressId' => DB::table(Table::ADDRESSES)->first()->id,
-    ])->assertOk();
-
-    expect(new AddressQuery()->count())->toBe(0);
+    expect(Address::findOne($id))->toBeNull()
+        ->and(Address::find()->id($id)->trashed()->one()->dateDeleted)->not->toBeNull();
+    $response->assertJsonPath('model.trashed', true);
 });
 
 test('store rejects a non-integer address id', function () {
