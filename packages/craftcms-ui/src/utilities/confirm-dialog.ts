@@ -18,6 +18,21 @@ export interface ConfirmDialogConfig {
 }
 
 /**
+ * Keeps keys pressed in a dialog from reaching the page's own shortcuts, as
+ * the browser's dialogs do, so Mod+S can't save the form behind a question
+ * about it. The dialog's own listeners still hear them, and Mod+S's browser
+ * default, saving the page, is prevented.
+ */
+export function keepKeysInDialog(dialog: CraftDialog): void {
+  dialog.addEventListener('keydown', (event) => {
+    event.stopPropagation();
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+    }
+  });
+}
+
+/**
  * Asks a yes-or-no question in a modal `craft-dialog`, in place of the
  * browser's `confirm()`. Resolves with `true` only if the confirm button is
  * pressed, and `false` if the dialog is canceled or dismissed. Cancel takes
@@ -78,6 +93,7 @@ export function confirmInDialog({
       }
     });
 
+    keepKeysInDialog(dialog);
     dialog.append(text, cancel, confirm);
     dialog.setAttribute('open', '');
     document.body.append(dialog);

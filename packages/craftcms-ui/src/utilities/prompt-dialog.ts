@@ -1,5 +1,6 @@
 import type CraftDialog from '../components/dialog/dialog.js';
 import type CraftInput from '../components/input/input.js';
+import {keepKeysInDialog} from './confirm-dialog.js';
 import {t} from './translate.js';
 import {uniqueId} from './unique-id.js';
 
@@ -93,6 +94,7 @@ export function promptInDialog({
       }
     });
 
+    keepKeysInDialog(dialog);
     dialog.append(form, cancel, submit);
     dialog.setAttribute('open', '');
     document.body.append(dialog);
