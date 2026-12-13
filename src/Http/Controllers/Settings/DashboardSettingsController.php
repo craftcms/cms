@@ -389,27 +389,12 @@ class DashboardSettingsController
 
         return [
             'type' => $config['type'],
-            'settings' => array_map($this->withoutUids(...), $widget->getSettings()),
+            'settings' => array_map($this->customizer->withoutRuleUids(...), $widget->getSettings()),
             'colspan' => $widget->colspan ?: 1,
             'color' => $widget->color,
             'hidden' => (bool) ($config['hidden'] ?? false),
             'tab' => $config['tab'] ?? DashboardCustomizer::MAIN_TAB,
         ];
-    }
-
-    /**
-     * A setting without the UIDs nested in it, such as condition rules',
-     * which are new each time a widget is made, so they'd never compare alike.
-     */
-    private function withoutUids(mixed $value): mixed
-    {
-        if (! is_array($value)) {
-            return $value;
-        }
-
-        unset($value['uid']);
-
-        return array_map($this->withoutUids(...), $value);
     }
 
     /**

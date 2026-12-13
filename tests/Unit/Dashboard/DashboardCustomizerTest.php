@@ -7,6 +7,7 @@ use CraftCms\Cms\Dashboard\Widgets\CraftSupport;
 use CraftCms\Cms\Dashboard\Widgets\Feed;
 use CraftCms\Cms\Dashboard\Widgets\QuickPost;
 use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
+use CraftCms\Cms\Entry\Conditions\SectionTypeConditionRule;
 
 beforeEach(function () {
     $this->customizer = new DashboardCustomizer;
@@ -89,6 +90,25 @@ it('saves only the settings that changed, so the defaults’ other settings stil
 
     expect($resolved['craft-news']['settings'])->toBe(['url' => 'https://craftcms.com/news.rss', 'title' => 'Craft CMS News', 'limit' => 3])
         ->and($resolved['recent-entries']['settings']['condition'])->toBe(['rules' => ['c']]);
+});
+
+it('ignores condition rules’ UIDs, but not other UIDs a setting holds', function () {
+    $rule = fn (string $uid) => ['class' => SectionTypeConditionRule::class, 'uid' => $uid, 'operator' => 'in', 'values' => ['channel']];
+    $this->defaults['recent-entries']['settings']['condition'] = ['conditionRules' => ['rules' => [$rule('rule-1')]]];
+    $this->defaults['craft-news']['settings']['site'] = ['uid' => 'site-1'];
+    $resolved = $this->customizer->resolve($this->defaults);
+
+    $diff = $this->customizer->diff($resolved, editedWidgets($resolved, function (array $widgets) use ($rule) {
+        // Recreating the widget gives its rule a new UID.
+        $widgets[0]['settings']['condition']['conditionRules']['rules'][0] = $rule('rule-2');
+        $widgets[2]['settings']['site'] = ['uid' => 'site-2'];
+
+        return $widgets;
+    }));
+
+    expect($diff)->toBe(['widgets' => [
+        'craft-news' => ['settings' => ['site' => ['uid' => 'site-2']]],
+    ]]);
 });
 
 it('lets a user group’s dashboard undo what the default dashboard changes', function () {
