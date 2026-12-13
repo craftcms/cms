@@ -225,6 +225,16 @@ class UserGroupsController extends BaseUserSettingsController
         ]], $isNewGroup ? $this->createdRedirectUrl(route('craft.cp.settings.users.groups.edit', ['userGroup' => $group->id])) : null);
     }
 
+    /**
+     * Saves the Team group's permissions. Team's permissions page posts back to its own URL.
+     */
+    public function updateTeam(Request $request, UserPermissions $userPermissions): Response
+    {
+        abort_unless(Edition::get() === Edition::Team, 404);
+
+        return $this->store($request, $userPermissions);
+    }
+
     public function destroy(Request $request, int $groupId): Response
     {
         $this->userGroups->deleteGroupById($groupId);
