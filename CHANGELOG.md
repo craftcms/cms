@@ -4,7 +4,7 @@
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
-- Fixed a bug where nested entries’ URIs weren’t updated when their owner’s URI changed. ([#17778](https://github.com/craftcms/cms/issues/17778))
+- Fixed a bug where nested entries’ URIs weren’t updated when their owner’s URI changed. ([#17778](https://github.com/craftcms/cms/issues/17778), [#21682](https://github.com/craftcms/cms/pull/21682))
 
 ## 5.12.6 - 2026-12-10
 
