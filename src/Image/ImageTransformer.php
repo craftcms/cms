@@ -320,8 +320,7 @@ class ImageTransformer
             $index = new ImageTransformIndex((array) $result);
 
             if ($this->validateTransformIndexResult($index, $transform, $asset)) {
-                $indexFingerprint = $result->assetId.':'.$transformFingerprint;
-                $this->eagerLoadedTransformIndexes[$indexFingerprint] = [
+                $this->eagerLoadedTransformIndexes[$this->eagerLoadedIndexKey($index->assetId, $index->transformString, $index->format)] = [
                     ...(array) $result,
                     'dateIndexed' => $index->dateIndexed,
                     'dateCreated' => $index->dateCreated,
@@ -511,10 +510,10 @@ class ImageTransformer
         $transformString = ImageTransformHelper::getTransformString($transform);
 
         // Was it eager-loaded?
-        $fingerprint = $asset->id.':'.$transformString.($transform->format === null ? '' : ':'.$transform->format);
+        $eagerLoadedKey = $this->eagerLoadedIndexKey($asset->id, $transformString, $transform->format);
 
-        if (isset($this->eagerLoadedTransformIndexes[$fingerprint])) {
-            $result = $this->eagerLoadedTransformIndexes[$fingerprint];
+        if (isset($this->eagerLoadedTransformIndexes[$eagerLoadedKey])) {
+            $result = $this->eagerLoadedTransformIndexes[$eagerLoadedKey];
             $timeZone = null;
 
             foreach (['dateIndexed', 'dateCreated', 'dateUpdated'] as $attribute) {
@@ -627,6 +626,14 @@ class ImageTransformer
                     ...$values,
                 ]);
         }
+
+        // The eager-loaded copy is out of date now, so later lookups read the stored row
+        unset($this->eagerLoadedTransformIndexes[$this->eagerLoadedIndexKey($index->assetId, $index->transformString, $index->format)]);
+    }
+
+    private function eagerLoadedIndexKey(?int $assetId, ?string $transformString, ?string $format): string
+    {
+        return $assetId.':'.$transformString.($format === null ? '' : ':'.$format);
     }
 
     /**
