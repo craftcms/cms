@@ -398,6 +398,24 @@ describe('AuthorConditionRule', function () {
         expect($results)->toHaveCount(1);
         expect($results[0]->getAuthorId())->toBe($author1->id);
     });
+
+    it('leaves entries alone when its author template resolves to no IDs', function () {
+        $entry = EntryModel::factory()->createElement();
+        DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $entry->id)->delete();
+        $entry = Entry::find()->id($entry->id)->one();
+
+        $condition = new EntryCondition(Entry::class);
+        $rule = $condition->createConditionRule(AuthorConditionRule::class);
+        $rule->setElementIds('{authorId}');
+
+        $query = Entry::find()->id($entry->id);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($entry->getAuthorId())->toBeNull()
+            ->and($rule->getElementIds())->toBe([])
+            ->and($rule->matchElement($entry))->toBeTrue()
+            ->and($query->ids())->toBe([$entry->id]);
+    });
 });
 
 describe('PostDateConditionRule', function () {

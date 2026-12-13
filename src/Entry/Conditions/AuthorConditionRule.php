@@ -62,7 +62,8 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        EntryQuery::applyAuthorId($query, $this->getElementIds());
+        // No IDs leaves entries unfiltered, as `matchElement()` does, rather than requiring an author
+        EntryQuery::applyAuthorId($query, $this->getElementIds() ?: null);
     }
 
     public function matchElement(ElementInterface $element): bool
