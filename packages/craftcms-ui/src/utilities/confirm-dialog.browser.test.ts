@@ -73,3 +73,25 @@ it('draws the confirm button as danger unless asked for primary', async () => {
   void ask('primary');
   expect(await confirmVariant()).toBe('primary');
 });
+
+it('keeps Mod+S from reaching the page’s save shortcut while it asks', async () => {
+  const saves: KeyboardEvent[] = [];
+  const save = (event: KeyboardEvent) => saves.push(event);
+  document.addEventListener('keydown', save);
+
+  try {
+    const confirmed = ask();
+    await expect
+      .element(page.getByRole('button', {name: 'Cancel', exact: true}))
+      .toHaveFocus();
+    await userEvent.keyboard('{Control>}s{/Control}');
+    await userEvent.keyboard('{Escape}');
+
+    expect(await confirmed).toBe(false);
+    expect(saves.filter((event) => event.key.toLowerCase() === 's')).toEqual(
+      []
+    );
+  } finally {
+    document.removeEventListener('keydown', save);
+  }
+});
