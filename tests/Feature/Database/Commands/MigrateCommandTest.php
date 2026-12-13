@@ -71,6 +71,7 @@ it('only prints the SQL when pretending', function () {
 
     // Migrations read the project config from the database, not the cache
     $systemName = app(ProjectConfig::class)->get('system.name');
+    $configVersion = DB::table(Table::INFO)->value('configVersion');
     Cache::flush();
     app(ProjectConfig::class)->reset();
 
@@ -105,7 +106,27 @@ it('only prints the SQL when pretending', function () {
         ->and(Schema::hasTable('pretend_test'))->toBeFalse()
         ->and($projectConfig->get('pretendTest'))->toBeNull()
         ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
-        ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0');
+        ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0')
+        ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
+});
+
+it('keeps a site that is already down in maintenance mode when pretending', function () {
+    Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
+    app()->forgetInstance(Updates::class);
+    app()->maintenanceMode()->activate([]);
+
+    try {
+        artisan('craft:migrate:all', [
+            '--force' => true,
+            '--pretend' => true,
+            '--track' => 'craft',
+            '--no-interaction' => true,
+        ])->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue();
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
 });
 
 it('does not write the project config YAML when pretending', function () {
