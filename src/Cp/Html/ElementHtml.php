@@ -1250,11 +1250,16 @@ readonly class ElementHtml
      * Returns a field's nested elements, disabled ones included, by what
      * identifies them across revisions and their content, in order. They're
      * loaded for all the elements their owner was queried with, so each
-     * owner doesn't run its own query.
+     * owner doesn't run its own query. A field that holds one element, such
+     * as a Content Block field, loads it for them that way itself.
      */
     private function containerContent(FieldInterface $field, ElementInterface $element): mixed
     {
         $value = $element->getFieldValue($field->handle);
+
+        if ($value instanceof ElementInterface) {
+            return $value->id ? $this->nestedElementContent($value) : null;
+        }
 
         if (! $value instanceof ElementQueryInterface) {
             return $field->serializeValue($value, $element);
@@ -1264,12 +1269,23 @@ readonly class ElementHtml
             ->status(null)
             ->eagerly("revisionComparison:$field->id:$field->handle")
             ->collect()
-            ->map(fn (ElementInterface $nested): array => [
-                $nested->getCanonicalId(),
-                $this->nestedRevisionContent($nested),
-                array_map(fn (FieldInterface $nestedField): mixed => $this->containerContent($nestedField, $nested), $this->containerFields($nested)),
-            ])
+            ->map($this->nestedElementContent(...))
             ->all();
+    }
+
+    /**
+     * Returns what identifies a nested element across revisions, its content,
+     * and the content of its own nested elements.
+     *
+     * @return array{int|null, array{array<string, mixed>, bool|null, mixed}, list<mixed>}
+     */
+    private function nestedElementContent(ElementInterface $nested): array
+    {
+        return [
+            $nested->getCanonicalId(),
+            $this->nestedRevisionContent($nested),
+            array_map(fn (FieldInterface $field): mixed => $this->containerContent($field, $nested), $this->containerFields($nested)),
+        ];
     }
 
     /**
