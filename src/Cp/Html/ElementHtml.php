@@ -1273,9 +1273,16 @@ readonly class ElementHtml
             return $field->serializeValue($value, $element);
         }
 
+        // Eager loading finds only revisions for a batch that has any, so it would leave out a canonical element's
+        // nested elements when its siblings are revisions, as a content block linked to an owner revision can be.
+        $eagerly = $element->getIsRevision() || array_all(
+            $element->elementQueryResult ?? [],
+            fn (ElementInterface $sibling): bool => ! $sibling->getIsRevision(),
+        );
+
         return (clone $value)
             ->status(null)
-            ->eagerly("revisionComparison:$field->id:$field->handle")
+            ->eagerly($eagerly ? "revisionComparison:$field->id:$field->handle" : false)
             ->collect()
             ->map($this->nestedElementContent(...))
             ->all();

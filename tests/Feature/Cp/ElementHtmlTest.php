@@ -729,9 +729,11 @@ describe('elementCardLabelHtml', function () {
         expect($secondRevisionCLeaf?->title)->toBe('C leaf');
         DB::table(Table::ELEMENTS_SITES)->where('elementId', $secondRevisionCLeaf->id)->update(['title' => 'C leaf edited']);
 
-        // As if A's content block were still the canonical row in the previous revision, linked to it unchanged
+        // As if A's content block and its nested entry were still canonical rows in the previous revision, linked to it unchanged
         $secondRevisionA = collect(EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->all())->firstWhere('title', 'A');
-        DB::table(Table::ELEMENTS)->where('id', $secondRevisionA->getFieldValue('details')->id)->update(['revisionId' => null]);
+        $secondRevisionABlock = $secondRevisionA->getFieldValue('details');
+        $secondRevisionALeafId = $secondRevisionABlock->getFieldValue('inner')->status(null)->ids()[0];
+        DB::table(Table::ELEMENTS)->whereIn('id', [$secondRevisionABlock->id, $secondRevisionALeafId])->update(['revisionId' => null]);
 
         $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
         $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
@@ -741,8 +743,10 @@ describe('elementCardLabelHtml', function () {
         DB::enableQueryLog();
         $statuses = [$firstStatus, ...array_map($status, array_slice($cards, 1))];
 
+        // A's canonical content block loads its own nested entries, so the revisions' content blocks load theirs
+        // together on the next card: one query each for the map, the entries, and their stored content.
         expect($statuses)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null])
-            ->and(DB::getQueryLog())->toBe([]);
+            ->and(DB::getQueryLog())->toHaveCount(3);
 
         // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
         $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
