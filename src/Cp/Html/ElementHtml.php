@@ -1190,13 +1190,14 @@ readonly class ElementHtml
 
     /**
      * Returns what a nested revision's card status compares: the content
-     * {@see FieldChangeComparisons} compares for nested elements.
+     * {@see FieldChangeComparisons} compares for nested elements, and whether
+     * it's enabled for the site.
      *
-     * @return array{string|null, bool, array<string, mixed>}
+     * @return array{string|null, bool, bool|null, array<string, mixed>}
      */
     private function nestedRevisionContent(ElementInterface $element): array
     {
-        return [$element->title, (bool) $element->enabled, $element->getSerializedFieldValues()];
+        return [$element->title, (bool) $element->enabled, $element->getEnabledForSite(), $element->getSerializedFieldValues()];
     }
 
     /**

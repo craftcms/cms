@@ -20,9 +20,11 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\Image\Data\ImageColors;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\Asset\ControlPanelAssetTransformDriver;
@@ -429,7 +431,7 @@ describe('elementCardHtml', function () {
 
 describe('elementCardLabelHtml', function () {
     beforeEach(function () {
-        $this->createPage = function (bool $enableVersioning): EntryElement {
+        $this->createPage = function (bool $enableVersioning, Site ...$otherSites): EntryElement {
             $blockType = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
             $blocksField = Field::factory()->create([
                 'handle' => 'blocks',
@@ -439,7 +441,7 @@ describe('elementCardLabelHtml', function () {
             Fields::refreshFields();
             $pageType = EntryTypeModel::factory()->withField($blocksField)->create(['hasTitleField' => true]);
             EntryTypes::refreshEntryTypes();
-            $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
+            $section = Section::factory()->withEntryTypes($pageType)->withSites(...$otherSites)->create(['enableVersioning' => true]);
 
             $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
             $page->setFieldValue('blocks', [
@@ -495,6 +497,34 @@ describe('elementCardLabelHtml', function () {
         'versioned nested entries' => true,
         'unversioned nested entries' => false,
     ]);
+
+    it('marks the nested entries disabled for the site in an owner revision', function () {
+        $otherSite = Site::factory()->create();
+        Sites::refreshSites();
+        $page = ($this->createPage)(true, $otherSite);
+        [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => [$a->id, $b->id],
+            'entries' => [
+                $b->id => ['type' => 'block', 'enabledForSite' => false],
+            ],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        [, $secondRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+        $secondRevisionB = EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->title('B')->one();
+
+        // B is still enabled in the other site.
+        expect($secondRevisionB->enabled)->toBeTrue()
+            ->and($secondRevisionB->getEnabledForSite())->toBeFalse()
+            ->and(($this->cardStatuses)($secondRevision))->toBe([
+                'A' => null,
+                'B' => 'This entry has been edited.',
+            ]);
+    });
 
     it('marks only the nested entries a restored owner revision changed', function (bool $enableVersioning) {
         $page = ($this->createPage)($enableVersioning);
