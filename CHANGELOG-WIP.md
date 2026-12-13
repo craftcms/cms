@@ -108,8 +108,8 @@
 - Nested entry cards in revisions now have a violet “modified” bar when the entry was edited or added in that revision, as they already did in drafts.
 - Fixed a bug where entries moved by `craft:entry-types:merge` kept the deleted entry type’s field layout ID, so they weren’t counted when deleting a field. ([#21474](https://github.com/craftcms/cms/pull/21474))
 - Fixed a bug where the `field` entry query param, and the `field` GraphQL argument, returned entries outside any field when no field had the given handle, rather than no entries. ([#21511](https://github.com/craftcms/cms/pull/21511))
-- Fixed a bug where nested entries’ URIs weren’t updated when their owner’s URI changed. ([#17778](https://github.com/craftcms/cms/issues/17778))
-- Fixed a bug where new nested entries could get URIs based on their owner’s URI in another site.
+- Fixed a bug where nested entries’ URIs weren’t updated when their owner’s URI changed. ([#17778](https://github.com/craftcms/cms/issues/17778), [#21683](https://github.com/craftcms/cms/pull/21683))
+- Fixed a bug where new nested entries could get URIs based on their owner’s URI in another site. ([#21683](https://github.com/craftcms/cms/pull/21683))
 
 ### Assets
 - Assets in more than one site can be compared between sites from the Sites panel, on the Compare screen, where field values can be copied from one site to the other. ([#20384](https://github.com/craftcms/cms/pull/20384))
