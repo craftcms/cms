@@ -739,6 +739,10 @@ describe('elementCardLabelHtml', function () {
 
         expect($statuses)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null])
             ->and(DB::getQueryLog())->toBe([]);
+
+        // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
+        $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
+        expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
     it('compares the nested entries in a restored owner revision’s cards without a query per card', function () {
@@ -798,6 +802,10 @@ describe('elementCardLabelHtml', function () {
 
         expect($statuses)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null])
             ->and(DB::getQueryLog())->toBe([]);
+
+        // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
+        $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
+        expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
     });
 
     it('marks the nested entries whose disabled nested entries changed in an owner revision', function () {

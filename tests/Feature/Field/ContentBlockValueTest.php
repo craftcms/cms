@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -77,6 +78,21 @@ it('loads the content block for a clone of an entry from a multi-result query', 
     $contentBlock = $clone->getFieldValue('testBlock');
 
     expect($contentBlock->id)->not->toBeNull()
+        ->and($contentBlock->getFieldValue('blockText'))->toBe('first');
+});
+
+it('loads the content block for a revision queried on its own', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $entry = createContentBlockEntry($section, $entryType, 'first');
+    app(Revisions::class)->createRevision($entry);
+    $entry->setFieldValue('testBlock', ['fields' => ['blockText' => 'second']]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+
+    $revision = EntryElement::find()->revisionOf($entry->id)->status(null)->one();
+    $contentBlock = $revision->getFieldValue('testBlock');
+
+    expect($contentBlock->id)->not->toBeNull()
+        ->and($contentBlock->getIsRevision())->toBeTrue()
         ->and($contentBlock->getFieldValue('blockText'))->toBe('first');
 });
 
