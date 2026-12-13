@@ -23,6 +23,8 @@
 - Fixed an error that occurred when setting a variable with `craft:env:show NAME=value`. ([#21684](https://github.com/craftcms/cms/pull/21684))
 - Fixed a bug where inline-edited drafts’ validation errors weren’t shown on their element index rows. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed an error that occurred when saving inline-edited elements that failed validation on attributes that weren’t edited. ([#21685](https://github.com/craftcms/cms/pull/21685))
+- Fixed a bug where relation fields set to validate related elements showed the related elements’ validation errors at the top of the element editor. ([#21697](https://github.com/craftcms/cms/pull/21697))
+- Fixed a bug where relation fields set to validate related elements didn’t show validation errors when opening related elements’ editors. ([#21697](https://github.com/craftcms/cms/pull/21697))
 - Fixed an error that occurred when moving an entry to a section that didn’t support the entry’s primary site. ([#21686](https://github.com/craftcms/cms/pull/21686))
 - Fixed a bug where relational fields offered to paste elements their criteria excluded by ID. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Author” condition rules whose IDs resolved to nothing excluded entries from queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
