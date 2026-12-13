@@ -121,10 +121,15 @@ describe('actions with a confirm question', () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it('take the danger variant from the control that ran them', async () => {
+  it.each([
+    ['danger', 'danger'],
+    ['danger-plain', 'danger'],
+    ['small danger-plain', 'danger'],
+    ['plain', 'primary'],
+  ])('take a %s control’s variant as %s', async (triggerVariant, variant) => {
     const ask = answer(true);
     const trigger = document.createElement('craft-action-item');
-    trigger.setAttribute('variant', 'danger');
+    trigger.setAttribute('variant', triggerVariant);
     const received = listen('test:action');
 
     await runAction(
@@ -137,7 +142,7 @@ describe('actions with a confirm question', () => {
       label: 'Are you sure?',
       message: 'Remove it?',
       confirmLabel: 'Continue',
-      variant: 'danger',
+      variant,
     });
   });
 

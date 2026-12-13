@@ -1024,6 +1024,43 @@ describe('CommandPalette', () => {
     expect(document.body.textContent).not.toContain('Discard changes');
   });
 
+  it('names and styles the confirm button after an action’s own confirmation', async () => {
+    const {unregister} = registerActions(() => [
+      {
+        id: 'empty-trash',
+        label: 'Empty trash',
+        action: {
+          type: 'event',
+          name: 'test:empty-trash',
+          confirm: {
+            message: 'Permanently delete everything in the trash?',
+            confirmLabel: 'Permanently delete',
+            variant: 'danger',
+          },
+        },
+      },
+    ]);
+    const input = await open();
+
+    while (selected(input) !== 'Empty trash') {
+      press(input, 'ArrowDown');
+      await nextTick();
+    }
+
+    press(input, 'Enter');
+    await flush();
+
+    const confirm = [...document.querySelectorAll('craft-button')].find(
+      (button) => button.textContent?.trim() === 'Permanently delete'
+    );
+    expect(confirm?.getAttribute('variant')).toBe('danger');
+    expect(document.body.textContent).toContain(
+      'Permanently delete everything in the trash?'
+    );
+
+    unregister();
+  });
+
   it('goes back from a view on Escape, even with focus on the dialog itself', async () => {
     const input = await open();
 
