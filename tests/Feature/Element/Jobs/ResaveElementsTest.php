@@ -6,6 +6,8 @@ use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Queue\JobProgress;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -133,6 +135,23 @@ it('spawns next batch when there are more items', function () {
     foreach (EntryElement::find()->all() as $entry) {
         expect($entry->title)->toBe("Updated $entry->id");
     }
+});
+
+it('resumes reverse status changes at the next lower element id', function () {
+    $section = Section::factory()->withSites(Site::factory()->create())->create();
+    $entries = Entry::factory()->forSection($section)->count(3)->create();
+    Queue::fake();
+
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['inReverse' => true, 'limit' => 2, 'status' => 'live'],
+        batchSize: 1,
+        setEnabledForSite: false,
+    );
+    $job->handle();
+    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+
+    expect(EntryElement::find()->ids())->toBe([$entries->first()->id]);
 });
 
 it('includes batch info in description for multi-batch jobs', function () {

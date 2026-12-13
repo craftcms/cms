@@ -28,6 +28,11 @@ class ResaveElements extends BatchedElementJob
 
     private ?int $maxSiteSettingsId = null;
 
+    /** @var array<int, int>|null Sites that matched for the current element before propagation, keyed by site ID. */
+    private ?array $remainingSites = null;
+
+    private bool $archived = false;
+
     /**
      * Creates a new ResaveElements job.
      *
@@ -75,11 +80,29 @@ class ResaveElements extends BatchedElementJob
             $query->where('elements_sites.id', '<=', $this->maxSiteSettingsId);
         }
 
-        if (isset($this->setEnabledForSite)) {
-            $query->orderBy('elements_sites.siteId');
-            if ($this->lastElementSite !== null) {
-                $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], '>', $this->lastElementSite);
+        if (! isset($this->setEnabledForSite)) {
+            return $query;
+        }
+
+        $reverse = (bool) ($this->criteria['inReverse'] ?? false);
+        $query->orderBy('elements_sites.siteId')->inReverse($reverse);
+        if ($this->lastElementSite === null) {
+            if (isset($this->propagateTo, $this->maxSiteSettingsId) && $query->status) {
+                $this->remainingSites = [];
             }
+
+            return $query;
+        }
+
+        $operator = $reverse ? '<' : '>';
+        if ($this->remainingSites === null) {
+            $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], $operator, $this->lastElementSite);
+        } elseif ($this->remainingSites === []) {
+            $query->where('elements.id', $operator, $this->lastElementSite[0]);
+        } else {
+            $query->status(null)->archived($this->archived)
+                ->where('elements.id', $this->lastElementSite[0])
+                ->siteId(array_keys($this->remainingSites));
         }
 
         return $query;
@@ -95,6 +118,20 @@ class ResaveElements extends BatchedElementJob
     protected function processElement(ElementInterface $element): void
     {
         if (isset($this->setEnabledForSite)) {
+            // Propagation can change which other copies of this element match the status filter.
+            if ($this->remainingSites !== null) {
+                if (($this->lastElementSite[0] ?? null) !== $element->id) {
+                    $query = parent::getQuery();
+                    assert($query instanceof ElementQuery);
+                    $this->archived = $element->archived;
+                    $this->remainingSites = $query->where('elements.id', $element->id)
+                        ->where('elements_sites.siteId', ($this->criteria['inReverse'] ?? false) ? '<' : '>', $element->siteId)
+                        ->pluck('elements_sites.id', 'elements_sites.siteId')->all();
+                } else {
+                    unset($this->remainingSites[$element->siteId]);
+                }
+            }
+
             $this->lastElementSite = [$element->id, $element->siteId];
         }
 
