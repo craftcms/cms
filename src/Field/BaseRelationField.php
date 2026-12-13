@@ -166,7 +166,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->orWhere(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
+                                // Laravel’s MySQL grammar mistakes a JSON extraction in a null check for a JSON path, so compile it as raw SQL
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is not null')
                                     ->whereNot($valueSql, '[]');
                             });
                         }
@@ -176,7 +177,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->where(function (Builder $query) use ($valueSql) {
-                                $query->whereNull($valueSql)
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is null')
                                     ->orWhere($valueSql, '[]');
                             });
                         }
