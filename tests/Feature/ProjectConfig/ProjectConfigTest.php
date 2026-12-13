@@ -88,6 +88,48 @@ it('does not release a lock acquired by another process', function () {
     $newLock->release();
 });
 
+it('keeps changes made before saving was suspended', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set('beforePreview', true);
+
+    $projectConfig->withoutSaving(function () use ($projectConfig) {
+        $projectConfig->set('duringPreview', true);
+        $projectConfig->saveModifiedConfigData();
+    });
+
+    $projectConfig->flushChanges();
+    $projectConfig->reset();
+
+    expect($projectConfig->get('beforePreview'))->toBeTrue()
+        ->and($projectConfig->get('duringPreview'))->toBeNull();
+});
+
+it('saves changes again when their transaction rolls back after saving was suspended', function () {
+    $projectConfig = app(ProjectConfig::class);
+
+    DB::beginTransaction();
+    $projectConfig->set('rolledBack', true);
+    $projectConfig->saveModifiedConfigData();
+    $projectConfig->withoutSaving(fn () => $projectConfig->reset());
+    DB::rollBack();
+
+    $projectConfig->flushChanges();
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rolledBack')->exists())->toBeTrue();
+});
+
+it('keeps saving suspended after a nested call returns', function () {
+    $projectConfig = app(ProjectConfig::class);
+
+    $projectConfig->withoutSaving(function () use ($projectConfig) {
+        $projectConfig->withoutSaving(fn () => null);
+        $projectConfig->set('afterNestedCall', true);
+        $projectConfig->saveModifiedConfigData();
+    });
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'afterNestedCall')->exists())->toBeFalse();
+});
+
 test('rebuild ignores readonly', function () {
     $projectConfig = app(ProjectConfig::class);
     $readOnly = $projectConfig->readOnly;

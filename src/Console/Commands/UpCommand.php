@@ -135,6 +135,7 @@ class UpCommand extends Command implements Isolatable
             $res = $this->call(MigrateCommand::class, [
                 '--force' => true,
                 '--track' => 'content',
+                '--noBackup' => $this->option('noBackup'),
             ]);
 
             if ($res !== self::SUCCESS) {
