@@ -19,6 +19,8 @@
 - Fixed a bug where requests with an unknown or expired token were handled as if they had no token, rather than getting a 400 response. ([#21674](https://github.com/craftcms/cms/pull/21674))
 - Fixed a bug where `:empty:` relation field queries matched elements with related elements, when the field was included more than once in a field layout. ([#21680](https://github.com/craftcms/cms/pull/21680))
 - Fixed a bug where relation field queries that combined `:empty:` or `:notempty:` with element IDs only matched elements meeting both conditions. ([#21680](https://github.com/craftcms/cms/pull/21680))
+- Fixed a bug where nested entries’ URIs weren’t updated when their owner’s URI changed. ([#17778](https://github.com/craftcms/cms/issues/17778), [#21683](https://github.com/craftcms/cms/pull/21683))
+- Fixed a bug where new nested entries could get URIs based on their owner’s URI in another site. ([#21683](https://github.com/craftcms/cms/pull/21683))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\NestedElementRevisionsCreated;
 use CraftCms\Cms\Element\Events\NestedElementsDuplicated;
 use CraftCms\Cms\Element\Events\NestedElementsSaved;
+use CraftCms\Cms\Element\Operations\ElementUris;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -25,6 +26,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Drafts as DraftsFacade;
@@ -950,6 +952,17 @@ class NestedElementManager extends Component
                 if ($saveAll || ! $element->id || $element->forceSave) {
                     $element->setOwner($owner);
                     $element->setSortOrder($sortOrder);
+
+                    // While the owner propagates, its other sites share these elements and validate them as their own,
+                    // which renders their URIs for another site's owner. Render them for this owner again.
+                    if ($element::hasUris() && $element->getIsCanonical()) {
+                        try {
+                            app(ElementUris::class)->setElementUri($element);
+                        } catch (OperationAbortedException) {
+                            // Keep the URI from validation
+                        }
+                    }
+
                     $element->resaving = $owner->resaving && $element->id;
                     // $owner is already being saved, so it (and its own ancestors, if any) will get its
                     // `dateUpdated` timestamp updated on its own; no need to do that here as well.
