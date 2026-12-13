@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Queries\EntryQuery;
@@ -11,7 +12,9 @@ use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -139,6 +142,43 @@ it('spawns next batch when there are more items', function () {
     foreach (EntryElement::find()->all() as $entry) {
         expect($entry->title)->toBe("Updated $entry->id");
     }
+});
+
+it('keeps selected entries when their titles stop matching between batches', function () {
+    $section = Section::factory()->create();
+    $entries = Entry::factory()->forSection($section)->title('Selected')->count(2)->create();
+    Queue::fake();
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['title' => 'Selected'],
+        batchSize: 1,
+        setEnabledForSite: false,
+    );
+    $job->handle();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entries->last()->id)->update(['title' => 'Renamed']);
+    expect(EntryElement::find()->pluck('title')->all())->toBe(['Renamed']);
+    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+
+    expect(EntryElement::find()->ids())->toBeEmpty();
+});
+
+it('retries the original selection after a first batch fails following a save', function () {
+    $entries = Entry::factory()->forSection(Section::factory()->create())->count(2)->create();
+    config(['queue.default' => 'database']);
+    dispatch(new InterruptedResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['status' => 'live', 'limit' => 1],
+        setEnabledForSite: false,
+    ));
+    $worker = 'queue:work database --once --no-interaction --tries=2 --queue='.Cms::config()->queue->name;
+    $this->artisan($worker)->assertSuccessful();
+    expect(EntryElement::find()->ids())->toBe([$entries->last()->id]);
+
+    $processed = collect();
+    Event::listen(JobProcessed::class, fn (JobProcessed $event) => $processed->push($event->job->attempts()));
+    $this->artisan($worker)->assertSuccessful();
+    expect($processed->all())->toBe([2]);
+    expect(EntryElement::find()->ids())->toBe([$entries->last()->id]);
 });
 
 it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex, string $jobType = ResaveElements::class) {
@@ -293,6 +333,16 @@ it('includes batch info in description for multi-batch jobs', function () {
 });
 
 class PluginResaveElements extends ResaveElements {}
+
+class InterruptedResaveElements extends ResaveElements
+{
+    protected function afterBatch(): void
+    {
+        if ($this->attempts() === 1) {
+            throw new RuntimeException('Interrupted after saving');
+        }
+    }
+}
 
 class LimitedResaveEntry extends EntryElement
 {

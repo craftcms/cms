@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Operations\ResaveMutation;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Queue\BatchedElementJob;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
@@ -78,28 +79,42 @@ class ResaveElements extends BatchedElementJob
     public function handle(): void
     {
         if (isset($this->setEnabledForSite) && $this->selectionKey === null) {
-            // Saves can change both membership and ordering. Keep the original selection out of queue payloads.
-            $query = $this->getQuery();
-            assert($query instanceof ElementQuery);
-            $selection = $query->orderBy('elements_sites.siteId')
-                ->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false)
-                ->offset($this->queryOffset())->limit($this->queryLimit() ?? PHP_INT_MAX)
-                ->toBase()->select('elements_sites.id');
-            // Shared nested elements have one match per owner for the same site settings row.
-            $columns = ['siteSettingsId'];
-            $this->selectByOwner = ! empty($query->ownerId) && $selection->joinsTable(Table::ELEMENTS_OWNERS.' as elements_owners');
-            if ($this->selectByOwner) {
-                $columns[] = 'ownerId';
-                $selection->addSelect('elements_owners.ownerId');
+            // The worker retries the original payload, before it knew which rows it had saved.
+            $key = $this->job?->uuid() ?? (string) Str::uuid();
+            $rows = DB::table(Table::ELEMENTS_RESAVES)->where('key', $key);
+            $this->totalItems = $rows->count();
+            if ($this->totalItems) {
+                $this->selectByOwner = $rows->whereNotNull('ownerId')->exists();
+            } else {
+                $this->captureSelection($key);
             }
-            $this->selectionKey = (string) Str::uuid();
-            $this->totalItems = DB::table(Table::ELEMENTS_RESAVES)->insertUsing(
-                [...$columns, 'key', 'timestamp'],
-                $selection->selectRaw('?, ?', [$this->selectionKey, Query::prepareDateForDb(now())]),
-            );
+            $this->selectionKey = $key;
+            // Keep the hydration context without reapplying filters that may no longer match.
+            $this->criteria = Arr::only($this->criteria, ['ownerId', 'owner', 'trashed']);
         }
 
         parent::handle();
+    }
+
+    private function captureSelection(string $key): void
+    {
+        $query = $this->getQuery();
+        assert($query instanceof ElementQuery);
+        $selection = $query->orderBy('elements_sites.siteId')
+            ->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false)
+            ->offset($this->queryOffset())->limit($this->queryLimit() ?? PHP_INT_MAX)
+            ->toBase()->select('elements_sites.id');
+        // Shared nested elements have one match per owner for the same site settings row.
+        $columns = ['siteSettingsId'];
+        $this->selectByOwner = ! empty($query->ownerId) && $selection->joinsTable(Table::ELEMENTS_OWNERS.' as elements_owners');
+        if ($this->selectByOwner) {
+            $columns[] = 'ownerId';
+            $selection->addSelect('elements_owners.ownerId');
+        }
+        $this->totalItems = DB::table(Table::ELEMENTS_RESAVES)->insertUsing(
+            [...$columns, 'key', 'timestamp'],
+            $selection->selectRaw('?, ?', [$key, Query::prepareDateForDb(now())]),
+        );
     }
 
     #[Override]
@@ -110,6 +125,7 @@ class ResaveElements extends BatchedElementJob
 
         if ($this->selectionKey !== null) {
             $query->limit(null)->offset(null)->unique(false)->inReverse(false)
+                ->site('*')->drafts(null)->provisionalDrafts(null)->revisions(null)
                 ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
                 ->join(Table::ELEMENTS_RESAVES.' as resaves', 'resaves.siteSettingsId', 'elements_sites.id')
                 ->where('resaves.key', $this->selectionKey)->reorder('resaves.id');
