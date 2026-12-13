@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Jobs;
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
@@ -31,6 +32,10 @@ class ResaveElements extends BatchedElementJob
     protected ?string $selectionKey = null;
 
     protected ?int $lastSiteSettingsId = null;
+
+    protected ?int $lastOwnerId = null;
+
+    protected bool $selectByOwner = false;
 
     protected ?int $maxSiteSettingsId = null;
 
@@ -80,9 +85,16 @@ class ResaveElements extends BatchedElementJob
                 ->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false)
                 ->offset($this->queryOffset())->limit($this->queryLimit() ?? PHP_INT_MAX)
                 ->toBase()->select('elements_sites.id');
+            // Shared nested elements have one match per owner for the same site settings row.
+            $columns = ['siteSettingsId'];
+            $this->selectByOwner = ! empty($query->ownerId) && $selection->joinsTable(Table::ELEMENTS_OWNERS.' as elements_owners');
+            if ($this->selectByOwner) {
+                $columns[] = 'ownerId';
+                $selection->addSelect('elements_owners.ownerId');
+            }
             $this->selectionKey = (string) Str::uuid();
             $this->totalItems = DB::table(Table::ELEMENTS_RESAVES)->insertUsing(
-                ['siteSettingsId', 'key', 'timestamp'],
+                [...$columns, 'key', 'timestamp'],
                 $selection->selectRaw('?, ?', [$this->selectionKey, Query::prepareDateForDb(now())]),
             );
         }
@@ -101,9 +113,13 @@ class ResaveElements extends BatchedElementJob
                 ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
                 ->join(Table::ELEMENTS_RESAVES.' as resaves', 'resaves.siteSettingsId', 'elements_sites.id')
                 ->where('resaves.key', $this->selectionKey)->reorder('resaves.id');
+            if ($this->selectByOwner) {
+                $query->whereColumn('resaves.ownerId', 'elements_owners.ownerId');
+            }
             if ($this->lastSiteSettingsId !== null) {
                 $query->where('resaves.id', '>', DB::table(Table::ELEMENTS_RESAVES)->select('id')
-                    ->where('key', $this->selectionKey)->where('siteSettingsId', $this->lastSiteSettingsId));
+                    ->where('key', $this->selectionKey)->where('siteSettingsId', $this->lastSiteSettingsId)
+                    ->where('ownerId', $this->lastOwnerId));
             }
         } elseif (! isset($this->setEnabledForSite) && (is_iterable($query->siteId) || (is_string($query->siteId) && ! is_numeric($query->siteId)))) {
             // Don't let copies created by an earlier batch displace original matches.
@@ -133,6 +149,7 @@ class ResaveElements extends BatchedElementJob
     {
         if ($this->selectionKey !== null) {
             $this->lastSiteSettingsId = $element->siteSettingsId;
+            $this->lastOwnerId = $this->selectByOwner && $element instanceof NestedElementInterface ? $element->getOwnerId() : null;
         }
 
         // Jobs queued before the site options were added have neither property initialized.

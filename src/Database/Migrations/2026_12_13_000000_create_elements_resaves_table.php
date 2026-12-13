@@ -16,6 +16,7 @@ return new class extends Migration
                 $table->bigIncrements('id');
                 $table->char('key', 36);
                 $table->integer('siteSettingsId');
+                $table->integer('ownerId')->nullable();
                 $table->dateTime('timestamp');
                 $table->index(['key', 'id']);
                 $table->index(['key', 'siteSettingsId']);

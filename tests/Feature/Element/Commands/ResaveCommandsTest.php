@@ -10,18 +10,22 @@ use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
@@ -29,6 +33,7 @@ use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Users;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 it('runs the built-in resave commands from resave all', function () {
@@ -412,6 +417,35 @@ it('keeps the original live selection when propagation changes site status', fun
     'copies leave the filter' => [false, '--limit=2', [1, 2]],
     'all batches without a limit' => [false, '', []],
 ]);
+
+it('continues past a nested entry shared by two selected owners', function () {
+    $field = Field::factory()->create(['type' => ContentBlock::class]);
+    Fields::refreshFields();
+    $primary = Entry::factory()->create();
+    $other = Entry::factory()->create();
+    $shared = Entry::factory()->create(['primaryOwnerId' => $primary->id, 'fieldId' => $field->id]);
+    $next = Entry::factory()->create(['primaryOwnerId' => $primary->id, 'fieldId' => $field->id]);
+    DB::table(Table::ELEMENTS_OWNERS)->insert([
+        ['elementId' => $shared->id, 'ownerId' => $primary->id, 'sortOrder' => 1],
+        ['elementId' => $shared->id, 'ownerId' => $other->id, 'sortOrder' => 1],
+        ['elementId' => $next->id, 'ownerId' => $primary->id, 'sortOrder' => 2],
+    ]);
+    expect(EntryElement::find()->ownerId([$primary->id, $other->id])->orderBy('elements.id')->ids())
+        ->toBe([$shared->id, $shared->id, $next->id]);
+
+    $processed = [];
+    Event::listen(ElementSaving::class, function (ElementSaving $event) use (&$processed): void {
+        $processed[] = $event->element->id.':'.$event->element->ownerId;
+        $event->isValid = false;
+    });
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --queue --owner-id=$primary->id,$other->id --batch-size=1 --set-enabled-for-site=false")->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect($processed)->toEqualCanonicalizing(["$shared->id:$primary->id", "$shared->id:$other->id", "$next->id:$primary->id"]);
+});
 
 it('disables every originally live site copy when also disabling the entry globally', function () {
     $site = Site::factory()->create();
