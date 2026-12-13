@@ -401,6 +401,7 @@ class ActionMenu extends ViewComponent
             $action['confirm'] = [
                 'message' => $action['confirm'],
                 'label' => (string) $item['label'],
+                ...(($item['destructive'] ?? false) ? ['variant' => 'danger'] : []),
             ];
         }
 

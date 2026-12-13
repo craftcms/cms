@@ -227,6 +227,7 @@ class ElementActions
                 $item['action']['confirm'] = [
                     'message' => $confirm,
                     'label' => $item['label'],
+                    ...($destructive ? ['variant' => 'danger'] : []),
                 ];
             }
 
