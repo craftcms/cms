@@ -19,7 +19,7 @@ class EntriesControllerTest extends TestCase
 {
     public function _fixtures(): array
     {
-        return ['entries' => EntryFixture::class];
+        return ['entries' => ['class' => EntryFixture::class]];
     }
 
     public function testDuplicateOnlyPersistsOnSuccessfulSave(): void
@@ -60,11 +60,13 @@ class EntriesControllerTest extends TestCase
             $copyId = $response->data['id'];
             self::assertSame([...$before, $copyId], $entries());
             $copy = Entry::find()->id($copyId)->one();
+            self::assertInstanceOf(Entry::class, $copy);
             self::assertSame('Copy', $copy->title);
-            self::assertSame('Copy body', $copy->plainTextField);
+            self::assertSame('Copy body', $copy->getFieldValue('plainTextField'));
             $original = Entry::find()->id($source->id)->one();
+            self::assertInstanceOf(Entry::class, $original);
             self::assertSame('Theories of life', $original->title);
-            self::assertSame('foo', $original->plainTextField);
+            self::assertSame('foo', $original->getFieldValue('plainTextField'));
         } finally {
             Craft::$app->getUser()->logout(false);
             if ($method === null) {
