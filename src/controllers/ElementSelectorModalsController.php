@@ -22,8 +22,6 @@ class ElementSelectorModalsController extends BaseElementsController
 {
     /**
      * Renders and returns the body of an ElementSelectorModal.
-     *
-     * @return Response
      */
     public function actionBody(): Response
     {
@@ -39,7 +37,7 @@ class ElementSelectorModalsController extends BaseElementsController
             if ($condition) {
                 /** @var StatusConditionRule|null $statusRule */
                 $statusRule = Collection::make($condition->getConditionRules())
-                    ->firstWhere(fn($rule) => $rule instanceof StatusConditionRule);
+                    ->firstWhere(fn($rule): bool => $rule instanceof StatusConditionRule);
 
                 if ($statusRule) {
                     $statusValues = $statusRule->getValues();

@@ -19,6 +19,7 @@ use craft\db\Table;
 use craft\elements\Asset;
 use craft\elements\db\AssetQuery;
 use craft\elements\User;
+use craft\errors\AssetDisallowedExtensionException;
 use craft\errors\AssetException;
 use craft\errors\AssetOperationException;
 use craft\errors\FsException;
@@ -109,22 +110,35 @@ class Assets extends Component
     private array $_userTempFolders = [];
 
     /**
+     * @see getTempAssetUploadFs()
+     */
+    private ?FsInterface $_tempAssetUploadFs = null;
+
+    /**
      * Returns a file by its ID.
      *
-     * @param int $assetId
-     * @param int|null $siteId
-     * @return Asset|null
+     * If no site ID is passed, the asset will be returned in the current site if it exists there,
+     * or in another site it exists in otherwise (e.g. for volumes with custom propagation).
+     *
      */
     public function getAssetById(int $assetId, ?int $siteId = null): ?Asset
     {
-        return Craft::$app->getElements()->getElementById($assetId, Asset::class, $siteId);
+        if ($siteId !== null) {
+            return Craft::$app->getElements()->getElementById($assetId, Asset::class, $siteId);
+        }
+
+        /** @var Asset|null */
+        return Asset::find()
+            ->id($assetId)
+            ->site('*')
+            ->preferSites([Craft::$app->getSites()->getCurrentSite()->id])
+            ->unique()
+            ->one();
     }
 
     /**
      * Gets the total number of assets that match a given criteria.
      *
-     * @param mixed $criteria
-     * @return int
      */
     public function getTotalAssets(mixed $criteria = null): int
     {
@@ -143,9 +157,6 @@ class Assets extends Component
     /**
      * Replace an asset's file.
      *
-     * @param Asset $asset
-     * @param string $pathOnServer
-     * @param string $filename
      * @param string|null $mimeType The default MIME type to use, if it can’t be determined based on the server path
      */
     public function replaceAssetFile(Asset $asset, string $pathOnServer, string $filename, ?string $mimeType = null): void
@@ -159,6 +170,14 @@ class Assets extends Component
             ]);
             $this->trigger(self::EVENT_BEFORE_REPLACE_ASSET, $event);
             $filename = $event->filename;
+        }
+
+        // The filename may be the asset's current one, which won't get validated when saving
+        $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if (!in_array($extension, Craft::$app->getConfig()->getGeneral()->allowedFileExtensions, true)) {
+            throw new AssetDisallowedExtensionException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                'extension' => $extension,
+            ]));
         }
 
         $asset->tempFilePath = $pathOnServer;
@@ -212,7 +231,6 @@ class Assets extends Component
     /**
      * Save a volume folder.
      *
-     * @param VolumeFolder $folder
      * @throws FsObjectExistsException if a folder already exists with such a name
      * @throws FsException if unable to create the directory on volume
      * @throws AssetException if invalid folder provided
@@ -247,8 +265,6 @@ class Assets extends Component
     /**
      * Renames a folder by its ID.
      *
-     * @param int $folderId
-     * @param string $newName
      * @return string The new folder name after cleaning it.
      * @throws AssetOperationException If the folder to be renamed can't be found or trying to rename the top folder.
      * @throws FsObjectExistsException
@@ -285,18 +301,42 @@ class Assets extends Component
 
         $volume = $folder->getVolume();
 
-        $volume->renameDirectory(rtrim($folder->path, '/'), $newName);
-        $descendantFolders = $this->getAllDescendantFolders($folder);
+        $oldFolderPath = $folder->path;
+        $volume->renameDirectory(rtrim($oldFolderPath, '/'), $newName);
 
-        foreach ($descendantFolders as $descendantFolder) {
-            $descendantFolder->path = preg_replace('#^' . $folder->path . '#', $newFolderPath, $descendantFolder->path);
-            $this->storeFolderRecord($descendantFolder);
-        }
-
-        // Now change the affected folder
         $folder->name = $newName;
         $folder->path = $newFolderPath;
         $this->storeFolderRecord($folder);
+
+        // Find the subfolders by parent ID, since their paths can differ in case from the renamed folder's
+        $parentIds = [$folder->id];
+        while ($parentIds) {
+            $childFolders = $this->findFolders(['parentId' => $parentIds]);
+            $parentIds = array_keys($childFolders);
+
+            foreach ($childFolders as $childFolder) {
+                $oldChildPath = $childFolder->path;
+                // Take the prefix by path segment, since case variants can differ in length
+                $oldPrefix = implode('/', array_slice(explode('/', $oldChildPath), 0, substr_count($oldFolderPath, '/'))) . '/';
+                if (mb_convert_case($oldPrefix, MB_CASE_FOLD) !== mb_convert_case($oldFolderPath, MB_CASE_FOLD)) {
+                    continue;
+                }
+
+                // Keep the rest of the path as stored, so it still matches the directories below the renamed one
+                $newChildPath = $newFolderPath . substr($oldChildPath, strlen($oldPrefix));
+
+                // If the prefix differs in case, the directory only moved along with the renamed one on case-insensitive storage
+                if (
+                    $oldPrefix !== $oldFolderPath &&
+                    (!$volume->directoryExists(rtrim($newChildPath, '/')) || $volume->directoryExists(rtrim($oldChildPath, '/')))
+                ) {
+                    continue;
+                }
+
+                $childFolder->path = $newChildPath;
+                $this->storeFolderRecord($childFolder);
+            }
+        }
 
         return $newName;
     }
@@ -304,7 +344,6 @@ class Assets extends Component
     /**
      * Deletes a folder by its ID.
      *
-     * @param int|array $folderIds
      * @param bool $deleteDir Should the volume directory be deleted along the record, if applicable. Defaults to true.
      * @throws InvalidConfigException if the volume cannot be fetched from folder.
      */
@@ -320,7 +359,7 @@ class Assets extends Component
 
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder) => $folder->id, $descendants));
+            array_push($allFolderIds, ...array_map(fn(VolumeFolder $folder): ?int => $folder->id, $descendants));
 
             // Delete the directory on the filesystem
             if ($folder->path && $deleteDir) {
@@ -335,7 +374,7 @@ class Assets extends Component
         }
 
         // Delete the elements
-        $assetQuery = Asset::find()->folderId($allFolderIds);
+        $assetQuery = Asset::find()->folderId($allFolderIds)->site('*')->unique();
         $elementService = Craft::$app->getElements();
 
         foreach (Db::each($assetQuery) as $asset) {
@@ -351,9 +390,7 @@ class Assets extends Component
     /**
      * Returns a list of hierarchical folders for the given volume IDs, indexed by volume ID.
      *
-     * @param array $volumeIds
      * @param array $additionalCriteria additional criteria for filtering the tree
-     * @return array
      * @deprecated in 4.4.0
      */
     public function getFolderTreeByVolumeIds(array $volumeIds, array $additionalCriteria = []): array
@@ -389,8 +426,6 @@ class Assets extends Component
     /**
      * Returns the folder tree for assets by a folder ID.
      *
-     * @param int $folderId
-     * @return array
      * @deprecated in 4.4.0
      */
     public function getFolderTreeByFolderId(int $folderId): array
@@ -407,8 +442,6 @@ class Assets extends Component
     /**
      * Returns a folder by its ID.
      *
-     * @param int $folderId
-     * @return VolumeFolder|null
      */
     public function getFolderById(int $folderId): ?VolumeFolder
     {
@@ -426,8 +459,6 @@ class Assets extends Component
     /**
      * Returns a folder by its UUID.
      *
-     * @param string $folderUid
-     * @return VolumeFolder|null
      */
     public function getFolderByUid(string $folderUid): ?VolumeFolder
     {
@@ -445,7 +476,6 @@ class Assets extends Component
     /**
      * Finds folders that match a given criteria.
      *
-     * @param mixed $criteria
      * @return VolumeFolder[]
      */
     public function findFolders(mixed $criteria = []): array
@@ -485,8 +515,6 @@ class Assets extends Component
     /**
      * Returns all of the folders that are descendants of a given folder.
      *
-     * @param VolumeFolder $parentFolder
-     * @param string $orderBy
      * @param bool $withParent Whether the parent folder should be included in the results
      * @param bool $asTree Whether the folders should be returned hierarchically
      * @return array<int,VolumeFolder> The descendant folders, indexed by their IDs
@@ -535,8 +563,6 @@ class Assets extends Component
     /**
      * Finds the first folder that matches a given criteria.
      *
-     * @param mixed $criteria
-     * @return VolumeFolder|null
      */
     public function findFolder(mixed $criteria = []): ?VolumeFolder
     {
@@ -592,8 +618,6 @@ class Assets extends Component
     /**
      * Gets the total number of folders that match a given criteria.
      *
-     * @param mixed $criteria
-     * @return int
      */
     public function getTotalFolders(mixed $criteria): int
     {
@@ -613,7 +637,6 @@ class Assets extends Component
      * Returns whether any folders exist which match a given criteria.
      *
      * @param mixed $criteria
-     * @return bool
      * @since 4.4.0
      */
     public function foldersExist($criteria = null): bool
@@ -636,9 +659,7 @@ class Assets extends Component
     /**
      * Returns the URL for an asset, possibly with a given transform applied.
      *
-     * @param Asset $asset
      * @param ImageTransform|string|array|null $transform
-     * @return string|null
      * @throws InvalidConfigException
      * @deprecated in 4.0.0. [[Asset::getUrl()]] should be used instead.
      */
@@ -654,13 +675,10 @@ class Assets extends Component
      * @param int $width width of the returned thumb
      * @param int|null $height height of the returned thumb (defaults to $width if null)
      * @param bool $iconFallback Whether an icon URL fallback should be returned as a fallback
-     * @return string|null
      */
     public function getThumbUrl(Asset $asset, int $width, ?int $height = null, $iconFallback = true): ?string
     {
-        if ($height === null) {
-            $height = $width;
-        }
+        $height ??= $width;
 
         // Fire a 'defineThumbUrl' event
         if ($this->hasEventHandlers(self::EVENT_DEFINE_THUMB_URL)) {
@@ -707,10 +725,6 @@ class Assets extends Component
     /**
      * Returns an image asset’s URL, scaled to fit within a max width and height.
      *
-     * @param Asset $asset
-     * @param int $maxWidth
-     * @param int $maxHeight
-     * @return string
      * @throws NotSupportedException if the asset’s volume doesn’t have a filesystem with public URLs
      * @since 4.0.0
      */
@@ -750,8 +764,6 @@ class Assets extends Component
      * Returns a generic file extension icon path, that can be used as a fallback
      * for assets that don't have a normal thumbnail.
      *
-     * @param Asset $asset
-     * @return string
      * @deprecated in 4.0.0. [[AssetsHelper::iconSvg()]] or [[Asset::getThumbSvg()]] should be used instead.
      */
     public function getIconPath(Asset $asset): string
@@ -784,7 +796,7 @@ class Assets extends Component
         // Check for potentially conflicting files in index.
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function(string $name, string $suffix = '') use ($extension) {
+        $buildFilename = function(string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -815,7 +827,7 @@ class Assets extends Component
         }
 
         // Check whether a filename we'd want to use does not exist
-        $canUse = static fn($filenameToTest) => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
+        $canUse = static fn($filenameToTest): bool => !isset($potentialConflicts[mb_strtolower($filenameToTest)]) && !$volume->fileExists($folder->path . $filenameToTest);
 
         if ($canUse($originalFilename)) {
             return $originalFilename;
@@ -859,9 +871,7 @@ class Assets extends Component
      * Ensures a folder entry exists in the DB for the full path. Depending on the use, it’s also possible to ensure a physical folder exists.
      *
      * @param string $fullPath The path to ensure the folder exists at.
-     * @param Volume $volume
      * @param bool $justRecord If set to false, will also make sure the physical folder exists on the volume.
-     * @return VolumeFolder
      * @throws VolumeException if something went catastrophically wrong creating the folder.
      */
     public function ensureFolderByFullPathAndVolume(string $fullPath, Volume $volume, bool $justRecord = true): VolumeFolder
@@ -913,8 +923,6 @@ class Assets extends Component
 
     /**
      * Store a folder by model
-     *
-     * @param VolumeFolder $folder
      */
     public function storeFolderRecord(VolumeFolder $folder): void
     {
@@ -938,14 +946,15 @@ class Assets extends Component
      * Get the Filesystem that should be used for temporary uploads.
      * If one is not specified, use a local folder wrapped in a Temp FS.
      *
-     * @return FsInterface
      * @throws InvalidConfigException
      */
     public function getTempAssetUploadFs(): FsInterface
     {
         $handle = App::parseEnv(Craft::$app->getConfig()->getGeneral()->tempAssetUploadFs);
         if (!$handle) {
-            return new Temp();
+            // Created via the DI container, so hosts can replace it, such as with shared storage for load-balanced
+            // servers. It's reused so Assets::isTempUploadFs() can recognize it whatever its class.
+            return $this->_tempAssetUploadFs ??= Craft::createObject(Temp::class);
         }
 
         $fs = Craft::$app->getFs()->getFilesystemByHandle($handle);
@@ -959,7 +968,6 @@ class Assets extends Component
     /**
      * Creates an asset query that is configured to return assets in the temporary upload location.
      *
-     * @return AssetQuery
      * @throws InvalidConfigException If the temp volume is invalid
      * @since 3.7.39
      */
@@ -977,16 +985,12 @@ class Assets extends Component
      * If no user is provided, the currently-logged in user will be used (if there is one), or a folder named after
      * the current session ID.
      *
-     * @param User|null $user
-     * @return VolumeFolder
      * @throws VolumeException
      */
     public function getUserTemporaryUploadFolder(?User $user = null): VolumeFolder
     {
-        if ($user === null) {
-            // Default to the logged-in user, if there is one
-            $user = Craft::$app->getUser()->getIdentity();
-        }
+        // Default to the logged-in user, if there is one
+        $user ??= Craft::$app->getUser()->getIdentity();
 
         $cacheKey = $user->id ?? '__GUEST__';
 
@@ -1048,8 +1052,6 @@ class Assets extends Component
     /**
      * Returns the asset preview handler for a given asset, or `null` if the asset is not previewable.
      *
-     * @param Asset $asset
-     * @return AssetPreviewHandlerInterface|null
      * @since 3.4.0
      */
     public function getAssetPreviewHandler(Asset $asset): ?AssetPreviewHandlerInterface
@@ -1068,7 +1070,7 @@ class Assets extends Component
             Asset::KIND_IMAGE => new ImagePreview($asset),
             Asset::KIND_PDF => new Pdf($asset),
             Asset::KIND_VIDEO => new Video($asset),
-            Asset::KIND_HTML, Asset::KIND_JAVASCRIPT, Asset::KIND_JSON, Asset::KIND_PHP, Asset::KIND_TEXT, Asset::KIND_XML => new Text($asset),
+            Asset::KIND_HTML, Asset::KIND_JAVASCRIPT, Asset::KIND_JSON, Asset::KIND_MARKDOWN, Asset::KIND_PHP, Asset::KIND_TEXT, Asset::KIND_XML => new Text($asset),
             default => null,
         };
     }
@@ -1076,7 +1078,6 @@ class Assets extends Component
     /**
      * Returns a DbCommand object prepped for retrieving assets.
      *
-     * @return Query
      * @since 4.4.0
      */
     public function createFolderQuery(): Query
@@ -1117,9 +1118,6 @@ class Assets extends Component
 
     /**
      * Applies WHERE conditions to a DbCommand query for folders.
-     *
-     * @param Query $query
-     * @param FolderCriteria $criteria
      */
     private function _applyFolderConditions(Query $query, FolderCriteria $criteria): void
     {

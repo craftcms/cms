@@ -8,6 +8,7 @@
 namespace craft\web\twig\nodes;
 
 use craft\helpers\Template;
+use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Node\Node;
 
@@ -17,6 +18,7 @@ use Twig\Node\Node;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.4.0
  */
+#[YieldReady]
 class PreloadSinglesNode extends Node
 {
     /**
@@ -32,7 +34,7 @@ class PreloadSinglesNode extends Node
             ->write(sprintf(
                 "%s::preloadSingles([%s], \$context);\n",
                 Template::class,
-                implode(', ', array_map(fn(string $handle) => "'$handle'", $this->getAttribute('handles'))),
+                implode(', ', array_map(fn(string $handle): string => "'$handle'", $this->getAttribute('handles'))),
             ));
     }
 }

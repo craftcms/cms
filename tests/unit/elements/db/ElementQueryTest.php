@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
 use craft\elements\Entry;
 use craft\test\TestCase;
 use yii\base\NotSupportedException;
@@ -19,12 +20,7 @@ use yii\base\NotSupportedException;
  */
 class ElementQueryTest extends TestCase
 {
-    /**
-     * @dataProvider relatedToDataProvider
-     * @param array|false $expected
-     * @param mixed $relatedToParam
-     * @param mixed $andRelatedToParam
-     */
+    #[DataProvider('relatedToDataProvider')]
     public function testAndRelatedTo(array|false $expected, mixed $relatedToParam, mixed $andRelatedToParam): void
     {
         if ($expected === false) {
@@ -38,21 +34,13 @@ class ElementQueryTest extends TestCase
         self::assertEquals($expected, $query->relatedTo);
     }
 
-    /**
-     * @dataProvider normalizeOrderByDataProvider
-     * @param array $expected
-     * @param mixed $columns
-     * @return void
-     */
+    #[DataProvider('normalizeOrderByDataProvider')]
     public function testNormalizeOrderBy(array $expected, mixed $columns): void
     {
         $query = Entry::find();
         self::assertSame($expected, $this->invokeMethod($query, 'normalizeOrderBy', [$columns]));
     }
 
-    /**
-     * @return array
-     */
     public static function relatedToDataProvider(): array
     {
         return [
@@ -62,9 +50,6 @@ class ElementQueryTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeOrderByDataProvider(): array
     {
         return [

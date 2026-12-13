@@ -9,6 +9,7 @@ namespace craft\services;
 
 use Craft;
 use craft\base\conditions\ConditionInterface;
+use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\base\PreviewableFieldInterface;
 use craft\base\SortableFieldInterface;
@@ -66,7 +67,7 @@ class ElementSources extends Component
      */
     public static function filterExtraHeadings(array $sources): array
     {
-        return array_values(array_filter($sources, fn($source, $i) => $source['type'] !== self::TYPE_HEADING ||
+        return array_values(array_filter($sources, fn($source, $i): bool => $source['type'] !== self::TYPE_HEADING ||
         (isset($sources[$i + 1]) && $sources[$i + 1]['type'] !== self::TYPE_HEADING), ARRAY_FILTER_USE_BOTH));
     }
 
@@ -74,6 +75,17 @@ class ElementSources extends Component
      * @see defineSources()
      */
     private array $sources = [];
+
+    /**
+     * Forgets memoized sources, for long-running processes such as the stdio MCP server.
+     *
+     * @internal
+     */
+    public function refreshSources(): void
+    {
+        $this->sources = [];
+        Element::forgetSources();
+    }
 
     /**
      * Returns the element index sources in the custom groupings/order.
@@ -93,7 +105,7 @@ class ElementSources extends Component
         $sources = $this->sources($elementType, $context);
 
         if (!$withDisabled) {
-            $sources = array_filter($sources, fn(array $source) => !($source['disabled'] ?? false));
+            $sources = array_filter($sources, fn(array $source): bool => !($source['disabled'] ?? false));
         }
 
         if (
@@ -104,7 +116,7 @@ class ElementSources extends Component
             ($sources[0]['page'] !== '' || count($this->getPages($elementType, $context)) !== 1)
         ) {
             $pageNameId = $this->pageNameId($page);
-            $sources = array_filter($sources, fn(array $source) => (
+            $sources = array_filter($sources, fn(array $source): bool => (
                 isset($source['page']) &&
                 $this->pageNameId($source['page']) === $pageNameId
             ));
@@ -115,21 +127,17 @@ class ElementSources extends Component
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param string $context
      * @return array[]
      */
     private function sources(string $elementType, string $context): array
     {
-        if (!isset($this->sources[$elementType][$context])) {
-            $this->sources[$elementType][$context] = $this->defineSources($elementType, $context);
-        }
+        $this->sources[$elementType][$context] ??= $this->defineSources($elementType, $context);
 
         return $this->sources[$elementType][$context];
     }
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @param string $context
      * @return array[]
      */
     private function defineSources(string $elementType, string $context): array
@@ -140,7 +148,7 @@ class ElementSources extends Component
         if (!empty($sourceConfigs)) {
             // Merge native source settings into the configs
             $sources = [];
-            $indexedNativeSources = ArrayHelper::index(array_filter($nativeSources, fn($s) => $s['type'] === self::TYPE_NATIVE), 'key');
+            $indexedNativeSources = ArrayHelper::index(array_filter($nativeSources, fn(array $s): bool => $s['type'] === self::TYPE_NATIVE), 'key');
             $nativeSourceKeys = [];
 
             $firstPage = $sourceConfigs[0]['page'] ?? null;
@@ -163,7 +171,7 @@ class ElementSources extends Component
             }
 
             // Make sure all native sources are accounted for
-            $missingSources = array_filter($nativeSources, fn($s) => (
+            $missingSources = array_filter($nativeSources, fn(array $s): bool => (
                 $s['type'] === self::TYPE_NATIVE &&
                 isset($indexedNativeSources[$s['key']]) &&
                 !isset($nativeSourceKeys[$s['key']])
@@ -171,7 +179,7 @@ class ElementSources extends Component
 
             if (!empty($missingSources)) {
                 // If there are any headings, add a blank heading
-                if (ArrayHelper::contains($sources, fn(array $source) => $source['type'] === self::TYPE_HEADING)) {
+                if (ArrayHelper::contains($sources, fn(array $source): bool => $source['type'] === self::TYPE_HEADING)) {
                     $sources[] = [
                         'type' => self::TYPE_HEADING,
                         'heading' => '',
@@ -179,7 +187,7 @@ class ElementSources extends Component
                     ];
                 }
 
-                array_push($sources, ...array_map(fn(array $source) => [
+                array_push($sources, ...array_map(fn(array $source): array => [
                     ...$source,
                     'page' => $firstPage,
                 ], $missingSources));
@@ -217,7 +225,6 @@ class ElementSources extends Component
      * @param string $context The context
      * @param bool $withDisabled Whether disabled sources should be included
      * @param string|null $page The page to fetch sources for
-     * @return bool
      * @since 5.7.11
      */
     public function sourceExists(
@@ -257,7 +264,7 @@ class ElementSources extends Component
         }
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn(array $sources) => ArrayHelper::contains($sources, function(array $source) {
+        $pages = array_filter($pages, fn(array $sources): bool => ArrayHelper::contains($sources, function(array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }
@@ -279,7 +286,6 @@ class ElementSources extends Component
      * @param class-string<ElementInterface> $elementType The element type class
      * @param string $context The context
      * @param bool $withDisabled Whether disabled sources should be included
-     * @return string|null
      * @since 5.9.0
      */
     public function getFirstPage(string $elementType, string $context = self::CONTEXT_INDEX, bool $withDisabled = false): ?string
@@ -298,7 +304,6 @@ class ElementSources extends Component
      * @param class-string<ElementInterface> $elementType The element type class
      * @param string $context The context
      * @param bool $withDisabled Whether disabled sources should be included
-     * @return bool
      * @since 5.9.0
      */
     public function pageExists(string $elementType, string $page, string $context = self::CONTEXT_INDEX, bool $withDisabled = false): bool
@@ -315,8 +320,6 @@ class ElementSources extends Component
     /**
      * Returns a normalized ID for a given page name.
      *
-     * @param string $page
-     * @return string
      * @since 5.9.0
      */
     public function pageNameId(string $page): string
@@ -327,8 +330,6 @@ class ElementSources extends Component
     /**
      * Returns whether the given custom source should be available for the current user.
      *
-     * @param array $source
-     * @return bool
      */
     private function _showCustomSource(array $source): bool
     {
@@ -364,13 +365,12 @@ class ElementSources extends Component
      * Saves an element’s source configs.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $sources
      * @since 5.9.0
      */
     public function saveSources(string $elementType, array $sources): void
     {
         // config cleanup
-        $sources = array_map(fn(array $s) => array_filter([
+        $sources = array_map(fn(array $s): array => array_filter([
             'type' => $s['type'] ?? self::TYPE_NATIVE,
             'key' => $s['key'] ?? null,
             'page' => $s['page'] ?? null,
@@ -393,7 +393,7 @@ class ElementSources extends Component
                     'disabled' => $s['disabled'] ?? null,
                 ],
             },
-        ], fn($val) => $val !== null), $sources);
+        ], fn($val): bool => $val !== null), $sources);
 
         $path = sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, $elementType);
         Craft::$app->getProjectConfig()->set($path, $sources);
@@ -479,7 +479,6 @@ class ElementSources extends Component
     }
 
     /**
-     * @var array
      * @see getFieldLayoutsForSource()
      */
     private array $_fieldLayouts;
@@ -488,7 +487,6 @@ class ElementSources extends Component
      * Returns all the field layouts available for the given element source.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param string $sourceKey
      * @return FieldLayout[]
      */
     public function getFieldLayoutsForSource(string $elementType, string $sourceKey): array
@@ -545,7 +543,7 @@ class ElementSources extends Component
             ->groupBy('attribute')
             ->map(function(Collection $group) {
                 $orderBys = $group->pluck('orderBy');
-                if ($orderBys->count() === 1 || $orderBys->doesntContain(fn($orderBy) => is_string($orderBy))) {
+                if ($orderBys->count() === 1 || $orderBys->doesntContain(fn($orderBy): bool => is_string($orderBy))) {
                     return $group->first();
                 }
                 $expression = new CoalesceColumnsExpression($orderBys->all());
@@ -574,12 +572,8 @@ class ElementSources extends Component
                 $field = $layoutElement->getField();
                 if ($field instanceof SortableFieldInterface) {
                     $sortOption = $field->getSortOption();
-                    if (!isset($sortOption['attribute'])) {
-                        $sortOption['attribute'] = $sortOption['orderBy'];
-                    }
-                    if (!isset($sortOption['defaultDir'])) {
-                        $sortOption['defaultDir'] = 'asc';
-                    }
+                    $sortOption['attribute'] ??= $sortOption['orderBy'];
+                    $sortOption['defaultDir'] ??= 'asc';
                     $sortOptions[] = $sortOption;
                 }
             }
@@ -685,9 +679,7 @@ class ElementSources extends Component
                             // the global field uid and layout element label and handle
                             // to check if a new table attribute should be added to the list
                             $key = $field->uid . " - " . $layoutElement->label() . " - " . $layoutElement->handle;
-                            if (!isset($groupedFieldInstances[$key])) {
-                                $groupedFieldInstances[$key] = $layoutElement;
-                            }
+                            $groupedFieldInstances[$key] ??= $layoutElement;
                         }
                     }
                 }
@@ -712,7 +704,7 @@ class ElementSources extends Component
 
         foreach ($groupedFieldElements as $fieldElements) {
             $field = $fieldElements[0]->getField();
-            $labels = array_unique(array_map(fn(CustomField $layoutElement) => $layoutElement->label(), $fieldElements));
+            $labels = array_unique(array_map(fn(CustomField $layoutElement): ?string => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
                 'label' => count($labels) === 1 ? $labels[0] : Craft::t('site', $field->name),
             ];
@@ -731,7 +723,6 @@ class ElementSources extends Component
      * Returns the native sources for a given element type and context, normalized with `type` keys.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param string $context
      * @return array[]
      */
     private function _nativeSources(string $elementType, string $context): array
@@ -785,8 +776,6 @@ class ElementSources extends Component
      * Returns the source config for a given native source key.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param string $sourceKey
-     * @return array|null
      */
     private function _sourceConfig(string $elementType, string $sourceKey): ?array
     {
@@ -794,14 +783,13 @@ class ElementSources extends Component
         if (empty($sourceConfigs)) {
             return null;
         }
-        return ArrayHelper::firstWhere($sourceConfigs, fn($s) => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey);
+        return ArrayHelper::firstWhere($sourceConfigs, fn($s): bool => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey);
     }
 
     /**
      * Returns the page settings for a given element type.
      *
      * @param class-string<ElementInterface> $elementType
-     * @return array
      * @since 5.9.0
      */
     public function getPageSettings(string $elementType): array
@@ -814,7 +802,6 @@ class ElementSources extends Component
      * Saves the page settings for a given element type.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param array $pageSettings
      * @since 5.9.0
      */
     public function savePageSettings(string $elementType, array $pageSettings): void

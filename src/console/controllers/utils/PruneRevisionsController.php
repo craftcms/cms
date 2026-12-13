@@ -56,8 +56,6 @@ class PruneRevisionsController extends Controller
 
     /**
      * Prunes excess element revisions.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -75,12 +73,10 @@ class PruneRevisionsController extends Controller
             }
         }
 
-        if (!isset($this->maxRevisions)) {
-            $this->maxRevisions = (int)$this->prompt('What is the max number of revisions an element can have?', [
-                'default' => Craft::$app->getConfig()->getGeneral()->maxRevisions,
-                'validator' => fn($input) => filter_var($input, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE) !== null && $input >= 0,
-            ]);
-        }
+        $this->maxRevisions ??= (int)$this->prompt('What is the max number of revisions an element can have?', [
+            'default' => Craft::$app->getConfig()->getGeneral()->maxRevisions,
+            'validator' => fn($input): bool => filter_var($input, FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE) !== null && $input >= 0,
+        ]);
 
         // Get the elements with too many revisions
         $subQuery = (new Query())

@@ -7,11 +7,15 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\UsersController;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\errors\ImageException;
 use craft\mail\Message;
+use craft\models\UserGroup;
+use craft\records\User as UserRecord;
 use craft\test\TestCase;
 use UnitTester;
 use yii\web\Response;
@@ -26,9 +30,6 @@ class UsersControllerTest extends TestCase
 {
     private const EMAIL = 'registrant@example.com';
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private array $originalUserSettings;
@@ -38,8 +39,11 @@ class UsersControllerTest extends TestCase
     private ?string $originalRequestMethod = null;
 
     /**
-     * @dataProvider publicRegistrationDataProvider
+     * @var UserGroup[]
      */
+    private array $groups = [];
+
+    #[DataProvider('publicRegistrationDataProvider')]
     public function testPublicRegistration(
         bool $deactivateByDefault,
         bool $requireEmailVerification,
@@ -108,9 +112,6 @@ class UsersControllerTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function publicRegistrationDataProvider(): array
     {
         return [
@@ -125,6 +126,234 @@ class UsersControllerTest extends TestCase
             'deactivated, no verification' => [true, false, false, User::STATUS_INACTIVE, null, false],
             'deactivated, no verification, deferred password' => [true, false, true, User::STATUS_INACTIVE, null, false],
         ];
+    }
+
+    public function testFailedPublicRegistrationDoesNotExposeOrModifyInactiveUser(): void
+    {
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => true,
+        ]);
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUserPermissions()->saveUserPermissions($existingUser->id, ['accesscp']);
+        $group = $this->createGroup('staff', ['accesscp']);
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$group->id]);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'x',
+        ]);
+
+        self::assertSame(400, $response->getStatusCode());
+        self::assertArrayHasKey('password', $response->data['errors']);
+        self::assertNull($response->data['user']['id']);
+        self::assertStringNotContainsString('Existing', (string)json_encode($response->data));
+        self::assertSame(['accesscp'], Craft::$app->getUserPermissions()->getPermissionsByUserId($existingUser->id));
+        self::assertSame([$group->id], $this->getGroupIds($existingUser->id));
+    }
+
+    public function testPublicRegistrationResetsInactiveUserPermissions(): void
+    {
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => true,
+        ]);
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUserPermissions()->saveUserPermissions($existingUser->id, ['accesscp']);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertStringNotContainsString('Existing', (string)json_encode($response->data));
+        self::assertSame([], Craft::$app->getUserPermissions()->getPermissionsByUserId($existingUser->id));
+    }
+
+    #[DataProvider('inactiveUserGroupsDataProvider')]
+    public function testPublicRegistrationResetsInactiveUserGroups(bool $requireEmailVerification, bool $useDefaultGroup): void
+    {
+        $staffGroup = $this->createGroup('staff', ['accesscp']);
+        $defaultGroup = $useDefaultGroup ? $this->createGroup('members', []) : null;
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => $requireEmailVerification,
+            'deactivateByDefault' => false,
+            'defaultGroup' => $defaultGroup?->uid,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+
+        // The registration took over the existing account...
+        $record = UserRecord::findOne($existingUser->id);
+        self::assertSame('registrant', $record->username);
+
+        // ...but not the groups it was in, only the default group (if any)
+        self::assertSame($defaultGroup ? [$defaultGroup->id] : [], $this->getGroupIds($existingUser->id));
+        self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
+    }
+
+    public static function inactiveUserGroupsDataProvider(): array
+    {
+        return [
+            // requireEmailVerification, useDefaultGroup
+            'no verification, no default group' => [false, false],
+            'no verification, default group' => [false, true],
+            'verification required, no default group' => [true, false],
+        ];
+    }
+
+    public function testPublicRegistrationResetsInactiveUserGroupsBeforePhotoProcessing(): void
+    {
+        $staffGroup = $this->createGroup('staff', ['accesscp']);
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => false,
+            'deactivateByDefault' => false,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        // A photo that isn't an image makes photo processing throw after the account was saved and activated
+        $thrown = false;
+        try {
+            $this->saveUser([
+                'username' => 'registrant',
+                'email' => self::EMAIL,
+                'password' => 'SuperSecret123!',
+                'photo' => [
+                    'data' => 'data:text/plain;base64,bm90IGFuIGltYWdl',
+                    'filename' => 'photo.txt',
+                ],
+            ]);
+        } catch (ImageException) {
+            $thrown = true;
+        }
+        self::assertTrue($thrown, 'Photo processing threw.');
+
+        self::assertSame([], $this->getGroupIds($existingUser->id));
+        Craft::$app->getUserPermissions()->reset();
+        self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
+    }
+
+    public function testPublicRegistrationAppliesDefaultGroupPermissionsToInactiveUser(): void
+    {
+        $staffGroup = $this->createGroup('staff', ['editusers']);
+        $defaultGroup = $this->createGroup('members', ['accesscp']);
+
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => false,
+            'deactivateByDefault' => false,
+            'defaultGroup' => $defaultGroup->uid,
+        ]);
+        Craft::$app->getConfig()->getGeneral()->requireUserAgentAndIpForSession = false;
+
+        $existingUser = $this->createInactiveUser();
+        Craft::$app->getUsers()->assignUserToGroups($existingUser->id, [$staffGroup->id]);
+
+        $response = $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        self::assertSame(200, $response->getStatusCode(), (string)json_encode($response->data));
+        self::assertSame([$defaultGroup->id], $this->getGroupIds($existingUser->id));
+
+        // Checked in the same request, so stale cached permissions would fail this
+        $permissions = Craft::$app->getUserPermissions();
+        self::assertTrue($permissions->doesUserHavePermission($existingUser->id, 'accesscp'));
+        self::assertFalse($permissions->doesUserHavePermission($existingUser->id, 'editusers'));
+    }
+
+    #[DataProvider('suspendedInactiveUserDataProvider')]
+    public function testPublicRegistrationIgnoresSuspendedInactiveUser(bool $requireEmailVerification): void
+    {
+        $this->setUserSettings([
+            'allowPublicRegistration' => true,
+            'requireEmailVerification' => $requireEmailVerification,
+        ]);
+
+        $existingUser = $this->createInactiveUser(['suspended' => true]);
+
+        $this->saveUser([
+            'username' => 'registrant',
+            'email' => self::EMAIL,
+            'password' => 'SuperSecret123!',
+        ]);
+
+        // The registration must not take over the suspended account, so it can't be unsuspended by verifying it
+        $record = UserRecord::findOne($existingUser->id);
+        self::assertTrue((bool)$record->suspended);
+        self::assertFalse((bool)$record->active);
+        self::assertFalse((bool)$record->pending);
+        self::assertNull($record->verificationCode);
+        self::assertNull($record->password);
+        self::assertSame('existing', $record->username);
+    }
+
+    public static function suspendedInactiveUserDataProvider(): array
+    {
+        return [
+            'verification required' => [true],
+            'no verification' => [false],
+        ];
+    }
+
+    /**
+     * @param array<string, bool> $attributes
+     */
+    private function createInactiveUser(array $attributes = []): User
+    {
+        $user = new User(array_merge([
+            'username' => 'existing',
+            'email' => self::EMAIL,
+            'fullName' => 'Existing Person',
+            'active' => false,
+            'pending' => false,
+        ], $attributes));
+        self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
+        return $user;
+    }
+
+    /**
+     * @param string[] $permissions
+     */
+    private function createGroup(string $handle, array $permissions): UserGroup
+    {
+        $group = new UserGroup([
+            'name' => ucfirst($handle),
+            'handle' => $handle,
+        ]);
+        self::assertTrue(Craft::$app->getUserGroups()->saveGroup($group), (string)json_encode($group->getErrors()));
+        Craft::$app->getUserPermissions()->saveGroupPermissions($group->id, $permissions);
+        $this->groups[] = $group;
+        return $group;
+    }
+
+    private function getGroupIds(int $userId): array
+    {
+        return array_map(fn(UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
     private function setUserSettings(array $settings): void
@@ -163,10 +392,14 @@ class UsersControllerTest extends TestCase
     {
         Craft::$app->getUser()->logout(false);
 
-        $user = User::find()->email(self::EMAIL)->status(null)->one();
-        if ($user) {
+        foreach (User::find()->email(self::EMAIL)->status(null)->all() as $user) {
             $this->tester->deleteElement($user);
         }
+
+        foreach ($this->groups as $group) {
+            Craft::$app->getUserGroups()->deleteGroup($group);
+        }
+        $this->groups = [];
 
         Craft::$app->getProjectConfig()->set('users', $this->originalUserSettings);
         $generalConfig = Craft::$app->getConfig()->getGeneral();

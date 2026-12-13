@@ -9,11 +9,14 @@ namespace craft\helpers;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\base\Renderable;
 use craft\db\Paginator;
 use craft\web\twig\variables\Paginate;
 use craft\web\View;
+use ReflectionClass;
 use Stringable;
 use Twig\Environment;
+use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Extension\CoreExtension;
 use Twig\Extension\SandboxExtension;
@@ -22,6 +25,7 @@ use Twig\Source;
 use Twig\Template as TwigTemplate;
 use Twig\TemplateWrapper;
 use yii\base\BaseObject;
+use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
 use yii\base\UnknownMethodException;
 use yii\base\UnknownPropertyException;
@@ -66,8 +70,6 @@ class Template
     /**
      * Returns whether a fallback variable has been defined.
      *
-     * @param string $name
-     * @return bool
      * @since 4.4.0
      * @deprecated in 5.9.15
      */
@@ -79,7 +81,6 @@ class Template
     /**
      * Provides dynamically-defined fallback variable’s value.
      *
-     * @param string $name
      * @throws UnknownPropertyException if `$name` isn’t defined as a fallback variable.
      * @since 4.4.0
      * @deprecated in 5.9.15
@@ -95,8 +96,6 @@ class Template
     /**
      * Returns the attribute value for a given array/object.
      *
-     * @param Environment $env
-     * @param Source $source
      * @param mixed $object The object or array from where to get the item
      * @param mixed $item The item to get from the array or object
      * @param array $arguments An array of arguments to pass if the item is an object method
@@ -142,7 +141,7 @@ class Template
 
         // Convert any \Twig\Markup arguments back to strings (unless the class *extends* \Twig\Markup)
         foreach ($arguments as $key => $value) {
-            if (is_object($value) && get_class($value) === Markup::class) {
+            if (is_object($value) && $value::class === Markup::class) {
                 $arguments[$key] = (string)$value;
             }
         }
@@ -177,8 +176,6 @@ class Template
     /**
      * Paginates a query.
      *
-     * @param QueryInterface $query
-     * @return array
      * @deprecated in 3.6.0. Use [[paginateQuery()]] instead.
      */
     public static function paginateCriteria(QueryInterface $query): array
@@ -187,10 +184,6 @@ class Template
     }
 
     /**
-     * Paginates a query.
-     *
-     * @param QueryInterface $query
-     * @return array
      * @since 3.6.0
      */
     public static function paginateQuery(QueryInterface $query): array
@@ -210,8 +203,6 @@ class Template
     /**
      * Returns a string wrapped in a \Twig\Markup object
      *
-     * @param string $value
-     * @return Markup
      */
     public static function raw(string $value): Markup
     {
@@ -284,10 +275,6 @@ class Template
     /**
      * Returns the token name that should be used for a template profile.
      *
-     * @param string $type
-     * @param string $name
-     * @param int $count
-     * @return string
      */
     private static function _profileToken(string $type, string $name, int $count): string
     {
@@ -319,7 +306,7 @@ class Template
      * Registers a JS file or a JS code block.
      *
      * @param string $js the JS file URL, or the content of the JS code block to be registered
-     * @param array $options the HTML attributes for the `<script>` tag.
+     * @param array<string, mixed> $options the HTML attributes for the `<script>` tag.
      * @param string|null $key the key that identifies the JS code block. If null, it will use
      * $css as the key. If two JS code blocks are registered with the same key, the latter
      * will overwrite the former.
@@ -363,10 +350,11 @@ class Template
             return false;
         }
 
+        // Only the compiled class's metadata is needed, and its constructor could load other templates, such as traits,
+        // that the current template mode can't resolve
         /** @var TwigTemplate $template */
-        $template = new $class(Craft::$app->getView()->getTwig());
-        $src = $template->getSourceContext();
-        $templatePath = $src->getPath() ?: null;
+        $template = (new ReflectionClass($class))->newInstanceWithoutConstructor();
+        $templatePath = self::resolveSourcePath($template, $contents);
         $templateLine = null;
 
         if ($line !== null) {
@@ -382,18 +370,138 @@ class Template
     }
 
     /**
+     * Returns the source path of a compiled template.
+     *
+     * When Dev Mode is disabled, compiled templates don't store their source path, and Twig asks the loader for it,
+     * which resolves the template name for the current template mode. The template may have been rendered in another
+     * mode, where the same name can resolve to a different template, so this prefers the mode whose environment
+     * compiles the template name to the same class. That class also depends on settings that can change while
+     * rendering, such as the escaping strategy, so when no mode matches it, the path is used if only one mode resolves
+     * the name.
+     *
+     */
+    private static function resolveSourcePath(TwigTemplate $template, string $compiledCode): ?string
+    {
+        if (!str_contains($compiledCode, 'Source::createWithLazyPath(')) {
+            return $template->getSourceContext()->getPath() ?: null;
+        }
+
+        $view = Craft::$app->getView();
+        $oldTemplateMode = $view->getTemplateMode();
+        // Changing the template mode resets the templates path, which could be a custom one
+        $oldTemplatesPath = $view->getTemplatesPath();
+        $class = $template::class;
+        $templateModes = array_unique([$oldTemplateMode, View::TEMPLATE_MODE_SITE, View::TEMPLATE_MODE_CP]);
+        $paths = [];
+
+        try {
+            foreach ($templateModes as $templateMode) {
+                $view->setTemplateMode($templateMode);
+                $twig = $view->getTwig();
+                $name = $template->getTemplateName();
+
+                try {
+                    $path = $twig->getLoader()->getSourceContext($name)->getPath();
+                    $compiledHere = $twig->getTemplateClass($name) === $class;
+                } catch (LoaderError) {
+                    continue;
+                }
+
+                if ($path === '') {
+                    continue;
+                }
+
+                if ($compiledHere) {
+                    return $path;
+                }
+
+                $paths[] = $path;
+            }
+        } finally {
+            $view->setTemplateMode($oldTemplateMode);
+            $view->setTemplatesPath($oldTemplatesPath);
+        }
+
+        // Both modes can resolve the name to the same file, such as when a plugin registers the same template root for both
+        $paths = array_unique($paths);
+
+        return count($paths) === 1 ? $paths[0] : null;
+    }
+
+    /**
+     * Renders the given renderable object(s).
+     *
+     * If an array or other iterable is passed, each of its items will be rendered and joined with newlines,
+     * and a `loop` variable will be made available to each of them, like within `{% for %}` loops. Any `loop`
+     * variable in `$context` will be replaced, but a `loop` variable in `$variables` will be left alone.
+     *
+     * @param Renderable|iterable<Renderable>|null $objects The object(s) to render
+     * @param array $variables Variables that should be passed to each object’s `render()` method
+     * @param array $context Additional variables that should be passed to each object’s `render()` method, such as
+     * the current template context. `$variables` will take precedence over them.
+     * @throws InvalidArgumentException if any of the objects aren’t renderable
+     * @since 5.12.0
+     */
+    public static function render(Renderable|iterable|null $objects, array $variables = [], array $context = []): Markup
+    {
+        // If `loop` was explicitly passed in, leave it alone
+        $defineLoop = !array_key_exists('loop', $variables);
+        $variables = array_merge($context, $variables);
+
+        if ($objects instanceof Renderable) {
+            return $objects->render($variables);
+        }
+
+        if ($objects === null) {
+            $objects = [];
+        } elseif (is_array($objects)) {
+            $objects = array_values($objects);
+        } else {
+            $objects = iterator_to_array($objects, false);
+        }
+
+        $length = count($objects);
+        $output = [];
+
+        foreach ($objects as $i => $object) {
+            if (!$object instanceof Renderable) {
+                throw new InvalidArgumentException(sprintf('%s isn’t renderable.', get_debug_type($object)));
+            }
+
+            if (!$defineLoop) {
+                $output[] = (string)$object->render($variables);
+                continue;
+            }
+
+            // Provide a `loop` variable, like {% for %} loops
+            $output[] = (string)$object->render(array_merge($variables, [
+                'loop' => [
+                    'parent' => $variables,
+                    'index0' => $i,
+                    'index' => $i + 1,
+                    'revindex0' => $length - $i - 1,
+                    'revindex' => $length - $i,
+                    'first' => $i === 0,
+                    'last' => $i === $length - 1,
+                    'length' => $length,
+                ],
+            ]));
+        }
+
+        return new Markup(implode("\n", $output), Craft::$app->charset);
+    }
+
+    /**
      * Filters the template from a context array.
      *
      * Used by the `dump()` function and `dd` tags.
      *
-     * @param array $context
-     * @return array
      * @since 4.4.0
      */
     public static function contextWithoutTemplate(array $context): array
     {
         // Template check copied from twig_var_dump()
-        return array_filter($context, fn($value) => !$value instanceof TwigTemplate && !$value instanceof TemplateWrapper);
+        return array_filter($context, fn($value): bool => !$value instanceof TwigTemplate && !$value instanceof TemplateWrapper);
     }
 
     /**

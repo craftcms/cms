@@ -45,12 +45,27 @@ class IconDataType implements GeneratorInterface, SingleGeneratorInterface
     public static function generateType(mixed $context): ObjectType
     {
         $typeName = self::getName();
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new IconData([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): IconData => new IconData([
             'name' => $typeName,
             'fields' => function() use ($typeName) {
                 $fields = [
                     'name' => Type::string(),
                     'styles' => Type::listOf(Type::string()),
+                    'set' => [
+                        'name' => 'set',
+                        'type' => Type::string(),
+                        'description' => 'The handle of the custom icon set the icon belongs to, or `null` for Font Awesome icons.',
+                    ],
+                    'svg' => [
+                        'name' => 'svg',
+                        'type' => Type::string(),
+                        'description' => 'The icon’s SVG markup.',
+                    ],
+                    'keywords' => [
+                        'name' => 'keywords',
+                        'type' => Type::listOf(Type::string()),
+                        'description' => 'The icon’s search keywords.',
+                    ],
                 ];
 
                 return Craft::$app->getGql()->prepareFieldDefinitions($fields, $typeName);

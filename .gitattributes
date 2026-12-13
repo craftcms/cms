@@ -1,7 +1,11 @@
 # Do not export those files in the Composer archive (lighter dependency)
+/.agents/ export-ignore
+/.amp/ export-ignore
 /.browserslistrc export-ignore
+/.claude/ export-ignore
 /.codecov.yml export-ignore
 /.ddev/ export-ignore
+/.dockerignore export-ignore
 /.env.example export-ignore
 /.git-blame-ignore-revs export-ignore
 /.gitattributes export-ignore
@@ -10,15 +14,20 @@
 /.husky/ export-ignore
 /.lando.yml export-ignore
 /.lintstagedrc.json export-ignore
+/.npmrc export-ignore
 /.nvmrc export-ignore
 /.prettierignore export-ignore
 /.prettierrc.json export-ignore
+/.stylelintignore export-ignore
+/.stylelintrc.json export-ignore
+/AGENTS.md export-ignore
 /CHANGELOG-WIP.md export-ignore
 /CHANGELOG.md export-ignore
+/CONTRIBUTING.md export-ignore
 /README.md export-ignore
 /codeception.yml export-ignore
 /composer.lock export-ignore
-/crowdin.yml export-ignore
+/docs/ export-ignore
 /ecs.php export-ignore
 /gulpfile.js export-ignore
 /lerna.json export-ignore
@@ -27,6 +36,8 @@
 /package.json export-ignore
 /packages/ export-ignore
 /phpstan.neon export-ignore
+/playwright.config.js export-ignore
+/rector.php export-ignore
 /scripts/ export-ignore
 /src/web/assets/**/src/ export-ignore
 /stubs/ export-ignore
@@ -36,22 +47,8 @@
 /webpack.config.js export-ignore
 
 # Identify generated files
-/src/translations/a*/app.php linguist-generated=true
-/src/translations/c*/app.php linguist-generated=true
-/src/translations/d*/app.php linguist-generated=true
-/src/translations/en-GB/app.php linguist-generated=true
-/src/translations/es/app.php linguist-generated=true
-/src/translations/f*/app.php linguist-generated=true
-/src/translations/h*/app.php linguist-generated=true
-/src/translations/i*/app.php linguist-generated=true
-/src/translations/j*/app.php linguist-generated=true
-/src/translations/k*/app.php linguist-generated=true
-/src/translations/n*/app.php linguist-generated=true
-/src/translations/p*/app.php linguist-generated=true
-/src/translations/r*/app.php linguist-generated=true
-/src/translations/s*/app.php linguist-generated=true
-/src/translations/t*/app.php linguist-generated=true
-/src/translations/z*/app.php linguist-generated=true
+/src/translations/*/app.php linguist-generated=true
+/src/translations/en/app.php -linguist-generated
 /src/web/assets/**/dist/**/*.css linguist-generated=true
 /src/web/assets/**/dist/**/*.css.map linguist-generated=true
 /src/web/assets/**/dist/**/*.min.js linguist-generated=true

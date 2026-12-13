@@ -13,6 +13,7 @@ use craft\base\DefaultableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\SortableFieldInterface;
 use craft\elements\Entry;
@@ -39,7 +40,8 @@ class Number extends Field implements
     SortableFieldInterface,
     MergeableFieldInterface,
     CrossSiteCopyableFieldInterface,
-    DefaultableFieldInterface
+    DefaultableFieldInterface,
+    InputSchemaFieldInterface
 {
     /**
      * @since 3.5.11
@@ -245,10 +247,6 @@ class Number extends Field implements
         return $this->_normalizeNumber($value);
     }
 
-    /**
-     * @param mixed $value
-     * @return int|float|null
-     */
     private function _normalizeNumber(mixed $value): float|int|null
     {
         // Was this submitted with a locale ID?
@@ -322,11 +320,12 @@ class Number extends Field implements
         $id = $this->getInputId();
         $namespacedId = $view->namespaceInputId($id);
 
+        $localized = $formatNumber ? 'true' : 'false';
         $js = <<<JS
 (function() {
     const input = \$('#$namespacedId');
     input.on('input', () => {
-        Craft.filterNumberInputVal(input);
+        Craft.filterNumberInputVal(input, $localized);
     });
 })();
 JS;
@@ -425,15 +424,14 @@ JS;
     {
         if (!$value) {
             if (isset($this->min, $this->max)) {
-                $min = $this->min * (10 ^ $this->decimals);
-                $max = $this->max * (10 ^ $this->decimals);
-                if ($this->step) {
-                    $step = $this->step * (10 ^ $this->decimals);
-                    $value = mt_rand($min / $step, $max / $step) * $step;
-                } else {
-                    $value = mt_rand($min, $max);
+                $step = $this->step > 0 ? $this->step : 10 ** -$this->decimals;
+                $steps = floor(($this->max - $this->min) / $step);
+                // Include max when floating-point error put it just past the last whole step
+                if (abs($this->min + ($steps + 1) * $step - $this->max) <= 4 * PHP_FLOAT_EPSILON * max(abs($this->min), abs($this->max))) {
+                    $steps++;
                 }
-                $value /= 10 ^ $this->decimals;
+                $value = $this->min + mt_rand(0, (int)min(PHP_INT_MAX, $steps)) * $step;
+                $value = round($value, $this->decimals);
             } else {
                 $value = 1234;
             }
@@ -461,5 +459,14 @@ JS;
             'type' => NumberType::getType(),
             'description' => $this->instructions,
         ];
+    }
+
+    /**
+     * @inheritdoc
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'number'];
     }
 }

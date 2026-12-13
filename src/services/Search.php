@@ -99,13 +99,9 @@ class Search extends Component
      */
     private array $_groups;
 
-    /**
-     * @var bool
-     */
     private bool $_isMysql;
 
     /**
-     * @var array|null
      * @see _isSupportedFullTextWord()
      */
     private ?array $_mysqlStopWords = null;
@@ -135,7 +131,6 @@ class Search extends Component
     /**
      * Indexes the attributes of a given element defined by its element type.
      *
-     * @param ElementInterface $element
      * @param string[]|null $fieldHandles The field handles that should be indexed,
      * or `null` if all fields should be indexed.
      * @return bool Whether the indexing was a success.
@@ -180,7 +175,7 @@ class Search extends Component
             'siteId' => $element->siteId,
         ];
         if (!empty($ignoreFieldIds)) {
-            $ignoreFieldIds = array_map(fn(int $fieldId) => (string)$fieldId, array_keys($ignoreFieldIds));
+            $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
                 $deleteCondition,
@@ -189,10 +184,12 @@ class Search extends Component
         }
         Db::delete(Table::SEARCHINDEX, $deleteCondition);
 
+        $rows = [];
+
         // Update the element attributes' keywords
         foreach (ElementHelper::searchableAttributes($element) as $attribute) {
             $value = $element->getSearchKeywords($attribute);
-            $this->_indexKeywords($element, $value, attribute: $attribute);
+            $rows[] = $this->_keywordsRow($element, $value, attribute: $attribute);
         }
 
         // Update the custom fields' keywords
@@ -204,15 +201,18 @@ class Search extends Component
             }
         }
         foreach ($keywords as $fieldId => $instanceKeywords) {
-            $this->_indexKeywords($element, implode(' ', $instanceKeywords), fieldId: $fieldId);
+            $rows[] = $this->_keywordsRow($element, implode(' ', $instanceKeywords), fieldId: $fieldId);
         }
+
+        // Save 'em
+        $this->_insertKeywordsRows(array_filter($rows));
 
         // Release the lock
         $mutex->release($lockKey);
 
         // Invalidate search query caches for this element type
         TagDependency::invalidate(Craft::$app->getCache(), [
-            sprintf('element-search-query::%s', get_class($element)),
+            sprintf('element-search-query::%s', $element::class),
         ]);
 
         return true;
@@ -221,7 +221,6 @@ class Search extends Component
     /**
      * Queues up an element to be indexed.
      *
-     * @param ElementInterface $element
      * @param string[] $fieldHandles
      * @since 5.7.0
      */
@@ -235,7 +234,7 @@ class Search extends Component
         }
 
         Queue::push(new UpdateSearchIndex([
-            'elementType' => get_class($element),
+            'elementType' => $element::class,
             'elementId' => $element->id,
             'siteId' => $element->siteId,
             'queued' => true,
@@ -244,6 +243,7 @@ class Search extends Component
 
     /**
      * @throws DbException
+     * @param string[] $fieldHandles
      */
     private function createOrUpdateIndexJob(ElementInterface $element, array $fieldHandles): void
     {
@@ -277,13 +277,13 @@ class Search extends Component
         }
 
         $db = Craft::$app->getDb();
-        $db->transaction(function() use ($element, $fieldHandles, $db) {
+        $db->transaction(function() use ($element, $fieldHandles, $db): void {
             Db::insert(Table::SEARCHINDEXQUEUE, [
                 'elementId' => $element->id,
                 'siteId' => $element->siteId,
             ], $db);
             $jobId = $db->getLastInsertID(Table::SEARCHINDEXQUEUE);
-            $fieldData = array_map(fn(string $fieldHandle) => [$jobId, $fieldHandle], $fieldHandles);
+            $fieldData = array_map(fn(string $fieldHandle): array => [$jobId, $fieldHandle], $fieldHandles);
             Db::batchInsert(Table::SEARCHINDEXQUEUE_FIELDS, ['jobId', 'fieldHandle'], $fieldData, $db);
         });
     }
@@ -291,8 +291,6 @@ class Search extends Component
     /**
      * Indexes the attributes of a given element, only if it’s queued.
      *
-     * @param int $elementId
-     * @param int $siteId
      * @param class-string<ElementInterface>|null $elementType
      * @since 5.7.0
      */
@@ -384,8 +382,6 @@ class Search extends Component
      * If the element query is being ordered by `score`, [[searchElements()]] will be called regardless of
      * what this returns.
      *
-     * @param ElementQuery $elementQuery
-     * @return bool
      * @since 4.8.0
      */
     public function shouldCallSearchElements(ElementQuery $elementQuery): bool
@@ -469,7 +465,6 @@ class Search extends Component
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
      * @param ElementQuery $elementQuery The element query being executed
-     * @return Query|false
      * @since 4.6.0
      */
     public function createDbQuery(string|array|SearchQuery $searchQuery, ElementQuery $elementQuery): Query|false
@@ -540,9 +535,7 @@ class Search extends Component
         // Loop through results and calculate score per element
         foreach ($results as $row) {
             $key = sprintf('%s-%s', $row['elementId'], $row['siteId']);
-            if (!isset($scores[$key])) {
-                $scores[$key] = 0;
-            }
+            $scores[$key] ??= 0;
             $scores[$key] += $this->_scoreRow($row);
         }
 
@@ -552,8 +545,6 @@ class Search extends Component
     /**
      * Normalizes a `search` param into a [[SearchQuery]] object.
      *
-     * @param string|array|SearchQuery $searchQuery
-     * @return SearchQuery
      * @since 4.4.0
      */
     public function normalizeSearchQuery(string|array|SearchQuery $searchQuery): SearchQuery
@@ -631,14 +622,11 @@ SQL;
     }
 
     /**
-     * Indexes keywords for a specific element attribute/field.
+     * Returns the `searchindex` row data for a specific element attribute/field’s keywords.
      *
-     * @param ElementInterface $element
-     * @param string $keywords
-     * @param string|null $attribute
-     * @param int|null $fieldId
+     * @return array|null The row data, or `null` if a `beforeIndexKeywords` event handler cancelled it
      */
-    private function _indexKeywords(ElementInterface $element, string $keywords, ?string $attribute = null, ?int $fieldId = null): void
+    private function _keywordsRow(ElementInterface $element, string $keywords, ?string $attribute = null, ?int $fieldId = null): ?array
     {
         if ($attribute !== null) {
             $attribute = strtolower($attribute);
@@ -659,13 +647,12 @@ SQL;
             $this->trigger(self::EVENT_BEFORE_INDEX_KEYWORDS, $event);
 
             if (!$event->isValid) {
-                return;
+                return null;
             }
 
             $keywords = $event->keywords;
         }
 
-        // Save 'em
         $columns = [
             'elementId' => $element->id,
             'attribute' => $attribute ?? 'field',
@@ -695,10 +682,47 @@ SQL;
             $columns['keywords_vector'] = $keywords;
         }
 
-        // Insert/update the row in searchindex
+        return $columns;
+    }
+
+    /**
+     * Inserts rows into the `searchindex` table, in as few queries as possible.
+     *
+     * @param array[] $rows The row data, as returned by [[_keywordsRow()]]
+     */
+    private function _insertKeywordsRows(array $rows): void
+    {
+        // Keep each query well below max_allowed_packet
+        $batch = [];
+        $batchSize = 0;
+
+        foreach ($rows as $row) {
+            $rowSize = strlen($row['keywords']);
+            if ($batch && $batchSize + $rowSize > 1024 * 1024) {
+                $this->_insertKeywordsBatch($batch);
+                $batch = [];
+                $batchSize = 0;
+            }
+            $batch[] = $row;
+            $batchSize += $rowSize;
+        }
+
+        if ($batch) {
+            $this->_insertKeywordsBatch($batch);
+        }
+    }
+
+    /**
+     * @param array[] $rows
+     */
+    private function _insertKeywordsBatch(array $rows): void
+    {
+        $columns = array_keys($rows[0]);
+        $values = array_map(fn(array $row): array => array_values($row), $rows);
+
         for ($try = 0; $try < 3; $try++) {
             try {
-                Db::insert(Table::SEARCHINDEX, $columns);
+                Db::batchInsert(Table::SEARCHINDEX, $columns, $values);
                 return;
             } catch (DbException $e) {
                 if (str_contains($e->getPrevious()?->getMessage(), 'deadlock')) {
@@ -801,7 +825,6 @@ SQL;
      *
      * @param int|int[]|null $siteId The site ID(s) to search within
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return string|false
      */
     private function _getWhereClause(array|int|null $siteId, ?MemoizableArray $customFields): string|false
     {
@@ -836,11 +859,8 @@ SQL;
     /**
      * Generates partial WHERE clause for search from given tokens
      *
-     * @param array $tokens
-     * @param bool $inclusive
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return string|false
      * @throws Throwable
      */
     private function _processTokens(array $tokens, bool $inclusive, array|int|null $siteId, ?MemoizableArray $customFields): string|false
@@ -899,10 +919,8 @@ SQL;
      * Generates a piece of WHERE clause for fallback (LIKE) search from search term
      * or returns keywords to use in a full text search clause
      *
-     * @param SearchQueryTerm $term
      * @param int|int[]|null $siteId
      * @param MemoizableArray<FieldInterface>|null $customFields
-     * @return array
      * @throws Throwable
      */
     private function _getSqlFromTerm(SearchQueryTerm $term, array|int|null $siteId, ?MemoizableArray $customFields): array
@@ -945,10 +963,10 @@ SQL;
 
             // Make sure that it didn't result in an empty string (e.g. if they entered '&')
             // unless it's meant to search for *anything* (e.g. if they entered 'attribute:*').
-            if ($keywords !== '' || $term->subLeft) {
+            if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 // If we're on PostgreSQL and this is a phrase or exact match, we have to special case it.
                 $pgsqlPhrase = !$isMysql && $term->phrase;
-                if ($pgsqlPhrase && $term->exact) {
+                if ($pgsqlPhrase && $term->exact && !$term->subLeft && !$term->subRight) {
                     $sql = $this->_sqlPhraseExactMatch($keywords);
                 } elseif (!$pgsqlPhrase && $this->_doFullTextSearch($keywords, $term)) {
                     if ($term->subRight) {
@@ -1019,9 +1037,7 @@ SQL;
     /**
      * Normalize term from tokens, keep a record for cache.
      *
-     * @param string $term
      * @param int|int[]|null $siteId
-     * @return string
      */
     private function _normalizeTerm(string $term, array|int|null $siteId = null): string
     {
@@ -1040,7 +1056,6 @@ SQL;
     /**
      * Get the fieldId for given attribute or `null` for unmatched.
      *
-     * @param string $attribute
      * @param MemoizableArray<FieldInterface>|null $customFields
      * @return int|int[]|null
      */
@@ -1048,7 +1063,7 @@ SQL;
     {
         if ($customFields !== null) {
             return array_map(
-                fn(FieldInterface $field) => $field->id,
+                fn(FieldInterface $field): int|string|null => $field->id,
                 $customFields->where('handle', $attribute)->all(),
             );
         }
@@ -1063,7 +1078,6 @@ SQL;
      * @param string $key The attribute.
      * @param string $oper The operator.
      * @param string|int $val The value.
-     * @return string
      */
     private function _sqlWhere(string $key, string $oper, string|int $val): string
     {
@@ -1080,7 +1094,6 @@ SQL;
      * @param mixed $val String or Array of keywords
      * @param bool $bool Use In Boolean Mode or not
      * @param string $glue If multiple values are passed in as an array, the operator to combine them (AND or OR)
-     * @return string
      * @throws Throwable
      */
     private function _sqlFullText(mixed $val, bool $bool = true, string $glue = ' AND '): string
@@ -1119,9 +1132,7 @@ SQL;
     /**
      * Get SQL bit for sub-selects.
      *
-     * @param string $where
      * @param int|int[]|null $siteId
-     * @return string|false
      */
     private function _sqlSubSelect(string $where, array|int|null $siteId): string|false
     {
@@ -1146,9 +1157,6 @@ SQL;
     /**
      * Whether or not to do a full text search or not.
      *
-     * @param string $keywords
-     * @param SearchQueryTerm $term
-     * @return bool
      */
     private function _doFullTextSearch(string $keywords, SearchQueryTerm $term): bool
     {
@@ -1207,10 +1215,6 @@ SQL;
         return $keywords;
     }
 
-    /**
-     * @param string $keyword
-     * @return bool
-     */
     private function _isSupportedFullTextWord(string $keyword): bool
     {
         if (!$this->_isMysql) {

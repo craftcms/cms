@@ -92,7 +92,7 @@ class AssetsController extends Controller
      * @return Response
      * @since 4.4.0
      */
-    public function actionIndex(string $defaultSource = null)
+    public function actionIndex(?string $defaultSource = null)
     {
         $this->requireCpRequest();
 
@@ -138,7 +138,6 @@ class AssetsController extends Controller
     /**
      * Returns an updated preview image for an asset.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws NotSupportedException
      * @since 3.4.0
@@ -154,7 +153,7 @@ class AssetsController extends Controller
             throw new BadRequestHttpException('Invalid asset ID.');
         }
 
-        $asset = Asset::findOne((int)$assetId);
+        $asset = Craft::$app->getAssets()->getAssetById((int)$assetId);
         if ($asset === null) {
             throw new BadRequestHttpException("Invalid asset ID: $assetId");
         }
@@ -170,7 +169,6 @@ class AssetsController extends Controller
     /**
      * Saves an asset.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws Exception
      * @throws ForbiddenHttpException
@@ -248,7 +246,6 @@ class AssetsController extends Controller
     /**
      * Handles a file upload.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 3.4.0
      */
@@ -265,6 +262,7 @@ class AssetsController extends Controller
 
         $folderId = (int)$this->request->getBodyParam('folderId') ?: null;
         $fieldId = (int)$this->request->getBodyParam('fieldId') ?: null;
+        $siteId = (int)$this->request->getBodyParam('siteId') ?: null;
 
         if (!$folderId && !$fieldId) {
             throw new BadRequestHttpException('No target destination provided for uploading');
@@ -283,7 +281,6 @@ class AssetsController extends Controller
             }
 
             if ($elementId = $this->request->getBodyParam('elementId')) {
-                $siteId = $this->request->getBodyParam('siteId') ?: null;
                 $element = $elementsService->getElementById($elementId, null, $siteId);
             } else {
                 $element = null;
@@ -333,6 +330,11 @@ class AssetsController extends Controller
         $asset->uploaderId = Craft::$app->getUser()->getId();
         $asset->avoidFilenameConflicts = true;
 
+        // Save the asset in the site it was uploaded from
+        if ($siteId && in_array($siteId, Craft::$app->getSites()->getEditableSiteIds(), true)) {
+            $asset->siteId = $siteId;
+        }
+
         if (isset($originalFilename)) {
             $asset->title = Assets::filename2Title(pathinfo($originalFilename, PATHINFO_FILENAME));
         }
@@ -375,7 +377,13 @@ class AssetsController extends Controller
         }
 
         if ($asset->conflictingFilename !== null) {
-            $conflictingAsset = Asset::findOne(['folderId' => $folder->id, 'filename' => $asset->conflictingFilename]);
+            $conflictingAsset = Asset::find()
+                ->folderId($folder->id)
+                ->filename(Db::escapeParam($asset->conflictingFilename))
+                ->site('*')
+                ->preferSites([Craft::$app->getSites()->getCurrentSite()->id])
+                ->unique()
+                ->one();
 
             return $this->asJson([
                 'conflict' => Craft::t('app', 'A file with the name “{filename}” already exists.', ['filename' => $asset->conflictingFilename]),
@@ -398,7 +406,6 @@ class AssetsController extends Controller
     /**
      * Replaces a file.
      *
-     * @return Response
      * @throws BadRequestHttpException if incorrect combination of parameters passed.
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -474,6 +481,8 @@ class AssetsController extends Controller
                     ->select(['elements.id'])
                     ->folderId($sourceAsset->folderId)
                     ->filename(Db::escapeParam($targetFilename))
+                    ->site('*')
+                    ->unique()
                     ->one();
 
                 if ($assetToReplace) {
@@ -523,7 +532,6 @@ class AssetsController extends Controller
     /**
      * Creates a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the parent folder cannot be found
      * @throws InvalidConfigException
      */
@@ -566,7 +574,6 @@ class AssetsController extends Controller
     /**
      * Delete a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the folder cannot be found
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -595,7 +602,6 @@ class AssetsController extends Controller
     /**
      * Deletes an asset.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if the folder cannot be found
      * @throws ForbiddenHttpException
      * @throws Throwable
@@ -639,7 +645,6 @@ class AssetsController extends Controller
     /**
      * Renames a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the folder cannot be found
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException|VolumeException
@@ -669,7 +674,6 @@ class AssetsController extends Controller
     /**
      * Move one or more assets.
      *
-     * @return Response
      * @throws BadRequestHttpException if the asset or the target folder cannot be found
      * @throws Exception
      * @throws ForbiddenHttpException
@@ -716,6 +720,8 @@ class AssetsController extends Controller
                 ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
                 ->folderId($folderId)
                 ->filename(Db::escapeParam($asset->getFilename()))
+                ->site('*')
+                ->unique()
                 ->one();
 
             // If there's a conflicting asset, then merge and replace the file.
@@ -751,7 +757,6 @@ class AssetsController extends Controller
     /**
      * Moves a folder.
      *
-     * @return Response
      * @throws BadRequestHttpException if the folder to move, or the destination parent folder, cannot be found
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -825,6 +830,8 @@ class AssetsController extends Controller
             /** @var Asset[] $foundAssets */
             $foundAssets = Asset::find()
                 ->folderId($allSourceFolderIds)
+                ->site('*')
+                ->unique()
                 ->all();
             $fileTransferList = Assets::fileTransferList($foundAssets, $folderIdChanges);
         } else {
@@ -864,6 +871,8 @@ class AssetsController extends Controller
             /** @var Asset[] $foundAssets */
             $foundAssets = Asset::find()
                 ->folderId($allSourceFolderIds)
+                ->site('*')
+                ->unique()
                 ->all();
             $fileTransferList = Assets::fileTransferList($foundAssets, $folderIdChanges);
         }
@@ -881,7 +890,6 @@ class AssetsController extends Controller
     /**
      * Returns the Image Editor template.
      *
-     * @return Response
      * @throws BadRequestHttpException if the asset is missing.
      * @throws Exception
      * @throws LoaderError
@@ -914,7 +922,6 @@ class AssetsController extends Controller
     /**
      * Returns the image being edited.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Exception
      */
@@ -923,7 +930,7 @@ class AssetsController extends Controller
         $assetId = (int)$this->request->getRequiredQueryParam('assetId');
         $size = (int)$this->request->getRequiredQueryParam('size');
 
-        $asset = Asset::findOne($assetId);
+        $asset = Craft::$app->getAssets()->getAssetById($assetId);
         if (!$asset) {
             throw new BadRequestHttpException("Invalid asset ID: $asset");
         }
@@ -948,7 +955,6 @@ class AssetsController extends Controller
     /**
      * Saves an image according to the posted parameters.
      *
-     * @return Response
      * @throws BadRequestHttpException if some parameters are missing.
      * @throws Throwable if something went wrong saving the asset.
      */
@@ -1059,6 +1065,15 @@ class AssetsController extends Controller
         $x = $imageCenterX + ($cropData['offsetX'] * $zoom * $adjustmentRatio) - $width / 2;
         $y = $imageCenterY + ($cropData['offsetY'] * $zoom * $adjustmentRatio) - $height / 2;
 
+        // Keep the crop within the image, since the crop box can sit slightly past its edges in the editor
+        // (see https://github.com/craftcms/cms/issues/20601)
+        $x2 = min($x + $width, $transformer->getEditedImageWidth());
+        $y2 = min($y + $height, $transformer->getEditedImageHeight());
+        $x = max($x, 0);
+        $y = max($y, 0);
+        $width = $x2 - $x;
+        $height = $y2 - $y;
+
         $focal = null;
 
         if ($focalPoint) {
@@ -1123,7 +1138,6 @@ class AssetsController extends Controller
     /**
      * Returns a file’s contents.
      *
-     * @return Response
      * @throws AssetException
      * @throws BadRequestHttpException if the file to download cannot be found.
      * @throws Exception
@@ -1140,6 +1154,9 @@ class AssetsController extends Controller
         /** @var Asset[] $assets */
         $assets = Asset::find()
             ->id($assetIds)
+            ->site('*')
+            ->preferSites([Craft::$app->getSites()->getCurrentSite()->id])
+            ->unique()
             ->all();
 
         if (empty($assets)) {
@@ -1186,7 +1203,6 @@ class AssetsController extends Controller
      * Returns a file icon with an extension.
      *
      * @param string $extension The asset’s UID
-     * @return Response
      * @since 4.0.0
      */
     public function actionIcon(string $extension): Response
@@ -1203,8 +1219,6 @@ class AssetsController extends Controller
     /**
      * Generates a transform.
      *
-     * @param int|null $transformId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ServerErrorHttpException
      */
@@ -1241,7 +1255,7 @@ class AssetsController extends Controller
             $transformer = $transform->getImageTransformer();
         }
 
-        $asset = Asset::findOne(['id' => $assetId]);
+        $asset = Craft::$app->getAssets()->getAssetById((int)$assetId);
 
         if (!$asset) {
             throw new BadRequestHttpException("Invalid asset ID: $assetId");
@@ -1259,7 +1273,6 @@ class AssetsController extends Controller
     /**
      * Returns file preview info for an asset.
      *
-     * @return Response
      * @throws BadRequestHttpException if not a valid request
      */
     public function actionPreviewFile(): Response
@@ -1270,8 +1283,7 @@ class AssetsController extends Controller
         $assetId = $this->request->getRequiredParam('assetId');
         $requestId = $this->request->getRequiredParam('requestId');
 
-        /** @var Asset|null $asset */
-        $asset = Asset::find()->id($assetId)->one();
+        $asset = Craft::$app->getAssets()->getAssetById((int)$assetId);
 
         if (!$asset) {
             return $this->asFailure(Craft::t('app', 'Asset not found with that id'));
@@ -1319,7 +1331,6 @@ class AssetsController extends Controller
     /**
      * Update an asset's focal point position.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
@@ -1340,7 +1351,12 @@ class AssetsController extends Controller
         }
 
         /** @var Asset|null $asset */
-        $asset = Asset::find()->uid($assetUid)->one();
+        $asset = Asset::find()
+            ->uid($assetUid)
+            ->site('*')
+            ->preferSites([Craft::$app->getSites()->getCurrentSite()->id])
+            ->unique()
+            ->one();
 
         if (!$asset) {
             throw new BadRequestHttpException("Invalid asset UID: $assetUid");
@@ -1360,7 +1376,6 @@ class AssetsController extends Controller
      * Sends a broken image response based on a given exception.
      *
      * @param Throwable|null $e The exception that was thrown
-     * @return Response
      * @since 3.4.8
      */
     protected function asBrokenImage(?Throwable $e = null): Response
@@ -1375,8 +1390,6 @@ class AssetsController extends Controller
     }
 
     /**
-     * @param UploadedFile $uploadedFile
-     * @return string
      * @throws UploadFailedException
      */
     private function _getUploadedFileTempPath(UploadedFile $uploadedFile): string
@@ -1409,8 +1422,6 @@ class AssetsController extends Controller
     /**
      * Generates a fallback transform.
      *
-     * @param string $transform
-     * @return Response
      * @since 4.4.0
      */
     public function actionGenerateFallbackTransform(string $transform): Response
@@ -1422,8 +1433,7 @@ class AssetsController extends Controller
 
         [$assetId, $transformString] = explode(',', $transform, 2);
 
-        /** @var Asset|null $asset */
-        $asset = Asset::find()->id($assetId)->one();
+        $asset = Craft::$app->getAssets()->getAssetById((int)$assetId);
         if (!$asset) {
             throw new BadRequestHttpException("Invalid asset ID: $assetId");
         }
@@ -1490,7 +1500,6 @@ class AssetsController extends Controller
      * Show in folder action.
      * Find asset by id and Return source path info for each folder up until the one the asset is in.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws InvalidConfigException
      * @throws \yii\web\MethodNotAllowedHttpException
@@ -1504,7 +1513,7 @@ class AssetsController extends Controller
             throw new BadRequestHttpException('Invalid asset ID.');
         }
 
-        $asset = Asset::findOne((int)$assetId);
+        $asset = Craft::$app->getAssets()->getAssetById((int)$assetId);
         if ($asset === null) {
             throw new BadRequestHttpException("Invalid asset ID: $assetId");
         }
@@ -1546,7 +1555,6 @@ class AssetsController extends Controller
     /**
      * Returns the total number of assets, and their total file size, based on their IDs and/or folder IDs.
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @since 5.7.0
      */

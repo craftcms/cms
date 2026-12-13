@@ -75,13 +75,9 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
      */
     protected bool $reloadOnOperatorChange = false;
 
-    /**
-     * @var ConditionInterface
-     */
     private ConditionInterface $_condition;
 
     /**
-     * @var bool
      * @see getAutofocus()
      * @see setAutofocus()
      */
@@ -94,9 +90,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     {
         parent::init();
 
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
     }
 
     /**
@@ -129,7 +123,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     public function getConfig(): array
     {
         $config = [
-            'class' => get_class($this),
+            'class' => static::class,
             'uid' => $this->uid,
         ];
 
@@ -142,8 +136,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -152,8 +144,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
 
     /**
      * Returns the input HTML.
-     *
-     * @return string
      */
     protected function inputHtml(): string
     {
@@ -163,8 +153,6 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     /**
      * Returns the option label for a given operator.
      *
-     * @param string $operator
-     * @return string
      */
     protected function operatorLabel(string $operator): string
     {
@@ -204,7 +192,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
                         'id' => 'operator',
                         'name' => 'operator',
                         'value' => $this->operator,
-                        'options' => array_map(fn($operator) => ['value' => $operator, 'label' => $this->operatorLabel($operator)], $operators),
+                        'options' => array_map(fn($operator): array => ['value' => $operator, 'label' => $this->operatorLabel($operator)], $operators),
                         'inputAttributes' => [
                             'hx' => [
                                 'post' => $this->reloadOnOperatorChange ? UrlHelper::actionUrl('conditions/render') : false,
@@ -227,7 +215,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             [['uid', 'condition'], 'safe'],
             [
                 ['operator'],
-                fn() => in_array($this->operator, $this->operators(), true),
+                fn(): bool => in_array($this->operator, $this->operators(), true),
             ],
         ];
     }

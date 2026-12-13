@@ -23,6 +23,7 @@ use craft\db\Table;
 use craft\elements\actions\CopyReferenceTag;
 use craft\elements\actions\CopyUrl;
 use craft\elements\actions\DeleteAssets;
+use craft\elements\actions\DeleteForSite;
 use craft\elements\actions\DownloadAssetFile;
 use craft\elements\actions\EditImage;
 use craft\elements\actions\MoveAssets;
@@ -38,6 +39,7 @@ use craft\elements\db\EagerLoadPlan;
 use craft\elements\db\ElementQueryInterface;
 use craft\enums\CmsEdition;
 use craft\enums\MenuItemType;
+use craft\enums\PropagationMethod;
 use craft\errors\AssetException;
 use craft\errors\FileException;
 use craft\errors\FsException;
@@ -197,6 +199,10 @@ class Asset extends Element
     public const KIND_IMAGE = 'image';
     public const KIND_JAVASCRIPT = 'javascript';
     public const KIND_JSON = 'json';
+    /**
+     * @since 5.12.0
+     */
+    public const KIND_MARKDOWN = 'markdown';
     public const KIND_PDF = 'pdf';
     public const KIND_PHOTOSHOP = 'photoshop';
     public const KIND_PHP = 'php';
@@ -302,12 +308,13 @@ class Asset extends Element
     /**
      * @inheritdoc
      * @since 3.4.0
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = (new Query())
                 ->select(['id as source', 'uploaderId as target'])
@@ -468,7 +475,7 @@ class Asset extends Element
             $volumes = Craft::$app->getVolumes()->getAllVolumes();
         }
 
-        return array_map(fn(Volume $volume) => $volume->getFieldLayout(), $volumes);
+        return array_map(fn(Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
     /**
@@ -542,6 +549,15 @@ class Asset extends Element
             // Delete
             if ($userSession->checkPermission("deletePeerAssets:$volume->uid")) {
                 $actions[] = DeleteAssets::class;
+            }
+
+            // Delete for site
+            if (
+                $volume->propagationMethod === PropagationMethod::Custom &&
+                Craft::$app->getIsMultiSite() &&
+                $userSession->checkPermission("deleteAssets:$volume->uid")
+            ) {
+                $actions[] = DeleteForSite::class;
             }
         }
 
@@ -678,11 +694,11 @@ class Asset extends Element
             ],
             'filename' => [
                 'label' => Craft::t('app', 'Filename'),
-                'placeholder' => fn() => Craft::t('app', 'placeholder') . '.png',
+                'placeholder' => fn(): string => Craft::t('app', 'placeholder') . '.png',
             ],
             'size' => [
                 'label' => Craft::t('app', 'File Size'),
-                'placeholder' => fn() => '2KB',
+                'placeholder' => fn(): string => '2KB',
             ],
             'kind' => [
                 'label' => Craft::t('app', 'File Kind'),
@@ -691,15 +707,15 @@ class Asset extends Element
             ],
             'imageSize' => [
                 'label' => Craft::t('app', 'Dimensions'),
-                'placeholder' => fn() => '700x500',
+                'placeholder' => fn(): string => '700x500',
             ],
             'width' => [
                 'label' => Craft::t('app', 'Image Width'),
-                'placeholder' => fn() => '700px',
+                'placeholder' => fn(): string => '700px',
             ],
             'height' => [
                 'label' => Craft::t('app', 'Image Height'),
-                'placeholder' => fn() => '500px',
+                'placeholder' => fn(): string => '500px',
             ],
             'location' => [
                 'label' => Craft::t('app', 'Location'),
@@ -707,15 +723,15 @@ class Asset extends Element
             ],
             'link' => [
                 'label' => Craft::t('app', 'Link'),
-                'placeholder' => fn() => ElementHelper::linkAttributeHtml(null),
+                'placeholder' => fn(): string => ElementHelper::linkAttributeHtml(null),
             ],
             'dateModified' => [
                 'label' => Craft::t('app', 'File Modified Date'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'uploader' => [
                 'label' => Craft::t('app', 'Uploaded By'),
-                'placeholder' => fn() => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
+                'placeholder' => fn(): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
             ],
         ]);
 
@@ -766,9 +782,9 @@ class Asset extends Element
                     ->offset($elementQuery->offset)
                     ->limit($elementQuery->limit);
 
-                $folders = array_map(fn(array $result) => new VolumeFolder($result), $folderQuery->all());
+                $folders = array_map(fn(array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
 
-                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder) => rtrim($folder->path, '/'));
+                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder): string => rtrim($folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -843,7 +859,7 @@ class Asset extends Element
         if (self::_includeFoldersInIndexElements($elementQuery, $sourceKey, $queryFolder)) {
             try {
                 $count += self::_createFolderQueryForIndex($elementQuery, $queryFolder)->count();
-            } catch (QueryAbortedException $e) {
+            } catch (QueryAbortedException) {
                 return 0;
             }
         }
@@ -981,9 +997,6 @@ class Asset extends Element
     /**
      * Transforms an VolumeFolderModel into a source info array.
      *
-     * @param VolumeFolder $folder
-     * @param User|null $user
-     * @return array
      */
     private static function _assembleSourceInfoForFolder(VolumeFolder $folder, ?User $user = null): array
     {
@@ -1176,9 +1189,6 @@ class Asset extends Element
      */
     private string $_filename;
 
-    /**
-     * @var string|null
-     */
     private ?string $_mimeType = null;
 
     /**
@@ -1196,25 +1206,24 @@ class Asset extends Element
      */
     private ?array $_focalPoint = null;
 
-    /**
-     * @var ImageTransform|null
-     */
     private ?ImageTransform $_transform = null;
 
-    /**
-     * @var Volume|null
-     */
     private ?Volume $_volume = null;
 
-    /**
-     * @var User|null
-     */
     private ?User $_uploader = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_oldVolumeId = null;
+
+    /**
+     * @var int|null The folder ID the asset was loaded with
+     */
+    private ?int $_oldFolderId = null;
+
+    /**
+     * @var bool Whether the file was deleted when the asset was trashed, so deleting the asset again shouldn’t touch
+     * whatever file is at its path now
+     */
+    private bool $_fileDeletedWithTrash = false;
 
     /**
      * @inheritdoc
@@ -1293,12 +1302,11 @@ class Asset extends Element
         }
 
         $this->_oldVolumeId = $this->_volumeId;
+        $this->_oldFolderId = $this->folderId;
     }
 
     /**
      * Returns the volume’s ID.
-     *
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getVolumeId(): ?int
@@ -1308,8 +1316,6 @@ class Asset extends Element
 
     /**
      * Sets the volume’s ID.
-     *
-     * @param int|null $id
      */
     public function setVolumeId(?int $id = null): void
     {
@@ -1373,6 +1379,17 @@ class Asset extends Element
 
     /**
      * @inheritdoc
+     */
+    public function setAttributesFromRequest(array $values): void
+    {
+        // The filename can only be changed via `newFilename` or `newLocation`, which validate it and move the file
+        unset($values['filename']);
+
+        parent::setAttributesFromRequest($values);
+    }
+
+    /**
+     * @inheritdoc
      * @since 3.5.0
      */
     protected function cacheTags(): array
@@ -1411,9 +1428,9 @@ class Asset extends Element
             // Filter out any volumes that don’t have an enabled source
             $sources = $elementSourcesService->getSources(Asset::class);
             $sourceKeys = array_flip(array_filter(array_map(fn(array $source) => $source['key'] ?? null, $sources)));
-            $volumes = $volumes->filter(fn(Volume $v) => isset($sourceKeys["volume:$v->uid"]));
+            $volumes = $volumes->filter(fn(Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
-            $volumeOptions = $volumes->map(fn(Volume $v) => [
+            $volumeOptions = $volumes->map(fn(Volume $v): array => [
                 'label' => $v->getUiLabel(),
                 'url' => "assets/$v->handle",
                 'selected' => $v->id === $volume->id,
@@ -1487,13 +1504,93 @@ class Asset extends Element
             return true;
         }
 
-        $volume = $this->getVolume();
+        if (!$this->canSaveInVolume($user, $this->getVolume())) {
+            return false;
+        }
 
+        // If the volume ID was changed, make sure the user can save the asset in its original volume too
+        if ($this->id && $this->getVolumeId() !== $this->_oldVolumeId) {
+            $volumesService = Craft::$app->getVolumes();
+            $oldVolume = $this->_oldVolumeId !== null
+                ? $volumesService->getVolumeById($this->_oldVolumeId)
+                : $volumesService->getTemporaryVolume();
+
+            if (!$oldVolume || !$this->canSaveInVolume($user, $oldVolume)) {
+                return false;
+            }
+        }
+
+        // Make sure the user can also save assets in the folder the file is in, if it’s in another volume,
+        // and in the folder it’s being moved to
+        if ($this->folderId && !$this->canSaveInFolder($user, $this->folderId, [$this->getVolumeId(), $this->_oldVolumeId])) {
+            return false;
+        }
+
+        // beforeSave() may use either of these as the destination, so check both
+        $newFolderIds = [$this->newFolderId];
+
+        if (isset($this->newLocation)) {
+            try {
+                [$locationFolderId] = Assets::parseFileLocation($this->newLocation);
+                $newFolderIds[] = $locationFolderId;
+            } catch (InvalidArgumentException) {
+                return false;
+            }
+        }
+
+        foreach ($newFolderIds as $newFolderId) {
+            if ($newFolderId && $newFolderId !== $this->folderId && !$this->canSaveInFolder($user, $newFolderId, [$this->getVolumeId()])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Returns whether the user can save the asset in the given volume.
+     */
+    private function canSaveInVolume(User $user, Volume $volume): bool
+    {
         if ($this->uploaderId !== $user->id) {
             return $user->can("savePeerAssets:$volume->uid");
         }
 
+        // Users can save their own temporary uploads
+        if ($volume->id === null && Assets::isTempUploadFs($volume->getFs())) {
+            return true;
+        }
+
         return $user->can("saveAssets:$volume->uid");
+    }
+
+    /**
+     * Returns whether the user can save the asset in the given folder.
+     *
+     * @param array $checkedVolumeIds The IDs of volumes the user is already known to be able to save the asset in
+     */
+    private function canSaveInFolder(User $user, int $folderId, array $checkedVolumeIds): bool
+    {
+        $assetsService = Craft::$app->getAssets();
+        $folder = $assetsService->getFolderById($folderId);
+
+        if (!$folder) {
+            return false;
+        }
+
+        if ($folder->volumeId !== null) {
+            return (
+                in_array($folder->volumeId, $checkedVolumeIds, true) ||
+                $user->can("saveAssets:{$folder->getVolume()->uid}")
+            );
+        }
+
+        // Temporary upload folders: only the user’s own, unless it’s the folder the temporary asset is already in
+        return (
+            $user->admin ||
+            ($this->getVolumeId() === null && $this->_oldVolumeId === null && $folderId === $this->_oldFolderId) ||
+            $folderId === $assetsService->getUserTemporaryUploadFolder($user)->id
+        );
     }
 
     /**
@@ -1520,6 +1617,56 @@ class Asset extends Element
         }
 
         return $user->can("deleteAssets:$volume->uid");
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function canDeleteForSite(User $user): bool
+    {
+        if ($this->isFolder || $this->getVolume()->propagationMethod !== PropagationMethod::Custom) {
+            return parent::canDeleteForSite($user);
+        }
+
+        // Callers check ElementHelper::isMultiSite() themselves, since assets can't be deleted for their only site
+        return parent::canDeleteForSite($user) || $this->canDelete($user);
+    }
+
+    /**
+     * @inheritdoc
+     * @since 5.12.0
+     */
+    public function getSupportedSites(): array
+    {
+        $siteIds = parent::getSupportedSites();
+
+        if ($this->getVolume()->propagationMethod !== PropagationMethod::Custom) {
+            return $siteIds;
+        }
+
+        // Figure out which sites the asset is currently saved in
+        $currentSites = [];
+        $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
+
+        if (!empty($sourceIds)) {
+            $currentSites = array_flip(self::find()
+                ->status(null)
+                ->id($sourceIds)
+                ->site('*')
+                ->select('elements_sites.siteId')
+                ->column());
+        }
+
+        return array_map(fn(int $siteId): array => [
+            'siteId' => $siteId,
+            // Only actually propagate to this site if it's the current site, or the asset has been assigned
+            // a status for this site, or the asset already exists for this site
+            'propagate' => (
+                $siteId === $this->siteId ||
+                $this->getEnabledForSite($siteId) !== null ||
+                isset($currentSites[$siteId])
+            ),
+        ], $siteIds);
     }
 
     /**
@@ -1585,7 +1732,7 @@ class Asset extends Element
                 'label' => Craft::t('app', 'Preview file'),
             ];
 
-            $view->registerJsWithVars(fn($id, $assetId, $settings) => <<<JS
+            $view->registerJsWithVars(fn($id, $assetId, $settings): string => <<<JS
 $('#' + $id).on('activate', () => {
   new Craft.PreviewFileModal($assetId, $settings);
 });
@@ -1608,7 +1755,7 @@ JS, [
             'label' => Craft::t('app', 'Download'),
         ];
 
-        $view->registerJsWithVars(fn($id, $assetId) => <<<JS
+        $view->registerJsWithVars(fn($id, $assetId): string => <<<JS
 $('#' + $id).on('activate', () => {
   const form = Craft.createForm().appendTo(Garnish.\$bod);
   form.append(Craft.getCsrfInput());
@@ -1635,7 +1782,7 @@ JS, [
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn(array $item) => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn(array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -1654,7 +1801,7 @@ JS, [
                 'showInChips' => false,
             ];
 
-            $view->registerJsWithVars(fn($id, $namespace, $assetId, $fsType, $dimensionsLabel) => <<<JS
+            $view->registerJsWithVars(fn($id, $namespace, $assetId, $fsType, $dimensionsLabel): string => <<<JS
 $('#' + $id).on('activate', () => {
   const fileInput = $('<input/>', {type: 'file', name: 'replaceFile', class: 'replaceFile hidden'}).appendTo(Garnish.\$bod);
   const uploader = Craft.createUploader($fsType, fileInput, {
@@ -1797,7 +1944,7 @@ JS, [
                 'label' => Craft::t('app', 'Open in Image Editor'),
             ];
 
-            $view->registerJsWithVars(fn($id, $assetId) => <<<JS
+            $view->registerJsWithVars(fn($id, $assetId): string => <<<JS
 $('#' + $id).on('activate', () => {
   new Craft.AssetImageEditor($assetId, {
     allowDegreeFractions: Craft.isImagick,
@@ -1835,7 +1982,7 @@ JS,[
                 'label' => Craft::t('app', 'Volume settings'),
             ];
 
-            $view->registerJsWithVars(fn($id, $params) => <<<JS
+            $view->registerJsWithVars(fn($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -1855,7 +2002,7 @@ JS, [
                 'label' => Craft::t('app', 'Filesystem settings'),
             ];
 
-            $view->registerJsWithVars(fn($id, $params) => <<<JS
+            $view->registerJsWithVars(fn($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -1877,7 +2024,6 @@ JS, [
      * @param ImageTransform|string|array|null $transform The transform to use when generating the html.
      * @param string[]|null $sizes The widths/x-descriptors that should be used for the `srcset` attribute
      * (see [[getSrcset()]] for example syntaxes)
-     * @return Markup|null
      * @throws InvalidArgumentException
      */
     #[AllowedInSandbox]
@@ -1983,7 +2129,6 @@ JS, [
      *
      * @param string[] $sizes
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return array
      * @since 3.7.16
      */
     #[AllowedInSandbox]
@@ -2075,7 +2220,6 @@ JS, [
     /**
      * Returns the Alternative Text field’s translation key.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getAltTranslationKey(): string
@@ -2099,7 +2243,6 @@ JS, [
     /**
      * Returns the asset’s volume folder.
      *
-     * @return VolumeFolder
      * @throws InvalidConfigException if [[folderId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -2119,7 +2262,6 @@ JS, [
     /**
      * Returns the asset’s volume.
      *
-     * @return Volume
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -2145,7 +2287,6 @@ JS, [
     /**
      * Returns the user that uploaded the asset, if known.
      *
-     * @return User|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2170,7 +2311,6 @@ JS, [
     /**
      * Sets the asset's uploader.
      *
-     * @param User|null $uploader
      * @since 3.4.0
      */
     public function setUploader(?User $uploader = null): void
@@ -2179,10 +2319,7 @@ JS, [
     }
 
     /**
-     * Sets the transform.
-     *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return Asset
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public function setTransform(mixed $transform): Asset
@@ -2201,7 +2338,6 @@ JS, [
      * image If an array is passed, it can optionally include a `transform` key that defines a base transform
      * which the rest of the settings should be applied to.
      * @param bool|null $immediately Whether the image should be transformed immediately
-     * @return string|null
      * @throws InvalidConfigException
      */
     public function getUrl(mixed $transform = null, ?bool $immediately = null): ?string
@@ -2278,9 +2414,7 @@ JS, [
 
             $transform = ImageTransforms::normalizeTransform($transform);
 
-            if ($immediately === null) {
-                $immediately = Craft::$app->getConfig()->getGeneral()->generateTransformsBeforePageLoad;
-            }
+            $immediately ??= Craft::$app->getConfig()->getGeneral()->generateTransformsBeforePageLoad;
 
             // Fire a 'beforeGenerateTransform' event
             if ($this->hasEventHandlers(self::EVENT_BEFORE_GENERATE_TRANSFORM)) {
@@ -2392,9 +2526,6 @@ JS, [
     /**
      * Returns preview thumb image HTML.
      *
-     * @param int $desiredWidth
-     * @param int $desiredHeight
-     * @return string
      * @since 3.4.0
      */
     public function getPreviewThumbImg(int $desiredWidth, int $desiredHeight): string
@@ -2433,8 +2564,6 @@ JS, [
     /**
      * Returns the filename, with or without the extension.
      *
-     * @param bool $withExtension
-     * @return string
      * @throws InvalidConfigException if the filename isn’t set yet
      */
     #[AllowedInSandbox]
@@ -2458,7 +2587,6 @@ JS, [
     /**
      * Sets the filename (with extension).
      *
-     * @param string $filename
      * @since 4.0.0
      */
     public function setFilename(string $filename): void
@@ -2468,8 +2596,6 @@ JS, [
 
     /**
      * Returns the file extension.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getExtension(): string
@@ -2492,7 +2618,6 @@ JS, [
      * the MIME type will be based on the transform’s format.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the mime type
-     * @return string|null
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     #[AllowedInSandbox]
@@ -2512,7 +2637,6 @@ JS, [
     /**
      * Sets the file’s MIME type.
      *
-     * @param string|null $mimeType
      * @since 5.8.0
      */
     public function setMimeType(?string $mimeType): void
@@ -2544,7 +2668,6 @@ JS, [
      * Returns the image height.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getHeight(mixed $transform = null): ?int
@@ -2566,10 +2689,9 @@ JS, [
      * Returns the image width.
      *
      * @param array|string|ImageTransform|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
-    public function getWidth(array|string|ImageTransform $transform = null): ?int
+    public function getWidth(array|string|ImageTransform|null $transform = null): ?int
     {
         return $this->_dimensions($transform)[0];
     }
@@ -2589,7 +2711,6 @@ JS, [
      *
      * @param int|null $decimals the number of digits after the decimal point
      * @param bool $short whether the size should be returned in short form (“kB” instead of “kilobytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2608,7 +2729,6 @@ JS, [
      * Returns the formatted file size in bytes, if known.
      *
      * @param bool $short whether the size should be returned in short form (“B” instead of “bytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2630,7 +2750,6 @@ JS, [
     /**
      * Returns the image dimensions.
      *
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2648,7 +2767,6 @@ JS, [
      * Returns the asset's path in the volume.
      *
      * @param string|null $filename Filename to use. If not specified, the asset's filename will be used.
-     * @return string
      */
     #[AllowedInSandbox]
     public function getPath(?string $filename = null): string
@@ -2658,8 +2776,6 @@ JS, [
 
     /**
      * Return the path where the source for this Asset's transforms should be.
-     *
-     * @return string
      */
     public function getImageTransformSourcePath(): string
     {
@@ -2676,7 +2792,6 @@ JS, [
     /**
      * Get a temporary copy of the actual file.
      *
-     * @return string
      * @throws VolumeException If unable to fetch file from volume.
      * @throws InvalidConfigException If no volume can be found.
      */
@@ -2705,7 +2820,6 @@ JS, [
     /**
      * Returns the file’s contents.
      *
-     * @return string
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      * @throws AssetException if a stream could not be created
      * @since 3.0.6
@@ -2719,7 +2833,6 @@ JS, [
     /**
      * Generates a base64-encoded [data URL](https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs) for the asset.
      *
-     * @return string
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      * @throws AssetException if a stream could not be created
      * @since 3.5.13
@@ -2732,8 +2845,6 @@ JS, [
 
     /**
      * Returns whether this asset can be edited by the image editor.
-     *
-     * @return bool
      */
     public function getSupportsImageEditor(): bool
     {
@@ -2743,8 +2854,6 @@ JS, [
 
     /**
      * Returns whether a user-defined focal point is set on the asset.
-     *
-     * @return bool
      */
     #[AllowedInSandbox]
     public function getHasFocalPoint(): bool
@@ -2756,7 +2865,6 @@ JS, [
      * Returns the focal point represented as an array with `x` and `y` keys, or null if it’s not an image.
      *
      * @param bool $asCss whether the value should be returned in CSS syntax ("50% 25%") instead
-     * @return array|string|null
      */
     #[AllowedInSandbox]
     public function getFocalPoint(bool $asCss = false): array|string|null
@@ -2777,7 +2885,6 @@ JS, [
     /**
      * Sets the asset's focal point.
      *
-     * @param array|string|null $value
      * @throws \InvalidArgumentException if $value is invalid
      */
     public function setFocalPoint(array|string|null $value): void
@@ -2886,15 +2993,13 @@ JS, [
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'alt':
-                return Cp::textareaHtml([
-                    'name' => 'alt',
-                    'value' => $this->alt,
-                ]);
-            default:
-                return parent::inlineAttributeInputHtml($attribute);
-        }
+        return match ($attribute) {
+            'alt' => Cp::textareaHtml([
+                'name' => 'alt',
+                'value' => $this->alt,
+            ]),
+            default => parent::inlineAttributeInputHtml($attribute),
+        };
     }
 
     /**
@@ -2902,7 +3007,6 @@ JS, [
      * Assets field’s editor slideout.
      *
      * @param string $elementJs JavaScript expression for a jQuery object within the slideout
-     * @return string
      */
     private function _replaceSlideoutAssetJs(string $elementJs): string
     {
@@ -2921,7 +3025,6 @@ JS;
     /**
      * Returns the HTML for asset previews.
      *
-     * @return string
      * @throws InvalidConfigException
      */
     public function getPreviewHtml(): string
@@ -2941,34 +3044,26 @@ JS;
                 ($userSession->getId() == $this->uploaderId || $userSession->checkPermission("editPeerImages:$volume->uid"))
             );
 
-            switch ($this->kind) {
-                case Asset::KIND_VIDEO:
-                    $previewInner =
-                        Html::tag('video', Html::tag('source', '', [
-                            'type' => $this->getMimeType(),
-                            'src' => $this->url,
-                        ]), [
-                            'class' => 'preview-thumb',
-                            'controls' => true,
-                            'preload' => 'metadata',
-                        ]);
-                    break;
-                case Asset::KIND_AUDIO:
-                    $previewInner =
-                        Html::tag('audio', Html::tag('source', '', [
-                            'src' => $this->url,
-                            'type' => $this->getMimeType(),
-                        ]), [
-                            'controls' => true,
-                            'preload' => 'metadata',
-                        ]);
-                    break;
-                default:
-                    $previewInner =
-                        Html::tag('div', $this->getPreviewThumbImg(350, 190), [
-                            'class' => 'preview-thumb',
-                        ]);
-            }
+            $previewInner = match ($this->kind) {
+                Asset::KIND_VIDEO => Html::tag('video', Html::tag('source', '', [
+                    'type' => $this->getMimeType(),
+                    'src' => $this->url,
+                ]), [
+                    'class' => 'preview-thumb',
+                    'controls' => true,
+                    'preload' => 'metadata',
+                ]),
+                Asset::KIND_AUDIO => Html::tag('audio', Html::tag('source', '', [
+                    'src' => $this->url,
+                    'type' => $this->getMimeType(),
+                ]), [
+                    'controls' => true,
+                    'preload' => 'metadata',
+                ]),
+                default => Html::tag('div', $this->getPreviewThumbImg(350, 190), [
+                    'class' => 'preview-thumb',
+                ]),
+            };
 
             $previewThumbHtml =
                 Html::beginTag('div', [
@@ -3122,7 +3217,7 @@ JS;
     protected function metadata(): array
     {
         return [
-            Craft::t('app', 'Location') => fn() => $this->locationHtml(),
+            Craft::t('app', 'Location') => fn(): string => $this->locationHtml(),
             Craft::t('app', 'File size') => function() {
                 $size = $this->getFormattedSize(0);
                 if (!$size) {
@@ -3233,7 +3328,6 @@ JS;
      * Returns a copy of the asset with the given transform applied to it.
      *
      * @param ImageTransform|string|array|null $transform The transform handle or configuration that should be applied to the image
-     * @return Asset
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     public function copyWithTransform(mixed $transform): Asset
@@ -3375,10 +3469,10 @@ JS;
                 if (in_array($this->getScenario(), [self::SCENARIO_REPLACE, self::SCENARIO_CREATE], true)) {
                     $imageSize = getimagesize($this->tempFilePath);
                     if (isset($imageSize[0])) {
-                        $fallbackWidth = (int)$imageSize[0];
+                        $fallbackWidth = $imageSize[0];
                     }
                     if (isset($imageSize[1])) {
-                        $fallbackHeight = (int)$imageSize[1];
+                        $fallbackHeight = $imageSize[1];
                     }
                 }
             }
@@ -3469,11 +3563,24 @@ JS;
             return false;
         }
 
+        // Check the stored state, as this instance's could be from a deletion that was rolled back
+        $record = (new Query())
+            ->select(['elements.dateDeleted', 'assets.keptFile'])
+            ->from(['assets' => Table::ASSETS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[assets.id]]')
+            ->where(['assets.id' => $this->id])
+            ->one();
+        $trashed = $record && $record['dateDeleted'] !== null;
+        $this->_fileDeletedWithTrash = $trashed && !$record['keptFile'];
+        $columns = ['deletedWithVolume' => $this->deletedWithVolume];
+
+        // A trashed asset's keptFile says what happened to its file when it was trashed, so leave it as it is
+        if (!$trashed) {
+            $columns['keptFile'] = $this->keptFile = $this->keepFileOnDelete;
+        }
+
         // Update the asset record
-        Db::update(Table::ASSETS, [
-            'deletedWithVolume' => $this->deletedWithVolume,
-            'keptFile' => $this->keepFileOnDelete,
-        ], [
+        Db::update(Table::ASSETS, $columns, [
             'id' => $this->id,
         ], [], false);
 
@@ -3485,7 +3592,7 @@ JS;
      */
     public function afterDelete(): void
     {
-        if (!$this->keepFileOnDelete) {
+        if (!$this->keepFileOnDelete && !$this->_fileDeletedWithTrash) {
             try {
                 $this->getVolume()->deleteFile($this->getPath());
             } catch (InvalidConfigException|NotSupportedException) {
@@ -3495,6 +3602,20 @@ JS;
 
         Craft::$app->getImageTransforms()->deleteAllTransformData($this);
         parent::afterDelete();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function afterDeleteForSite(): void
+    {
+        // Delete the site-specific asset data
+        Db::delete(Table::ASSETS_SITES, [
+            'assetId' => $this->id,
+            'siteId' => $this->siteId,
+        ]);
+
+        parent::afterDeleteForSite();
     }
 
     /**
@@ -3599,7 +3720,6 @@ JS;
     /**
      * Returns the filesystem the asset is stored in.
      *
-     * @return FsInterface
      * @throws InvalidConfigException
      * @since 4.0.0
      * @deprecated in 4.4.0
@@ -3613,7 +3733,6 @@ JS;
      * Returns the width and height of the image.
      *
      * @param ImageTransform|string|array|null $transform
-     * @return array
      */
     private function _dimensions(mixed $transform = null): array
     {
@@ -3770,8 +3889,6 @@ JS;
 
     /**
      * Validates that the temp file path exists and is someplace safe.
-     *
-     * @return bool
      */
     private function _validateTempFilePath(): bool
     {
@@ -3811,8 +3928,8 @@ JS;
 
         // Make sure it's *not* within a system directory though
         $systemDirs = $pathService->getSystemPaths();
-        $systemDirs = array_map([$this, '_normalizeTempPath'], $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn($value) => $value !== false);
+        $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
+        $systemDirs = array_filter($systemDirs, fn($value): bool => $value !== false);
 
         foreach ($systemDirs as $dir) {
             if (str_starts_with($tempFilePath, $dir)) {
@@ -3826,8 +3943,6 @@ JS;
     /**
      * Returns a normalized temp path or false, if realpath fails.
      *
-     * @param string|false $path
-     * @return string|false
      */
     private function _normalizeTempPath(string|false $path): string|false
     {
@@ -3842,7 +3957,6 @@ JS;
      * Returns whether transforming given asset is allowed
      * based on its mime type and general settings.
      *
-     * @return bool
      * @throws ImageTransformException
      */
     private function allowTransforms(): bool
@@ -3858,8 +3972,6 @@ JS;
      * Attempts to extract alt text from XMP metadata embedded in an image file.
      * Checks Iptc4xmpCore:AltTextAccessibility first, then dc:description.
      *
-     * @param string $filePath
-     * @return string|null
      */
     private function _getAltFromXmpMetadata(string $filePath): ?string
     {
@@ -3956,8 +4068,6 @@ JS;
     /**
      * Attempts to extract alt text from IPTC Caption/Abstract (Iptc.Application2.Caption, field 2:120).
      *
-     * @param string $filePath
-     * @return string|null
      */
     private function _getAltFromIptcMetadata(string $filePath): ?string
     {

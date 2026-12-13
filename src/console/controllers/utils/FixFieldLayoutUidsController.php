@@ -27,8 +27,6 @@ class FixFieldLayoutUidsController extends Controller
 
     /**
      * Fixes any duplicate UUIDs found within field layout components in the project config.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {
@@ -121,6 +119,9 @@ class FixFieldLayoutUidsController extends Controller
         }
     }
 
+    /**
+     * @param bool[] $uids
+     */
     private function _checkUid(array &$config, int &$count, array &$uids, bool &$modified, string $path): void
     {
         if (empty($config['uid'])) {
@@ -152,27 +153,25 @@ class FixFieldLayoutUidsController extends Controller
         }
 
         // we still have some duplicates remaining
-        if (!empty($this->topLevelUids)) {
-            foreach ($this->topLevelUids as $fieldLayoutUid => $paths) {
-                // leave the first path as is
-                array_shift($paths);
-                // all others need to have their UIDs adjusted
-                foreach ($paths as $path) {
-                    $newUid = StringHelper::UUID();
-                    $config = Craft::$app->getProjectConfig()->get($path);
-                    $innerConfig = $config['fieldLayouts'][$fieldLayoutUid];
-                    unset($config['fieldLayouts'][$fieldLayoutUid]);
-                    $config['fieldLayouts'][$newUid] = $innerConfig;
+        foreach ($this->topLevelUids as $fieldLayoutUid => $paths) {
+            // leave the first path as is
+            array_shift($paths);
+            // all others need to have their UIDs adjusted
+            foreach ($paths as $path) {
+                $newUid = StringHelper::UUID();
+                $config = Craft::$app->getProjectConfig()->get($path);
+                $innerConfig = $config['fieldLayouts'][$fieldLayoutUid];
+                unset($config['fieldLayouts'][$fieldLayoutUid]);
+                $config['fieldLayouts'][$newUid] = $innerConfig;
 
-                    $this->stdout("    > Duplicate UUID at ");
-                    $this->stdout($path . ".fieldLayouts." . $fieldLayoutUid, Console::FG_CYAN);
-                    $this->stdout(".\n    Setting to ");
-                    $this->stdout($newUid, Console::FG_CYAN);
-                    $this->stdout(".\n");
+                $this->stdout("    > Duplicate UUID at ");
+                $this->stdout($path . ".fieldLayouts." . $fieldLayoutUid, Console::FG_CYAN);
+                $this->stdout(".\n    Setting to ");
+                $this->stdout($newUid, Console::FG_CYAN);
+                $this->stdout(".\n");
 
-                    Craft::$app->getProjectConfig()->set($path, $config);
-                    $count++;
-                }
+                Craft::$app->getProjectConfig()->set($path, $config);
+                $count++;
             }
         }
     }

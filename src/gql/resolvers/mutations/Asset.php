@@ -11,17 +11,18 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\db\Table;
 use craft\elements\Asset as AssetElement;
-use craft\errors\AssetDisallowedExtensionException;
 use craft\events\ReplaceAssetEvent;
 use craft\gql\base\ElementMutationResolver;
 use craft\helpers\Assets as AssetsHelper;
 use craft\helpers\Db;
 use craft\helpers\FileHelper;
+use craft\helpers\Image;
 use craft\helpers\UrlHelper;
 use craft\models\Volume;
 use craft\services\Assets;
 use CraftCms\UrlValidator\UrlValidationException;
 use CraftCms\UrlValidator\UrlValidator;
+use DateTime;
 use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\ResolveInfo;
@@ -50,11 +51,6 @@ class Asset extends ElementMutationResolver
     /**
      * Save an asset using the passed arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return AssetElement
      * @throws Throwable if reasons.
      */
     public function saveAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AssetElement
@@ -149,11 +145,6 @@ class Asset extends ElementMutationResolver
     /**
      * Delete an asset identified by the arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return bool
      * @throws Throwable if reasons.
      */
     public function deleteAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
@@ -171,6 +162,8 @@ class Asset extends ElementMutationResolver
 
         $volumeUid = Db::uidById(Table::VOLUMES, $asset->getVolumeId());
         $this->requireSchemaAction('volumes.' . $volumeUid, 'delete');
+        $this->requireAllowedSitesForElement($asset);
+        $this->requireUserAuthorization($asset, 'delete');
 
         return $elementService->deleteElementById($assetId, hardDelete: $hardDelete);
     }
@@ -186,9 +179,16 @@ class Asset extends ElementMutationResolver
         }
 
         /** @var AssetElement $element */
+        // Handle the upload before populating the rest of the asset, so field layout conditions that depend on the
+        // file (such as its filename) can be evaluated. Make sure the user can save the asset first, though.
+        if ($element->id) {
+            $this->requireUserAuthorization($element, 'save');
+        }
+        $uploaded = !empty($fileInformation) && $this->handleUpload($element, $fileInformation);
+
         $element = parent::populateElementWithData($element, $arguments, $resolveInfo);
 
-        if (!empty($fileInformation) && $this->handleUpload($element, $fileInformation)) {
+        if ($uploaded) {
             if ($element->id) {
                 $element->setScenario(AssetElement::SCENARIO_REPLACE);
             } else {
@@ -202,9 +202,6 @@ class Asset extends ElementMutationResolver
     /**
      * Handle file upload.
      *
-     * @param AssetElement $asset
-     * @param array $fileInformation
-     * @return bool
      * @throws Exception
      */
     protected function handleUpload(AssetElement $asset, array $fileInformation): bool
@@ -244,7 +241,7 @@ class Asset extends ElementMutationResolver
 
                 // @phpstan-ignore function.alreadyNarrowedType (Call to function is_array() with array will always evaluate to true.)
                 if (is_array($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
-                    throw new AssetDisallowedExtensionException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                    throw new UserError(Craft::t('app', '“{extension}” is not an allowed file extension.', [
                         'extension' => $extension,
                     ]));
                 }
@@ -266,7 +263,7 @@ class Asset extends ElementMutationResolver
             $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
             // @phpstan-ignore function.alreadyNarrowedType (Call to function is_array() with array will always evaluate to true.)
             if (is_array($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
-                throw new AssetDisallowedExtensionException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                throw new UserError(Craft::t('app', '“{extension}” is not an allowed file extension.', [
                     'extension' => $extension,
                 ]));
             }
@@ -298,6 +295,21 @@ class Asset extends ElementMutationResolver
         $asset->setMimeType(FileHelper::getMimeType($tempPath, checkExtension: false));
         $asset->avoidFilenameConflicts = true;
 
+        // Set the file info the asset will have once saved, so field layout conditions are evaluated against the
+        // uploaded file. (The asset recalculates these from the temp file when it’s saved.)
+        $asset->kind = AssetsHelper::getFileKindByExtension($filename);
+        if ($asset->kind === AssetElement::KIND_IMAGE) {
+            [$width, $height] = Image::imageSize($tempPath);
+            $asset->setWidth($width ?: null);
+            $asset->setHeight($height ?: null);
+        } else {
+            $asset->setWidth(null);
+            $asset->setHeight(null);
+        }
+        $asset->size = filesize($tempPath) ?: null;
+        $mtime = filemtime($tempPath);
+        $asset->dateModified = $mtime ? new DateTime('@' . $mtime) : null;
+
         return true;
     }
 
@@ -327,7 +339,7 @@ class Asset extends ElementMutationResolver
             'curl' => [
                 CURLOPT_RESOLVE => ["$host:$port:" . implode(',', $ips)],
             ],
-            RequestOptions::ON_STATS => function(TransferStats $stats) use ($url) {
+            RequestOptions::ON_STATS => function(TransferStats $stats) use ($url): void {
                 // Validate the IP again, in case the cURL handler isn’t in use (so CURLOPT_RESOLVE was ignored)
                 $ip = $stats->getHandlerStat('primary_ip');
                 if ($ip && !$this->urlValidator()->validateIp($ip)) {
@@ -337,11 +349,6 @@ class Asset extends ElementMutationResolver
         ]);
     }
 
-    /**
-     * Create the guzzle client.
-     *
-     * @return Client
-     */
     protected function createGuzzleClient(): Client
     {
         return Craft::createGuzzleClient();

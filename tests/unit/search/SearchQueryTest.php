@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\search;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\ArrayHelper;
 use craft\search\SearchQuery;
 use craft\search\SearchQueryTerm;
@@ -35,12 +36,6 @@ class SearchQueryTest extends TestCase
         'phrase' => false,
     ];
 
-    /**
-     * @param SearchQueryTerm $token
-     * @param array|null $configOptions
-     * @param string|null $index
-     * @return SearchQueryTerm
-     */
     public function getWhatItShouldBe(SearchQueryTerm $token, ?array $configOptions, ?string $index): SearchQueryTerm
     {
         // Get whether the data provider gave us custom config options for this term based on the above searchParam
@@ -48,25 +43,15 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
-    /**
-     * @param string $term
-     * @param array $config
-     * @return SearchQueryTerm
-     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
-        if (!isset($config['term'])) {
-            $config['term'] = $term;
-        }
+        $config['term'] ??= $term;
 
         return new SearchQueryTerm($config);
     }
 
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
-     *
-     * @param SearchQueryTerm $one
-     * @param SearchQueryTerm $two
      */
     public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
     {
@@ -151,13 +136,8 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects($searchDefaults, $tokens);
     }
 
-    /**
-     * @dataProvider searchQueryDataProviders
-     * @param string $query
-     * @param array|null $configOptions
-     * @param int|null $sizeOfArray
-     */
-    public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
+    #[DataProvider('searchQueryDataProviders')]
+    public function testSearchQuery(string $query, ?array $configOptions = null, ?int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
 
@@ -174,12 +154,8 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider searchQueryDataProviders
-     * @param string $query
-     * @param array|null $configOptions
-     */
-    public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
+    #[DataProvider('searchQueryDataProviders')]
+    public function testSearchQuerySortOrder(string $query, ?array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
         foreach ((new SearchQuery($query))->getTokens() as $index => $token) {

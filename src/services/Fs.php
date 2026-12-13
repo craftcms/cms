@@ -65,14 +65,12 @@ class Fs extends Component
     /**
      * Returns the config for the given filesystem.
      *
-     * @param FsInterface $fs
-     * @return array
      */
     public function createFilesystemConfig(FsInterface $fs): array
     {
         $config = [
             'name' => $fs->name,
-            'type' => get_class($fs),
+            'type' => $fs::class,
             'settings' => ProjectConfigHelper::packAssociativeArrays($fs->getSettings()),
         ];
 
@@ -110,6 +108,16 @@ class Fs extends Component
     }
 
     /**
+     * Forgets the cached filesystems, so they’re loaded again the next time they’re needed.
+     *
+     * @internal
+     */
+    public function reset(): void
+    {
+        $this->_filesystems = null;
+    }
+
+    /**
      * Returns a memoizable array of all filesystems.
      *
      * @return MemoizableArray<FsInterface>
@@ -123,7 +131,7 @@ class Fs extends Component
                 $config['settings'] = ProjectConfigHelper::unpackAssociativeArrays($config['settings'] ?? []);
                 return $config;
             }, array_keys($configs), $configs);
-            $this->_filesystems = new MemoizableArray($configs, fn(array $config) => $this->createFilesystem($config));
+            $this->_filesystems = new MemoizableArray($configs, fn(array $config): FsInterface => $this->createFilesystem($config));
         }
 
         return $this->_filesystems;
@@ -142,8 +150,6 @@ class Fs extends Component
     /**
      * Returns a filesystem by its handle.
      *
-     * @param string $handle
-     * @return FsInterface|null
      */
     public function getFilesystemByHandle(string $handle): ?FsInterface
     {
@@ -238,10 +244,7 @@ class Fs extends Component
     }
 
     /**
-     * Removes a filesystem.
-     *
      * @param FsInterface $fs The filesystem to remove
-     * @return bool
      * @throws Throwable
      */
     public function removeFilesystem(FsInterface $fs): bool

@@ -9,9 +9,11 @@ namespace crafttests\unit\elements;
 
 use Craft;
 use craft\base\ElementInterface;
+use craft\base\FieldInterface;
 use craft\behaviors\RevisionBehavior;
 use craft\db\Table;
 use craft\elements\Address;
+use craft\elements\db\AddressQuery;
 use craft\elements\Entry;
 use craft\elements\NestedElementManager;
 use craft\elements\User;
@@ -38,9 +40,6 @@ use UnitTester;
  */
 class NestedElementManagerTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected Elements $elements;
@@ -75,7 +74,7 @@ class NestedElementManagerTest extends TestCase
      * Builds (and optionally saves) an owner entry for the NEM test section/entry type.
      *
      * @param array $matrixValue Raw serialized `nemMatrix` value (`craft\fields\Matrix`'s legacy flat format).
-     * @param array $attributes Additional attributes to set on the entry.
+     * @param array<string, int> $attributes Additional attributes to set on the entry.
      */
     private function _makeOwner(array $matrixValue = [], array $attributes = []): Entry
     {
@@ -113,7 +112,7 @@ class NestedElementManagerTest extends TestCase
     {
         $manager = new NestedElementManager(
             Address::class,
-            fn() => Address::find(),
+            fn(): AddressQuery => Address::find(),
             [
                 'attribute' => 'addresses',
                 'propagationMethod' => PropagationMethod::Custom,
@@ -144,6 +143,7 @@ class NestedElementManagerTest extends TestCase
         ]);
 
         $field = $owner->getFieldLayout()->getFieldByHandle('nemMatrix');
+        $this->assertInstanceOf(FieldInterface::class, $field);
         $keywords = $field->getSearchKeywords($owner->getFieldValue('nemMatrix'), $owner);
 
         self::assertStringContainsString('FindThisUniqueString', $keywords);
@@ -206,7 +206,7 @@ class NestedElementManagerTest extends TestCase
 
         $nested = $this->_nestedEntries($owner);
         self::assertCount(2, $nested);
-        $added = array_values(array_filter($nested, fn(Entry $e) => $e->getFieldValue('nemText') === 'Added during resave'));
+        $added = array_values(array_filter($nested, fn(Entry $e): bool => $e->getFieldValue('nemText') === 'Added during resave'));
         self::assertCount(1, $added);
 
         // And the new element's ownership row must actually exist in the DB (not just be
@@ -235,7 +235,7 @@ class NestedElementManagerTest extends TestCase
         $nested = $this->_nestedEntries($duplicate);
 
         self::assertCount(3, $nested);
-        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e) => $e->getFieldValue('nemText'), $nested));
+        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $nested));
 
         $this->elements->deleteElement($duplicate, true);
     }
@@ -323,6 +323,115 @@ class NestedElementManagerTest extends TestCase
         self::assertCount(1, $finalNested);
         self::assertSame($originalNestedId, $finalNested[0]->id);
         self::assertSame('v3', $finalNested[0]->getFieldValue('nemText'));
+    }
+
+    // Fixed #20226: "Save as a new draft" from an explicit draft (ElementsController::actionDuplicate()
+    // passing the source draft's draftId) produced a new draft with no nested elements, because
+    // maintainNestedElements() skipped drafts and expected Drafts::createDraft() to copy them.
+    public function testDuplicatingDraftAsNewDraftKeepsNestedElements(): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Shared']],
+            'new2' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Original']],
+        ]);
+        [$canonicalShared, $canonicalEdited] = $this->_nestedEntries($owner);
+
+        /** @var Entry $draft */
+        $draft = $this->drafts->createDraft($owner, 1);
+        $draft->setFieldValue('nemMatrix', [
+            $canonicalShared->id => [],
+            $canonicalEdited->id => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Edited']],
+            'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Added']],
+        ]);
+        if (!$this->elements->saveElement($draft)) {
+            throw new InvalidElementException($draft);
+        }
+        $draft = Entry::find()->id($draft->id)->drafts()->one();
+        $draftNested = $this->_nestedEntries($draft);
+        $draftAdded = $draftNested[2];
+
+        /** @var Entry $newDraft */
+        $newDraft = $this->elements->duplicateElement($draft, [
+            'isProvisionalDraft' => false,
+            'draftId' => $draft->draftId,
+        ], copyModifiedFields: true);
+        self::assertNotSame($draft->draftId, $newDraft->draftId);
+        self::assertSame($owner->id, $newDraft->getCanonicalId());
+
+        // Discard the source draft so nothing it owns can leak into the new draft
+        $this->elements->deleteElement($draft, true);
+
+        $newDraft = Entry::find()->id($newDraft->id)->drafts()->one();
+        $newNested = $this->_nestedEntries($newDraft);
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $newNested));
+        // Unmodified nested entries stay shared with the canonical owner
+        self::assertSame($canonicalShared->id, $newNested[0]->id);
+        // Modified ones are the new draft's own, still derived from the canonical nested entry
+        self::assertSame($newDraft->id, $newNested[1]->getPrimaryOwnerId());
+        self::assertSame($canonicalEdited->id, $newNested[1]->getCanonicalId());
+        // Entries added in the source draft must not point back at the source draft's copies
+        self::assertSame($newDraft->id, $newNested[2]->getPrimaryOwnerId());
+        self::assertNotSame($draftAdded->id, $newNested[2]->getCanonicalId());
+
+        $this->drafts->applyDraft($newDraft);
+
+        $owner = Entry::find()->id($owner->id)->one();
+        $finalNested = $this->_nestedEntries($owner);
+        self::assertSame(['Shared', 'Edited', 'Added'], array_map(fn(Entry $e): mixed => $e->getFieldValue('nemText'), $finalNested));
+        self::assertSame($canonicalShared->id, $finalNested[0]->id);
+        self::assertSame($canonicalEdited->id, $finalNested[1]->id);
+    }
+
+    // #20226 follow-up: the draft’s own nested entries must keep their modified-field tracking when duplicated,
+    // or edits to doubly-nested entries get dropped when the new draft is applied.
+    public function testDuplicatingDraftAsNewDraftKeepsDoublyNestedEdits(): void
+    {
+        $owner = $this->_makeOwner([
+            'new1' => [
+                'type' => 'nemBlock',
+                'fields' => [
+                    'nemText' => 'A',
+                    'nemInnerMatrix' => [
+                        'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'v1']],
+                    ],
+                ],
+            ],
+        ]);
+        $originalInnerId = $this->_nestedEntries($this->_nestedEntries($owner)[0])[0]->id;
+
+        /** @var Entry $draft */
+        $draft = $this->drafts->createDraft($owner, 1);
+        $blockA = $this->_nestedEntries($draft)[0];
+        $draft->setFieldValue('nemMatrix', [
+            $blockA->id => [
+                'type' => 'nemBlock',
+                'fields' => [
+                    'nemInnerMatrix' => [
+                        $originalInnerId => ['type' => 'nemBlock', 'fields' => ['nemText' => 'v2']],
+                    ],
+                ],
+            ],
+        ]);
+        if (!$this->elements->saveElement($draft)) {
+            throw new InvalidElementException($draft);
+        }
+        $draft = Entry::find()->id($draft->id)->drafts()->one();
+
+        /** @var Entry $newDraft */
+        $newDraft = $this->elements->duplicateElement($draft, [
+            'isProvisionalDraft' => false,
+            'draftId' => $draft->draftId,
+        ], copyModifiedFields: true);
+        $this->elements->deleteElement($draft, true);
+
+        $newDraft = Entry::find()->id($newDraft->id)->drafts()->one();
+        $this->drafts->applyDraft($newDraft);
+
+        $owner = Entry::find()->id($owner->id)->one();
+        $finalInner = $this->_nestedEntries($this->_nestedEntries($owner)[0]);
+        self::assertCount(1, $finalInner);
+        self::assertSame('v2', $finalInner[0]->getFieldValue('nemText'));
+        self::assertSame($originalInnerId, $finalInner[0]->id);
     }
 
     // Models "fixes an issue where nested content could be lost or overwritten when adding new
@@ -505,6 +614,66 @@ class NestedElementManagerTest extends TestCase
             $nested = $revision->getFieldValue('nemMatrix')->status(null)->all();
             self::assertCount(1, $nested, "Revision $revision->revisionNum lost the other site's nested elements");
             self::assertSame('Site 2 content', $nested[0]->getFieldValue('nemText'));
+        }
+    }
+
+    // Fixed #20838: when a non-propagating Matrix field was required, maintainNestedElements() always
+    // saved the nested elements rather than merging canonical changes, even though the owner's
+    // propagateRequired flag wasn't set. Merging canonical changes into a draft created before
+    // another site's nested entry was replaced copied the current site's nested entries to that
+    // site, and applying the draft then deleted the other site's live nested entry.
+    public function testMergingCanonicalChangesWithRequiredFieldKeepsOtherSitesNestedElements(): void
+    {
+        $layoutElement = Craft::$app->getEntries()->getEntryTypeById(3000)
+            ->getFieldLayout()
+            ->getFieldByHandle('nemMatrix')
+            ->layoutElement;
+        $layoutElement->required = true;
+
+        try {
+            $owner = $this->_makeOwner([
+                'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 1 block']],
+            ], ['siteId' => 1]);
+
+            $ownerInSite2 = Entry::find()->id($owner->id)->siteId(1000)->status(null)->one();
+            $ownerInSite2->setFieldValue('nemMatrix', [
+                'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'Site 2 block']],
+            ]);
+            if (!$this->elements->saveElement($ownerInSite2)) {
+                throw new InvalidElementException($ownerInSite2);
+            }
+
+            /** @var Entry $draft */
+            $draft = $this->drafts->createDraft($owner, 1, provisional: true);
+
+            // Replace the other site's block on the canonical entry after the draft was created
+            sleep(1);
+            $ownerInSite2 = Entry::find()->id($owner->id)->siteId(1000)->status(null)->one();
+            $ownerInSite2->setFieldValue('nemMatrix', [
+                'new1' => ['type' => 'nemBlock', 'fields' => ['nemText' => 'New site 2 block']],
+            ]);
+            if (!$this->elements->saveElement($ownerInSite2)) {
+                throw new InvalidElementException($ownerInSite2);
+            }
+            $site2Block = $this->_nestedEntries($ownerInSite2)[0];
+
+            $draft = Entry::find()->id($draft->id)->siteId(1)->drafts()->provisionalDrafts()->status(null)->one();
+            $this->elements->mergeCanonicalChanges($draft);
+
+            $draftInSite2 = Entry::find()->id($draft->id)->siteId(1000)->drafts()->provisionalDrafts()->status(null)->one();
+            $draftSite2Blocks = $this->_nestedEntries($draftInSite2);
+            self::assertCount(1, $draftSite2Blocks);
+            self::assertSame($site2Block->id, $draftSite2Blocks[0]->id);
+
+            $draft = Entry::find()->id($draft->id)->siteId(1)->drafts()->provisionalDrafts()->status(null)->one();
+            $this->drafts->applyDraft($draft);
+
+            $site2Blocks = $this->_nestedEntries(Entry::find()->id($owner->id)->siteId(1000)->status(null)->one());
+            self::assertCount(1, $site2Blocks);
+            self::assertSame($site2Block->id, $site2Blocks[0]->id);
+            self::assertSame('New site 2 block', $site2Blocks[0]->getFieldValue('nemText'));
+        } finally {
+            $layoutElement->required = false;
         }
     }
 }

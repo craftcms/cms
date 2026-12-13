@@ -156,9 +156,6 @@ class View extends \yii\web\View
      */
     private ?Environment $_siteTwig = null;
 
-    /**
-     * @var array
-     */
     private array $_twigOptions;
 
     /**
@@ -183,14 +180,8 @@ class View extends \yii\web\View
      */
     private array $_objectTemplates = [];
 
-    /**
-     * @var string|null
-     */
     private ?string $_templateMode = null;
 
-    /**
-     * @var array|null
-     */
     private ?array $_templateRoots = null;
 
     /**
@@ -208,14 +199,8 @@ class View extends \yii\web\View
      */
     private array $_indexTemplateFilenames;
 
-    /**
-     * @var string
-     */
     private string $_privateTemplateTrigger;
 
-    /**
-     * @var string|null
-     */
     private ?string $_namespace = null;
 
     /**
@@ -245,49 +230,42 @@ class View extends \yii\web\View
     private array $_initialDeltaValues = [];
 
     /**
-     * @var array
      * @see startJsBuffer()
      * @see clearJsBuffer()
      */
     private array $_jsBuffers = [];
 
     /**
-     * @var array
      * @see startScriptBuffer()
      * @see clearScriptBuffer()
      */
     private array $_scriptBuffers = [];
 
     /**
-     * @var array
      * @see startCssBuffer()
      * @see clearCssBuffer()
      */
     private array $_cssBuffers = [];
 
     /**
-     * @var array
      * @see startCssFileBuffer()
      * @see clearCssFileBuffer()
      */
     private array $_cssFileBuffers = [];
 
     /**
-     * @var array
      * @see startJsFileBuffer()
      * @see clearJsFileBuffer()
      */
     private array $_jsFileBuffers = [];
 
     /**
-     * @var array
      * @see startHtmlBuffer()
      * @see clearHtmlBuffer()
      */
     private array $_htmlBuffers = [];
 
     /**
-     * @var array
      * @see startMetaTagBuffer()
      * @see clearMetaTagBuffer()
      * @since 4.5.8
@@ -295,14 +273,12 @@ class View extends \yii\web\View
     private array $_metaTagBuffers = [];
 
     /**
-     * @var array
      * @see startAssetBundleBuffer()
      * @see clearAssetBundleBuffer()
      */
     private array $_assetBundleBuffers = [];
 
     /**
-     * @var array
      * @see startJsImportBuffer()
      * @see clearJsImportBuffer()
      */
@@ -337,9 +313,6 @@ class View extends \yii\web\View
      */
     private array $_hooks = [];
 
-    /**
-     * @var string|null
-     */
     private ?string $_renderingTemplate = null;
 
     /**
@@ -348,9 +321,6 @@ class View extends \yii\web\View
      */
     private int $_stringTemplateDepth = 0;
 
-    /**
-     * @var bool
-     */
     private bool $_isRenderingPageTemplate = false;
 
     /**
@@ -383,17 +353,15 @@ class View extends \yii\web\View
         }
 
         // Register the control panel hooks
-        $this->hook('cp.layouts.elementindex', [$this, '_prepareElementIndexVariables']);
-        $this->hook('cp.elements.toolbar', [$this, '_prepareElementToolbarVariables']);
-        $this->hook('cp.elements.sources', [$this, '_prepareElementSourcesVariables']);
-        $this->hook('cp.elements.element', [$this, '_elementChipHtml']);
+        $this->hook('cp.layouts.elementindex', $this->_prepareElementIndexVariables(...));
+        $this->hook('cp.elements.toolbar', $this->_prepareElementToolbarVariables(...));
+        $this->hook('cp.elements.sources', $this->_prepareElementSourcesVariables(...));
+        $this->hook('cp.elements.element', $this->_elementChipHtml(...));
     }
 
     /**
      * Returns the Twig environment.
      *
-     * @param string|null $templateMode
-     * @return Environment
      */
     public function getTwig(?string $templateMode = null): Environment
     {
@@ -405,7 +373,6 @@ class View extends \yii\web\View
     /**
      * Sets the Twig environment for the current template mode.
      *
-     * @param Environment $twig
      * @since 5.6.0
      */
     public function setTwig(Environment $twig): void
@@ -419,8 +386,6 @@ class View extends \yii\web\View
 
     /**
      * Creates a new Twig environment.
-     *
-     * @return Environment
      */
     public function createTwig(): Environment
     {
@@ -492,8 +457,6 @@ class View extends \yii\web\View
 
     /**
      * Registers a new Twig extension both CP and site templates.
-     *
-     * @param ExtensionInterface $extension
      */
     public function registerTwigExtension(ExtensionInterface $extension): void
     {
@@ -504,13 +467,12 @@ class View extends \yii\web\View
     /**
      * Registers a new Twig extension for CP templates.
      *
-     * @param ExtensionInterface $extension
      * @since 5.5.0
      */
     public function registerCpTwigExtension(ExtensionInterface $extension): void
     {
         // Make sure this extension isn't already registered
-        $class = get_class($extension);
+        $class = $extension::class;
         if (isset($this->_cpTwigExtensions[$class])) {
             return;
         }
@@ -529,13 +491,12 @@ class View extends \yii\web\View
     /**
      * Registers a new Twig extension for site templates.
      *
-     * @param ExtensionInterface $extension
      * @since 5.5.0
      */
     public function registerSiteTwigExtension(ExtensionInterface $extension): void
     {
         // Make sure this extension isn't already registered
-        $class = get_class($extension);
+        $class = $extension::class;
         if (isset($this->_siteTwigExtensions[$class])) {
             return;
         }
@@ -575,9 +536,7 @@ class View extends \yii\web\View
      */
     public function renderTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderTemplate($template, $variables, $templateMode)) {
             return '';
@@ -619,7 +578,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        return $this->sandbox(fn() => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -637,7 +596,6 @@ class View extends \yii\web\View
      *
      * This will also return `true` for any templates that are included from a string or object template.
      *
-     * @return bool
      * @see renderString()
      * @see renderObjectTemplate()
      * @since 5.11.4
@@ -661,9 +619,7 @@ class View extends \yii\web\View
      */
     public function renderPageTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderPageTemplate($template, $variables, $templateMode)) {
             return '';
@@ -748,12 +704,10 @@ class View extends \yii\web\View
      */
     public function renderSandboxedString(string $template, array $variables = [], string $templateMode = self::TEMPLATE_MODE_SITE, bool $escapeHtml = false): string
     {
-        return $this->sandbox(fn() => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
     }
 
     /**
-     * Renders an object template.
-     *
      * The passed-in `$object` will be available to the template as an `object` variable.
      *
      * The template will be parsed for “property tags” (e.g. `{foo}`), which will get replaced with
@@ -801,7 +755,8 @@ class View extends \yii\web\View
 
         try {
             // Is this the first time we've parsed this template?
-            $cacheKey = md5($template);
+            // (Escaping is compiled into the template, so each escaper strategy needs its own cache key.)
+            $cacheKey = md5($template) . ':' . ($escaperStrategy ?: 'none');
             if (!isset($this->_objectTemplates[$cacheKey])) {
                 // Replace shortcut "{var}"s with "{{object.var}}"s, without affecting normal Twig tags
                 $template = $this->normalizeObjectTemplate($template);
@@ -891,14 +846,12 @@ class View extends \yii\web\View
         array $variables = [],
         string $templateMode = self::TEMPLATE_MODE_SITE,
     ): string {
-        return $this->sandbox(fn() => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
     }
 
     /**
      * Normalizes an object template for [[renderObjectTemplate()]].
      *
-     * @param string $template
-     * @return string
      */
     public function normalizeObjectTemplate(string $template): string
     {
@@ -944,7 +897,7 @@ class View extends \yii\web\View
         }
 
         // Swap out the remaining {xyz} tags with {{object.xyz}}
-        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function(array $match) {
+        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function(array $match): string {
             // Is this a function call like `clone()`?
             if (!empty($match[2]) && $match[2][0] === '(') {
                 $replace = $match[1] . $match[2];
@@ -1124,16 +1077,14 @@ class View extends \yii\web\View
             $roots = $this->getSiteTemplateRoots();
         }
 
-        if (!empty($roots)) {
-            foreach ($roots as $templateRoot => $basePaths) {
-                /** @var string[] $basePaths */
-                $templateRootLen = strlen($templateRoot);
-                if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
-                    $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
-                    foreach ($basePaths as $basePath) {
-                        if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
-                            return $this->_templatePaths[$key] = $path;
-                        }
+        foreach ($roots as $templateRoot => $basePaths) {
+            /** @var string[] $basePaths */
+            $templateRootLen = strlen($templateRoot);
+            if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
+                $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
+                foreach ($basePaths as $basePath) {
+                    if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
+                        return $this->_templatePaths[$key] = $path;
                     }
                 }
             }
@@ -1144,8 +1095,6 @@ class View extends \yii\web\View
 
     /**
      * Returns any registered control panel template roots.
-     *
-     * @return array
      */
     public function getCpTemplateRoots(): array
     {
@@ -1154,8 +1103,6 @@ class View extends \yii\web\View
 
     /**
      * Returns any registered site template roots.
-     *
-     * @return array
      */
     public function getSiteTemplateRoots(): array
     {
@@ -1600,9 +1547,7 @@ class View extends \yii\web\View
      */
     public function registerHtml(string $html, int $position = self::POS_END, ?string $key = null): void
     {
-        if ($key === null) {
-            $key = md5($html);
-        }
+        $key ??= md5($html);
         $this->_html[$position][$key] = $html;
     }
 
@@ -1784,7 +1729,6 @@ JS;
      * Note that delta input names will only be registered if delta registration is active
      * (see [[getIsDeltaRegistrationActive()]]).
      *
-     * @param string $inputName
      * @param bool $forceModified Whether the name should be considered modified regardless of the initial form value
      * @since 3.4.0
      */
@@ -1803,7 +1747,6 @@ JS;
     /**
      * Returns the initial values of delta inputs.
      *
-     * @return array
      * @see setInitialDeltaValue()
      * @since 3.7.0
      */
@@ -1815,8 +1758,6 @@ JS;
     /**
      * Sets the initial value of a delta input name.
      *
-     * @param string $inputName
-     * @param mixed $value
      * @see getInitialDeltaValues()
      * @since 3.4.6
      */
@@ -1830,7 +1771,6 @@ JS;
     /**
      * Returns whether delta input name registration is currently active
      *
-     * @return bool
      * @see registerDeltaName()
      * @since 3.4.0
      */
@@ -1842,7 +1782,6 @@ JS;
     /**
      * Sets whether delta input name registration is active.
      *
-     * @param bool $active
      * @see registerDeltaName()
      * @since 3.4.0
      */
@@ -1932,8 +1871,6 @@ JS;
 
     /**
      * Returns the base path that templates should be found in.
-     *
-     * @return string
      */
     public function getTemplatesPath(): string
     {
@@ -1942,8 +1879,6 @@ JS;
 
     /**
      * Sets the base path that templates should be found in.
-     *
-     * @param string $templatesPath
      */
     public function setTemplatesPath(string $templatesPath): void
     {
@@ -2039,8 +1974,6 @@ JS;
     }
 
     /**
-     * Namespaces an input name.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `name=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -2065,8 +1998,6 @@ JS;
     }
 
     /**
-     * Namespaces an input ID.
-     *
      * This method applies the same namespacing treatment that [[namespaceInputs()]] does to `id=` attributes,
      * but only to a single value, which is passed directly into this method.
      *
@@ -2351,11 +2282,13 @@ JS;
             return $callback();
         }
 
-        $extension->enableSandbox();
+        // enableSandbox() and disableSandbox() are deprecated as of Twig 3.29
+        $checker = $extension->getChecker();
+        $checker->setSandboxed(true);
         try {
             return $callback();
         } finally {
-            $extension->disableSandbox();
+            $checker->setSandboxed(false);
         }
     }
 
@@ -2509,7 +2442,6 @@ JS;
      * Ensures that a template name isn't null, and that it doesn't lead outside the template folder. Borrowed from
      * [[\Twig\Loader\FilesystemLoader]].
      *
-     * @param string $name
      * @throws TwigLoaderError
      */
     private function _validateTemplateName(string $name): void
@@ -2575,8 +2507,6 @@ JS;
 
     /**
      * Returns the Twig environment options
-     *
-     * @return array
      */
     private function _getTwigOptions(): array
     {
@@ -2609,7 +2539,6 @@ JS;
      * Returns any registered template roots.
      *
      * @param string $which 'cp' or 'site'
-     * @return array
      */
     private function _getTemplateRoots(string $which): array
     {
@@ -2631,9 +2560,7 @@ JS;
 
             foreach ($event->roots as $templatePath => $dir) {
                 $templatePath = strtolower(trim($templatePath, '/'));
-                if (!isset($this->_templateRoots[$which][$templatePath])) {
-                    $this->_templateRoots[$which][$templatePath] = [];
-                }
+                $this->_templateRoots[$which][$templatePath] ??= [];
                 array_push($this->_templateRoots[$which][$templatePath], ...(array)$dir);
             }
 
@@ -2650,7 +2577,6 @@ JS;
     }
 
     /**
-     * @param string $property
      * @param string[] $names
      */
     private function _setJsProperty(string $property, array $names): void
@@ -2746,7 +2672,7 @@ JS;
 
         if ($context['isTopLevel']) {
             $context['baseSortOptions'] ??= Collection::make($elementType::sortOptions())
-                ->map(fn($option, $key) => [
+                ->map(fn($option, $key): array => [
                     'label' => $option['label'] ?? $option,
                     'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -2764,8 +2690,6 @@ JS;
     /**
      * Renders an element’s chip HTML.
      *
-     * @param array $context
-     * @return string|null
      */
     private function _elementChipHtml(array $context): ?string
     {

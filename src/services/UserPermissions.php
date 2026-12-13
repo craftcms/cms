@@ -60,7 +60,6 @@ class UserPermissions extends Component
     public const EVENT_AFTER_SAVE_GROUP_PERMISSIONS = 'afterSaveGroupPermissions';
 
     /**
-     * @var array|null
      * @see getAllPermissions()
      */
     private array|null $_allPermissions = null;
@@ -82,6 +81,11 @@ class UserPermissions extends Component
     private array $_permissionsByUserId = [];
 
     /**
+     * @var array<int,array<string,true>> Users’ permissions, indexed by user ID and permission name
+     */
+    private array $_permissionMapsByUserId = [];
+
+    /**
      * Returns all of the known permissions, divided into groups.
      *
      * Each group will have two keys:
@@ -97,8 +101,6 @@ class UserPermissions extends Component
      * - `warning` _(optional)_ – Warning text about the permission
      * - `nested` _(optional)_ – An array of nested permissions, which can only be assigned if the parent
      *   permission is assigned.
-     *
-     * @return array
      */
     public function getAllPermissions(): array
     {
@@ -133,7 +135,6 @@ class UserPermissions extends Component
      * See [[getAllPermissions()]] for an explanation of what will be returned.
      *
      * @param User|null $user The recipient of the permissions. If set, their current permissions will be included as well.
-     * @return array
      */
     public function getAssignablePermissions(?User $user = null): array
     {
@@ -161,17 +162,14 @@ class UserPermissions extends Component
     /**
      * Returns all of a given user group's permissions.
      *
-     * @param int $groupId
      * @return string[]
      */
     public function getPermissionsByGroupId(int $groupId): array
     {
-        if (!isset($this->_permissionsByGroupId[$groupId])) {
-            $this->_permissionsByGroupId[$groupId] = $this->_createUserPermissionsQuery()
-                ->innerJoin(['p_g' => Table::USERPERMISSIONS_USERGROUPS], '[[p_g.permissionId]] = [[p.id]]')
-                ->where(['p_g.groupId' => $groupId])
-                ->column();
-        }
+        $this->_permissionsByGroupId[$groupId] ??= $this->_createUserPermissionsQuery()
+            ->innerJoin(['p_g' => Table::USERPERMISSIONS_USERGROUPS], '[[p_g.permissionId]] = [[p.id]]')
+            ->where(['p_g.groupId' => $groupId])
+            ->column();
 
         return $this->_permissionsByGroupId[$groupId];
     }
@@ -179,7 +177,6 @@ class UserPermissions extends Component
     /**
      * Returns all of the group permissions a given user has.
      *
-     * @param int $userId
      * @return string[]
      */
     public function getGroupPermissionsByUserId(int $userId): array
@@ -199,9 +196,6 @@ class UserPermissions extends Component
     /**
      * Returns whether a given user group has a given permission.
      *
-     * @param int $groupId
-     * @param string $checkPermission
-     * @return bool
      */
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
@@ -214,9 +208,6 @@ class UserPermissions extends Component
     /**
      * Saves new permissions for a user group.
      *
-     * @param int $groupId
-     * @param array $permissions
-     * @return bool
      * @throws WrongEditionException if this is called from Craft Solo edition
      */
     public function saveGroupPermissions(int $groupId, array $permissions): bool
@@ -226,16 +217,26 @@ class UserPermissions extends Component
         // Lowercase the permissions
         $permissions = array_map('strtolower', $permissions);
 
-        // Filter out any orphaned permissions
-        $permissions = $this->_filterOrphanedPermissions($permissions);
+        // Filter out any orphaned permissions, keeping stored ones that aren't registered right now
+        $permissions = array_merge(
+            $this->_filterOrphanedPermissions($permissions),
+            $this->_storedUnregisteredPermissions($permissions, $this->getPermissionsByGroupId($groupId)),
+        );
 
         // Sort ascending
         sort($permissions);
 
         /** @var UserGroup $group */
         $group = Craft::$app->getUserGroups()->getGroupById($groupId);
-        $path = ProjectConfig::PATH_USER_GROUPS . '.' . $group->uid . '.permissions';
-        Craft::$app->getProjectConfig()->set($path, $permissions, "Update permissions for user group “{$group->handle}”");
+        $groupPath = ProjectConfig::PATH_USER_GROUPS . '.' . $group->uid;
+        $projectConfig = Craft::$app->getProjectConfig();
+
+        // The Team group can exist in the database before it's in the project config
+        if ($projectConfig->get("$groupPath.name") === null) {
+            Craft::$app->getUserGroups()->saveGroup($group, false);
+        }
+
+        $projectConfig->set("$groupPath.permissions", $permissions, "Update permissions for user group “{$group->handle}”");
 
         // Fire an 'afterSaveGroupPermissions' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_SAVE_GROUP_PERMISSIONS)) {
@@ -251,8 +252,6 @@ class UserPermissions extends Component
     /**
      * Returns all of a given user’s permissions.
      *
-     * @param int $userId
-     * @return array
      */
     public function getPermissionsByUserId(int $userId): array
     {
@@ -269,15 +268,36 @@ class UserPermissions extends Component
                 $userPermissions = [];
             }
 
-            $this->_permissionsByUserId[$userId] = array_unique(array_merge($groupPermissions, $userPermissions));
+            $this->_setUserPermissions($userId, array_merge($groupPermissions, $userPermissions));
         }
 
         return $this->_permissionsByUserId[$userId];
     }
 
     /**
-     * @param string $permission
-     * @return bool
+     * Returns a user’s or user group’s stored permissions that aren’t registered right now, such as a disabled
+     * plugin’s, so permission forms can post them back.
+     *
+     * For users, only their own permissions are returned, not the ones they get from their groups.
+     *
+     * @return string[]
+     * @internal
+     */
+    public function getStoredUnregisteredPermissions(User|UserGroup $subject): array
+    {
+        if ($subject instanceof UserGroup) {
+            $permissions = $this->getPermissionsByGroupId($subject->id);
+        } else {
+            $permissions = $this->_createUserPermissionsQuery()
+                ->innerJoin(['p_u' => Table::USERPERMISSIONS_USERS], '[[p_u.permissionId]] = [[p.id]]')
+                ->where(['p_u.userId' => $subject->id])
+                ->column();
+        }
+
+        return array_values(array_filter($permissions, fn(string $permission): bool => !$this->validatePermission($permission)));
+    }
+
+    /**
      * @since 5.8.13.2
      */
     public function validatePermission(string $permission): bool
@@ -306,9 +326,6 @@ class UserPermissions extends Component
     /**
      * Returns whether a given user has a given permission.
      *
-     * @param int $userId
-     * @param string $checkPermission
-     * @return bool
      */
     public function doesUserHavePermission(int $userId, string $checkPermission): bool
     {
@@ -316,24 +333,26 @@ class UserPermissions extends Component
             return true;
         }
 
-        $allPermissions = $this->getPermissionsByUserId($userId);
-        $checkPermission = strtolower($checkPermission);
+        // Build the map from getPermissionsByUserId(), in case it's been overridden
+        $this->_permissionMapsByUserId[$userId] ??= array_fill_keys($this->getPermissionsByUserId($userId), true);
 
-        return in_array($checkPermission, $allPermissions, true);
+        return isset($this->_permissionMapsByUserId[$userId][strtolower($checkPermission)]);
     }
 
     /**
      * Saves new permissions for a user.
      *
-     * @param int $userId
-     * @param array $permissions
-     * @return bool
      * @throws WrongEditionException if this is called from Craft Solo edition
      * @throws Exception
      */
     public function saveUserPermissions(int $userId, array $permissions): bool
     {
         Craft::$app->requireEdition(CmsEdition::Pro);
+
+        $storedPermissions = $this->_createUserPermissionsQuery()
+            ->innerJoin(['p_u' => Table::USERPERMISSIONS_USERS], '[[p_u.permissionId]] = [[p.id]]')
+            ->where(['p_u.userId' => $userId])
+            ->column();
 
         // Delete any existing user permissions
         Db::delete(Table::USERPERMISSIONS_USERS, [
@@ -345,7 +364,10 @@ class UserPermissions extends Component
 
         // Filter out any orphaned permissions
         $groupPermissions = $this->getGroupPermissionsByUserId($userId);
-        $permissions = $this->_filterOrphanedPermissions($permissions, $groupPermissions);
+        $permissions = array_merge(
+            $this->_filterOrphanedPermissions($permissions, $groupPermissions),
+            $this->_storedUnregisteredPermissions($permissions, $storedPermissions),
+        );
 
         if (!empty($permissions)) {
             $userPermissionVals = [];
@@ -360,7 +382,7 @@ class UserPermissions extends Component
         }
 
         // Cache the new permissions
-        $this->_permissionsByUserId[$userId] = array_unique(array_merge($groupPermissions, $permissions));
+        $this->_setUserPermissions($userId, array_merge($groupPermissions, $permissions));
 
         // Fire an 'afterSaveUserPermissions' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_SAVE_USER_PERMISSIONS)) {
@@ -375,8 +397,6 @@ class UserPermissions extends Component
 
     /**
      * Handle any changed group permissions.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedGroupPermissions(ConfigEvent $event): void
     {
@@ -878,12 +898,26 @@ class UserPermissions extends Component
     }
 
     /**
+     * Returns the posted permissions that aren’t registered right now but are already stored, such as those of a
+     * plugin that only registers its permissions for control panel requests, so saving doesn’t drop them.
+     *
+     * @param string[] $postedPermissions Lowercase posted permissions
+     * @param string[] $storedPermissions
+     * @return string[]
+     */
+    private function _storedUnregisteredPermissions(array $postedPermissions, array $storedPermissions): array
+    {
+        $storedPermissions = array_map('strtolower', $storedPermissions);
+
+        return array_values(array_unique(array_filter(
+            $postedPermissions,
+            fn(string $permission): bool => !$this->validatePermission($permission) && in_array($permission, $storedPermissions, true),
+        )));
+    }
+
+    /**
      * Iterates through a group of permissions, returning the ones that were selected.
      *
-     * @param array $permissionsGroup
-     * @param array $postedPermissions
-     * @param array $groupPermissions
-     * @param array $filteredPermissions
      * @return bool Whether any permissions were added to $filteredPermissions
      */
     private function _findSelectedPermissions(array $permissionsGroup, array $postedPermissions, array $groupPermissions, array &$filteredPermissions): bool
@@ -916,8 +950,6 @@ class UserPermissions extends Component
     /**
      * Returns a permission record based on its name. If a record doesn't exist, it will be created.
      *
-     * @param string $permissionName
-     * @return UserPermissionRecord
      */
     private function _getPermissionRecordByName(string $permissionName): UserPermissionRecord
     {
@@ -935,9 +967,6 @@ class UserPermissions extends Component
         return $permissionRecord;
     }
 
-    /**
-     * @return Query
-     */
     private function _createUserPermissionsQuery(): Query
     {
         return (new Query())
@@ -956,5 +985,17 @@ class UserPermissions extends Component
         $this->_allPermissionNames = null;
         $this->_permissionsByGroupId = [];
         $this->_permissionsByUserId = [];
+        $this->_permissionMapsByUserId = [];
+    }
+
+    /**
+     * Caches a user’s permissions, along with a map for quick lookups.
+     *
+     * @param string[] $permissions
+     */
+    private function _setUserPermissions(int $userId, array $permissions): void
+    {
+        $this->_permissionsByUserId[$userId] = array_unique($permissions);
+        $this->_permissionMapsByUserId[$userId] = array_fill_keys($this->_permissionsByUserId[$userId], true);
     }
 }

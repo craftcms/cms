@@ -60,8 +60,6 @@ class SitesController extends Controller
     /**
      * Site settings index.
      *
-     * @param int|null $groupId
-     * @return Response
      * @throws NotFoundHttpException if $groupId is invalid
      */
     public function actionSettingsIndex(?int $groupId = null): Response
@@ -110,7 +108,6 @@ class SitesController extends Controller
     /**
      * Returns the HTML and JS for a rename-site-group modal.
      *
-     * @return Response
      * @since 3.7.0
      */
     public function actionRenameGroupField(): Response
@@ -120,7 +117,7 @@ class SitesController extends Controller
 
         $view = Craft::$app->getView();
         $view->startJsBuffer();
-        $html = $view->namespaceInputs(fn() => Cp::autosuggestFieldHtml([
+        $html = $view->namespaceInputs(fn(): string => Cp::autosuggestFieldHtml([
             'label' => Craft::t('app', 'Group Name'),
             'instructions' => Craft::t('app', 'What this group will be called in the control panel.'),
             'id' => 'name',
@@ -137,7 +134,6 @@ class SitesController extends Controller
     /**
      * Saves a site group.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionSaveGroup(): Response
@@ -175,8 +171,6 @@ class SitesController extends Controller
 
     /**
      * Deletes a site group.
-     *
-     * @return Response
      */
     public function actionDeleteGroup(): Response
     {
@@ -201,7 +195,6 @@ class SitesController extends Controller
      * @param int|null $siteId The site’s ID, if editing an existing site
      * @param Site|null $siteModel The site being edited, if there were any validation errors
      * @param int|null $groupId The default group ID that the site should be saved in
-     * @return Response
      * @throws NotFoundHttpException if the requested site cannot be found
      * @throws ServerErrorHttpException if no site groups exist
      */
@@ -244,9 +237,7 @@ class SitesController extends Controller
             throw new ServerErrorHttpException('No site groups exist');
         }
 
-        if ($groupId === null) {
-            $groupId = $siteModel->groupId ?? $allGroups[0]->id;
-        }
+        $groupId ??= $siteModel->groupId ?? $allGroups[0]->id;
 
         $siteGroup = $sitesService->getGroupById($groupId, true);
 
@@ -292,7 +283,6 @@ class SitesController extends Controller
     /**
      * Saves a site.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveSite(): ?Response
@@ -339,8 +329,6 @@ class SitesController extends Controller
 
     /**
      * Reorders sites.
-     *
-     * @return Response
      */
     public function actionReorderSites(): Response
     {
@@ -356,8 +344,6 @@ class SitesController extends Controller
 
     /**
      * Deletes a site.
-     *
-     * @return Response
      */
     public function actionDeleteSite(): Response
     {
@@ -367,7 +353,18 @@ class SitesController extends Controller
         $siteId = $this->request->getRequiredBodyParam('id');
         $transferContentTo = $this->request->getBodyParam('transferContentTo');
 
-        Craft::$app->getSites()->deleteSiteById($siteId, $transferContentTo);
+        $sitesService = Craft::$app->getSites();
+        $site = $sitesService->getSiteById($siteId);
+
+        if (!$site) {
+            throw new BadRequestHttpException("Invalid site ID: $siteId");
+        }
+
+        if (!$sitesService->deleteSite($site, $transferContentTo)) {
+            return $this->asFailure(Craft::t('app', 'Couldn’t delete “{name}”.', [
+                'name' => $site->getUiLabel(),
+            ]));
+        }
 
         return $this->asSuccess();
     }

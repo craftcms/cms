@@ -162,8 +162,6 @@ class NestedElementManager extends Component
     /**
      * Returns whether the field or attribute should be shown as translatable in the UI, for the given owner element.
      *
-     * @param ElementInterface|null $owner
-     * @return bool
      */
     public function getIsTranslatable(?ElementInterface $owner = null): bool
     {
@@ -230,7 +228,6 @@ class NestedElementManager extends Component
     }
 
     /**
-     * @param ElementInterface $owner
      * @param NestedElementInterface[] $elements
      */
     private function setOwnerOnNestedElements(ElementInterface $owner, array $elements): void
@@ -246,8 +243,6 @@ class NestedElementManager extends Component
     /**
      * Returns the search keywords for nested elements of the given owner element.
      *
-     * @param ElementInterface $owner
-     * @return string
      */
     public function getSearchKeywords(ElementInterface $owner): string
     {
@@ -276,8 +271,6 @@ class NestedElementManager extends Component
     /**
      * Returns the description of this field or attribute’s translation support, for the given owner element.
      *
-     * @param ElementInterface|null $owner
-     * @return string|null
      */
     public function getTranslationDescription(?ElementInterface $owner = null): ?string
     {
@@ -311,7 +304,6 @@ class NestedElementManager extends Component
     /**
      * Returns the site IDs that are supported by nested elements for the given owner element.
      *
-     * @param ElementInterface $owner
      * @return int[]
      * @since 5.0.0
      */
@@ -353,7 +345,7 @@ class NestedElementManager extends Component
                     } else {
                         $cacheKey = sprintf('%s-%s-%s', md5($this->propagationKeyFormat), $owner->id, $siteId);
                         if (!isset(self::$renderedPropagationFormats[$cacheKey])) {
-                            $siteOwner = $elementsService->getElementById($owner->id, get_class($owner), $siteId);
+                            $siteOwner = $elementsService->getElementById($owner->id, $owner::class, $siteId);
                             self::$renderedPropagationFormats[$cacheKey] = $siteOwner
                                 ? $view->renderObjectTemplate($this->propagationKeyFormat, $siteOwner)
                                 : false;
@@ -377,9 +369,6 @@ class NestedElementManager extends Component
     /**
      * Returns the HTML for managing nested elements via cards.
      *
-     * @param ElementInterface|null $owner
-     * @param array $config
-     * @return string
      */
     public function getCardsHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -413,7 +402,6 @@ class NestedElementManager extends Component
                     'class' => 'nested-element-cards',
                 ]);
 
-                /** @var ElementQueryInterface|ElementCollection $value */
                 $value = $this->getValue($owner, true);
                 if ($value instanceof ElementCollection) {
                     /** @var NestedElementInterface[] $elements */
@@ -442,7 +430,7 @@ class NestedElementManager extends Component
 
                 if (!empty($elements)) {
                     $html .= Html::ul(array_map(
-                        fn(ElementInterface $element) => Cp::elementCardHtml($element, [
+                        fn(ElementInterface $element): string => Cp::elementCardHtml($element, [
                             'context' => 'field',
                             'showActionMenu' => true,
                             'selectable' => $config['selectable'],
@@ -480,9 +468,6 @@ class NestedElementManager extends Component
     /**
      * Returns the HTML for managing nested elements via an element index.
      *
-     * @param ElementInterface|null $owner
-     * @param array $config
-     * @return string
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -533,7 +518,7 @@ class NestedElementManager extends Component
                 $settings['indexSettings'] = [
                     'namespace' => $view->getNamespace(),
                     'allowedViewModes' => $config['allowedViewModes']
-                        ? array_map(fn($mode) => StringHelper::toString($mode), $config['allowedViewModes'])
+                        ? array_map(fn($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
                         : null,
                     'showHeaderColumn' => $config['showHeaderColumn'],
                     'criteria' => array_merge($criteria, $this->criteria),
@@ -598,11 +583,9 @@ class NestedElementManager extends Component
             'maxElements' => null,
         ];
 
-        if ($config['createButtonLabel'] === null) {
-            $config['createButtonLabel'] = Craft::t('app', 'New {type}', [
-                'type' => $this->elementType::lowerDisplayName(),
-            ]);
-        }
+        $config['createButtonLabel'] ??= Craft::t('app', 'New {type}', [
+            'type' => $this->elementType::lowerDisplayName(),
+        ]);
 
         $attribute = $this->attribute ?? sprintf('field:%s', $this->field->handle);
 
@@ -671,7 +654,7 @@ class NestedElementManager extends Component
             // render the HTML, and give the render function a chance to modify the JS settings
             $html = $renderHtml($id, $config, $attribute, $settings);
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings) => <<<JS
+            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
 (() => {
   new Craft.NestedElementManager('#' + $id, $elementType, $settings);
 })();
@@ -691,7 +674,6 @@ JS, [
      * This should be called from the element’s [[ElementInterface::afterPropagate()|afterPropagate()]] method,
      * or the field’s [[\craft\base\FieldInterface::afterElementPropagate()|afterElementPropagate()]] method.
      *
-     * @param ElementInterface $owner
      * @param bool $isNew Whether the owner is a new element
      */
     public function maintainNestedElements(ElementInterface $owner, bool $isNew): void
@@ -699,11 +681,16 @@ JS, [
         $resetValue = false;
 
         if ($owner->duplicateOf !== null) {
-            // If this is a draft, its nested element ownership will be duplicated by Drafts::createDraft()
+            // If this is a draft of a canonical element, its nested element ownership will be duplicated by Drafts::createDraft()
             if ($owner->getIsRevision()) {
                 $this->createRevisions($owner->duplicateOf, $owner);
-            // getIsUnpublishedDraft is needed for "save as new" duplication
-            } elseif (!$owner->getIsDraft() || $owner->getIsUnpublishedDraft()) {
+            // getIsUnpublishedDraft is needed for "save as new" duplication,
+            // and duplicateOf->getIsDraft() for "save as a new draft" duplication of an existing draft
+            } elseif (
+                !$owner->getIsDraft() ||
+                $owner->getIsUnpublishedDraft() ||
+                $owner->duplicateOf->getIsDraft()
+            ) {
                 $this->duplicateNestedElements($owner->duplicateOf, $owner, true, !$isNew);
             }
             $resetValue = true;
@@ -795,6 +782,10 @@ JS, [
 
     private function propagateRequired(ElementInterface $owner, ?ElementInterface $localizedOwner = null): bool
     {
+        if (!$owner->propagateRequired) {
+            return false;
+        }
+
         foreach ($this->fieldInstances($owner) as $instance) {
             if (
                 $instance->layoutElement->required &&
@@ -858,7 +849,17 @@ JS, [
                     // Only set $resaving=true if the element isn’t new.
                     // Otherwise NestedElementTrait::saveOwnership() won’t do its thing.
                     $element->resaving = $owner->resaving && $element->id;
+                    // $owner is already being saved, so it (and its own ancestors, if any) will get its
+                    // `dateUpdated` timestamp updated on its own; no need to do that here as well.
+                    // see https://github.com/craftcms/cms/issues/19594
+                    $touchOwnersOnSave = property_exists($element, 'touchOwnersOnSave');
+                    if ($touchOwnersOnSave) {
+                        $element->touchOwnersOnSave = false;
+                    }
                     $elementsService->saveElement($element, false);
+                    if ($touchOwnersOnSave) {
+                        $element->touchOwnersOnSave = true;
+                    }
 
                     // If this element's primary owner is $owner, and it’s a draft of another element whose owner is
                     // $owner's canonical (e.g. a draft entry created by Matrix::_createEntriesFromSerializedData()),
@@ -1079,7 +1080,7 @@ JS, [
         // Ignore any elements that don't have an ID yet
         /** @var ElementCollection<NestedElementInterface> $elements */
         $elements = $elements
-            ->filter(fn(ElementInterface $element) => isset($element->id))
+            ->filter(fn(ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 
@@ -1095,10 +1096,43 @@ JS, [
             // https://app.frontapp.com/open/msg_ukaoki1?key=U6zkE_S6_ApMXn3ntPMwUxSLe0sUPsmY for more info
             $setCanonicalId = $target->getIsDerivative() && $target->getCanonical()->id !== $target->id;
 
+            // Are we duplicating one draft into another draft of the same canonical element?
+            $draftToDraft = (
+                !$force &&
+                $source->id !== $target->id &&
+                $source->getIsDraft() &&
+                $target->getIsDraft() &&
+                !$target->getIsUnpublishedDraft() &&
+                $source->getCanonicalId() === $target->getCanonicalId()
+            );
+
             /** @var NestedElementInterface[] $elements */
             foreach ($elements as $element) {
+                if ($draftToDraft && $element->getPrimaryOwnerId() !== $source->id) {
+                    // The nested element is shared with the canonical owner, so just share it with the target draft too
+                    Db::upsert(Table::ELEMENTS_OWNERS, [
+                        'elementId' => $element->id,
+                        'ownerId' => $target->id,
+                        'sortOrder' => $element->getSortOrder(),
+                    ], [
+                        'sortOrder' => $element->getSortOrder(),
+                    ], updateTimestamp: false);
+                    $newElementIds[$element->id] = $element->id;
+                    continue;
+                }
+
+                if ($draftToDraft) {
+                    // The nested element belongs to the source draft. Its duplicate should be derived from the same
+                    // canonical nested element, if any, rather than the source draft’s copy.
+                    $canonicalId = $element->getIsDerivative() ? $element->getCanonicalId() : null;
+                } elseif ($setCanonicalId) {
+                    $canonicalId = $element->getCanonical()->getCanonicalId() ?? $element->id;
+                } else {
+                    $canonicalId = null;
+                }
+
                 $newAttributes = [
-                    'canonicalId' => $setCanonicalId ? ($element->getCanonical()->getCanonicalId() ?? $element->id) : null,
+                    'canonicalId' => $canonicalId,
                     'primaryOwner' => $target,
                     'owner' => $target,
                     'propagating' => false,
@@ -1161,7 +1195,12 @@ JS, [
                     ], updateTimestamp: false);
                     $newElementId = $element->id;
                 } else {
-                    $newElementId = $elementsService->duplicateElement($element, $newAttributes)->id;
+                    $newElementId = $elementsService->duplicateElement(
+                        $element,
+                        $newAttributes,
+                        // if the duplicate derives from the same canonical element, it should keep track of the same changes
+                        copyModifiedFields: $canonicalId !== null && $element->getIsDerivative(),
+                    )->id;
                 }
 
                 $newElementIds[$element->id] = $newElementId;
@@ -1321,8 +1360,6 @@ JS, [
 
     /**
      * Merges recent canonical changes into the nested elements.
-     *
-     * @param ElementInterface $owner
      */
     private function mergeCanonicalChanges(ElementInterface $owner): void
     {
@@ -1364,9 +1401,11 @@ JS, [
                 ->ignorePlaceholders()
                 ->all();
 
-            // Get all the derivative owner’s nested elements, so we can compare
+            // Get all the derivative owner’s nested elements in the same site, so we can compare
+            // (the query factory may scope the query to the owner’s site, so use the owner from that site)
+            $localizedOwner = $localizedOwners[$canonicalOwner->siteId];
             /** @var NestedElementInterface[] $derivativeElements */
-            $derivativeElements = $this->nestedElementQuery($owner)
+            $derivativeElements = $this->nestedElementQuery($localizedOwner)
                 ->siteId($canonicalOwner->siteId)
                 ->status(null)
                 ->trashed(null)
@@ -1374,9 +1413,27 @@ JS, [
                 ->indexBy('canonicalId')
                 ->all();
 
+            // Keep the derivative’s own sort order if it was modified for this site
+            $mergeSortOrder = !$this->isModified($localizedOwner);
+
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
                     $derivativeElement = $derivativeElements[$canonicalElement->id];
+
+                    if (
+                        $mergeSortOrder &&
+                        !$canonicalElement->trashed &&
+                        $derivativeElement->getSortOrder() !== $canonicalElement->getSortOrder()
+                    ) {
+                        Db::update(Table::ELEMENTS_OWNERS, [
+                            'sortOrder' => $canonicalElement->getSortOrder(),
+                        ], [
+                            'elementId' => $derivativeElement->id,
+                            'ownerId' => $owner->id,
+                        ], updateTimestamp: false);
+                        // in case it gets saved below
+                        $derivativeElement->setSortOrder($canonicalElement->getSortOrder());
+                    }
 
                     // Has it been soft-deleted?
                     if ($canonicalElement->trashed) {
@@ -1413,7 +1470,6 @@ JS, [
     /**
      * Deletes nested elements alongside the given owner element.
      *
-     * @param ElementInterface $owner
      * @param bool $hardDelete Whether the nested elements should be hard-deleted immediately, instead of soft-deleted.
      */
     public function deleteNestedElements(ElementInterface $owner, bool $hardDelete = false): void
@@ -1479,8 +1535,6 @@ JS, [
 
     /**
      * Restores nested elements which had been deleted alongside their owner.
-     *
-     * @param ElementInterface $owner
      */
     public function restoreNestedElements(ElementInterface $owner): void
     {

@@ -80,6 +80,7 @@ class Install extends Migration
         }
 
         $this->createTables();
+        (new m261007_100000_oauth())->createTables();
         $this->createIndexes();
         $this->addForeignKeys();
         $this->db->getSchema()->refresh();
@@ -103,9 +104,6 @@ class Install extends Migration
         return false;
     }
 
-    /**
-     * Creates the tables.
-     */
     public function createTables(): void
     {
         $this->createTable(Table::ADDRESSES, [
@@ -478,6 +476,8 @@ class Install extends Migration
             'context' => $this->string()->notNull()->defaultValue('global'),
             'columnSuffix' => $this->char(8),
             'instructions' => $this->text(),
+            'tip' => $this->text(),
+            'warning' => $this->text(),
             'searchable' => $this->boolean()->notNull()->defaultValue(true),
             'translationMethod' => $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_NONE),
             'translationKeyFormat' => $this->text(),
@@ -835,6 +835,7 @@ class Install extends Migration
             'titleTranslationKeyFormat' => $this->text(),
             'altTranslationMethod' => $this->string()->notNull()->defaultValue(Field::TRANSLATION_METHOD_SITE),
             'altTranslationKeyFormat' => $this->text(),
+            'propagationMethod' => $this->string()->defaultValue(PropagationMethod::Custom->value)->notNull(),
             'sortOrder' => $this->smallInteger()->unsigned(),
             'dateCreated' => $this->dateTime()->notNull(),
             'dateUpdated' => $this->dateTime()->notNull(),
@@ -865,9 +866,6 @@ class Install extends Migration
         ]);
     }
 
-    /**
-     * Creates the indexes.
-     */
     public function createIndexes(): void
     {
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['userId', 'unread', 'dateRead', 'dateCreated'], false);
@@ -1044,9 +1042,6 @@ class Install extends Migration
         }
     }
 
-    /**
-     * Adds the foreign keys.
-     */
     public function addForeignKeys(): void
     {
         $this->addForeignKey(null, Table::ADDRESSES, ['id'], Table::ELEMENTS, ['id'], 'CASCADE', null);
@@ -1219,7 +1214,7 @@ class Install extends Migration
     /**
      * Validates the existing project config data, if present.
      */
-    private function _validateProjectConfig(string &$error = null): bool
+    private function _validateProjectConfig(?string &$error = null): bool
     {
         if (!$this->applyProjectConfigYaml) {
             return true;
@@ -1299,8 +1294,6 @@ class Install extends Migration
 
     /**
      * Generates the initial project config.
-     *
-     * @return array
      */
     private function _generateInitialConfig(): array
     {

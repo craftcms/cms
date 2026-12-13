@@ -12,6 +12,7 @@ use craft\base\CrossSiteCopyableFieldInterface;
 use craft\base\DefaultableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\PreviewableFieldInterface;
 use craft\db\QueryParam;
@@ -42,7 +43,8 @@ abstract class BaseOptionsField extends Field implements
     PreviewableFieldInterface,
     MergeableFieldInterface,
     CrossSiteCopyableFieldInterface,
-    DefaultableFieldInterface
+    DefaultableFieldInterface,
+    InputSchemaFieldInterface
 {
     /**
      * @event DefineInputOptionsEvent Event triggered when defining the options for the field's input.
@@ -446,11 +448,6 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Check if given option should be marked as selected.
      *
-     * @param array $option
-     * @param mixed $value
-     * @param array $selectedValues
-     * @param bool $selectedBlankOption
-     * @return bool
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
@@ -527,16 +524,16 @@ abstract class BaseOptionsField extends Field implements
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     $value = $element->getFieldValue($this->handle);
                     $options = $value instanceof MultiOptionsFieldData ? $value : [$value];
-                    if (ArrayHelper::contains($options, fn(OptionData $option) => !$option->valid)) {
+                    if (ArrayHelper::contains($options, fn(OptionData $option): bool => !$option->valid)) {
                         $element->addError($this->handle, Craft::t('yii', '{attribute} is invalid.', [
                             'attribute' => Craft::t('site', $this->name),
                         ]));
                     }
                 },
-                'when' => fn() => !$this->customOptions,
+                'when' => fn(): bool => !$this->customOptions,
             ],
         ];
     }
@@ -609,7 +606,7 @@ abstract class BaseOptionsField extends Field implements
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
-        $options = array_values(array_filter($this->options, fn($option) => !empty($option['value'])));
+        $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));
 
         if (empty($options)) {
             return Craft::t('app', 'Option Label');
@@ -629,7 +626,6 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Returns whether the field type supports storing multiple selected options.
      *
-     * @return bool
      * @see multi
      */
     public function getIsMultiOptionsField(): bool
@@ -677,8 +673,6 @@ abstract class BaseOptionsField extends Field implements
 
     /**
      * Returns the label for the Options setting.
-     *
-     * @return string
      */
     protected function optionsSettingLabel(): string
     {
@@ -705,8 +699,6 @@ abstract class BaseOptionsField extends Field implements
      *   ['label' => 'Banana', 'value' => 'banana'],
      * ]
      * ```
-     *
-     * @return array
      */
     protected function options(): array
     {
@@ -720,7 +712,6 @@ abstract class BaseOptionsField extends Field implements
      * @param mixed $value The field’s value. This will either be the [[normalizeValue()|normalized value]],
      * raw POST data (i.e. if there was a validation error), or null
      * @param ElementInterface|null $element The element the field is associated with, if there is one
-     * @return array
      */
     protected function translatedOptions(bool $encode = false, mixed $value = null, ?ElementInterface $element = null): array
     {
@@ -773,8 +764,6 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Base64-encodes a value.
      *
-     * @param OptionData|MultiOptionsFieldData|string|null $value
-     * @return string|array|null
      * @since 4.0.6
      */
     protected function encodeValue(OptionData|MultiOptionsFieldData|string|null $value): string|array|null
@@ -782,7 +771,7 @@ abstract class BaseOptionsField extends Field implements
         if ($value instanceof MultiOptionsFieldData) {
             /** @var OptionData[] $options */
             $options = (array)$value;
-            return array_map(fn(OptionData $value) => $this->encodeValue($value), $options);
+            return array_map(fn(OptionData $value): string|array|null => $this->encodeValue($value), $options);
         }
 
         if ($value instanceof OptionData) {
@@ -826,5 +815,26 @@ abstract class BaseOptionsField extends Field implements
         }
 
         return null;
+    }
+
+    /**
+     * @inheritdoc
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        $values = array_values(array_map(
+            static fn(array $option): string => (string) $option['value'],
+            array_filter($this->options, static fn(array $option): bool => isset($option['value'])),
+        ));
+        $itemSchema = ['type' => 'string'];
+
+        if (!$this->customOptions && $values !== []) {
+            $itemSchema['enum'] = $values;
+        }
+
+        return $this->getIsMultiOptionsField()
+            ? ['type' => 'array', 'items' => $itemSchema]
+            : $itemSchema;
     }
 }

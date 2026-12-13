@@ -37,29 +37,26 @@ trait NestedElementTrait
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
-        switch ($handle) {
-            case 'owner':
-            case 'primaryOwner':
+        return match ($handle) {
+            /** @phpstan-ignore-next-line */
+            'owner', 'primaryOwner' => [
                 /** @phpstan-ignore-next-line */
-                return [
-                    /** @phpstan-ignore-next-line */
-                    'map' => array_filter(array_map(function(NestedElementInterface $element) use ($handle) {
-                        $ownerId = match ($handle) {
-                            'owner' => $element->getOwnerId(),
-                            'primaryOwner' => $element->getPrimaryOwnerId(),
-                        };
-                        return $ownerId ? [
-                            'source' => $element->id,
-                            'target' => $ownerId,
-                        ] : null;
-                    }, $sourceElements)),
-                    'criteria' => [
-                        'status' => null,
-                    ],
-                ];
-            default:
-                return parent::eagerLoadingMap($sourceElements, $handle);
-        }
+                'map' => array_filter(array_map(function(NestedElementInterface $element) use ($handle) {
+                    $ownerId = match ($handle) {
+                        'owner' => $element->getOwnerId(),
+                        'primaryOwner' => $element->getPrimaryOwnerId(),
+                    };
+                    return $ownerId ? [
+                        'source' => $element->id,
+                        'target' => $ownerId,
+                    ] : null;
+                }, $sourceElements)),
+                'criteria' => [
+                    'status' => null,
+                ],
+            ],
+            default => parent::eagerLoadingMap($sourceElements, $handle),
+        };
     }
 
     /**
@@ -102,6 +99,17 @@ trait NestedElementTrait
      * @since 5.2.0
      */
     public bool $updateSearchIndexForOwner = false;
+
+    /**
+     * @var bool Whether the owner element’s `dateUpdated` timestamp should be updated (recursively, up
+     * through any further ancestors) when this (canonical) element is saved.
+     *
+     * This is set to `false` when a nested element is being saved as part of its owner’s own save
+     * operation, since the owner’s `dateUpdated` will already be getting updated in that case.
+     *
+     * @since 5.12.0
+     */
+    public bool $touchOwnersOnSave = true;
 
     /**
      * @var ElementInterface|false|null The primary owner element, or false if [[primaryOwnerId]] is invalid
@@ -195,12 +203,12 @@ trait NestedElementTrait
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn(ElementInterface $element) => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (!empty($sameSiteElements)) {
-                // Eager-load the primary owner for each of the elements in the result,
-                // as we're probably going to end up needing them too
+            if (in_array($this, $sameSiteElements, true)) {
+                // A clone can retain the original query result without being part of it.
+                // Eager loading that result would only populate the original elements.
                 Craft::$app->getElements()->eagerLoadElements($this::class, $sameSiteElements, [
                     [
                         'path' => 'primaryOwner',
@@ -276,10 +284,10 @@ trait NestedElementTrait
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn(ElementInterface $element) => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn(ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (!empty($sameSiteElements)) {
+            if (in_array($this, $sameSiteElements, true)) {
                 // Eager-load the owner for each of the elements in the result,
                 // as we're probably going to end up needing them too
                 Craft::$app->getElements()->eagerLoadElements($this::class, $sameSiteElements, [
@@ -430,16 +438,11 @@ trait NestedElementTrait
      */
     public function setEagerLoadedElements(string $handle, array $elements, EagerLoadPlan $plan): void
     {
-        switch ($plan->handle) {
-            case 'owner':
-                $this->setOwner(reset($elements) ?: null);
-                break;
-            case 'primaryOwner':
-                $this->setPrimaryOwner(reset($elements) ?: null);
-                break;
-            default:
-                parent::setEagerLoadedElements($handle, $elements, $plan);
-        }
+        match ($plan->handle) {
+            'owner' => $this->setOwner(reset($elements) ?: null),
+            'primaryOwner' => $this->setPrimaryOwner(reset($elements) ?: null),
+            default => parent::setEagerLoadedElements($handle, $elements, $plan),
+        };
     }
 
     /**
@@ -518,18 +521,21 @@ trait NestedElementTrait
             $this->sortOrder = $max ? $max + 1 : 1;
         }
 
-        if (!$isNew) {
-            Db::delete(Table::ELEMENTS_OWNERS, [
+        if ($isNew) {
+            Db::insert(Table::ELEMENTS_OWNERS, [
                 'elementId' => $this->id,
                 'ownerId' => $ownerId,
+                'sortOrder' => $this->sortOrder,
+            ]);
+        } else {
+            Db::upsert(Table::ELEMENTS_OWNERS, [
+                'elementId' => $this->id,
+                'ownerId' => $ownerId,
+                'sortOrder' => $this->sortOrder,
+            ], [
+                'sortOrder' => $this->sortOrder,
             ]);
         }
-
-        Db::insert(Table::ELEMENTS_OWNERS, [
-            'elementId' => $this->id,
-            'ownerId' => $ownerId,
-            'sortOrder' => $this->sortOrder,
-        ]);
 
         // make sure we're also storing ownership for the primary owner
         // (see https://github.com/craftcms/cms/pull/16933)

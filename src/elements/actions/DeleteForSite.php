@@ -13,6 +13,7 @@ use craft\base\ElementAction;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQueryInterface;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 
 /**
  * Delete represents a “Delete for site” element action.
@@ -41,7 +42,7 @@ class DeleteForSite extends ElementAction
     public function getTriggerHtml(): ?string
     {
         // Only enable for deletable elements, per canDelete()
-        Craft::$app->getView()->registerJsWithVars(fn($type) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -96,10 +97,11 @@ JS, [static::class]);
         $user = Craft::$app->getUser()->getIdentity();
 
         foreach (Db::batch($query) as $elements) {
-            // Ignore any elements the user doesn’t have permission to delete
-            $elements = array_filter($elements, fn(ElementInterface $element) => (
+            // Ignore any elements the user doesn’t have permission to delete, or that only exist in this site
+            $elements = array_filter($elements, fn(ElementInterface $element): bool => (
                 $elementsService->canView($element, $user) &&
-                $elementsService->canDeleteForSite($element, $user)
+                $elementsService->canDeleteForSite($element, $user) &&
+                ElementHelper::isMultiSite($element)
             ));
 
             $elementsService->deleteElementsForSite($elements);

@@ -30,9 +30,6 @@ use yii\base\Component;
  */
 class Api extends Component
 {
-    /**
-     * @var Client
-     */
     public Client $client;
 
     /**
@@ -54,7 +51,6 @@ class Api extends Component
      * Returns info about the current Craft license.
      *
      * @param string[] $include
-     * @return array
      * @throws GuzzleException if the API gave a non-2xx response
      */
     public function getLicenseInfo(array $include = []): array
@@ -70,29 +66,28 @@ class Api extends Component
      * Checks for Craft and plugin updates.
      *
      * @param string[] $maxVersions The maximum versions that should be allowed
-     * @return array
      */
     public function getUpdates(array $maxVersions = []): array
     {
-        $options = [];
+        // Older Craft versions can't handle securityAdvisories, so the API only includes them on request
+        $query = ['includeSecurityAdvisories' => 1];
         if ($maxVersions) {
             $maxVersionsStr = [];
             foreach ($maxVersions as $name => $version) {
                 $maxVersionsStr[] = "$name:$version";
             }
-            $options[RequestOptions::QUERY] = [
-                'maxVersions' => implode(',', $maxVersionsStr),
-            ];
+            $query['maxVersions'] = implode(',', $maxVersionsStr);
         }
 
-        $response = $this->request('GET', 'updates', $options);
+        $response = $this->request('GET', 'updates', [
+            RequestOptions::QUERY => $query,
+        ]);
         return Json::decode((string)$response->getBody());
     }
 
     /**
      * Returns all country data.
      *
-     * @return array
      * @throws GuzzleException if the API gave a non-2xx response
      */
     public function getCountries(): array
@@ -112,10 +107,6 @@ class Api extends Component
     }
 
     /**
-     * @param string $method
-     * @param string $uri
-     * @param array $options
-     * @return ResponseInterface
      * @throws GuzzleException
      */
     public function request(string $method, string $uri, array $options = []): ResponseInterface

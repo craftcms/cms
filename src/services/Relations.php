@@ -32,9 +32,6 @@ class Relations extends Component
     /**
      * Saves some relations for a field.
      *
-     * @param BaseRelationField $field
-     * @param ElementInterface $source
-     * @param array $targetIds
      * @throws Throwable
      */
     public function saveRelations(BaseRelationField $field, ElementInterface $source, array $targetIds): void
@@ -127,7 +124,6 @@ class Relations extends Component
     /**
      * Deletes relations that don’t belong to a relational field on the given element’s field layout.
      *
-     * @param ElementInterface $element
      * @since 4.8.0
      */
     public function deleteLeftoverRelations(ElementInterface $element): void

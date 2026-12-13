@@ -95,15 +95,12 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns the element attribute this field is for.
-     *
-     * @return string
      */
     abstract public function attribute(): string;
 
     /**
      * Returns the key for this field.
      *
-     * @return string
      * @since 5.9.0
      */
     public function key(): string
@@ -116,7 +113,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether the attribute should be shown for admin users with “Show field handles in edit forms” enabled.
      *
-     * @return bool
      * @since 4.5.4
      */
     public function showAttribute(): bool
@@ -127,8 +123,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the field’s value.
      *
-     * @param ElementInterface|null $element
-     * @return mixed
      */
     protected function value(?ElementInterface $element = null): mixed
     {
@@ -138,7 +132,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the field’s validation errors.
      *
-     * @param ElementInterface|null $element
      * @return string[]
      */
     protected function errors(?ElementInterface $element = null): array
@@ -151,8 +144,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns whether the field *must* be present within the layout.
-     *
-     * @return bool
      */
     public function mandatory(): bool
     {
@@ -161,8 +152,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns whether the field can optionally be marked as required.
-     *
-     * @return bool
      */
     public function requirable(): bool
     {
@@ -172,7 +161,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether the field can be chosen as elements’ thumbnail provider.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function thumbable(): bool
@@ -183,7 +171,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether the field can be included in element cards.
      *
-     * @return bool
      * @since 5.0.0
      */
     public function previewable(): bool
@@ -194,7 +181,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the card preview options supplied by this field.
      *
-     * @return array|null
      * @since 5.9.0
      */
     public function getPreviewOptions(): ?array
@@ -214,7 +200,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the card thumbnail options supplied by this field.
      *
-     * @return array|null
      * @since 5.9.6
      */
     public function getThumbOptions(): ?array
@@ -241,8 +226,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns the selector’s inner HTML.
-     *
-     * @return string
      */
     protected function selectorInnerHtml(): string
     {
@@ -297,8 +280,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns HTML attributes that should be added to the selector container.
-     *
-     * @return array
      */
     protected function selectorAttributes(): array
     {
@@ -333,7 +314,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * System icons can be found in `src/icons/solid/`.
      *
-     * @return string|null
      * @since 5.0.0
      */
     protected function selectorIcon(): ?string
@@ -410,6 +390,8 @@ abstract class BaseField extends FieldLayoutElement
             'field' => $this,
             'defaultLabel' => $this->defaultLabel(),
             'defaultInstructions' => $this->defaultInstructions(),
+            'defaultTip' => $this->defaultTip(),
+            'defaultWarning' => $this->defaultWarning(),
             'labelHidden' => !$this->showLabel(),
         ]);
     }
@@ -513,7 +495,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface $element The element the field is associated with
      * @param int $size The maximum width and height the thumbnail should have.
-     * @return string|null
      */
     public function thumbHtml(ElementInterface $element, int $size): ?string
     {
@@ -524,7 +505,6 @@ abstract class BaseField extends FieldLayoutElement
      * Returns the field’s preview HTMl.
      *
      * @param ElementInterface $element The element the form is being rendered for
-     * @return string
      */
     public function previewHtml(ElementInterface $element): string
     {
@@ -549,7 +529,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether the element’s form HTML should use a `<fieldset>` + `<legend>` instead of a `<div>` + `<label>`.
      *
-     * @return bool
      * @since 3.6.0
      */
     protected function useFieldset(): bool
@@ -559,8 +538,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns the `id` of the input.
-     *
-     * @return string
      */
     protected function id(): string
     {
@@ -570,7 +547,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the `id` of the field label.
      *
-     * @return string
      * @since 4.1.0
      */
     protected function labelId(): string
@@ -581,7 +557,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the `id` of the field instructions.
      *
-     * @return string
      * @since 3.7.24
      */
     protected function instructionsId(): string
@@ -592,7 +567,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the `id` of the field tip.
      *
-     * @return string
      * @since 3.7.24
      */
     protected function tipId(): string
@@ -603,7 +577,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the `id` of the field warning.
      *
-     * @return string
      * @since 3.7.24
      */
     protected function warningId(): string
@@ -614,7 +587,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the `id` of the field errors.
      *
-     * @return string
      * @since 3.7.24
      */
     protected function errorsId(): string
@@ -625,7 +597,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the `id` if the field status message.
      *
-     * @return string
      * @since 3.7.29
      */
     protected function statusId(): string
@@ -638,11 +609,10 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      * @see inputHtml()
      * @since 3.7.24
      */
-    protected function describedBy(ElementInterface $element = null, bool $static = false): ?string
+    protected function describedBy(?ElementInterface $element = null, bool $static = false): ?string
     {
         $ids = array_filter([
             (!$static && $this->errors($element)) ? $this->errorsId() : null,
@@ -671,7 +641,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the base input name for the field (sans namespace).
      *
-     * @return string
      * @since 5.0.0
      */
     protected function baseInputName(): string
@@ -682,7 +651,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns the error key this field should be associated with.
      *
-     * @return string
      * @since 5.0.0
      */
     protected function errorKey(): string
@@ -695,7 +663,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return array
      */
     protected function inputContainerAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -707,7 +674,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return array
      */
     protected function labelAttributes(?ElementInterface $element = null, bool $static = false): array
     {
@@ -716,8 +682,6 @@ abstract class BaseField extends FieldLayoutElement
 
     /**
      * Returns the field’s label.
-     *
-     * @return string|null
      */
     public function label(): ?string
     {
@@ -732,7 +696,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -742,7 +705,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether the label should be shown in form inputs.
      *
-     * @return bool
      * @since 3.5.6
      */
     protected function showLabel(): bool
@@ -753,7 +715,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether the field should show a status indicator when modified.
      *
-     * @return bool
      * @since 5.8.0
      */
     protected function showStatus(): bool
@@ -766,7 +727,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function statusClass(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -781,7 +741,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function statusLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -796,10 +755,9 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      * @since 3.7.24
      */
-    protected function instructions(ElementInterface $element = null, bool $static = false): ?string
+    protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->instructions ? Craft::t('site', $this->instructions) : $this->defaultInstructions($element, $static);
     }
@@ -809,7 +767,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function defaultInstructions(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -821,7 +778,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     abstract protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string;
 
@@ -830,11 +786,22 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function tip(?ElementInterface $element = null, bool $static = false): ?string
     {
-        return $this->tip ? Craft::t('site', $this->tip) : null;
+        return $this->tip ? Craft::t('site', $this->tip) : $this->defaultTip($element, $static);
+    }
+
+    /**
+     * Returns the field’s default tip text, which will be used if [[tip]] is null.
+     *
+     * @param ElementInterface|null $element The element the form is being rendered for
+     * @param bool $static Whether the form should be static (non-interactive)
+     * @since 5.12.0
+     */
+    protected function defaultTip(?ElementInterface $element = null, bool $static = false): ?string
+    {
+        return null;
     }
 
     /**
@@ -842,11 +809,22 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function warning(?ElementInterface $element = null, bool $static = false): ?string
     {
-        return $this->warning ? Craft::t('site', $this->warning) : null;
+        return $this->warning ? Craft::t('site', $this->warning) : $this->defaultWarning($element, $static);
+    }
+
+    /**
+     * Returns the field’s default warning text, which will be used if [[warning]] is null.
+     *
+     * @param ElementInterface|null $element The element the form is being rendered for
+     * @param bool $static Whether the form should be static (non-interactive)
+     * @since 5.12.0
+     */
+    protected function defaultWarning(?ElementInterface $element = null, bool $static = false): ?string
+    {
+        return null;
     }
 
     /**
@@ -854,7 +832,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string
      */
     protected function orientation(?ElementInterface $element = null, bool $static = false): string
     {
@@ -878,7 +855,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return bool
      */
     protected function translatable(?ElementInterface $element = null, bool $static = false): bool
     {
@@ -890,7 +866,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return string|null
      */
     protected function translationDescription(?ElementInterface $element = null, bool $static = false): ?string
     {
@@ -900,8 +875,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns whether field supports copying its value across sites.
      *
-     * @param ElementInterface $element
-     * @return bool
      */
     public function isCrossSiteCopyable(ElementInterface $element): bool
     {
@@ -915,7 +888,6 @@ abstract class BaseField extends FieldLayoutElement
      *
      * @param ElementInterface|null $element The element the form is being rendered for
      * @param bool $static Whether the form should be static (non-interactive)
-     * @return array
      * @since 5.6.0
      */
     protected function actionMenuItems(?ElementInterface $element = null, bool $static = false): array
@@ -926,8 +898,6 @@ abstract class BaseField extends FieldLayoutElement
     /**
      * Returns a “Copy field handle” action menu item definition for [[actionMenuItems()]].
      *
-     * @param array $config
-     * @return array
      * @since 5.9.0
      */
     protected function copyAttributeAction(array $config = []): array
@@ -942,7 +912,7 @@ abstract class BaseField extends FieldLayoutElement
 
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id, $promptLabel, $attribute) => <<<JS
+        $view->registerJsWithVars(fn($id, $promptLabel, $attribute): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.ui.createCopyTextPrompt({
@@ -968,9 +938,6 @@ JS, [
      * Return the HTML that should be shown for the native field in the card preview.
      * It can be used outside an element context, e.g. in a card view designer.
      *
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @return string
      * @since 5.5.0
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string

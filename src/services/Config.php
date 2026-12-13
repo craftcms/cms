@@ -11,6 +11,8 @@ use Craft;
 use craft\config\BaseConfig;
 use craft\config\DbConfig;
 use craft\config\GeneralConfig;
+use craft\config\McpConfig;
+use craft\config\OAuthConfig;
 use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\FileHelper;
@@ -40,6 +42,8 @@ class Config extends Component
     public const CATEGORY_CUSTOM = 'custom';
     public const CATEGORY_DB = 'db';
     public const CATEGORY_GENERAL = 'general';
+    public const CATEGORY_MCP = 'mcp';
+    public const CATEGORY_OAUTH = 'oauth';
 
     /**
      * @var string The application type (`web` or `console`).
@@ -71,18 +75,11 @@ class Config extends Component
      */
     public string $appDefaultsDir = '';
 
-    /**
-     * @var array
-     */
     private array $_configSettings = [];
 
-    /**
-     * @var string|null
-     */
     private ?string $_dotEnvPath = null;
 
     /**
-     * @var string|null
      * @see getConfigFromFile()
      * @see getLoadingConfigFile()
      */
@@ -130,6 +127,14 @@ class Config extends Component
             case self::CATEGORY_GENERAL:
                 $configClass = GeneralConfig::class;
                 $envPrefix = 'CRAFT_';
+                break;
+            case self::CATEGORY_MCP:
+                $configClass = McpConfig::class;
+                $envPrefix = 'CRAFT_MCP_';
+                break;
+            case self::CATEGORY_OAUTH:
+                $configClass = OAuthConfig::class;
+                $envPrefix = 'CRAFT_OAUTH_';
                 break;
             default:
                 throw new InvalidArgumentException("Invalid config category: $category");
@@ -190,7 +195,6 @@ class Config extends Component
      * {% set myCustomSetting = craft.app.config.custom.myCustomSetting %}
      * ```
      *
-     * @return object
      * @since 4.0.0
      */
     public function getCustom(): object
@@ -209,13 +213,26 @@ class Config extends Component
      * ```twig
      * {% set username = craft.app.config.db.username %}
      * ```
-     *
-     * @return DbConfig
      */
     public function getDb(): DbConfig
     {
         /** @noinspection PhpIncompatibleReturnTypeInspection */
         return $this->getConfigSettings(self::CATEGORY_DB);
+    }
+
+    /**
+     * Returns the OAuth config settings.
+     * @since 5.12.0
+     */
+    public function getOAuth(): OAuthConfig
+    {
+        return $this->getConfigSettings(self::CATEGORY_OAUTH);
+    }
+
+    /** Returns the MCP config settings. @since 5.12.0 */
+    public function getMcp(): McpConfig
+    {
+        return $this->getConfigSettings(self::CATEGORY_MCP);
     }
 
     /**
@@ -231,8 +248,6 @@ class Config extends Component
      *   Logout
      * </a>
      * ```
-     *
-     * @return GeneralConfig
      */
     public function getGeneral(): GeneralConfig
     {
@@ -244,7 +259,6 @@ class Config extends Component
      * Returns the path to a config file.
      *
      * @param string $filename The filename (sans .php extension)
-     * @return string
      */
     public function getConfigFilePath(string $filename): string
     {
@@ -262,8 +276,6 @@ class Config extends Component
      * $settings = Craft::$app->config->getConfigFromFile('foo');
      * ```
      *
-     * @param string $filename
-     * @return array|callable|BaseConfig
      */
     public function getConfigFromFile(string $filename): array|callable|BaseConfig
     {
@@ -317,7 +329,6 @@ class Config extends Component
     /**
      * Returns the config filename currently being loaded.
      *
-     * @return string|null
      * @since 4.2.0
      */
     public function getLoadingConfigFile(): ?string
@@ -327,8 +338,6 @@ class Config extends Component
 
     /**
      * Returns the path to the .env file (regardless of whether it exists).
-     *
-     * @return string
      */
     public function getDotEnvPath(): string
     {
@@ -339,7 +348,6 @@ class Config extends Component
      * Returns whether an environment variable exists in the project’s `.env` file.
      *
      * @param string $name The environment variable name
-     * @return bool
      * @since 5.11.0
      */
     public function doesEnvVarExist(string $name): bool

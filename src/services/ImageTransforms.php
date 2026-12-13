@@ -119,21 +119,29 @@ class ImageTransforms extends Component
     }
 
     /**
+     * Forgets the cached transforms, so they’re loaded again the next time they’re needed.
+     *
+     * @internal
+     */
+    public function reset(): void
+    {
+        $this->_transforms = null;
+    }
+
+    /**
      * Returns a memoizable array of all named asset transforms.
      *
      * @return MemoizableArray<ImageTransform>
      */
     private function _transforms(): MemoizableArray
     {
-        if (!isset($this->_transforms)) {
-            $this->_transforms = new MemoizableArray(
-                $this->_createTransformQuery()->all(),
-                fn(array $result) => Craft::createObject([
-                    'class' => ImageTransform::class,
-                    ...$result,
-                ]),
-            );
-        }
+        $this->_transforms ??= new MemoizableArray(
+            $this->_createTransformQuery()->all(),
+            fn(array $result) => Craft::createObject([
+                'class' => ImageTransform::class,
+                ...$result,
+            ]),
+        );
 
         return $this->_transforms;
     }
@@ -151,8 +159,6 @@ class ImageTransforms extends Component
     /**
      * Returns an asset transform by its handle.
      *
-     * @param string $handle
-     * @return ImageTransform|null
      */
     public function getTransformByHandle(string $handle): ?ImageTransform
     {
@@ -162,8 +168,6 @@ class ImageTransforms extends Component
     /**
      * Returns an asset transform by its ID.
      *
-     * @param int $id
-     * @return ImageTransform|null
      */
     public function getTransformById(int $id): ?ImageTransform
     {
@@ -173,8 +177,6 @@ class ImageTransforms extends Component
     /**
      * Returns an asset transform by its UID.
      *
-     * @param string $uid
-     * @return ImageTransform|null
      */
     public function getTransformByUid(string $uid): ?ImageTransform
     {
@@ -186,7 +188,6 @@ class ImageTransforms extends Component
      *
      * @param ImageTransform $transform The transform to be saved
      * @param bool $runValidation Whether the transform should be validated
-     * @return bool
      * @throws ImageTransformException If attempting to update a non-existing transform.
      */
     public function saveTransform(ImageTransform $transform, bool $runValidation = true): bool
@@ -225,8 +226,6 @@ class ImageTransforms extends Component
 
     /**
      * Handle transform change.
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedTransform(ConfigEvent $event): void
     {
@@ -328,8 +327,6 @@ class ImageTransforms extends Component
 
     /**
      * Handle transform being deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedTransform(ConfigEvent $event): void
     {
@@ -458,7 +455,6 @@ class ImageTransforms extends Component
     /**
      * @template T of ImageTransformerInterface
      * @param class-string<T> $type
-     * @param array $config
      * @return T
      * @throws InvalidConfigException
      */
@@ -477,8 +473,6 @@ class ImageTransforms extends Component
 
     /**
      * Delete *ALL* transform data (including thumbs and sources) associated with the Asset.
-     *
-     * @param Asset $asset
      */
     public function deleteAllTransformData(Asset $asset): void
     {
@@ -490,12 +484,12 @@ class ImageTransforms extends Component
         if (file_exists($file)) {
             FileHelper::unlink($file);
         }
+
+        TransformHelper::forgetLocalImageSource($asset);
     }
 
     /**
      * Delete all the generated thumbnails for the Asset.
-     *
-     * @param Asset $asset
      */
     public function deleteResizedAssetVersion(Asset $asset): void
     {
@@ -521,11 +515,6 @@ class ImageTransforms extends Component
         }
     }
 
-    /**
-     * Delete created transforms for an Asset.
-     *
-     * @param Asset $asset
-     */
     public function deleteCreatedTransformsForAsset(Asset $asset): void
     {
         // Fire a 'beforeInvalidateAssetTransforms' event
@@ -567,8 +556,6 @@ class ImageTransforms extends Component
 
     /**
      * Returns a Query object prepped for retrieving transforms.
-     *
-     * @return Query
      */
     private function _createTransformQuery(): Query
     {
@@ -596,8 +583,6 @@ class ImageTransforms extends Component
     /**
      * Gets a transform's record by uid.
      *
-     * @param string $uid
-     * @return ImageTransformRecord
      */
     private function _getTransformRecord(string $uid): ImageTransformRecord
     {

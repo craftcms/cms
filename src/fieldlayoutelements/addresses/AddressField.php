@@ -94,7 +94,7 @@ class AddressField extends BaseField
     /**
      * @inheritdoc
      */
-    public function formHtml(ElementInterface $element = null, bool $static = false): ?string
+    public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
             throw new InvalidArgumentException(sprintf('%s can only be used in address field layouts.', self::class));
@@ -103,7 +103,7 @@ class AddressField extends BaseField
         $view = Craft::$app->getView();
 
         if (!$static) {
-            $view->registerJsWithVars(fn($namespace) => <<<JS
+            $view->registerJsWithVars(fn($namespace): string => <<<JS
     (() => {
         const initFields = (values) => {
             const fields = {};

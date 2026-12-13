@@ -7,9 +7,12 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Stub\Expected;
 use Craft;
 use craft\elements\Category;
+use craft\events\ConfigEvent;
+use craft\helpers\FileHelper;
 use craft\helpers\StringHelper;
 use craft\models\ProjectConfigData;
 use craft\models\ReadOnlyProjectConfigData;
@@ -19,7 +22,9 @@ use craft\services\ProjectConfig;
 use craft\test\TestCase;
 use Exception;
 use UnitTester;
+use yii\base\Exception as YiiException;
 use yii\base\NotSupportedException;
+use yii\mutex\FileMutex;
 use yii\mutex\Mutex as YiiMutex;
 
 /**
@@ -30,9 +35,6 @@ use yii\mutex\Mutex as YiiMutex;
  */
 class ProjectConfigTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected array $internal = [
@@ -73,10 +75,6 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param array|null $internal
-     * @param array|null $external
-     * @param array $additionalConfig
-     * @return ProjectConfig
      * @throws Exception
      */
     protected function getProjectConfig(?array $internal = null, ?array $external = null, array $additionalConfig = []): ProjectConfig
@@ -85,7 +83,7 @@ class ProjectConfigTest extends TestCase
         $external ??= static::$external;
 
         $mockConfig = [
-            'getExternalConfig' => fn() => new ReadOnlyProjectConfigData($external),
+            'getExternalConfig' => fn(): ReadOnlyProjectConfigData => new ReadOnlyProjectConfigData($external),
             'getInternalConfig' => new ReadOnlyProjectConfigData($internal),
             'persistInternalConfigValues' => null,
             'removeInternalConfigValuesByPaths' => null,
@@ -106,7 +104,7 @@ class ProjectConfigTest extends TestCase
         $readOnly = $projectConfig->readOnly;
         $projectConfig->readOnly = true;
 
-        $failToSet = function() use ($projectConfig) {
+        $failToSet = function() use ($projectConfig): void {
             $projectConfig->set('oops', true);
         };
 
@@ -120,23 +118,16 @@ class ProjectConfigTest extends TestCase
     }
 
     /**
-     * @param string|null $path
-     * @param bool $useExternal
-     * @param mixed $expectedValue
      * @throws Exception
-     * @dataProvider getValueDataProvider
      */
+    #[DataProvider('getValueDataProvider')]
     public function testGettingValue(?string $path, bool $useExternal, mixed $expectedValue): void
     {
         $actualValue = $this->getProjectConfig()->get($path, $useExternal);
         self::assertSame($expectedValue, $actualValue);
     }
 
-    /**
-     * @param string $path
-     * @param mixed $value
-     * @dataProvider setValueDataProvider
-     */
+    #[DataProvider('setValueDataProvider')]
     public function testSettingValue(string $path, mixed $value): void
     {
         $projectConfig = $this->getProjectConfig();
@@ -184,7 +175,7 @@ class ProjectConfigTest extends TestCase
 
         // Expect the external storage to be unaware of anything
         self::assertSame('bax', $pc->get('common.box', true));
-        self::assertSame(null, $pc->get('common.fizz', true));
+        self::assertNull($pc->get('common.fizz', true));
     }
 
     public function testPreventChangesIfReadOnly(): void
@@ -218,6 +209,108 @@ class ProjectConfigTest extends TestCase
         $pc->saveModifiedConfigData();
     }
 
+    public function testSavingModifiedConfigDataOnlySavesNewChanges(): void
+    {
+        $persisted = [];
+        $pc = $this->getProjectConfig(null, null, [
+            'persistInternalConfigValues' => function(array $values) use (&$persisted): void {
+                $persisted[] = array_keys($values);
+            },
+            'storeYamlHistory' => null,
+        ]);
+
+        $pc->set('some.path', 'value');
+        $pc->saveModifiedConfigData();
+        $pc->saveModifiedConfigData();
+        $pc->set('other.path', 'value');
+        $pc->saveModifiedConfigData();
+
+        $paths = array_values(array_intersect(array_merge(...$persisted), ['some.path', 'other.path']));
+        self::assertSame(['some.path', 'other.path'], $paths);
+    }
+
+    public function testSavingModifiedConfigDataReleasesLockWithoutChanges(): void
+    {
+        $mutexPath = Craft::$app->getPath()->getTempPath() . '/mutex-' . StringHelper::randomString(8);
+        Craft::$app->set('mutex', new FileMutex(['mutexPath' => $mutexPath]));
+        $otherProcess = new FileMutex(['mutexPath' => $mutexPath, 'autoRelease' => false]);
+        $pc = $this->getProjectConfig();
+
+        $pc->acquireLock();
+        self::assertFalse($otherProcess->acquire(ProjectConfig::MUTEX_NAME));
+
+        $pc->saveModifiedConfigData();
+        self::assertTrue($otherProcess->acquire(ProjectConfig::MUTEX_NAME));
+        $otherProcess->release(ProjectConfig::MUTEX_NAME);
+    }
+
+    public function testWritingYamlFilesReplacesFilesWithoutClearingFolderFirst(): void
+    {
+        $globalProjectConfig = Craft::$app->getProjectConfig();
+        $originalFolderName = $globalProjectConfig->folderName;
+        $globalProjectConfig->folderName = 'project-' . StringHelper::randomString(8);
+        $basePath = Craft::$app->getPath()->getProjectConfigPath();
+
+        $entryTypeUid = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $fieldUid = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $config = [
+            'dateModified' => 1,
+            'entryTypes' => [$entryTypeUid => ['handle' => 'foo']],
+            'fields' => [$fieldUid => ['handle' => 'body']],
+        ];
+        $pc = $this->make(ProjectConfig::class, [
+            'getCurrentWorkingConfig' => function() use (&$config): ProjectConfigData {
+                return new ProjectConfigData($config);
+            },
+        ]);
+        $listFiles = fn(): array => array_map(
+            fn($file): string => substr($file, strlen($basePath) + 1),
+            FileHelper::findFiles($basePath, ['except' => ['.gitignore']]),
+        );
+
+        try {
+            file_put_contents("$basePath/.gitignore", '');
+            FileHelper::writeToFile("$basePath/entryTypes/Foo--$entryTypeUid.yaml", "handle: Foo\n");
+            FileHelper::writeToFile("$basePath/sections/old--cccccccc-cccc-4ccc-8ccc-cccccccccccc.yaml", "handle: old\n");
+            FileHelper::writeToFile("$basePath/project.yaml", "dateModified: 0\n");
+            FileHelper::writeToFile("$basePath/globalSets/old--eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee.yaml", "handle: old\n");
+            FileHelper::createDirectory("$basePath/globalSets/.hidden");
+
+            $pc->writeYamlFiles(true);
+
+            $files = $listFiles();
+            sort($files);
+            self::assertSame([
+                "entryTypes/foo--$entryTypeUid.yaml",
+                "fields/body--$fieldUid.yaml",
+                'project.yaml',
+            ], $files);
+            self::assertFileExists("$basePath/.gitignore");
+            self::assertDirectoryDoesNotExist("$basePath/sections");
+            self::assertDirectoryExists("$basePath/globalSets/.hidden");
+
+            // A failed write leaves the existing files in place
+            $config['fields']['dddddddd-dddd-4ddd-8ddd-dddddddddddd'] = ['handle' => 'summary'];
+            chmod("$basePath/fields", 0555);
+            try {
+                $pc->writeYamlFiles(true);
+                self::fail('writeYamlFiles() should have failed');
+            } catch (YiiException $e) {
+                self::assertStringContainsString('is not writable', $e->getMessage());
+            }
+            self::assertFileExists("$basePath/entryTypes/foo--$entryTypeUid.yaml");
+            self::assertFileExists("$basePath/project.yaml");
+            self::assertTrue($pc->getHadFileWriteIssues());
+        } finally {
+            if (is_dir("$basePath/fields")) {
+                chmod("$basePath/fields", 0775);
+            }
+            FileHelper::removeDirectory($basePath);
+            Craft::$app->getCache()->delete(ProjectConfig::FILE_ISSUES_CACHE_KEY);
+            $globalProjectConfig->folderName = $originalFolderName;
+        }
+    }
+
     public function testApplyingConfigChangesDoesNotExposePartialElementSourcesToSectionHandlers(): void
     {
         $projectConfig = new ProjectConfig();
@@ -232,7 +325,7 @@ class ProjectConfigTest extends TestCase
 
         $incomingConfig = [
             'elementSources' => [
-                'craft\\elements\\Category' => [[
+                Category::class => [[
                     'defaultSort' => ['structure', 'asc'],
                     'tableAttributes' => ['link'],
                     'type' => 'native',
@@ -241,9 +334,9 @@ class ProjectConfigTest extends TestCase
                 ]],
             ],
             'sections' => [
-                'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' => [
+                'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' => [
                     'siteSettings' => [
-                        'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' => [
+                        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' => [
                             'hasUrls' => true,
                             'uriFormat' => 'test/{slug}',
                             'template' => 'test/_entry',
@@ -266,7 +359,7 @@ class ProjectConfigTest extends TestCase
         Craft::$app->set('projectConfig', $projectConfig);
         Craft::$app->set('elementSources', new \craft\services\ElementSources());
 
-        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled) {
+        $projectConfig->onAdd(ProjectConfig::PATH_SECTIONS . '.{uid}', function() use (&$handlerWasCalled): void {
             $handlerWasCalled = true;
             Craft::$app->getElementSources()->getSources(Category::class);
         });
@@ -279,6 +372,23 @@ class ProjectConfigTest extends TestCase
         }
 
         self::assertTrue($handlerWasCalled);
+    }
+
+    public function testParentHandlersFireWhenNestedValueCreatesParent(): void
+    {
+        $projectConfig = new ProjectConfig();
+        $internalConfigProperty = new \ReflectionProperty(ProjectConfig::class, '_internalConfig');
+        $internalConfigProperty->setValue($projectConfig, new ReadOnlyProjectConfigData($this->internal, $projectConfig));
+
+        $handled = [];
+        $projectConfig->onAdd('demo', function(ConfigEvent $event) use (&$handled): void {
+            $handled[] = [$event->oldValue, $event->newValue];
+        });
+
+        $projectConfig->set('demo.child.key', 1);
+
+        self::assertSame([[null, ['child' => ['key' => 1]]]], $handled);
+        self::assertSame(['child' => ['key' => 1]], $projectConfig->get('demo'));
     }
 
     public function getConfigProvider(): array

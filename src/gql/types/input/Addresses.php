@@ -11,6 +11,7 @@ use Craft;
 use craft\base\Field;
 use craft\gql\GqlEntityRegistry;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Gql as GqlHelper;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\Type;
 
@@ -24,16 +25,14 @@ class Addresses extends InputObjectType
 {
     /**
      * Create the type for Addresses fields.
-     *
-     * @return mixed
      */
     public static function getType(): mixed
     {
         $typeName = 'AddressesInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => function() {
+            'fields' => function(): array {
                 $fields = [
                     'id' => [
                         'name' => 'id',
@@ -127,22 +126,20 @@ class Addresses extends InputObjectType
                 ];
 
                 // Get the field input types
-                foreach (Craft::$app->getAddresses()->getFieldLayout()->getCustomFields() as $field) {
+                foreach (GqlHelper::filterMutableFields(Craft::$app->getAddresses()->getFieldLayout()->getCustomFields()) as $field) {
                     /** @var Field $field */
                     $fields[$field->handle] = $field->getContentGqlMutationArgumentType();
                 }
 
                 return $fields;
             },
-            'normalizeValue' => [self::class, 'normalizeValue'],
+            'normalizeValue' => self::normalizeValue(...),
         ]));
     }
 
     /**
      * Normalize Matrix GraphQL input data to what Craft expects.
      *
-     * @param mixed $value
-     * @return mixed
      */
     public static function normalizeValue(mixed $value): mixed
     {
@@ -163,6 +160,7 @@ class Addresses extends InputObjectType
                 'sortingCode',
                 'addressLine1',
                 'addressLine2',
+                'addressLine3',
                 'organization',
                 'organizationTaxId',
                 'latitude',
@@ -175,8 +173,6 @@ class Addresses extends InputObjectType
                     $normalized = [];
 
                     foreach ($nativeFields as $field) {
-                        if (array_key_exists($field, $addressData)) {
-                        }
                         $normalized[$field] = ArrayHelper::remove($addressData, $field);
                     }
 

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -14,11 +15,13 @@ use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\helpers\ArrayHelper;
+use craft\helpers\Db;
 use craft\records\User as UserRecord;
 use craft\services\Gc;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\EntryTypeFixture;
+use crafttests\fixtures\EntryWithMatrixFixture;
 use crafttests\fixtures\SectionsFixture;
 use crafttests\fixtures\SessionsFixture;
 use crafttests\fixtures\UserFixture;
@@ -38,14 +41,8 @@ use yii\base\InvalidArgumentException;
  */
 class GcTest extends TestCase
 {
-    /**
-     * @var Gc
-     */
     protected Gc $gc;
 
-    /**
-     * @return array
-     */
     public function _fixtures(): array
     {
         return [
@@ -57,6 +54,9 @@ class GcTest extends TestCase
             ],
             'entries' => [
                 'class' => EntryFixture::class,
+            ],
+            'entries-with-matrix' => [
+                'class' => EntryWithMatrixFixture::class,
             ],
             'users' => [
                 'class' => UserFixture::class,
@@ -108,13 +108,7 @@ class GcTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider gcDataProvider
-     * @param int $remainingCount
-     * @param string $leftoverId
-     * @param string $table
-     * @param array $ids
-     */
+    #[DataProvider('gcDataProvider')]
     public function testGc(int $remainingCount, string $leftoverId, string $table, array $ids): void
     {
         $this->gc->run(true);
@@ -158,8 +152,203 @@ class GcTest extends TestCase
         self::assertEquals(2, $count);
     }
 
+    public function testRunDeletesStaleOAuthData(): void
+    {
+        $userId = (int)(new Query())->select('id')->from(Table::USERS)->scalar();
+        $date = fn(string $time): ?string => Db::prepareDateForDb(new DateTime($time));
+
+        // id => [provider, revoked, created, last authorized]
+        $clients = [
+            'active' => [null, false, '3 days ago', '2 days ago'],
+            'authorized' => [null, false, '3 days ago', '2 days ago'],
+            'authorized-same-second' => [null, false, '2 days ago', '2 days ago'],
+            'new' => [null, false, '1 hour ago', null],
+            'unauthorized' => [null, false, '2 days ago', null],
+            'revoked' => [null, true, '3 days ago', '2 days ago'],
+            'revoked-live' => [null, true, '3 days ago', '2 days ago'],
+            'personal' => ['craft', false, '2 days ago', '2 days ago'],
+        ];
+        foreach ($clients as $id => [$provider, $revoked, $created, $updated]) {
+            Db::insert(Table::OAUTH_CLIENTS, [
+                'id' => $id,
+                'name' => $id,
+                'provider' => $provider,
+                'redirect_uris' => '[]',
+                'grant_types' => '[]',
+                'revoked' => $revoked,
+                'created_at' => $date($created),
+                'updated_at' => $updated ? $date($updated) : null,
+            ]);
+        }
+
+        // id => [client, revoked, expires]
+        $authCodes = [
+            'code-expired' => ['active', false, '1 minute ago'],
+            'code-revoked' => ['active', true, '+5 minutes'],
+            'code-live' => ['active', false, '+5 minutes'],
+        ];
+        foreach ($authCodes as $id => [$client, $revoked, $expires]) {
+            Db::insert(Table::OAUTH_AUTH_CODES, [
+                'id' => $id,
+                'user_id' => $userId,
+                'client_id' => $client,
+                'revoked' => $revoked,
+                'expires_at' => $date($expires),
+            ]);
+        }
+
+        // id => [client, revoked, expires, refresh token: [revoked, expires]]
+        $accessTokens = [
+            'access-expired' => ['active', false, '1 hour ago', null],
+            'access-expired-refreshable' => ['active', false, '1 hour ago', [false, '+29 days']],
+            'access-expired-refresh-expired' => ['active', false, '31 days ago', [false, '1 day ago']],
+            'access-rotated' => ['active', true, '+30 minutes', [true, '+29 days']],
+            'access-live' => ['active', false, '+30 minutes', null],
+            'access-revoked-client' => ['revoked-live', false, '+30 minutes', null],
+        ];
+        foreach ($accessTokens as $id => [$client, $revoked, $expires, $refresh]) {
+            Db::insert(Table::OAUTH_ACCESS_TOKENS, [
+                'id' => $id,
+                'user_id' => $userId,
+                'client_id' => $client,
+                'revoked' => $revoked,
+                'created_at' => $date('2 days ago'),
+                'updated_at' => $date('2 days ago'),
+                'expires_at' => $date($expires),
+            ]);
+            if ($refresh) {
+                Db::insert(Table::OAUTH_REFRESH_TOKENS, [
+                    'id' => "$id-refresh",
+                    'access_token_id' => $id,
+                    'revoked' => $refresh[0],
+                    'expires_at' => $date($refresh[1]),
+                ]);
+            }
+        }
+
+        $this->gc->run(true);
+
+        // PostgreSQL pads fixed-length IDs with spaces
+        $remaining = fn(string $table, array $ids): array => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+
+        self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
+        self::assertSame(
+            ['access-expired-refreshable', 'access-live', 'access-revoked-client'],
+            $remaining(Table::OAUTH_ACCESS_TOKENS, array_keys($accessTokens)),
+        );
+        self::assertSame(
+            ['access-expired-refreshable-refresh'],
+            $remaining(Table::OAUTH_REFRESH_TOKENS, array_map(fn($id): string => "$id-refresh", array_keys($accessTokens))),
+        );
+        self::assertSame(
+            ['active', 'authorized', 'authorized-same-second', 'new', 'personal', 'revoked-live'],
+            $remaining(Table::OAUTH_CLIENTS, array_keys($clients)),
+        );
+    }
+
     /**
-     * @return array
+     * Deleting orphaned FK rows must apply the foreign key actions of the tables that reference them.
+     *
+     * @see https://github.com/craftcms/cms/issues/20885
+     */
+    public function testDeletingOrphanedFkRowsAppliesForeignKeyActions(): void
+    {
+        $db = Craft::$app->getDb();
+        Db::insert(Table::DRAFTS, ['name' => 'Orphaned draft']);
+        $draftId = (int)$db->getLastInsertID(Table::DRAFTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'draftId' => $draftId]);
+        $draftElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $draftElementId]);
+        $derivativeElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+
+        // orphan the draft element
+        $db->createCommand()->checkIntegrity(false)->execute();
+        Db::delete(Table::DRAFTS, ['id' => $draftId]);
+        $db->createCommand()->checkIntegrity(true)->execute();
+
+        $this->gc->run(true);
+
+        self::assertFalse((new Query())->from(Table::ELEMENTS)->where(['id' => $draftElementId])->exists());
+        self::assertNull((new Query())
+            ->select('canonicalId')
+            ->from(Table::ELEMENTS)
+            ->where(['id' => $derivativeElementId])
+            ->scalar());
+    }
+
+    public function testHardDeletesOnlyTrashedStructuresWithoutRevisions(): void
+    {
+        $db = Craft::$app->getDb();
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $revisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class]);
+        $unrevisedElementId = (int)$db->getLastInsertID(Table::ELEMENTS);
+        Db::insert(Table::REVISIONS, ['canonicalId' => $revisedElementId, 'num' => 1]);
+        $revisionId = (int)$db->getLastInsertID(Table::REVISIONS);
+        Db::insert(Table::ELEMENTS, ['type' => self::class, 'canonicalId' => $revisedElementId, 'revisionId' => $revisionId]);
+
+        $createStructure = function(int ...$elementIds) use ($db): int {
+            Db::insert(Table::STRUCTURES, ['dateDeleted' => Db::prepareDateForDb(new DateTime('-40 days'))]);
+            $structureId = (int)$db->getLastInsertID(Table::STRUCTURES);
+
+            foreach ([null, ...$elementIds] as $elementId) {
+                Db::insert(Table::STRUCTUREELEMENTS, [
+                    'structureId' => $structureId,
+                    'elementId' => $elementId,
+                    'lft' => 0,
+                    'rgt' => 0,
+                    'level' => 0,
+                ]);
+            }
+
+            return $structureId;
+        };
+
+        $empty = $createStructure();
+        $unrevised = $createStructure($unrevisedElementId);
+        $mixed = $createStructure($revisedElementId, $unrevisedElementId);
+        $revised = $createStructure($revisedElementId);
+
+        $this->gc->run(true);
+
+        $remaining = (new Query())
+            ->select('id')
+            ->from(Table::STRUCTURES)
+            ->where(['id' => [$empty, $unrevised, $mixed, $revised]])
+            ->column();
+
+        self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+    }
+
+    public function testHardDeletesTrashedSectionEntriesWithRevisions(): void
+    {
+        $elementsService = Craft::$app->getElements();
+        $revisionsService = Craft::$app->getRevisions();
+
+        $sectionEntry = Entry::find()->title('Theories of life')->one();
+        $revisionId = $revisionsService->createRevision($sectionEntry, force: true);
+
+        $owner = Entry::find()->title('Matrix with relational field')->one();
+        $revisionsService->createRevision($owner, force: true);
+        $nestedEntry = Entry::find()->ownerId($owner->id)->status(null)->one();
+
+        foreach ([$sectionEntry, $nestedEntry] as $entry) {
+            self::assertTrue($elementsService->deleteElement($entry));
+        }
+
+        Db::update(Table::ELEMENTS, [
+            'dateDeleted' => Db::prepareDateForDb(new DateTime('40 days ago')),
+        ], ['id' => [$sectionEntry->id, $nestedEntry->id]]);
+
+        $this->gc->hardDeleteElements();
+
+        $exists = fn(int $id) => (new Query())->from(Table::ELEMENTS)->where(['id' => $id])->exists();
+        self::assertFalse($exists($sectionEntry->id));
+        self::assertFalse($exists($revisionId));
+        self::assertTrue($exists($nestedEntry->id));
+    }
+
+    /**
      * @todo Other GC tables
      */
     public static function gcDataProvider(): array
@@ -186,11 +375,9 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
-     *
-     * @param int $expectedRemoval
-     * @param array $notAllowedTitles
+     * @param string[] $notAllowedTitles
      */
-    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = [])
+    private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {
         $totalEntries = Entry::find()->trashed()->count();
         $this->gc->run(true);
@@ -214,7 +401,7 @@ class GcTest extends TestCase
     /**
      * @throws Exception
      */
-    private function _createExpiringPendingUsers()
+    private function _createExpiringPendingUsers(): void
     {
         $date = (new DateTime('now', new DateTimeZone('UTC')))->sub(new DateInterval('P3D'))->format('Y-m-d H:i:s');
 

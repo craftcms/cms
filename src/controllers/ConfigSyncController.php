@@ -15,6 +15,7 @@ use craft\helpers\ArrayHelper;
 use craft\services\ProjectConfig;
 use Throwable;
 use yii\base\NotSupportedException;
+use yii\web\NotFoundHttpException;
 use yii\web\Response;
 
 /**
@@ -36,6 +37,11 @@ class ConfigSyncController extends BaseUpdaterController
 
     public function beforeAction($action): bool
     {
+        // Project config syncs never run Composer
+        if (in_array($action->id, [self::ACTION_COMPOSER_INSTALL, self::ACTION_COMPOSER_REMOVE], true)) {
+            throw new NotFoundHttpException();
+        }
+
         if (!parent::beforeAction($action)) {
             return false;
         }
@@ -46,8 +52,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Re-kicks off the sync, after the user has had a chance to run `composer install`
-     *
-     * @return Response
      */
     public function actionRetry(): Response
     {
@@ -57,7 +61,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Applies changes in `project.yaml` to the project config.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionApplyYamlChanges(): Response
@@ -86,7 +89,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Regenerates `project.yaml` based on the loaded project config.
      *
-     * @return Response
      * @throws Throwable
      */
     public function actionRegenerateYaml(): Response
@@ -98,8 +100,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Uninstalls a plugin.
-     *
-     * @return Response
      */
     public function actionUninstallPlugin(): Response
     {
@@ -110,8 +110,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Installs a plugin.
-     *
-     * @return Response
      */
     public function actionInstallPlugin(): Response
     {
@@ -294,8 +292,6 @@ class ConfigSyncController extends BaseUpdaterController
 
     /**
      * Returns the next action that should be run for applying new project.yaml changes.
-     *
-     * @return string
      */
     private function _nextApplyYamlAction(): string
     {
@@ -313,8 +309,6 @@ class ConfigSyncController extends BaseUpdaterController
     /**
      * Returns a plugin’s name by its handle.
      *
-     * @param string $handle
-     * @return string
      */
     private function _pluginName(string $handle): string
     {

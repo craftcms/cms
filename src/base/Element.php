@@ -103,9 +103,10 @@ use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use ReflectionClass;
+use ReflectionMethod;
 use Traversable;
-use Twig\Extension\SandboxExtension;
 use Twig\Markup;
+use Twig\Sandbox\SecurityChecker;
 use UnitEnum;
 use yii\base\ArrayableTrait;
 use yii\base\Event;
@@ -950,7 +951,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @inheritdoc
-     * @return ElementQueryInterface
      */
     public static function find(): ElementQueryInterface
     {
@@ -1002,6 +1002,16 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     public static function multiPageSources(): bool
     {
         return false;
+    }
+
+    /**
+     * Forgets the memoized sources of every element type.
+     *
+     * @internal
+     */
+    public static function forgetSources(): void
+    {
+        self::$sources = [];
     }
 
     /**
@@ -1105,7 +1115,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         $actions = Collection::make(static::defineActions($source));
 
         $hasActionType = fn(string $type) => $actions->contains(
-            fn($action) => (
+            fn($action): bool => (
                 $action === $type ||
                 $action instanceof $type ||
                 is_subclass_of($action, $type) ||
@@ -1170,7 +1180,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns whether the Set Status action should be included in [[actions()]] automatically.
      *
-     * @return bool
      * @since 4.3.2
      */
     protected static function includeSetStatusAction(): bool
@@ -1439,9 +1448,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Prepares an element query for an element index that includes a given table attribute.
-     *
-     * @param ElementQueryInterface $elementQuery
-     * @param string $attribute
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
@@ -1473,8 +1479,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the resulting elements for an element index.
      *
-     * @param ElementQueryInterface $elementQuery
-     * @param string|null $sourceKey
      * @return ElementInterface[]
      * @since 4.4.0
      */
@@ -1685,19 +1689,19 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         $attributes = [
             'dateCreated' => [
                 'label' => Craft::t('app', 'Date Created'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P16D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P16D')),
             ],
             'dateUpdated' => [
                 'label' => Craft::t('app', 'Date Updated'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P15D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P15D')),
             ],
             'id' => [
                 'label' => Craft::t('app', 'ID'),
-                'placeholder' => fn() => 4321,
+                'placeholder' => fn(): int => 4321,
             ],
             'uid' => [
                 'label' => Craft::t('app', 'UID'),
-                'placeholder' => fn() => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'placeholder' => fn(): string => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
             ],
         ];
 
@@ -1705,7 +1709,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             $attributes = array_merge($attributes, [
                 'link' => [
                     'label' => Craft::t('app', 'Link'),
-                    'placeholder' => fn() => ElementHelper::linkAttributeHtml('#'),
+                    'placeholder' => fn(): string => ElementHelper::linkAttributeHtml('#'),
                 ],
                 'slug' => [
                     'label' => Craft::t('app', 'Slug'),
@@ -1713,7 +1717,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 ],
                 'uri' => [
                     'label' => Craft::t('app', 'URI'),
-                    'placeholder' => fn() => ElementHelper::uriAttributeHtml(Craft::t('app', 'link/to/something'), '#'),
+                    'placeholder' => fn(): string => ElementHelper::uriAttributeHtml(Craft::t('app', 'link/to/something'), '#'),
                 ],
             ]);
         }
@@ -1831,7 +1835,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 // filter out elements, if field is not part of its layout
                 // https://github.com/craftcms/cms/issues/12539
                 $fieldSourceElements = array_values(
-                    array_filter($sourceElements, function($sourceElement) use ($field) {
+                    array_filter($sourceElements, function($sourceElement) use ($field): bool {
                         $layoutField = $sourceElement->getFieldLayout()?->getFieldByHandle($field->handle);
                         return $layoutField && $layoutField->id === $field->id;
                     })
@@ -2017,7 +2021,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @param ElementInterface[] $elements
-     * @return array
      */
     private static function _structureDataForElements(array $elements, bool $withLevel): array
     {
@@ -2104,7 +2107,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapCurrentRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2134,7 +2137,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapDrafts(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2162,7 +2165,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2190,7 +2193,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapDraftCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2218,7 +2221,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapRevisionCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2288,11 +2291,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the orderBy value for element indexes
      *
-     * @param string $sourceKey
-     * @param string $attribute
      * @param string $dir `asc` or `desc`
-     * @param Connection $db
-     * @return array|ExpressionInterface|false
      */
     private static function _indexOrderBy(
         string $sourceKey,
@@ -2328,13 +2327,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         return $result;
     }
 
-    /**
-     * @param string $sourceKey
-     * @param string $attribute
-     * @param int $dir
-     * @param Connection $db
-     * @return bool|string|array|ExpressionInterface
-     */
     private static function _indexOrderByColumns(
         string $sourceKey,
         string $attribute,
@@ -2401,7 +2393,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ?array $_attributeNames = null;
 
     /**
-     * @var int|null
      * @see getCanonicalId()
      * @see setCanonicalId()
      * @see getIsCanonical()
@@ -2410,55 +2401,42 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ?int $_canonicalId = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getCanonical()
      */
     private ElementInterface|false|null $_canonical = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getCanonical()
      */
     private ElementInterface|false|null $_canonicalAnySite = null;
 
     /**
-     * @var string|null
      * @see getCanonicalUid()
      */
     private ?string $_canonicalUid = null;
 
     /**
-     * @var array|null
      * @see _outdatedAttributes()
      */
     private ?array $_outdatedAttributes = null;
 
     /**
-     * @var array|null
      * @see _modifiedAttributes()
      */
     private ?array $_modifiedAttributes = null;
 
     /**
-     * @var array|null
      * @see _outdatedFields()
      */
     private ?array $_outdatedFields = null;
 
     /**
-     * @var array|null
      * @see _modifiedFields()
      */
     private ?array $_modifiedFields = null;
 
-    /**
-     * @var bool
-     */
     private bool $_trackDirtyFields = false;
 
-    /**
-     * @var string|null
-     */
     private ?string $_fieldParamNamePrefix = null;
 
     /**
@@ -2467,7 +2445,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private ?array $_normalizedFieldValues = null;
 
     /**
-     * @var array
      * @see getGeneratedFieldValues()
      * @see setGeneratedFieldValues()
      */
@@ -2501,14 +2478,8 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      */
     private array $_dirtyFields = [];
 
-    /**
-     * @var ElementInterface|false
-     */
     private ElementInterface|false $_nextElement;
 
-    /**
-     * @var ElementInterface|false
-     */
     private ElementInterface|false $_prevElement;
 
     /**
@@ -2519,26 +2490,28 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private int|false|null $_parentId = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getParent()
      * @see setParent()
      */
     private ElementInterface|false|null $_parent = null;
 
     /**
-     * @var bool|null
+     * @var int|null The site the parent was set or loaded for, which a clone propagating to another site doesn’t share
+     * @see getParent()
+     */
+    private ?int $_parentSiteId = null;
+
+    /**
      * @see hasNewParent()
      */
     private ?bool $_hasNewParent = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getPrevSibling()
      */
     private ElementInterface|false|null $_prevSibling = null;
 
     /**
-     * @var ElementInterface|false|null
      * @see getNextSibling()
      */
     private ElementInterface|false|null $_nextSibling = null;
@@ -2572,7 +2545,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array $_eagerLoadedElementCounts = [];
 
     /**
-     * @var ElementInterface|false|null
      * @see getCurrentRevision()
      */
     private ElementInterface|false|null $_currentRevision = null;
@@ -2585,7 +2557,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array|bool $_enabledForSite = true;
 
     /**
-     * @var string|null
      * @see getUiLabel()
      * @see setUiLabel()
      */
@@ -2599,7 +2570,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array $_uiLabelPath = [];
 
     /**
-     * @var bool|null
      * @see getIsFresh()
      * @see setIsFresh()
      */
@@ -2611,7 +2581,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private $_serializeFields = false;
 
     /**
-     * @var bool
      * @see getIsCrossSiteCopyable()
      */
     private bool $_isCrossSiteCopyable;
@@ -2643,13 +2612,11 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Returns the string representation of the element.
-     *
-     * @return string
      */
     public function __toString(): string
     {
         if (isset($this->title) && $this->title !== '') {
-            return (string)$this->title;
+            return $this->title;
         }
 
         if (!$this->id || $this->getIsUnpublishedDraft()) {
@@ -2881,7 +2848,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn() => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn(): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }
@@ -2938,11 +2905,11 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $attributes = $this->getAttributes();
 
-        // Include custom fields, unless this is coming from Twig’s SandboxExtension
+        // Include custom fields, unless this is coming from Twig’s sandbox
         // (see https://github.com/craftcms/cms/issues/19004)
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, limit: 3);
         if (!(
-            ($backtrace[2]['class'] ?? null) === SandboxExtension::class &&
+            ($backtrace[2]['class'] ?? null) === SecurityChecker::class &&
             $backtrace[2]['function'] === 'doEnsureToStringAllowed'
         )) {
             $fieldLayout = $this->getFieldLayout();
@@ -2950,9 +2917,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                     $field = $layoutElement->getField();
-                    if (!isset($attributes[$field->handle])) {
-                        $attributes[$field->handle] = $this->getFieldValue($field->handle);
-                    }
+                    $attributes[$field->handle] ??= $this->getFieldValue($field->handle);
                 }
             }
         }
@@ -3032,11 +2997,11 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             ['title'],
             'required',
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
-            'when' => fn() => $this->shouldValidateTitle(),
+            'when' => fn(): bool => $this->shouldValidateTitle(),
         ];
         $rules[] = [
             ['title'],
-            function() {
+            function(): void {
                 $this->title = StringHelper::convertLineBreaks($this->title);
             },
         ];
@@ -3053,7 +3018,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             $rules[] = [
                 ['slug'],
                 'required',
-                'when' => fn() => (bool)preg_match('/\bslug\b/', $this->getUriFormat() ?? ''),
+                'when' => fn(): bool => (bool)preg_match('/\bslug\b/', $this->getUriFormat() ?? ''),
                 'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
             ];
             $rules[] = [['uri'], ElementUriValidator::class, 'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE, self::SCENARIO_ESSENTIALS]];
@@ -3064,7 +3029,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * Returns whether the element’s `title` attribute should be validated
-     * @return bool
      * @since 5.0.0
      */
     protected function shouldValidateTitle(): bool
@@ -3141,11 +3105,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Normalizes a field’s validation rule.
      *
-     * @param string $attribute
-     * @param mixed $rule
-     * @param FieldInterface $field
-     * @param callable $isEmpty
-     * @return Validator
      * @throws InvalidConfigException
      */
     private function _normalizeFieldValidator(string $attribute, mixed $rule, FieldInterface $field, callable $isEmpty): Validator
@@ -3207,11 +3166,9 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      * a closure or the name of a class-level method as the validation type.
      *
      * @param string $attribute The field handle
-     * @param array|null $params
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
-        /** @var array|null $params */
         [$field, $method, $fieldParams] = $params;
 
         if (is_string($method) && !is_callable($method)) {
@@ -3371,15 +3328,13 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         // Just fetch that one value ourselves
-        if (!isset($this->_canonicalUid)) {
-            $this->_canonicalUid = static::find()
-                ->id($this->_canonicalId)
-                ->site('*')
-                ->status(null)
-                ->ignorePlaceholders()
-                ->select(['elements.uid'])
-                ->scalar();
-        }
+        $this->_canonicalUid ??= static::find()
+            ->id($this->_canonicalId)
+            ->site('*')
+            ->status(null)
+            ->ignorePlaceholders()
+            ->select(['elements.uid'])
+            ->scalar();
 
         return $this->_canonicalUid;
     }
@@ -3387,7 +3342,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s canonical ID.
      *
-     * @return int|null
      * @since 3.2.0
      * @deprecated in 3.7.0. Use [[getCanonicalId()]] instead.
      */
@@ -3400,7 +3354,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s canonical UID.
      *
-     * @return string
      * @since 3.2.0
      * @deprecated in 3.7.0. Use [[getCanonicalUid()]] instead.
      */
@@ -3427,9 +3380,10 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             return;
         }
 
-        // Update any attributes that were modified upstream
+        // Update any attributes that were modified upstream.
+        // Older entry revisions can have `id` recorded as changed, but the derivative must keep its own ID.
         foreach ($this->getOutdatedAttributes() as $attribute) {
-            if (!$this->isAttributeModified($attribute)) {
+            if ($attribute !== 'id' && !$this->isAttributeModified($attribute)) {
                 $this->$attribute = $canonical->$attribute;
             }
         }
@@ -3525,8 +3479,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the search keywords for a given search attribute.
      *
-     * @param string $attribute
-     * @return string
      * @since 3.5.0
      */
     protected function searchKeywords(string $attribute): string
@@ -3666,6 +3618,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     public function getUiLabelPath(): array
     {
@@ -3683,7 +3636,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the breadcrumbs that lead up to the element.
      *
-     * @return array
      * @since 5.0.0
      * @see getCrumbs()
      */
@@ -3695,7 +3647,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns what the element should be called within the control panel.
      *
-     * @return string|null
      * @since 3.6.4
      */
     protected function uiLabel(): ?string
@@ -3901,7 +3852,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         // Fire an 'authorizeDeleteForSite' event
-        if (!$this->hasEventHandlers(self::EVENT_AUTHORIZE_DELETE_FOR_SITE)) {
+        if ($this->hasEventHandlers(self::EVENT_AUTHORIZE_DELETE_FOR_SITE)) {
             $event = new AuthorizationCheckEvent($user);
             $this->trigger(self::EVENT_AUTHORIZE_DELETE_FOR_SITE, $event);
             return $event->authorized;
@@ -3961,7 +3912,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s edit URL in the control panel.
      *
-     * @return string|null
      * @since 3.7.0
      */
     protected function cpEditUrl(): ?string
@@ -4000,7 +3950,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * Returns the element’s revisions index URL in the control panel.
      *
-     * @return string|null
      * @since 4.4.0
      */
     protected function cpRevisionsUrl(): ?string
@@ -4124,7 +4073,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $items = [
             ...$this->safeActionMenuItems(),
-            ...array_map(fn(array $item) => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
+            ...array_map(fn(array $item): array => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
         ];
 
         // Fire a 'defineActionMenuItems' event
@@ -4142,7 +4091,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      *
      * See [[\craft\helpers\Cp::disclosureMenu()]] for documentation on supported item properties.
      *
-     * @return array
      * @see getActionMenuItems()
      * @see Cp::disclosureMenu()
      * @since 5.0.0
@@ -4169,7 +4117,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 ]),
             ];
 
-            $view->registerJsWithVars(fn($id) => <<<JS
+            $view->registerJsWithVars(fn($id): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   btn.on('activate', () => {
@@ -4223,7 +4171,7 @@ JS, [
                 ])),
             ];
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings) => <<<JS
+            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
 $('#' + $id).on('activate', () => {
   Craft.createElementEditor($elementType, $settings);
 });
@@ -4252,7 +4200,7 @@ JS, [
                 ];
 
                 $view = Craft::$app->getView();
-                $view->registerJsWithVars(fn($id, $elementInfo) => <<<JS
+                $view->registerJsWithVars(fn($id, $elementInfo): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     Craft.cp.copyElements([$elementInfo]);
@@ -4283,7 +4231,6 @@ JS, [
      *
      * `'destructive' => true` will be automatically added to all returned items.
      *
-     * @return array
      * @see getActionMenuItems()
      * @see Cp::disclosureMenu()
      * @since 5.0.0
@@ -4322,7 +4269,11 @@ JS, [
         $canDeleteCanonicalForSite = $elementsService->canDeleteForSite($canonical, $user);
         $canDeleteForSite = (
             ElementHelper::isMultiSite($this) &&
-            (($isCurrent && $canDeleteCanonicalForSite) || ($canDeleteDraft && $isNewSite)) &&
+            (
+                // Deleting a provisional draft for the site deletes the canonical element for it too
+                ($isCurrent && $canDeleteCanonicalForSite && ($canonical === $this || $isNewSite || ElementHelper::isMultiSite($canonical))) ||
+                ($canDeleteDraft && $isNewSite)
+            ) &&
             $elementsService->canDeleteForSite($this, $user)
         );
 
@@ -4367,7 +4318,7 @@ JS, [
                     $ownerId,
                     $confirmationMessage,
                     $redirect,
-                ) => <<<JS
+                ): string => <<<JS
 $('#' + $id).on('activate', async () => {
   new Craft.ElementDeletionManager($elementType, [$elementId], {
     siteId: $siteId,
@@ -4467,9 +4418,7 @@ JS,
                 continue;
             }
             $previewTarget['url'] = UrlHelper::siteUrl($previewTarget['url'], siteId: $this->siteId);
-            if (!isset($previewTarget['refresh'])) {
-                $previewTarget['refresh'] = true;
-            }
+            $previewTarget['refresh'] ??= true;
             $normalized[] = $previewTarget;
         }
 
@@ -4481,7 +4430,6 @@ JS,
      *
      * Each target should be represented by a sub-array with `'label'` and `'url'` keys.
      *
-     * @return array
      * @see getPreviewTargets()
      * @since 3.2.0
      */
@@ -4556,7 +4504,6 @@ JS,
      * Returns the URL to the element’s thumbnail, if it has one.
      *
      * @param int $size The maximum width and height the thumbnail should have.
-     * @return string|null
      * @since 5.0.0
      */
     protected function thumbUrl(int $size): ?string
@@ -4568,7 +4515,6 @@ JS,
      * Returns the element’s thumbnail SVG contents, which should be used as a fallback when [[getThumbUrl()]]
      * returns `null`.
      *
-     * @return string|null
      * @since 4.5.0
      */
     protected function thumbSvg(): ?string
@@ -4579,7 +4525,6 @@ JS,
     /**
      * Returns alt text for the element’s thumbnail.
      *
-     * @return string|null
      * @since 5.0.0
      */
     protected function thumbAlt(): ?string
@@ -4590,7 +4535,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail should have a checkered background.
      *
-     * @return bool
      * @since 5.0.0
      */
     protected function hasCheckeredThumb(): bool
@@ -4601,7 +4545,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail should be rounded.
      *
-     * @return bool
      * @since 5.0.0
      */
     protected function hasRoundedThumb(): bool
@@ -4612,7 +4555,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail is potentially animated.
      *
-     * @return boolean
      * @since 5.7.0
      */
     protected function couldHaveAnimatedThumb(): bool
@@ -4625,9 +4567,7 @@ JS,
      */
     public function getEnabledForSite(?int $siteId = null): ?bool
     {
-        if ($siteId === null) {
-            $siteId = $this->siteId;
-        }
+        $siteId ??= $this->siteId;
         if (is_array($this->_enabledForSite)) {
             return $this->_enabledForSite[$siteId] ?? ($siteId == $this->siteId ? true : null);
         }
@@ -4643,7 +4583,7 @@ JS,
     public function setEnabledForSite(array|bool $enabledForSite): void
     {
         if (is_array($enabledForSite)) {
-            $this->_enabledForSite = array_map(fn($value) => (bool)$value, $enabledForSite);
+            $this->_enabledForSite = array_map(fn($value): bool => (bool)$value, $enabledForSite);
         } else {
             $this->_enabledForSite = $enabledForSite;
         }
@@ -4756,7 +4696,6 @@ JS,
     /**
      * Returns the parent ID.
      *
-     * @return int|null
      * @since 4.0.0
      */
     public function getParentId(): ?int
@@ -4770,8 +4709,6 @@ JS,
     }
 
     /**
-     * Sets the parent ID.
-     *
      * @param int|int[]|string|false|null $parentId
      * @since 4.0.0
      */
@@ -4790,7 +4727,9 @@ JS,
      */
     public function getParent(): ?ElementInterface
     {
-        if (!isset($this->_parent)) {
+        if (!isset($this->_parent) || $this->_parentSiteId !== $this->siteId) {
+            $this->_parentSiteId = $this->siteId;
+
             if (isset($this->_parentId)) {
                 if ($this->_parentId === false) {
                     return null;
@@ -4804,6 +4743,14 @@ JS,
                         ->one() ?? false;
             } else {
                 $ancestors = $this->getAncestors(1);
+                // A clone propagating to another site keeps the ancestors eager-loaded for the original site
+                if (
+                    $ancestors instanceof ElementCollection &&
+                    $ancestors->isNotEmpty() &&
+                    $ancestors->first()->siteId !== $this->siteId
+                ) {
+                    $ancestors = $this->ancestors()->ancestorDist(1);
+                }
                 // Eager-loaded?
                 if ($ancestors instanceof ElementCollection) {
                     $this->_parent = $ancestors->first();
@@ -4836,6 +4783,7 @@ JS,
     public function setParent(?ElementInterface $parent): void
     {
         $this->_parent = $parent;
+        $this->_parentSiteId = $this->siteId;
 
         if ($parent) {
             $this->level = $parent->level + 1;
@@ -4848,14 +4796,10 @@ JS,
 
     /**
      * Returns whether the element has been assigned a new parent.
-     *
-     * @return bool
      */
     protected function hasNewParent(): bool
     {
-        if (!isset($this->_hasNewParent)) {
-            $this->_hasNewParent = $this->_checkForNewParent();
-        }
+        $this->_hasNewParent ??= $this->_checkForNewParent();
 
         return $this->_hasNewParent;
     }
@@ -4863,7 +4807,6 @@ JS,
     /**
      * Checks if the element has been assigned a new parent.
      *
-     * @return bool
      * @see hasNewParent()
      */
     private function _checkForNewParent(): bool
@@ -4920,7 +4863,7 @@ JS,
             if ($dist === null) {
                 return $ancestors;
             }
-            return $ancestors->filter(fn(ElementInterface $element) => $element->level >= $this->level - $dist);
+            return $ancestors->filter(fn(ElementInterface $element): bool => $element->level >= $this->level - $dist);
         }
 
         return $this->ancestors()->ancestorDist($dist);
@@ -4929,7 +4872,6 @@ JS,
     /**
      * Returns an element query for fetching the element’s ancestors.
      *
-     * @return ElementQueryInterface
      * @since 5.6.8
      */
     protected function ancestors(): ElementQueryInterface
@@ -4950,7 +4892,7 @@ JS,
             if ($dist === null) {
                 return $descendants;
             }
-            return $descendants->filter(fn(ElementInterface $element) => $element->level <= $this->level + $dist);
+            return $descendants->filter(fn(ElementInterface $element): bool => $element->level <= $this->level + $dist);
         }
 
         return $this->descendants()->descendantDist($dist);
@@ -4959,7 +4901,6 @@ JS,
     /**
      * Returns an element query for fetching the element’s descendants.
      *
-     * @return ElementQueryInterface
      * @since 5.6.8
      */
     protected function descendants(): ElementQueryInterface
@@ -5056,9 +4997,6 @@ JS,
     public function getTotalDescendants(): int
     {
         $descendants = $this->getDescendants();
-        if ($descendants instanceof ElementCollection) {
-            return $descendants->count();
-        }
         return $descendants->count();
     }
 
@@ -5247,16 +5185,14 @@ JS,
             return [];
         }
 
-        if (!isset($this->_modifiedAttributes)) {
-            $this->_modifiedAttributes = array_flip((new Query())
-                ->select(['attribute'])
-                ->from([Table::CHANGEDATTRIBUTES])
-                ->where([
-                    'elementId' => $this->id,
-                    'siteId' => $this->siteId,
-                ])
-                ->column());
-        }
+        $this->_modifiedAttributes ??= array_flip((new Query())
+            ->select(['attribute'])
+            ->from([Table::CHANGEDATTRIBUTES])
+            ->where([
+                'elementId' => $this->id,
+                'siteId' => $this->siteId,
+            ])
+            ->column());
 
         return $this->_modifiedAttributes;
     }
@@ -5538,7 +5474,6 @@ JS,
     }
 
     /**
-     * @param bool $anySite
      * @return array The field handles that have been modified for this element
      */
     private function _modifiedFields(bool $anySite): array
@@ -5579,7 +5514,7 @@ JS,
     public function getDirtyFields(): array
     {
         if ($this->_allDirty()) {
-            return array_map(fn(FieldInterface $field) => $field->handle, $this->fieldLayoutFields());
+            return array_map(fn(FieldInterface $field): ?string => $field->handle, $this->fieldLayoutFields());
         }
 
         return array_keys($this->_dirtyFields);
@@ -5603,7 +5538,6 @@ JS,
      * Returns field handles based on a list of field layout element UUIDs.
      *
      * @param string[] $uids
-     * @return array
      */
     private function _layoutElementUids2fieldHandles(array $uids): array
     {
@@ -5623,8 +5557,6 @@ JS,
 
     /**
      * Returns whether all fields and attributes should be considered dirty.
-     *
-     * @return bool
      */
     private function _allDirty(): bool
     {
@@ -5752,7 +5684,10 @@ JS,
     public function addInvalidNestedElementIds(array $ids): void
     {
         foreach ($ids as $id) {
-            $this->_invalidNestedElementIds[$id] = true;
+            // Unsaved nested elements have no ID for the control panel to flag.
+            if ($id) {
+                $this->_invalidNestedElementIds[$id] = true;
+            }
         }
     }
 
@@ -5800,6 +5735,7 @@ JS,
         switch ($plan->handle) {
             case 'parent':
                 $this->_parent = $elements[0] ?? false;
+                $this->_parentSiteId = $this->siteId;
                 break;
             case 'currentRevision':
                 $this->_currentRevision = $elements[0] ?? false;
@@ -5987,7 +5923,6 @@ JS,
      * Returns any attributes that should be included in the element’s chips and cards.
      *
      * @param string $context The context that the element is being rendered in ('index', 'modal', 'field', or 'settings'.)
-     * @return array
      * @see getHtmlAttributes()
      */
     protected function htmlAttributes(string $context): array
@@ -6098,7 +6033,12 @@ JS,
 
             case 'link':
                 $element = $this->isProvisionalDraft ? $this->getCanonical() : $this;
-                if (ElementHelper::isDraftOrRevision($element)) {
+                if (
+                    ElementHelper::isDraftOrRevision($element) ||
+                    !$element->enabled ||
+                    !$element->getEnabledForSite() ||
+                    $element->archived
+                ) {
                     return '';
                 }
 
@@ -6285,8 +6225,6 @@ JS,
      * (Separate from [[_getFieldFromAlternativeLayouts()]], which matches on the raw handle override
      * and so can’t resolve Content Blocks that keep their default handle.)
      *
-     * @param string $layoutElementUid
-     * @return ContentBlockField|null
      */
     private function _contentBlockFieldFromLayoutElementUid(string $layoutElementUid): ?ContentBlockField
     {
@@ -6338,8 +6276,6 @@ JS,
     /**
      * Find field instance that matches the instance UID from another layout.
      *
-     * @param $layoutElementUid
-     * @return FieldInterface|null
      */
     private function _getFieldFromAlternativeLayouts($layoutElementUid): ?FieldInterface
     {
@@ -6347,7 +6283,7 @@ JS,
 
         // get all field layouts for this element type sans the layout used by this element
         $fieldLayouts = Collection::make(Craft::$app->getFields()->getLayoutsByType(static::class))
-            ->filter(fn($fieldLayout) => $fieldLayout->uid !== $currentLayout?->uid);
+            ->filter(fn($fieldLayout): bool => $fieldLayout->uid !== $currentLayout?->uid);
 
         if ($fieldLayouts->isEmpty()) {
             return null;
@@ -6454,9 +6390,13 @@ JS,
                 Html::tag('h2', Craft::t('app', 'Metadata'), ['class' => 'visually-hidden']);
         }
 
-        if (!$static && static::hasStatuses() && $this->showStatusField()) {
-            // Is this a multi-site element?
-            $components[] = $this->statusFieldHtml();
+        if (!$static) {
+            $sitesFieldHtml = $this->showSitesField() ? $this->sitesFieldHtml() : '';
+            if ($sitesFieldHtml !== '') {
+                $components[] = $sitesFieldHtml;
+            } elseif (static::hasStatuses() && $this->showStatusField()) {
+                $components[] = $this->statusFieldHtml();
+            }
         }
 
         if ($this->hasRevisions() && !$this->getIsRevision()) {
@@ -6479,7 +6419,6 @@ JS,
      * Returns the HTML for any meta fields that should be shown within the editor sidebar.
      *
      * @param bool $static Whether the fields should be static (non-interactive)
-     * @return string
      * @since 3.7.0
      */
     protected function metaFieldsHtml(bool $static): string
@@ -6498,7 +6437,6 @@ JS,
      * Returns the HTML for the element’s Slug field.
      *
      * @param bool $static Whether the fields should be static (non-interactive)
-     * @return string
      * @since 3.7.0
      */
     protected function slugFieldHtml(bool $static): string
@@ -6526,7 +6464,6 @@ JS,
      *
      *  If set to `false`, the element’s status can't be updated via edit forms, the Set Status action, or `resave/*` commands.
      *
-     * @return bool
      * @since 4.5.0
      */
     protected function showStatusField(): bool
@@ -6537,17 +6474,16 @@ JS,
     /**
      * Returns the status field HTML for the sidebar.
      *
-     * @return string
      * @since 4.0.0
      */
     protected function statusFieldHtml(): string
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site) => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn(array $site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
 
         if (count($supportedSites) > 1) {
             $expandStatusBtn = (count($propEditableSiteIds) > 1 || $addlEditableSites)
@@ -6589,9 +6525,147 @@ JS,
     }
 
     /**
+     * Returns whether the sidebar should include a Sites pane, rather than a Status pane.
+     *
+     * The Sites pane lists the sites the element is saved in, lets authors add the element to other sites,
+     * and includes status toggles for each site, if the element type has per-site statuses.
+     *
+     * By default, it’s shown for localized elements that support multiple sites, unless the element type has
+     * statuses and provides its own [[statusFieldHtml()]] implementation.
+     *
+     * If this returns `true` but [[sitesFieldHtml()]] doesn’t return anything, the Status pane will be shown
+     * instead, if the element type has statuses.
+     *
+     * @since 5.12.0
+     */
+    protected function showSitesField(): bool
+    {
+        // Element types that customize the Status pane should keep it
+        if (
+            static::hasStatuses() &&
+            (new ReflectionMethod($this, 'statusFieldHtml'))->getDeclaringClass()->getName() !== self::class
+        ) {
+            return false;
+        }
+
+        return static::isLocalized() && count(ElementHelper::supportedSitesForElement($this, true)) > 1;
+    }
+
+    /**
+     * Returns the Sites pane HTML for the sidebar.
+     *
+     * It lists the sites the element is saved in, and lets authors add the element to other sites
+     * that it supports but hasn’t been propagated to. If the element type has per-site statuses,
+     * each site gets a status toggle.
+     *
+     * @since 5.12.0
+     */
+    protected function sitesFieldHtml(): string
+    {
+        if (!$this->id || $this->getIsRevision() || !Craft::$app->getIsMultiSite()) {
+            return '';
+        }
+
+        $supportedSites = Collection::make(ElementHelper::supportedSitesForElement($this, true));
+        $allEditableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
+        // Only list the sites the user can edit
+        $propSites = $supportedSites->filter(fn(array $site): bool => (
+            $site['propagate'] &&
+            in_array($site['siteId'], $allEditableSiteIds)
+        ));
+
+        // Include status toggles for each site, if the element type has per-site statuses
+        $withStatuses = static::hasStatuses() && $this->showStatusField();
+        $siteStatuses = $withStatuses ? ElementHelper::siteStatusesForElement($this, true) : [];
+
+        $sitesService = Craft::$app->getSites();
+        $cpEditUrl = $this->getCpEditUrl();
+        $sites = $propSites
+            ->map(fn(array $site) => $sitesService->getSiteById($site['siteId'], true))
+            ->filter();
+        [$currentSites, $otherSites] = $sites->partition(fn(Site $site): bool => $site->id === $this->siteId);
+
+        // If there are more than 10 sites, list the other sites within a disclosure
+        $idPrefix = sprintf('element-sites-%s', StringHelper::randomString(10));
+        $collapsible = $sites->count() > 10;
+
+        $siteField = fn(Site $site) => Html::tag('div', implode('', [
+            Html::tag('div', Html::tag('label', implode('', [
+                Html::tag('span', (
+                    // Link to the element in the other sites
+                    $cpEditUrl && $site->id !== $this->siteId
+                        ? Html::a(Html::encode(Craft::t('site', $site->getName())), UrlHelper::urlWithParams($cpEditUrl, [
+                            'site' => $site->handle,
+                        ]), [
+                            'data' => ['site-id' => $site->id],
+                        ])
+                        : Html::encode(Craft::t('site', $site->getName()))
+                ), [
+                    'id' => "$idPrefix-$site->id-name",
+                ]),
+                $site->id === $this->siteId
+                    ? Html::tag('span', ', selected', ['class' => 'visually-hidden'])
+                    : '',
+            ])), [
+                'class' => 'heading',
+            ]),
+            $withStatuses
+                ? Html::tag('div', Cp::lightswitchHtml([
+                    'id' => "$idPrefix-$site->id-status",
+                    'name' => "enabledForSite[$site->id]",
+                    'on' => $site->id === $this->siteId
+                        ? $this->enabled && $this->getEnabledForSite()
+                        : ($siteStatuses[$site->id] ?? false),
+                    'labelledBy' => "$idPrefix-$site->id-name",
+                    'small' => true,
+                ]), [
+                    'class' => 'input',
+                ])
+                : '',
+        ]), [
+            'id' => "$idPrefix-$site->id",
+            'class' => array_filter([
+                'field',
+                'element-site-field',
+                "site-$site->id-field",
+                $site->id === $this->siteId ? 'sel' : null,
+                $withStatuses ? 'lightswitch-field' : null,
+                $collapsible && $site->id !== $this->siteId ? 'hidden' : null,
+            ]),
+        ]);
+
+        $siteFields = $currentSites->map($siteField)->implode('');
+
+        if ($collapsible) {
+            $siteFields .= Html::tag('div', Html::tag('div', Html::button(Craft::t('app', '{num, number} other {num, plural, =1{site} other{sites}}', [
+                'num' => $otherSites->count(),
+            ]), [
+                'class' => ['toggle', 'element-sites-toggle'],
+                'aria' => [
+                    'expanded' => 'false',
+                    'controls' => $otherSites->map(fn(Site $site): string => "$idPrefix-$site->id")->implode(' '),
+                ],
+            ]), [
+                'class' => 'heading',
+            ]), [
+                'class' => ['field', 'element-site-field', 'element-sites-toggle-field'],
+            ]);
+        }
+
+        $siteFields .= $otherSites->map($siteField)->implode('');
+
+        return Html::beginTag('fieldset') .
+            Html::tag('legend', Craft::t('app', 'Sites'), ['class' => 'h6']) .
+            Html::tag('div', $siteFields, [
+                'class' => ['meta', 'element-sites-pane'],
+                'data' => ['statuses' => $withStatuses],
+            ]) .
+            Html::endTag('fieldset');
+    }
+
+    /**
      * Returns the notes field HTML for the sidebar.
      *
-     * @return string
      * @since 4.0.0
      */
     protected function notesFieldHtml(): string
@@ -6645,7 +6719,7 @@ JS,
         $formatter = Craft::$app->getFormatter();
 
         return array_merge([
-            Craft::t('app', 'ID') => fn() => $this->id ?? false,
+            Craft::t('app', 'ID') => fn(): int|false => $this->id ?? false,
             Craft::t('app', 'Status') => function() {
                 if (!static::hasStatuses()) {
                     return false;
@@ -6808,9 +6882,7 @@ JS,
                     $sourceSiteIds[$field->id] = $localizeRelations ? $this->siteId : null;
                     $relationData[$field->id] ??= [];
                     foreach ($field->getRelationTargetIds($this) as $targetId) {
-                        if (!isset($relationData[$field->id][$targetId])) {
-                            $relationData[$field->id][$targetId] = count($relationData[$field->id]) + 1;
-                        }
+                        $relationData[$field->id][$targetId] ??= count($relationData[$field->id]) + 1;
                     }
                 }
             } else {
@@ -6871,7 +6943,7 @@ JS,
             return;
         }
 
-        $db->transaction(function() use ($updateCommands, $deleteIds, $relationData, $sourceSiteIds, $db) {
+        $db->transaction(function() use ($updateCommands, $deleteIds, $relationData, $sourceSiteIds, $db): void {
             foreach ($updateCommands as $command) {
                 $command->execute();
             }
@@ -7138,8 +7210,6 @@ JS,
     /**
      * Returns the field with a given handle.
      *
-     * @param string $handle
-     * @return FieldInterface|null
      */
     protected function fieldByHandle(string $handle): ?FieldInterface
     {
@@ -7173,7 +7243,7 @@ JS,
     {
         try {
             $fieldLayout = $this->getFieldLayout();
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             return [];
         }
 
@@ -7219,9 +7289,6 @@ JS,
     /**
      * Returns an element right before/after this one, from a given set of criteria.
      *
-     * @param mixed $criteria
-     * @param int $dir
-     * @return ElementInterface|null
      */
     private function _getRelativeElement(mixed $criteria, int $dir): ?ElementInterface
     {
@@ -7255,7 +7322,13 @@ JS,
     }
 
     /**
-     * @inheritdoc
+     * Renders the element using its partial template.
+     *
+     * If no partial template exists for the element, its string representation will be output instead.
+     *
+     * @throws InvalidConfigException
+     * @throws NotSupportedException
+     * @since 5.8.0
      */
     public function render(array $variables = []): Markup
     {

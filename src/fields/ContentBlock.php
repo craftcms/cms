@@ -31,6 +31,7 @@ use craft\gql\resolvers\elements\ContentBlock as ContentBlockResolver;
 use craft\gql\types\generators\ContentBlock as ContentBlockGenerator;
 use craft\gql\types\input\ContentBlock as ContentBlockInputType;
 use craft\helpers\Component;
+use craft\helpers\ElementHelper;
 use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\Json as JsonHelper;
@@ -105,9 +106,6 @@ class ContentBlock extends Field implements
      */
     public string $viewMode = self::VIEW_MODE_GROUPED;
 
-    /**
-     * @var FieldLayout
-     */
     private FieldLayout $_fieldLayout;
 
     /**
@@ -120,7 +118,7 @@ class ContentBlock extends Field implements
         if (!isset($this->_contentBlockManager)) {
             $this->_contentBlockManager = new NestedElementManager(
                 ContentBlockElement::class,
-                fn(ElementInterface $owner) => $this->createContentBlockQuery($owner),
+                fn(ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -226,11 +224,6 @@ class ContentBlock extends Field implements
         return $this->_fieldLayout;
     }
 
-    /**
-     * Sets the field layout.
-     *
-     * @param FieldLayout|array|string $layout
-     */
     public function setFieldLayout(FieldLayout|array|string $layout): void
     {
         if (is_string($layout)) {
@@ -253,11 +246,6 @@ class ContentBlock extends Field implements
         $this->_fieldLayout = $layout;
     }
 
-    /**
-     * Sets the field layouts.
-     *
-     * @param array $layouts
-     */
     public function setFieldLayouts(array $layouts): void
     {
         $config = reset($layouts);
@@ -277,8 +265,6 @@ class ContentBlock extends Field implements
 
     /**
      * Sets the generated fields on the field layout.
-     *
-     * @param mixed $fields
      */
     public function setGeneratedFields(mixed $fields): void
     {
@@ -299,8 +285,6 @@ class ContentBlock extends Field implements
 
     /**
      * Sets the field layout based on its UUID.
-     *
-     * @param string $uid
      */
     public function setFieldLayoutUid(string $uid): void
     {
@@ -497,14 +481,13 @@ class ContentBlock extends Field implements
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn(ElementInterface $e) => $e->siteId === $element->siteId)
+                ->filter(fn(ElementInterface $e): bool => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
                 $query = ContentBlockElement::find()
                     ->fieldId($this->id)
-                    ->ownerId(array_map(fn(ElementInterface $e) => $e->id, $sameSiteElements))
-                    ->siteId($element->siteId)
+                    ->owner($sameSiteElements)
                     ->indexBy('ownerId');
 
                 // If the owner element is a revision, allow revision content blocks to be returned as
@@ -521,9 +504,6 @@ class ContentBlock extends Field implements
 
                 foreach ($sameSiteElements as $e) {
                     $contentBlock = $contentBlocks[$e->id] ?? null;
-                    if ($contentBlock) {
-                        $this->setOwnerOnContentBlockElement($e, $contentBlock);
-                    }
                     $e->setEagerLoadedElements($handle, $contentBlock ? [$contentBlock] : [], new EagerLoadPlan([
                         'handle' => $handle,
                     ]));
@@ -564,7 +544,7 @@ class ContentBlock extends Field implements
                 ElementQuery::EVENT_BEFORE_PREPARE => function(
                     CancelableEvent $event,
                     ContentBlockQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously
@@ -705,7 +685,7 @@ class ContentBlock extends Field implements
         $form = $this->getFieldLayout()->createForm($value, $static);
         $view->setNamespace($originalNamespace);
 
-        $formHtml = $view->namespaceInputs(fn() => $form->render(), $this->handle);
+        $formHtml = $view->namespaceInputs(fn(): string => $form->render(), $this->handle);
 
         $settings = [
             'baseInputName' => $namespace,
@@ -717,7 +697,7 @@ class ContentBlock extends Field implements
             'visibleLayoutElements' => $form->getVisibleElements(),
         ];
 
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
 (() => {
   new Craft.ContentBlockEditor($('#' + $id), $settings);
 })();
@@ -880,7 +860,6 @@ JS, [
      * @param array $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
-     * @return ContentBlockElement
      */
     private function _createContentBlockFromSerializedData(
         array $value,
@@ -938,14 +917,15 @@ JS, [
         }
 
         if (isset($value['fields'])) {
-            foreach ($value['fields'] as $fieldHandle => $fieldValue) {
-                try {
-                    if ($fromRequest) {
-                        $contentBlock->setFieldValueFromRequest($fieldHandle, $fieldValue);
-                    } else {
+            if ($fromRequest) {
+                // Respect field layout conditions
+                ElementHelper::setNestedFieldValuesFromRequest($contentBlock, $value['fields']);
+            } else {
+                foreach ($value['fields'] as $fieldHandle => $fieldValue) {
+                    try {
                         $contentBlock->setFieldValue($fieldHandle, $fieldValue);
+                    } catch (InvalidFieldException) {
                     }
-                } catch (InvalidFieldException) {
                 }
             }
         }

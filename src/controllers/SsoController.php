@@ -52,8 +52,6 @@ class SsoController extends Controller
     /**
      * Perform a login request.
      *
-     * @param string|null $provider
-     * @return Response|null
      * @throws AuthProviderNotFoundException
      * @throws HttpException
      * @throws \craft\errors\MissingComponentException
@@ -94,10 +92,6 @@ class SsoController extends Controller
         return $this->handleFailedResponse();
     }
 
-    /**
-     * @param string|null $message
-     * @return Response|null
-     */
     protected function handleFailedRequest(?string $message = null): ?Response
     {
         return $this->asFailure(
@@ -107,8 +101,6 @@ class SsoController extends Controller
 
     /**
      * Handles a successful auth response; If the request accepts JSON, a
-     *
-     * @return Response
      */
     protected function handleSuccessfulResponse(): Response
     {
@@ -146,7 +138,7 @@ class SsoController extends Controller
      * @param \Exception|null $exception
      * @throws HttpException
      */
-    protected function handleFailedResponse(\Throwable $exception = null)
+    protected function handleFailedResponse(?\Throwable $exception = null)
     {
         // Delay randomly between 0 and 1.5 seconds.
         usleep(random_int(0, 1500000));

@@ -12,12 +12,15 @@ use craft\base\Element;
 use craft\base\ElementInterface;
 use craft\errors\GqlException;
 use craft\events\MutationPopulateElementEvent;
+use craft\helpers\Gql;
+use GraphQL\Error\Error;
 use GraphQL\Error\UserError;
 use GraphQL\Type\Definition\FieldArgument;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
 use GraphQL\Type\Definition\WrappingType;
+use yii\base\InvalidArgumentException;
 use yii\web\ServerErrorHttpException;
 
 /**
@@ -91,13 +94,16 @@ abstract class ElementMutationResolver extends MutationResolver
      *
      * @template T of ElementInterface
      * @param T $element
-     * @param array $arguments
-     * @param ResolveInfo|null $resolveInfo
      * @return T
      * @throws GqlException if data not found.
      */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {
+        // Make sure an authenticated user can save the element before it’s modified
+        if ($element->id) {
+            $this->requireUserAuthorization($element, 'save');
+        }
+
         $normalized = false;
 
         if ($resolveInfo) {
@@ -122,15 +128,28 @@ abstract class ElementMutationResolver extends MutationResolver
             $element = $event->element;
         }
 
+        // For authenticated requests, custom field values are set after everything else, so field layout conditions
+        // can be evaluated against the populated element
+        $authenticated = Gql::getSchemaUser() !== null;
+        $fieldValues = [];
+
         foreach ($arguments as $argument => $value) {
             if (isset($contentFields[$argument])) {
                 if (!$normalized) {
                     $value = $this->normalizeValue($argument, $value);
                 }
-                $element->setFieldValueFromRequest($argument, $value);
+                if ($authenticated) {
+                    $fieldValues[$argument] = $value;
+                } else {
+                    $element->setFieldValueFromRequest($argument, $value);
+                }
             } elseif ($element->canSetProperty($argument)) {
                 $element->{$argument} = $value;
             }
+        }
+
+        if (!empty($fieldValues)) {
+            Gql::populateFieldValues($element, $fieldValues);
         }
 
         // Fire an 'afterMutationPopulateElement' event
@@ -147,14 +166,12 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
-     * Save an element.
-     *
-     * @param ElementInterface $element
-     * @return ElementInterface
      * @throws UserError if validation errors.
      */
     protected function saveElement(ElementInterface $element): ElementInterface
     {
+        $this->requireUserAuthorization($element, 'save');
+
         /** @var Element $element */
         if ($element->enabled && $element->getScenario() == Element::SCENARIO_DEFAULT) {
             $element->setScenario(Element::SCENARIO_LIVE);
@@ -191,11 +208,37 @@ abstract class ElementMutationResolver extends MutationResolver
     }
 
     /**
+     * Ensures that the user an authenticated schema was created for (if any) is authorized to perform an action on
+     * an element, and throws an exception if not.
+     *
+     * @param string $action `save`, `saveCanonical`, `delete`, or `createDrafts`
+     * @throws Error
+     * @since 5.12.0
+     */
+    protected function requireUserAuthorization(ElementInterface $element, string $action): void
+    {
+        $user = Gql::getSchemaUser();
+        if (!$user) {
+            return;
+        }
+
+        $elementsService = Craft::$app->getElements();
+        $authorized = match ($action) {
+            'save' => $elementsService->canSave($element, $user),
+            'saveCanonical' => $elementsService->canSaveCanonical($element, $user),
+            'delete' => $elementsService->canDelete($element, $user),
+            'createDrafts' => $elementsService->canCreateDrafts($element, $user),
+            default => throw new InvalidArgumentException("Invalid action: $action"),
+        };
+
+        if (!$authorized) {
+            throw new Error('Unable to perform the action.');
+        }
+    }
+
+    /**
      * Normalize argument values in a recursive manner
      *
-     * @param ResolveInfo $resolveInfo
-     * @param array $mutationArguments
-     * @return array
      */
     protected function recursivelyNormalizeArgumentValues(ResolveInfo $resolveInfo, array $mutationArguments): array
     {
@@ -205,9 +248,6 @@ abstract class ElementMutationResolver extends MutationResolver
     /**
      * Traverse an argument list recursively and normalize the values.
      *
-     * @param array $argumentDefinitions
-     * @param array $mutationArguments
-     * @return array
      */
     private function _traverseAndNormalizeArguments(array $argumentDefinitions, array $mutationArguments): array
     {

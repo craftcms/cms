@@ -32,8 +32,6 @@ class TagsController extends Controller
 {
     /**
      * Called before displaying the tag settings index page.
-     *
-     * @return Response
      */
     public function actionIndex(): Response
     {
@@ -52,7 +50,6 @@ class TagsController extends Controller
      *
      * @param int|null $tagGroupId The tag group’s ID, if any.
      * @param TagGroup|null $tagGroup The tag group being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested tag group cannot be found
      */
     public function actionEditTagGroup(?int $tagGroupId = null, ?TagGroup $tagGroup = null): Response
@@ -77,9 +74,7 @@ class TagsController extends Controller
 
             $title = trim($tagGroup->name) ?: Craft::t('app', 'Edit Tag Group');
         } else {
-            if ($tagGroup === null) {
-                $tagGroup = new TagGroup();
-            }
+            $tagGroup ??= new TagGroup();
 
             $title = Craft::t('app', 'Create a new tag group');
         }
@@ -108,7 +103,6 @@ class TagsController extends Controller
     /**
      * Save a tag group.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveTagGroup(): ?Response
@@ -155,8 +149,6 @@ class TagsController extends Controller
 
     /**
      * Deletes a tag group.
-     *
-     * @return Response
      */
     public function actionDeleteTagGroup(): Response
     {
@@ -173,8 +165,6 @@ class TagsController extends Controller
 
     /**
      * Searches for tags.
-     *
-     * @return Response
      */
     public function actionSearchForTags(): Response
     {
@@ -244,7 +234,6 @@ class TagsController extends Controller
     /**
      * Creates a new tag.
      *
-     * @return Response
      * @throws BadRequestHttpException if the groupId param is missing or invalid
      */
     public function actionCreateTag(): Response

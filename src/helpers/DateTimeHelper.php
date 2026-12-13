@@ -239,13 +239,10 @@ class DateTimeHelper
     /**
      * Returns the timezone abbreviation for a given timezone name.
      *
-     * @param string|DateTimeZone $timeZone
-     * @param DateTime|null $date
-     * @return string
      */
     public static function timeZoneAbbreviation(
         string|DateTimeZone $timeZone,
-        ?DateTime $date = null,
+        ?DateTimeInterface $date = null,
     ): string {
         if (is_string($timeZone)) {
             $normalized = static::normalizeTimeZone($timeZone);
@@ -255,9 +252,7 @@ class DateTimeHelper
             $timeZone = new DateTimeZone($normalized);
         }
 
-        $utc = new DateTimeZone('UTC');
-        $date = $date ? (clone $date)->setTimezone($utc) : static::now($utc);
-        $timestamp = $date->getTimestamp();
+        $timestamp = ($date ?? static::now())->getTimestamp();
         $transition = $timeZone->getTransitions($timestamp, $timestamp);
 
         if ($transition === false) {
@@ -271,8 +266,6 @@ class DateTimeHelper
     /**
      * Returns a given timezone’s offset from UTC (e.g. '+10:00' or '-06:00').
      *
-     * @param string $timeZone
-     * @return string
      * @deprecated in 4.3.7
      */
     public static function timeZoneOffset(string $timeZone): string
@@ -354,7 +347,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to the current time (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.1.0
      */
     public static function now(?DateTimeZone $timeZone = null): DateTime
@@ -373,7 +365,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the current day (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function today(?DateTimeZone $timeZone = null): DateTime
@@ -385,7 +376,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the following day (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function tomorrow(?DateTimeZone $timeZone = null): DateTime
@@ -397,7 +387,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the previous day (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function yesterday(?DateTimeZone $timeZone = null): DateTime
@@ -409,7 +398,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of this week, according to the user’s preferences (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function thisWeek(?DateTimeZone $timeZone = null): DateTime
@@ -439,7 +427,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of next week, according to the user’s preferences (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function nextWeek(?DateTimeZone $timeZone = null): DateTime
@@ -451,7 +438,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of last week, according to the user’s preferences (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function lastWeek(?DateTimeZone $timeZone = null): DateTime
@@ -463,7 +449,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of this month (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function thisMonth(?DateTimeZone $timeZone = null): DateTime
@@ -476,7 +461,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of next month (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function nextMonth(?DateTimeZone $timeZone = null): DateTime
@@ -488,7 +472,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of last month (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function lastMonth(?DateTimeZone $timeZone = null): DateTime
@@ -500,7 +483,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of this year (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function thisYear(?DateTimeZone $timeZone = null): DateTime
@@ -513,7 +495,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of next year (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function nextYear(?DateTimeZone $timeZone = null): DateTime
@@ -525,7 +506,6 @@ class DateTimeHelper
      * Returns a [[DateTime]] object set to midnight of the first day of last year (factoring in whether time is [[pause()|paused]]).
      *
      * @param DateTimeZone|null $timeZone The time zone to return the `DateTime` object in. (Defaults to the system time zone.)
-     * @return DateTime
      * @since 4.3.0
      */
     public static function lastYear(?DateTimeZone $timeZone = null): DateTime
@@ -535,8 +515,6 @@ class DateTimeHelper
 
     /**
      * Returns a [[DateTime]] object set to the current time (factoring in whether time is [[pause()|paused]]), in the UTC time zone.
-     *
-     * @return DateTime
      */
     public static function currentUTCDateTime(): DateTime
     {
@@ -545,8 +523,6 @@ class DateTimeHelper
 
     /**
      * Returns the current Unix time stamp (factoring in whether time is [[pause()|paused]]).
-     *
-     * @return int
      */
     public static function currentTimeStamp(): int
     {
@@ -556,7 +532,6 @@ class DateTimeHelper
     /**
      * @param int $seconds The number of seconds
      * @param bool $showSeconds Whether to output seconds or not
-     * @return string
      * @deprecated in 4.2.0. [[humanDuration()]] should be used instead.
      */
     public static function secondsToHumanTimeDuration(int $seconds, bool $showSeconds = true): string
@@ -564,10 +539,6 @@ class DateTimeHelper
         return static::humanDuration($seconds, $showSeconds);
     }
 
-    /**
-     * @param mixed $timestamp
-     * @return bool
-     */
     public static function isValidTimeStamp(mixed $timestamp): bool
     {
         if (!is_numeric($timestamp)) {
@@ -702,7 +673,6 @@ class DateTimeHelper
      * Converts a value into a DateInterval object.
      *
      * @param mixed $value The value, represented as either a [[\DateInterval]] object, an interval duration string, or a number of seconds.
-     * @return DateInterval|false
      * @throws InvalidArgumentException
      * @since 4.2.1
      */
@@ -736,8 +706,6 @@ class DateTimeHelper
     /**
      * Creates a DateInterval object based on a given number of seconds.
      *
-     * @param int $seconds
-     * @return DateInterval
      * @deprecated in 4.2.1. [[toDateInterval()]] should be used instead.
      */
     public static function secondsToInterval(int $seconds): DateInterval
@@ -748,8 +716,6 @@ class DateTimeHelper
     /**
      * Returns the number of seconds that a given DateInterval object spans.
      *
-     * @param DateInterval $dateInterval
-     * @return int
      */
     public static function intervalToSeconds(DateInterval $dateInterval): int
     {
@@ -762,8 +728,6 @@ class DateTimeHelper
     /**
      * Returns true if interval string is a valid interval.
      *
-     * @param string $intervalString
-     * @return bool
      */
     public static function isValidIntervalString(string $intervalString): bool
     {
@@ -779,8 +743,6 @@ class DateTimeHelper
     /**
      * Converts a time to an integer (the number of seconds since midnight).
      *
-     * @param int|string|DateTimeInterface|null $time
-     * @return int|null
      * @since 5.9.17
      */
     public static function timeToSeconds(int|string|DateTimeInterface|null $time): ?int
@@ -807,7 +769,6 @@ class DateTimeHelper
      * @param mixed $dateInterval The value, represented as either a [[\DateInterval]] object, an interval duration string, or a number of seconds.
      * @param bool|null $showSeconds Whether the duration string should include the number of seconds
      * @param string|null $language The language code that should be used. (Defaults to the current application language.)
-     * @return string
      * @since 4.2.0
      */
     public static function humanDuration(mixed $dateInterval, ?bool $showSeconds = null, ?string $language = null): string
@@ -815,9 +776,7 @@ class DateTimeHelper
         $dateInterval = static::toDateInterval($dateInterval) ?: new DateInterval('PT0S');
         $secondsOnly = !$dateInterval->y && !$dateInterval->m && !$dateInterval->d && !$dateInterval->h && !$dateInterval->i;
 
-        if ($showSeconds === null) {
-            $showSeconds = $secondsOnly;
-        }
+        $showSeconds ??= $secondsOnly;
 
         $timeComponents = [];
 
@@ -893,9 +852,6 @@ class DateTimeHelper
     /**
      * Returns the interval in a human-friendly string.
      *
-     * @param DateInterval $dateInterval
-     * @param bool $showSeconds
-     * @return string
      * @deprecated in 4.2.0. [[humanDuration()]] should be used instead.
      */
     public static function humanDurationFromInterval(DateInterval $dateInterval, bool $showSeconds = true): string
@@ -907,9 +863,6 @@ class DateTimeHelper
      * Returns a [relative time statement](https://www.php.net/manual/en/datetime.formats.php#datetime.formats.relative)
      * based on the given number and unit.
      *
-     * @param int $number
-     * @param string $unit
-     * @return string
      * @since 5.2.0
      */
     public static function relativeTimeStatement(int $number, string $unit): string
@@ -930,9 +883,6 @@ class DateTimeHelper
     /**
      * Converts a relative time (number and unit) to seconds.
      *
-     * @param int $number
-     * @param string $unit
-     * @return int
      * @since 5.2.0
      */
     public static function relativeTimeToSeconds(int $number, string $unit): int
@@ -945,9 +895,6 @@ class DateTimeHelper
     /**
      * Normalizes and returns a date string along with the format it was set in.
      *
-     * @param string $value
-     * @param Locale $locale
-     * @return array
      */
     private static function _parseDate(string $value, Locale $locale): array
     {
@@ -995,9 +942,6 @@ class DateTimeHelper
     /**
      * Normalizes and returns a time string along with the format it was set in
      *
-     * @param string $value
-     * @param Locale $locale
-     * @return array
      */
     private static function _parseTime(string $value, Locale $locale): array
     {
@@ -1027,7 +971,7 @@ class DateTimeHelper
             $m[] = $pmAlt;
         }
 
-        $quoted = implode('|', array_map(fn($v) => preg_quote($v, '/'), $m));
+        $quoted = implode('|', array_map(fn($v): string => preg_quote($v, '/'), $m));
 
         if (preg_match("/(.*)($quoted)(.*)/iu", $value, $matches)) {
             $value = $matches[1] . $matches[3];
@@ -1050,11 +994,6 @@ class DateTimeHelper
         ];
     }
 
-    /**
-     * @param string $value
-     * @param string $defaultTimeZone
-     * @return DateTime|null
-     */
     private static function _parseDateTime(string $value, string $defaultTimeZone): ?DateTime
     {
         $value = trim($value);
@@ -1141,7 +1080,6 @@ class DateTimeHelper
     /**
      * Returns the index of the first day of the week (0-6), according to the user’s preferences.
      *
-     * @return int
      * @since 4.3.0
      */
     public static function firstWeekDay(): int

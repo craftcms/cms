@@ -13,6 +13,7 @@ use craft\base\DefaultableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\base\SortableFieldInterface;
 use craft\elements\Entry;
@@ -36,7 +37,8 @@ class Lightswitch extends Field implements
     SortableFieldInterface,
     MergeableFieldInterface,
     CrossSiteCopyableFieldInterface,
-    DefaultableFieldInterface
+    DefaultableFieldInterface,
+    InputSchemaFieldInterface
 {
     /**
      * @inheritdoc
@@ -196,7 +198,7 @@ class Lightswitch extends Field implements
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
-        return $this->_inputHtmlInternal($value, $element, false);
+        return $this->_inputHtmlInternal($value, false);
     }
 
     /**
@@ -204,18 +206,14 @@ class Lightswitch extends Field implements
      */
     public function getStaticHtml(mixed $value, ?ElementInterface $element = null): string
     {
-        return $this->_inputHtmlInternal($value, $element, true);
+        return $this->_inputHtmlInternal($value, true);
     }
 
     /**
      * Render html for both static and interactive lightswitch field
      *
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @param bool $static
-     * @return string
      */
-    private function _inputHtmlInternal(mixed $value, ?ElementInterface $element, bool $static): string
+    private function _inputHtmlInternal(mixed $value, bool $static): string
     {
         $id = $this->getInputId();
         return Craft::$app->getView()->renderTemplate('_includes/forms/lightswitch.twig', [
@@ -236,9 +234,7 @@ class Lightswitch extends Field implements
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If this is a new entry, look for a default option
-        if ($value === null) {
-            $value = $this->default;
-        }
+        $value ??= $this->default;
 
         return (bool)$value;
     }
@@ -340,5 +336,14 @@ class Lightswitch extends Field implements
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry(['viewMode' => 'cards']));
+    }
+
+    /**
+     * @inheritdoc
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'boolean'];
     }
 }

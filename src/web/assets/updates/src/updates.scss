@@ -96,21 +96,6 @@
         .release-info {
           color: var(--red-600);
         }
-
-        .release-badge {
-          display: inline-block;
-          vertical-align: text-bottom;
-          margin-inline-start: 7px;
-          border-radius: 3px;
-          padding-block: 0;
-          padding-inline: 5px;
-          font-size: 14px;
-          line-height: 24px;
-          color: var(--white);
-          font-weight: normal;
-          background: var(--red-500);
-          text-transform: uppercase;
-        }
       }
     }
 
@@ -121,7 +106,17 @@
     }
 
     .release-heading {
+      display: flex;
+      align-items: center;
       margin: 0;
+
+      .release-info {
+        flex-grow: 1;
+      }
+
+      .release-badge {
+        margin-inline-end: 24px;
+      }
     }
 
     .release-date {

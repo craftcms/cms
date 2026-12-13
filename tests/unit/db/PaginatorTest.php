@@ -26,14 +26,8 @@ use yii\db\Exception;
  */
 class PaginatorTest extends TestCase
 {
-    /**
-     * @var Paginator
-     */
     private Paginator $paginator;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -164,9 +158,6 @@ class PaginatorTest extends TestCase
     }
 
     /**
-     * @param array $queryParams
-     * @param array $config
-     * @param int $requiredSessions
      * @return void
      */
     protected function setPaginator(array $queryParams = [], array $config = [], int $requiredSessions = 100)
@@ -187,7 +178,7 @@ class PaginatorTest extends TestCase
     /**
      * @throws Exception
      */
-    protected function resetPaginator()
+    protected function resetPaginator(): void
     {
         Craft::$app->getDb()->createCommand()
             ->truncateTable(Table::SESSIONS)

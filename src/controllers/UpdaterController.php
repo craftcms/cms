@@ -16,6 +16,7 @@ use Symfony\Component\Process\Process;
 use Throwable;
 use yii\base\NotSupportedException;
 use yii\web\BadRequestHttpException;
+use yii\web\ForbiddenHttpException;
 use yii\web\Response;
 
 /**
@@ -49,13 +50,25 @@ class UpdaterController extends BaseUpdaterController
             $this->requirePermission('performUpdates');
         }
 
+        if (
+            in_array($action->id, [self::ACTION_COMPOSER_INSTALL, self::ACTION_COMPOSER_REMOVE, self::ACTION_REVERT], true) &&
+            (
+                !Craft::$app->getConfig()->getGeneral()->allowUpdates ||
+                !Craft::$app->getConfig()->getGeneral()->allowAdminChanges
+            )
+        ) {
+            throw new ForbiddenHttpException('Updates are disabled.');
+        }
+
+        if ($action->id === self::ACTION_REVERT && $this->legacyData) {
+            $this->requirePermission('performUpdates');
+        }
+
         return true;
     }
 
     /**
      * Forces the update even if Craft is already in Maintenance Mode.
-     *
-     * @return Response
      */
     public function actionForceUpdate(): Response
     {
@@ -64,8 +77,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Backup the database.
-     *
-     * @return Response
      */
     public function actionBackup(): Response
     {
@@ -102,7 +113,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Restores the database.
      *
-     * @return Response
      * @deprecated in 5.8.4
      */
     public function actionRestoreDb(): Response
@@ -112,15 +122,13 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Reverts the site to its previous Composer package versions.
-     *
-     * @return Response
      */
     public function actionRevert(): Response
     {
         $output = '';
 
         try {
-            Craft::$app->getComposer()->install($this->data['current'], function($type, $buffer) use (&$output) {
+            Craft::$app->getComposer()->install($this->data['current'], function($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -137,8 +145,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Ensures Craft still meets the minimum system requirements
-     *
-     * @return Response
      */
     public function actionServerCheck(): Response
     {
@@ -181,8 +187,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Runs pending migrations.
-     *
-     * @return Response
      */
     public function actionMigrate(): Response
     {
@@ -192,7 +196,7 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        return $this->runMigrations($handles) ?? $this->sendUpdateLicenseInfo();
     }
 
     /**
@@ -313,8 +317,6 @@ class UpdaterController extends BaseUpdaterController
 
     /**
      * Returns the return URL that should be passed with a finished state.
-     *
-     * @return string
      */
     protected function returnUrl(): string
     {
@@ -339,6 +341,16 @@ class UpdaterController extends BaseUpdaterController
     /**
      * @inheritdoc
      */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The update is done, so don't keep the site in maintenance mode while the API request runs
+        Craft::$app->disableMaintenanceMode();
+        return parent::sendUpdateLicenseInfo();
+    }
+
+    /**
+     * @inheritdoc
+     */
     protected function sendFinished(array $state = []): Response
     {
         // Disable maintenance mode
@@ -350,8 +362,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Parses the 'install` param and returns handle => version pairs.
      *
-     * @param array $installParam
-     * @return array
      * @throws BadRequestHttpException
      */
     private function _parseInstallParam(array $installParam): array
@@ -372,9 +382,6 @@ class UpdaterController extends BaseUpdaterController
     /**
      * Returns whether Craft/a plugin can be updated to a given version.
      *
-     * @param string $handle
-     * @param string $toVersion
-     * @return bool
      * @throws BadRequestHttpException if the handle is invalid
      */
     private function _canUpdate(string $handle, string $toVersion): bool

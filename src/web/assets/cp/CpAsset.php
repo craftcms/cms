@@ -11,6 +11,7 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\config\GeneralConfig;
+use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
 use craft\helpers\Assets;
@@ -113,9 +114,6 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @param View $view
-     */
     private function _registerTranslations(View $view): void
     {
         $view->registerTranslations('app', [
@@ -126,6 +124,7 @@ JS;
             'Add Group',
             'Add',
             'Add…',
+            'Affects {versions}',
             'All',
             'Announcements',
             'Another page already has that name.',
@@ -143,6 +142,7 @@ JS;
             'Are you sure you want to move the selected items?',
             'Are you sure you want to permanently delete {numElements, plural, =1{this} other{these}} {type}?',
             'Are you sure you want to remove the page “{name}”?',
+            'Are you sure you want to switch sites? Any changes will be lost.',
             'Are you sure you want to transfer your license to this domain?',
             'Are you sure you want to undo the move?',
             'Ascending',
@@ -188,6 +188,7 @@ JS;
             'Couldn’t save new order.',
             'Create {type}',
             'Create',
+            'Critical',
             'Custom',
             'Customize sources',
             'Default Sort',
@@ -242,6 +243,7 @@ JS;
             'Folder renamed.',
             'Folder renamed.',
             'Format',
+            'Found errors in other tabs.',
             'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.',
             'From {date}',
             'From',
@@ -253,6 +255,7 @@ JS;
             'Height unit',
             'Hide sidebar',
             'Hide',
+            'High',
             'Incorrect password.',
             'Indexing assets: {progress}',
             'Information',
@@ -270,6 +273,7 @@ JS;
             'Limit',
             'Loading complete',
             'Loading',
+            'Low',
             'Make not required',
             'Make optional',
             'Make required',
@@ -277,6 +281,7 @@ JS;
             'Missing or empty {items}',
             'Missing {items}',
             'Mobile',
+            'Moderate',
             'More info',
             'More items',
             'More',
@@ -408,6 +413,7 @@ JS;
             'This can be left blank if you just want an unlabeled separator.',
             'This field has been modified.',
             'This month',
+            'This tab contains errors',
             'This tab is conditional',
             'This week',
             'This year',
@@ -471,6 +477,7 @@ JS;
             '{num, number} {num, plural, =1{degree} other{degrees}}',
             '{num, number} {num, plural, =1{notification} other{notifications}}',
             '{num, number} {num, plural, =1{result} other{results}}',
+            '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
             '{num} percent complete',
             '{pct} width',
             '{total, number} {total, plural, =1{error} other{errors}} found in {num, number} {num, plural, =1{tab} other{tabs}}.',
@@ -541,7 +548,7 @@ JS;
             'baseSiteUrl' => UrlHelper::siteUrl(),
             'baseUrl' => UrlHelper::url(),
             'clientOs' => $request->getClientOs(),
-            'datepickerOptions' => $this->_datepickerOptions($formattingLocale, $locale, $currentUser, $generalConfig),
+            'datepickerOptions' => $this->_datepickerOptions($formattingLocale, $locale),
             'defaultCookieOptions' => $this->_defaultCookieOptions(),
             'fileKinds' => Assets::getFileKinds(),
             'language' => Craft::$app->language,
@@ -619,7 +626,7 @@ JS;
             'edition' => Craft::$app->edition->value,
             'elementTypeNames' => $elementTypeNames,
             'elevatedSessionDuration' => $generalConfig->elevatedSessionDuration,
-            'fieldsWithoutContent' => array_map(fn(FieldInterface $field) => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
+            'fieldsWithoutContent' => array_map(fn(FieldInterface $field): ?string => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
             'handleCasing' => $generalConfig->handleCasing,
             'httpProxy' => $this->_httpProxy($generalConfig),
             'isImagick' => Craft::$app->getImages()->getIsImagick(),
@@ -657,7 +664,7 @@ JS;
         return $data;
     }
 
-    private function _datepickerOptions(Locale $formattingLocale, Locale $locale, ?User $currentUser, GeneralConfig $generalConfig): array
+    private function _datepickerOptions(Locale $formattingLocale, Locale $locale): array
     {
         return [
             'constrainInput' => false,
@@ -702,10 +709,6 @@ JS;
         return $groups;
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null
-     */
     private function _httpProxy(GeneralConfig $generalConfig): ?array
     {
         if (!$generalConfig->httpProxy) {
@@ -725,10 +728,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null|false
-     */
     private function _previewIframeResizerOptions(GeneralConfig $generalConfig): array|null|false
     {
         if (!$generalConfig->useIframeResizer) {
@@ -746,15 +745,26 @@ JS;
     private function _publishableSections(User $currentUser): array
     {
         $sections = [];
+        $requestedSiteId = Cp::requestedSite()?->id;
 
         foreach (Craft::$app->getEntries()->getEditableSections() as $section) {
             if ($section->type !== Section::TYPE_SINGLE && $currentUser->can("createEntries:$section->uid")) {
+                // Only include the sites where some entry types are available
+                $entryTypesBySite = array_filter(array_map(
+                    fn(int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
+                    array_combine($section->getSiteIds(), $section->getSiteIds()),
+                ));
+                if (empty($entryTypesBySite)) {
+                    continue;
+                }
+
                 $sections[] = [
-                    'entryTypes' => $this->_entryTypes($section),
+                    'entryTypes' => $entryTypesBySite[$requestedSiteId] ?? reset($entryTypesBySite),
+                    'entryTypesBySite' => $entryTypesBySite,
                     'handle' => $section->handle,
                     'id' => (int)$section->id,
                     'name' => Craft::t('site', $section->name),
-                    'sites' => $section->getSiteIds(),
+                    'sites' => array_keys($entryTypesBySite),
                     'type' => $section->type,
                     'uid' => $section->uid,
                     'canSave' => $currentUser->can("saveEntries:$section->uid"),
@@ -765,11 +775,20 @@ JS;
         return $sections;
     }
 
-    private function _entryTypes(Section $section): array
+    private function _entryTypes(Section $section, int $siteId, User $currentUser): array
     {
+        // Get the entry types the same way EntriesController::actionCreate() will
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'siteId' => $siteId,
+        ]);
+        if ($section->maxAuthors !== 0) {
+            $entry->setAuthorIds([$currentUser->id]);
+        }
+
         $types = [];
 
-        foreach ($section->getEntryTypes() as $type) {
+        foreach ($entry->getAvailableEntryTypes() as $type) {
             $types[] = [
                 'handle' => $type->handle,
                 'id' => (int)$type->id,

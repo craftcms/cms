@@ -35,6 +35,9 @@ class CustomLanguage implements LanguageInterface
         $this->lastNamePrefixes = $this->normalizeKeys($lastNamePrefixes);
     }
 
+    /**
+     * @param string[] $strings
+     */
     private function normalizeKeys(array $strings): array
     {
         $normalized = [];

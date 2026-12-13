@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\Number;
 use craft\test\mockclasses\ToString;
 use craft\test\TestCase;
@@ -20,79 +21,48 @@ use craft\test\TestCase;
  */
 class NumberHelperTest extends TestCase
 {
-    /**
-     * @dataProvider wordDataProvider
-     * @param string $expected
-     * @param int $num
-     */
+    #[DataProvider('wordDataProvider')]
     public function testWord(string $expected, int $num): void
     {
         self::assertSame($expected, Number::word($num));
     }
 
-    /**
-     * @dataProvider upperAlphaDataProvider
-     * @param string $expected
-     * @param int $num
-     */
+    #[DataProvider('upperAlphaDataProvider')]
     public function testUpperAlpha(string $expected, int $num): void
     {
         self::assertSame($expected, Number::upperAlpha($num));
     }
 
-    /**
-     * @dataProvider lowerAlphaDataProvider
-     * @param string $expected
-     * @param int $num
-     */
+    #[DataProvider('lowerAlphaDataProvider')]
     public function testLowerAlpha(string $expected, int $num): void
     {
         self::assertSame($expected, Number::lowerAlpha($num));
     }
 
-    /**
-     * @dataProvider upperRomanDataProvider
-     * @param string $expected
-     * @param int $num
-     */
+    #[DataProvider('upperRomanDataProvider')]
     public function testUpperRoman(string $expected, int $num): void
     {
         self::assertSame($expected, Number::upperRoman($num));
     }
 
-    /**
-     * @dataProvider lowerRomanDataProvider
-     * @param string $expected
-     * @param int $num
-     */
+    #[DataProvider('lowerRomanDataProvider')]
     public function testLowerRoman(string $expected, int $num): void
     {
         self::assertSame($expected, Number::lowerRoman($num));
     }
 
-    /**
-     * @dataProvider makeNumericDataProvider
-     * @param mixed $expected
-     * @param mixed $var
-     */
+    #[DataProvider('makeNumericDataProvider')]
     public function testMakeNumeric(mixed $expected, mixed $var): void
     {
         self::assertSame($expected, Number::makeNumeric($var));
     }
 
-    /**
-     * @dataProvider isIntOrFloatDataProvider
-     * @param bool $expected
-     * @param mixed $value
-     */
+    #[DataProvider('isIntOrFloatDataProvider')]
     public function testIsIntOrFloat(bool $expected, mixed $value): void
     {
         self::assertSame($expected, Number::isIntOrFloat($value));
     }
 
-    /**
-     * @return array
-     */
     public static function makeNumericDataProvider(): array
     {
         $toStringClass = new ToString('50');
@@ -108,9 +78,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerRomanDataProvider(): array
     {
         return [
@@ -121,9 +88,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperRomanDataProvider(): array
     {
         return [
@@ -134,9 +98,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function wordDataProvider(): array
     {
         return [
@@ -148,9 +109,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperAlphaDataProvider(): array
     {
         return [
@@ -163,9 +121,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerAlphaDataProvider(): array
     {
         return [
@@ -178,9 +133,6 @@ class NumberHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isIntOrFloatDataProvider(): array
     {
         return [

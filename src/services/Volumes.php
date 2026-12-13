@@ -13,21 +13,26 @@ use craft\base\MemoizableArray;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
+use craft\enums\PropagationMethod;
 use craft\events\ConfigEvent;
 use craft\events\VolumeEvent;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 use craft\helpers\ProjectConfig as ProjectConfigHelper;
+use craft\helpers\Queue;
 use craft\helpers\StringHelper;
+use craft\i18n\Translation;
 use craft\models\FieldLayout;
 use craft\models\Volume;
 use craft\models\VolumeFolder;
+use craft\queue\jobs\ResaveElements;
 use craft\records\Volume as AssetVolumeRecord;
 use craft\records\VolumeFolder as VolumeFolderRecord;
 use Throwable;
 use yii\base\Component;
 use yii\base\InvalidArgumentException;
 use yii\base\InvalidConfigException;
+use yii\db\Expression;
 
 /**
  * Volumes service.
@@ -102,17 +107,15 @@ class Volumes extends Component
      */
     public function getAllVolumeIds(): array
     {
-        return array_values(array_map(fn(Volume $volume) => $volume->id, $this->getAllVolumes()));
+        return array_values(array_map(fn(Volume $volume): ?int => $volume->id, $this->getAllVolumes()));
     }
 
     /**
      * Returns all volume IDs that are viewable by the current user.
-     *
-     * @return array
      */
     public function getViewableVolumeIds(): array
     {
-        return array_values(array_map(fn(Volume $volume) => $volume->id, $this->getViewableVolumes()));
+        return array_values(array_map(fn(Volume $volume): ?int => $volume->id, $this->getViewableVolumes()));
     }
 
     /**
@@ -132,8 +135,6 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes.
-     *
-     * @return int
      */
     public function getTotalVolumes(): int
     {
@@ -142,12 +143,20 @@ class Volumes extends Component
 
     /**
      * Returns the total number of volumes that are viewable by the current user.
-     *
-     * @return int
      */
     public function getTotalViewableVolumes(): int
     {
         return count($this->getViewableVolumes());
+    }
+
+    /**
+     * Forgets the cached volumes, so they’re loaded again the next time they’re needed.
+     *
+     * @internal
+     */
+    public function reset(): void
+    {
+        $this->_volumes = null;
     }
 
     /**
@@ -157,12 +166,10 @@ class Volumes extends Component
      */
     private function _volumes(): MemoizableArray
     {
-        if (!isset($this->_volumes)) {
-            $this->_volumes = new MemoizableArray(
-                $this->_createVolumeQuery()->all(),
-                fn(array $result) => Craft::createObject(Volume::class, [$result]),
-            );
-        }
+        $this->_volumes ??= new MemoizableArray(
+            $this->_createVolumeQuery()->all(),
+            fn(array $result) => Craft::createObject(Volume::class, [$result]),
+        );
 
         return $this->_volumes;
     }
@@ -180,8 +187,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its ID.
      *
-     * @param int $volumeId
-     * @return Volume|null
      */
     public function getVolumeById(int $volumeId): ?Volume
     {
@@ -189,7 +194,6 @@ class Volumes extends Component
     }
 
     /**
-     * @return Volume
      * @throws InvalidConfigException
      * @since 4.0.0
      */
@@ -197,6 +201,7 @@ class Volumes extends Component
     {
         $volume = new Volume([
             'name' => Craft::t('app', 'Temporary Uploads'),
+            'propagationMethod' => PropagationMethod::All,
         ]);
 
         $fs = Craft::$app->getAssets()->getTempAssetUploadFs();
@@ -206,11 +211,6 @@ class Volumes extends Component
         return $volume;
     }
 
-    /**
-     * Get the user photo volume.
-     *
-     * @return Volume|null
-     */
     public function getUserPhotoVolume(): ?Volume
     {
         $uid = Craft::$app->getProjectConfig()->get('users.photoVolumeUid') ?? '';
@@ -220,8 +220,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its UID.
      *
-     * @param string $volumeUid
-     * @return Volume|null
      */
     public function getVolumeByUid(string $volumeUid): ?Volume
     {
@@ -231,8 +229,6 @@ class Volumes extends Component
     /**
      * Returns a volume by its handle.
      *
-     * @param string $handle
-     * @return Volume|null
      */
     public function getVolumeByHandle(string $handle): ?Volume
     {
@@ -242,8 +238,6 @@ class Volumes extends Component
     /**
      * Returns the config for the given volume.
      *
-     * @param Volume $volume
-     * @return array
      * @since 3.5.0
      * @deprecated in 4.0.0. Use [[Volume::getConfig()]] instead.
      */
@@ -317,8 +311,6 @@ class Volumes extends Component
 
     /**
      * Handle volume change
-     *
-     * @param ConfigEvent $event
      */
     public function handleChangedVolume(ConfigEvent $event): void
     {
@@ -344,7 +336,26 @@ class Volumes extends Component
             $volumeRecord->titleTranslationKeyFormat = $data['titleTranslationKeyFormat'] ?? null;
             $volumeRecord->altTranslationMethod = $data['altTranslationMethod'] ?? Field::TRANSLATION_METHOD_NONE;
             $volumeRecord->altTranslationKeyFormat = $data['altTranslationKeyFormat'] ?? null;
+            if (isset($data['propagationMethod'])) {
+                $volumeRecord->propagationMethod = $data['propagationMethod'];
+            } elseif ($isNewVolume) {
+                // The config was saved before the setting existed, so follow m261022_000000_volume_propagation_method:
+                // keep saving assets to all sites on multi-site installs
+                $isMultiSite = (new Query())
+                    ->from(Table::SITES)
+                    ->where(['dateDeleted' => null])
+                    ->count() > 1;
+                $volumeRecord->propagationMethod = ($isMultiSite ? PropagationMethod::All : PropagationMethod::Custom)->value;
+            }
+            // Otherwise keep the existing volume's value, which m261022_000000_volume_propagation_method set
             $volumeRecord->uid = $volumeUid;
+
+            // If assets are now saved to all sites, existing assets will need to be propagated to any sites they're missing from
+            $propagateAssets = (
+                !$isNewVolume &&
+                $volumeRecord->propagationMethod === PropagationMethod::All->value &&
+                $volumeRecord->propagationMethod !== $volumeRecord->getOldAttribute('propagationMethod')
+            );
 
             if (!empty($data['fieldLayouts'])) {
                 // Save the field layout
@@ -401,10 +412,29 @@ class Volumes extends Component
             /** @var Asset[] $assets */
             $assets = Asset::find()
                 ->volumeId($volumeRecord->id)
+                ->site('*')
+                ->unique()
                 ->trashed()
                 ->andWhere(['assets.deletedWithVolume' => true])
                 ->all();
             Craft::$app->getElements()->restoreElements($assets);
+        }
+
+        if ($propagateAssets) {
+            Queue::push(new ResaveElements([
+                'description' => Translation::prep('app', 'Resaving {name} assets', [
+                    'name' => $volumeRecord->name,
+                ]),
+                'elementType' => Asset::class,
+                'criteria' => [
+                    'volumeId' => $volumeRecord->id,
+                    'site' => '*',
+                    'unique' => true,
+                    'preferSites' => [Craft::$app->getSites()->getPrimarySite()->id],
+                    'status' => null,
+                ],
+                'updateSearchIndex' => true,
+            ]));
         }
 
         // Fire an 'afterSaveVolume' event
@@ -422,8 +452,6 @@ class Volumes extends Component
     /**
      * Reorders asset volumes.
      *
-     * @param array $volumeIds
-     * @return bool
      * @throws Throwable
      */
     public function reorderVolumes(array $volumeIds): bool
@@ -445,8 +473,6 @@ class Volumes extends Component
     /**
      * Ensures a top level folder exists that matches the model.
      *
-     * @param Volume $volume
-     * @return VolumeFolder
      * @deprecated in 4.5.0. [[Assets::getRootFolderByVolumeId()]] should be used instead.
      */
     public function ensureTopFolder(Volume $volume): VolumeFolder
@@ -461,8 +487,6 @@ class Volumes extends Component
     /**
      * Deletes an asset volume by its ID.
      *
-     * @param int $volumeId
-     * @return bool
      * @throws Throwable
      */
     public function deleteVolumeById(int $volumeId): bool
@@ -480,7 +504,6 @@ class Volumes extends Component
      * Deletes an asset volume.
      *
      * @param Volume $volume The volume to delete
-     * @return bool
      * @throws Throwable
      */
     public function deleteVolume(Volume $volume): bool
@@ -498,8 +521,6 @@ class Volumes extends Component
 
     /**
      * Handle volume getting deleted
-     *
-     * @param ConfigEvent $event
      */
     public function handleDeletedVolume(ConfigEvent $event): void
     {
@@ -527,6 +548,8 @@ class Volumes extends Component
             /** @var Asset[] $assets */
             $assets = Asset::find()
                 ->volumeId($volumeRecord->id)
+                ->site('*')
+                ->unique()
                 ->status(null)
                 ->all();
             $elementsService = Craft::$app->getElements();
@@ -576,8 +599,6 @@ class Volumes extends Component
 
     /**
      * Returns a DbCommand object prepped for retrieving volumes.
-     *
-     * @return Query
      */
     private function _createVolumeQuery(): Query
     {
@@ -607,6 +628,12 @@ class Volumes extends Component
         if ($db->columnExists(Table::VOLUMES, 'altTranslationMethod')) {
             $query->addSelect(['altTranslationMethod', 'altTranslationKeyFormat']);
         }
+        if ($db->columnExists(Table::VOLUMES, 'propagationMethod')) {
+            $query->addSelect(['propagationMethod']);
+        } else {
+            // Volumes propagated to all sites before the setting existed
+            $query->addSelect(['propagationMethod' => new Expression(sprintf("'%s'", PropagationMethod::All->value))]);
+        }
 
         return $query;
     }
@@ -614,9 +641,7 @@ class Volumes extends Component
     /**
      * Gets a volume's record by uid.
      *
-     * @param string $uid
      * @param bool $withTrashed Whether to include trashed volumes in search
-     * @return AssetVolumeRecord
      */
     private function _getVolumeRecord(string $uid, bool $withTrashed = false): AssetVolumeRecord
     {

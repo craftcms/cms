@@ -69,7 +69,7 @@ class Checkboxes extends BaseOptionsField
      */
     protected function inputHtml(mixed $value, ?ElementInterface $element, bool $inline): string
     {
-        if (!$this->customOptions && ArrayHelper::contains($value, fn(OptionData $option) => !$option->valid)) {
+        if (!$this->customOptions && ArrayHelper::contains($value, fn(OptionData $option): bool => !$option->valid)) {
             Craft::$app->getView()->setInitialDeltaValue($this->handle, null);
         }
 

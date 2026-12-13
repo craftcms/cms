@@ -8,6 +8,7 @@
 namespace craft\web\twig\nodes;
 
 use Craft;
+use Twig\Attribute\YieldReady;
 use Twig\Compiler;
 use Twig\Node\Node;
 
@@ -17,12 +18,11 @@ use Twig\Node\Node;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
+#[YieldReady]
 class RequireLoginNode extends Node
 {
     /**
      * Compiles a RequireLoginNode into PHP.
-     *
-     * @param Compiler $compiler
      */
     public function compile(Compiler $compiler): void
     {

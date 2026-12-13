@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\mail;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\User;
 use craft\enums\CmsEdition;
@@ -15,6 +16,9 @@ use craft\mail\Message;
 use craft\models\SystemMessage;
 use craft\test\TestCase;
 use craft\test\TestMailer;
+use craft\web\twig\CpExtension;
+use craft\web\View;
+use crafttests\fixtures\SitesFixture;
 use ReflectionException;
 use UnitTester;
 use yii\base\ErrorException;
@@ -32,24 +36,25 @@ use yii\web\ServerErrorHttpException;
  */
 class MailerTest extends TestCase
 {
-    /**
-     * @var TestMailer
-     */
     public TestMailer $mailer;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
+
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
 
     /**
      * Tests mail from key composition
      *
-     * @dataProvider fromKeyCompositionDataProvider
-     * @param string $key
-     * @param array $variables
      * @throws InvalidConfigException
      */
+    #[DataProvider('fromKeyCompositionDataProvider')]
     public function testFromKeyComposition(string $key, array $variables = []): void
     {
         $res = $this->mailer->composeFromKey($key, $variables);
@@ -128,7 +133,7 @@ class MailerTest extends TestCase
         $lastMessage = $this->tester->grabLastSentEmail();
 
         self::assertSame('Craft CMS || info@craftcms.com', $lastMessage->getSubject());
-        self::assertStringContainsString('info@craftcms.com || Craft CMS', $lastMessage->toString());
+        self::assertStringContainsString('info@craftcms.com || Craft CMS', (string) $lastMessage->toString());
     }
 
     /**
@@ -142,7 +147,7 @@ class MailerTest extends TestCase
         $this->_sendMail('test@craft.test');
 
         $lastMessage = $this->tester->grabLastSentEmail();
-        self::assertStringContainsString('Hello iam This is a name', $lastMessage->toString());
+        self::assertStringContainsString('Hello iam This is a name', (string) $lastMessage->toString());
     }
 
     /**
@@ -178,8 +183,34 @@ class MailerTest extends TestCase
     }
 
     /**
-     * @return array
+     * @see https://github.com/craftcms/cms/issues/20855
      */
+    public function testSendMailForOtherSiteRestoresTwig(): void
+    {
+        $view = Craft::$app->getView();
+        // createTwig() picks extensions based on the active template mode
+        $view->setTemplateMode(View::TEMPLATE_MODE_SITE);
+        $siteTwig = $view->getTwig();
+        $view->setTemplateMode(View::TEMPLATE_MODE_CP);
+        $cpTwig = $view->getTwig();
+
+        $otherSite = Craft::$app->getSites()->getSiteByHandle('testSite1');
+        self::assertNotSame(Craft::$app->getSites()->getCurrentSite()->id, $otherSite->id);
+
+        $message = $this->mailer->composeFromKey('account_activation', [
+            'user' => Craft::$app->getUsers()->getUserById(1),
+            'link' => 'https://craftcms.com',
+        ]);
+        $message->setTo('test@craft.test');
+        $message->siteId = $otherSite->id;
+        $this->mailer->send($message);
+
+        self::assertSame(View::TEMPLATE_MODE_CP, $view->getTemplateMode());
+        self::assertSame($cpTwig, $view->getTwig(View::TEMPLATE_MODE_CP));
+        self::assertSame($siteTwig, $view->getTwig(View::TEMPLATE_MODE_SITE));
+        self::assertTrue($view->getTwig()->hasExtension(CpExtension::class));
+    }
+
     public static function fromKeyCompositionDataProvider(): array
     {
         return [
@@ -188,7 +219,7 @@ class MailerTest extends TestCase
         ];
     }
 
-    protected function _sendMail(?string $to = null)
+    protected function _sendMail(?string $to = null): void
     {
         $user = Craft::$app->getUsers()->getUserById(1);
         $message = $this->mailer->composeFromKey('account_activation', [
@@ -205,13 +236,11 @@ class MailerTest extends TestCase
     }
 
     /**
-     * @param bool $isCpRequest
-     * @param string $desiredLang
      * @throws InvalidConfigException
      * @throws SiteNotFoundException
      * @throws ReflectionException
      */
-    protected function _testSendMailLanguage(bool $isCpRequest, string $desiredLang)
+    protected function _testSendMailLanguage(bool $isCpRequest, string $desiredLang): void
     {
         $this->setInaccessibleProperty(Craft::$app->getRequest(), '_isCpRequest', $isCpRequest);
 

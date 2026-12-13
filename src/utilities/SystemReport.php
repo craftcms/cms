@@ -61,7 +61,7 @@ class SystemReport extends Utility
                 continue;
             }
             if ($module instanceof Module) {
-                $modules[$id] = get_class($module);
+                $modules[$id] = $module::class;
             } elseif (is_string($module)) {
                 $modules[$id] = $module;
             } elseif (is_array($module) && isset($module['class'])) {
@@ -96,8 +96,6 @@ class SystemReport extends Utility
 
     /**
      * Returns application info.
-     *
-     * @return array
      */
     private static function _appInfo(): array
     {
@@ -125,11 +123,6 @@ class SystemReport extends Utility
         return $info;
     }
 
-    /**
-     * @param array $info
-     * @param string $label
-     * @param string $packageName
-     */
     private static function _addVersion(array &$info, string $label, string $packageName): void
     {
         try {
@@ -145,8 +138,6 @@ class SystemReport extends Utility
 
     /**
      * Returns the DB driver name and version
-     *
-     * @return string
      */
     private static function _dbDriver(): string
     {
@@ -158,8 +149,6 @@ class SystemReport extends Utility
 
     /**
      * Returns the image driver name and version
-     *
-     * @return string
      */
     private static function _imageDriver(): string
     {
@@ -176,8 +165,6 @@ class SystemReport extends Utility
 
     /**
      * Runs the requirements checker and returns its results.
-     *
-     * @return array
      */
     private static function _requirementResults(): array
     {

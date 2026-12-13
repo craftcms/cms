@@ -7,10 +7,17 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\base\FieldInterface;
 use craft\controllers\AppController;
 use craft\elements\User;
+use craft\helpers\Session;
+use craft\models\EntryType;
 use craft\test\TestCase;
+use crafttests\fixtures\EntryTypeFixture;
+use yii\caching\CacheInterface;
+use yii\web\BadRequestHttpException;
 
 /**
  * Unit tests for AppController
@@ -22,9 +29,16 @@ class AppControllerTest extends TestCase
 {
     private ?string $originalRequestMethod = null;
 
-    /**
-     * @dataProvider processApiResponseHeadersDataProvider
-     */
+    public function _fixtures(): array
+    {
+        return [
+            'entry-types' => [
+                'class' => EntryTypeFixture::class,
+            ],
+        ];
+    }
+
+    #[DataProvider('processApiResponseHeadersDataProvider')]
     public function testProcessApiResponseHeaders(bool $admin, bool $expectAllowTrials): void
     {
         Craft::$app->getUser()->setIdentity(new User([
@@ -57,6 +71,53 @@ class AppControllerTest extends TestCase
         ];
     }
 
+    public function testRenderComponentsOverrides(): void
+    {
+        $iconPath = dirname(__DIR__, 2) . '/_data/assets/files/craft-logo.svg';
+        $html = $this->renderComponents(EntryType::class, 1000, [
+            'name' => 'Overridden Name',
+            'icon' => $iconPath,
+        ])['components'][EntryType::class][1000][0];
+
+        self::assertStringContainsString('Overridden Name', (string) $html);
+        self::assertStringNotContainsString('<svg', (string) $html);
+    }
+
+    #[DataProvider('renderComponentsInvalidTypeDataProvider')]
+    public function testRenderComponentsInvalidType(string $type): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        $this->renderComponents($type, 'foo');
+    }
+
+    public static function renderComponentsInvalidTypeDataProvider(): array
+    {
+        return [
+            'class with a static get() method' => [Session::class],
+            'interface extending Chippable' => [FieldInterface::class],
+        ];
+    }
+
+    private function renderComponents(string $type, mixed $id, array $overrides = []): array
+    {
+        Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => false]));
+        $_SERVER['REQUEST_METHOD'] = 'POST';
+        $request = Craft::$app->getRequest();
+        $request->setIsCpRequest(true);
+        $request->getHeaders()->set('Accept', 'application/json');
+        $request->setBodyParams([
+            'components' => [
+                ['type' => $type, 'id' => $id, 'instances' => [['showThumb' => true, 'overrides' => $overrides]]],
+            ],
+        ]);
+
+        $controller = new AppController('app', Craft::$app);
+        return $controller->actionRenderComponents()->data;
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
     private function processApiResponseHeaders(array $headers): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -76,6 +137,7 @@ class AppControllerTest extends TestCase
     private function clearCache(): void
     {
         $cache = Craft::$app->getCache();
+        $this->assertInstanceOf(CacheInterface::class, $cache);
         $cache->delete($this->allowTrialsCacheKey());
         $cache->delete('licensedDomain');
     }

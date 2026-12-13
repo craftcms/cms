@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\models\Site;
 use craft\services\Sites;
@@ -26,14 +27,8 @@ use yii\web\BadRequestHttpException;
  */
 class RequestTest extends TestCase
 {
-    /**
-     * @var Request
-     */
     protected Request $request;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -43,6 +38,25 @@ class RequestTest extends TestCase
                 'class' => SitesFixture::class,
             ],
         ];
+    }
+
+    public function testIgnoresRewriteUrlHeader(): void
+    {
+        $oldServer = $_SERVER;
+        $_SERVER = array_merge($oldServer, [
+            'REQUEST_URI' => '/foo/bar',
+            'SCRIPT_NAME' => '/index.php',
+            'SERVER_NAME' => 'craft.test',
+            'HTTP_X_REWRITE_URL' => '/actions/users/session-info',
+        ]);
+
+        // trustedHosts defaults to ['any'] in Craft, which keeps the header from being filtered out
+        $request = new Request(['trustedHosts' => ['any']]);
+        self::assertSame('/foo/bar', $request->getUrl());
+        self::assertSame('foo/bar', $request->getPathInfo());
+        self::assertFalse($request->getIsActionRequest());
+
+        $_SERVER = $oldServer;
     }
 
     /**
@@ -60,7 +74,7 @@ class RequestTest extends TestCase
         ]);
         $request = new Request();
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('foo/bar/baz', $request->getPathInfo());
+        self::assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -78,7 +92,7 @@ class RequestTest extends TestCase
             'sites' => $sites,
         ]);
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -92,7 +106,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -107,7 +121,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed at web root
         $_SERVER = array_merge($oldServer, [
@@ -122,7 +136,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('foo/bar/baz', $request->getPathInfo());
+        self::assertSame('foo/bar/baz', $request->getPathInfo());
 
         // Site request: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -133,7 +147,7 @@ class RequestTest extends TestCase
         ]);
         $request = new Request();
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         // Site request without base URI: Craft installed in subfolder
         // https://github.com/craftcms/cms/issues/6579
@@ -152,7 +166,7 @@ class RequestTest extends TestCase
             'sites' => $sites,
         ]);
         self::assertEquals(false, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        self::assertSame('baz', $request->getPathInfo());
 
         // Implicit control panel request: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -166,7 +180,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        self::assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request with control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -181,7 +195,7 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('baz', $request->getPathInfo());
+        self::assertSame('baz', $request->getPathInfo());
 
         // Explicit control panel request without control panel trigger: Craft installed in subfolder
         $_SERVER = array_merge($oldServer, [
@@ -196,17 +210,12 @@ class RequestTest extends TestCase
             'generalConfig' => $generalConfig,
         ]);
         self::assertEquals(true, $request->getIsCpRequest());
-        self::assertEquals('bar/baz', $request->getPathInfo());
+        self::assertSame('bar/baz', $request->getPathInfo());
 
         $_SERVER = $oldServer;
     }
 
-    /**
-     * @dataProvider isMobileBrowserDataProvider
-     * @param bool $expected
-     * @param string $userAgent
-     * @param bool $detectTablets
-     */
+    #[DataProvider('isMobileBrowserDataProvider')]
     public function testIsMobileBrowser(bool $expected, string $userAgent, bool $detectTablets = false): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
@@ -221,7 +230,7 @@ class RequestTest extends TestCase
         $this->request->setBodyParams(['test' => 'RAAA']);
         self::assertSame('RAAA', $this->request->getRequiredParam('test'));
 
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredParam('not-a-param');
         });
     }
@@ -258,7 +267,7 @@ class RequestTest extends TestCase
     public function testGetRequiredQueryParam(): void
     {
         $this->request->setBodyParams(['bodyTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredQueryParam('bodyTest');
         });
 
@@ -272,7 +281,7 @@ class RequestTest extends TestCase
     public function testGetRequiredBodyParam(): void
     {
         $this->request->setQueryParams(['queryTest' => 'RAAA']);
-        $this->tester->expectThrowable(BadRequestHttpException::class, function() {
+        $this->tester->expectThrowable(BadRequestHttpException::class, function(): void {
             $this->request->getRequiredBodyParam('queryTest');
         });
 
@@ -280,15 +289,12 @@ class RequestTest extends TestCase
         self::assertSame('RAAA', $this->request->getRequiredBodyParam('bodyTest'));
     }
 
-    /**
-     * @dataProvider getUserIpDataProvider
-     * @param string|null $expected
-     * @param string|null $headerName
-     * @param string|null $headerValue
-     * @param int $filterOptions
-     */
+    #[DataProvider('getUserIpDataProvider')]
     public function testGetUserIp(?string $expected, ?string $headerName, ?string $headerValue, int $filterOptions = 0): void
     {
+        // trustedHosts defaults to ['any'] in Craft
+        $this->request->trustedHosts = ['any'];
+
         if ($headerName !== null) {
             $this->request->getHeaders()->set($headerName, $headerValue);
         }
@@ -296,15 +302,21 @@ class RequestTest extends TestCase
         self::assertSame($expected, $this->request->getUserIP($filterOptions));
     }
 
-    /**
-     * @dataProvider getClientOsDataProvider
-     * @param string $expected
-     * @param string $userAgent
-     */
+    #[DataProvider('getClientOsDataProvider')]
     public function testGetClientOs(string $expected, string $userAgent): void
     {
         $this->request->getHeaders()->set('User-Agent', $userAgent);
         self::assertSame($expected, $this->request->getClientOs());
+    }
+
+    #[DataProvider('getUserIpTrustedHostsDataProvider')]
+    public function testGetUserIpTrustedHosts(string $expected, array $trustedHosts, string $headerName, string $headerValue): void
+    {
+        // The connection comes from 1.1.1.1 (see TestSetup)
+        $this->request->trustedHosts = $trustedHosts;
+        $this->request->getHeaders()->set($headerName, $headerValue);
+
+        self::assertSame($expected, $this->request->getUserIP());
     }
 
     /**
@@ -362,13 +374,9 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @dataProvider getParamDataProvider
-     * @param mixed $expected
-     * @param mixed $defaultValue
-     * @param array $params
-     * @param string|null $name
      * @throws ReflectionException
      */
+    #[DataProvider('getParamDataProvider')]
     public function testGetParam(mixed $expected, mixed $defaultValue, array $params, ?string $name): void
     {
         self::assertSame($expected, $this->_getParam($name, $defaultValue, $params));
@@ -392,7 +400,7 @@ class RequestTest extends TestCase
         self::assertFalse($this->request->getHeaders()->has('X-Craft-Preview-Token'));
 
         $this->request->setQueryParams(['x-craft-preview' => 'foobar']);
-        self::assertEquals('foobar', $this->request->getPreviewParam());
+        self::assertSame('foobar', $this->request->getPreviewParam());
 
         $this->request->setQueryParams([]);
         self::assertNull($this->request->getPreviewParam());
@@ -408,11 +416,24 @@ class RequestTest extends TestCase
 
         $this->request->getHeaders()->remove('X-Craft-Preview-Token');
         self::assertNull($this->request->getPreviewParam());
+
+        $this->request->setQueryParams(['x-craft-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
+        self::assertFalse($this->request->getIsPreview());
+
+        $this->request->setQueryParams(['x-craft-live-preview' => ['foobar']]);
+        self::assertNull($this->request->getPreviewParam());
     }
 
-    /**
-     * @dataProvider acceptsDataProvider
-     */
+    public function testArrayTokenParamIsInvalid(): void
+    {
+        $this->request->setQueryParams([Craft::$app->getConfig()->getGeneral()->tokenParam => ['foobar']]);
+        self::assertTrue($this->request->getHasInvalidToken());
+        self::assertFalse($this->request->getHadToken());
+        self::assertNull($this->request->getToken());
+    }
+
+    #[DataProvider('acceptsDataProvider')]
     public function testAccepts(bool $expected, string $contentType, array $accepts): void
     {
         $request = $this->make(Request::class, [
@@ -423,8 +444,6 @@ class RequestTest extends TestCase
 
     /**
      * https://deviceatlas.com/blog/list-of-user-agent-strings
-     *
-     * @return array
      */
     public static function isMobileBrowserDataProvider(): array
     {
@@ -465,9 +484,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getUserIpDataProvider(): array
     {
         return [
@@ -485,9 +501,35 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
+    public static function getUserIpTrustedHostsDataProvider(): array
+    {
+        return [
+            // no trusted hosts: headers are ignored
+            ['1.1.1.1', [], 'Client-IP', '123.123.123.123'],
+            ['1.1.1.1', [], 'X-Cluster-Client-IP', '123.123.123.123'],
+            // the connection doesn't come from a trusted host
+            ['1.1.1.1', ['10.0.0.0/8'], 'Client-IP', '123.123.123.123'],
+            ['1.1.1.1', ['10.0.0.0/8'], 'Forwarded-For', '123.123.123.123'],
+            // the connection comes from a trusted host
+            ['123.123.123.123', ['1.1.1.1'], 'Client-IP', '123.123.123.123'],
+            // the trusted host is only trusted for other headers
+            ['1.1.1.1', ['1.1.1.1' => ['X-Forwarded-For']], 'Client-IP', '123.123.123.123'],
+            ['123.123.123.123', ['1.1.1.1' => ['X-Forwarded-For']], 'X-Forwarded-For', '123.123.123.123'],
+            // IPs the client added before the first untrusted IP are ignored
+            ['123.123.123.123', ['1.1.1.1', '10.0.0.0/8'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123, 10.0.0.2'],
+            ['123.123.123.123', ['1.1.1.1'], 'Client-IP', '6.6.6.6, 123.123.123.123'],
+            // an invalid entry stops the walk, so nothing before it is used
+            ['1.1.1.1', ['1.1.1.1'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123:54321'],
+            ['123.123.123.123', ['1.1.1.1', '10.0.0.0/8'], 'X-Forwarded-For', '6.6.6.6, foo, 123.123.123.123, 10.0.0.2'],
+            // a proxy only trusted for other headers counts as untrusted for this one
+            ['10.0.0.2', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => ['X-Forwarded-Proto']], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            ['10.0.0.2', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => []], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            ['6.6.6.6', ['1.1.1.1' => ['X-Forwarded-For'], '10.0.0.2' => ['x-forwarded-for']], 'X-Forwarded-For', '6.6.6.6, 10.0.0.2'],
+            // when every host is trusted, the first IP is used
+            ['6.6.6.6', ['any'], 'X-Forwarded-For', '6.6.6.6, 123.123.123.123'],
+        ];
+    }
+
     public static function getClientOsDataProvider(): array
     {
         return [
@@ -498,9 +540,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function getParamDataProvider(): array
     {
         return [
@@ -512,9 +551,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function checkRequestSpecialPathDataProvider(): array
     {
         return [
@@ -524,9 +560,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function acceptsDataProvider(): array
     {
         return [
@@ -552,10 +585,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string|null $name
-     * @param mixed $defaultValue
-     * @param array $params
-     * @return mixed
      * @throws ReflectionException
      */
     private function _getParam(?string $name, mixed $defaultValue, array $params): mixed
@@ -564,8 +593,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @param string $token
-     * @return mixed
      * @throws ReflectionException
      */
     private function _isCsrfValidForUser(string $token): mixed
@@ -574,7 +601,6 @@ class RequestTest extends TestCase
     }
 
     /**
-     * @return mixed
      * @throws ReflectionException
      */
     private function _generateCsrfToken(): mixed
@@ -585,7 +611,7 @@ class RequestTest extends TestCase
     /**
      *
      */
-    private function _setMockUser()
+    private function _setMockUser(): void
     {
         Craft::$app->getUser()->setIdentity(
             Craft::$app->getUsers()->getUserById(1)

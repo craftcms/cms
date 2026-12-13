@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\ColorValidator;
@@ -22,19 +23,10 @@ use UnitTester;
  */
 class ColorValidatorTest extends TestCase
 {
-    /**
-     * @var ColorValidator
-     */
     protected ColorValidator $colorValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -45,11 +37,7 @@ class ColorValidatorTest extends TestCase
         self::assertSame('/^(?:#[0-9a-f]{6}|transparent)$/', $this->colorValidator->pattern);
     }
 
-    /**
-     * @dataProvider normalizeColorDataProvider
-     * @param string $expected
-     * @param string $color
-     */
+    #[DataProvider('normalizeColorDataProvider')]
     public function testNormalizeColor(string $expected, string $color): void
     {
         self::assertSame($expected, ColorValidator::normalizeColor($color));
@@ -60,22 +48,30 @@ class ColorValidatorTest extends TestCase
      */
     public function testNormalizeColorException(): void
     {
-        $this->tester->expectThrowable(ErrorException::class, function() {
+        $this->tester->expectThrowable(ErrorException::class, function(): void {
             ColorValidator::normalizeColor('');
         });
     }
 
-    /**
-     * @dataProvider colorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
-     */
+    #[DataProvider('colorValidatorAttributesDataProvider')]
     public function testAttributeValidation(string $input, bool $mustValidate): void
     {
         $this->model->exampleParam = $input;
 
         $this->colorValidator->validateAttribute($this->model, 'exampleParam');
+        $this->_assertValidation($mustValidate);
+    }
 
+    #[DataProvider('alphaColorValidatorAttributesDataProvider')]
+    public function testAlphaAttributeValidation(string $input, bool $mustValidate): void
+    {
+        $this->model->exampleParam = $input;
+        (new ColorValidator(['allowAlpha' => true]))->validateAttribute($this->model, 'exampleParam');
+        $this->_assertValidation($mustValidate);
+    }
+
+    private function _assertValidation(bool $mustValidate): void
+    {
         if (!$mustValidate) {
             self::assertArrayHasKey('exampleParam', $this->model->getErrors());
         } else {
@@ -86,9 +82,6 @@ class ColorValidatorTest extends TestCase
         $this->model->exampleParam = null;
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeColorDataProvider(): array
     {
         return [
@@ -99,13 +92,13 @@ class ColorValidatorTest extends TestCase
             ['#!!@@##', '!@#'],
             'three-chars-becomes-six' => ['#aassdd', 'asd'],
             ['#aassdd', 'ASD'],
-            ['#a22d', 'a22d'],
+            'four-chars-becomes-eight' => ['#aa2222dd', 'a22d'],
+            ['#aabbcc80', '#AABBCC80'],
+            'opaque-alpha-is-dropped' => ['#aabbcc', '#aabbccff'],
+            'opaque-shorthand-alpha-is-dropped' => ['#aabbcc', '#abcf'],
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function colorValidatorAttributesDataProvider(): array
     {
         return [
@@ -116,12 +109,29 @@ class ColorValidatorTest extends TestCase
             ['fffc10e', false],
             ['xxx', false],
             ['#ffc1', false],
+            ['#ffc10e80', false],
+            ['#ffc10eff', true],
             ['#ffc1e', false],
             ['#ff', false],
             ['#f', false],
             ['#', false],
             ['rgba(255, 0, 0, 0.2)', false],
             ['255, 0, 0, 0.2', false],
+        ];
+    }
+
+    public static function alphaColorValidatorAttributesDataProvider(): array
+    {
+        return [
+            ['#ffc10e', true],
+            ['#ffc10e80', true],
+            ['ffc10e80', true],
+            ['#ffc1', true],
+            ['transparent', true],
+            ['#ffc10e8', false],
+            ['#ffc10e800', false],
+            ['#ffc10egg', false],
+            ['rgba(255, 0, 0, 0.2)', false],
         ];
     }
 

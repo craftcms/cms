@@ -322,7 +322,6 @@ abstract class Migration extends \yii\db\Migration
         }
 
         $schema = $this->db->getSchema();
-        $schema->maxObjectNameLength = 10;
         $table = $schema->getRawTableName($table);
         $tableLength = strlen($table);
         $i = 0;
@@ -520,9 +519,6 @@ abstract class Migration extends \yii\db\Migration
         $this->endCommand($time);
     }
 
-    /**
-     * @param Throwable $e
-     */
     private function _printException(Throwable $e): void
     {
         // Copied from \yii\db\Migration::printException(), only because it’s private

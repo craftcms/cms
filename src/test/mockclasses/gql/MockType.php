@@ -17,12 +17,10 @@ class MockType extends ScalarType
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return MockType
      */
     public static function getType(): MockType
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self());
     }
 
     /**

@@ -8,9 +8,11 @@
 namespace craft\models;
 
 use craft\base\Model;
+use craft\elements\User;
 use craft\helpers\StringHelper;
 use craft\records\GqlSchema as GqlSchemaRecord;
 use craft\validators\UniqueValidator;
+use Stringable;
 
 /**
  * GraphQL schema class
@@ -18,7 +20,7 @@ use craft\validators\UniqueValidator;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
-class GqlSchema extends Model
+class GqlSchema extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -40,10 +42,17 @@ class GqlSchema extends Model
      */
     public bool $isPublic = false;
 
-    /**
-     * @var string|null $uid
-     */
     public ?string $uid = null;
+
+    /**
+     * @var User|null The user an authenticated schema was created for.
+     *
+     * Schema components should limit their results to what this user is permitted to access.
+     *
+     * @see \craft\services\Gql::getSchemaForUser()
+     * @since 5.12.0
+     */
+    public ?User $user = null;
 
     /**
      * @var array Instance cache for the extracted scope pairs
@@ -69,19 +78,15 @@ class GqlSchema extends Model
 
     /**
      * Use the translated group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
-        return $this->name;
+        return (string) $this->name;
     }
 
     /**
      * Return whether this schema can perform an action
      *
-     * @param string $name
-     * @return bool
      */
     public function has(string $name): bool
     {
@@ -91,7 +96,6 @@ class GqlSchema extends Model
     /**
      * Return all scope pairs.
      *
-     * @return array
      * @since 3.3.16
      */
     public function getAllScopePairs(): array
@@ -99,7 +103,7 @@ class GqlSchema extends Model
         if (!empty($this->_cachedPairs)) {
             return $this->_cachedPairs;
         }
-        foreach ((array)$this->scope as $permission) {
+        foreach ($this->scope as $permission) {
             if (preg_match('/:([\w-]+)$/', $permission, $matches)) {
                 $action = $matches[1];
                 $permission = StringHelper::removeRight($permission, ':' . $action);
@@ -117,8 +121,6 @@ class GqlSchema extends Model
     /**
      * Return all scope pairs.
      *
-     * @param string $action
-     * @return array
      * @since 3.3.16
      */
     public function getAllScopePairsForAction(string $action = 'read'): array
@@ -130,14 +132,13 @@ class GqlSchema extends Model
     /**
      * Returns the schema’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array
     {
         $config = [
             'name' => $this->name,
-            'isPublic' => (bool)$this->isPublic,
+            'isPublic' => $this->isPublic,
         ];
 
         if ($this->scope) {

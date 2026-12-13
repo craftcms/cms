@@ -22,19 +22,10 @@ use FunctionalTester;
  */
 class PageRenderChecksCest
 {
-    /**
-     * @var string
-     */
     public string $cpTrigger;
 
-    /**
-     * @var User|null
-     */
     public ?User $currentUser = null;
 
-    /**
-     * @param FunctionalTester $I
-     */
     public function _before(FunctionalTester $I)
     {
         $this->currentUser = User::find()
@@ -48,8 +39,6 @@ class PageRenderChecksCest
     }
 
     /**
-     * @param FunctionalTester $I
-     * @param Example $example
      * @dataProvider pagesDataProvider
      */
     public function test200Page(FunctionalTester $I, Example $example)
@@ -70,7 +59,7 @@ class PageRenderChecksCest
     }
 
     /**
-     * @return array
+     * @return array<int, array<string, array<int, array<string, string>>|string>>
      */
     protected function pagesDataProvider(): array
     {
@@ -145,7 +134,13 @@ class PageRenderChecksCest
             [
                 'url' => '/settings/assets', 'title' => 'Volumes - Asset Settings', 'extraContent' => [
                 ['rendered' => 'New volume'],
+                ['rendered' => 'Filesystems'],
                 ['rendered' => 'Image Transforms'],
+            ],
+            ],
+            [
+                'url' => '/settings/assets/filesystems', 'title' => 'Filesystems - Asset Settings', 'extraContent' => [
+                ['rendered' => 'New filesystem'],
             ],
             ],
             [

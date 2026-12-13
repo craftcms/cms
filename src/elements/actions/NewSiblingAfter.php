@@ -35,11 +35,9 @@ class NewSiblingAfter extends ElementAction
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Create a new {type} after', [
-                'type' => $elementType::lowerDisplayName(),
-            ]);
-        }
+        $this->label ??= Craft::t('app', 'Create a new {type} after', [
+            'type' => $elementType::lowerDisplayName(),
+        ]);
     }
 
     /**
@@ -55,7 +53,7 @@ class NewSiblingAfter extends ElementAction
      */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $newSiblingUrl) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type, $newSiblingUrl): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

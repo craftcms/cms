@@ -22,16 +22,6 @@ use Twig\TokenStream;
 class RegisterResourceTokenParser extends AbstractTokenParser
 {
     /**
-     * @var string The tag name
-     */
-    public string $tag;
-
-    /**
-     * @var string The View method the tag represents
-     */
-    public string $method;
-
-    /**
      * @var bool Whether the tag supports a tag pair mode for capturing the JS/CSS
      */
     public bool $allowTagPair = false;
@@ -62,11 +52,8 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      * @param string $method the View method the tag represents
      * @param array $config name-value pairs that will be used to initialize the object properties
      */
-    public function __construct(string $tag, string $method, array $config = [])
+    public function __construct(public string $tag, public string $method, array $config = [])
     {
-        $this->tag = $tag;
-        $this->method = $method;
-
         if (!empty($config)) {
             Craft::configure($this, $config);
         }
@@ -133,7 +120,7 @@ class RegisterResourceTokenParser extends AbstractTokenParser
 
         if ($capture) {
             // Tag pair. Capture the value.
-            $nodes['value'] = $this->parser->subparse([$this, 'decideBlockEnd'], true);
+            $nodes['value'] = $this->parser->subparse($this->decideBlockEnd(...), true);
             $stream->expect(Token::BLOCK_END_TYPE);
         }
 
@@ -158,10 +145,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
         return $this->tag;
     }
 
-    /**
-     * @param Token $token
-     * @return bool
-     */
     public function decideBlockEnd(Token $token): bool
     {
         return $token->test('end' . strtolower($this->tag));
@@ -171,7 +154,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      * Returns whether the next token in the stream is a position param.
      *
      * @param TokenStream $stream The Twig token stream
-     * @return bool
      */
     private function _testPositionParam(TokenStream $stream): bool
     {
@@ -185,7 +167,6 @@ class RegisterResourceTokenParser extends AbstractTokenParser
      * Returns whether the next token in the stream is an options param.
      *
      * @param TokenStream $stream The Twig token stream
-     * @return bool
      */
     private function _testOptionsParam(TokenStream $stream): bool
     {

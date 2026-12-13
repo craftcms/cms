@@ -36,6 +36,7 @@ use craft\gql\interfaces\elements\Address as AddressGqlInterface;
 use craft\gql\resolvers\elements\Address as AddressResolver;
 use craft\gql\types\input\Addresses as AddressesInput;
 use craft\helpers\Db;
+use craft\helpers\ElementHelper;
 use craft\helpers\Gql;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
@@ -123,6 +124,11 @@ class Addresses extends Field implements
                 "[[elements_owners_$ns.ownerId]]" => new Expression('[[elements.id]]'),
             ]);
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -137,7 +143,7 @@ class Addresses extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id) => $id instanceof Address ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn($id): ?int => $id instanceof Address ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["addresses_$ns.id" => $ids]);
         }
@@ -197,7 +203,7 @@ class Addresses extends Field implements
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(ElementInterface $owner) => $this->createAddressQuery($owner),
+                fn(ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -270,14 +276,27 @@ class Addresses extends Field implements
         $elementsService = Craft::$app->getElements();
         $owner = $element->getOwner();
 
-        if (!$elementsService->canSave($owner, $user)) {
+        if (!$owner) {
             return false;
         }
 
-        // addresses don't support drafts, so make sure they can edit the canonical owner too
-        $canonicalOwner = $owner->getCanonical(true);
-        if ($canonicalOwner !== $owner && !$elementsService->canSave($canonicalOwner, $user)) {
-            return false;
+        if (!$elementsService->canSave($owner, $user)) {
+            // Check all the owners. Maybe the user can save one of the other ones?
+            if ($owner->getIsRevision()) {
+                return false;
+            }
+
+            $authorized = false;
+            foreach ($element->getOwners(['revisions' => false]) as $o) {
+                if ($o->id !== $owner->id && $elementsService->canSave($o, $user)) {
+                    $authorized = true;
+                    break;
+                }
+            }
+
+            if (!$authorized) {
+                return false;
+            }
         }
 
         // If this is a new address, make sure we aren't hitting the Max Addresses limit
@@ -514,14 +533,15 @@ class Addresses extends Field implements
             }
 
             if (isset($addressData['fields'])) {
-                foreach ($addressData['fields'] as $fieldHandle => $fieldValue) {
-                    try {
-                        if ($fromRequest) {
-                            $address->setFieldValueFromRequest($fieldHandle, $fieldValue);
-                        } else {
+                if ($fromRequest) {
+                    // Respect field layout conditions
+                    ElementHelper::setNestedFieldValuesFromRequest($address, $addressData['fields']);
+                } else {
+                    foreach ($addressData['fields'] as $fieldHandle => $fieldValue) {
+                        try {
                             $address->setFieldValue($fieldHandle, $fieldValue);
+                        } catch (InvalidFieldException) {
                         }
-                    } catch (InvalidFieldException) {
                     }
                 }
             }
@@ -552,7 +572,7 @@ class Addresses extends Field implements
                 ElementQuery::EVENT_BEFORE_PREPARE => function(
                     CancelableEvent $event,
                     AddressQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously
@@ -677,7 +697,7 @@ class Addresses extends Field implements
         $view = Craft::$app->getView();
         $id = sprintf('action-copy-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn($id, $fieldId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -760,9 +780,6 @@ JS, [
         $config += [
             'allowedViewModes' => [ElementIndexViewMode::Cards],
             'pageSize' => $this->pageSize ?? 50,
-            // addresses don't have drafts, but in this particular context we need to allow drafts,
-            // so that addresses show while adding them via slideout in the element index view mode
-            'canHaveDrafts' => true,
         ];
 
         return $this->addressManager()->getIndexHtml($owner, $config);
@@ -807,7 +824,7 @@ JS, [
             $invalidAddressIds = [];
             $scenario = $element->getScenario();
 
-            foreach ($addresses as $i => $address) {
+            foreach ($addresses as $address) {
                 /** @var Address $address */
                 if (
                     $scenario === Element::SCENARIO_ESSENTIALS ||
@@ -905,7 +922,7 @@ JS, [
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];

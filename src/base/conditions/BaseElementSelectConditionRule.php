@@ -46,8 +46,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the element source(s) that the element can be selected from.
-     *
-     * @return array|null
      */
     protected function sources(): ?array
     {
@@ -56,8 +54,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the element condition that filters which elements can be selected.
-     *
-     * @return ElementConditionInterface|null
      */
     protected function selectionCondition(): ?ElementConditionInterface
     {
@@ -66,8 +62,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the criteria that determines which elements can be selected.
-     *
-     * @return array|null
      */
     protected function criteria(): ?array
     {
@@ -77,7 +71,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     /**
      * Returns whether multiple elements can be selected.
      *
-     * @return bool
      * @since 5.6.0
      */
     protected function allowMultiple(): bool
@@ -88,7 +81,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     /**
      * Defines the element select config.
      *
-     * @return array
      * @since 5.5.0
      */
     protected function elementSelectConfig(): array
@@ -133,7 +125,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             }
 
             return array_values(array_filter(array_map(
-                fn(string $elementId) => (int)trim($elementId),
+                fn(string $elementId): int => (int)trim($elementId),
                 explode(',', $elementIds),
             )));
         }
@@ -142,14 +134,13 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @param array|int|string|null $elementIds
      * @phpstan-param array<int|string>|int|string|null $elementIds
      * @since 5.6.0
      */
     public function setElementIds(array|int|string|null $elementIds): void
     {
         if (is_array($elementIds)) {
-            $elementIds = array_map(fn($id) => (int)$id, $elementIds);
+            $elementIds = array_map(fn($id): int => (int)$id, $elementIds);
         } elseif (is_numeric($elementIds)) {
             $elementIds = [(int)$elementIds];
         }
@@ -159,7 +150,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
 
     /**
      * @param bool $parse Whether to parse the value for an environment variable
-     * @return int|string|null
      */
     public function getElementId(bool $parse = true): int|string|null
     {
@@ -168,7 +158,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @param array|int|string|null $elementId
      * @phpstan-param array<int|string>|int|string|null $elementId
      */
     public function setElementId(array|int|string|null $elementId): void
@@ -200,7 +189,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
 
             return Cp::autosuggestFieldHtml([
                 'suggestEnvVars' => true,
-                'suggestionFilter' => fn($value) => is_int($value) && $value > 0,
+                'suggestionFilter' => fn($value): bool => is_int($value) && $value > 0,
                 'required' => true,
                 'id' => 'elementIds',
                 'class' => 'code',
@@ -253,7 +242,6 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
      *
      * @param ElementInterface|int|array|null $value
      * @phpstan-param ElementInterface|int|array<ElementInterface|int>|null $value
-     * @return bool
      */
     protected function matchValue(mixed $value): bool
     {

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\enums\LicenseKeyStatus;
 use craft\helpers\StringHelper;
@@ -17,7 +18,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use function base64_decode;
 use function mb_strlen;
-use function mb_strpos;
 use function serialize;
 use const ENT_QUOTES;
 
@@ -58,38 +58,21 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider afterFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
-     */
+    #[DataProvider('afterFirstDataProvider')]
     public function testAfterFirst(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
         $actual = StringHelper::afterFirst($string, $separator, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider afterLastDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
-     */
+    #[DataProvider('afterLastDataProvider')]
     public function testAfterLast(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
         $actual = StringHelper::afterLast($string, $separator, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider appendDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $append
-     */
+    #[DataProvider('appendDataProvider')]
     public function testAppend(string $expected, string $string, string $append): void
     {
         $actual = StringHelper::append($string, $append);
@@ -136,25 +119,14 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider atDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $position
-     */
+    #[DataProvider('atDataProvider')]
     public function testAt(string $expected, string $string, int $position): void
     {
         $actual = StringHelper::at($string, $position);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider beforeFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
-     */
+    #[DataProvider('beforeFirstDataProvider')]
     public function testBeforeFirst(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
         $actual = StringHelper::beforeFirst($string, $separator, $caseSensitive);
@@ -162,13 +134,7 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, StringHelper::substringOf($string, 'b', true, $caseSensitive));
     }
 
-    /**
-     * @dataProvider beforeLastDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $separator
-     * @param bool $caseSensitive
-     */
+    #[DataProvider('beforeLastDataProvider')]
     public function testBeforeLast(string $expected, string $string, string $separator, bool $caseSensitive = true): void
     {
         $actual = StringHelper::beforeLast($string, $separator, $caseSensitive);
@@ -176,25 +142,14 @@ class StringHelperTest extends TestCase
         self::assertSame($expected, StringHelper::lastSubstringOf($string, 'b', true, $caseSensitive));
     }
 
-    /**
-     * @dataProvider betweenDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $firstChar
-     * @param string $secondChar
-     * @param int|null $offset
-     */
+    #[DataProvider('betweenDataProvider')]
     public function testBetween(string $expected, string $string, string $firstChar, string $secondChar, ?int $offset = null): void
     {
         $actual = StringHelper::between($string, $firstChar, $secondChar, $offset);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider camelCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('camelCaseDataProvider')]
     public function testCamelCase(string $expected, string $string): void
     {
         $actual = StringHelper::camelCase($string);
@@ -202,10 +157,9 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider charsAsArrayDataProvider
      * @param string[] $expected
-     * @param string $string
      */
+    #[DataProvider('charsAsArrayDataProvider')]
     public function testCharsAsArray(array $expected, string $string): void
     {
         $actual = StringHelper::charsAsArray($string);
@@ -213,12 +167,9 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider containsAllDataProvider
-     * @param bool $expected
-     * @param string $haystack
      * @param string[] $needles
-     * @param bool $caseSensitive
      */
+    #[DataProvider('containsAllDataProvider')]
     public function testContainsAll(bool $expected, string $haystack, array $needles, bool $caseSensitive = true): void
     {
         $actual = StringHelper::containsAll($haystack, $needles, $caseSensitive);
@@ -226,45 +177,30 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider containsAnyDataProvider
-     * @param bool $expected
-     * @param string $haystack
      * @param string[] $needles
-     * @param bool $caseSensitive
      */
+    #[DataProvider('containsAnyDataProvider')]
     public function testContainsAny(bool $expected, string $haystack, array $needles, bool $caseSensitive = true): void
     {
         $actual = StringHelper::containsAny($haystack, $needles, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider containsNewlinesDataProvider
-     * @param bool $expected
-     * @param string $str
-     */
+    #[DataProvider('containsNewlinesDataProvider')]
     public function testContainsNewlines(bool $expected, string $str): void
     {
         $actual = StringHelper::containsNewlines($str);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider convertToUtf8DataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('convertToUtf8DataProvider')]
     public function testConvertToUtf8(string $expected, string $string): void
     {
         $actual = StringHelper::convertToUtf8($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider convertLineBreaksDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('convertLineBreaksDataProvider')]
     public function testConvertLineBreaks(string $expected, string $string): void
     {
         $actual = StringHelper::convertLineBreaks($string);
@@ -280,23 +216,14 @@ class StringHelperTest extends TestCase
         self::assertSame(3, $actual);
     }
 
-    /**
-     * @dataProvider dasherizeDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('dasherizeDataProvider')]
     public function testDasherize(string $expected, string $string): void
     {
         $actual = StringHelper::dasherize($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider delimitDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $delimiter
-     */
+    #[DataProvider('delimitDataProvider')]
     public function testDelimit(string $expected, string $string, string $delimiter): void
     {
         $actual = StringHelper::delimit($string, $delimiter);
@@ -304,11 +231,10 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider encDecDataProvider
-     * @param string $string
      * @throws Exception
      * @throws InvalidConfigException
      */
+    #[DataProvider('encDecDataProvider')]
     public function testEncDec(string $string): void
     {
         $enc = StringHelper::encenc($string);
@@ -316,12 +242,7 @@ class StringHelperTest extends TestCase
         self::assertSame($string, StringHelper::decdec($enc));
     }
 
-    /**
-     * @dataProvider endsWithDataProvider
-     * @param bool $expected
-     * @param string $haystack
-     * @param string $needle
-     */
+    #[DataProvider('endsWithDataProvider')]
     public function testEndsWith(bool $expected, string $haystack, string $needle): void
     {
         $actual = StringHelper::endsWith($haystack, $needle);
@@ -329,47 +250,30 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider endsWithAnyDataProvider
-     * @param bool $expected
-     * @param string $haystack
      * @param string[] $needles
-     * @param bool $caseSensitive
      */
+    #[DataProvider('endsWithAnyDataProvider')]
     public function testEndsWithAny(bool $expected, string $haystack, array $needles, bool $caseSensitive = true): void
     {
         $actual = StringHelper::endsWithAny($haystack, $needles, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider ensureLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $prepend
-     */
+    #[DataProvider('ensureLeftDataProvider')]
     public function testEnsureLeft(string $expected, string $string, string $prepend): void
     {
         $actual = StringHelper::ensureLeft($string, $prepend);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider ensureRightDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $append
-     */
+    #[DataProvider('ensureRightDataProvider')]
     public function testEnsureRight(string $expected, string $string, string $append): void
     {
         $actual = StringHelper::ensureRight($string, $append);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider escapeDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('escapeDataProvider')]
     public function testEscape(string $expected, string $string): void
     {
         $actual = StringHelper::escape($string);
@@ -457,177 +361,105 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider firstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $number
-     */
+    #[DataProvider('firstDataProvider')]
     public function testFirst(string $expected, string $string, int $number): void
     {
         $actual = StringHelper::first($string, $number);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider hasLowerCaseDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('hasLowerCaseDataProvider')]
     public function testHasLowerCase(bool $expected, string $string): void
     {
         $actual = StringHelper::hasLowerCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider hasUpperCaseDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('hasUpperCaseDataProvider')]
     public function testHasUpperCase(bool $expected, string $string): void
     {
         $actual = StringHelper::hasUpperCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider htmlDecodeDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $flags
-     */
+    #[DataProvider('htmlDecodeDataProvider')]
     public function testHtmlDecode(string $expected, string $string, int $flags = ENT_COMPAT): void
     {
         $actual = StringHelper::htmlDecode($string, $flags);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider htmlEncodeDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $flags
-     */
+    #[DataProvider('htmlEncodeDataProvider')]
     public function testHtmlEncode(string $expected, string $string, int $flags = ENT_COMPAT): void
     {
         $actual = StringHelper::htmlEncode($string, $flags);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider humanizeDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('humanizeDataProvider')]
     public function testHumanize(string $expected, string $string): void
     {
         $actual = StringHelper::humanize($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider indexOfDataProvider
-     * @param int|false $expected
-     * @param string $haystack
-     * @param string $needle
-     * @param int $offset
-     * @param bool $caseSensitive
-     */
+    #[DataProvider('indexOfDataProvider')]
     public function testIndexOf(int|false $expected, string $haystack, string $needle, int $offset = 0, bool $caseSensitive = true): void
     {
         $actual = StringHelper::indexOf($haystack, $needle, $offset, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider indexOfLastDataProvider
-     * @param int|false $expected
-     * @param string $haystack
-     * @param string $needle
-     * @param int $offset
-     * @param bool $caseSensitive
-     */
+    #[DataProvider('indexOfLastDataProvider')]
     public function testIndexOfLast(int|false $expected, string $haystack, string $needle, int $offset = 0, bool $caseSensitive = true): void
     {
         $actual = StringHelper::indexOfLast($haystack, $needle, $offset, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider insertDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $substring
-     * @param int $index
-     */
+    #[DataProvider('insertDataProvider')]
     public function testInsert(string $expected, string $string, string $substring, int $index): void
     {
         $actual = StringHelper::insert($string, $substring, $index);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isDataProvider
-     * @param bool $expected
-     * @param string $string
-     * @param string $pattern
-     */
+    #[DataProvider('isDataProvider')]
     public function testIs(bool $expected, string $string, string $pattern): void
     {
         $actual = StringHelper::is($string, $pattern);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isAlphaDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isAlphaDataProvider')]
     public function testIsAlpha(bool $expected, string $string): void
     {
         $actual = StringHelper::isAlpha($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isAlphanumericDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isAlphanumericDataProvider')]
     public function testIsAlphanumeric(bool $expected, string $string): void
     {
         $actual = StringHelper::isAlphanumeric($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isBase64DataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isBase64DataProvider')]
     public function testIsBase64(bool $expected, string $string): void
     {
         $actual = StringHelper::isBase64($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isBlankDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isBlankDataProvider')]
     public function testIsBlank(bool $expected, string $string): void
     {
         $actual = StringHelper::isBlank($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isHexadecimalDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isHexadecimalDataProvider')]
     public function testIsHexadecimal(bool $expected, string $string): void
     {
         $actual = StringHelper::isHexadecimal($string);
@@ -658,103 +490,66 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider isJsonDataProvider
-     * @param bool $expected
-     * @param string $string
-     * @param bool $onlyArrayOrObjectResultsAreValid
-     */
+    #[DataProvider('isJsonDataProvider')]
     public function testIsJson(bool $expected, string $string, bool $onlyArrayOrObjectResultsAreValid): void
     {
         $actual = StringHelper::isJson($string, $onlyArrayOrObjectResultsAreValid);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isLowerCaseDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isLowerCaseDataProvider')]
     public function testIsLowerCase(bool $expected, string $string): void
     {
         $actual = StringHelper::isLowerCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider mb4DataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('mb4DataProvider')]
     public function testIsMb4(bool $expected, string $string): void
     {
         $actual = StringHelper::containsMb4($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isSerializedDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isSerializedDataProvider')]
     public function testIsSerialized(bool $expected, string $string): void
     {
         $actual = StringHelper::isSerialized($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider isUpperCaseDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('isUpperCaseDataProvider')]
     public function testIsUpperCase(bool $expected, string $string): void
     {
         $actual = StringHelper::isUpperCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider uuidDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('uuidDataProvider')]
     public function testIsUUID(bool $expected, string $string): void
     {
         $actual = StringHelper::isUUID($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider whitespaceDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('whitespaceDataProvider')]
     public function testIsWhitespace(bool $expected, string $string): void
     {
         $actual = StringHelper::isWhitespace($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider linesDataProvider
-     * @param int $expected
-     * @param string $string
-     */
+    #[DataProvider('linesDataProvider')]
     public function testLines(int $expected, string $string): void
     {
         $actual = StringHelper::lines($string);
         self::assertCount($expected, $actual);
     }
 
-    /**
-     * @dataProvider firstLineDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('firstLineDataProvider')]
     public function testFirstLine(string $expected, string $string): void
     {
-        self::assertEquals($expected, StringHelper::firstLine($string));
+        self::assertSame($expected, StringHelper::firstLine($string));
     }
 
     /**
@@ -780,22 +575,14 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider lowerCaseFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('lowerCaseFirstDataProvider')]
     public function testLowercaseFirst(string $expected, string $string): void
     {
         $actual = StringHelper::lowercaseFirst($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider mb4EncodingDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('mb4EncodingDataProvider')]
     public function testMb4Encoding(string $expected, string $string): void
     {
         $actual = StringHelper::encodeMb4($string);
@@ -804,76 +591,42 @@ class StringHelperTest extends TestCase
         self::assertFalse(StringHelper::containsMb4($actual));
     }
 
-    /**
-     * @dataProvider padDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
-     * @param string $padType
-     */
+    #[DataProvider('padDataProvider')]
     public function testPad(string $expected, string $string, int $length, string $padStr = ' ', string $padType = 'right'): void
     {
         $actual = StringHelper::pad($string, $length, $padStr, $padType);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider padBothDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
-     */
+    #[DataProvider('padBothDataProvider')]
     public function testPadBoth(string $expected, string $string, int $length, string $padStr = ' '): void
     {
         $actual = StringHelper::padBoth($string, $length, $padStr);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider padLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
-     */
+    #[DataProvider('padLeftDataProvider')]
     public function testPadLeft(string $expected, string $string, int $length, string $padStr = ' '): void
     {
         $actual = StringHelper::padLeft($string, $length, $padStr);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider padRightDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $padStr
-     */
+    #[DataProvider('padRightDataProvider')]
     public function testPadRight(string $expected, string $string, int $length, string $padStr = ' '): void
     {
         $actual = StringHelper::padRight($string, $length, $padStr);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider prependDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $prependString
-     */
+    #[DataProvider('prependDataProvider')]
     public function testPrepend(string $expected, string $string, string $prependString): void
     {
         $actual = StringHelper::prepend($string, $prependString);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider randomStringWithCharsDataProvider
-     * @param string $string
-     * @param int $length
-     */
+    #[DataProvider('randomStringWithCharsDataProvider')]
     public function testRandomStringWithChars(string $string, int $length): void
     {
         $str = StringHelper::randomStringWithChars($string, $length);
@@ -883,18 +636,16 @@ class StringHelperTest extends TestCase
 
         // Loop through the string and see if any of the characters aren't on the list of allowed chars.
         for ($i = 0; $i < $strLen; $i++) {
-            if (mb_strpos($string, $str[$i]) === false) {
+            if (!str_contains($string, $str[$i])) {
                 $this->fail('Invalid chars');
             }
         }
     }
 
     /**
-     * @dataProvider randomStringDataProvider
-     * @param int $length
-     * @param bool $extendedChars
      * @throws \Exception
      */
+    #[DataProvider('randomStringDataProvider')]
     public function testRandomString(int $length = 36, bool $extendedChars = false): void
     {
         $random = StringHelper::randomString($length, $extendedChars);
@@ -912,62 +663,35 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider regexReplaceDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $pattern
-     * @param string $replacement
-     * @param string $options
-     */
+    #[DataProvider('regexReplaceDataProvider')]
     public function testRegexReplace(string $expected, string $string, string $pattern, string $replacement, string $options = 'msr'): void
     {
         $actual = StringHelper::regexReplace($string, $pattern, $replacement, $options);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider removeHtmlDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $allowableTags
-     */
+    #[DataProvider('removeHtmlDataProvider')]
     public function testRemoveHtml(string $expected, string $string, ?string $allowableTags = null): void
     {
         $actual = StringHelper::removeHtml($string, $allowableTags);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider removeHtmlBreakDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $replacement
-     */
+    #[DataProvider('removeHtmlBreakDataProvider')]
     public function testRemoveHtmlBreak(string $expected, string $string, string $replacement = ''): void
     {
         $actual = StringHelper::removeHtmlBreak($string, $replacement);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider removeLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $substring
-     */
+    #[DataProvider('removeLeftDataProvider')]
     public function testRemoveLeft(string $expected, string $string, string $substring): void
     {
         $actual = StringHelper::removeLeft($string, $substring);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider repeatDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $multiplier
-     */
+    #[DataProvider('repeatDataProvider')]
     public function testRepeat(string $expected, string $string, int $multiplier): void
     {
         $actual = StringHelper::repeat($string, $multiplier);
@@ -975,113 +699,66 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider replaceAllDataProvider
-     * @param string $expected
-     * @param string $string
      * @param string[] $search
      * @param string|string[] $replacement
-     * @param bool $caseSensitive
      */
+    #[DataProvider('replaceAllDataProvider')]
     public function testReplaceAll(string $expected, string $string, array $search, string|array $replacement, bool $caseSensitive = true): void
     {
         $actual = StringHelper::replaceAll($string, $search, $replacement, $caseSensitive);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider replaceBeginningDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
-     */
+    #[DataProvider('replaceBeginningDataProvider')]
     public function testReplaceBeginning(string $expected, string $string, string $search, string $replacement): void
     {
         $actual = StringHelper::replaceBeginning($string, $search, $replacement);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider replaceFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
-     */
+    #[DataProvider('replaceFirstDataProvider')]
     public function testReplaceFirst(string $expected, string $string, string $search, string $replacement): void
     {
         $actual = StringHelper::replaceFirst($string, $search, $replacement);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider replaceLastDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
-     */
+    #[DataProvider('replaceLastDataProvider')]
     public function testReplaceLast(string $expected, string $string, string $search, string $replacement): void
     {
         $actual = StringHelper::replaceLast($string, $search, $replacement);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider replaceEndingDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $search
-     * @param string $replacement
-     */
+    #[DataProvider('replaceEndingDataProvider')]
     public function testReplaceEnding(string $expected, string $string, string $search, string $replacement): void
     {
         $actual = StringHelper::replaceEnding($string, $search, $replacement);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider reverseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('reverseDataProvider')]
     public function testReverse(string $expected, string $string): void
     {
         $actual = StringHelper::reverse($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider safeTruncateDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $substring
-     * @param bool $ignoreDoNotSplitWordsForOneWord
-     */
+    #[DataProvider('safeTruncateDataProvider')]
     public function testSafeTruncate(string $expected, string $string, int $length, string $substring = '', bool $ignoreDoNotSplitWordsForOneWord = true): void
     {
         $actual = StringHelper::safeTruncate($string, $length, $substring, $ignoreDoNotSplitWordsForOneWord);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider shortenAfterWordDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $length
-     * @param string $strAddOn
-     */
+    #[DataProvider('shortenAfterWordDataProvider')]
     public function testShortenAfterWord(string $expected, string $string, int $length, string $strAddOn): void
     {
         $actual = StringHelper::shortenAfterWord($string, $length, $strAddOn);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider shuffleDataProvider
-     * @param string $string
-     */
+    #[DataProvider('shuffleDataProvider')]
     public function testShuffle(string $string): void
     {
         $encoding = mb_internal_encoding();
@@ -1102,26 +779,14 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider sliceDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $start
-     * @param int|null $end
-     */
+    #[DataProvider('sliceDataProvider')]
     public function testSlice(string $expected, string $string, int $start, ?int $end = null): void
     {
         $actual = StringHelper::slice($string, $start, $end);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider slugifyDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $replacement
-     * @param string|null $language
-     */
+    #[DataProvider('slugifyDataProvider')]
     public function testSlugify(string $expected, string $string, string $replacement = '-', ?string $language = null): void
     {
         $actual = StringHelper::slugify($string, $replacement, $language);
@@ -1129,11 +794,9 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider splitDataProvider
      * @param string[] $expected
-     * @param string $string
-     * @param string $splitter
      */
+    #[DataProvider('splitDataProvider')]
     public function testSplit(array $expected, string $string, string $splitter = ','): void
     {
         $actual = StringHelper::split($string, $splitter);
@@ -1157,12 +820,9 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider startsWithAnyDataProvider
-     * @param bool $expected
-     * @param string $string
      * @param string[] $substrings
-     * @param bool $caseSensitive
      */
+    #[DataProvider('startsWithAnyDataProvider')]
     public function testStartsWithAny(bool $expected, string $string, array $substrings, bool $caseSensitive = true): void
     {
         $actual = StringHelper::startsWithAny($string, $substrings, $caseSensitive);
@@ -1212,35 +872,21 @@ class StringHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider stripHtmlDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('stripHtmlDataProvider')]
     public function testStripHtml(string $expected, string $string): void
     {
         $actual = StringHelper::stripHtml($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider stripWhitespaceDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('stripWhitespaceDataProvider')]
     public function testStripWhitespace(string $expected, string $string): void
     {
         $actual = StringHelper::stripWhitespace($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider substrDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $start
-     * @param int|null $length
-     */
+    #[DataProvider('substrDataProvider')]
     public function testSubstr(string $expected, string $string, int $start, ?int $length = null): void
     {
         $actual = StringHelper::substr($string, $start, $length);
@@ -1258,34 +904,21 @@ class StringHelperTest extends TestCase
         self::assertSame(4, StringHelper::countSubstrings('    ', ' '));
     }
 
-    /**
-     * @dataProvider surroundDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string $subString
-     */
+    #[DataProvider('surroundDataProvider')]
     public function testSurround(string $expected, string $string, string $subString): void
     {
         $actual = StringHelper::surround($string, $subString);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider swapCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('swapCaseDataProvider')]
     public function testSwapCase(string $expected, string $string): void
     {
         $actual = StringHelper::swapCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider tidyDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('tidyDataProvider')]
     public function testTidy(string $expected, string $string): void
     {
         $actual = StringHelper::tidy($string);
@@ -1293,11 +926,9 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider titleizeDataProvider
-     * @param string $expected
-     * @param string $string
      * @param string[]|null $ignore
      */
+    #[DataProvider('titleizeDataProvider')]
     public function testTitleize(string $expected, string $string, ?array $ignore = null): void
     {
         $actual = StringHelper::titleize($string, $ignore);
@@ -1305,225 +936,141 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @dataProvider titleizeForHumansDataProvider
-     * @param string $expected
-     * @param string $string
      * @param string[] $ignore
      */
+    #[DataProvider('titleizeForHumansDataProvider')]
     public function testTitleizeForHumans(string $expected, string $string, array $ignore = []): void
     {
         $actual = StringHelper::titleizeForHumans($string, $ignore);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toAsciiDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $language
-     */
+    #[DataProvider('toAsciiDataProvider')]
     public function testToAscii(string $expected, string $string, ?string $language = null): void
     {
         $actual = StringHelper::toAscii($string, $language);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toBooleanDataProvider
-     * @param bool $expected
-     * @param string $string
-     */
+    #[DataProvider('toBooleanDataProvider')]
     public function testToBoolean(bool $expected, string $string): void
     {
         $actual = StringHelper::toBoolean($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toCamelCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('toCamelCaseDataProvider')]
     public function testToCamelCase(string $expected, string $string): void
     {
         $actual = StringHelper::toCamelCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toKebabCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('toKebabCaseDataProvider')]
     public function testToKebabCase(string $expected, string $string): void
     {
         $actual = StringHelper::toKebabCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toLowerCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
-    public function testToLowerCase(string $expected, string $string): void
+    #[DataProvider('toLowerCaseDataProvider')]
+    public function testToLowerCase(string $expected, string $string, ?string $language = null): void
     {
-        $actual = StringHelper::toLowerCase($string);
+        $actual = StringHelper::toLowerCase($string, $language);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toPascalCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('toPascalCaseDataProvider')]
     public function testToPascalCase(string $expected, string $string): void
     {
         $actual = StringHelper::toPascalCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider snakeCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('snakeCaseDataProvider')]
     public function testToSnakeCase(string $expected, string $string): void
     {
         $actual = StringHelper::toSnakeCase($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toSpacesDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $tabLength
-     */
+    #[DataProvider('toSpacesDataProvider')]
     public function testToSpaces(string $expected, string $string, int $tabLength = 4): void
     {
         $actual = StringHelper::toSpaces($string, $tabLength);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toStringDataProvider
-     * @param string $expected
-     * @param mixed $object
-     * @param string $glue
-     */
+    #[DataProvider('toStringDataProvider')]
     public function testToString(string $expected, mixed $object, string $glue = ','): void
     {
         $actual = StringHelper::toString($object, $glue);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toTabsDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param int $tabLength
-     */
+    #[DataProvider('toTabsDataProvider')]
     public function testToTabs(string $expected, string $string, int $tabLength = 4): void
     {
         $actual = StringHelper::toTabs($string, $tabLength);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toTitleCaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
-    public function testToTitleCase(string $expected, string $string): void
+    #[DataProvider('toTitleCaseDataProvider')]
+    public function testToTitleCase(string $expected, string $string, ?string $language = null): void
     {
-        $actual = StringHelper::toTitleCase($string);
+        $actual = StringHelper::toTitleCase($string, $language);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toTransliterateDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('toTransliterateDataProvider')]
     public function testToTransliterate(string $expected, string $string): void
     {
         $actual = StringHelper::toTransliterate($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toUppercaseDataProvider
-     * @param string $expected
-     * @param string $string
-     */
-    public function testToUppercase(string $expected, string $string): void
+    #[DataProvider('toUppercaseDataProvider')]
+    public function testToUppercase(string $expected, string $string, ?string $language = null): void
     {
-        $actual = StringHelper::toUpperCase($string);
+        $actual = StringHelper::toUpperCase($string, $language);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider toHandleDataProvider
-     * @param string $expected
-     * @param string $str
-     */
-    public function testToHandle(string $expected, string $str)
+    #[DataProvider('toHandleDataProvider')]
+    public function testToHandle(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::toHandle($str));
     }
 
-    /**
-     * @dataProvider trimDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('trimDataProvider')]
     public function testTrim(string $expected, string $string): void
     {
         $actual = StringHelper::trim($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider trimLeftDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $chars
-     */
+    #[DataProvider('trimLeftDataProvider')]
     public function testTrimLeft(string $expected, string $string, ?string $chars = null): void
     {
         $actual = StringHelper::trimLeft($string, $chars);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider trimRightDataProvider
-     * @param string $expected
-     * @param string $string
-     * @param string|null $chars
-     */
+    #[DataProvider('trimRightDataProvider')]
     public function testTrimRight(string $expected, string $string, ?string $chars = null): void
     {
         $actual = StringHelper::trimRight($string, $chars);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider upperCamelizeDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('upperCamelizeDataProvider')]
     public function testUpperCamelize(string $expected, string $string): void
     {
         $actual = StringHelper::upperCamelize($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider uppercaseFirstDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('uppercaseFirstDataProvider')]
     public function testUppercaseFirst(string $expected, string $string): void
     {
         $actual = StringHelper::upperCaseFirst($string);
@@ -1548,75 +1095,44 @@ class StringHelperTest extends TestCase
         self::assertSame(36, strlen($uuid));
     }
 
-    /**
-     * @dataProvider collapseWhitespaceDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('collapseWhitespaceDataProvider')]
     public function testWhitespaceCollapse(string $expected, string $string): void
     {
         $actual = StringHelper::collapseWhitespace($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider idnToUtf8EmailDataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('idnToUtf8EmailDataProvider')]
     public function testIdnToUtf8Email(string $expected, string $string): void
     {
         $actual = StringHelper::idnToUtf8Email($string);
         self::assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider emojiToShortcodesDataProvider
-     *
-     * @param string $expected
-     * @param string $str
-     */
-    public function testEmojiToShortcodes(string $expected, string $str)
+    #[DataProvider('emojiToShortcodesDataProvider')]
+    public function testEmojiToShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::emojiToShortcodes($str));
     }
 
-    /**
-     * @dataProvider shortcodesToEmojiDataProvider
-     *
-     * @param string $expected
-     * @param string $str
-     */
-    public function testShortcodesToEmoji(string $expected, string $str)
+    #[DataProvider('shortcodesToEmojiDataProvider')]
+    public function testShortcodesToEmoji(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::shortcodesToEmoji($str));
     }
 
-    /**
-     * @dataProvider escapeShortcodesDataProvider
-     *
-     * @param string $expected
-     * @param string $str
-     */
-    public function testEscapeShortcodes(string $expected, string $str)
+    #[DataProvider('escapeShortcodesDataProvider')]
+    public function testEscapeShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::escapeShortcodes($str));
     }
 
-    /**
-     * @dataProvider unescapeShortcodesDataProvider
-     *
-     * @param string $expected
-     * @param string $str
-     */
-    public function testUnescapeShortcodes(string $expected, string $str)
+    #[DataProvider('unescapeShortcodesDataProvider')]
+    public function testUnescapeShortcodes(string $expected, string $str): void
     {
         self::assertSame($expected, StringHelper::unescapeShortcodes($str));
     }
 
-    /**
-     * @return array
-     */
     public static function substrDataDataProvider(): array
     {
         return [
@@ -1633,9 +1149,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function swapCaseDataDataProvider(): array
     {
         return [
@@ -1652,9 +1165,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTitleCaseDataProvider(): array
     {
         return [
@@ -1668,12 +1178,13 @@ class StringHelperTest extends TestCase
             ['😘', '😘'],
             ['22 Alphan Numeric', '22 AlphaN Numeric'],
             ['!@#$%  ^&*()', '!@#$%  ^&*()'],
+            // Dutch "ij" is treated as a single letter, so title-casing it capitalizes both characters
+            // (https://github.com/craftcms/cms/discussions/19555)
+            ['IJsselmeer', 'ijsselmeer', 'nl'],
+            ['Ijsselmeer', 'ijsselmeer'],
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toLowerCaseDataProvider(): array
     {
         return [
@@ -1687,12 +1198,13 @@ class StringHelperTest extends TestCase
             ['😘', '😘'],
             ['22 alphan numeric', '22 AlphaN Numeric'],
             ['!@#$%  ^&*()', '!@#$%  ^&*()'],
+            // Turkish lowercases a dotless "I" to a dotless "ı", not "i"
+            // (https://github.com/craftcms/cms/discussions/19555)
+            ['ıstanbul', 'Istanbul', 'tr'],
+            ['istanbul', 'Istanbul'],
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function indexOfDataProvider(): array
     {
         return [
@@ -1719,9 +1231,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function camelCaseDataProvider(): array
     {
         return [
@@ -1735,9 +1244,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function endsWithDataProvider(): array
     {
         return [
@@ -1754,9 +1260,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function uppercaseFirstDataProvider(): array
     {
         return [
@@ -1768,7 +1271,6 @@ class StringHelperTest extends TestCase
     }
 
     /**
-     * @return array
      * @throws \Exception
      */
     public static function uuidDataProvider(): array
@@ -1790,9 +1292,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function stripHtmlDataProvider(): array
     {
         return [
@@ -1805,9 +1304,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstDataProvider(): array
     {
         return [
@@ -1820,9 +1316,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toAsciiDataProvider(): array
     {
         return [
@@ -1836,9 +1329,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function charsAsArrayDataProvider(): array
     {
         return [
@@ -1850,9 +1340,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mb4DataProvider(): array
     {
         return [
@@ -1868,9 +1355,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function snakeCaseDataProvider(): array
     {
         return [
@@ -1883,9 +1367,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function delimitDataProvider(): array
     {
         return [
@@ -1899,9 +1380,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function splitDataProvider(): array
     {
         return [
@@ -1915,9 +1393,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function whitespaceDataProvider(): array
     {
         return [
@@ -1935,9 +1410,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function collapseWhitespaceDataProvider(): array
     {
         return [
@@ -1951,9 +1423,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function randomStringWithCharsDataProvider(): array
     {
         return [
@@ -1967,9 +1436,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function mb4EncodingDataProvider(): array
     {
         return [
@@ -1983,9 +1449,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function convertToUtf8DataProvider(): array
     {
         return [
@@ -2000,9 +1463,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function convertLineBreaksDataProvider(): array
     {
         return [
@@ -2013,9 +1473,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function encDecDataProvider(): array
     {
         return [
@@ -2025,9 +1482,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function afterFirstDataProvider(): array
     {
         return [
@@ -2060,9 +1514,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function afterLastDataProvider(): array
     {
         return [
@@ -2092,9 +1543,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toStringDataProvider(): array
     {
         return [
@@ -2107,9 +1555,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function randomStringDataProvider(): array
     {
         return [
@@ -2119,9 +1564,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toPascalCaseDataProvider(): array
     {
         return [
@@ -2138,9 +1580,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toCamelCaseDataProvider(): array
     {
         return [
@@ -2157,9 +1596,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toKebabCaseDataProvider(): array
     {
         return [
@@ -2177,9 +1613,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function linesDataProvider(): array
     {
         return [
@@ -2211,9 +1644,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstLineDataProvider(): array
     {
         return [
@@ -2246,9 +1676,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toUppercaseDataProvider(): array
     {
         return [
@@ -2262,12 +1689,17 @@ class StringHelperTest extends TestCase
             ['😘', '😘'],
             ['22 ALPHAN NUMERIC', '22 AlphaN Numeric'],
             ['!@#$%  ^&*()', '!@#$%  ^&*()'],
+            // Turkish uppercases a dotted "i" to a dotted "İ", not "I"
+            // (https://github.com/craftcms/cms/discussions/19555)
+            ['İSTANBUL', 'istanbul', 'tr'],
+            ['ISTANBUL', 'istanbul'],
+            // Greek strips accents when uppercasing
+            // (https://github.com/craftcms/cms/discussions/19555)
+            ['ΑΝΘΡΩΠΟΣ', 'άνθρωπος', 'el'],
+            ['ΆΝΘΡΩΠΟΣ', 'άνθρωπος'],
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toHandleDataProvider(): array
     {
         return [
@@ -2283,9 +1715,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimDataProvider(): array
     {
         return [
@@ -2298,9 +1727,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendDataProvider(): array
     {
         return [
@@ -2309,9 +1735,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function atDataProvider(): array
     {
         return [
@@ -2326,9 +1749,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function betweenDataProvider(): array
     {
         return [
@@ -2351,9 +1771,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function camelizeDataProvider(): array
     {
         return [
@@ -2379,9 +1796,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function charsDataProvider(): array
     {
         return [
@@ -2391,14 +1805,11 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsAllDataProvider(): array
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function(array $array) {
                 $array[2] = [$array[2]];
                 return $array;
             },
@@ -2434,14 +1845,11 @@ class StringHelperTest extends TestCase
         return array_merge($singleNeedle, $provider);
     }
 
-    /**
-     * @return array
-     */
     public static function containsAnyDataProvider(): array
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function(array $array) {
                 $array[2] = [$array[2]];
 
                 return $array;
@@ -2480,9 +1888,6 @@ class StringHelperTest extends TestCase
         return array_merge($singleNeedle, $provider);
     }
 
-    /**
-     * @return array
-     */
     public static function containsNewlinesDataProvider(): array
     {
         return [
@@ -2498,9 +1903,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsDataProvider(): array
     {
         return [
@@ -2528,9 +1930,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function countSubstrDataProvider(): array
     {
         return [
@@ -2552,9 +1951,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function dasherizeDataProvider(): array
     {
         return [
@@ -2580,9 +1976,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function endsWithAnyDataProvider(): array
     {
         return [
@@ -2600,9 +1993,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureLeftDataProvider(): array
     {
         return [
@@ -2619,9 +2009,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureRightDataProvider(): array
     {
         return [
@@ -2638,9 +2025,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeDataProvider(): array
     {
         return [
@@ -2653,9 +2037,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasLowerCaseDataProvider(): array
     {
         return [
@@ -2674,9 +2055,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function hasUpperCaseDataProvider(): array
     {
         return [
@@ -2695,9 +2073,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function htmlDecodeDataProvider(): array
     {
         return [
@@ -2709,9 +2084,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function htmlEncodeDataProvider(): array
     {
         return [
@@ -2723,9 +2095,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanizeDataProvider(): array
     {
         return [
@@ -2735,9 +2104,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function indexOfLastDataProvider(): array
     {
         return [
@@ -2764,9 +2130,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function insertDataProvider(): array
     {
         return [
@@ -2781,9 +2144,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAlphaDataProvider(): array
     {
         return [
@@ -2800,9 +2160,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isAlphanumericDataProvider(): array
     {
         return [
@@ -2822,9 +2179,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isBase64DataProvider(): array
     {
         return [
@@ -2837,9 +2191,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isBlankDataProvider(): array
     {
         return [
@@ -2861,9 +2212,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isHexadecimalDataProvider(): array
     {
         return [
@@ -2883,9 +2231,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isJsonDataProvider(): array
     {
         return [
@@ -2912,9 +2257,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isLowerCaseDataProvider(): array
     {
         return [
@@ -2929,9 +2271,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isDataProvider(): array
     {
         return [
@@ -2951,9 +2290,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isSerializedDataProvider(): array
     {
         return [
@@ -2967,9 +2303,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isUpperCaseDataProvider(): array
     {
         return [
@@ -2984,9 +2317,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lastDataProvider(): array
     {
         return [
@@ -3005,9 +2335,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lengthDataProvider(): array
     {
         return [
@@ -3018,9 +2345,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonPrefixDataProvider(): array
     {
         return [
@@ -3037,9 +2361,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonSubstringDataProvider(): array
     {
         return [
@@ -3056,9 +2377,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function longestCommonSuffixDataProvider(): array
     {
         return [
@@ -3075,9 +2393,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function lowerCaseFirstDataProvider(): array
     {
         return [
@@ -3089,9 +2404,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function offsetExistsDataProvider(): array
     {
         return [
@@ -3104,9 +2416,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padBothDataProvider(): array
     {
         return [
@@ -3124,9 +2433,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padLeftDataProvider(): array
     {
         return [
@@ -3140,9 +2446,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padDataProvider(): array
     {
         return [
@@ -3168,9 +2471,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function padRightDataProvider(): array
     {
         return [
@@ -3184,9 +2484,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependDataProvider(): array
     {
         return [
@@ -3195,9 +2492,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function regexReplaceDataProvider(): array
     {
         return [
@@ -3213,9 +2507,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeHtmlBreakDataProvider(): array
     {
         return [
@@ -3232,9 +2523,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeHtmlDataProvider(): array
     {
         return [
@@ -3247,9 +2535,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeLeftDataProvider(): array
     {
         return [
@@ -3268,9 +2553,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeRightDataProvider(): array
     {
         return [
@@ -3289,9 +2571,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function removeXssDataProvider(): array
     {
         return [
@@ -3310,9 +2589,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function emptyDataProvider(): array
     {
         return [
@@ -3336,9 +2612,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function repeatDataProvider(): array
     {
         return [
@@ -3352,9 +2625,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceAllDataProvider(): array
     {
         return [
@@ -3386,9 +2656,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceBeginningDataProvider(): array
     {
         return [
@@ -3411,9 +2678,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceFirstDataProvider(): array
     {
         return [
@@ -3436,9 +2700,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceLastDataProvider(): array
     {
         return [
@@ -3460,9 +2721,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceEndingDataProvider(): array
     {
         return [
@@ -3485,9 +2743,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function replaceDataProvider(): array
     {
         return [
@@ -3522,9 +2777,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function reverseDataProvider(): array
     {
         return [
@@ -3536,9 +2788,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function safeTruncateDataProvider(): array
     {
         return [
@@ -3566,9 +2815,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shortenAfterWordDataProvider(): array
     {
         return [
@@ -3579,9 +2825,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shuffleDataProvider(): array
     {
         return [
@@ -3591,9 +2834,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function sliceDataProvider(): array
     {
         return [
@@ -3616,9 +2856,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function slugifyDataProvider(): array
     {
         return [
@@ -3626,9 +2863,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function snakeizeDataProvider(): array
     {
         return [
@@ -3655,9 +2889,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function startsWithDataProvider(): array
     {
         return [
@@ -3675,9 +2906,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function startsWithAnyDataProvider(): array
     {
         return [
@@ -3696,9 +2924,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function stripWhitespaceDataProvider(): array
     {
         return [
@@ -3717,9 +2942,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function substrDataProvider(): array
     {
         return [
@@ -3735,9 +2957,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function surroundDataProvider(): array
     {
         return [
@@ -3749,9 +2968,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function swapCaseDataProvider(): array
     {
         return [
@@ -3762,9 +2978,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function tidyDataProvider(): array
     {
         return [
@@ -3775,9 +2988,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function titleizeDataProvider(): array
     {
         return [
@@ -3788,9 +2998,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTransliterateDataProvider(): array
     {
         return [
@@ -3813,9 +3020,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toBooleanDataProvider(): array
     {
         return [
@@ -3837,9 +3041,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toSpacesDataProvider(): array
     {
         return [
@@ -3852,9 +3053,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function toTabsDataProvider(): array
     {
         return [
@@ -3866,9 +3064,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimLeftDataProvider(): array
     {
         return [
@@ -3888,9 +3083,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function trimRightDataProvider(): array
     {
         return [
@@ -3910,9 +3102,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function truncateDataProvider(): array
     {
         return [
@@ -3941,9 +3130,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function underscoredDataProvider(): array
     {
         return [
@@ -3966,9 +3152,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function upperCamelizeDataProvider(): array
     {
         return [
@@ -3988,9 +3171,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strBeginsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4017,9 +3197,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strEndsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4046,9 +3223,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strIbeginsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4076,9 +3250,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function strIendsDataProvider(): array
     {
         $euc_jp = '0123この文字列は日本語です。EUC-JPを使っています。0123日本語は面倒臭い。';
@@ -4106,9 +3277,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function titleizeForHumansDataProvider(): array
     {
         return [
@@ -4223,9 +3391,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function beforeLastDataProvider(): array
     {
         return [
@@ -4257,9 +3422,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function idnToUtf8EmailDataProvider(): array
     {
         return [
@@ -4268,9 +3430,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function emojiToShortcodesDataProvider(): array
     {
         return [
@@ -4279,9 +3438,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function shortcodesToEmojiDataProvider(): array
     {
         return [
@@ -4290,9 +3446,6 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function escapeShortcodesDataProvider(): array
     {
         return [
@@ -4300,13 +3453,81 @@ class StringHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function unescapeShortcodesDataProvider(): array
     {
         return [
             [':100: :1234: 🔥', '\\:100\\: \\:1234\\: 🔥'],
+        ];
+    }
+
+    #[DataProvider('invisibleCharsRegexDataProvider')]
+    public function testInvisibleCharsRegex(string $expected, string $str): void
+    {
+        self::assertSame($expected, preg_replace(StringHelper::invisibleCharsRegex(), '', $str));
+    }
+
+    #[DataProvider('stripPrivateAndUnassignedCharsDataProvider')]
+    public function testStripPrivateAndUnassignedChars(string $expected, string $str): void
+    {
+        self::assertSame($expected, StringHelper::stripPrivateAndUnassignedChars($str));
+    }
+
+    #[DataProvider('areConfusableDataProvider')]
+    public function testAreConfusable(bool $expected, string $a, string $b): void
+    {
+        self::assertSame($expected, StringHelper::areConfusable($a, $b));
+        self::assertSame($expected, StringHelper::areConfusable($b, $a));
+    }
+
+    public static function invisibleCharsRegexDataProvider(): array
+    {
+        return [
+            ['Craft CMS', "Craft\u{200B} CMS"],
+            ['invoicefdp.exe', "invoice\u{202E}fdp.exe"],
+            ['abc', "a\u{2066}b\u{2069}c"],
+            ['ab', "a\u{2060}\u{034F}\u{180E}b"],
+            ['ab', "a\u{3164}\u{115F}\u{1160}\u{FFA0}\u{2800}b"],
+            ['ab', "a\x00\x07\x1B\x7Fb"],
+            ['ab', "a\u{0083}\u{009F}b"],
+            ["a \t\n\r\u{00A0}\u{0085}b", "a \t\n\r\u{00A0}\u{0085}b"],
+            ['Ünïcödé 😀 こんにちは', 'Ünïcödé 😀 こんにちは'],
+        ];
+    }
+
+    public static function areConfusableDataProvider(): array
+    {
+        return [
+            [true, 'Craft', 'Craft'],
+            [true, 'craft cms', 'Craft CMS'],
+            [true, "\u{FF23}\u{FF52}\u{FF41}\u{FF46}\u{FF54}", 'Craft'], // full-width
+            [true, "Craft\u{200B}  \u{00A0}CMS", 'Craft CMS'], // zero-width space, extra spaces, NBSP
+            [true, "\u{0421}raft", 'Craft'], // Cyrillic Es
+            [true, "\u{0441}r\u{0430}ft \u{0441}ms", 'Craft CMS'], // Cyrillic es and a, lowercase
+            [true, "HAPPY LAG\u{0415}R", 'Happy Lager'], // Cyrillic Ie, uppercase
+            [true, "Cra\u{017F}t", 'Craft'], // long s
+            [true, "cra\u{017F}t", 'Craft'], // long s, lowercase
+            [true, "\u{0391}cme", 'Acme'], // Greek Alpha
+            [true, 'Apex', "\u{0410}\u{0440}\u{0435}\u{0445}"], // all-Cyrillic “Арех”
+            [true, 'kato', "\u{039A}\u{0391}\u{03A4}\u{039F}"], // all-Greek “ΚΑΤΟ”, lowercase
+            [false, 'Apex', "\u{041C}\u{043E}\u{0441}\u{043A}\u{0432}\u{0430}"], // Cyrillic “Москва”
+            [false, 'Crafty', 'Craft'],
+            [false, 'Cr4ft', 'Craft'],
+            [false, 'CraftCMS', 'Craft CMS'],
+            [false, 'Craft CMS Companion', 'Craft CMS'],
+            [false, "\u{0421}raft Companion", 'Craft'],
+            [false, 'Happy Lager', 'Sad Lager'],
+        ];
+    }
+
+    public static function stripPrivateAndUnassignedCharsDataProvider(): array
+    {
+        return [
+            ['', ''],
+            ['Apple', "\u{F8FF}Apple"],
+            ['ab', "a\u{E000}\u{F0000}\u{10FFFD}b"],
+            ['ab', "a\u{0378}b"],
+            ['ab', "a\u{FFFE}b"],
+            ['Ünïcödé 😀 こんにちは', 'Ünïcödé 😀 こんにちは'],
         ];
     }
 }

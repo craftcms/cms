@@ -65,8 +65,6 @@ abstract class BaseElementsController extends Controller
 
     /**
      * Returns the context that this controller is being called in.
-     *
-     * @return string
      */
     protected function context(): string
     {
@@ -76,7 +74,6 @@ abstract class BaseElementsController extends Controller
     /**
      * Returns the condition that should be applied to the element query.
      *
-     * @return ElementConditionInterface|null
      * @since 5.9.0
      */
     protected function condition(): ?ElementConditionInterface

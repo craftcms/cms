@@ -50,7 +50,6 @@ class LivePreviewController extends Controller
      * @throws ServerErrorHttpException if the token couldn't be created
      * @throws BadRequestHttpException
      * @throws \Exception
-     * @return Response
      */
     public function actionCreateToken(): Response
     {
@@ -78,9 +77,6 @@ class LivePreviewController extends Controller
     /**
      * Renders a page for Live Preview.
      *
-     * @param string $previewAction
-     * @param int $userId
-     * @return mixed
      * @throws BadRequestHttpException
      * @throws InvalidRouteException
      * @throws ServerErrorHttpException

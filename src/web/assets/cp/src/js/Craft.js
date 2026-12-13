@@ -145,11 +145,17 @@ $.extend(Craft, {
         pos = close;
       }
       if (depth === 0) {
+        // Split at the first two commas only, like PHP's explode(',', $token, 3),
+        // so commas in plural and select options (including nested arguments)
+        // stay in the format
+        const parts = chars
+          .slice(start + 1, pos)
+          .join('')
+          .split(',');
         tokens.push(
-          chars
-            .slice(start + 1, pos)
-            .join('')
-            .split(',', 3)
+          parts.length > 3
+            ? parts.slice(0, 2).concat(parts.slice(2).join(','))
+            : parts
         );
         start = pos + 1;
         tokens.push(chars.slice(start, open).join(''));
@@ -165,6 +171,35 @@ $.extend(Craft, {
     }
 
     return tokens;
+  },
+
+  /**
+   * Returns the CLDR plural category (`zero`, `one`, `two`, `few`, `many`, or `other`) for a number in the current language.
+   *
+   * @param {number} n
+   * @returns {string}
+   */
+  _pluralCategory: function (n) {
+    if (this._pluralRulesLanguage !== Craft.language) {
+      this._pluralRulesLanguage = Craft.language;
+      this._pluralRules = null;
+      // Try the full language, then without its region
+      for (const language of [
+        Craft.language,
+        `${Craft.language}`.split(/[-_]/)[0],
+      ]) {
+        try {
+          this._pluralRules = new Intl.PluralRules(language);
+          break;
+        } catch (e) {}
+      }
+    }
+
+    if (this._pluralRules) {
+      return this._pluralRules.select(n);
+    }
+
+    return n === 1 ? 'one' : 'other';
   },
 
   _parseToken: function (token, args) {
@@ -235,7 +270,7 @@ $.extend(Craft, {
           }
           let plural = this._tokenizePattern(token[2]);
           const c = plural.length;
-          let message = false;
+          const branches = Object.create(null);
           let offset = 0;
           for (let i = 0; i + 1 < c; i++) {
             if (
@@ -258,23 +293,29 @@ $.extend(Craft, {
                 .join('')
                 .trim();
             }
-            if (
-              (message === false && selector === 'other') ||
-              (selector[0] === '=' &&
-                parseInt(
-                  selectorChars.slice(1, 1 + selectorChars.length).join('')
-                ) === arg) ||
-              (selector === 'one' && arg - offset === 1)
-            ) {
-              message = (
-                typeof plural[i] === 'string' ? [plural[i]] : plural[i]
-              )
-                .map((p) => {
-                  return p.replace('#', arg - offset);
-                })
-                .join(',');
+            // As in ICU, the first branch for each selector wins
+            if (!(selector in branches)) {
+              branches[selector] = plural[i];
             }
           }
+
+          // Exact matches compare the argument itself; keywords use it minus the offset
+          const n = arg - offset;
+          let branch = Object.entries(branches).find(
+            ([selector]) =>
+              selector[0] === '=' && parseInt(selector.substring(1)) === arg
+          )?.[1];
+          if (branch === undefined) {
+            branch = branches[this._pluralCategory(n)] ?? branches.other;
+          }
+          let message =
+            branch === undefined
+              ? false
+              : (typeof branch === 'string' ? [branch] : branch)
+                  .map((p) => {
+                    return p.replace('#', n);
+                  })
+                  .join(',');
           if (message === false) {
             return false;
           }
@@ -2839,12 +2880,13 @@ $.extend(Craft, {
   filterInputVal: function (input, regex) {
     const $input = $(input);
     const val = $input.val();
-    let selectionStart = $input[0].selectionStart;
+    const start = $input[0].selectionStart;
+    let selectionStart = start;
     let newVal = '';
     for (let i = 0; i < val.length; i++) {
       if (val[i].match(regex)) {
         newVal += val[i];
-      } else if (i < selectionStart) {
+      } else if (i < start) {
         selectionStart--;
       }
     }
@@ -2857,10 +2899,16 @@ $.extend(Craft, {
   /**
    * Reduces an input’s value to numeric characters.
    * @param {jQuery|HTMLElement} input
-   * @param {RegExp} regex
+   * @param {boolean} [localized=false] Whether the value is formatted for a locale, which may write it with its own
+   * digits, spaces, separators, minus signs, and direction marks
    */
-  filterNumberInputVal: function (input) {
-    this.filterInputVal(input, /[0-9.,\-]/);
+  filterNumberInputVal: function (input, localized = false) {
+    this.filterInputVal(
+      input,
+      localized
+        ? /[\p{Nd}\p{Zs}.,'’\u066b\u066c\u061c\u200e\u200f\u2212-]/u
+        : /[0-9.,\-]/
+    );
   },
 
   /**

@@ -10,6 +10,7 @@ namespace craft\test\fixtures\elements;
 use Craft;
 use craft\base\ElementInterface;
 use craft\errors\InvalidElementException;
+use craft\test\ElementFixtureTrait;
 use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use yii\test\DbFixture;
@@ -33,6 +34,7 @@ use yii\test\FileFixtureTrait;
 abstract class BaseContentFixture extends DbFixture
 {
     use FileFixtureTrait;
+    use ElementFixtureTrait;
 
     /**
      * @var class-string<ElementInterface> The element type this is for
@@ -100,7 +102,6 @@ abstract class BaseContentFixture extends DbFixture
      * Get element model.
      *
      * @param string $key The key of the element in the [[$dataFile|data file]].
-     * @return ElementInterface|null
      */
     public function getElement(string $key): ?ElementInterface
     {
@@ -110,13 +111,10 @@ abstract class BaseContentFixture extends DbFixture
     /**
      * Finds an element with the given criteria.
      *
-     * @param array $data
-     * @return ElementInterface|null
      */
     protected function findElement(array $data): ?ElementInterface
     {
-        $class = $this->elementType;
-        $query = $class::find();
+        $query = $this->elementType::find();
         if (isset($data['criteria'])) {
             Craft::configure($query, $data['criteria']);
         }
@@ -125,9 +123,6 @@ abstract class BaseContentFixture extends DbFixture
 
     /**
      * Populates an element with the given attributes/custom field values.
-     *
-     * @param ElementInterface $element
-     * @param array $data
      */
     protected function populateElement(ElementInterface $element, array $data): void
     {
@@ -140,16 +135,5 @@ abstract class BaseContentFixture extends DbFixture
         if (isset($data['fields'])) {
             $element->setFieldValues($data['fields']);
         }
-    }
-
-    /**
-     * Saves an element.
-     *
-     * @param ElementInterface $element The element to be saved
-     * @return bool Whether the save was successful
-     */
-    protected function saveElement(ElementInterface $element): bool
-    {
-        return Craft::$app->getElements()->saveElement($element, true, true, false);
     }
 }

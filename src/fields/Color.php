@@ -13,14 +13,17 @@ use craft\base\DefaultableFieldInterface;
 use craft\base\ElementInterface;
 use craft\base\Field;
 use craft\base\InlineEditableFieldInterface;
+use craft\base\InputSchemaFieldInterface;
 use craft\base\MergeableFieldInterface;
 use craft\elements\Entry;
 use craft\fields\data\ColorData;
+use craft\gql\types\generators\ColorDataType;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\Html;
 use craft\helpers\StringHelper;
 use craft\validators\ColorValidator;
+use GraphQL\Type\Definition\Type;
 use Illuminate\Support\Arr;
 use yii\db\Schema;
 
@@ -35,7 +38,8 @@ class Color extends Field implements
     InlineEditableFieldInterface,
     MergeableFieldInterface,
     CrossSiteCopyableFieldInterface,
-    DefaultableFieldInterface
+    DefaultableFieldInterface,
+    InputSchemaFieldInterface
 {
     /**
      * @inheritdoc
@@ -66,7 +70,7 @@ class Color extends Field implements
      */
     public static function dbType(): string
     {
-        return sprintf('%s(7)', Schema::TYPE_CHAR);
+        return sprintf('%s(9)', Schema::TYPE_CHAR);
     }
 
     /**
@@ -83,6 +87,18 @@ class Color extends Field implements
     public bool $allowCustomColors = false;
 
     /**
+     * @var bool Allow custom colors to have an alpha channel
+     * @since 5.12.0
+     */
+    public bool $allowCustomAlpha = false;
+
+    /**
+     * @var bool Whether GraphQL values should be returned as objects with all the color’s data, rather than just the hex value.
+     * @since 5.12.0
+     */
+    public bool $fullGraphqlData = true;
+
+    /**
      * @inheritdoc
      */
     public function __construct($config = [])
@@ -90,7 +106,7 @@ class Color extends Field implements
         // presets => palette
         if (array_key_exists('presets', $config) || array_key_exists('defaultColor', $config)) {
             $defaultColor = ArrayHelper::remove($config, 'defaultColor');
-            $config['palette'] = array_map(fn(string $color) => [
+            $config['palette'] = array_map(fn(string $color): array => [
                 'color' => $color,
                 'label' => null,
                 'default' => ($color === $defaultColor),
@@ -99,7 +115,7 @@ class Color extends Field implements
 
         if (isset($config['palette'])) {
             $config['palette'] = array_map(
-                fn(array $color) => [
+                fn(array $color): array => [
                     'color' => $color['color'] ? ColorValidator::normalizeColor($color['color']) : null,
                 ] + $color,
                 $config['palette']
@@ -111,13 +127,21 @@ class Color extends Field implements
             $config['allowCustomColors'] = true;
         }
 
+        if (isset($config['graphqlMode'])) {
+            $config['fullGraphqlData'] = ArrayHelper::remove($config, 'graphqlMode') === 'full';
+        }
+
+        // Default fullGraphqlData to false for existing fields
+        if (isset($config['id']) && !isset($config['fullGraphqlData'])) {
+            $config['fullGraphqlData'] = false;
+        }
+
         parent::__construct($config);
     }
 
     /**
      * Returns the default color
      *
-     * @return string|null
      * @since 5.6.0
      * @deprecated in 5.10.0. [[getDefaultValue()]] should be used instead.
      */
@@ -138,12 +162,11 @@ class Color extends Field implements
     /**
      * Sets the default color
      *
-     * @param string|null $defaultColor
      * @since 5.6.0
      */
     public function setDefaultValue(?string $defaultColor): void
     {
-        $this->palette = Arr::map($this->palette, fn(array $color) => ['default' => false] + $color);
+        $this->palette = Arr::map($this->palette, fn(array $color): array => ['default' => false] + $color);
 
         if ($defaultColor) {
             $defaultColor = ColorValidator::normalizeColor($defaultColor);
@@ -165,7 +188,7 @@ class Color extends Field implements
      */
     public function getPresets(): array
     {
-        return array_values(array_filter(array_map(fn(array $color) => $color['color'], $this->palette)));
+        return array_values(array_filter(array_map(fn(array $color): string => $color['color'], $this->palette)));
     }
 
     /**
@@ -175,7 +198,7 @@ class Color extends Field implements
     public function setPresets(array $presets): void
     {
         $this->palette = array_map(
-            fn(string $color) => ['color' => $color, 'label' => null, 'default' => false],
+            fn(string $color): array => ['color' => $color, 'label' => null, 'default' => false],
             $presets,
         );
     }
@@ -198,7 +221,7 @@ class Color extends Field implements
 
     private function settingsHtml(bool $readOnly): string
     {
-        return
+        $html =
             Cp::editableTableFieldHtml([
                 'label' => Craft::t('app', 'Palette'),
                 'name' => 'palette',
@@ -207,6 +230,7 @@ class Color extends Field implements
                     'color' => [
                         'type' => 'color',
                         'heading' => Craft::t('app', 'Color'),
+                        'alpha' => true,
                     ],
                     'label' => [
                         'type' => 'singleline',
@@ -233,7 +257,35 @@ class Color extends Field implements
                 'name' => 'allowCustomColors',
                 'on' => $this->allowCustomColors,
                 'disabled' => $readOnly,
+                'toggle' => 'allow-custom-alpha-container',
+            ]) .
+            Html::tag('div', Cp::lightswitchFieldHtml([
+                'label' => Craft::t('app', 'Allow opacity for custom colors'),
+                'instructions' => Craft::t('app', 'Whether authors should be able to set the opacity of custom colors, in browsers that support it.'),
+                'id' => 'allow-custom-alpha',
+                'name' => 'allowCustomAlpha',
+                'on' => $this->allowCustomAlpha,
+                'disabled' => $readOnly,
+            ]), [
+                'id' => 'allow-custom-alpha-container',
+                'class' => array_filter([!$this->allowCustomColors ? 'hidden' : null]),
             ]);
+
+        if (Craft::$app->getConfig()->getGeneral()->enableGql) {
+            $html .= Cp::selectFieldHtml([
+                'label' => Craft::t('app', 'GraphQL Mode'),
+                'id' => 'graphql-mode',
+                'name' => 'graphqlMode',
+                'options' => [
+                    ['label' => Craft::t('app', 'Full data'), 'value' => 'full'],
+                    ['label' => Craft::t('app', 'Hex only'), 'value' => 'hex'],
+                ],
+                'value' => $this->fullGraphqlData ? 'full' : 'hex',
+                'disabled' => $readOnly,
+            ]);
+        }
+
+        return $html;
     }
 
     /**
@@ -246,11 +298,11 @@ class Color extends Field implements
             [
                 ['palette'],
                 'required',
-                'when' => fn() => !$this->allowCustomColors,
+                'when' => fn(): bool => !$this->allowCustomColors,
                 'message' => Craft::t('app', 'Palette cannot be blank if custom colors aren’t allowed.'),
             ],
-            [['palette'], function() {
-                $validator = new ColorValidator();
+            [['palette'], function(): void {
+                $validator = new ColorValidator(['allowAlpha' => true]);
                 foreach ($this->palette as $color) {
                     if (!$validator->validate($color['color'], $error)) {
                         $this->addError('palette', Craft::t('yii', '{attribute} is invalid.', [
@@ -309,7 +361,7 @@ class Color extends Field implements
         $value = new ColorData($value);
 
         // set the label on the value too?
-        $option = Arr::first($this->palette, fn(array $color) => $color['color'] === $value->getHex());
+        $option = Arr::first($this->palette, fn(array $color): bool => $color['color'] === $value->getHex());
         if (isset($option['label']) && $option['label'] !== '') {
             $value->label = $option['label'];
         }
@@ -323,17 +375,18 @@ class Color extends Field implements
     public function getElementValidationRules(): array
     {
         return [
-            ColorValidator::class,
+            [ColorValidator::class, 'allowAlpha' => true],
             [
-                function(ElementInterface $element) {
-                    if (!$this->allowCustomColors) {
-                        /** @var ColorData $value */
-                        $value = $element->getFieldValue($this->handle);
-                        if (!ArrayHelper::contains($this->palette, fn(array $color) => $color['color'] === $value->getHex())) {
-                            $element->addError("field:$this->handle", Craft::t('yii', '{attribute} is invalid.', [
-                                'attribute' => $this->getUiLabel(),
-                            ]));
-                        }
+                function(ElementInterface $element): void {
+                    /** @var ColorData $value */
+                    $value = $element->getFieldValue($this->handle);
+                    if (
+                        (!$this->allowCustomColors || (!$this->allowCustomAlpha && $value->getAlpha() < 1)) &&
+                        !ArrayHelper::contains($this->palette, fn(array $color): bool => $color['color'] === $value->getHex())
+                    ) {
+                        $element->addError("field:$this->handle", Craft::t('yii', '{attribute} is invalid.', [
+                            'attribute' => $this->getUiLabel(),
+                        ]));
                     }
                 },
             ],
@@ -353,13 +406,14 @@ class Color extends Field implements
                 'describedBy' => $this->describedBy,
                 'name' => $this->handle,
                 'value' => $value?->getHex(),
+                'alpha' => $this->allowCustomAlpha,
             ]);
         }
 
         /** @var ColorData|null $value */
         $isInPalette = (
             $value &&
-            ArrayHelper::contains($this->palette, fn(array $color) => $color['color'] === $value->getHex())
+            ArrayHelper::contains($this->palette, fn(array $color): bool => $color['color'] === $value->getHex())
         );
         $isCustom = (
             $value &&
@@ -388,7 +442,7 @@ class Color extends Field implements
                 'name' => "$this->handle[color]",
                 'options' => array_filter([
                     ...array_map(
-                        fn(array $color) => [
+                        fn(array $color): array => [
                             'label' => isset($color['label']) && $color['label'] !== ''
                                 ? Craft::t('site', $color['label'])
                                 : $color['color'],
@@ -436,6 +490,7 @@ class Color extends Field implements
                     'describedBy' => $this->describedBy,
                     'name' => "$this->handle[custom]",
                     'value' => $isCustom ? $value->getHex() : null,
+                    'alpha' => $this->allowCustomAlpha,
                 ]) .
                 Html::endTag('div');
         } elseif ($value && !$isInPalette) {
@@ -519,5 +574,26 @@ class Color extends Field implements
         }
 
         return $this->getPreviewHtml($value, $element ?? new Entry());
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getContentGqlType(): Type|array
+    {
+        if (!$this->fullGraphqlData) {
+            return parent::getContentGqlType();
+        }
+
+        return ColorDataType::generateType($this);
+    }
+
+    /**
+     * @inheritdoc
+     * @since 5.12.0
+     */
+    public function getInputSchema(): array
+    {
+        return ['type' => 'string'];
     }
 }

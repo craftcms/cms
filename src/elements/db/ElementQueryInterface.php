@@ -1179,7 +1179,6 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
      * and any other elements in its collection.
      *
      * @param string|bool $value The property value. If a string, the value will be used as the eager-loading alias.
-     * @return static
      * @since 5.0.0
      */
     public function eagerly(string|bool $value = true): static;
@@ -1594,7 +1593,6 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
      * Returns whether the query results were already eager loaded by the query's source element.
      *
      * @param string|null $alias The eager-loading alias to check
-     * @return bool
      * @since 5.0.0
      */
     public function wasEagerLoaded(?string $alias = null): bool;
@@ -1603,7 +1601,6 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
      * Returns whether the query result count was already eager loaded by the query's source element.
      *
      * @param string|null $alias The eager-loading alias to check
-     * @return bool
      * @since 5.0.0
      */
     public function wasCountEagerLoaded(?string $alias = null): bool;
@@ -1670,8 +1667,6 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
     /**
      * Converts a found row into an element instance.
      *
-     * @param array $row
-     * @return ElementInterface
      * @since 3.6.0
      */
     public function createElement(array $row): ElementInterface;

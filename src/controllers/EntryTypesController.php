@@ -67,7 +67,6 @@ class EntryTypesController extends Controller
      *
      * @param int|null $entryTypeId The entry type’s ID, if any.
      * @param EntryType|null $entryType The entry type being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested entry type cannot be found
      */
     public function actionEdit(?int $entryTypeId = null, ?EntryType $entryType = null): Response
@@ -87,9 +86,7 @@ class EntryTypesController extends Controller
 
             $title = trim($entryType->name) ?: Craft::t('app', 'Edit Entry Type');
         } else {
-            if ($entryType === null) {
-                $entryType = new EntryType();
-            }
+            $entryType ??= new EntryType();
 
             $title = Craft::t('app', 'Create a new entry type');
         }
@@ -103,7 +100,7 @@ class EntryTypesController extends Controller
         } else {
             // Remove the title field
             foreach ($fieldLayout->getTabs() as $tab) {
-                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element) => !$element instanceof EntryTitleField);
+                $elements = array_filter($tab->getElements(), fn(FieldLayoutElement $element): bool => !$element instanceof EntryTitleField);
                 $tab->setElements($elements);
             }
         }
@@ -159,7 +156,7 @@ class EntryTypesController extends Controller
                         }
 
                         $labels = [];
-                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels) {
+                        $items = array_map(function(Section|ElementContainerFieldInterface $usage) use (&$labels): string {
                             $icon = $usage instanceof FieldInterface && !$usage instanceof Iconic
                                 ? $usage::icon()
                                 : $usage->getIcon();
@@ -191,7 +188,6 @@ class EntryTypesController extends Controller
     /**
      * Saves an entry type.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSave(): ?Response
@@ -278,8 +274,6 @@ class EntryTypesController extends Controller
 
     /**
      * Deletes an entry type.
-     *
-     * @return Response
      */
     public function actionDelete(): Response
     {
@@ -308,7 +302,6 @@ class EntryTypesController extends Controller
     /**
      * Returns data formatted for AdminTable vue component
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionTableData(): Response
@@ -340,7 +333,6 @@ class EntryTypesController extends Controller
     /**
      * Renders an entry type’s override settings for an entry type select input.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionRenderOverrideSettings(): Response
@@ -371,7 +363,6 @@ class EntryTypesController extends Controller
     /**
      * Validates and returns an entry type’s override settings for an entry type select input.
      *
-     * @return Response
      * @since 5.6.0
      */
     public function actionApplyOverrideSettings(): Response

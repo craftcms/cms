@@ -31,6 +31,12 @@ class User extends ElementResolver
      */
     public static function prepareQuery(mixed $source, array $arguments, ?string $fieldName = null): mixed
     {
+        // The authenticated user can always query themselves
+        if ($source === null && $fieldName === 'currentUser') {
+            $user = GqlHelper::getSchemaUser();
+            return $user ? UserElement::find()->id($user->id) : ElementCollection::empty();
+        }
+
         // If this is the beginning of a resolver chain, start fresh
         if ($source === null) {
             $query = UserElement::find();
@@ -61,7 +67,7 @@ class User extends ElementResolver
             $userGroupsService = Craft::$app->getUserGroups();
             if (Craft::$app->edition < CmsEdition::Pro) {
                 $availableGroupUids = array_map(fn($group) => $group->uid, $userGroupsService->getAllGroups());
-                $pairs['usergroups'] = array_filter($pairs['usergroups'], fn($uid) => in_array($uid, $availableGroupUids));
+                $pairs['usergroups'] = array_filter($pairs['usergroups'], fn($uid): bool => in_array($uid, $availableGroupUids));
             }
             $allowedGroupIds = array_filter(array_map(function(string $uid) use ($userGroupsService) {
                 $userGroupsService = $userGroupsService->getGroupByUid($uid);

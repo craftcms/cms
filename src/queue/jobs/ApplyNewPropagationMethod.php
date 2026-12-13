@@ -125,7 +125,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         Db::update(Table::ELEMENTS_SITES, [
             'uri' => null,
         ], [
-            'id' => array_map(fn(ElementInterface $element) => $element->siteSettingsId, $otherSiteElements),
+            'id' => array_map(fn(ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
         ], [], false);
 
         // Duplicate those elements so their content can live on
@@ -138,7 +138,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
                 // Just log it and move along
                 Craft::warning(sprintf(
                     "Unable to duplicate “%s” to site %d: %s",
-                    get_class($otherSiteElement),
+                    $otherSiteElement::class,
                     $otherSiteElement->siteId,
                     $e->getMessage()
                 ));
@@ -208,8 +208,6 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
     /**
      * Resave item that's being processed.
      *
-     * @param mixed $item
-     * @return void
      */
     private function resaveItem(mixed $item): void
     {

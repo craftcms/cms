@@ -49,7 +49,6 @@ class Dispatcher extends \yii\log\Dispatcher
      * Gets the active default target, or one specified by key.
      *
      * @param string|null $key The target key to use (`web`, `console`, or `queue`).
-     * @return MonologTarget|null
      * @since 5.0.0
      */
     public function getDefaultTarget(?string $key = null): ?MonologTarget
@@ -81,7 +80,7 @@ class Dispatcher extends \yii\log\Dispatcher
             static::TARGET_WEB,
             static::TARGET_CONSOLE,
             static::TARGET_QUEUE,
-        ])->mapWithKeys(function($name) use ($isConsoleRequest) {
+        ])->mapWithKeys(function($name) use ($isConsoleRequest): array {
             $allowLineBreaks = App::normalizeBooleanValue(App::env('CRAFT_LOG_ALLOW_LINE_BREAKS')) ?? App::devMode();
             $config = $this->monologTargetConfig + [
                 'class' => MonologTarget::class,
