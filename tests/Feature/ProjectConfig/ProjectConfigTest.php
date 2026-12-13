@@ -88,6 +88,22 @@ it('does not release a lock acquired by another process', function () {
     $newLock->release();
 });
 
+it('keeps changes made before saving was suspended', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set('beforePreview', true);
+
+    $projectConfig->withoutSaving(function () use ($projectConfig) {
+        $projectConfig->set('duringPreview', true);
+        $projectConfig->saveModifiedConfigData();
+    });
+
+    $projectConfig->flushChanges();
+    $projectConfig->reset();
+
+    expect($projectConfig->get('beforePreview'))->toBeTrue()
+        ->and($projectConfig->get('duringPreview'))->toBeNull();
+});
+
 test('rebuild ignores readonly', function () {
     $projectConfig = app(ProjectConfig::class);
     $readOnly = $projectConfig->readOnly;

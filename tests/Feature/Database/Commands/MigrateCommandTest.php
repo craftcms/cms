@@ -12,6 +12,7 @@ use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Yaml\Yaml;
@@ -65,17 +66,22 @@ it('only prints the SQL when pretending', function () {
     File::delete($delta);
 
     try {
-        artisan('craft:migrate:all', [
+        $exitCode = Artisan::call('craft:migrate:all', [
             '--force' => true,
             '--pretend' => true,
             '--no-interaction' => true,
-        ])
-            ->expectsOutputToContain('create table '.Schema::getConnection()->getSchemaGrammar()->wrapTable('pretend_test'))
-            ->doesntExpectOutputToContain('maintenance mode')
-            ->assertSuccessful();
+        ]);
+        $output = Artisan::output();
     } finally {
         File::deleteDirectory($path);
     }
+
+    $connection = Schema::getConnection();
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('create table '.$connection->getSchemaGrammar()->wrapTable('pretend_test'))
+        ->and($output)->toContain('insert into '.$connection->getQueryGrammar()->wrapTable(Table::PROJECTCONFIG))
+        ->and($output)->not->toContain('maintenance mode');
 
     $projectConfig = app(ProjectConfig::class);
 
@@ -108,6 +114,7 @@ it('does not write the project config YAML when pretending', function () {
 
 it('previews project config changes alongside pending YAML changes in read-only mode', function () {
     $projectConfig = app(ProjectConfig::class);
+    $projectConfig->writeYamlAutomatically = true;
     $projectConfig->regenerateExternalConfig();
     $projectConfig->readOnly = true;
 
