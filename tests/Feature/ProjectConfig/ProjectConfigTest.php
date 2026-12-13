@@ -104,6 +104,20 @@ it('keeps changes made before saving was suspended', function () {
         ->and($projectConfig->get('duringPreview'))->toBeNull();
 });
 
+it('saves changes again when their transaction rolls back after saving was suspended', function () {
+    $projectConfig = app(ProjectConfig::class);
+
+    DB::beginTransaction();
+    $projectConfig->set('rolledBack', true);
+    $projectConfig->saveModifiedConfigData();
+    $projectConfig->withoutSaving(fn () => null);
+    DB::rollBack();
+
+    $projectConfig->flushChanges();
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rolledBack')->exists())->toBeTrue();
+});
+
 test('rebuild ignores readonly', function () {
     $projectConfig = app(ProjectConfig::class);
     $readOnly = $projectConfig->readOnly;

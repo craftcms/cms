@@ -359,8 +359,6 @@ class ProjectConfig
             ] = $state;
             $this->handlers->setDeferred($deferred);
             $this->storage->reset();
-            // Rollback callbacks registered by saves during the callback no longer apply
-            $this->generation++;
 
             if (! $hadLock) {
                 $this->releaseLock();
