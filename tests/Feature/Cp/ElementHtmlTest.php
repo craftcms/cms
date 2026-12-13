@@ -729,6 +729,10 @@ describe('elementCardLabelHtml', function () {
         expect($secondRevisionCLeaf?->title)->toBe('C leaf');
         DB::table(Table::ELEMENTS_SITES)->where('elementId', $secondRevisionCLeaf->id)->update(['title' => 'C leaf edited']);
 
+        // As if A's content block were still the canonical row in the previous revision, linked to it unchanged
+        $secondRevisionA = collect(EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->all())->firstWhere('title', 'A');
+        DB::table(Table::ELEMENTS)->where('id', $secondRevisionA->getFieldValue('details')->id)->update(['revisionId' => null]);
+
         $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
         $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
         $firstStatus = $status($cards[0]);

@@ -77,6 +77,7 @@ readonly class ElementHtml
         'dateCreated',
         'dateUpdated',
         'id',
+        'isRevision',
         'ownerId',
         'primaryOwnerId',
         'ref',

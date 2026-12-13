@@ -747,6 +747,38 @@ it('applies draft-owned field addresses to canonical entries', function () {
     expect(AddressElement::find()->id($address->id)->drafts(null)->status(null)->one())->toBeNull();
 });
 
+it('loads field addresses for a revision queried on its own', function () {
+    $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
+    $section = SectionModel::factory()->withEntryTypes($entryType)->create();
+    $result = EntryModel::factory()
+        ->forSection($section)
+        ->forEntryType($entryType)
+        ->withField('addressesField', Addresses::class)
+        ->createElementWithFields();
+
+    Sections::refreshSections();
+
+    /** @var Addresses $field */
+    $field = Fields::getFieldById($result->field('addressesField')->id);
+    /** @var EntryElement $entry */
+    $entry = EntryElement::find()->id($result->element->id)->one();
+    AddressModel::factory()
+        ->withOwnedElement($entry, 1)
+        ->createElement([
+            'fieldId' => $field->id,
+            'countryCode' => 'US',
+            'addressLine1' => '123 Main St',
+        ]);
+
+    $revisionId = app(Revisions::class)->createRevision(EntryElement::find()->id($entry->id)->one(), force: true);
+    $revision = EntryElement::find()->id($revisionId)->revisions()->status(null)->one();
+    $addresses = $revision->getFieldValue($field->handle)->status(null)->all();
+
+    expect($addresses)->toHaveCount(1)
+        ->and($addresses[0]->getIsRevision())->toBeTrue()
+        ->and($addresses[0]->addressLine1)->toBe('123 Main St');
+});
+
 it('scopes field addresses to their draft owner', function () {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();
