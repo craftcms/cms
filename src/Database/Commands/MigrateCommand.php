@@ -200,10 +200,19 @@ class MigrateCommand extends Command implements Isolatable
             return;
         }
 
+        // Only print the SQL; leave maintenance mode and the stored versions alone
+        if ($this->option('pretend')) {
+            foreach ($migrationsByTrack as $track => $migrations) {
+                $this->getMigrator($track)->run(options: ['pretend' => true]);
+            }
+
+            return;
+        }
+
         $this->call(DownCommand::class);
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');
-        if (! $noBackup && ! $this->option('pretend') && ! $this->backup()) {
+        if (! $noBackup && ! $this->backup()) {
             $this->call(UpCommand::class);
 
             return;
@@ -211,7 +220,6 @@ class MigrateCommand extends Command implements Isolatable
 
         foreach ($migrationsByTrack as $track => $migrations) {
             $this->getMigrator($track)->run(options: [
-                'pretend' => $this->option('pretend'),
                 'step' => $this->option('step'),
             ]);
 

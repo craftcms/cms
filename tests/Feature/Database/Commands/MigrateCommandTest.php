@@ -6,8 +6,10 @@ use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +41,23 @@ it('runs migrations', function () {
         ->run();
 
     expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
+});
+
+it('leaves maintenance mode and the schema version alone when pretending', function () {
+    Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--pretend' => true,
+        '--track' => 'craft',
+        '--no-interaction' => true,
+    ])
+        ->expectsOutputToContain('Craft migration')
+        ->doesntExpectOutputToContain('maintenance mode')
+        ->assertSuccessful();
+
+    expect(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0');
 });
 
 it('fails without running migrations when production confirmation is declined', function () {
