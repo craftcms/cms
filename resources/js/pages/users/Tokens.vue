@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {computed, h, nextTick, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router, useHttp, usePage} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';
   import {escapeHtml} from '@craftcms/ui/utilities/escapeHtml';
@@ -189,12 +190,14 @@
 
   async function revoke(grant: Grant) {
     if (
-      !confirm(
-        t(
+      !(await confirmInDialog({
+        label: t('Revoke'),
+        message: t(
           'Are you sure you want to revoke “{name}”? Anything using it will lose access.',
           {name: grant.name}
-        )
-      )
+        ),
+        confirmLabel: t('Revoke'),
+      }))
     ) {
       return;
     }

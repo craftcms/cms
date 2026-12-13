@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {type JobInfo} from '@/modules/queue/types';
   import {useForm} from '@inertiajs/vue3';
   import {useMessages} from '@/modules/messages/useMessages';
@@ -17,13 +18,18 @@
   const messages = useMessages();
   const form = useForm({});
 
-  function releaseJob() {
+  async function releaseJob() {
     if (
-      !confirm(
-        t('Are you sure you want to release the job “{description}”?', {
-          description: props.job.description,
-        })
-      )
+      !(await confirmInDialog({
+        label: t('Release'),
+        message: t(
+          'Are you sure you want to release the job “{description}”?',
+          {
+            description: props.job.description,
+          }
+        ),
+        confirmLabel: t('Release'),
+      }))
     ) {
       return;
     }

@@ -7,7 +7,7 @@
 - Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Added the Markdown dashboard widget, which administrators can add in Settings → System → Dashboard. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - New widget menus now show widgets’ icons. ([#21221](https://github.com/craftcms/cms/pull/21221))
-- Admin tables, element action menus, and element deletions now ask for confirmation in a control panel dialog, rather than the browser’s.
+- Most control panel confirmations and name prompts now appear in control panel dialogs, rather than the browser’s.
 - `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))

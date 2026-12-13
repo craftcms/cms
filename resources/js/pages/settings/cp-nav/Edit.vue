@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {computed, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {ButtonVariant, t} from '@craftcms/ui';
   import {router, useForm} from '@inertiajs/vue3';
   import {useAnnouncer} from '@/common/composables/useAnnouncer';
@@ -108,12 +109,14 @@
   }));
 
   /** Only resets the builder; nothing changes until the navigation is saved. */
-  function reset(): void {
+  async function reset(): Promise<void> {
     if (
       form.isDirty &&
-      !window.confirm(
-        t('Reset the navigation? Your unsaved changes will be lost.')
-      )
+      !(await confirmInDialog({
+        label: t('Reset'),
+        message: t('Reset the navigation? Your unsaved changes will be lost.'),
+        confirmLabel: t('Reset'),
+      }))
     ) {
       return;
     }
