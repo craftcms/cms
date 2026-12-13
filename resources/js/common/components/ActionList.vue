@@ -176,7 +176,8 @@
     if (
       !action ||
       !('confirm' in action) ||
-      typeof action.confirm !== 'string'
+      typeof action.confirm !== 'string' ||
+      !action.confirm
     ) {
       return action;
     }

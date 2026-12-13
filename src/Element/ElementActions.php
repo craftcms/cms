@@ -223,7 +223,7 @@ class ElementActions
             ];
 
             // The dialog that asks the question is named after the action.
-            if (($confirm = $action->getConfirmationMessage()) !== null) {
+            if (($confirm = $action->getConfirmationMessage()) !== null && $confirm !== '') {
                 $item['action']['confirm'] = [
                     'message' => $confirm,
                     'label' => $item['label'],
