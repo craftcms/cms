@@ -4,6 +4,7 @@ import type CraftDialog from '@craftcms/ui/components/dialog/dialog';
 import './deletion-blockers-modal.css';
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {
   appendBodyHtml,
   appendElementHtml,
@@ -201,7 +202,15 @@ export class DeletionBlockersModal extends Base {
     message: string
   ): Promise<void> {
     const result = await DeletionBlockersModal.confirm(type, id);
-    if (!result || (result === true && !confirm(message))) {
+    if (
+      !result ||
+      (result === true &&
+        !(await confirmInDialog({
+          label: t('Delete'),
+          message,
+          confirmLabel: t('Delete'),
+        })))
+    ) {
       return;
     }
 
@@ -482,7 +491,15 @@ export class Blocker extends Base {
             return;
           }
 
-          if (action.confirm && !confirm(action.confirm)) {
+          if (
+            action.confirm &&
+            !(await confirmInDialog({
+              label: action.label,
+              message: action.confirm,
+              confirmLabel: action.label,
+              variant: action.destructive ? 'danger' : 'primary',
+            }))
+          ) {
             return;
           }
 

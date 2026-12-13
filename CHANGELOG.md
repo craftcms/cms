@@ -7,6 +7,7 @@
 - Dashboard settings now open in a sidebar. ([#16726](https://github.com/craftcms/cms/discussions/16726), [#21221](https://github.com/craftcms/cms/pull/21221))
 - Added the Markdown dashboard widget, which administrators can add in Settings → System → Dashboard. ([#21221](https://github.com/craftcms/cms/pull/21221))
 - New widget menus now show widgets’ icons. ([#21221](https://github.com/craftcms/cms/pull/21221))
+- Admin tables, element action menus, and element deletions now ask for confirmation in a control panel dialog, rather than the browser’s.
 - `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
@@ -14,6 +15,8 @@
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Added `confirmInDialog()` and `promptInDialog()` to the `@craftcms/cp` import-map module.
+- Control panel actions’ `confirm` values can now be objects with `message`, `label`, `confirmLabel`, and `variant` keys.
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
 - Fixed a bug where a PostgreSQL connection could become unusable if it was lost while Craft installed the `pg_trgm` extension. ([#21663](https://github.com/craftcms/cms/pull/21663))

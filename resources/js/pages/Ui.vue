@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import type {UrlMethodPair} from '@inertiajs/core';
   import {useForm, usePage} from '@inertiajs/vue3';
   import {computed, provide, shallowRef, toRaw, watch} from 'vue';
@@ -190,13 +191,22 @@
     })
   );
 
-  function submitAction(action: FormSubmissionAction): void {
+  async function submitAction(action: FormSubmissionAction): Promise<void> {
     if (
       !save ||
       inertiaForm.processing ||
       action.hidden ||
       action.disabled ||
-      (action.confirm && !window.confirm(action.confirm))
+      (action.confirm &&
+        !(await confirmInDialog({
+          label: action.label,
+          message: action.confirm,
+          confirmLabel: action.label,
+          variant:
+            action.destructive || action.variant === 'danger'
+              ? 'danger'
+              : 'primary',
+        })))
     ) {
       return;
     }

@@ -32,11 +32,8 @@
     WidgetType,
   } from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
-  import {askTabName} from '@/modules/dashboard/askTabName';
-  import {
-    confirmInDialog,
-    confirmTabRemoval,
-  } from '@/modules/dashboard/confirmInDialog';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+  import {askTabName, confirmTabRemoval} from '@/modules/dashboard/tabDialogs';
 
   /**
    * A widget in the builder. Customizations know widgets by their keys; the

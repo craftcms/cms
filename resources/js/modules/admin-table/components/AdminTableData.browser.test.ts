@@ -39,6 +39,12 @@ const {reload, get, visit} = vi.hoisted(() => ({
 const slideout = vi.hoisted(() => vi.fn().mockResolvedValue(null));
 let inertiaPage: {url: string; props: {readOnly: boolean}};
 
+const confirmInDialog = vi.hoisted(() => vi.fn());
+vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+beforeEach(() => {
+  confirmInDialog.mockReset();
+});
+
 vi.mock('@/common/slideouts', async () => ({
   ...(await vi.importActual('@/common/slideouts')),
   openSlideout: slideout,
@@ -467,7 +473,7 @@ it.each([
   'keeps a row after failed deletion, reports $message, and permits a retry',
   async ({error, message}) => {
     vi.stubGlobal('Craft', {cp: {}});
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmInDialog.mockResolvedValue(true);
     let rejectDelete!: (error: unknown) => void;
     const request = vi
       .spyOn(actionClient, 'delete')
@@ -487,8 +493,9 @@ it.each([
     await button.updateComplete;
     button.focus();
     button.click();
-    await nextTick();
-    expect(button.getAttribute('aria-disabled')).toBe('true');
+    await vi.waitFor(() =>
+      expect(button.getAttribute('aria-disabled')).toBe('true')
+    );
     expect(document.activeElement).toBe(button);
     button.click();
     expect(request).toHaveBeenCalledOnce();
@@ -506,10 +513,9 @@ it.each([
 );
 
 it('deletes through a row-specific resource route without offering bulk deletion', async () => {
-  const confirmDelete = vi
-    .spyOn(window, 'confirm')
-    .mockReturnValueOnce(false)
-    .mockReturnValue(true);
+  const confirmDelete = confirmInDialog
+    .mockResolvedValueOnce(false)
+    .mockResolvedValue(true);
   const post = vi
     .spyOn(actionClient, 'post')
     .mockResolvedValue({data: {}} as never);
@@ -532,7 +538,9 @@ it('deletes through a row-specific resource route without offering bulk deletion
   expect(host.querySelector('tbody craft-checkbox')).toBeNull();
   host.querySelector<HTMLElement>('tbody craft-button')!.click();
   expect(confirmDelete).toHaveBeenCalledWith(
-    'Are you sure you want to delete "Group"?'
+    expect.objectContaining({
+      message: 'Are you sure you want to delete "Group"?',
+    })
   );
   expect(remove).not.toHaveBeenCalled();
   expect(rowNames(host)).toEqual(['Group']);
@@ -580,7 +588,7 @@ it('rolls back a refused static reorder and saves array IDs after a retry', asyn
 
 it('retains bulk selection when deletion is refused and removes the rows after a retry', async () => {
   vi.stubGlobal('Craft', {cp: {}});
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   const request = vi
     .spyOn(actionClient, 'delete')
     .mockRejectedValueOnce({response: {data: {message: 'Deletion refused.'}}})
@@ -623,7 +631,7 @@ it('retains bulk selection when deletion is refused and removes the rows after a
 });
 
 it('uses independent endpoints and confirmations for row and bulk deletion', async () => {
-  const confirmDelete = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  const confirmDelete = confirmInDialog.mockResolvedValue(true);
   const request = vi
     .spyOn(actionClient, 'delete')
     .mockResolvedValue({data: {}} as never);
@@ -639,7 +647,9 @@ it('uses independent endpoints and confirmations for row and bulk deletion', asy
   host.querySelector<HTMLElement>('tbody craft-button')!.click();
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Alpha', 'Gamma']));
   expect(request).toHaveBeenCalledWith('/settings/delete-one', {data: {id: 1}});
-  expect(confirmDelete).toHaveBeenLastCalledWith('Delete this record?');
+  expect(confirmDelete).toHaveBeenLastCalledWith(
+    expect.objectContaining({message: 'Delete this record?'})
+  );
   expect(host.querySelectorAll('tbody craft-checkbox')).toHaveLength(2);
 
   for (const row of host.querySelectorAll('tbody tr')) {
@@ -659,11 +669,13 @@ it('uses independent endpoints and confirmations for row and bulk deletion', asy
   expect(request).toHaveBeenLastCalledWith('/settings/delete-many', {
     data: {ids: [2, 3]},
   });
-  expect(confirmDelete).toHaveBeenLastCalledWith('Delete these records?');
+  expect(confirmDelete).toHaveBeenLastCalledWith(
+    expect.objectContaining({message: 'Delete these records?'})
+  );
 });
 
 it('shows the messages a deletion responds with, and nothing when there are none', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   vi.spyOn(actionClient, 'delete')
     .mockResolvedValueOnce({
       data: {
@@ -707,7 +719,7 @@ it('shows the messages a deletion responds with, and nothing when there are none
 });
 
 it('names rows in their delete buttons and confirmations, and counts the rows a bulk deletion takes', async () => {
-  const confirmDelete = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const confirmDelete = confirmInDialog.mockResolvedValue(false);
   const request = vi.spyOn(actionClient, 'delete');
   const host = mountNode({
     deletable: true,
@@ -723,9 +735,11 @@ it('names rows in their delete buttons and confirmations, and counts the rows a 
     .element(page.getByRole('button', {name: 'Remove Gamma'}))
     .toBeInTheDocument();
   await page.getByRole('button', {name: 'Delete Alpha'}).click();
-  expect(confirmDelete).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete “Alpha”?'
-  );
+  expect(confirmDelete).toHaveBeenLastCalledWith({
+    label: 'Delete Alpha',
+    message: 'Are you sure you want to delete “Alpha”?',
+    confirmLabel: 'Delete',
+  });
 
   const rows = host.querySelectorAll('tbody tr');
   const deleteSelected = async () => {
@@ -740,7 +754,9 @@ it('names rows in their delete buttons and confirmations, and counts the rows a 
   await nextTick();
   await deleteSelected();
   expect(confirmDelete).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete 1 item?'
+    expect.objectContaining({
+      message: 'Are you sure you want to delete 1 item?',
+    })
   );
 
   for (const row of [rows[1]!, rows[2]!]) {
@@ -749,7 +765,9 @@ it('names rows in their delete buttons and confirmations, and counts the rows a 
   await nextTick();
   await deleteSelected();
   expect(confirmDelete).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete 3 items?'
+    expect.objectContaining({
+      message: 'Are you sure you want to delete 3 items?',
+    })
   );
   expect(request).not.toHaveBeenCalled();
 });
@@ -1047,7 +1065,7 @@ it('refreshes through Inertia after deletion and returns from an emptied final p
   const remove = vi
     .spyOn(actionClient, 'delete')
     .mockResolvedValue({data: {}} as never);
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmInDialog.mockResolvedValue(true);
   const options = reactive<Partial<TableProps>>({
     rows: [{id: 51, name: 'Last', _deleteUrl: '/settings/entry-types/51'}],
     pagination: {...result('Last', 2).pagination, total: 51, from: 51, to: 51},

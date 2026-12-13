@@ -25,6 +25,7 @@
   import {computed, type Component} from 'vue';
   import {t} from '@craftcms/ui/utilities/translate';
   import {attrs as serverAttributes} from '@craftcms/ui/utilities/attrs';
+  import type {BaseAction} from '@craftcms/ui';
   import CpLink from '@/common/components/CpLink.vue';
   import {useNavItemActions} from '@/common/composables/useNavItemActions';
   import type {
@@ -164,6 +165,26 @@
     return renderControl(action);
   }
 
+  /**
+   * Names the dialog that asks an action's `confirm` question after the item
+   * that runs it, such as “Delete draft”, unless the action names it already.
+   */
+  function namedConfirm(
+    action: BaseAction | undefined,
+    label: string
+  ): BaseAction | undefined {
+    if (
+      !action ||
+      !('confirm' in action) ||
+      typeof action.confirm !== 'string' ||
+      !action.confirm
+    ) {
+      return action;
+    }
+
+    return {...action, confirm: {message: action.confirm, label}};
+  }
+
   function renderControl(
     action: ActionItemButton | ActionItemLink
   ): Array<Omit<RenderedAction, 'key'>> {
@@ -178,7 +199,7 @@
       '.checked': marks ? Boolean(action.selected) : undefined,
       variant: action.variant,
       'icon-color': action.iconColor,
-      '.action': action.action,
+      '.action': namedConfirm(action.action, action.label),
       '.feedback': action.feedback,
       // Menu affordances; neither of the others renders them.
       '.shortcut': isItem ? action.shortcut : undefined,
