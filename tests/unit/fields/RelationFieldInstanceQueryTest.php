@@ -8,6 +8,7 @@
 namespace crafttests\unit\fields;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\fieldlayoutelements\CustomField;
@@ -31,6 +32,7 @@ class RelationFieldInstanceQueryTest extends TestCase
 {
     private Entries $field;
     private EntryType $entryType;
+    private EntryType $singleInstanceEntryType;
     private Section $section;
     /** @var int[] */
     private array $sourceIds = [];
@@ -68,12 +70,23 @@ class RelationFieldInstanceQueryTest extends TestCase
             throw new RuntimeException('Could not save the entry type.');
         }
 
+        // Uses the field once, with the same handle as the first instance above
+        $singleInstanceLayout = new FieldLayout(['type' => Entry::class]);
+        $singleInstanceTab = new FieldLayoutTab(['name' => 'Content', 'layout' => $singleInstanceLayout]);
+        $singleInstanceTab->setElements([new CustomField($this->field, ['handle' => 'firstEntries'])]);
+        $singleInstanceLayout->setTabs([$singleInstanceTab]);
+        $this->singleInstanceEntryType = new EntryType(['name' => 'Single Instance Query', 'handle' => 'singleInstanceQuery']);
+        $this->singleInstanceEntryType->setFieldLayout($singleInstanceLayout);
+        if (!Craft::$app->getEntries()->saveEntryType($this->singleInstanceEntryType)) {
+            throw new RuntimeException('Could not save the entry type.');
+        }
+
         $this->section = new Section([
             'name' => 'Instance Query',
             'handle' => 'instanceQuery',
             'type' => Section::TYPE_CHANNEL,
         ]);
-        $this->section->setEntryTypes([$this->entryType]);
+        $this->section->setEntryTypes([$this->entryType, $this->singleInstanceEntryType]);
         $this->section->setSiteSettings([
             new Section_SiteSettings([
                 'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
@@ -90,13 +103,20 @@ class RelationFieldInstanceQueryTest extends TestCase
             $this->_saveEntry(['firstEntries' => [$this->targetA], 'secondEntries' => [$this->targetB]]),
             $this->_saveEntry(['firstEntries' => [$this->targetB], 'secondEntries' => []]),
             $this->_saveEntry(['firstEntries' => [], 'secondEntries' => [$this->targetA, $this->targetB]]),
+            $this->_saveEntry(['firstEntries' => [$this->targetA]], $this->singleInstanceEntryType),
         ];
+
+        // Entries saved before Craft 5.3 only have their relations in the relations table
+        Craft::$app->getDb()->createCommand()
+            ->update(Table::ELEMENTS_SITES, ['content' => null], ['elementId' => $this->sourceIds[3]])
+            ->execute();
     }
 
     protected function _after(): void
     {
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
+        Craft::$app->getEntries()->deleteEntryType($this->singleInstanceEntryType);
         Craft::$app->getFields()->deleteField($this->field);
         parent::_after();
     }
@@ -121,19 +141,23 @@ class RelationFieldInstanceQueryTest extends TestCase
         return [
             'first, ID' => ['firstEntries', fn(int $a, int $b): array => [$b], [1]],
             'second, ID' => ['secondEntries', fn(int $a, int $b): array => [$a], [2]],
-            'first, any of' => ['firstEntries', fn(int $a, int $b): array => [$a, $b], [0, 1]],
+            'first, ID in a single-instance layout' => ['firstEntries', fn(int $a, int $b): array => [$a], [0, 3]],
+            'first, any of' => ['firstEntries', fn(int $a, int $b): array => [$a, $b], [0, 1, 3]],
             'first, all of' => ['firstEntries', fn(int $a, int $b): array => ['and', $a, $b], []],
             'second, all of' => ['secondEntries', fn(int $a, int $b): array => ['and', $a, $b], [2]],
             'first, element' => ['firstEntries', fn(int $a, int $b): array => [Entry::find()->id($b)->status(null)->one()], [1]],
             'second, element query' => ['secondEntries', fn(int $a, int $b): EntryQuery => Entry::find()->id($b)->status(null), [0, 2]],
+            'first, unsaved element' => ['firstEntries', fn(int $a, int $b): array => [new Entry()], []],
+            'first, any of with an unsaved element' => ['firstEntries', fn(int $a, int $b): array => [$b, new Entry()], [1]],
+            'first, all of with an unsaved element' => ['firstEntries', fn(int $a, int $b): array => ['and', $b, new Entry()], []],
         ];
     }
 
-    private function _saveEntry(array $values): int
+    private function _saveEntry(array $values, ?EntryType $entryType = null): int
     {
         $entry = new Entry([
             'sectionId' => $this->section->id,
-            'typeId' => $this->entryType->id,
+            'typeId' => ($entryType ?? $this->entryType)->id,
             'title' => 'Entry',
         ]);
         $entry->setFieldValues($values);

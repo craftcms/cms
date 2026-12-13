@@ -187,48 +187,57 @@ abstract class BaseRelationField extends Field implements
             }
         }
 
-        if (!empty($value) && self::isQueryConditionFieldMultiInstance($instances)) {
+        if (!empty($value)) {
             // The relations table only knows the field, not which instance holds each target,
-            // so look at the JSON values instead, as RelationalFieldConditionRule does
-            $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value]);
-            $glue = array_shift($criteria['targetElement']);
-            $targetIds = [];
+            // so layouts with multiple instances look at the JSON values instead, as RelationalFieldConditionRule does
+            $multiInstances = array_filter($instances, fn(self $instance): bool => self::isQueryConditionFieldMultiInstance([$instance]));
 
-            foreach ($criteria['targetElement'] as $target) {
-                if (is_numeric($target)) {
-                    $targetIds[] = (int)$target;
-                } elseif ($target instanceof ElementInterface) {
-                    $targetIds[] = $target->getCanonicalId();
-                } elseif ($target instanceof ElementQueryInterface) {
-                    array_push($targetIds, ...$target->ids());
+            if (!empty($multiInstances)) {
+                $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value]);
+                $glue = array_shift($criteria['targetElement']);
+                $targetIds = [];
+
+                foreach ($criteria['targetElement'] as $target) {
+                    if (is_numeric($target)) {
+                        $targetIds[] = (int)$target;
+                    } elseif ($target instanceof ElementInterface) {
+                        // Unsaved elements have no ID, and match nothing
+                        $targetIds[] = $target->getCanonicalId();
+                    } elseif ($target instanceof ElementQueryInterface) {
+                        array_push($targetIds, ...$target->ids());
+                    }
+                }
+
+                if (!empty($targetIds)) {
+                    $qb = Craft::$app->getDb()->getQueryBuilder();
+                    foreach ($multiInstances as $instance) {
+                        $valueSql = $instance->getValueSql();
+                        $conditions[] = [
+                            $glue,
+                            ...array_map(fn(?int $targetId): string => $targetId !== null ? $qb->jsonContains($valueSql, $targetId) : '0 = 1', $targetIds),
+                        ];
+                    }
                 }
             }
 
-            if (!empty($targetIds)) {
-                $qb = Craft::$app->getDb()->getQueryBuilder();
-                $targetCondition = ['or'];
-                foreach ($instances as $instance) {
-                    $valueSql = $instance->getValueSql();
-                    $targetCondition[] = [
-                        $glue,
-                        ...array_map(fn(int $targetId) => $qb->jsonContains($valueSql, $targetId), $targetIds),
-                    ];
+            if (count($multiInstances) < count($instances)) {
+                $siteId = ElementQuery::$activeQuery?->siteId;
+                $parser = new ElementRelationParamParser([
+                    'fields' => [
+                        $field->handle => $field,
+                    ],
+                ]);
+                $condition = $parser->parse([
+                    'targetElement' => $value,
+                    'field' => $field->handle,
+                ], $siteId !== '*' ? $siteId : null);
+                if ($condition !== false) {
+                    if (!empty($multiInstances)) {
+                        $multiLayoutIds = array_map(fn(self $instance): ?int => $instance->layoutElement->getLayout()->id, $multiInstances);
+                        $condition = ['and', ['not', ['elements.fieldLayoutId' => $multiLayoutIds]], $condition];
+                    }
+                    $conditions[] = $condition;
                 }
-                $conditions[] = $targetCondition;
-            }
-        } elseif (!empty($value)) {
-            $siteId = ElementQuery::$activeQuery?->siteId;
-            $parser = new ElementRelationParamParser([
-                'fields' => [
-                    $field->handle => $field,
-                ],
-            ]);
-            $condition = $parser->parse([
-                'targetElement' => $value,
-                'field' => $field->handle,
-            ], $siteId !== '*' ? $siteId : null);
-            if ($condition !== false) {
-                $conditions[] = $condition;
             }
         }
 
