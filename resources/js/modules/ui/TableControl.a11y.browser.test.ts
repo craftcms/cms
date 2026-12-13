@@ -254,7 +254,7 @@ it('names each row after its heading column value when it has one', async () => 
   }
 });
 
-it('shows each cell’s column heading above its control only on phone-width screens', async () => {
+it('shows each cell’s column heading above its control only in narrow tables', async () => {
   await page.viewport(390, 720);
   const root = await mount();
   const table = root.querySelector('table')!;
@@ -315,7 +315,7 @@ it('stacks by the table’s own width, not the viewport’s', async () => {
   );
 });
 
-it('labels a column without a heading “Value” only on phone-width screens', async () => {
+it('labels a column without a heading “Value” only in narrow tables', async () => {
   const untitled = (scope: string[]): UiNodePayload[] => [
     {
       type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
@@ -383,7 +383,7 @@ it('labels a column without a heading “Value” only on phone-width screens', 
   expect(visibleText()).toEqual(['Value']);
 });
 
-it('names each cell’s help button and keeps row focus on the inputs on phone-width screens', async () => {
+it('names each cell’s help button and keeps row focus on the inputs in narrow tables', async () => {
   const nameCell = (scope: string[]): UiNodePayload[] => [
     {
       type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
