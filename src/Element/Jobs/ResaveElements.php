@@ -85,9 +85,9 @@ class ResaveElements extends BatchedElementJob
         }
 
         $reverse = (bool) ($this->criteria['inReverse'] ?? false);
-        $query->orderBy('elements_sites.siteId')->inReverse($reverse);
+        $query->reorder('elements.id')->orderBy('elements_sites.siteId')->inReverse($reverse);
         if ($this->lastElementSite === null) {
-            if (isset($this->propagateTo, $this->maxSiteSettingsId) && $query->status) {
+            if (! $query->unique && isset($this->propagateTo, $this->maxSiteSettingsId) && $query->status) {
                 $this->remainingSites = [];
             }
 
@@ -95,10 +95,10 @@ class ResaveElements extends BatchedElementJob
         }
 
         $operator = $reverse ? '<' : '>';
-        if ($this->remainingSites === null) {
-            $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], $operator, $this->lastElementSite);
-        } elseif ($this->remainingSites === []) {
+        if ($query->unique || $this->remainingSites === []) {
             $query->where('elements.id', $operator, $this->lastElementSite[0]);
+        } elseif ($this->remainingSites === null) {
+            $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], $operator, $this->lastElementSite);
         } else {
             $query->status(null)->archived($this->archived)
                 ->where('elements.id', $this->lastElementSite[0])

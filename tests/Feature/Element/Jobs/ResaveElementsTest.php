@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
+use CraftCms\Cms\Support\Facades\Elements;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -152,6 +155,50 @@ it('resumes reverse status changes at the next lower element id', function () {
     unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
 
     expect(EntryElement::find()->ids())->toBe([$entries->first()->id]);
+});
+
+it('disables both localized copies even when titles sort against site ids', function () {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->title('Zulu')->enabledForSites($site)->createElement();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $site->id)->update(['title' => 'Alpha']);
+    expect(EntryElement::find()->site('*')->orderBy('title')->pluck('title')->all())->toBe(['Alpha', 'Zulu']);
+    Queue::fake();
+
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['site' => '*', 'orderBy' => 'title'],
+        batchSize: 1,
+        setEnabledForSite: false,
+    );
+    $job->handle();
+    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+
+    expect(EntryElement::find()->site('*')->ids())->toBeEmpty();
+});
+
+it('disables one preferred copy per unique entry across batches', function () {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
+    $entries = Entry::factory()->forSection($section)->count(2)->create();
+    foreach (EntryElement::find()->get() as $entry) {
+        $entry->setEnabledForSite([$entry->siteId => true, $site->id => true]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+    }
+    expect(EntryElement::find()->site('*')->count())->toBe(4);
+    Queue::fake();
+
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['site' => '*', 'unique' => true, 'limit' => 2],
+        batchSize: 1,
+        setEnabledForSite: false,
+    );
+    $job->handle();
+    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+
+    expect(EntryElement::find()->ids())->toBeEmpty()
+        ->and(EntryElement::find()->siteId($site->id)->ids())->toEqualCanonicalizing($entries->modelKeys());
 });
 
 it('includes batch info in description for multi-batch jobs', function () {
