@@ -872,7 +872,7 @@ describe('storeForDerivative', function () {
             ->toBeFalse();
 
         $editUrl = $savedBlock->getCpEditUrl();
-        expect($editUrl)->toContain("edit/{$fixture['canonicalBlock']->id}");
+        expect($editUrl)->toContain("edit/{$savedBlock->id}");
 
         $slideout = getJson(action(EditElementController::class, [
             'elementId' => $savedBlock->id,

@@ -354,6 +354,26 @@ it('preserves canonical ancestry when preparing a shared element for a deeply-de
         ->and($prepared->getOwnerId())->toBe($derivedOwner->id);
 });
 
+it('opens an owner draft’s copy of a nested entry from its edit URL', function () {
+    ['owner' => $owner, 'field' => $field, 'entryType' => $entryType] = createMatrixOwnerFixture();
+    $nested = createMatrixNestedEntry($owner, $field, $entryType, 1, 'Live title');
+    $draft = app(Drafts::class)->createDraft($owner, auth()->id());
+    $shared = EntryElement::find()->fieldId($field->id)->ownerId($draft->id)->status(null)->one();
+
+    $copy = NestedElementManager::prepareElementForOwner($shared, $draft);
+    $copy->title = 'Draft title';
+    $copy->slug = 'draft-slug';
+    expect(app(Elements::class)->saveElement($copy))->toBeTrue();
+
+    $url = $copy->getCpEditUrl();
+    $props = $this->get($url)->assertOk()->viewData('page')['props'];
+
+    expect($copy->getCanonicalId())->toBe($nested->id)
+        ->and($url)->toEndWith("/edit/{$copy->id}-draft-slug")
+        ->and($props['elementId'])->toBe($copy->id)
+        ->and($props['title'])->toBe('Draft title');
+});
+
 it('provides native index data and authorizes reordering', function () {
     $user = UserModel::factory()->createElement();
     $manager = $user->getAddressManager();

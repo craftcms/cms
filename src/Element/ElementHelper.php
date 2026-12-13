@@ -743,7 +743,10 @@ class ElementHelper
      */
     public static function elementEditorUrl(ElementInterface $element, bool $withParams = true): string
     {
-        $url = sprintf('edit/%s', $element->getCanonicalId());
+        // A draft or revision is edited through its canonical element's URL with its own `draftId` or `revisionId`,
+        // but an owner draft's copy of a nested element is neither, so its URL needs its own ID.
+        $id = $element->getIsDraft() || $element->getIsRevision() ? $element->getCanonicalId() : $element->id;
+        $url = sprintf('edit/%s', $id);
 
         if ($element->slug && ! self::isTempSlug($element->slug)) {
             $url .= "-$element->slug";
