@@ -118,7 +118,10 @@ class MigrateCommand extends Command implements Isolatable
                 });
             } else {
                 $this->prepareProjectConfig($projectConfig);
-                $this->runMigrations();
+
+                if (! $this->runMigrations()) {
+                    return $this->option('graceful') ? self::SUCCESS : self::FAILURE;
+                }
             }
         } catch (Throwable $e) {
             if ($this->option('graceful')) {
@@ -161,7 +164,10 @@ class MigrateCommand extends Command implements Isolatable
             ->setOutput($this->output);
     }
 
-    private function runMigrations(): void
+    /**
+     * Returns `false` if the database backup failed, after bringing the application back up.
+     */
+    private function runMigrations(): bool
     {
         $this->prepareDatabase();
 
@@ -184,7 +190,7 @@ class MigrateCommand extends Command implements Isolatable
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
-            return;
+            return true;
         }
 
         $total = 0;
@@ -210,7 +216,7 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         if ($this->input->isInteractive() && ! confirm('Apply the above '.Str::plural('migration', $total).'?', true)) {
-            return;
+            return true;
         }
 
         // Only print the SQL; leave maintenance mode and the stored versions alone
@@ -227,7 +233,7 @@ class MigrateCommand extends Command implements Isolatable
                 $this->components->bulletList(array_column($queries, 'query'));
             }
 
-            return;
+            return true;
         }
 
         $this->call(DownCommand::class);
@@ -236,7 +242,7 @@ class MigrateCommand extends Command implements Isolatable
         if (! $noBackup && ! $this->backup()) {
             $this->call(UpCommand::class);
 
-            return;
+            return false;
         }
 
         foreach ($migrationsByTrack as $track => $migrations) {
@@ -253,6 +259,8 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         $this->call(UpCommand::class);
+
+        return true;
     }
 
     /**
