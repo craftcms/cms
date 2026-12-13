@@ -318,6 +318,8 @@ class ProjectConfig
     public function withoutSaving(callable $callback): mixed
     {
         $state = [
+            $this->saving,
+            $this->generation,
             $this->readOnly,
             $this->writeYamlAutomatically,
             $this->waitingToUpdateParsedConfigTimes,
@@ -340,8 +342,9 @@ class ProjectConfig
         try {
             return $callback();
         } finally {
-            $this->saving = true;
             [
+                $this->saving,
+                $this->generation,
                 $this->readOnly,
                 $this->writeYamlAutomatically,
                 $this->waitingToUpdateParsedConfigTimes,

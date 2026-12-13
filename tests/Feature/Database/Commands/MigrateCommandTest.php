@@ -13,6 +13,7 @@ use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Yaml\Yaml;
@@ -56,14 +57,21 @@ it('only prints the SQL when pretending', function () {
     File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {
         public function up(): void
         {
+            $GLOBALS["pretendTestSystemName"] = CraftCms\Cms\Support\Facades\ProjectConfig::get("system.name");
             Illuminate\Support\Facades\Schema::create("pretend_test", fn ($table) => $table->id());
             CraftCms\Cms\Support\Facades\ProjectConfig::set("pretendTest", true);
             CraftCms\Cms\Support\Facades\ProjectConfig::saveModifiedConfigData();
+            CraftCms\Cms\Support\Facades\ProjectConfig::set("pretendTestUnsaved", true);
         }
     };');
 
     $delta = Path::configDelta(ProjectConfig::CONFIG_DELTA_FILENAME);
     File::delete($delta);
+
+    // Migrations read the project config from the database, not the cache
+    $systemName = app(ProjectConfig::class)->get('system.name');
+    Cache::flush();
+    app(ProjectConfig::class)->reset();
 
     try {
         $exitCode = Artisan::call('craft:migrate:all', [
@@ -81,6 +89,8 @@ it('only prints the SQL when pretending', function () {
     expect($exitCode)->toBe(0)
         ->and($output)->toContain('create table '.$connection->getSchemaGrammar()->wrapTable('pretend_test'))
         ->and($output)->toContain('insert into '.$connection->getQueryGrammar()->wrapTable(Table::PROJECTCONFIG))
+        ->and($output)->toContain("'pretendTestUnsaved'")
+        ->and($GLOBALS['pretendTestSystemName'])->toBe($systemName)
         ->and($output)->not->toContain('maintenance mode');
 
     $projectConfig = app(ProjectConfig::class);

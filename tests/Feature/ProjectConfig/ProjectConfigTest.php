@@ -110,12 +110,24 @@ it('saves changes again when their transaction rolls back after saving was suspe
     DB::beginTransaction();
     $projectConfig->set('rolledBack', true);
     $projectConfig->saveModifiedConfigData();
-    $projectConfig->withoutSaving(fn () => null);
+    $projectConfig->withoutSaving(fn () => $projectConfig->reset());
     DB::rollBack();
 
     $projectConfig->flushChanges();
 
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rolledBack')->exists())->toBeTrue();
+});
+
+it('keeps saving suspended after a nested call returns', function () {
+    $projectConfig = app(ProjectConfig::class);
+
+    $projectConfig->withoutSaving(function () use ($projectConfig) {
+        $projectConfig->withoutSaving(fn () => null);
+        $projectConfig->set('afterNestedCall', true);
+        $projectConfig->saveModifiedConfigData();
+    });
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'afterNestedCall')->exists())->toBeFalse();
 });
 
 test('rebuild ignores readonly', function () {

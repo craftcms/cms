@@ -21,6 +21,7 @@ use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Foundation\Console\DownCommand;
 use Illuminate\Foundation\Console\UpCommand;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Concerns\Colors;
 use Laravel\Prompts\Support\Logger;
@@ -111,6 +112,8 @@ class MigrateCommand extends Command implements Isolatable
                 // Previews leave the project config as it was
                 $projectConfig->withoutSaving(function () use ($projectConfig) {
                     $this->prepareProjectConfig($projectConfig);
+                    // Load the config now, as reads on a pretending connection return nothing
+                    $projectConfig->get();
                     $this->runMigrations();
                 });
             } else {
@@ -214,6 +217,14 @@ class MigrateCommand extends Command implements Isolatable
         if ($this->option('pretend')) {
             foreach ($migrationsByTrack as $track => $migrations) {
                 $this->getMigrator($track)->run(options: ['pretend' => true]);
+            }
+
+            // Real runs save the project config changes migrations leave unsaved when the command finishes
+            $queries = DB::pretend(fn () => app(ProjectConfig::class)->saveModifiedConfigData());
+
+            if ($queries !== []) {
+                $this->components->twoColumnDetail('Project config changes');
+                $this->components->bulletList(array_column($queries, 'query'));
             }
 
             return;
