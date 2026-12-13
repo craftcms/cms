@@ -330,15 +330,21 @@ class EntriesController extends BaseEntriesController
                 $attributes = [];
                 foreach ($source->getFieldLayout()?->getCustomFields() ?? [] as $field) {
                     if ($field instanceof Matrix && $entry->hasErrors("$field->handle.*")) {
-                        $attributes[] = "field:$field->handle";
+                        $attributes[$field->handle] = "field:$field->handle";
                     }
                 }
+                $errors = $entry->getErrors();
                 if ($attributes) {
                     $source->setScenario($entry->getScenario());
-                    $source->validate($attributes);
-                    $source->clearErrors();
+                    $source->validate(array_values($attributes));
+                    foreach (array_keys($errors) as $attribute) {
+                        $handle = explode('[', $attribute, 2)[0];
+                        if (isset($attributes[$handle]) && $source->hasErrors("$handle.*")) {
+                            unset($errors[$attribute]);
+                        }
+                    }
                 }
-                $source->addErrors($entry->getErrors());
+                $source->addErrors($errors);
                 $entry = $source;
             }
         } finally {

@@ -13,6 +13,7 @@ use craft\controllers\EntriesController;
 use craft\elements\Entry;
 use craft\elements\User;
 use craft\enums\CmsEdition;
+use craft\fields\Matrix;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryWithFieldsFixture;
 
@@ -99,6 +100,28 @@ class EntriesControllerTest extends TestCase
         $failed = Craft::$app->getUrlManager()->getRouteParams()['entry'];
         self::assertTrue($failed->hasErrors('matrixFirst.*'));
         self::assertTrue($failed->getFieldValue('matrixFirst')->one()->hasErrors('firstSubfield'));
+    }
+
+    public function testFailedDuplicateReturnsMatrixErrorsForOriginalUids(): void
+    {
+        $matrix = $this->source->getFieldLayout()->getFieldByHandle('matrixFirst');
+        self::assertInstanceOf(Matrix::class, $matrix);
+        $matrix->viewMode = Matrix::VIEW_MODE_BLOCKS;
+        $blocks = $this->source->getFieldValue('matrixFirst')->all();
+        $blocks[0]->getFieldLayout()->getFieldByHandle('firstSubfield')->charLimit = 3;
+        $request = Craft::$app->getRequest();
+        $request->getHeaders()->set('Accept', 'application/json');
+        $request->setBodyParams([
+            'entryId' => $this->source->id,
+            'fields' => ['matrixFirst' => '*', 'plainTextField' => ''],
+        ]);
+        $response = (new EntriesController('entries', Craft::$app))->actionSaveEntry(true);
+        self::assertSame(400, $response->statusCode);
+        self::assertEqualsCanonicalizing([
+            "matrixFirst[{$blocks[0]->uid}].firstSubfield",
+            "matrixFirst[{$blocks[1]->uid}].firstSubfield",
+            'plainTextField',
+        ], array_keys($response->data['errors']));
     }
 
     #[DataProvider('responseFormats')]
