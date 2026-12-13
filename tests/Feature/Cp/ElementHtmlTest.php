@@ -15,6 +15,7 @@ use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\ContentBlock;
+use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -31,6 +32,7 @@ use CraftCms\Cms\Tests\TestClasses\Asset\ControlPanelAssetTransformDriver;
 use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -524,6 +526,77 @@ describe('elementCardLabelHtml', function () {
                 'A' => null,
                 'B' => 'This entry has been edited.',
             ]);
+    });
+
+    it('marks the nested entries whose native attributes changed in an owner revision', function () {
+        $page = ($this->createPage)(true);
+        [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $b->postDate = $b->postDate->modify('-1 day');
+        expect(Elements::saveElement($b))->toBeTrue();
+        $page = EntryElement::find()->id($page->id)->one();
+        $page->title = 'Page edited';
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        [$firstRevision, $secondRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+        $bRevisions = EntryElement::find()->revisions()->revisionOf($b->id)->status(null)->orderBy('id')->all();
+
+        expect(collect($bRevisions)->map(fn (EntryElement $revision) => $revision->title)->unique()->all())->toBe(['B'])
+            ->and(($this->cardStatuses)($secondRevision))->toBe([
+                'A' => null,
+                'B' => 'This entry has been edited.',
+            ]);
+    });
+
+    it('compares a restored owner revision’s nested entries without a query per card', function () {
+        $related = Entry::factory()->createElement(['title' => 'Related']);
+        $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);
+        $blockType = EntryTypeModel::factory()->withField($relatedField)->create(['handle' => 'relatedBlock', 'hasTitleField' => true]);
+        $blocksField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id], 'enableVersioning' => true],
+        ]);
+        Fields::refreshFields();
+        $pageType = EntryTypeModel::factory()->withField($blocksField)->create(['hasTitleField' => true]);
+        EntryTypes::refreshEntryTypes();
+        $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
+
+        $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
+        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i) => [
+            "new$i" => ['type' => 'relatedBlock', 'title' => $title, 'fields' => ['related' => [$related->id]]],
+        ])->all());
+        expect(Elements::saveElement($page))->toBeTrue();
+        $blocks = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => array_column($blocks, 'id'),
+            'entries' => [
+                $blocks[1]->id => ['type' => 'relatedBlock', 'fields' => ['related' => []]],
+            ],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        travel(1)->minutes();
+
+        $firstRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->one();
+        app(Revisions::class)->revertToRevision($firstRevision, auth()->id());
+        $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
+        $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
+
+        $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
+        $firstStatus = $status($cards[0]);
+
+        // The first card looks up what the revision's cards share.
+        DB::enableQueryLog();
+        $statuses = [$firstStatus, ...array_map($status, array_slice($cards, 1))];
+
+        expect($statuses)->toBe([null, 'This entry has been edited.', null, null])
+            ->and(DB::getQueryLog())->toBe([]);
     });
 
     it('marks only the nested entries a restored owner revision changed', function (bool $enableVersioning) {

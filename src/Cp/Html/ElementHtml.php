@@ -25,6 +25,7 @@ use CraftCms\Cms\Cp\Enums\ChipThumbSize;
 use CraftCms\Cms\Cp\Events\ElementCardPartsResolving;
 use CraftCms\Cms\Cp\Events\ElementChipHtmlResolving;
 use CraftCms\Cms\Cp\Icons;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\ClientAction;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Actions\Duplicate;
@@ -35,20 +36,24 @@ use CraftCms\Cms\Element\ElementActions;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
-use CraftCms\Cms\Element\FieldChangeComparisons;
 use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\InputNamespace;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
+use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
@@ -61,6 +66,27 @@ use function CraftCms\Cms\t;
 #[Singleton]
 readonly class ElementHtml
 {
+    /**
+     * Attributes that identify a nested element's revision, rather than describe its content.
+     */
+    private const array NESTED_REVISION_IDENTITY_ATTRIBUTES = [
+        'canonicalId',
+        'cpEditUrl',
+        'dateCreated',
+        'dateUpdated',
+        'id',
+        'ownerId',
+        'primaryOwnerId',
+        'ref',
+        'revisionCreatorId',
+        'revisionId',
+        'revisionNotes',
+        'revisionNum',
+        'sortOrder',
+        'uid',
+        'url',
+    ];
+
     public const string CHIP_SIZE_SMALL = 'small';
 
     public const string CHIP_SIZE_MEDIUM = 'medium';
@@ -1165,7 +1191,7 @@ readonly class ElementHtml
             return null;
         }
 
-        $previousRevisions = $this->previousOwnerNestedRevisions(
+        $previous = $this->previousOwnerNestedRevisions(
             $owner::class,
             $owner->getCanonicalId(),
             $owner->revisionNum,
@@ -1173,41 +1199,98 @@ readonly class ElementHtml
             $element->siteId,
         );
 
-        if ($previousRevisions === null) {
+        if ($previous === null) {
             return null;
         }
 
-        $previous = $previousRevisions[$element->getCanonicalId()] ?? null;
+        $previousRevision = $previous['revisions'][$element->getCanonicalId()] ?? null;
 
-        if ($previous === null) {
+        if ($previousRevision === null) {
             return true;
         }
 
-        return $previous->id === $element->id || $this->nestedRevisionContent($previous) === $this->nestedRevisionContent($element)
-            ? null
-            : false;
+        if ($previousRevision->id === $element->id) {
+            return null;
+        }
+
+        $contents = $this->nestedRevisionContents($owner->id, $previous['ownerId'], $element->siteId);
+
+        return $this->sameNestedRevisionContent($previousRevision, $element, $contents) ? null : false;
     }
 
     /**
-     * Returns what a nested revision's card status compares: the content
-     * {@see FieldChangeComparisons} compares for nested elements, and whether
-     * it's enabled for the site.
+     * Returns whether two revisions of a nested element have the same content:
+     * the same attributes, apart from those that identify the revision, the
+     * same site status, and the same custom field values. Fields that hold
+     * nested elements of their own are compared last, as they need queries.
      *
-     * @return array{string|null, bool, bool|null, array<string, mixed>}
+     * @param  array<int, string|null>  $contents  The revisions' stored field content, indexed by their IDs
      */
-    private function nestedRevisionContent(ElementInterface $element): array
+    private function sameNestedRevisionContent(ElementInterface $previous, ElementInterface $element, array $contents): bool
     {
-        return [$element->title, (bool) $element->enabled, $element->getEnabledForSite(), $element->getSerializedFieldValues()];
+        if (Json::encode($this->nestedRevisionContent($previous, $contents)) !== Json::encode($this->nestedRevisionContent($element, $contents))) {
+            return false;
+        }
+
+        $containerHandles = array_values(array_map(
+            fn (FieldInterface $field): string => $field->handle,
+            array_filter(
+                $element->getFieldLayout()?->getCustomFields() ?? [],
+                fn (FieldInterface $field): bool => $field instanceof ElementContainerFieldInterface,
+            ),
+        ));
+
+        return $containerHandles === [] ||
+            Json::encode($previous->getSerializedFieldValues($containerHandles)) === Json::encode($element->getSerializedFieldValues($containerHandles));
     }
 
     /**
-     * Returns the nested revisions owned by an owner's revision before the
-     * given one, indexed by their canonical IDs, or `null` when that's the
-     * owner's first revision. Memoized, so a revision's cards share one lookup.
+     * Returns a nested revision's attributes, site status, and stored field content.
+     *
+     * @param  array<int, string|null>  $contents
+     * @return array{array<string, mixed>, bool|null, mixed}
+     */
+    private function nestedRevisionContent(ElementInterface $element, array $contents): array
+    {
+        $attributes = [];
+
+        foreach (array_diff($element->attributes(), self::NESTED_REVISION_IDENTITY_ATTRIBUTES) as $attribute) {
+            $value = $element->$attribute ?? null;
+            $attributes[$attribute] = $value instanceof DateTimeInterface ? $value->getTimestamp() : $value;
+        }
+
+        $content = $contents[$element->id] ?? null;
+
+        return [$attributes, $element->getEnabledForSite(), $content === null ? null : Json::decode($content)];
+    }
+
+    /**
+     * Returns the stored field content of the nested elements owned by an
+     * owner revision and the one before it, indexed by their IDs. Memoized,
+     * so a revision's cards share one lookup.
+     *
+     * @return array<int, string|null>
+     */
+    private function nestedRevisionContents(int $ownerId, int $previousOwnerId, int $siteId): array
+    {
+        return once(fn (): array => DB::table(Table::ELEMENTS_SITES, 'elements_sites')
+            ->join(Table::ELEMENTS_OWNERS.' as elements_owners', 'elements_owners.elementId', '=', 'elements_sites.elementId')
+            ->whereIn('elements_owners.ownerId', [$ownerId, $previousOwnerId])
+            ->where('elements_sites.siteId', $siteId)
+            ->pluck('elements_sites.content', 'elements_sites.elementId')
+            ->mapWithKeys(fn (?string $content, int|string $id): array => [(int) $id => $content])
+            ->all());
+    }
+
+    /**
+     * Returns the ID of an owner's revision before the given one and the
+     * nested revisions it owns, indexed by their canonical IDs, or `null` when
+     * that's the owner's first revision. Memoized, so a revision's cards share
+     * one lookup.
      *
      * @param  class-string<ElementInterface>  $ownerType
      * @param  class-string<ElementInterface>  $elementType
-     * @return array<int, ElementInterface>|null
+     * @return array{ownerId: int, revisions: array<int, ElementInterface>}|null
      */
     private function previousOwnerNestedRevisions(
         string $ownerType,
@@ -1232,14 +1315,17 @@ readonly class ElementHtml
                 return null;
             }
 
-            return $query
-                ->revisions()
-                ->ownerId($previousOwnerRevisionId)
-                ->siteId($siteId)
-                ->status(null)
-                ->collect()
-                ->keyBy(fn (ElementInterface $nested): int => (int) $nested->getCanonicalId())
-                ->all();
+            return [
+                'ownerId' => $previousOwnerRevisionId,
+                'revisions' => $query
+                    ->revisions()
+                    ->ownerId($previousOwnerRevisionId)
+                    ->siteId($siteId)
+                    ->status(null)
+                    ->collect()
+                    ->keyBy(fn (ElementInterface $nested): int => (int) $nested->getCanonicalId())
+                    ->all(),
+            ];
         });
     }
 
