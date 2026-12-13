@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Dotenv\Dotenv;
-use Illuminate\Support\Env;
 use Illuminate\Support\Facades\File;
 
 beforeEach(function () {
@@ -17,7 +16,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    unset($_SERVER['CRAFT_TEST_FIXTURE'], Env::get('CRAFT_TEST_FIXTURE'));
+    unset($_SERVER['CRAFT_TEST_FIXTURE']);
     app()->useEnvironmentPath($this->originalEnvironmentPath);
     File::deleteDirectory($this->basePath);
 });
