@@ -6,6 +6,7 @@
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- The `assets.maxUploadFileSize` config setting now throws an exception for values that aren’t a number of bytes or a whole number followed by `K`, `M`, or `G`, rather than reading them incorrectly.
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
