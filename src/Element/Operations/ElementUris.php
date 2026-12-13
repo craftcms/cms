@@ -154,6 +154,8 @@ readonly class ElementUris
                 ->primaryOwnerId($owner->id)
                 ->siteId($owner->siteId)
                 ->status(null)
+                ->offset(null)
+                ->limit(null)
                 ->cursor()
                 ->each(function (ElementInterface $element) use ($owner) {
                     if ($element instanceof NestedElementInterface) {
