@@ -141,26 +141,47 @@ it('spawns next batch when there are more items', function () {
     }
 });
 
-it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex) {
+it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex, string $jobType = ResaveElements::class) {
     $section = Section::factory()->withSites(Site::factory()->create())->create();
     $entries = Entry::factory()->forSection($section)->count(3)->create();
     Queue::fake();
 
-    $job = new ResaveElements(
+    $job = new $jobType(
         elementType: EntryElement::class,
         criteria: $criteria + ['limit' => 2, 'status' => 'live'],
         batchSize: 1,
         setEnabledForSite: false,
     );
     $job->handle();
-    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+    unserialize(serialize(Queue::pushed($jobType)->sole()))->handle();
 
     expect(EntryElement::find()->ids())->toBe([$entries[$remainingIndex]->id]);
 })->with([
+    'plugin job' => [[], 2, PluginResaveElements::class],
     'reverse' => [['inReverse' => true], 0],
     'forward' => [['inReverse' => 'false'], 2],
     'descending IDs' => [['orders' => [['column' => 'elements.id', 'direction' => 'desc']]], 0],
 ]);
+
+it('keeps custom-order queue payloads bounded as the selection grows', function () {
+    $section = Section::factory()->create();
+    $payloadSize = function () use ($section): int {
+        Entry::factory()->forSection($section)->count(30)->create();
+        Queue::fake();
+        $job = new ResaveElements(
+            elementType: EntryElement::class,
+            criteria: ['orders' => [['column' => 'elements_sites.title', 'direction' => 'asc']]],
+            batchSize: 5,
+            setEnabledForSite: false,
+        );
+        $job->handle();
+
+        return strlen(serialize(Queue::pushed(ResaveElements::class)->sole()));
+    };
+
+    $first = $payloadSize();
+    expect($payloadSize())->toBeLessThan($first + 100);
+});
 
 it('resumes a custom title order across entry IDs', function () {
     $section = Section::factory()->create();
@@ -270,6 +291,8 @@ it('includes batch info in description for multi-batch jobs', function () {
 
     expect($description)->toContain('batch');
 });
+
+class PluginResaveElements extends ResaveElements {}
 
 class LimitedResaveEntry extends EntryElement
 {

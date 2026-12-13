@@ -4,21 +4,22 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Jobs;
 
-use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
-use CraftCms\Cms\Queue\ArrayBatcher;
 use CraftCms\Cms\Queue\BatchedElementJob;
-use CraftCms\Cms\Queue\Contracts\Batchable;
 use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Support\Query;
+use CraftCms\Cms\Support\Str;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
 use Override;
 use Throwable;
 
@@ -27,18 +28,11 @@ use Throwable;
  */
 class ResaveElements extends BatchedElementJob
 {
-    /** @var array{int, int}|null */
-    private ?array $lastElementSite = null;
+    protected ?string $selectionKey = null;
 
-    private ?int $maxSiteSettingsId = null;
+    protected ?int $lastSiteSettingsId = null;
 
-    /** @var list<int>|null */
-    private ?array $orderedSiteSettingsIds = null;
-
-    /** @var array<int, int>|null Sites that matched for the current element before propagation, keyed by site ID. */
-    private ?array $remainingSites = null;
-
-    private bool $archived = false;
+    protected ?int $maxSiteSettingsId = null;
 
     /**
      * Creates a new ResaveElements job.
@@ -76,13 +70,24 @@ class ResaveElements extends BatchedElementJob
     }
 
     #[Override]
-    protected function loadData(): Batchable
+    public function handle(): void
     {
-        $data = parent::loadData();
+        if (isset($this->setEnabledForSite) && $this->selectionKey === null) {
+            // Saves can change both membership and ordering. Keep the original selection out of queue payloads.
+            $query = $this->getQuery();
+            assert($query instanceof ElementQuery);
+            $selection = $query->orderBy('elements_sites.siteId')
+                ->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false)
+                ->offset($this->queryOffset())->limit($this->queryLimit() ?? PHP_INT_MAX)
+                ->toBase()->select('elements_sites.id');
+            $this->selectionKey = (string) Str::uuid();
+            $this->totalItems = DB::table(Table::ELEMENTS_RESAVES)->insertUsing(
+                ['siteSettingsId', 'key', 'timestamp'],
+                $selection->selectRaw('?, ?', [$this->selectionKey, Query::prepareDateForDb(now())]),
+            );
+        }
 
-        return $this->orderedSiteSettingsIds !== null
-            ? new ArrayBatcher($this->orderedSiteSettingsIds)
-            : $data;
+        parent::handle();
     }
 
     #[Override]
@@ -91,112 +96,43 @@ class ResaveElements extends BatchedElementJob
         $query = parent::getQuery();
         assert($query instanceof ElementQuery);
 
-        if (is_iterable($query->siteId) || (is_string($query->siteId) && ! is_numeric($query->siteId))) {
+        if ($this->selectionKey !== null) {
+            $query->limit(null)->offset(null)->unique(false)->inReverse(false)
+                ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
+                ->join(Table::ELEMENTS_RESAVES.' as resaves', 'resaves.siteSettingsId', 'elements_sites.id')
+                ->where('resaves.key', $this->selectionKey)->reorder('resaves.id');
+            if ($this->lastSiteSettingsId !== null) {
+                $query->where('resaves.id', '>', DB::table(Table::ELEMENTS_RESAVES)->select('id')
+                    ->where('key', $this->selectionKey)->where('siteSettingsId', $this->lastSiteSettingsId));
+            }
+        } elseif (! isset($this->setEnabledForSite) && (is_iterable($query->siteId) || (is_string($query->siteId) && ! is_numeric($query->siteId)))) {
             // Don't let copies created by an earlier batch displace original matches.
             $this->maxSiteSettingsId ??= (int) ElementSiteSettings::query()->max('id');
             $query->where('elements_sites.id', '<=', $this->maxSiteSettingsId);
         }
 
-        if (! isset($this->setEnabledForSite)) {
-            return $query;
-        }
-
-        // QueryBatcher owns pagination, including when find() supplies defaults.
-        $query->limit(null)->offset(null);
-        $orders = array_filter($query->getQuery()->orders ?? [], fn (array $order): bool => ! (($order['column'] ?? null) instanceof OrderByPlaceholderExpression));
-        $descending = (array_first($orders)['direction'] ?? 'asc') === 'desc';
-        $reverse = $this->isReversed();
-        $query->orderBy('elements_sites.siteId')->inReverse($reverse);
-        if (! in_array(array_first($orders)['column'] ?? null, ['elements.id', 'id'], true)) {
-            // A custom sort can interleave copies of different elements, so an ID cursor can't resume it.
-            $this->orderedSiteSettingsIds ??= $query->offset($this->queryOffset())->limit($this->queryLimit())
-                ->pluck('elements_sites.id')->all();
-
-            return $query;
-        }
-
-        if ($this->lastElementSite === null) {
-            if (! $query->unique && isset($this->maxSiteSettingsId) &&
-                ($descending || count($orders) > 1 || (isset($this->propagateTo) && $query->status))) {
-                $this->remainingSites = [];
-            }
-
-            return $query;
-        }
-
-        $operator = $descending !== $reverse ? '<' : '>';
-        if (! $query->unique && $this->remainingSites === null) {
-            $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], $operator, $this->lastElementSite);
-
-            return $query;
-        }
-
-        if ($this->remainingSites) {
-            $pending = (clone $query)->status(null)->archived($this->archived)
-                ->where('elements.id', $this->lastElementSite[0])
-                ->siteId(array_keys($this->remainingSites));
-            if ($pending->exists()) {
-                return $pending;
-            }
-
-            $this->remainingSites = [];
-        }
-
-        return $query->where('elements.id', $operator, $this->lastElementSite[0]);
-    }
-
-    private function isReversed(): bool
-    {
-        return Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false;
+        return $query;
     }
 
     #[Override]
     protected function queryOffset(): int
     {
-        // Changing a site's status can remove rows from the query. Resume at the cursor instead.
-        return $this->lastElementSite === null ? parent::queryOffset() : -$this->itemOffset;
+        return $this->selectionKey === null ? parent::queryOffset() : -$this->itemOffset;
     }
 
     #[Override]
-    protected function processItem(mixed $item): void
+    protected function after(): void
     {
-        if ($this->orderedSiteSettingsIds === null) {
-            parent::processItem($item);
-
-            return;
-        }
-
-        $query = parent::getQuery();
-        assert($query instanceof ElementQuery);
-        $element = $query->offset(null)
-            ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
-            ->where('elements_sites.id', $item)->one();
-        if ($element !== null) {
-            $this->processElement($element);
+        parent::after();
+        if ($this->selectionKey !== null) {
+            DB::table(Table::ELEMENTS_RESAVES)->where('key', $this->selectionKey)->delete();
         }
     }
 
     protected function processElement(ElementInterface $element): void
     {
-        if (isset($this->setEnabledForSite)) {
-            // Capture the remaining copies in query order before a save changes their status or sort values.
-            if ($this->remainingSites !== null) {
-                if (($this->lastElementSite[0] ?? null) !== $element->id) {
-                    $query = parent::getQuery();
-                    assert($query instanceof ElementQuery);
-                    $this->archived = $element->archived;
-                    $this->remainingSites = $query->limit(null)->offset(null)
-                        ->where('elements.id', $element->id)
-                        ->orderBy('elements_sites.siteId')->inReverse($this->isReversed())
-                        ->pluck('elements_sites.id', 'elements_sites.siteId')
-                        ->skipUntil(fn (int $id, int $siteId): bool => $siteId === $element->siteId)
-                        ->skip(1)->take($this->totalItems() - $this->itemOffset - 1)->all();
-                } else {
-                    unset($this->remainingSites[$element->siteId]);
-                }
-            }
-
-            $this->lastElementSite = [$element->id, $element->siteId];
+        if ($this->selectionKey !== null) {
+            $this->lastSiteSettingsId = $element->siteSettingsId;
         }
 
         // Jobs queued before the site options were added have neither property initialized.

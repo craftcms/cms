@@ -413,6 +413,22 @@ it('keeps the original live selection when propagation changes site status', fun
     'all batches without a limit' => [false, '', []],
 ]);
 
+it('disables every originally live site copy when also disabling the entry globally', function () {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
+    expect(EntryElement::find()->site('*')->status('live')->count())->toBe(2);
+
+    config(['queue.default' => 'database']);
+    $this->artisan('craft:resave:entries --no-interaction --queue --site=* --status=live --batch-size=1 --set=enabled --to="fn() => false" --set-enabled-for-site=false')->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
+        ->map(fn (EntryElement $copy) => $copy->getEnabledForSite())->all())->toBe([false, false]);
+});
+
 it('continues propagation when an entry with a pending site copy is deleted between batches', function () {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
