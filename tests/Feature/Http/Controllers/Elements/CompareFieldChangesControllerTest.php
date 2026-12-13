@@ -543,6 +543,41 @@ it('compares independently saved Matrix revisions from the nested entry’s Vers
     }
 });
 
+it('uses the enclosing Matrix revision for a nested entry’s comparison link and label', function () {
+    $innerField = Field::factory()->create([
+        'name' => 'Items',
+        'handle' => 'items',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$this->blockType->id], 'enableVersioning' => true],
+    ]);
+    $groupType = EntryType::factory()->withField($innerField)->create(['handle' => 'group', 'hasTitleField' => true]);
+    $this->blocksField->update(['settings' => ['entryTypes' => [$groupType->id], 'enableVersioning' => true]]);
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = comparisonEntry();
+    $entry->setFieldValue('blocks', [
+        'new1' => ['type' => 'group', 'title' => 'Group', 'fields' => ['items' => [
+            'new1' => ['type' => 'block', 'title' => 'Intro'],
+        ]]],
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $group = $entry->getFieldValue('blocks')->status(null)->one();
+    travel(1)->minutes();
+    $group->title = 'Renamed group';
+    expect(Elements::saveElement($group))->toBeTrue();
+    $revision = latestRevision($group);
+    $item = Entry::find()->ownerId($revision->id)->fieldId($innerField->id)->revisions(null)->status(null)->one();
+
+    $comparisons = app(FieldChangeComparisons::class);
+    expect($comparisons->label($item))->toBe($revision->getRevisionLabel())
+        ->and($comparisons->compareUrl($item))->toBe(route('craft.cp.elements.compare', [
+            'id' => $group->id,
+            'revisionId' => $revision->revisionId,
+            'siteId' => $group->siteId,
+        ]));
+});
+
 it('compares a field in a nested entry with the owner’s previous revision', function () {
     $entry = comparisonEntry();
     travel(1)->minutes();

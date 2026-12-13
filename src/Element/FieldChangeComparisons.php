@@ -96,13 +96,23 @@ readonly class FieldChangeComparisons
 
     private function comparisonVersion(ElementInterface $element): ElementInterface
     {
-        $root = $element->getRootOwner();
+        $root = $element;
+        $version = null;
 
-        if ($root !== $element && $root->getIsCanonical() && ! $element->getIsDraft() && $element->hasRevisions()) {
-            return $element;
+        // The outermost draft or revision sets the comparison, even when it’s nested in a current entry.
+        while ($root instanceof NestedElementInterface && ($owner = $root->getOwner())) {
+            if ($owner->getIsRevision() || $owner->getIsDraft()) {
+                $version = $owner;
+            }
+
+            $root = $owner;
         }
 
-        return $root;
+        if ($version !== null) {
+            return $version;
+        }
+
+        return $root !== $element && ! $element->getIsDraft() && $element->hasRevisions() ? $element : $root;
     }
 
     /**
