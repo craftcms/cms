@@ -37,7 +37,7 @@
       language: props.primaryLanguage,
     } as unknown as ScreenPageProps;
 
-    openSlideoutWith(
+    void openSlideoutWith(
       editor,
       {
         message: editedMessage,
