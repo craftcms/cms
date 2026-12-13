@@ -150,12 +150,12 @@ class RelationFieldInstanceQueryTest extends TestCase
         }
 
         // Resolving a target query with custom field params clears the active query
-        $target = Entry::find()->id($this->targetA)->status(null)->secondEntries(':empty:');
+        $target = Entry::find()->id($this->targetA)->status(null);
+        Craft::configure($target, ['secondEntries' => ':empty:']);
+        $query = Entry::find()->site('testSite1')->id($this->sourceIds)->orderBy('elements.id');
+        Craft::configure($query, ['firstEntries' => $target]);
 
-        self::assertSame(
-            [$this->sourceIds[0]],
-            Entry::find()->site('testSite1')->id($this->sourceIds)->firstEntries($target)->orderBy('elements.id')->ids(),
-        );
+        self::assertSame([$this->sourceIds[0]], $query->ids());
     }
 
     public static function queryDataProvider(): array
