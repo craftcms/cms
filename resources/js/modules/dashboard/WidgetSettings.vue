@@ -37,12 +37,16 @@
     autofocus?: boolean;
     /** Shows the settings without letting them be changed or saved. */
     readOnly?: boolean;
+    /** Leaves out the Save and Cancel buttons, for a screen that has its own. */
+    hideActions?: boolean;
   }>();
   const emit = defineEmits<{
     saved: [widget: DashboardWidget | false];
     cancel: [];
     /** Whether the settings are being saved, during which they stay open. */
     processing: [processing: boolean];
+    /** A setting was changed. */
+    change: [];
   }>();
 
   const formId = useId();
@@ -160,6 +164,12 @@
     return data.ui;
   }
 
+  defineExpose({
+    save,
+    /** The settings as they stand, serialized, to tell when they've changed. */
+    values: () => JSON.stringify(renderer.value?.currentValues() ?? {}),
+  });
+
   async function save() {
     if (form.processing || props.readOnly) return;
 
@@ -204,6 +214,7 @@
         :read-only="readOnly"
         :refresh="refresh"
         :errors="uiErrors"
+        @change="emit('change')"
       />
     </craft-field-group>
     <craft-callout
@@ -220,7 +231,7 @@
     >
   </form>
   <div
-    v-if="settingsUi !== undefined && !readOnly"
+    v-if="settingsUi !== undefined && !readOnly && !hideActions"
     class="widget-settings-footer"
   >
     <craft-button

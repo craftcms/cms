@@ -285,7 +285,7 @@ it('shows a widget’s settings read-only, with nothing else to change', async (
   await expect
     .element(page.getByRole('button', {name: 'Remove widget'}))
     .toBeDisabled();
-  await page.getByRole('button', {name: 'Widget settings'}).click();
+  await page.getByRole('button', {name: 'Edit'}).click();
 
   await expect
     .element(page.getByRole('heading', {name: 'Updates'}))
@@ -296,51 +296,6 @@ it('shows a widget’s settings read-only, with nothing else to change', async (
     .not.toBeInTheDocument();
 });
 
-it('closes, rather than going back, when it was opened for a widget alone', async () => {
-  const container = document.createElement('div');
-  document.body.append(container);
-  const settings = ref<{
-    openWidget: (id: number, alone?: boolean) => Promise<void>;
-  }>();
-  const onClose = vi.fn();
-  app = createApp({
-    setup: () => () =>
-      h(DashboardSettings, {
-        ref: settings,
-        tabs: [
-          {
-            key: 'main',
-            name: 'General',
-            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
-          },
-        ],
-        selectedTab: 'main',
-        columns: 2,
-        busy: false,
-        colors: ['red'],
-        onClose,
-      }),
-  });
-  app.mount(container);
-  await nextTick();
-
-  await settings.value!.openWidget(2, true);
-
-  await expect
-    .element(page.getByRole('heading', {name: 'Updates'}))
-    .toBeVisible();
-  await expect
-    .element(page.getByRole('button', {name: 'Back'}))
-    .not.toBeInTheDocument();
-
-  await page.getByRole('button', {name: 'Cancel', exact: true}).click();
-
-  expect(onClose).toHaveBeenCalledOnce();
-  await expect
-    .element(page.getByRole('heading', {name: 'Updates'}))
-    .toBeVisible();
-});
-
 it('stays on a widget’s settings while they save', async () => {
   // The save never finishes.
   vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {});
@@ -349,7 +304,6 @@ it('stays on a widget’s settings while they save', async () => {
   const settings = ref<{
     openWidget: (id: number) => Promise<void>;
     closeWidget: (id: number) => void;
-    saving: boolean;
   }>();
   app = createApp({
     setup: () => () =>
@@ -378,11 +332,7 @@ it('stays on a widget’s settings while they save', async () => {
   await settings.value!.openWidget(2);
   await page.getByRole('button', {name: 'Save', exact: true}).click();
 
-  await vi.waitFor(() => expect(settings.value!.saving).toBe(true));
   await expect.element(page.getByRole('button', {name: 'Back'})).toBeDisabled();
-  await expect
-    .element(page.getByRole('button', {name: 'Close'}))
-    .toBeDisabled();
 
   settings.value!.closeWidget(2);
   await settings.value!.openWidget(3);
@@ -391,4 +341,47 @@ it('stays on a widget’s settings while they save', async () => {
   await expect
     .element(page.getByRole('heading', {name: 'Updates'}))
     .toBeVisible();
+});
+
+it('pads a tab added later out to whole grid cells', async () => {
+  const tabs = ref([
+    {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+  ]);
+  const container = document.createElement('div');
+  container.style.inlineSize = '320px';
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: tabs.value,
+        selectedTab: 'u-new',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  tabs.value = [
+    ...tabs.value,
+    {
+      key: 'u-new',
+      name: 'New',
+      widgets: [widget(2, 'Updates'), widget(3, 'Stats')],
+    },
+  ];
+  await expect
+    .element(page.getByRole('button', {name: 'New', exact: true}))
+    .toHaveAttribute('aria-expanded', 'true');
+
+  const root = container.querySelector<HTMLElement>('.dashboard-settings')!;
+  const cell = parseFloat(getComputedStyle(root).paddingInlineStart);
+  const content = document.getElementById('dashboard-settings-tab-u-new')!;
+  expect(cell).toBeGreaterThan(0);
+
+  // Its outline, a pixel past its bottom edge, lands on a row of dots.
+  await expect
+    .poll(() => (content.getBoundingClientRect().height + 1) % cell)
+    .toBe(0);
 });

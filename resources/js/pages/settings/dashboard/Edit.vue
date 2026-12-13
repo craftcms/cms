@@ -33,6 +33,10 @@
   } from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
   import {askTabName} from '@/modules/dashboard/askTabName';
+  import {
+    confirmInDialog,
+    confirmTabRemoval,
+  } from '@/modules/dashboard/confirmInDialog';
 
   /**
    * A widget in the builder. Customizations know widgets by their keys; the
@@ -262,6 +266,8 @@
 
   const settings =
     useTemplateRef<InstanceType<typeof DashboardSettings>>('settings');
+  /** The widget whose row in the settings is hovered. */
+  const highlightedId = shallowRef<number | null>(null);
 
   const busy = ref(false);
   const ready = ref(false);
@@ -568,21 +574,13 @@
    * inherited widgets moved onto it go back to their inherited tab. An
    * inherited tab is hidden, with its widgets, so it can be restored.
    */
-  function removeTab(key: string) {
+  async function removeTab(key: string) {
     const tab = tabInfo(key);
     const count =
       settingsTabs.value.find((current) => current.key === key)?.widgets
         .length ?? 0;
 
-    if (
-      count &&
-      !window.confirm(
-        t(
-          'Remove “{name}”? Its {num, number} {num, plural, =1{widget} other{widgets}} will be removed with it.',
-          {name: tab.name, num: count}
-        )
-      )
-    ) {
+    if (count && !(await confirmTabRemoval(tab.name, count))) {
       return;
     }
 
@@ -616,12 +614,14 @@
   }
 
   /** Only resets the builder; nothing changes until the dashboard is saved. */
-  function reset(): void {
+  async function reset(): Promise<void> {
     if (
       form.isDirty &&
-      !window.confirm(
-        t('Reset the dashboard? Your unsaved changes will be lost.')
-      )
+      !(await confirmInDialog({
+        label: t('Reset to defaults'),
+        message: t('Reset the dashboard? Your unsaved changes will be lost.'),
+        confirmLabel: t('Reset'),
+      }))
     ) {
       return;
     }
@@ -738,6 +738,7 @@
                         :data-colspan="widget.colspan"
                         :widget="widget"
                         :ready="ready"
+                        :highlighted="highlightedId === widget.id"
                         @resize="refreshGrid"
                         @open-settings="settings?.openWidget(widget.id)"
                         @close-settings="settings?.closeWidget(widget.id)"
@@ -798,6 +799,7 @@
             @reorder-tabs="moveTab"
             @saved="(widget, result) => saved(widget.id, result)"
             @cancel="(widget) => widget.id < 0 && cancel(widget.id)"
+            @highlight="(widget) => (highlightedId = widget?.id ?? null)"
           >
             <!-- Removed widgets are in the New widget menus instead. -->
             <template v-if="!isDefault && removedTabs.length" #removed>

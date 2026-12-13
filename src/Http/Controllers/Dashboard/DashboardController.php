@@ -151,6 +151,8 @@ readonly class DashboardController
             'widgetTypes' => $widgetTypeInfo->map(fn (array $info) => new WidgetTypeData(...$info)),
             // Offered for widgets, as for entry types; the color select's own palette is wider.
             'widgetColors' => array_column(Color::cases(), 'value'),
+            // Refreshed by every reload, as most changes to the dashboard reload part of it.
+            'customized' => Inertia::always(fn () => $this->dashboard->isCustomized()),
         ]);
     }
 

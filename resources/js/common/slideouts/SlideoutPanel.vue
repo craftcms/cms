@@ -43,12 +43,19 @@
     unregisterPanel,
     type StackedPanel,
   } from './panel-stack';
-  import {closeSlideout, notifySlideoutSaved, reloadSlideout} from './store';
+  import {
+    closeSlideout,
+    notifySlideoutSaved,
+    reloadSlideout,
+    slideoutLeft,
+  } from './store';
   import type {SlideoutInstance} from './types';
   import {slideoutTitleId} from './useSlideout';
 
   const props = defineProps<{
     instance: SlideoutInstance;
+    /** Whether it has closed, and is sliding away before it goes. */
+    leaving?: boolean;
   }>();
 
   const SLIDEOUT_MIN_WIDTH = 400;
@@ -200,6 +207,13 @@
   };
 
   onMounted(() => {
+    // Closed before it was ever shown, so there's nothing to slide away.
+    if (props.leaving) {
+      released = true;
+      slideoutLeft(props.instance.id);
+      return;
+    }
+
     if (previewEditor) {
       activePreview!.editorCovers.value++;
     }
@@ -264,7 +278,13 @@
         }
   );
 
-  onBeforeUnmount(() => {
+  let released = false;
+
+  /** Takes the panel out of the stack, its layer and its focus trap. */
+  function release() {
+    if (released) return;
+    released = true;
+
     if (previewEditor) {
       activePreview!.editorCovers.value--;
     }
@@ -277,7 +297,33 @@
     uiLayerManager().removeLayer(el);
     unregisterPanel(stackPanel);
     releaseFocusWithin(el);
-  });
+  }
+
+  onBeforeUnmount(release);
+
+  // A closed panel goes back the way it came in, then stops being rendered.
+  watch(
+    () => props.leaving,
+    async (leaving) => {
+      if (!leaving) return;
+
+      release();
+      offset.value = '100vw';
+      await nextTick();
+
+      const el = panelEl.value;
+      const slides = el?.getAnimations?.().filter((animation) => {
+        const effect = animation.effect as KeyframeEffect | null;
+
+        return effect?.target === el && !effect?.pseudoElement;
+      });
+
+      await Promise.allSettled(
+        (slides ?? []).map((animation) => animation.finished)
+      );
+      slideoutLeft(props.instance.id);
+    }
+  );
 
   // The screen arrives a request after the panel does, so focus can't be
   // placed until there's something in it to focus. After the render, which
@@ -303,6 +349,7 @@
     class="slideout-panel"
     :class="{
       'slideout-panel--resizing': resizer.isResizing.value,
+      'slideout-panel--leaving': leaving,
       'slideout-panel--in-preview': previewEditor,
       'slideout-panel--start':
         !previewEditor && positionProp === 'inset-inline-end',
@@ -312,6 +359,7 @@
     :data-slideout-id="instance.id"
     :data-focus-scope="instance.id"
     :style="panelStyle"
+    :inert="leaving || undefined"
   >
     <!-- `prevent-autofocus`: it comes first in the panel, and opening the panel
       shouldn't land focus on it instead of the screen's first field. -->
@@ -388,7 +436,7 @@
     /* Without this the outer panel would jump aside rather than visibly slide
        out from behind the new one. */
     @media screen and (prefers-reduced-motion: no-preference) {
-      transition: translate var(--ease-out) 300ms;
+      transition: translate var(--ease-out) 200ms;
     }
   }
 
@@ -417,7 +465,7 @@
     translate: none;
 
     @media screen and (prefers-reduced-motion: no-preference) {
-      transition: inset-inline-start linear 250ms;
+      transition: inset-inline-start linear 200ms;
     }
   }
 
@@ -458,6 +506,11 @@
     inset-inline: auto 0;
     justify-content: flex-end;
     border-radius: 0;
+  }
+
+  /* Out the way it came in, speeding up as it goes. */
+  .slideout-panel--leaving {
+    transition-timing-function: var(--ease-in);
   }
 
   /* The offset follows the width, so let it keep up with the pointer. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\DefaultWidgets;
+use CraftCms\Cms\Dashboard\Models\DashboardTab as DashboardTabModel;
 use CraftCms\Cms\Dashboard\Models\Widget as WidgetModel;
 use CraftCms\Cms\Dashboard\Widgets\Feed;
 use CraftCms\Cms\Dashboard\Widgets\MyDrafts;
@@ -182,4 +183,44 @@ it('doesn’t restore an inherited widget the user can no longer use', function 
         ->assertDontSee(AdminOnlyWidget::HTML);
 
     expect($row->fresh()->hidden)->toBeTrue();
+});
+
+it('is customized once the user changes their dashboard, and not after a reset', function (Closure $change) {
+    UserModel::where('id', currentUser()->id)->update(['hasDashboard' => false]);
+    DashboardTabModel::query()->delete();
+    $dashboard = app(Dashboard::class);
+    dashboardWidgets();
+
+    expect($dashboard->isCustomized())->toBeFalse();
+
+    $change($dashboard);
+
+    expect($dashboard->isCustomized())->toBeTrue();
+
+    $dashboard->resetUserWidgets();
+    dashboardWidgets();
+
+    expect($dashboard->isCustomized())->toBeFalse();
+})->with([
+    'a widget added' => fn (Dashboard $dashboard) => $dashboard->saveWidget($dashboard->createWidget(MyDrafts::class)),
+    'a widget removed' => fn (Dashboard $dashboard) => $dashboard->deleteWidget(dashboardWidget(Feed::class)),
+    'a widget resized' => fn (Dashboard $dashboard) => $dashboard->changeWidgetColspan(dashboardWidget(Feed::class)->id, 2),
+    'a widget recolored' => fn (Dashboard $dashboard) => $dashboard->changeWidgetColor(dashboardWidget(Feed::class)->id, Color::Teal),
+    'widgets reordered' => fn (Dashboard $dashboard) => $dashboard->reorderWidgets([dashboardWidget(Feed::class)->id, dashboardWidget(RecentEntries::class)->id]),
+    'a setting changed' => function (Dashboard $dashboard) {
+        $feed = dashboardWidget(Feed::class);
+        $feed->limit = 3;
+        $dashboard->saveWidget($feed);
+    },
+    'a tab added' => fn (Dashboard $dashboard) => $dashboard->createTab('Mine'),
+]);
+
+it('isn’t customized by saving a widget’s inherited settings unchanged', function () {
+    UserModel::where('id', currentUser()->id)->update(['hasDashboard' => false]);
+    DashboardTabModel::query()->delete();
+    $dashboard = app(Dashboard::class);
+
+    $dashboard->saveWidget(dashboardWidget(Feed::class));
+
+    expect($dashboard->isCustomized())->toBeFalse();
 });

@@ -595,6 +595,7 @@ return [
     'Remove section' => 'Remove section',
     'Remove selected' => 'Remove selected',
     'Remove stage' => 'Remove stage',
+    'Remove tab' => 'Remove tab',
     'Remove this comment?' => 'Remove this comment?',
     'Remove this group and all its rules?' => 'Remove this group and all its rules?',
     'Remove widget' => 'Remove widget',
