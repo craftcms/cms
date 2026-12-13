@@ -526,36 +526,17 @@ it.each([
   }
 );
 
-it.each([
-  [
-    'shows a prevalidated editor’s errors on its fields',
-    'loaded',
-    'The *Body* field is required.',
-  ],
-  ['shows a failed save’s errors instead', 'failed', 'Body is too long.'],
-  // A panel kept open after a save still has the payload it loaded with.
-  ['shows none of them once a save succeeds', 'saved', null],
-] as const)('%s', async (_, submission, expected) => {
-  const failedSave = submission === 'failed';
+// Which errors those are, such as a prevalidated editor's, is the editor's call.
+it('shows the editor’s field errors on its fields', async () => {
   state.editor.workflowReviewLocked = computed(() => false);
-  state.editor.submitted = computed(() => submission !== 'loaded');
-  // As the editor maps them from the form's errors.
-  state.editor.errors = computed(() =>
-    failedSave
-      ? [{path: ['fields', 'body'], messages: ['Body is too long.']}]
-      : []
-  );
-  Object.assign(state.editor.form, {
-    hasErrors: failedSave,
-    errors: failedSave ? {body: 'Body is too long.'} : {},
-  });
+  state.editor.fieldErrors = computed(() => [
+    {path: ['fields', 'body'], messages: ['The *Body* field is required.']},
+  ]);
   state.editor.uiPayload = computed(() => ({
     scope: [],
     refreshable: false,
     values: {fields: {body: ''}},
-    errors: [
-      {path: ['fields', 'body'], messages: ['The *Body* field is required.']},
-    ],
+    errors: [],
     globalErrors: [],
     nodes: [
       {
@@ -577,14 +558,9 @@ it.each([
   mount('page');
   await nextTick();
 
-  const errors = container
-    .querySelector('craft-field')!
-    .querySelector('ul.errors, [slot="feedback"]')?.textContent;
-  if (expected === null) {
-    expect(errors ?? '').not.toContain('Body');
-  } else {
-    expect(errors).toContain(expected.replace(/\*/g, ''));
-  }
+  expect(container.querySelector('craft-field')!.textContent).toContain(
+    'The Body field is required.'
+  );
 });
 
 it('points a withdrawn draft back to the workflow panel to resubmit it', async () => {

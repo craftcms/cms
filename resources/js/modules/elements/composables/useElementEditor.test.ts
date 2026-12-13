@@ -1592,21 +1592,36 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
-  it('lets a submission supersede the payload’s errors until a newer payload loads', async () => {
-    const {editor, page} = mount(payload({canAutosave: false}));
+  it('shows the errors the page loaded with until a save supersedes them', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    // A draft is validated for less than a save, so its layout has none.
+    postSpy.mockResolvedValue({
+      data: {draftId: 7, ui: fieldLayout('Untitled')},
+    });
+    const {editor, page} = mount(payload({canAutosave: true, ui: loaded}));
+
+    await editor.autosave.save();
+    await nextTick();
+    expect(editor.uiPayload.value?.errors).toEqual([]);
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    // A save that hasn't answered, as one the network dropped never does.
     const save = interceptSave();
-
-    expect(editor.submitted.value).toBe(false);
-
     editor.save();
-    // A panel kept open after the save has nothing newer to show.
+    await nextTick();
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    // One that went through and kept the panel open on what it loaded.
     await save.last().options.onSuccess({props: page.props});
     await nextTick();
-    expect(editor.submitted.value).toBe(true);
+    expect(editor.fieldErrors.value).toEqual([]);
 
-    page.props = payload({canAutosave: false});
+    page.props = payload({canAutosave: true, ui: loaded});
     await nextTick();
-    expect(editor.submitted.value).toBe(false);
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
 
     save.restore();
   });

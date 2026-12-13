@@ -333,12 +333,13 @@ export function useElementEditor({
   // loaded. Dropped again as soon as a visit brings a newer payload.
   const savedScreen = shallowRef<Partial<ElementEditPayload> | null>(null);
   /**
-   * Whether the editor has been submitted since its payload loaded. The
-   * submission's errors, or its lack of them, then supersede the payload's
-   * own, such as a prevalidated editor's, which a panel kept open after a
-   * save would otherwise go on showing.
+   * Whether a save went through without replacing the payload it was made
+   * from, as one that keeps a slideout open can. Its lack of errors then
+   * supersedes the payload's own, such as a prevalidated editor's.
    */
   const submitted = shallowRef(false);
+  /** The field layout payload a submission went out from. */
+  let submittedFrom: unknown = null;
 
   // Read through a computed rather than capturing the props object: it's
   // replaced wholesale on each visit, and saving in place — the normal path for
@@ -484,6 +485,32 @@ export function useElementEditor({
     renderer: sidebarRenderer,
     resetValues: resetSidebarValues,
   } = useInertiaUiRenderer(form, sidebarPayload);
+
+  /**
+   * The errors the renderers show: a submission's, once one fails or goes
+   * through, and otherwise the ones the page loaded with, such as a
+   * prevalidated editor's. Autosaves validate less than a save does, so the
+   * layouts they return don't replace those.
+   */
+  function shownErrors(
+    submissionErrors: UiPayload['errors'],
+    loaded: UiPayload | null | undefined
+  ): UiPayload['errors'] {
+    return form.hasErrors || submitted.value
+      ? submissionErrors
+      : (loaded?.errors ?? []);
+  }
+
+  const fieldErrors = computed(() =>
+    shownErrors(errors.value, loadedPayload().ui)
+  );
+  const sidebarFieldErrors = computed(() =>
+    shownErrors(sidebarErrors.value, loadedPayload().sidebarUi)
+  );
+
+  function loadedPayload(): IncomingElementEditPayload {
+    return pageProps() as unknown as IncomingElementEditPayload;
+  }
 
   /**
    * The control paths a server error key could belong to: the layout's, then
@@ -1086,10 +1113,12 @@ export function useElementEditor({
         uiRefreshes.invalidate();
         autosave.cancel();
         autosave.resetStatus();
-        submitted.value = true;
+        submittedFrom = loadedPayload().ui;
       },
       onSuccess: (data) => {
         draftElementIds.clear();
+        // A save that loaded a newer payload has that payload's errors to show.
+        submitted.value = loadedPayload().ui === submittedFrom;
         if (slideout) {
           announceSaved(data);
         }
@@ -1659,7 +1688,8 @@ export function useElementEditor({
     sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
-    submitted: readonly(submitted),
+    fieldErrors,
+    sidebarFieldErrors,
     releaseDraftLocked,
     startEditingDraft,
     updatePayload,
