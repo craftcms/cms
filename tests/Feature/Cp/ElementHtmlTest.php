@@ -803,6 +803,10 @@ describe('elementCardLabelHtml', function () {
         expect($statuses)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null])
             ->and(DB::getQueryLog())->toBe([]);
 
+        // Cards whose nested entries were eager-loaded explicitly hold them as collections.
+        $eagerCards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->with(['inner'])->all();
+        expect(array_map($status, $eagerCards))->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);
+
         // A card rendered on its own loads its nested elements with a query of its own, not eagerly.
         $alone = array_map(fn (EntryElement $card) => $status(EntryElement::find()->id($card->id)->ownerId($restoredRevision->id)->revisions(null)->status(null)->one()), $cards);
         expect($alone)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null]);

@@ -84,11 +84,11 @@ it('loads the content block for a clone of an entry from a multi-result query', 
 it('loads the content block for a revision queried on its own', function () {
     [$section, $entryType] = createContentBlockSection();
     $entry = createContentBlockEntry($section, $entryType, 'first');
-    app(Revisions::class)->createRevision($entry);
+    $revisionId = app(Revisions::class)->createRevision($entry, force: true);
     $entry->setFieldValue('testBlock', ['fields' => ['blockText' => 'second']]);
     expect(Elements::saveElement($entry))->toBeTrue();
 
-    $revision = EntryElement::find()->revisionOf($entry->id)->status(null)->one();
+    $revision = EntryElement::find()->id($revisionId)->revisions()->status(null)->one();
     $contentBlock = $revision->getFieldValue('testBlock');
 
     expect($contentBlock->id)->not->toBeNull()

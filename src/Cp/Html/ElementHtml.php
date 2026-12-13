@@ -33,6 +33,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Data\NestedElementCard;
 use CraftCms\Cms\Element\ElementActions;
+use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
@@ -1256,6 +1257,12 @@ readonly class ElementHtml
     private function containerContent(FieldInterface $field, ElementInterface $element): mixed
     {
         $value = $element->getFieldValue($field->handle);
+
+        // An explicitly eager-loaded field holds a collection, which may leave out disabled elements, so compare
+        // the field's own query instead, as the other revision's is.
+        if ($value instanceof ElementCollection) {
+            $value = $field->normalizeValue(null, $element);
+        }
 
         if ($value instanceof ElementInterface) {
             return $value->id ? $this->nestedElementContent($value) : null;
