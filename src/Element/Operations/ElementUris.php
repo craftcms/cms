@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Operations;
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Elements;
@@ -13,11 +14,13 @@ use CraftCms\Cms\Element\Events\ElementSlugAndUriUpdated;
 use CraftCms\Cms\Element\Events\ElementSlugAndUriUpdating;
 use CraftCms\Cms\Element\Events\SetElementUri;
 use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
+use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Query;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * @internal
@@ -90,6 +93,10 @@ readonly class ElementUris
 
             $this->elementCaches->invalidateForElement($element);
 
+            if ($oldUri !== $element->uri) {
+                $this->updateNestedSlugsAndUris($element);
+            }
+
             if ($updateOtherSites) {
                 $this->updateElementSlugAndUriInOtherSites($element);
             }
@@ -114,6 +121,51 @@ readonly class ElementUris
             if ($elementInOtherSite) {
                 $this->updateElementSlugAndUri($elementInOtherSite, false, false);
             }
+        }
+    }
+
+    /**
+     * Updates the slugs and URIs of the nested elements an element owns in its site, which may build on its URI.
+     */
+    public function updateNestedSlugsAndUris(ElementInterface $owner): void
+    {
+        if (! $owner->getIsCanonical()) {
+            return;
+        }
+
+        $elementTypes = DB::table(Table::ELEMENTS_OWNERS, 'elements_owners')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', '=', 'elements_owners.elementId')
+            ->where('elements_owners.ownerId', $owner->id)
+            ->distinct()
+            ->pluck('elements.type');
+
+        foreach ($elementTypes as $elementType) {
+            if (! is_subclass_of($elementType, NestedElementInterface::class) || ! $elementType::hasUris()) {
+                continue;
+            }
+
+            $query = $elementType::find();
+
+            if (! $query instanceof NestedElementQueryInterface) {
+                continue;
+            }
+
+            $query
+                ->primaryOwnerId($owner->id)
+                ->siteId($owner->siteId)
+                ->status(null)
+                ->cursor()
+                ->each(function (ElementInterface $element) use ($owner) {
+                    if ($element instanceof NestedElementInterface) {
+                        $element->setOwner($owner);
+                    }
+
+                    try {
+                        $this->updateElementSlugAndUri($element, false, false);
+                    } catch (OperationAbortedException $e) {
+                        Log::info("Couldn't update slug and URI for element $element->id: {$e->getMessage()}");
+                    }
+                });
         }
     }
 

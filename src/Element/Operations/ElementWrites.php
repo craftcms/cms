@@ -670,6 +670,11 @@ readonly class ElementWrites
 
                     $element->afterSave($isNewElement);
 
+                    // Nested elements may build their URIs on this one's
+                    if ($siteSettingsRecord->wasChanged('uri')) {
+                        $this->elementUris->updateNestedSlugsAndUris($element);
+                    }
+
                     $dirtyAttributes = $element->getDirtyAttributes();
 
                     $siteElements = [];
