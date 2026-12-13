@@ -32,12 +32,6 @@ class ElementConditionGroup extends BaseConditionGroup
                     $rule->modifyQuery($query, $elementQuery);
                 } catch (RuntimeException) {
                     // The rule is misconfigured
-                    return;
-                }
-
-                // A rule that leaves the query alone matches everything, so it mustn't be dropped from an OR group
-                if ($this->operator === GroupOperator::Or && ! $rule instanceof self && empty($query->wheres)) {
-                    $query->whereRaw('1 = 1');
                 }
             });
         }

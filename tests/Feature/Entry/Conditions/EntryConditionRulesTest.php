@@ -29,6 +29,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use Illuminate\Database\Query\Builder;
@@ -431,6 +432,22 @@ describe('AuthorConditionRule', function () {
 
         expect($condition->matchElement($entry))->toBeTrue()
             ->and($query->ids())->toBe([$entry->id]);
+    });
+
+    it('keeps rules that filter nothing but match nothing out of OR groups', function () {
+        $entry = EntryModel::factory()->createElement();
+
+        $condition = new EntryCondition(Entry::class);
+        $condition->setConditionRules(['operator' => 'or', 'rules' => [
+            ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [Str::uuid()->toString()]],
+            ['class' => SectionConditionRule::class, 'operator' => 'ni', 'values' => [$entry->getSection()->uid]],
+        ]]);
+
+        $query = Entry::find()->id($entry->id);
+        $condition->modifyQuery($query);
+
+        expect($condition->matchElement($entry))->toBeFalse()
+            ->and($query->ids())->toBe([]);
     });
 });
 
