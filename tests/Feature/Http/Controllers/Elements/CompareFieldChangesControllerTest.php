@@ -509,9 +509,16 @@ it('previews Matrix fields in Content Blocks as cards, and doesn’t call them u
         ->and($matrixModes('proposed'))->toContain(Matrix::VIEW_MODE_CARDS)->not->toContain(Matrix::VIEW_MODE_INDEX);
 });
 
-it('compares independently saved Matrix revisions from the nested entry’s Versions panel', function () {
-    $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'enableVersioning' => true]]);
-    Fields::refreshFields();
+it('compares Matrix revisions from the nested entry’s Versions panel', function (bool $versioned) {
+    $enableVersioning = function (): void {
+        $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'enableVersioning' => true]]);
+        Fields::refreshFields();
+    };
+
+    if ($versioned) {
+        $enableVersioning();
+    }
+
     $entry = comparisonEntry();
     travel(1)->minutes();
     $entry->setFieldValue('blocks', [
@@ -520,7 +527,21 @@ it('compares independently saved Matrix revisions from the nested entry’s Vers
     expect(Elements::saveElement($entry))->toBeTrue();
     $block = $entry->getFieldValue('blocks')->status(null)->one();
 
-    foreach (['March', 'April', 'May'] as $heading) {
+    if (! $versioned) {
+        travel(1)->minutes();
+        $entry->setFieldValue('blocks', [
+            'sortOrder' => [$block->id],
+            'entries' => [$block->id => ['type' => 'block', 'title' => 'Intro', 'fields' => ['heading' => 'March']]],
+        ]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+        $enableVersioning();
+        EntryTypes::refreshEntryTypes();
+        app()->forgetScopedInstances();
+        $block = Entry::find()->id($block->id)->status(null)->one();
+        expect($block->hasRevisions())->toBeTrue();
+    }
+
+    foreach ($versioned ? ['March', 'April', 'May'] : ['April', 'May'] as $heading) {
         travel(1)->minutes();
         $block->setFieldValue('heading', $heading);
         expect(Elements::saveElement($block))->toBeTrue();
@@ -531,17 +552,18 @@ it('compares independently saved Matrix revisions from the nested entry’s Vers
     expect($links['Revision 1'])->toBeNull();
 
     foreach ([
-        'Revision 2' => ['Original', 'March'],
-        'Revision 3' => ['March', 'April'],
-        'Current' => ['April', 'May'],
-    ] as $label => [$from, $to]) {
+        'Revision 2' => ['Revision 1', 'Original', 'March'],
+        'Revision 3' => ['Revision 2', 'March', 'April'],
+        'Current' => ['Revision 3', 'April', 'May'],
+    ] as $label => [$fromLabel, $from, $to]) {
         app()->forgetScopedInstances();
         $props = get($links[$label])->assertOk()->inertiaProps();
         expect(data_get($props, 'from.ui.values.*.fields.heading'))->toBe([$from])
             ->and(data_get($props, 'to.ui.values.*.fields.heading'))->toBe([$to])
+            ->and($props['from']['label'])->toBe($fromLabel)
             ->and($props['to']['label'])->toBe($label);
     }
-});
+})->with(['versioned from the start' => true, 'versioned after owner revisions' => false]);
 
 it('uses the enclosing Matrix revision for a nested entry’s comparison link and label', function () {
     $innerField = Field::factory()->create([

@@ -85,9 +85,15 @@ readonly class FieldChangeComparisons
      */
     public function compareUrl(ElementInterface $element, ?bool $hasBase = null): ?string
     {
-        $element = $this->comparisonVersion($element);
+        return $this->versionCompareUrl($this->comparisonVersion($element), $hasBase);
+    }
 
-        if (! ($hasBase ?? $this->baseOf($element) !== null)) {
+    /**
+     * A revision listed in the Versions panel belongs to the entry’s own history, even if an owner save created it.
+     */
+    public function versionCompareUrl(ElementInterface $element, ?bool $hasBase = null): ?string
+    {
+        if (! ($hasBase ?? $this->screenBaseOf($element) !== null)) {
             return null;
         }
 
@@ -153,9 +159,17 @@ readonly class FieldChangeComparisons
     }
 
     /**
+     * On the Compare screen the selected element is the subject, not a field inside its owner’s revision.
+     */
+    public function screenBaseOf(ElementInterface $element): ?ElementInterface
+    {
+        return $element->getIsRevision() ? $this->previousElementRevision($element) : $this->baseOf($element);
+    }
+
+    /**
      * Returns what a version of an element is compared with by default: the current element for a draft or an element
      * nested in one, and the revision before for a revision, or for the current element, the revision before its
-     * current one. It’s what the “Compare changes” field action and the Compare screen both compare with.
+     * current one.
      */
     public function baseOf(ElementInterface $element): ?ElementInterface
     {
@@ -184,8 +198,9 @@ readonly class FieldChangeComparisons
         }
 
         $revision = $element->getCurrentRevision();
+        $previous = $revision ? $this->previousElementRevision($revision) : null;
 
-        return $revision ? $this->previousRevision($revision) : [null, null];
+        return [$previous, $previous];
     }
 
     /**
@@ -641,14 +656,19 @@ readonly class FieldChangeComparisons
             return [$base, $previous];
         }
 
-        $previous = $revision::find()
+        $previous = $this->previousElementRevision($revision);
+
+        return [$previous, $previous];
+    }
+
+    private function previousElementRevision(ElementInterface $revision): ?ElementInterface
+    {
+        return $revision::find()
             ->revisionOf($revision->getCanonicalId())
             ->siteId($revision->siteId)
             ->status(null)
             ->where('revisions.num', '<', $revision->revisionNum)
             ->orderByDesc('revisions.num')
             ->one();
-
-        return [$previous, $previous];
     }
 }
