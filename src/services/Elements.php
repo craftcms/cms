@@ -31,6 +31,7 @@ use craft\elements\db\EagerLoadInfo;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\db\ElementQuery;
 use craft\elements\db\ElementQueryInterface;
+use craft\elements\db\NestedElementQueryInterface;
 use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
@@ -2279,6 +2280,15 @@ class Elements extends Component
             ]));
         }
 
+        $oldUri = (new Query())
+            ->select('uri')
+            ->from(Table::ELEMENTS_SITES)
+            ->where([
+                'elementId' => $element->id,
+                'siteId' => $element->siteId,
+            ])
+            ->scalar();
+
         Db::update(Table::ELEMENTS_SITES, [
             'slug' => $element->slug,
             'uri' => $element->uri,
@@ -2296,6 +2306,10 @@ class Elements extends Component
 
         // Invalidate any caches involving this element
         $this->invalidateCachesForElement($element);
+
+        if ($oldUri !== $element->uri) {
+            $this->_updateNestedSlugsAndUris($element);
+        }
 
         if ($updateOtherSites) {
             $this->updateElementSlugAndUriInOtherSites($element);
@@ -2324,6 +2338,57 @@ class Elements extends Component
 
             if ($elementInOtherSite) {
                 $this->updateElementSlugAndUri($elementInOtherSite, false, false);
+            }
+        }
+    }
+
+    /**
+     * Updates the slugs and URIs of the nested elements an element owns in its site, which may build on its URI.
+     */
+    private function _updateNestedSlugsAndUris(ElementInterface $owner): void
+    {
+        if (!$owner->getIsCanonical()) {
+            return;
+        }
+
+        $elementTypes = (new Query())
+            ->select(['elements.type'])
+            ->distinct()
+            ->from(['elements_owners' => Table::ELEMENTS_OWNERS])
+            ->innerJoin(['elements' => Table::ELEMENTS], '[[elements.id]] = [[elements_owners.elementId]]')
+            ->where(['elements_owners.ownerId' => $owner->id])
+            ->column();
+
+        foreach ($elementTypes as $elementType) {
+            if (
+                !is_subclass_of($elementType, NestedElementInterface::class) ||
+                !$elementType::hasUris()
+            ) {
+                continue;
+            }
+
+            $query = $elementType::find();
+
+            if (!$query instanceof NestedElementQueryInterface) {
+                continue;
+            }
+
+            $query
+                ->primaryOwnerId($owner->id)
+                ->siteId($owner->siteId)
+                ->status(null)
+                ->offset(null)
+                ->limit(null);
+
+            /** @var NestedElementInterface $element */
+            foreach ($query->all() as $element) {
+                $element->setOwner($owner);
+
+                try {
+                    $this->updateElementSlugAndUri($element, false, false);
+                } catch (OperationAbortedException $e) {
+                    Craft::warning("Couldn’t update slug and URI for element $element->id: {$e->getMessage()}");
+                }
             }
         }
     }
@@ -4349,6 +4414,8 @@ class Elements extends Component
                     $siteSettingsRecord->content = $content ?: null;
                 }
 
+                $uriChanged = !$siteSettingsRecord->getIsNewRecord() && $siteSettingsRecord->isAttributeChanged('uri');
+
                 // Save the site settings record
                 if (!$siteSettingsRecord->save(false)) {
                     $element->firstSave = $originalFirstSave;
@@ -4367,6 +4434,11 @@ class Elements extends Component
 
                 // It is now officially saved
                 $element->afterSave($isNewElement);
+
+                // Nested elements may build their URIs on this one’s
+                if ($uriChanged) {
+                    $this->_updateNestedSlugsAndUris($element);
+                }
 
                 // Update the list of dirty attributes
                 $dirtyAttributes = $element->getDirtyAttributes();
