@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -300,6 +301,40 @@ it('filters entries by section and can propagate to another site', function () {
         ->and(EntryElement::find()->id($otherEntry->id)->site('defaultSite')->one()?->title)->toBeNull()
         ->and(DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $site->id)->exists())->toBeTrue();
 });
+
+it('applies site options when resaving entries', function (string $options, array $expected, bool $queued) {
+    $secondary = Site::factory()->create(['handle' => 'secondary']);
+    $third = Site::factory()->create(['handle' => 'third']);
+    $section = Section::factory()->withSites($secondary, $third)->create();
+    $entry = Entry::factory()->forSection($section)->title('Article')->createElement();
+
+    $sites = fn () => EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
+        ->mapWithKeys(fn (EntryElement $entry) => [$entry->getSite()->handle => [$entry->title, $entry->getEnabledForSite()]])
+        ->all();
+
+    expect($sites())->toBe(['defaultSite' => ['Article', true]]);
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --element-id=$entry->id $options".($queued ? ' --queue' : ''))
+        ->assertSuccessful();
+
+    if ($queued) {
+        expect($sites())->toBe(['defaultSite' => ['Article', true]]);
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect($sites())->toEqual($expected);
+})->with([
+    'target only' => ['--propagate-to=secondary --set-enabled-for-site=false', [
+        'defaultSite' => ['Article', true],
+        'secondary' => ['Article', false],
+    ]],
+    'source' => ['--set-enabled-for-site=false', [
+        'defaultSite' => ['Article', false],
+        'secondary' => ['Article', true],
+        'third' => ['Article', true],
+    ]],
+])->with(['inline' => false, 'queued' => true]);
 
 it('runs registered resave commands', function () {
     $handled = false;
