@@ -5,6 +5,8 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Console\Commands\ClearCachesCommand;
 use CraftCms\Cms\Console\Commands\UpCommand;
+use CraftCms\Cms\Database\Backups;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\File;
@@ -13,9 +15,11 @@ use Illuminate\Console\Command;
 use Illuminate\Console\View\Components\Factory;
 use Illuminate\Foundation\Console\ClosureCommand;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\artisan;
+use function Pest\Laravel\mock;
 
 beforeEach(function () {
     // Default cache options aren't registered while tests are running, but craft:up clears this one.
@@ -72,6 +76,22 @@ it('fails when a registered task fails, but still runs the tasks after it', func
     'closure throwing' => [fn () => fn () => throw new RuntimeException('Nope')],
     'command exiting non-zero' => ['test:up-failing-task'],
 ]);
+
+it('skips the database backup before content migrations with --noBackup', function () {
+    mock(Backups::class)->shouldNotReceive('backup');
+
+    File::ensureDirectoryExists(database_path('migrations'));
+    $migration = database_path('migrations/2026_01_01_000000_up_content_migration.php');
+    File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
+
+    try {
+        artisan('craft:up', ['--noBackup' => true, '--no-interaction' => true])->assertSuccessful();
+    } finally {
+        File::delete($migration);
+    }
+
+    expect(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_up_content_migration')->whereNull('track')->exists())->toBeTrue();
+});
 
 it('clears compiled Blade views', function () {
     // Composer installs package files with their commit's mtime, so an updated
