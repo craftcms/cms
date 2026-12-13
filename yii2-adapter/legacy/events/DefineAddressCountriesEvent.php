@@ -18,9 +18,6 @@ use craft\base\Event;
  */
 class DefineAddressCountriesEvent extends Event
 {
-    /**
-     * @var string $locale
-     */
     public string $locale;
 
     /**

@@ -68,6 +68,8 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
 
     /**
      * @inheritdoc
+     * @deprecated in 6.0.0. [[getUserIP()]] gets the client IP from Laravel, which only reads forwarded headers from
+     * [trusted proxies](https://laravel.com/docs/13.x/requests#configuring-trusted-proxies).
      */
     public $ipHeaders = [
         'Client-IP',
@@ -674,6 +676,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      *
      * @return string|null
      * @since 5.10.6
+     * @deprecated in 6.0.0. [[getIsPreview()]] should be used to tell whether this is a preview request.
      */
     public function getPreviewParam(): ?string
     {
@@ -701,19 +704,7 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
      */
     public function getIsPreview(): bool
     {
-        $previewParamValue = $this->getPreviewParam();
-        if (!$previewParamValue) {
-            return false;
-        }
-
-        try {
-            Crypt::decrypt($previewParamValue);
-        } catch (DecryptException) {
-            return false;
-        }
-
-        // If there's a token but it expired, they're looking at the live site
-        return !$this->getHadToken() || $this->getToken() !== null;
+        return request()->isPreview();
     }
 
     /**
@@ -1138,17 +1129,11 @@ class Request extends \CraftCms\Yii2Adapter\Web\Request
     public function getUserIP(int $filterOptions = 0): ?string
     {
         if (!isset($this->_ipAddress)) {
-            foreach ($this->ipHeaders as $ipHeader) {
-                if ($this->headers->has($ipHeader)) {
-                    foreach (explode(',', $this->headers->get($ipHeader)) as $ip) {
-                        if ($ip = $this->_validateIp($ip, $filterOptions)) {
-                            return $this->_ipAddress = $ip;
-                        }
-                    }
-                }
-            }
-
-            $this->_ipAddress = $this->getRemoteIP($filterOptions) ?? false;
+            // Let Laravel resolve the client IP, so forwarded headers are only read from trusted proxies
+            $ip = app('request')->ip();
+            $this->_ipAddress = ($ip !== null ? $this->_validateIp($ip, $filterOptions) : null)
+                ?? $this->getRemoteIP($filterOptions)
+                ?? false;
         }
 
         return $this->_ipAddress ?: null;

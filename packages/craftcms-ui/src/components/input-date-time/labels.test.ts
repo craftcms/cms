@@ -12,8 +12,13 @@ async function mount(template: unknown) {
     updateComplete: Promise<unknown>;
   };
   await element.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await element.updateComplete;
+  await Promise.all(
+    [
+      ...element.querySelectorAll<
+        HTMLElement & {updateComplete: Promise<unknown>}
+      >('[data-date-time-part]'),
+    ].map((part) => part.updateComplete)
+  );
   return element;
 }
 

@@ -102,11 +102,11 @@ describe('Notification', () => {
 
 describe('the <cp-messages> stack', () => {
   it('shows the five newest, keeping older ones out of reach', async () => {
+    vi.useFakeTimers({toFake: ['Date']});
     const notifications: Notification[] = [];
     for (let i = 0; i < 6; i++) {
+      vi.setSystemTime(new Date(2026, 0, 1, 0, 0, i));
       notifications.push(await shown('error', `Error ${i}`));
-      // Each needs its own shown-at time to sort by
-      await new Promise((resolve) => setTimeout(resolve, 2));
     }
 
     expect(notifications[0]!.element!.inert).toBe(true);

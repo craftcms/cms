@@ -27,8 +27,6 @@ class AssetPreviewEvent extends Event
 
     /**
      * An AssetPreview handler
-     *
-     * @var AssetPreviewHandlerInterface|null $previewHandler
      */
     public ?AssetPreviewHandlerInterface $previewHandler = null;
 }

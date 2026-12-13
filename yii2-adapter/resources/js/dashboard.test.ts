@@ -44,6 +44,7 @@ afterEach(() => {
   legacyWindow.Craft = originalCraft;
   legacyWindow.Garnish = originalGarnish;
   legacyWindow.jQuery = originalJquery;
+  vi.useRealTimers();
 });
 
 it('lets an HTML plugin open and close its settings through the Yii API after revisiting the dashboard', async () => {
@@ -82,6 +83,8 @@ it('lets an HTML plugin open and close its settings through the Yii API after re
       bodyHtml: '',
     },
   };
+
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
 
   for (let visit = 0; visit < 2; visit++) {
     const opened = vi.fn();

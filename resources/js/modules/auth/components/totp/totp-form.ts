@@ -29,8 +29,8 @@ export default class CraftTotpForm extends CraftAuthChallengeForm {
         name="code"
         .maxlength="${6}"
         autocomplete="one-time-code"
-        inputmode="numeric"
-        aria-required="true"
+        .inputMode="${'numeric'}"
+        required
       ></craft-input>
     `;
   }

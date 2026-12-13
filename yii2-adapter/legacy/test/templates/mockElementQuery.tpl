@@ -47,7 +47,7 @@ class {className} extends {element}Query
      * @param $name
      * @param $value
      */
-    public function __set($name, $value) {
+    public function __set($name, $value): void {
         $this->properties[$name] = $value;
     }
 

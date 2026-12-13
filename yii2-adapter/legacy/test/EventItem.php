@@ -21,23 +21,11 @@ class EventItem extends Model
     public const TYPE_CLASS = 'class';
     public const TYPE_OTHERVALUE = 'othervalue';
 
-    /**
-     * @var string
-     */
     public string $type;
 
-    /**
-     * @var mixed
-     */
     public mixed $desiredValue = null;
 
-    /**
-     * @var string
-     */
     public string $eventPropName;
 
-    /**
-     * @var string
-     */
     public string $desiredClass;
 }

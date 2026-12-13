@@ -1402,7 +1402,16 @@ class Html
 
         // Sanitize?
         if ($sanitize) {
-            $svg = self::sanitizeSvg($svg);
+            try {
+                $svg = self::sanitizeSvg($svg);
+            } catch (InvalidArgumentException $e) {
+                if ($throwException) {
+                    throw $e;
+                }
+                Log::error("Could not sanitize the SVG: {$e->getMessage()}", [__METHOD__]);
+
+                return '';
+            }
         }
 
         // Remove the XML declaration

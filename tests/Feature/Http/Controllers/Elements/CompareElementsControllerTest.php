@@ -826,6 +826,36 @@ it('edits each side the user can save', function () {
             ->where('to.editor.draftId', $draft->draftId));
 });
 
+it('links each editor’s versions and sites as its edit page does, without the comparison’s query', function () {
+    $entry = comparedEntry(['summary' => 'Opens in March']);
+    $draft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Extended run');
+    $revision = Entry::find()->revisionOf($entry)->status(null)->one();
+    $hrefs = fn (array $items): array => collect($items)
+        ->flatMap(fn (array $item) => [$item['href'] ?? null, ...array_column($item['items'] ?? [], 'href')])
+        ->filter()
+        ->values()
+        ->all();
+    $links = fn (array $editor): array => [
+        'versions' => $hrefs($editor['contextMenu']['items']),
+        'crumbs' => collect($editor['crumbs'])->flatMap(fn (array $crumb) => $hrefs($crumb['items'] ?? []))->all(),
+    ];
+
+    $expected = [];
+    get($draft->getCpEditUrl())
+        ->assertOk()
+        ->assertInertia(function (AssertableInertia $page) use (&$expected, $links) {
+            $expected = $links($page->toArray()['props']);
+        });
+    app()->forgetScopedInstances();
+
+    expect($expected['versions'])->not->toBe([])
+        ->and($expected['crumbs'])->not->toBe([]);
+
+    get(compareScreenUrl($entry, ['draftId' => $draft->draftId, 'from' => "revision-$revision->revisionId", 'fromSiteId' => $entry->siteId]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => expect($links($page->toArray()['props']['to']['editor']))->toBe($expected));
+});
+
 it('checks whether the user can save each side on its own', function () {
     $entry = comparedEntry(['summary' => 'Opens in March']);
     $user = UserModel::factory()

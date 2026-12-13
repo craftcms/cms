@@ -9,6 +9,7 @@ use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Console\TerminalCommands;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\License\License;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\ProjectConfig\Commands\ApplyCommand;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Enums\LicenseKeyStatus;
@@ -89,11 +90,16 @@ class UpCommand extends Command implements Isolatable
         self::$tasks = [];
     }
 
-    public function handle(Updates $updates, License $license, ProjectConfig $projectConfig): int
+    public function handle(Updates $updates, License $license, ProjectConfig $projectConfig, LicenseInfoRefresh $licenseInfoRefresh): int
     {
-        $this->showLicensingIssues($updates, $license);
+        if (! $this->showLicensingIssues($updates, $license)) {
+            $this->components->warn('Aborted.');
+
+            return self::FAILURE;
+        }
 
         try {
+            $pendingMigrations = ! empty($updates->pendingMigrationHandles(true));
             $pendingChanges = $projectConfig->areChangesPending(force: true);
             $writeYamlAutomatically = $projectConfig->writeYamlAutomatically;
 
@@ -154,7 +160,14 @@ class UpCommand extends Command implements Isolatable
             $projectConfig->writeYamlFiles(force: true);
         }
 
-        return $this->runAdditionalTasks();
+        $result = $this->runAdditionalTasks();
+
+        // Report the new versions and plugins to the Craft API
+        if ($pendingMigrations || $pendingChanges || $licenseInfoRefresh->isPending()) {
+            $this->components->task('Updating license info', $licenseInfoRefresh->refresh(...));
+        }
+
+        return $result;
     }
 
     /**
@@ -232,7 +245,7 @@ class UpCommand extends Command implements Isolatable
         }
 
         $this->components->error('The following licensing issues were detected:');
-        $this->components->bulletList(array_map(fn (array $issue) => $issues[1], $issues));
+        $this->components->bulletList(array_map(fn (array $issue) => $issue[1], $issues));
 
         return confirm('Continue anyway?');
     }

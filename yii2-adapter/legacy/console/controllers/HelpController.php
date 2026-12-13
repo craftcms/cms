@@ -131,8 +131,6 @@ class HelpController extends BaseHelpController
     /**
      * Return an array of information on the passed in CLI $command
      *
-     * @param string $command
-     * @return array
      * @throws Exception
      * @throws InvalidConfigException
      */
@@ -200,7 +198,6 @@ class HelpController extends BaseHelpController
     /**
      * Return an array of information for every CLI command
      *
-     * @return array
      * @throws Exception
      * @throws InvalidConfigException
      */
@@ -241,8 +238,6 @@ class HelpController extends BaseHelpController
      * Returns full description from the docblock without any kind of ANSI terminal formatting
      *
      * @see Controller::getActionHelp()
-     * @param ReflectionFunctionAbstract $reflection
-     * @return string
      */
     protected function unformattedActionHelp(ReflectionFunctionAbstract $reflection): string
     {
@@ -257,8 +252,6 @@ class HelpController extends BaseHelpController
     /**
      * Cleans up a comment.
      *
-     * @param string $comment
-     * @return string
      */
     protected function commentCleanup(string $comment): string
     {

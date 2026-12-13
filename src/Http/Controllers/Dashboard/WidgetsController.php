@@ -13,6 +13,7 @@ use CraftCms\Cms\Dashboard\Widgets\Markdown;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -208,6 +209,9 @@ readonly class WidgetsController
                 'settings' => $data['settings'] ?? [],
                 'forProjectConfig' => $forProjectConfig,
             ]);
+
+            // The settings UI evaluates the posted condition, so check it as saving would
+            Validator::validate($data['settings'] ?? [], Arr::only($widget->getRules(), ['condition']));
         }
 
         return new JsonResponse([

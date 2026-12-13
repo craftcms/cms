@@ -47,7 +47,6 @@ class Schema extends \yii\db\pgsql\Schema
      * Returns whether a table supports 4-byte characters.
      *
      * @param string $table The table to check
-     * @return bool
      * @since 5.0.0
      */
     public function supportsMb4(string $table): bool
@@ -75,8 +74,6 @@ class Schema extends \yii\db\pgsql\Schema
     /**
      * Quotes a database name for use in a query.
      *
-     * @param string $name
-     * @return string
      * @deprecated in 5.4.0
      */
     public function quoteDatabaseName(string $name): string
@@ -279,7 +276,6 @@ class Schema extends \yii\db\pgsql\Schema
     /**
      * Whether `pg_restore` should be used for the restore command.
      *
-     * @return bool
      * @since 5.1.0
      */
     public function usePgRestore(): bool
@@ -386,8 +382,6 @@ ORDER BY i.relname, k';
 
     /**
      * Returns the PGPASSWORD command for backup/restore actions.
-     *
-     * @return string
      */
     private function _pgpasswordCommand(): string
     {
@@ -397,7 +391,6 @@ ORDER BY i.relname, k';
     /**
      * Returns the backup format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @return string|null
      * @since 5.2.0
      */
     public function getBackupFormat(): ?string
@@ -408,7 +401,6 @@ ORDER BY i.relname, k';
     /**
      * Sets the backup format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @param string|null $backupFormat
      * @since 5.2.0
      */
     public function setBackupFormat(?string $backupFormat): void
@@ -419,7 +411,6 @@ ORDER BY i.relname, k';
     /**
      * Returns the restore format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @return string|null
      * @since 5.2.0
      */
     public function getRestoreFormat(): ?string
@@ -430,7 +421,6 @@ ORDER BY i.relname, k';
     /**
      * Sets the restore format that should be used (`custom`, `directory`, `tar`, or `plain`).
      *
-     * @param string|null $restoreFormat
      * @since 5.2.0
      */
     public function setRestoreFormat(?string $restoreFormat): void

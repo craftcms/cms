@@ -28,7 +28,7 @@ export default class CraftRecoveryCodeForm extends CraftAuthChallengeForm {
         class="recovery-code"
         name="code"
         autocomplete="off"
-        aria-required="true"
+        required
       ></craft-input>
     `;
   }
