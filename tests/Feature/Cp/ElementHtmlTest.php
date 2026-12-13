@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Cp\Events\ElementCardPartsResolving;
 use CraftCms\Cms\Cp\Events\ElementChipHtmlResolving;
 use CraftCms\Cms\Cp\Html\ElementHtml;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Revisions;
@@ -18,7 +19,9 @@ use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Image\Data\ImageColors;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
@@ -548,6 +551,105 @@ describe('elementCardLabelHtml', function () {
                 'A' => null,
                 'B' => 'This entry has been edited.',
             ]);
+    });
+
+    it('doesn’t mark the nested entries whose stored fields only changed order', function () {
+        $fields = collect(['first', 'second'])->map(fn (string $handle) => Field::factory()->create(['handle' => $handle, 'type' => PlainText::class]));
+        $blockType = EntryTypeModel::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab($fields->map(fn (Field $field) => new CustomField(config: ['fieldUid' => $field->uid]))->all()))->create(['handle' => 'twoFields', 'hasTitleField' => true]);
+        $blocksField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id], 'enableVersioning' => true],
+        ]);
+        Fields::refreshFields();
+        $pageType = EntryTypeModel::factory()->withField($blocksField)->create(['hasTitleField' => true]);
+        EntryTypes::refreshEntryTypes();
+        $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
+
+        $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
+        $page->setFieldValue('blocks', [
+            'new1' => ['type' => 'twoFields', 'title' => 'A', 'fields' => ['first' => 'One', 'second' => 'Two']],
+            'new2' => ['type' => 'twoFields', 'title' => 'B'],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+        [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => [$a->id, $b->id],
+            'entries' => [$b->id => ['type' => 'twoFields', 'title' => 'B edited']],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        travel(1)->minutes();
+
+        [$firstRevision, $secondRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+        app(Revisions::class)->revertToRevision($firstRevision, auth()->id());
+        $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
+
+        // As if the fields were reordered in the layout between the two revisions
+        $secondRevisionAId = EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->title('A')->ids()[0];
+        $content = DB::table(Table::ELEMENTS_SITES)->where('elementId', $secondRevisionAId)->value('content');
+        $reordered = array_reverse(Json::decode($content), true);
+        DB::table(Table::ELEMENTS_SITES)->where('elementId', $secondRevisionAId)->update(['content' => Json::encode($reordered)]);
+
+        expect(array_keys($reordered))->not->toBe(array_keys(Json::decode($content)))
+            ->and(($this->cardStatuses)($restoredRevision))->toBe([
+                'A' => null,
+                'B' => 'This entry has been edited.',
+            ]);
+    });
+
+    it('compares a restored owner revision’s nested Matrix content without a query per card', function () {
+        $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
+        $innerField = Field::factory()->create([
+            'handle' => 'inner',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$leafType->id], 'enableVersioning' => true],
+        ]);
+        $blockType = EntryTypeModel::factory()->withField($innerField)->create(['handle' => 'block', 'hasTitleField' => true]);
+        $blocksField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => [$blockType->id], 'enableVersioning' => true],
+        ]);
+        Fields::refreshFields();
+        $pageType = EntryTypeModel::factory()->withField($blocksField)->create(['hasTitleField' => true]);
+        EntryTypes::refreshEntryTypes();
+        $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
+
+        $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
+        $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i) => [
+            "new$i" => ['type' => 'block', 'title' => $title, 'fields' => ['inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf"]]]],
+        ])->all());
+        expect(Elements::saveElement($page))->toBeTrue();
+        $blocks = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => array_column($blocks, 'id'),
+            'entries' => [$blocks[1]->id => ['type' => 'block', 'title' => 'B edited']],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        travel(1)->minutes();
+
+        $firstRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->one();
+        app(Revisions::class)->revertToRevision($firstRevision, auth()->id());
+        $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
+        $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
+
+        $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
+        $firstStatus = $status($cards[0]);
+
+        // The first card looks up what the revision's cards share.
+        DB::enableQueryLog();
+        $statuses = [$firstStatus, ...array_map($status, array_slice($cards, 1))];
+
+        expect($statuses)->toBe([null, 'This entry has been edited.', null, null])
+            ->and(DB::getQueryLog())->toBe([]);
     });
 
     it('marks the nested entries whose disabled nested entries changed in an owner revision', function () {

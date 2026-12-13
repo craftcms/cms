@@ -1237,13 +1237,48 @@ readonly class ElementHtml
     }
 
     /**
-     * Returns a field's serialized nested elements, disabled ones included.
+     * Returns a field's nested elements, disabled ones included, by what
+     * identifies them across revisions and their content, in order. They're
+     * loaded for all the cards their card was queried with, so each card
+     * doesn't run its own query.
      */
     private function serializedContainerValue(FieldInterface $field, ElementInterface $element): mixed
     {
         $value = $element->getFieldValue($field->handle);
 
-        return $field->serializeValue($value instanceof ElementQueryInterface ? (clone $value)->status(null) : $value, $element);
+        if (! $value instanceof ElementQueryInterface) {
+            return $field->serializeValue($value, $element);
+        }
+
+        return (clone $value)
+            ->status(null)
+            ->eagerly("revisionComparison:$field->handle")
+            ->collect()
+            ->map(fn (ElementInterface $nested): array => [
+                $nested->getCanonicalId(),
+                $nested->title,
+                (bool) $nested->enabled,
+                $nested->getEnabledForSite(),
+                $nested->getSerializedFieldValues(),
+            ])
+            ->all();
+    }
+
+    /**
+     * Returns an array with its string keys sorted, at every level, as stored
+     * field content's keys follow its field layout's order when it was saved.
+     */
+    private function sortKeys(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (! array_is_list($value)) {
+            ksort($value);
+        }
+
+        return array_map($this->sortKeys(...), $value);
     }
 
     /**
@@ -1263,7 +1298,7 @@ readonly class ElementHtml
 
         $content = $contents[$element->id] ?? null;
 
-        return [$attributes, $element->getEnabledForSite(), $content === null ? null : Json::decode($content)];
+        return [$attributes, $element->getEnabledForSite(), $content === null ? null : $this->sortKeys(Json::decode($content))];
     }
 
     /**
