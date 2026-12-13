@@ -474,20 +474,18 @@ readonly class SaveUserController
 
             if (preg_match('/^data:((?<type>[a-z0-9]+\/[a-z0-9+]+);)?base64,(?<data>.+)/i', $photo['data'] ?? '', $matches)) {
                 $filename = $photo['filename'] ?? null;
-                $extension = $filename ? pathinfo((string) $filename, PATHINFO_EXTENSION) : null;
                 $mimeType = $matches['type'] ?: null;
-
-                if (! $extension && $mimeType) {
-                    try {
-                        $extension = File::getExtensionByMimeType($mimeType);
-                    } catch (InvalidArgumentException) {
-                    }
-                }
+                $extension = $this->base64PhotoExtension($filename, $mimeType);
 
                 if (! $extension) {
                     Log::warning('Could not determine file extension for user photo.', [__METHOD__]);
 
                     return;
+                }
+
+                // Name the photo with the extension that came from its MIME type
+                if ($filename && ! pathinfo((string) $filename, PATHINFO_EXTENSION)) {
+                    $filename = rtrim((string) $filename, '.').".$extension";
                 }
 
                 $fileLocation = AssetsHelper::tempFilePath($extension);
@@ -546,6 +544,13 @@ readonly class SaveUserController
             return null;
         }
 
+        $extension = $this->base64PhotoExtension($photo['filename'] ?? null, $matches['type'] ?: null);
+        if ($extension && ! ImageHelper::canManipulateAsImage($extension)) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
+
+            return null;
+        }
+
         $maxEncodedSize = (int) (4 * ceil($maxUploadSize / 3));
         if (strlen($matches['data']) > $maxEncodedSize) {
             $user->errors()->add('photo', t('The uploaded file exceeds the maximum allowed size.'));
@@ -567,6 +572,23 @@ readonly class SaveUserController
         }
 
         return $data;
+    }
+
+    /**
+     * Returns the file extension of a base64-encoded photo, from its filename or else its MIME type.
+     */
+    private function base64PhotoExtension(mixed $filename, ?string $mimeType): ?string
+    {
+        $extension = $filename ? pathinfo((string) $filename, PATHINFO_EXTENSION) : null;
+
+        if (! $extension && $mimeType) {
+            try {
+                $extension = File::getExtensionByMimeType($mimeType);
+            } catch (InvalidArgumentException) {
+            }
+        }
+
+        return $extension ?: null;
     }
 
     /**

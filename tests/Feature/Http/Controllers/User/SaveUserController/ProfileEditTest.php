@@ -329,6 +329,35 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull();
     });
 
+    it('rejects base64 photo data that isn’t an image', function () {
+        postJson(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'firstName' => 'Should not save',
+            'photo' => [
+                'filename' => 'note.txt',
+                'data' => 'data:text/plain;base64,YQ==',
+            ],
+        ])->assertJsonValidationErrors(['photo' => t('The user photo provided is not an image.')]);
+
+        expect(User::findOne($this->user->id))
+            ->photoId->toBeNull()
+            ->firstName->toBe($this->user->firstName);
+    });
+
+    it('saves base64 photo data named without an extension', function () {
+        postJson(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'photo' => [
+                'filename' => 'portrait',
+                'data' => 'data:image/png;base64,'.base64_encode($this->bytes),
+            ],
+        ])->assertOk();
+
+        $photo = User::findOne($this->user->id)->getPhoto();
+        expect($photo->getFilename())->toBe('portrait.png')
+            ->and($this->disk->mimeType($photo->getPath()))->toBe('image/png');
+    });
+
     it('rejects an image the user cannot view', function () {
         $user = UserFactory::new()->createElement();
         ProjectConfig::set('users.photoSubpath', $this->folder->path);
