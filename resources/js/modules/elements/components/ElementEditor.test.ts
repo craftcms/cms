@@ -526,6 +526,59 @@ it.each([
   }
 );
 
+it.each([
+  [
+    'shows a prevalidated editor’s errors on its fields',
+    false,
+    'The *Body* field is required.',
+  ],
+  ['shows a failed save’s errors instead', true, 'Body is too long.'],
+] as const)('%s', async (_, failedSave, expected) => {
+  state.editor.workflowReviewLocked = computed(() => false);
+  // As the editor maps them from the form's errors.
+  state.editor.errors = computed(() =>
+    failedSave
+      ? [{path: ['fields', 'body'], messages: ['Body is too long.']}]
+      : []
+  );
+  Object.assign(state.editor.form, {
+    hasErrors: failedSave,
+    errors: failedSave ? {body: 'Body is too long.'} : {},
+  });
+  state.editor.uiPayload = computed(() => ({
+    scope: [],
+    refreshable: false,
+    values: {fields: {body: ''}},
+    errors: [
+      {path: ['fields', 'body'], messages: ['The *Body* field is required.']},
+    ],
+    globalErrors: [],
+    nodes: [
+      {
+        type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+        component: 'craft:field',
+        props: {label: 'Body'},
+        control: {
+          type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+          component: 'craft:text',
+          props: {},
+          path: ['fields', 'body'],
+          mode: 'editable',
+          deltaGroup: ['fields', 'body'],
+        },
+      },
+    ],
+  }));
+
+  mount('page');
+  await nextTick();
+
+  const field = container.querySelector('craft-field')!;
+  expect(
+    field.querySelector('ul.errors, [slot="feedback"]')?.textContent
+  ).toContain(expected.replace(/\*/g, ''));
+});
+
 it('points a withdrawn draft back to the workflow panel to resubmit it', async () => {
   state.editor.workflowReviewLocked = computed(() => false);
   state.editor.props.workflow.current = {

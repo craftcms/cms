@@ -949,10 +949,12 @@
             :is="hasUntabbedFields ? 'craft-field-group' : 'div'"
             v-if="uiPayload"
           >
+            <!-- Until a save fails, the payload's own errors show, such as a
+                 prevalidated editor's. -->
             <UiRenderer
               ref="renderer"
               :payload="uiPayload"
-              :errors="errors"
+              :errors="form.hasErrors ? errors : undefined"
               :refresh="uiPayload.refreshable ? refreshLayout : undefined"
               :modified="autosave.modified.value"
               :read-only="fieldsLocked"
@@ -1056,7 +1058,7 @@
                 <UiRenderer
                   ref="sidebarRenderer"
                   :payload="sidebarPayload"
-                  :errors="sidebarErrors"
+                  :errors="form.hasErrors ? sidebarErrors : undefined"
                   :modified="autosave.modified.value"
                   :read-only="fieldsLocked"
                   @update:mutation="onSidebarMutation"
