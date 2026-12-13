@@ -131,7 +131,7 @@ it('maps action/params/confirm to a craft-action-item action object instead of f
         ->and($decoded)->toContain('"method":"POST"')
         ->and($decoded)->toContain('elements/delete')
         ->and($decoded)->toContain('"elementId":5')
-        ->and($decoded)->toContain('"confirm":{"message":"Are you sure?","label":"Delete"}')
+        ->and($decoded)->toContain('"confirm":{"message":"Are you sure?","label":"Delete","variant":"danger"}')
         ->and($html)->not->toContain('data-action=')
         ->and($html)->not->toContain('formsubmit');
 });
