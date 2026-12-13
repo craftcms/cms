@@ -515,9 +515,16 @@ export function useElementEditor({
     shownErrors(sidebarErrors.value, loadedPayload().sidebarUi)
   );
 
-  /** Whether the submission that just answered supersedes the payload's errors. */
+  /**
+   * Whether the payload's errors stay superseded once the submission that just
+   * answered is done. A draft save leaves the answer to the last save that
+   * validated the element live.
+   */
   function supersedesLoadedErrors(): boolean {
-    return submissionValidates && loadedPayload().ui === submittedFrom;
+    return (
+      loadedPayload().ui === submittedFrom &&
+      (submissionValidates || submitted.value)
+    );
   }
 
   function loadedPayload(): IncomingElementEditPayload {

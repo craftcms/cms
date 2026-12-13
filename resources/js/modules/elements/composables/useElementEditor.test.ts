@@ -1668,6 +1668,32 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
+  it('keeps a failed save’s answer over the page’s errors through a draft save', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    await save.fail(page, page.props, {title: 'Title is too long.'});
+
+    editor.submitAction({
+      label: 'Save draft',
+      actionUrl: '/actions/elements/save-draft',
+      params: {},
+      redirect: null,
+    } as any);
+    editor.form.clearErrors();
+    await save.last().options.onSuccess({props: page.props});
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual([]);
+
+    save.restore();
+  });
+
   it('reloads the owner when another tab reorders the same draft, but not an unrelated draft', async () => {
     const slideout = slideoutController();
     mount(payload({draftId: 7}), slideout);
