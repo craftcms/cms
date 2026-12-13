@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {router} from '@inertiajs/vue3';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {computed} from 'vue';
   import {t} from '@craftcms/ui';
   import {
@@ -114,12 +115,17 @@
     });
   }
 
-  function publishRelease(): void {
+  async function publishRelease(): Promise<void> {
     if (
       !props.readiness?.ready ||
-      !window.confirm(
-        t('Publish this release now? Every entry will be published together.')
-      )
+      !(await confirmInDialog({
+        label: t('Publish'),
+        message: t(
+          'Publish this release now? Every entry will be published together.'
+        ),
+        confirmLabel: t('Publish'),
+        variant: 'primary',
+      }))
     ) {
       return;
     }
@@ -127,13 +133,16 @@
     router.visit(publish({release: props.release.id}));
   }
 
-  function unschedule(): void {
+  async function unschedule(): Promise<void> {
     if (
-      window.confirm(
-        t(
+      await confirmInDialog({
+        label: t('Unschedule'),
+        message: t(
           'Unschedule this release? It won’t publish until it’s scheduled again.'
-        )
-      )
+        ),
+        confirmLabel: t('Unschedule'),
+        variant: 'primary',
+      })
     ) {
       router.visit(unscheduleRelease({release: props.release.id}));
     }

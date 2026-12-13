@@ -1,4 +1,5 @@
 import {Base} from '@craftcms/garnish';
+import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
 import {t} from '@craftcms/ui/utilities/translate';
 import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import {create} from '@craftcms/ui/utilities/create';
@@ -64,7 +65,12 @@ export class AssetMover extends Base {
       response.data.count > AssetMover.countLimit ||
       response.data.totalSize > AssetMover.sizeLimit
     ) {
-      proceed = confirm(t('Are you sure you want to move the selected items?'));
+      proceed = await confirmInDialog({
+        label: t('Move'),
+        message: t('Are you sure you want to move the selected items?'),
+        confirmLabel: t('Move'),
+        variant: 'primary',
+      });
       confirmed = true;
     }
 
@@ -90,7 +96,14 @@ export class AssetMover extends Base {
       // `<craft-button>` fires click for Enter and Space too
       undoBtn?.addEventListener('click', async () => {
         // ask to confirm if they want to undo
-        if (confirm(t('Are you sure you want to undo the move?'))) {
+        if (
+          await confirmInDialog({
+            label: t('Undo'),
+            message: t('Are you sure you want to undo the move?'),
+            confirmLabel: t('Undo'),
+            variant: 'primary',
+          })
+        ) {
           // if yes, undo
           const totalFoldersMoved = await this.moveFolders(
             this.undoMovedFolders.folderIds,

@@ -6,6 +6,7 @@
    * list already has everything the form needs, so there's no screen to fetch.
    */
   import {computed, useId} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui';
   import {useForm, useHttp} from '@inertiajs/vue3';
   import SystemMessagesController, {
@@ -52,18 +53,24 @@
 
   const language = computed({
     get: () => loader.language,
-    set: (value: string | number) => {
-      if (
-        String(value) === loader.language ||
-        (form.isDirty &&
-          !window.confirm(t('Are you sure you want to discard your changes?')))
-      ) {
-        return;
-      }
-
-      void loadLanguage(String(value));
-    },
+    set: (value: string | number) => void changeLanguage(String(value)),
   });
+
+  async function changeLanguage(value: string): Promise<void> {
+    if (
+      value === loader.language ||
+      (form.isDirty &&
+        !(await confirmInDialog({
+          label: t('Discard changes'),
+          message: t('Are you sure you want to discard your changes?'),
+          confirmLabel: t('Discard'),
+        })))
+    ) {
+      return;
+    }
+
+    await loadLanguage(value);
+  }
 
   function onSubjectChanged(event: Event): void {
     form.subject = (event.currentTarget as CraftInput).value;

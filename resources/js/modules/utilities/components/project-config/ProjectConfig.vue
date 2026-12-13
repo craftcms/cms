@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import {computed, ref} from 'vue';
+  import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {t} from '@craftcms/ui';
   import ProjectConfigDiff from './ProjectConfigDiff.vue';
   import {Form, router} from '@inertiajs/vue3';
@@ -22,13 +23,15 @@
 
   const isDiscarding = ref(false);
 
-  function discardChanges(): void {
+  async function discardChanges(): Promise<void> {
     if (
-      !confirm(
-        t(
+      !(await confirmInDialog({
+        label: t('Discard changes'),
+        message: t(
           'Are you sure you want to discard the pending project config YAML changes?'
-        )
-      )
+        ),
+        confirmLabel: t('Discard'),
+      }))
     ) {
       return;
     }

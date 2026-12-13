@@ -6,6 +6,7 @@ import {
   type GarnishBaseSettings,
 } from '@craftcms/garnish';
 import {create} from '@craftcms/ui/utilities/create';
+import {promptInDialog} from '@craftcms/ui/utilities/prompt-dialog';
 import {isRtl} from '@/common/craft/direction';
 import {toHtmlElement} from '@craftcms/garnish/compat';
 import type {ReorderDirection} from '@craftcms/ui';
@@ -287,7 +288,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   }
 
   handleAddGroupClick = (): void => {
-    this.addGroup();
+    void this.addGroup();
   };
 
   /** On touch there's no sorter; the reorder button's menu handles moves. */
@@ -327,13 +328,17 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     this.chipSort.on('sortChange', () => this.refresh());
   }
 
-  addGroup(): void {
+  async addGroup(): Promise<void> {
     if (!this.groupsList || !this.settings.entryTypeSelectHtml) {
       return;
     }
 
-    const name = prompt(t('Group Name'));
-    if (name === null || name === '') {
+    const name = await promptInDialog({
+      label: t('New group'),
+      inputLabel: t('Group Name'),
+      submitLabel: t('Add'),
+    });
+    if (!name) {
       return;
     }
 
@@ -637,7 +642,7 @@ export class Group extends Base {
             label: t('Rename'),
             onClick: (ev: Event) => {
               close(ev);
-              groupData.get(container)?.rename();
+              void groupData.get(container)?.rename();
             },
           },
           {type: 'hr'},
@@ -668,9 +673,14 @@ export class Group extends Base {
     `;
   }
 
-  rename(): void {
-    const name = prompt(t('Group Name'), this.name);
-    if (name === null || name === '') {
+  async rename(): Promise<void> {
+    const name = await promptInDialog({
+      label: t('Rename group'),
+      inputLabel: t('Group Name'),
+      value: this.name,
+      submitLabel: t('Save'),
+    });
+    if (!name) {
       return;
     }
 
