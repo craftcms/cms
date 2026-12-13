@@ -255,14 +255,12 @@ class EntriesController extends BaseEntriesController
 
             // If we're duplicating the entry, swap $entry with the duplicate
             if ($duplicate) {
+                $source = $entry;
                 try {
-                    $wasEnabled = $entry->enabled;
                     $entry->draftId = null;
                     $entry->isProvisionalDraft = false;
                     $entry = Craft::$app->getElements()->duplicateElement($entry);
-                    if ($wasEnabled && !$entry->enabled) {
-                        $forceDisabled = true;
-                    }
+                    $forceDisabled = $source->enabled && !$entry->enabled;
                 } catch (InvalidElementException $e) {
                     /** @var Entry $clone */
                     $clone = $e->element;
@@ -325,6 +323,14 @@ class EntriesController extends BaseEntriesController
         }
 
         if (!$success) {
+            if (isset($source)) {
+                // A corrected submission must target the source, not the rolled-back copy.
+                $entry->id = $source->id;
+                $entry->uid = $source->uid;
+                $entry->siteSettingsId = $source->siteSettingsId;
+                $entry->setCanonicalId($source->getCanonicalId());
+            }
+
             return $this->asModelFailure(
                 $entry,
                 Craft::t('app', 'Couldn’t save entry.'),

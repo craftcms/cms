@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\EntriesController;
 use craft\elements\Entry;
@@ -22,7 +23,16 @@ class EntriesControllerTest extends TestCase
         return ['entries' => ['class' => EntryFixture::class]];
     }
 
-    public function testDuplicateOnlyPersistsOnSuccessfulSave(): void
+    public static function responseFormats(): array
+    {
+        return [
+            'JSON' => [true],
+            'HTML' => [false],
+        ];
+    }
+
+    #[DataProvider('responseFormats')]
+    public function testDuplicateOnlyPersistsOnSuccessfulSave(bool $json): void
     {
         Craft::$app->edition = CmsEdition::Pro;
         $source = Entry::find()->title('Theories of life')->one();
@@ -38,7 +48,7 @@ class EntriesControllerTest extends TestCase
         Craft::$app->getUser()->setIdentity($editor);
 
         $request = Craft::$app->getRequest();
-        $request->getHeaders()->set('Accept', 'application/json');
+        $request->getHeaders()->set('Accept', $json ? 'application/json' : 'text/html');
         $params = ['entryId' => $source->id, 'title' => 'Copy'];
         $controller = new EntriesController('entries', Craft::$app);
         $entries = fn(): array => Entry::find()->sectionId($section->id)->status(null)->orderBy('id')->ids();
@@ -49,15 +59,24 @@ class EntriesControllerTest extends TestCase
         try {
             $request->setBodyParams($params + ['fields' => ['plainTextField' => '']]);
             $response = $controller->actionSaveEntry(true);
-            self::assertSame(400, $response->statusCode);
-            self::assertNotEmpty($response->data['errors']['plainTextField']);
+            if ($json) {
+                self::assertSame(400, $response->statusCode);
+                self::assertNotEmpty($response->data['errors']['plainTextField']);
+                $params['entryId'] = $response->data['entry']['id'];
+                $response->clear();
+            } else {
+                self::assertNull($response);
+                $failed = Craft::$app->getUrlManager()->getRouteParams()['entry'];
+                self::assertTrue($failed->hasErrors('plainTextField'));
+                self::assertSame('Copy', $failed->title);
+                $params['entryId'] = $failed->id;
+            }
             self::assertSame($before, $entries());
 
-            $response->clear();
             $request->setBodyParams($params + ['fields' => ['plainTextField' => 'Copy body']]);
             $response = $controller->actionSaveEntry(true);
-            self::assertSame(200, $response->statusCode);
-            $copyId = $response->data['id'];
+            self::assertSame($json ? 200 : 302, $response->statusCode);
+            $copyId = $json ? $response->data['id'] : Entry::find()->sectionId($section->id)->title('Copy')->one()->id;
             self::assertSame([...$before, $copyId], $entries());
             $copy = Entry::find()->id($copyId)->one();
             self::assertInstanceOf(Entry::class, $copy);
