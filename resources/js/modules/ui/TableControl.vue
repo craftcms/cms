@@ -771,6 +771,7 @@
 
 <style scoped>
   .table-control__scroller {
+    container: cp-editable-table / inline-size;
     margin-inline: calc(var(--cp-scroll-bleed, 0px) * -1);
     padding-inline: var(--cp-scroll-bleed, 0px);
     scroll-padding-inline: var(--cp-scroll-bleed, 0px);
@@ -785,7 +786,7 @@
     padding-inline: var(--c-spacing-xs);
   }
 
-  @media (width < var(--breakpoint-sm)) {
+  @container cp-editable-table (width < 25rem) {
     .row-actions > div {
       flex-direction: column;
     }

@@ -967,7 +967,7 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     box-sizing: border-box;
   }
 
-  @media (width >= 40rem) {
+  @container cp-editable-table (width >= 25rem) {
     .cp-table-cell-heading,
     .cp-table-cell-info,
     .cp-table-cell-label--narrow {
@@ -988,7 +988,7 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     }
   }
 
-  @media (width < 40rem) {
+  @container cp-editable-table (width < 25rem) {
     --_cell-label-padding-block-start: calc(var(--c-spacing) * 1.5);
     --_cell-label-padding-inline: var(--_input-padding-inline);
     --_corner-radius: calc(var(--c-radius-sm) - 1px);

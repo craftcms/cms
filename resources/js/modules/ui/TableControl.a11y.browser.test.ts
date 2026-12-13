@@ -300,6 +300,21 @@ it('shows each cell’s column heading above its control only on phone-width scr
   }
 });
 
+it('stacks by the table’s own width, not the viewport’s', async () => {
+  await page.viewport(1024, 720);
+  const root = await mount();
+  const thead = root.querySelector('thead')!;
+  expect(thead.getBoundingClientRect().height).toBeGreaterThan(0);
+
+  root.style.width = '390px';
+  await vi.waitFor(() => expect(thead.getBoundingClientRect().height).toBe(0));
+
+  root.style.width = '';
+  await vi.waitFor(() =>
+    expect(thead.getBoundingClientRect().height).toBeGreaterThan(0)
+  );
+});
+
 it('labels a column without a heading “Value” only on phone-width screens', async () => {
   const untitled = (scope: string[]): UiNodePayload[] => [
     {
