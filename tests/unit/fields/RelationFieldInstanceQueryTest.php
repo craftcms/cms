@@ -1,0 +1,145 @@
+<?php
+/**
+ * @link https://craftcms.com/
+ * @copyright Copyright (c) Pixel & Tonic, Inc.
+ * @license https://craftcms.github.io/license/
+ */
+
+namespace crafttests\unit\fields;
+
+use Craft;
+use craft\elements\Entry;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\Entries;
+use craft\models\EntryType;
+use craft\models\FieldLayout;
+use craft\models\FieldLayoutTab;
+use craft\models\Section;
+use craft\models\Section_SiteSettings;
+use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
+use RuntimeException;
+
+/**
+ * Tests querying a relation field that is used more than once in a field layout.
+ *
+ * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
+ * @since 5.12.7
+ */
+class RelationFieldInstanceQueryTest extends TestCase
+{
+    private Entries $field;
+    private EntryType $entryType;
+    private Section $section;
+    /** @var int[] */
+    private array $sourceIds = [];
+    private int $targetA;
+    private int $targetB;
+
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
+
+    protected function _before(): void
+    {
+        parent::_before();
+
+        $this->field = new Entries(['name' => 'Related Entries', 'handle' => 'relatedEntries']);
+        if (!Craft::$app->getFields()->saveField($this->field)) {
+            throw new RuntimeException('Could not save the field.');
+        }
+
+        $fieldLayout = new FieldLayout(['type' => Entry::class]);
+        $tab = new FieldLayoutTab(['name' => 'Content', 'layout' => $fieldLayout]);
+        $tab->setElements([
+            new CustomField($this->field, ['handle' => 'firstEntries']),
+            new CustomField($this->field, ['handle' => 'secondEntries']),
+        ]);
+        $fieldLayout->setTabs([$tab]);
+        $this->entryType = new EntryType(['name' => 'Instance Query', 'handle' => 'instanceQuery']);
+        $this->entryType->setFieldLayout($fieldLayout);
+        if (!Craft::$app->getEntries()->saveEntryType($this->entryType)) {
+            throw new RuntimeException('Could not save the entry type.');
+        }
+
+        $this->section = new Section([
+            'name' => 'Instance Query',
+            'handle' => 'instanceQuery',
+            'type' => Section::TYPE_CHANNEL,
+        ]);
+        $this->section->setEntryTypes([$this->entryType]);
+        $this->section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => false,
+            ]),
+        ]);
+        if (!Craft::$app->getEntries()->saveSection($this->section)) {
+            throw new RuntimeException('Could not save the section.');
+        }
+
+        $this->targetA = $this->_saveEntry([]);
+        $this->targetB = $this->_saveEntry([]);
+        $this->sourceIds = [
+            $this->_saveEntry(['firstEntries' => [$this->targetA], 'secondEntries' => [$this->targetB]]),
+            $this->_saveEntry(['firstEntries' => [$this->targetB], 'secondEntries' => []]),
+            $this->_saveEntry(['firstEntries' => [], 'secondEntries' => [$this->targetA, $this->targetB]]),
+        ];
+    }
+
+    protected function _after(): void
+    {
+        Craft::$app->getEntries()->deleteSection($this->section);
+        Craft::$app->getEntries()->deleteEntryType($this->entryType);
+        Craft::$app->getFields()->deleteField($this->field);
+        parent::_after();
+    }
+
+    /**
+     * @dataProvider queryDataProvider
+     * @param int[] $expected Indexes of the source entries that should match
+     */
+    public function testMatchesTargetsOnlyInTheQueriedInstance(string $handle, callable $value, array $expected): void
+    {
+        $query = Entry::find()->id($this->sourceIds)->orderBy('elements.id');
+        Craft::configure($query, [$handle => $value($this->targetA, $this->targetB)]);
+
+        self::assertSame(
+            array_map(fn(int $i) => $this->sourceIds[$i], $expected),
+            $query->ids(),
+        );
+    }
+
+    public static function queryDataProvider(): array
+    {
+        return [
+            'first, ID' => ['firstEntries', fn(int $a, int $b) => [$b], [1]],
+            'second, ID' => ['secondEntries', fn(int $a, int $b) => [$a], [2]],
+            'first, any of' => ['firstEntries', fn(int $a, int $b) => [$a, $b], [0, 1]],
+            'first, all of' => ['firstEntries', fn(int $a, int $b) => ['and', $a, $b], []],
+            'second, all of' => ['secondEntries', fn(int $a, int $b) => ['and', $a, $b], [2]],
+            'first, element' => ['firstEntries', fn(int $a, int $b) => [Entry::find()->id($b)->status(null)->one()], [1]],
+            'second, element query' => ['secondEntries', fn(int $a, int $b) => Entry::find()->id($b)->status(null), [0, 2]],
+        ];
+    }
+
+    private function _saveEntry(array $values): int
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Entry',
+        ]);
+        $entry->setFieldValues($values);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save the entry: ' . implode(', ', $entry->getFirstErrors()));
+        }
+
+        return $entry->id;
+    }
+}

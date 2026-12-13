@@ -187,7 +187,36 @@ abstract class BaseRelationField extends Field implements
             }
         }
 
-        if (!empty($value)) {
+        if (!empty($value) && self::isQueryConditionFieldMultiInstance($instances)) {
+            // The relations table only knows the field, not which instance holds each target,
+            // so look at the JSON values instead, as RelationalFieldConditionRule does
+            $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value]);
+            $glue = array_shift($criteria['targetElement']);
+            $targetIds = [];
+
+            foreach ($criteria['targetElement'] as $target) {
+                if (is_numeric($target)) {
+                    $targetIds[] = (int)$target;
+                } elseif ($target instanceof ElementInterface) {
+                    $targetIds[] = $target->getCanonicalId();
+                } elseif ($target instanceof ElementQueryInterface) {
+                    array_push($targetIds, ...$target->ids());
+                }
+            }
+
+            if (!empty($targetIds)) {
+                $qb = Craft::$app->getDb()->getQueryBuilder();
+                $targetCondition = ['or'];
+                foreach ($instances as $instance) {
+                    $valueSql = $instance->getValueSql();
+                    $targetCondition[] = [
+                        $glue,
+                        ...array_map(fn(int $targetId) => $qb->jsonContains($valueSql, $targetId), $targetIds),
+                    ];
+                }
+                $conditions[] = $targetCondition;
+            }
+        } elseif (!empty($value)) {
             $siteId = ElementQuery::$activeQuery?->siteId;
             $parser = new ElementRelationParamParser([
                 'fields' => [
