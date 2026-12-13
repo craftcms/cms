@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Jobs;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
 use CraftCms\Cms\Element\Queries\ElementQuery;
@@ -25,6 +25,8 @@ class ResaveElements extends BatchedElementJob
 {
     /** @var array{int, int}|null */
     private ?array $lastElementSite = null;
+
+    private ?int $maxSiteSettingsId = null;
 
     /**
      * Creates a new ResaveElements job.
@@ -66,6 +68,12 @@ class ResaveElements extends BatchedElementJob
     {
         $query = parent::getQuery();
         assert($query instanceof ElementQuery);
+
+        if (is_array($query->siteId) || $query->siteId === '*') {
+            // Don't let copies created by an earlier batch displace original matches.
+            $this->maxSiteSettingsId ??= (int) ElementSiteSettings::query()->max('id');
+            $query->where('elements_sites.id', '<=', $this->maxSiteSettingsId);
+        }
 
         if (isset($this->setEnabledForSite)) {
             $query->orderBy('elements_sites.siteId');

@@ -370,6 +370,40 @@ it('keeps the selected range when disabling live entries across batches', functi
         ->toBe([true, false, false, true]);
 });
 
+it('excludes newly created site copies from later resave batches', function (string $options) {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entries = Entry::factory()->forSection($section)->count(2)->create();
+    expect(EntryElement::find()->site('*')->status(null)->count())->toBe(2);
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --queue --site=* --batch-size=1 --limit=2 $options")->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->site('secondary')->status(null)->ids())->toEqualCanonicalizing($entries->modelKeys());
+})->with([
+    'propagation' => '--propagate-to=secondary --set-enabled-for-site=false',
+    'ordinary resave' => '',
+]);
+
+it('preserves a disabled site copy when propagating an archived entry', function () {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->title('Archived')->createElement();
+    $entry->setEnabledForSite([$entry->siteId => true, $site->id => false]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $entry->archived = true;
+    expect(Elements::saveElement($entry, propagate: false))->toBeTrue();
+    $target = fn () => EntryElement::find()->id($entry->id)->site('secondary')->archived()->one();
+    expect($target()->getEnabledForSite())->toBeFalse();
+
+    $this->artisan('craft:resave:entries --no-interaction --status=archived --propagate-to=secondary')->assertSuccessful();
+
+    expect($target()->getEnabledForSite())->toBeFalse();
+});
+
 it('runs registered resave commands', function () {
     $handled = false;
     Artisan::setArtisan(null);

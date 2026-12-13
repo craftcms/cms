@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Operations;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
@@ -31,7 +32,10 @@ class ResaveMutation
             return;
         }
 
-        $siteStatuses = ElementHelper::siteStatusesForElement($element);
+        $siteStatuses = ElementSiteSettings::query()
+            ->where('elementId', $element->id)
+            ->pluck('enabled', 'siteId')
+            ->all();
         foreach ($propagateTo as $siteId) {
             $siteStatuses[$siteId] = $enabled ?? $siteStatuses[$siteId] ?? $element->getEnabledForSite();
         }
