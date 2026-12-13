@@ -15,6 +15,7 @@
 - Fixed a bug where `craft:up` continued after its licensing issues prompt was declined. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed a bug where `craft:up --noBackup` backed up the database before running content migrations. ([#21693](https://github.com/craftcms/cms/pull/21693))
+- Fixed a bug where `craft:migrate:all` and `craft:up` exited successfully when the database backup failed, and `craft:up` continued with its remaining tasks. ([#21691](https://github.com/craftcms/cms/pull/21691))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
 - Fixed a bug where requests with an unknown or expired token were handled as if they had no token, rather than getting a 400 response. ([#21674](https://github.com/craftcms/cms/pull/21674))
@@ -24,6 +25,9 @@
 - Fixed a bug where inline-edited drafts’ validation errors weren’t shown on their element index rows. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed an error that occurred when saving inline-edited elements that failed validation on attributes that weren’t edited. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed an error that occurred when moving an entry to a section that didn’t support the entry’s primary site. ([#21686](https://github.com/craftcms/cms/pull/21686))
+- Fixed a bug where relational fields offered to paste elements their criteria excluded by ID. ([#21687](https://github.com/craftcms/cms/pull/21687))
+- Fixed a bug where “Author” condition rules whose IDs resolved to nothing excluded entries from queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
+- Fixed a bug where “Uploaded By” condition rules matched assets by uploaders other than the first one listed, unlike their queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
