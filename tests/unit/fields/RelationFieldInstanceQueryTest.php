@@ -33,6 +33,7 @@ class RelationFieldInstanceQueryTest extends TestCase
     private Entries $field;
     private EntryType $entryType;
     private EntryType $singleInstanceEntryType;
+    private EntryType $otherHandlesEntryType;
     private Section $section;
     /** @var int[] */
     private array $sourceIds = [];
@@ -81,12 +82,26 @@ class RelationFieldInstanceQueryTest extends TestCase
             throw new RuntimeException('Could not save the entry type.');
         }
 
+        // Uses the field more than once, under other handles
+        $otherHandlesLayout = new FieldLayout(['type' => Entry::class]);
+        $otherHandlesTab = new FieldLayoutTab(['name' => 'Content', 'layout' => $otherHandlesLayout]);
+        $otherHandlesTab->setElements([
+            new CustomField($this->field, ['handle' => 'thirdEntries']),
+            new CustomField($this->field, ['handle' => 'fourthEntries']),
+        ]);
+        $otherHandlesLayout->setTabs([$otherHandlesTab]);
+        $this->otherHandlesEntryType = new EntryType(['name' => 'Other Handles Query', 'handle' => 'otherHandlesQuery']);
+        $this->otherHandlesEntryType->setFieldLayout($otherHandlesLayout);
+        if (!Craft::$app->getEntries()->saveEntryType($this->otherHandlesEntryType)) {
+            throw new RuntimeException('Could not save the entry type.');
+        }
+
         $this->section = new Section([
             'name' => 'Instance Query',
             'handle' => 'instanceQuery',
             'type' => Section::TYPE_CHANNEL,
         ]);
-        $this->section->setEntryTypes([$this->entryType, $this->singleInstanceEntryType]);
+        $this->section->setEntryTypes([$this->entryType, $this->singleInstanceEntryType, $this->otherHandlesEntryType]);
         $this->section->setSiteSettings([
             new Section_SiteSettings([
                 'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
@@ -108,6 +123,7 @@ class RelationFieldInstanceQueryTest extends TestCase
             $this->_saveEntry(['firstEntries' => [$this->targetB], 'secondEntries' => []]),
             $this->_saveEntry(['firstEntries' => [], 'secondEntries' => [$this->targetA, $this->targetB]]),
             $this->_saveEntry(['firstEntries' => [$this->targetA]], $this->singleInstanceEntryType),
+            $this->_saveEntry(['thirdEntries' => [$this->targetA, $this->targetB]], $this->otherHandlesEntryType),
         ];
 
         // Entries saved before Craft 5.3 only have their relations in the relations table
@@ -121,6 +137,7 @@ class RelationFieldInstanceQueryTest extends TestCase
         Craft::$app->getEntries()->deleteSection($this->section);
         Craft::$app->getEntries()->deleteEntryType($this->entryType);
         Craft::$app->getEntries()->deleteEntryType($this->singleInstanceEntryType);
+        Craft::$app->getEntries()->deleteEntryType($this->otherHandlesEntryType);
         Craft::$app->getFields()->deleteField($this->field);
         parent::_after();
     }
@@ -166,6 +183,7 @@ class RelationFieldInstanceQueryTest extends TestCase
             'first, ID in a single-instance layout' => ['firstEntries', fn(int $a, int $b): array => [$a], [0, 3]],
             'first, any of' => ['firstEntries', fn(int $a, int $b): array => [$a, $b], [0, 1, 3]],
             'first, all of' => ['firstEntries', fn(int $a, int $b): array => ['and', $a, $b], []],
+            'third, ID' => ['thirdEntries', fn(int $a, int $b): array => [$a], [4]],
             'second, all of' => ['secondEntries', fn(int $a, int $b): array => ['and', $a, $b], [2]],
             'first, element' => ['firstEntries', fn(int $a, int $b): array => [Entry::find()->id($b)->status(null)->one()], [1]],
             'second, element query' => ['secondEntries', fn(int $a, int $b): EntryQuery => Entry::find()->id($b)->status(null), [0, 2]],

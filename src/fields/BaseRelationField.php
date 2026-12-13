@@ -234,9 +234,13 @@ abstract class BaseRelationField extends Field implements
                     'field' => $field->handle,
                 ], $siteId !== '*' ? $siteId : null);
                 if ($condition !== false) {
-                    if (!empty($multiInstances)) {
-                        $multiLayoutIds = array_map(fn(self $instance): ?int => $instance->layoutElement->getLayout()->id, $multiInstances);
-                        $condition = ['and', ['not', ['elements.fieldLayoutId' => $multiLayoutIds]], $condition];
+                    // Relations from other layouts may come from other instances of the field
+                    $singleLayoutIds = array_map(
+                        fn(self $instance): ?int => $instance->layoutElement?->getLayout()->id,
+                        array_diff_key($instances, $multiInstances),
+                    );
+                    if (!in_array(null, $singleLayoutIds, true)) {
+                        $condition = ['and', ['elements.fieldLayoutId' => array_values($singleLayoutIds)], $condition];
                     }
                     $conditions[] = $condition;
                 }
