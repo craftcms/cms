@@ -380,6 +380,14 @@ readonly class ElementDeletions
                         ]);
 
                     $this->setDraftAndRevisionDeletionState($element->id);
+
+                    $wasTrashed = $element->trashed;
+                    $previousDateDeleted = $element->dateDeleted;
+                    DB::afterRollBack(static function () use ($element, $wasTrashed, $previousDateDeleted): void {
+                        $element->trashed = $wasTrashed;
+                        $element->dateDeleted = $previousDateDeleted;
+                    });
+
                     $element->trashed = true;
                 }
 
