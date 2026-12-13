@@ -602,7 +602,7 @@
       const {confirm} = item.action;
       openView(item, {
         type: 'confirm',
-        message: typeof confirm === 'string' ? confirm : confirm.message,
+        ...(typeof confirm === 'string' ? {message: confirm} : confirm),
       });
     } else if (item.run && item.confirm) {
       openView(item, {type: 'confirm', message: item.confirm});
@@ -928,7 +928,7 @@
             {{ t('Back') }}
           </craft-button>
           <h2 ref="viewHeading" tabindex="-1" class="command-palette__title">
-            {{ activeView.item.label }}
+            {{ activeView.view.label || activeView.item.label }}
           </h2>
           <div
             :id="`${id}-view-actions`"
