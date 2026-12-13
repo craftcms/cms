@@ -135,9 +135,10 @@ it('shows a prevalidated user’s errors on their fields', function () {
     $user = UserFactory::new()->create();
 
     // As a relation field that validates related elements opens them.
-    get(action([UsersController::class, 'edit'], ['userId' => $user->id, 'prevalidate' => 1]))
+    get(cp_url('users/'.$user->id, ['prevalidate' => 1]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('userId', $user->id)
             ->where('ui.errors', fn (Collection $errors) => $errors->contains(
                 fn (array $error) => $error['path'] === ['fields', 'bio'],
             ))
