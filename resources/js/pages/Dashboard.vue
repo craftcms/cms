@@ -413,13 +413,13 @@
       const widget = tab.widgets.find((widget) => widget.id === id);
 
       if (widget) {
-        editWidget(widget, tab.key);
+        void editWidget(widget, tab.key);
         return;
       }
     }
   }
 
-  function editWidget(widget: DashboardWidget, tab: string) {
+  async function editWidget(widget: DashboardWidget, tab: string) {
     // A new widget isn't added without its settings.
     if (editing.value) {
       if (widget.id < 0) cancel(widget.id);
@@ -432,7 +432,7 @@
     saving = false;
     let body: HTMLElement | null = null;
 
-    const panel = openWidgetSettingsSlideout({
+    const panel = await openWidgetSettingsSlideout({
       title: () => (editing.value ? widgetName(editing.value.widget) : ''),
       settings: () => editedSettings.value,
       mount: (target) => {

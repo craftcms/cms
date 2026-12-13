@@ -32,17 +32,17 @@ export function takeWidgetSettingsContext(id: string): WidgetSettingsContext {
 }
 
 /** Opens a widget's settings in a slideout. */
-export function openWidgetSettings({
+export async function openWidgetSettings({
   returnFocus,
   onClosed,
   ...context
-}: OpenWidgetSettingsOptions): SlideoutInstance | null {
+}: OpenWidgetSettingsOptions): Promise<SlideoutInstance | null> {
   const contextId = `widget-settings-${++nextContextId}`;
   contexts.set(contextId, context);
 
   // SAFETY: The slideout host renders this Vue SFC exactly like its Inertia
   // page components; it does not require an Inertia page module.
-  const panel = openSlideoutWith(
+  const panel = await openSlideoutWith(
     WidgetSettingsSlideout as InertiaPageComponent,
     {contextId},
     {returnFocus, onClosed}
