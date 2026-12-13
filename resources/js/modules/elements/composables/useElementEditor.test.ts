@@ -1646,6 +1646,28 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
+  it('keeps showing the page’s errors after a draft save, which doesn’t validate them', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.submitAction({
+      label: 'Save draft',
+      actionUrl: '/actions/elements/save-draft',
+      params: {},
+      redirect: null,
+    } as any);
+    await save.last().options.onSuccess({props: page.props});
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    save.restore();
+  });
+
   it('reloads the owner when another tab reorders the same draft, but not an unrelated draft', async () => {
     const slideout = slideoutController();
     mount(payload({draftId: 7}), slideout);

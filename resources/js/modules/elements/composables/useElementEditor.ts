@@ -341,6 +341,12 @@ export function useElementEditor({
   const submitted = shallowRef(false);
   /** The field layout payload a submission went out from. */
   let submittedFrom: unknown = null;
+  /**
+   * Whether that submission validates the element as the payload's errors
+   * did. Draft saves only check the essentials, so they leave those errors
+   * standing.
+   */
+  let submissionValidates = false;
 
   // Read through a computed rather than capturing the props object: it's
   // replaced wholesale on each visit, and saving in place — the normal path for
@@ -508,6 +514,11 @@ export function useElementEditor({
   const sidebarFieldErrors = computed(() =>
     shownErrors(sidebarErrors.value, loadedPayload().sidebarUi)
   );
+
+  /** Whether the submission that just answered supersedes the payload's errors. */
+  function supersedesLoadedErrors(): boolean {
+    return submissionValidates && loadedPayload().ui === submittedFrom;
+  }
 
   function loadedPayload(): IncomingElementEditPayload {
     return pageProps() as unknown as IncomingElementEditPayload;
@@ -1087,7 +1098,7 @@ export function useElementEditor({
       },
       onError: (data) => {
         pendingRelease.value = null;
-        submitted.value = loadedPayload().ui === submittedFrom;
+        submitted.value = supersedesLoadedErrors();
 
         if (data?.message) {
           showError(data.message);
@@ -1116,11 +1127,14 @@ export function useElementEditor({
         autosave.cancel();
         autosave.resetStatus();
         submittedFrom = loadedPayload().ui;
+        submissionValidates =
+          (pendingAction.value ?? props.editorActions.primary).actionUrl !==
+          props.autosaveUrl;
       },
       onSuccess: (data) => {
         draftElementIds.clear();
         // A save that loaded a newer payload has that payload's errors to show.
-        submitted.value = loadedPayload().ui === submittedFrom;
+        submitted.value = supersedesLoadedErrors();
         if (slideout) {
           announceSaved(data);
         }
