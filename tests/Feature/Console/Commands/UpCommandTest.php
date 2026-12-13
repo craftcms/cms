@@ -80,14 +80,17 @@ it('fails when a registered task fails, but still runs the tasks after it', func
 it('skips the database backup before content migrations with --noBackup', function () {
     mock(Backups::class)->shouldNotReceive('backup');
 
+    $databasePath = app()->databasePath();
+    $temporaryPath = storage_path('runtime/up-migrations-'.uniqid());
+    app()->useDatabasePath($temporaryPath);
     File::ensureDirectoryExists(database_path('migrations'));
-    $migration = database_path('migrations/2026_01_01_000000_up_content_migration.php');
-    File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
+    File::put(database_path('migrations/2026_01_01_000000_up_content_migration.php'), '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
 
     try {
         artisan('craft:up', ['--noBackup' => true, '--no-interaction' => true])->assertSuccessful();
     } finally {
-        File::delete($migration);
+        app()->useDatabasePath($databasePath);
+        File::deleteDirectory($temporaryPath);
     }
 
     expect(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_up_content_migration')->whereNull('track')->exists())->toBeTrue();
