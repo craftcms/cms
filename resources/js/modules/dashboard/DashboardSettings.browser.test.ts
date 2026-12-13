@@ -342,3 +342,46 @@ it('stays on a widget’s settings while they save', async () => {
     .element(page.getByRole('heading', {name: 'Updates'}))
     .toBeVisible();
 });
+
+it('pads a tab added later out to whole grid cells', async () => {
+  const tabs = ref([
+    {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+  ]);
+  const container = document.createElement('div');
+  container.style.inlineSize = '320px';
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: tabs.value,
+        selectedTab: 'u-new',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  tabs.value = [
+    ...tabs.value,
+    {
+      key: 'u-new',
+      name: 'New',
+      widgets: [widget(2, 'Updates'), widget(3, 'Stats')],
+    },
+  ];
+  await expect
+    .element(page.getByRole('button', {name: 'New', exact: true}))
+    .toHaveAttribute('aria-expanded', 'true');
+
+  const root = container.querySelector<HTMLElement>('.dashboard-settings')!;
+  const cell = parseFloat(getComputedStyle(root).paddingInlineStart);
+  const content = document.getElementById('dashboard-settings-tab-u-new')!;
+  expect(cell).toBeGreaterThan(0);
+
+  // Its outline, a pixel past its bottom edge, lands on a row of dots.
+  await expect
+    .poll(() => (content.getBoundingClientRect().height + 1) % cell)
+    .toBe(0);
+});

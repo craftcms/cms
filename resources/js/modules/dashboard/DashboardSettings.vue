@@ -221,7 +221,12 @@
    * outline, so the next tab's outline lands on the grid too.
    */
   useResizeObserver(
-    () => tabContents.value ?? [],
+    () => {
+      // Vue fills the ref's array in place, so read the tabs' keys too, or
+      // tabs added or replaced later would never be observed.
+      void props.tabs.map(({key}) => key).join();
+      return tabContents.value ?? [];
+    },
     (entries) => {
       // A grid cell, as the inline padding is one.
       const cell = parseFloat(getComputedStyle(root.value!).paddingInlineStart);
