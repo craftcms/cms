@@ -31,6 +31,7 @@
 - Fixed a bug where uploaded images’ other sites could keep a copy of their own site’s alt text, rather than getting the alt text embedded in their language. ([#21694](https://github.com/craftcms/cms/pull/21694))
 - Fixed a bug where eager-loaded image transforms were treated as not generated for the rest of the request that generated them. ([#21689](https://github.com/craftcms/cms/pull/21689))
 - Fixed an error that occurred on volume asset indexes sorted by a custom field. ([#21696](https://github.com/craftcms/cms/pull/21696))
+- Fixed a bug where soft-deleted elements’ `trashed` property remained `false` until they were reloaded. ([#21700](https://github.com/craftcms/cms/pull/21700))
 - Fixed a bug where `craft:migrate:all --pretend` toggled maintenance mode and updated the stored Craft and plugin versions. ([#21688](https://github.com/craftcms/cms/pull/21688))
 - Fixed a bug where the control panel edit URLs of nested entries edited in a draft opened the live entries. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed a bug where all nested entry cards in a restored revision were marked as edited. ([#21695](https://github.com/craftcms/cms/pull/21695))
