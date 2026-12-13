@@ -27,6 +27,7 @@ use CraftCms\Cms\User\Events\UserPhotoSaved;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use CraftCms\Cms\User\Validation\UserRules;
+use enshrined\svgSanitize\Sanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -597,6 +598,11 @@ readonly class SaveUserController
      */
     private function isImageFile(string $path): bool
     {
+        // SVG sizes fall back to 100×100, so check that the contents parse as SVG markup instead
+        if (File::isSvg($path)) {
+            return (new Sanitizer)->sanitize((string) file_get_contents($path)) !== false;
+        }
+
         return ImageHelper::imageSize($path) !== [0, 0];
     }
 

@@ -347,6 +347,7 @@ describe('photo selection', function () {
         'base64 text' => fn () => ['filename' => 'note.txt', 'data' => 'data:text/plain;base64,YQ=='],
         'base64 text named as an image' => fn () => ['filename' => 'note.png', 'data' => 'data:text/plain;base64,YQ=='],
         'uploaded text named as an image' => fn () => UploadedFile::fake()->createWithContent('note.png', 'a'),
+        'base64 text named as an SVG' => fn () => ['filename' => 'note.svg', 'data' => 'data:text/plain;base64,YQ=='],
     ]);
 
     it('saves base64 photo data named without an extension', function (string $filename) {
