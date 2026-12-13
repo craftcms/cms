@@ -380,6 +380,7 @@ readonly class ElementDeletions
                         ]);
 
                     $this->setDraftAndRevisionDeletionState($element->id);
+                    $element->trashed = true;
                 }
 
                 $element->dateDeleted = now();
