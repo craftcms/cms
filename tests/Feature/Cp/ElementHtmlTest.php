@@ -601,8 +601,10 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
-    it('compares a restored owner revision’s nested Matrix content without a query per card', function () {
-        $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
+    it('compares the nested entries in a restored owner revision’s cards without a query per card', function () {
+        $related = Entry::factory()->createElement(['title' => 'Related']);
+        $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);
+        $leafType = EntryTypeModel::factory()->withField($relatedField)->create(['handle' => 'leaf', 'hasTitleField' => true]);
         $innerField = Field::factory()->create([
             'handle' => 'inner',
             'type' => Matrix::class,
@@ -621,7 +623,7 @@ describe('elementCardLabelHtml', function () {
 
         $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
         $page->setFieldValue('blocks', collect(['A', 'B', 'C', 'D'])->mapWithKeys(fn (string $title, int $i) => [
-            "new$i" => ['type' => 'block', 'title' => $title, 'fields' => ['inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf"]]]],
+            "new$i" => ['type' => 'block', 'title' => $title, 'fields' => ['inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf", 'fields' => ['related' => [$related->id]]]]]],
         ])->all());
         expect(Elements::saveElement($page))->toBeTrue();
         $blocks = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
@@ -638,7 +640,13 @@ describe('elementCardLabelHtml', function () {
 
         $firstRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->one();
         app(Revisions::class)->revertToRevision($firstRevision, auth()->id());
-        $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
+        [, $secondRevision, $restoredRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+
+        // As if C's nested entry had a different post date in the previous revision
+        $secondRevisionC = EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->title('C')->one();
+        $secondRevisionCLeaf = EntryElement::find()->ownerId($secondRevisionC->id)->revisions(null)->status(null)->one();
+        DB::table(Table::ENTRIES)->where('id', $secondRevisionCLeaf->id)->update(['postDate' => $secondRevisionCLeaf->postDate->modify('-1 day')]);
+
         $cards = EntryElement::find()->ownerId($restoredRevision->id)->revisions(null)->status(null)->orderBy('sortOrder')->all();
 
         $status = fn (EntryElement $card) => preg_match('/<span class="sr-only">([^<]+)</', $this->elementHtml->elementCardLabelHtml($card), $match) ? $match[1] : null;
@@ -648,7 +656,7 @@ describe('elementCardLabelHtml', function () {
         DB::enableQueryLog();
         $statuses = [$firstStatus, ...array_map($status, array_slice($cards, 1))];
 
-        expect($statuses)->toBe([null, 'This entry has been edited.', null, null])
+        expect($statuses)->toBe([null, 'This entry has been edited.', 'This entry has been edited.', null])
             ->and(DB::getQueryLog())->toBe([]);
     });
 

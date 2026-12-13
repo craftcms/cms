@@ -1214,35 +1214,45 @@ readonly class ElementHtml
             return null;
         }
 
-        $contents = $this->nestedRevisionContents($owner->id, $previous['ownerId'], $element->siteId);
-
-        return $this->sameNestedRevisionContent($previousRevision, $element, $contents) ? null : false;
+        return $this->sameNestedRevisionContent($previousRevision, $element) ? null : false;
     }
 
     /**
      * Returns whether two revisions of a nested element have the same content:
      * the same attributes, apart from those that identify the revision, the
-     * same site status, and the same custom field values. Fields that hold
-     * nested elements of their own are compared last, as they need queries.
-     *
-     * @param  array<int, string|null>  $contents  The revisions' stored field content, indexed by their IDs
+     * same site status, the same stored field content, and the same content in
+     * the nested elements of their own. Those are compared last, as they need
+     * queries.
      */
-    private function sameNestedRevisionContent(ElementInterface $previous, ElementInterface $element, array $contents): bool
+    private function sameNestedRevisionContent(ElementInterface $previous, ElementInterface $element): bool
     {
-        if (Json::encode($this->nestedRevisionContent($previous, $contents)) !== Json::encode($this->nestedRevisionContent($element, $contents))) {
+        if (Json::encode($this->nestedRevisionContent($previous)) !== Json::encode($this->nestedRevisionContent($element))) {
             return false;
         }
 
-        return array_all($element->getFieldLayout()?->getCustomFields() ?? [], fn ($field) => ! ($field instanceof ElementContainerFieldInterface && Json::encode($this->serializedContainerValue($field, $previous)) !== Json::encode($this->serializedContainerValue($field, $element))));
+        return array_all($this->containerFields($element), fn ($field) => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
+    }
+
+    /**
+     * Returns the fields in an element's layout that hold nested elements of their own.
+     *
+     * @return list<FieldInterface>
+     */
+    private function containerFields(ElementInterface $element): array
+    {
+        return array_values(array_filter(
+            $element->getFieldLayout()?->getCustomFields() ?? [],
+            fn (FieldInterface $field): bool => $field instanceof ElementContainerFieldInterface,
+        ));
     }
 
     /**
      * Returns a field's nested elements, disabled ones included, by what
      * identifies them across revisions and their content, in order. They're
-     * loaded for all the cards their card was queried with, so each card
-     * doesn't run its own query.
+     * loaded for all the elements their owner was queried with, so each
+     * owner doesn't run its own query.
      */
-    private function serializedContainerValue(FieldInterface $field, ElementInterface $element): mixed
+    private function containerContent(FieldInterface $field, ElementInterface $element): mixed
     {
         $value = $element->getFieldValue($field->handle);
 
@@ -1256,10 +1266,8 @@ readonly class ElementHtml
             ->collect()
             ->map(fn (ElementInterface $nested): array => [
                 $nested->getCanonicalId(),
-                $nested->title,
-                (bool) $nested->enabled,
-                $nested->getEnabledForSite(),
-                $nested->getSerializedFieldValues(),
+                $this->nestedRevisionContent($nested),
+                array_map(fn (FieldInterface $nestedField): mixed => $this->containerContent($nestedField, $nested), $this->containerFields($nested)),
             ])
             ->all();
     }
@@ -1284,10 +1292,9 @@ readonly class ElementHtml
     /**
      * Returns a nested revision's attributes, site status, and stored field content.
      *
-     * @param  array<int, string|null>  $contents
      * @return array{array<string, mixed>, bool|null, mixed}
      */
-    private function nestedRevisionContent(ElementInterface $element, array $contents): array
+    private function nestedRevisionContent(ElementInterface $element): array
     {
         $attributes = [];
 
@@ -1296,25 +1303,26 @@ readonly class ElementHtml
             $attributes[$attribute] = $value instanceof DateTimeInterface ? $value->getTimestamp() : $value;
         }
 
-        $content = $contents[$element->id] ?? null;
+        $siblingIds = array_map(fn (ElementInterface $sibling): int => (int) $sibling->id, $element->elementQueryResult ?? [$element]);
+        $content = $this->storedContents($siblingIds, $element->siteId)[$element->id] ?? null;
 
         return [$attributes, $element->getEnabledForSite(), $content === null ? null : $this->sortKeys(Json::decode($content))];
     }
 
     /**
-     * Returns the stored field content of the nested elements owned by an
-     * owner revision and the one before it, indexed by their IDs. Memoized,
-     * so a revision's cards share one lookup.
+     * Returns the stored field content of the given elements, indexed by their
+     * IDs. Elements pass the IDs of everything they were queried with, so the
+     * elements of one query share one lookup.
      *
+     * @param  list<int>  $ids
      * @return array<int, string|null>
      */
-    private function nestedRevisionContents(int $ownerId, int $previousOwnerId, int $siteId): array
+    private function storedContents(array $ids, int $siteId): array
     {
-        return once(fn (): array => DB::table(Table::ELEMENTS_SITES, 'elements_sites')
-            ->join(Table::ELEMENTS_OWNERS.' as elements_owners', 'elements_owners.elementId', '=', 'elements_sites.elementId')
-            ->whereIn('elements_owners.ownerId', [$ownerId, $previousOwnerId])
-            ->where('elements_sites.siteId', $siteId)
-            ->pluck('elements_sites.content', 'elements_sites.elementId')
+        return once(fn (): array => DB::table(Table::ELEMENTS_SITES)
+            ->whereIn('elementId', $ids)
+            ->where('siteId', $siteId)
+            ->pluck('content', 'elementId')
             ->mapWithKeys(fn (?string $content, int|string $id): array => [(int) $id => $content])
             ->all());
     }
