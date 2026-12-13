@@ -601,6 +601,62 @@ describe('elementCardLabelHtml', function () {
             ]);
     });
 
+    it('compares the nested entries in cards of different types whose fields share a handle', function () {
+        $leafType = EntryTypeModel::factory()->create(['handle' => 'leaf', 'hasTitleField' => true]);
+        $blockTypes = collect(['first', 'second'])->map(function (string $handle) use ($leafType) {
+            $innerField = Field::factory()->create([
+                'handle' => "{$handle}Inner",
+                'type' => Matrix::class,
+                'settings' => ['entryTypes' => [$leafType->id], 'enableVersioning' => true],
+            ]);
+
+            return EntryTypeModel::factory()
+                ->withFieldLayout(FieldLayoutModel::factory()->withContentTab([new CustomField(config: ['fieldUid' => $innerField->uid, 'handle' => 'inner'])]))
+                ->create(['handle' => $handle, 'hasTitleField' => true]);
+        });
+        $blocksField = Field::factory()->create([
+            'handle' => 'blocks',
+            'type' => Matrix::class,
+            'settings' => ['entryTypes' => $blockTypes->pluck('id')->all(), 'enableVersioning' => true],
+        ]);
+        Fields::refreshFields();
+        $pageType = EntryTypeModel::factory()->withField($blocksField)->create(['hasTitleField' => true]);
+        EntryTypes::refreshEntryTypes();
+        $section = Section::factory()->withEntryTypes($pageType)->create(['enableVersioning' => true]);
+
+        $page = new EntryElement(['sectionId' => $section->id, 'typeId' => $pageType->id, 'title' => 'Page']);
+        $page->setFieldValue('blocks', collect(['A' => 'first', 'B' => 'first', 'C' => 'second'])->map(fn (string $type, string $title) => [
+            'type' => $type, 'title' => $title, 'fields' => ['inner' => ['new1' => ['type' => 'leaf', 'title' => "$title leaf"]]],
+        ])->values()->mapWithKeys(fn (array $block, int $i) => ["new$i" => $block])->all());
+        expect(Elements::saveElement($page))->toBeTrue();
+        $blocks = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => array_column($blocks, 'id'),
+            'entries' => [$blocks[1]->id => ['type' => 'first', 'title' => 'B edited']],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        travel(1)->minutes();
+
+        $firstRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->one();
+        app(Revisions::class)->revertToRevision($firstRevision, auth()->id());
+        [, $secondRevision, $restoredRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+
+        // As if C's nested entry had a different title in the previous revision
+        $secondRevisionC = EntryElement::find()->ownerId($secondRevision->id)->revisions(null)->status(null)->title('C')->one();
+        $secondRevisionCLeaf = EntryElement::find()->ownerId($secondRevisionC->id)->revisions(null)->status(null)->one();
+        DB::table(Table::ELEMENTS_SITES)->where('elementId', $secondRevisionCLeaf->id)->update(['title' => 'C leaf edited']);
+
+        expect(($this->cardStatuses)($restoredRevision))->toBe([
+            'A' => null,
+            'B' => 'This entry has been edited.',
+            'C' => 'This entry has been edited.',
+        ]);
+    });
+
     it('compares the nested entries in a restored owner revision’s cards without a query per card', function () {
         $related = Entry::factory()->createElement(['title' => 'Related']);
         $relatedField = Field::factory()->create(['handle' => 'related', 'type' => EntriesField::class]);

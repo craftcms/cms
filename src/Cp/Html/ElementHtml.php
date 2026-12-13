@@ -1262,7 +1262,7 @@ readonly class ElementHtml
 
         return (clone $value)
             ->status(null)
-            ->eagerly("revisionComparison:$field->handle")
+            ->eagerly("revisionComparison:$field->id:$field->handle")
             ->collect()
             ->map(fn (ElementInterface $nested): array => [
                 $nested->getCanonicalId(),
