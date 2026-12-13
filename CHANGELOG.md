@@ -40,6 +40,7 @@
 - Fixed a bug where the control panel edit URLs of nested entries edited in a draft opened the live entries. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed a bug where all nested entry cards in a restored revision were marked as edited. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed a bug where revisions’ Addresses and Content Block fields were empty when the revisions were queried on their own. ([#21695](https://github.com/craftcms/cms/pull/21695))
+- Fixed an error that occurred when saving a site group without a name.
 
 ## 6.0.0-beta.4 - 2026-12-10
 
