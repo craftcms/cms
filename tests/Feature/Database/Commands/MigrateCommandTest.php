@@ -47,8 +47,11 @@ it('only prints the SQL when pretending', function () {
     Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
     app()->forgetInstance(Updates::class);
 
-    File::ensureDirectoryExists(database_path('migrations'));
-    $migration = database_path('migrations/2026_01_01_000000_create_pretend_test.php');
+    // Other parallel test processes would see a migration in the shared migrations folder
+    $path = sys_get_temp_dir().'/'.uniqid('craft-pretend-test-');
+    File::ensureDirectoryExists($path);
+    $migration = "$path/2026_01_01_000000_create_pretend_test.php";
+    MigrateCommand::registerMigrator(fn () => app(Migrator::class)->track('pretend-test')->setPaths([$path]));
     File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {
         public function up(): void
         {
@@ -67,7 +70,7 @@ it('only prints the SQL when pretending', function () {
             ->doesntExpectOutputToContain('maintenance mode')
             ->assertSuccessful();
     } finally {
-        File::delete($migration);
+        File::deleteDirectory($path);
     }
 
     $projectConfig = app(ProjectConfig::class);
