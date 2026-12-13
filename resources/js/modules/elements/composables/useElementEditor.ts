@@ -506,8 +506,8 @@ export function useElementEditor({
     const loadedErrors = loaded?.errors ?? [];
 
     // A draft save only checks the essentials, so its errors add to the
-    // payload's rather than replacing them.
-    if (form.hasErrors && !submissionValidates) {
+    // payload's rather than replacing them, unless a live save already has.
+    if (form.hasErrors && !submissionValidates && !submitted.value) {
       const failed = new Set(
         submissionErrors.map((error) => JSON.stringify(error.path))
       );
