@@ -74,7 +74,7 @@ class ResaveElements extends BatchedElementJob
         $query = parent::getQuery();
         assert($query instanceof ElementQuery);
 
-        if (is_array($query->siteId) || $query->siteId === '*') {
+        if (is_iterable($query->siteId) || (is_string($query->siteId) && ! is_numeric($query->siteId))) {
             // Don't let copies created by an earlier batch displace original matches.
             $this->maxSiteSettingsId ??= (int) ElementSiteSettings::query()->max('id');
             $query->where('elements_sites.id', '<=', $this->maxSiteSettingsId);

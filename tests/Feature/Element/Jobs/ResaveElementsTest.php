@@ -183,6 +183,30 @@ it('disables localized copies in title order across batches', function (array $c
     'skip first copy' => [['offset' => 1], ['Alpha']],
 ]);
 
+it('propagates both original matches when site IDs are supplied as a :dataset', function (Closure $format) {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
+    $entries = Entry::factory()->forSection($section)->count(2)->create();
+    $siteIds = $format([EntryElement::find()->one()->siteId, $site->id]);
+    expect(EntryElement::find()->siteId($siteIds)->count())->toBe(2);
+    Queue::fake();
+
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['siteId' => $siteIds, 'status' => 'live', 'limit' => 2],
+        batchSize: 1,
+        propagateTo: [$site->id],
+        setEnabledForSite: true,
+    );
+    $job->handle();
+    unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
+
+    expect(EntryElement::find()->siteId($site->id)->ids())->toEqualCanonicalizing($entries->modelKeys());
+})->with([
+    'comma-separated string' => [fn (array $ids): string => implode(',', $ids)],
+    'collection' => [collect(...)],
+]);
+
 it('disables one preferred copy per unique entry across batches', function () {
     $site = Site::factory()->create();
     $section = Section::factory()->withSites($site)->create();
