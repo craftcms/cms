@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
+- Fixed a bug where the `entries/save-entry` action created a duplicate even when the submitted changes failed validation. ([#21699](https://github.com/craftcms/cms/pull/21699))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where quoted wildcards in exact-match search terms, such as `title::"*"`, didn’t match anything on PostgreSQL. ([#21679](https://github.com/craftcms/cms/pull/21679))
 
