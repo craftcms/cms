@@ -247,73 +247,80 @@ class EntriesController extends BaseEntriesController
         $this->enforceSitePermission($entry->getSite());
         $this->enforceEditEntryPermissions($entry, $duplicate);
 
-        // Keep track of whether the entry was disabled as a result of duplication
-        $forceDisabled = false;
-
-        // If we're duplicating the entry, swap $entry with the duplicate
-        if ($duplicate) {
-            try {
-                $wasEnabled = $entry->enabled;
-                $entry->draftId = null;
-                $entry->isProvisionalDraft = false;
-                $entry = Craft::$app->getElements()->duplicateElement($entry);
-                if ($wasEnabled && !$entry->enabled) {
-                    $forceDisabled = true;
-                }
-            } catch (InvalidElementException $e) {
-                /** @var Entry $clone */
-                $clone = $e->element;
-
-                if ($this->request->getAcceptsJson()) {
-                    return $this->asModelFailure($clone);
-                }
-
-                // Send the original entry back to the template, with any validation errors on the clone
-                $entry->addErrors($clone->getErrors());
-
-                return $this->asModelFailure(
-                    $entry,
-                    Craft::t('app', 'Couldn’t duplicate {type}.', [
-                        'type' => Entry::lowerDisplayName(),
-                    ]),
-                    'entry'
-                );
-            } catch (Throwable $e) {
-                throw new ServerErrorHttpException(Craft::t('app', 'An error occurred when duplicating the entry.'), 0, $e);
-            }
-        }
-
-        // Populate the entry with post data
-        $this->_populateEntryModel($entry);
-
-        $this->enforceEditEntryPermissions($entry, $duplicate);
-
-        if ($forceDisabled) {
-            $entry->enabled = false;
-        }
-
-        // Save the entry (finally!)
-        if ($entry->enabled && $entry->getEnabledForSite()) {
-            $entry->setScenario(Element::SCENARIO_LIVE);
-        }
-
-        $isNotNew = (bool)$entry->id;
-        if ($isNotNew) {
-            $lockKey = "entry:$entry->id";
-            $mutex = Craft::$app->getMutex();
-            if (!$mutex->acquire($lockKey, 15)) {
-                throw new MutexException($lockKey, 'Could not acquire a lock to save the entry.');
-            }
-        }
-
+        $transaction = $duplicate ? Craft::$app->getDb()->beginTransaction() : null;
+        $success = false;
         try {
-            $success = Craft::$app->getElements()->saveElement($entry);
-        } catch (UnsupportedSiteException $e) {
-            $entry->addError('siteId', $e->getMessage());
-            $success = false;
-        } finally {
+            // Keep track of whether the entry was disabled as a result of duplication
+            $forceDisabled = false;
+
+            // If we're duplicating the entry, swap $entry with the duplicate
+            if ($duplicate) {
+                try {
+                    $wasEnabled = $entry->enabled;
+                    $entry->draftId = null;
+                    $entry->isProvisionalDraft = false;
+                    $entry = Craft::$app->getElements()->duplicateElement($entry);
+                    if ($wasEnabled && !$entry->enabled) {
+                        $forceDisabled = true;
+                    }
+                } catch (InvalidElementException $e) {
+                    /** @var Entry $clone */
+                    $clone = $e->element;
+
+                    if ($this->request->getAcceptsJson()) {
+                        return $this->asModelFailure($clone);
+                    }
+
+                    // Send the original entry back to the template, with any validation errors on the clone
+                    $entry->addErrors($clone->getErrors());
+
+                    return $this->asModelFailure(
+                        $entry,
+                        Craft::t('app', 'Couldn’t duplicate {type}.', [
+                            'type' => Entry::lowerDisplayName(),
+                        ]),
+                        'entry'
+                    );
+                } catch (Throwable $e) {
+                    throw new ServerErrorHttpException(Craft::t('app', 'An error occurred when duplicating the entry.'), 0, $e);
+                }
+            }
+
+            // Populate the entry with post data
+            $this->_populateEntryModel($entry);
+
+            $this->enforceEditEntryPermissions($entry, $duplicate);
+
+            if ($forceDisabled) {
+                $entry->enabled = false;
+            }
+
+            // Save the entry (finally!)
+            if ($entry->enabled && $entry->getEnabledForSite()) {
+                $entry->setScenario(Element::SCENARIO_LIVE);
+            }
+
+            $isNotNew = (bool)$entry->id;
             if ($isNotNew) {
-                $mutex->release($lockKey);
+                $lockKey = "entry:$entry->id";
+                $mutex = Craft::$app->getMutex();
+                if (!$mutex->acquire($lockKey, 15)) {
+                    throw new MutexException($lockKey, 'Could not acquire a lock to save the entry.');
+                }
+            }
+
+            try {
+                $success = Craft::$app->getElements()->saveElement($entry);
+            } catch (UnsupportedSiteException $e) {
+                $entry->addError('siteId', $e->getMessage());
+            } finally {
+                if ($isNotNew) {
+                    $mutex->release($lockKey);
+                }
+            }
+        } finally {
+            if ($transaction) {
+                $success ? $transaction->commit() : $transaction->rollBack();
             }
         }
 
