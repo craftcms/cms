@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
+import * as confirmDialog from '@src/utilities/confirm-dialog';
 import * as focusReturn from '@src/utilities/focus-return';
 import {runAction} from './index';
 
@@ -90,5 +91,71 @@ describe('http actions that require an elevated session', () => {
     await runAction(action);
 
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('actions with a confirm question', () => {
+  function answer(confirmed: boolean) {
+    return vi
+      .spyOn(confirmDialog, 'confirmInDialog')
+      .mockResolvedValue(confirmed);
+  }
+
+  it('ask in a dialog named by the label, and send the request once confirmed', async () => {
+    const ask = answer(true);
+    const fetch = vi.fn().mockResolvedValue(new Response('{}'));
+    vi.stubGlobal('fetch', fetch);
+
+    await runAction({
+      type: 'http',
+      url: '/actions/releases/delete',
+      confirm: {message: 'Delete this release?', label: 'Delete release'},
+    });
+
+    expect(ask).toHaveBeenCalledWith({
+      label: 'Delete release',
+      message: 'Delete this release?',
+      confirmLabel: 'Delete release',
+      variant: 'primary',
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('take the danger variant from the control that ran them', async () => {
+    const ask = answer(true);
+    const trigger = document.createElement('craft-action-item');
+    trigger.setAttribute('variant', 'danger');
+    const received = listen('test:action');
+
+    await runAction(
+      {type: 'event', name: 'test:action', confirm: 'Remove it?'},
+      {trigger}
+    );
+    await received;
+
+    expect(ask).toHaveBeenCalledWith({
+      label: 'Are you sure?',
+      message: 'Remove it?',
+      confirmLabel: 'Continue',
+      variant: 'danger',
+    });
+  });
+
+  it('do nothing when the question is declined', async () => {
+    answer(false);
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const dispatched = vi.fn();
+    window.addEventListener('test:action', dispatched);
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click');
+
+    await runAction({type: 'http', url: '/actions/x', confirm: 'Sure?'});
+    await runAction({type: 'event', name: 'test:action', confirm: 'Sure?'});
+    await runAction({type: 'download', url: '/file.zip', confirm: 'Sure?'});
+
+    window.removeEventListener('test:action', dispatched);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(dispatched).not.toHaveBeenCalled();
+    expect(download).not.toHaveBeenCalled();
   });
 });

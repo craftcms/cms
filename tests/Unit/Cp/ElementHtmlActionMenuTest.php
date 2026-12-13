@@ -113,7 +113,7 @@ it('renders hidden items with the hidden attribute', function () {
     expect($html)->toMatch('/<craft-action-item[^>]*\bhidden\b/');
 });
 
-it('maps action/params/confirm to a craft-action-item action object instead of formsubmit', function () {
+it('maps action/params/confirm to a craft-action-item action object instead of formsubmit, naming the confirm dialog after the item', function () {
     $html = renderChipWithActionItems([
         [
             'label' => 'Delete',
@@ -131,7 +131,7 @@ it('maps action/params/confirm to a craft-action-item action object instead of f
         ->and($decoded)->toContain('"method":"POST"')
         ->and($decoded)->toContain('elements/delete')
         ->and($decoded)->toContain('"elementId":5')
-        ->and($decoded)->toContain('"confirm":"Are you sure?"')
+        ->and($decoded)->toContain('"confirm":{"message":"Are you sure?","label":"Delete"}')
         ->and($html)->not->toContain('data-action=')
         ->and($html)->not->toContain('formsubmit');
 });

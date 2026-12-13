@@ -599,7 +599,11 @@
     if (item.view) {
       openView(item, item.view);
     } else if (item.action && 'confirm' in item.action && item.action.confirm) {
-      openView(item, {type: 'confirm', message: item.action.confirm});
+      const {confirm} = item.action;
+      openView(item, {
+        type: 'confirm',
+        message: typeof confirm === 'string' ? confirm : confirm.message,
+      });
     } else if (item.run && item.confirm) {
       openView(item, {type: 'confirm', message: item.confirm});
     } else if (item.run) {

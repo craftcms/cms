@@ -182,6 +182,44 @@ Start keys with your plugin's handle.
 | `elementTypeName(type, plural?)`         | An element type's lowercase name for use mid-sentence, such as “entry” or “entries”.        |
 | `getSiteUrl(path, params?)`              | A front-end URL, alongside `getUrl`, `getCpUrl` and `getActionUrl`.                         |
 
+## Asking in a dialog
+
+Use `confirmInDialog()` and `promptInDialog()` instead of the browser's
+`confirm()` and `prompt()`. They ask in a control panel dialog, which can be
+translated and styled, and doesn't block the browser tab. Both return a
+promise, so `await` them before going on.
+
+```ts
+import {confirmInDialog, promptInDialog, t} from '@craftcms/cp';
+
+if (
+  await confirmInDialog({
+    label: t('Delete exhibit'),
+    message: t('Delete “{name}”? This can’t be undone.', {name}),
+    confirmLabel: t('Delete'),
+  })
+) {
+  // Delete it.
+}
+
+const title = await promptInDialog({
+  label: t('Rename exhibit'),
+  inputLabel: t('Title'),
+  value: name,
+  submitLabel: t('Save'),
+});
+```
+
+`confirmInDialog()` resolves with `true` only when the confirm button is
+pressed. Cancel takes focus first, so pressing Enter straight away changes
+nothing. Name the confirm button for the action, such as “Delete” or
+“Release”, not “OK”. Its `variant` is `danger` by default, for deleting or
+discarding something; pass `variant: 'primary'` for an action that can be
+taken back.
+
+`promptInDialog()` resolves with the trimmed text, or `null` when the dialog
+is canceled or the field is left blank.
+
 ## Custom elements around server-rendered markup
 
 `ControllerElement` is the base for a custom element that wraps markup the

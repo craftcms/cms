@@ -30,8 +30,7 @@
   import {useDashboard} from '@/modules/dashboard/useDashboard';
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
-  import {askTabName} from '@/modules/dashboard/askTabName';
-  import {confirmTabRemoval} from '@/modules/dashboard/confirmInDialog';
+  import {askTabName, confirmTabRemoval} from '@/modules/dashboard/tabDialogs';
 
   /** A tab of the user's dashboard. `own` is set for tabs they added. */
   type DashboardTab = {
