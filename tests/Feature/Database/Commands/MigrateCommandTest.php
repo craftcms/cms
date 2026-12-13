@@ -12,6 +12,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Prompts\Prompt;
 use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\artisan;
@@ -43,6 +44,9 @@ it('runs migrations', function () {
 
 it('fails without running migrations when production confirmation is declined', function () {
     app()->detectEnvironment(fn () => 'production');
+    // Outside the testing environment, Laravel only routes prompts through the
+    // console questions that expectsConfirmation() answers on Windows.
+    Prompt::fallbackWhen(true);
     DB::table(Table::MIGRATIONS)->delete();
 
     artisan('craft:migrate:all', ['--no-backup' => true])
