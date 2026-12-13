@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
@@ -10,6 +11,7 @@ use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Yaml\Yaml;
@@ -50,6 +52,25 @@ it('fails without running migrations when production confirmation is declined', 
         ->assertFailed();
 
     expect(DB::table(Table::MIGRATIONS)->count())->toBe(0);
+});
+
+it('fails and brings the site back up when the database backup fails', function () {
+    Cms::config()->backups->onUpdate = true;
+    Cms::config()->backups->command = 'exit 1';
+
+    $lastMigration = DB::table(Table::MIGRATIONS)->where('track', 'craft')->orderByDesc('id')->value('migration');
+    DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->delete();
+
+    $exitCode = Artisan::call('craft:migrate:all', [
+        '--force' => true,
+        '--track' => 'craft',
+        '--no-interaction' => true,
+    ]);
+
+    expect($exitCode)->toBe(1)
+        ->and(Artisan::output())->toContain('Database backup failed')
+        ->and(app()->isDownForMaintenance())->toBeFalse()
+        ->and(DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->exists())->toBeFalse();
 });
 
 it('adds the migration track column before checking pending migrations', function () {
