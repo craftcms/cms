@@ -41,7 +41,7 @@ class EntriesControllerTest extends TestCase
         $request->getHeaders()->set('Accept', 'application/json');
         $params = ['entryId' => $source->id, 'title' => 'Copy'];
         $controller = new EntriesController('entries', Craft::$app);
-        $entries = fn() => Entry::find()->sectionId($section->id)->status(null)->orderBy('id')->ids();
+        $entries = fn(): array => Entry::find()->sectionId($section->id)->status(null)->orderBy('id')->ids();
         $before = $entries();
 
         $method = $_SERVER['REQUEST_METHOD'] ?? null;
