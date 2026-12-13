@@ -20,6 +20,25 @@ use function CraftCms\Cms\renderObjectTemplate;
  */
 class ResaveMutation
 {
+    /** @param int[]|null $propagateTo */
+    public static function applySiteStatus(ElementInterface $element, ?array $propagateTo, ?bool $enabled): void
+    {
+        if ($propagateTo === null) {
+            if ($enabled !== null) {
+                $element->setEnabledForSite($enabled);
+            }
+
+            return;
+        }
+
+        $siteStatuses = ElementHelper::siteStatusesForElement($element);
+        foreach ($propagateTo as $siteId) {
+            $siteStatuses[$siteId] = $enabled ?? $siteStatuses[$siteId] ?? $element->getEnabledForSite();
+        }
+
+        $element->setEnabledForSite($siteStatuses);
+    }
+
     /** @param FieldInterface[] $withFields */
     public static function apply(
         ElementInterface $element,

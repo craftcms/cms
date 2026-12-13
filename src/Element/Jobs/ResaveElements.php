@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Jobs;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Queue\BatchedElementJob;
@@ -32,6 +33,7 @@ class ResaveElements extends BatchedElementJob
      * @param  bool  $ifInvalid  Only set if the current value is invalid.
      * @param  bool  $touch  Whether to update the dateUpdated timestamp.
      * @param  string[]  $withFields
+     * @param  int[]|null  $propagateTo
      */
     public function __construct(
         protected string $elementType,
@@ -46,6 +48,8 @@ class ResaveElements extends BatchedElementJob
         public bool $touch = false,
         int $batchSize = 100,
         protected ?string $description = null,
+        public ?array $propagateTo = null,
+        public ?bool $setEnabledForSite = null,
     ) {
         parent::__construct();
 
@@ -54,6 +58,18 @@ class ResaveElements extends BatchedElementJob
 
     protected function processElement(ElementInterface $element): void
     {
+        // Jobs queued before the site options were added have neither property initialized.
+        ResaveMutation::applySiteStatus($element, $this->propagateTo ?? null, $this->setEnabledForSite ?? null);
+        if (isset($this->propagateTo)) {
+            try {
+                app(ElementWrites::class)->propagateToSites($element, $this->propagateTo);
+            } catch (Throwable $e) {
+                report($e);
+            }
+
+            return;
+        }
+
         ResaveMutation::apply(
             $element,
             $this->set,
