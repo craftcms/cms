@@ -709,7 +709,7 @@ class ElementEditViewModel extends ViewModel
                         : t('Saved {timestamp}', ['timestamp' => $timestamp]),
                     'href' => Url::urlWithParams($cpEditUrl, [...$baseParams, 'revisionId' => $revision->revisionId]),
                     'selected' => $revision->id === $this->element->id,
-                    'compareHref' => $comparisons->compareUrl($revision, hasBase: $revision !== $oldest ? true : null),
+                    'compareHref' => $comparisons->versionCompareUrl($revision, hasBase: $revision !== $oldest ? true : null),
                 ];
             }
         }

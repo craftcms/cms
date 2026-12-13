@@ -260,7 +260,7 @@ readonly class CompareElementsController
         $siteId = $to::isLocalized() ? ($request->integer('fromSiteId') ?: $to->siteId) : $to->siteId;
 
         if (! is_string($version) && $siteId === $to->siteId) {
-            $from = $this->comparisons->baseOf($to) ?? $to;
+            $from = $this->comparisons->screenBaseOf($to) ?? $to;
         } else {
             if ($siteId !== $to->siteId) {
                 $this->authorizeSite($siteId);
@@ -405,6 +405,7 @@ readonly class CompareElementsController
         $version = match (true) {
             $versions === [] => null,
             $element->isProvisionalDraft => t('Current'),
+            $element->getIsRevision() => $element->getRevisionLabel(),
             default => $this->comparisons->label($element),
         };
 
