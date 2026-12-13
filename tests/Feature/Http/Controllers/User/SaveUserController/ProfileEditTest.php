@@ -77,13 +77,13 @@ it('returns names derived from the submitted names', function (array $params, st
     'first and last names' => [['firstName' => 'New', 'lastName' => 'Person'], 'New Person', 'New'],
 ]);
 
-it('returns names set explicitly while saving', function () {
+it('returns names set explicitly while saving', function (string $friendlyName, ?string $expectedFriendlyName) {
     $user = UserFactory::new()->createElement();
 
-    Event::listen(function (ElementSaving $event) {
+    Event::listen(function (ElementSaving $event) use ($friendlyName) {
         if ($event->element instanceof User) {
             $event->element->setName('Custom Name');
-            $event->element->setFriendlyName('Custom');
+            $event->element->setFriendlyName($friendlyName);
         }
     });
 
@@ -94,8 +94,11 @@ it('returns names set explicitly while saving', function () {
         ->assertOk()
         ->assertJsonPath('user.fullName', 'New Person')
         ->assertJsonPath('user.name', 'Custom Name')
-        ->assertJsonPath('user.friendlyName', 'Custom');
-});
+        ->assertJsonPath('user.friendlyName', $expectedFriendlyName);
+})->with([
+    'friendly name' => ['Custom', 'Custom'],
+    'empty friendly name' => ['', null],
+]);
 
 describe('photo selection', function () {
     beforeEach(function () {

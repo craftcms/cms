@@ -1285,7 +1285,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function getFriendlyName(): ?string
     {
         if ($this->_friendlyName !== null) {
-            return $this->_friendlyName;
+            return $this->_friendlyName ?: null;
         }
 
         $this->_resolvedFriendlyName ??= $this->_defineFriendlyName() ?? false;
