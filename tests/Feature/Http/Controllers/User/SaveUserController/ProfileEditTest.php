@@ -329,20 +329,22 @@ describe('photo selection', function () {
         expect(User::findOne($this->user->id)->photoId)->toBeNull();
     });
 
-    it('rejects base64 photo data that isn’t an image', function () {
-        postJson(action(SaveUserController::class), [
+    it('rejects photos that aren’t images', function (Closure $photo) {
+        post(action(SaveUserController::class), [
             'userId' => $this->user->id,
             'firstName' => 'Should not save',
-            'photo' => [
-                'filename' => 'note.txt',
-                'data' => 'data:text/plain;base64,YQ==',
-            ],
-        ])->assertJsonValidationErrors(['photo' => t('The user photo provided is not an image.')]);
+            'photo' => $photo(),
+        ], ['Accept' => 'application/json'])
+            ->assertJsonValidationErrors(['photo' => t('The user photo provided is not an image.')]);
 
         expect(User::findOne($this->user->id))
             ->photoId->toBeNull()
             ->firstName->toBe($this->user->firstName);
-    });
+    })->with([
+        'base64 text' => fn () => ['filename' => 'note.txt', 'data' => 'data:text/plain;base64,YQ=='],
+        'base64 text named as an image' => fn () => ['filename' => 'note.png', 'data' => 'data:text/plain;base64,YQ=='],
+        'uploaded text named as an image' => fn () => UploadedFile::fake()->createWithContent('note.png', 'a'),
+    ]);
 
     it('saves base64 photo data named without an extension', function () {
         postJson(action(SaveUserController::class), [

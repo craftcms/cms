@@ -527,7 +527,12 @@ readonly class SaveUserController
             return null;
         }
 
-        if ($uploadedPhoto && ! ImageHelper::canManipulateAsImage($uploadedPhoto->getClientOriginalExtension())) {
+        if (
+            $uploadedPhoto && (
+                ! ImageHelper::canManipulateAsImage($uploadedPhoto->getClientOriginalExtension()) ||
+                ! $this->isImageFile($uploadedPhoto->getRealPath())
+            )
+        ) {
             $user->errors()->add('photo', t('The user photo provided is not an image.'));
 
             return null;
@@ -571,7 +576,28 @@ readonly class SaveUserController
             return null;
         }
 
+        if ($extension) {
+            $tempPath = AssetsHelper::tempFilePath($extension);
+            File::writeToFile($tempPath, $data);
+            $isImage = $this->isImageFile($tempPath);
+            File::delete($tempPath);
+
+            if (! $isImage) {
+                $user->errors()->add('photo', t('The user photo provided is not an image.'));
+
+                return null;
+            }
+        }
+
         return $data;
+    }
+
+    /**
+     * Returns whether a file's contents can be loaded as an image, as saving it as the user photo requires.
+     */
+    private function isImageFile(string $path): bool
+    {
+        return ImageHelper::imageSize($path) !== [0, 0];
     }
 
     /**
