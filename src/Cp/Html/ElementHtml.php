@@ -69,7 +69,8 @@ use function CraftCms\Cms\t;
 readonly class ElementHtml
 {
     /**
-     * Attributes that identify a nested element's revision, rather than describe its content.
+     * Attributes that identify a nested element's revision, rather than describe its content. The status is left out
+     * too: it follows from the enabled states and dates, and a statically stored one can go out of date.
      */
     private const array NESTED_REVISION_IDENTITY_ATTRIBUTES = [
         'canonicalId',
@@ -86,6 +87,7 @@ readonly class ElementHtml
         'revisionNotes',
         'revisionNum',
         'sortOrder',
+        'status',
         'uid',
         'url',
     ];

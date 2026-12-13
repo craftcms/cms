@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Analysis\Data\ImageAnalysis;
 use CraftCms\Cms\Asset\Models\Asset;
+use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\Events\ElementCardPartsResolving;
 use CraftCms\Cms\Cp\Events\ElementChipHtmlResolving;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -550,6 +551,35 @@ describe('elementCardLabelHtml', function () {
             ->and(($this->cardStatuses)($secondRevision))->toBe([
                 'A' => null,
                 'B' => 'This entry has been edited.',
+            ]);
+    });
+
+    it('doesn’t mark the nested entries in a restored owner revision whose stored status only went out of date', function () {
+        app(GeneralConfig::class)->staticStatuses = true;
+        $page = ($this->createPage)(true);
+        [, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $b->expiryDate = now()->addMinutes(5);
+        expect(Elements::saveElement($b))->toBeTrue();
+        $page = EntryElement::find()->id($page->id)->one();
+        $page->title = 'Page saved';
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        travel(10)->minutes();
+
+        [, $secondRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+        app(Revisions::class)->revertToRevision($secondRevision, auth()->id());
+        $restoredRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all()[2];
+        $bStatuses = collect([$secondRevision, $restoredRevision])
+            ->map(fn (EntryElement $owner) => EntryElement::find()->ownerId($owner->id)->revisions(null)->status(null)->title('B')->one()->getStatus())
+            ->all();
+
+        expect($bStatuses)->toBe([EntryElement::STATUS_LIVE, EntryElement::STATUS_EXPIRED])
+            ->and(($this->cardStatuses)($restoredRevision))->toBe([
+                'A' => null,
+                'B' => null,
             ]);
     });
 
