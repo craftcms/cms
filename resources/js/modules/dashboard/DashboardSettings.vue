@@ -8,7 +8,8 @@
    *
    * Like the designer's, the tabs' outlines fall on the grid of dots behind
    * them, so the gaps between them are a pixel wider than a grid cell, and
-   * each tab's widgets are padded out to whole cells.
+   * each tab's widgets are padded out to whole cells. Their widths aren't
+   * snapped to the grid, so widgets use the sidebar's full width.
    */
   import {t} from '@craftcms/ui';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
@@ -656,11 +657,6 @@
 
   .dashboard-settings__tab .tab {
     padding-inline: var(--c-spacing-md);
-  }
-
-  /* Whole grid cells wide, less a pixel, so both side outlines are on it. */
-  .dashboard-settings__tab .fld-tabcontent {
-    inline-size: calc(round(down, 100% + 1px, var(--c-spacing-lg)) - 1px);
   }
 
   .dashboard-settings__tab-name {
