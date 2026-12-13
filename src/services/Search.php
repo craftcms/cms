@@ -966,7 +966,7 @@ SQL;
             if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 // If we're on PostgreSQL and this is a phrase or exact match, we have to special case it.
                 $pgsqlPhrase = !$isMysql && $term->phrase;
-                if ($pgsqlPhrase && $term->exact) {
+                if ($pgsqlPhrase && $term->exact && !$term->subLeft && !$term->subRight) {
                     $sql = $this->_sqlPhraseExactMatch($keywords);
                 } elseif (!$pgsqlPhrase && $this->_doFullTextSearch($keywords, $term)) {
                     if ($term->subRight) {
