@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Ai\AiTasks;
 use CraftCms\Cms\Ai\Settings;
+use CraftCms\Cms\Asset\Analysis\Data\ImageAnalysis;
 use CraftCms\Cms\Asset\Analysis\ImageAnalysisAgent;
 use CraftCms\Cms\Asset\Analysis\ImageAnalyzer;
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume as VolumeModel;
@@ -15,6 +17,7 @@ use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
 use CraftCms\Cms\Http\Controllers\Assets\GenerateAltTextController;
+use CraftCms\Cms\Image\Data\ImageMetadata;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -192,6 +195,17 @@ it('doesn’t replace alt text written for a site with the alt text embedded in 
         ->and(altTextIn($asset, $this->germanSite->id))->toBe('Ein Fischerboot');
 });
 
+it('replaces a site’s copy of the alt text embedded in another language with the alt text embedded in its own', function (string $default): void {
+    $asset = altTextImage('site', [$this->germanSite->id => $default]);
+    altTextImageFile($asset, "<Iptc4xmpCore:AltTextAccessibility><rdf:Alt><rdf:li xml:lang=\"x-default\">$default</rdf:li><rdf:li xml:lang=\"de\">Boote</rdf:li></rdf:Alt></Iptc4xmpCore:AltTextAccessibility>");
+    ImageAnalysisAgent::fake();
+
+    app(ImageAnalyzer::class)->analyze($asset);
+
+    expect(altTextIn($asset, $this->primarySite->id))->toBe($default)
+        ->and(altTextIn($asset, $this->germanSite->id))->toBe('Boote');
+})->with(['Boats', '0']);
+
 it('gives each site of an uploaded image the alt text embedded in its language', function (): void {
     Queue::fake();
     $volume = VolumeModel::factory()->create([
@@ -212,6 +226,48 @@ it('gives each site of an uploaded image the alt text embedded in its language',
         ->and(altTextIn($asset, $this->germanSite->id))->toBe('Boote');
     deleteMetadataJpegs();
 });
+
+it('gives the other sites of an uploaded image the alt text embedded in their language, rather than a copy of their own site’s', function (ImageMetadata $metadata, string $expectedPrimary): void {
+    Queue::fake();
+    app()->instance(Settings::class, new Settings(['tasks' => ['craft:altText' => ['enabled' => false]]]));
+    $volume = VolumeModel::factory()->create([
+        'disk' => 'alt-text-test',
+        'propagationMethod' => PropagationMethod::All->value,
+        'altTranslationMethod' => 'site',
+    ]);
+    app(Volumes::class)->reset();
+    $asset = new Asset;
+    $asset->tempFilePath = metadataJpeg(xmpPacket(''));
+    $asset->uploadAnalysis = new ImageAnalysis(metadata: $metadata);
+    $asset->setFilename(uniqid('photo-').'.jpg');
+    $asset->newFolderId = VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id;
+    $asset->setVolumeId($volume->id);
+    $asset->ruleset->useScenario(AssetRules::SCENARIO_CREATE);
+
+    expect(Elements::saveElement($asset))->toBeTrue()
+        ->and(altTextIn($asset, $this->primarySite->id))->toBe($expectedPrimary)
+        ->and(altTextIn($asset, $this->germanSite->id))->toBe('Boote');
+    deleteMetadataJpegs();
+})->with([
+    'falling back to the description' => [new ImageMetadata(description: 'Caption', altTextTranslations: ['de' => 'Boote']), 'Caption'],
+    'alt text of 0' => [new ImageMetadata(altText: '0', altTextTranslations: ['de' => 'Boote']), '0'],
+]);
+
+it('doesn’t replace alt text written for a site that matches a replaced image’s description', function (?string $primary): void {
+    Queue::fake();
+    app()->instance(Settings::class, new Settings(['tasks' => ['craft:altText' => ['enabled' => false]]]));
+    $asset = altTextImage('site', array_filter([$this->primarySite->id => $primary, $this->germanSite->id => 'Caption']));
+    $asset->uploadAnalysis = new ImageAnalysis(metadata: new ImageMetadata(description: 'Caption', altTextTranslations: ['de' => 'Boote']));
+
+    app(Assets::class)->replaceAssetFile($asset, metadataJpeg(xmpPacket('')), uniqid('photo-').'.jpg');
+
+    expect(altTextIn($asset, $this->primarySite->id))->toBe('Caption')
+        ->and(altTextIn($asset, $this->germanSite->id))->toBe('Caption');
+    deleteMetadataJpegs();
+})->with([
+    'with no alt text in its own site' => [null],
+    'with the same alt text in its own site' => ['Caption'],
+]);
 
 it('leaves an image’s embedded description to the model as context, rather than using it as alt text', function (): void {
     $asset = altTextImage('none');
