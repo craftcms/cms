@@ -35,6 +35,7 @@ use CraftCms\Cms\Element\ElementActions;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Enums\AttributeStatus;
+use CraftCms\Cms\Element\FieldChangeComparisons;
 use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -1133,12 +1134,14 @@ readonly class ElementHtml
      * owner's to be edited.
      *
      * An owner revision reuses a nested element's last revision when the
-     * element hasn't changed since, so a nested revision is changed when the
-     * owner's previous revision doesn't have it too, and new when that revision
-     * has no revision of the element at all. (Its primary owner doesn't tell:
-     * with versioning on, a nested element saves its own revision, owned by the
-     * canonical owner, before the owner revision reuses it.) Nothing is changed
-     * in an owner's first revision.
+     * element hasn't changed since, so a nested revision is unchanged when the
+     * owner's previous revision has it too, and new when that revision has no
+     * revision of the element at all. Otherwise it's changed when its content
+     * differs from the previous revision's, as restoring an owner revision
+     * saves a new revision of every nested element, edited or not. (Its primary
+     * owner doesn't tell: with versioning on, a nested element saves its own
+     * revision, owned by the canonical owner, before the owner revision reuses
+     * it.) Nothing is changed in an owner's first revision.
      */
     private function nestedElementIsNew(ElementInterface $element): ?bool
     {
@@ -1162,7 +1165,7 @@ readonly class ElementHtml
             return null;
         }
 
-        $previousCanonicalIds = $this->previousOwnerRevisionCanonicalIds(
+        $previousRevisions = $this->previousOwnerNestedRevisions(
             $owner::class,
             $owner->getCanonicalId(),
             $owner->revisionNum,
@@ -1170,24 +1173,42 @@ readonly class ElementHtml
             $element->siteId,
         );
 
-        if ($previousCanonicalIds === null || isset($previousCanonicalIds[$element->id])) {
+        if ($previousRevisions === null) {
             return null;
         }
 
-        return ! in_array($element->getCanonicalId(), $previousCanonicalIds, true);
+        $previous = $previousRevisions[$element->getCanonicalId()] ?? null;
+
+        if ($previous === null) {
+            return true;
+        }
+
+        return $previous->id === $element->id || $this->nestedRevisionContent($previous) === $this->nestedRevisionContent($element)
+            ? null
+            : false;
     }
 
     /**
-     * Returns the canonical IDs of the nested revisions owned by an owner's
-     * revision before the given one, indexed by their IDs, or `null` when
-     * that's the owner's first revision. Memoized, so a revision's cards
-     * share one lookup.
+     * Returns what a nested revision's card status compares: the content
+     * {@see FieldChangeComparisons} compares for nested elements.
+     *
+     * @return array{string|null, bool, array<string, mixed>}
+     */
+    private function nestedRevisionContent(ElementInterface $element): array
+    {
+        return [$element->title, (bool) $element->enabled, $element->getSerializedFieldValues()];
+    }
+
+    /**
+     * Returns the nested revisions owned by an owner's revision before the
+     * given one, indexed by their canonical IDs, or `null` when that's the
+     * owner's first revision. Memoized, so a revision's cards share one lookup.
      *
      * @param  class-string<ElementInterface>  $ownerType
      * @param  class-string<ElementInterface>  $elementType
-     * @return array<int, int>|null
+     * @return array<int, ElementInterface>|null
      */
-    private function previousOwnerRevisionCanonicalIds(
+    private function previousOwnerNestedRevisions(
         string $ownerType,
         int $ownerCanonicalId,
         int $revisionNum,
@@ -1215,8 +1236,8 @@ readonly class ElementHtml
                 ->ownerId($previousOwnerRevisionId)
                 ->siteId($siteId)
                 ->status(null)
-                ->pluck('canonicalId', 'id')
-                ->map(fn (mixed $canonicalId) => (int) $canonicalId)
+                ->collect()
+                ->keyBy(fn (ElementInterface $nested): int => (int) $nested->getCanonicalId())
                 ->all();
         });
     }

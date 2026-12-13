@@ -9,6 +9,7 @@ use CraftCms\Cms\Cp\Events\ElementChipHtmlResolving;
 use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
@@ -490,6 +491,44 @@ describe('elementCardLabelHtml', function () {
             'B edited' => 'This entry has been edited.',
             'C' => 'This is a new entry.',
         ]);
+    })->with([
+        'versioned nested entries' => true,
+        'unversioned nested entries' => false,
+    ]);
+
+    it('marks only the nested entries a restored owner revision changed', function (bool $enableVersioning) {
+        $page = ($this->createPage)($enableVersioning);
+        [$a, $b] = EntryElement::find()->ownerId($page->id)->orderBy('sortOrder')->all();
+
+        travel(1)->minutes();
+
+        $page->setFieldValue('blocks', [
+            'sortOrder' => [$a->id, $b->id],
+            'entries' => [
+                $b->id => ['type' => 'block', 'title' => 'B edited'],
+            ],
+        ]);
+        expect(Elements::saveElement($page))->toBeTrue();
+
+        travel(1)->minutes();
+
+        $firstRevision = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->one();
+        app(Revisions::class)->revertToRevision($firstRevision, auth()->id());
+
+        [, $secondRevision, $restoredRevision] = EntryElement::find()->revisionOf($page)->status(null)->orderBy('num')->all();
+        $revisionIds = fn (EntryElement $owner): array => EntryElement::find()
+            ->ownerId($owner->id)
+            ->revisions(null)
+            ->status(null)
+            ->orderBy('sortOrder')
+            ->ids();
+
+        // Restoring saves a new revision of each nested entry, so A's has a new ID with the same content.
+        expect(array_intersect($revisionIds($restoredRevision), $revisionIds($secondRevision)))->toBe([])
+            ->and(($this->cardStatuses)($restoredRevision))->toBe([
+                'A' => null,
+                'B' => 'This entry has been edited.',
+            ]);
     })->with([
         'versioned nested entries' => true,
         'unversioned nested entries' => false,
