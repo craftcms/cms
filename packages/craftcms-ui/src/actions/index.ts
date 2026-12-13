@@ -325,9 +325,15 @@ export function confirmAction(
     label: label || t('Are you sure?'),
     message,
     confirmLabel: confirmLabel || label || t('Continue'),
+    // Variants are space-separated tokens, and `danger-plain` is a danger
+    // control too.
     variant:
       variant ??
-      (trigger?.getAttribute('variant') === 'danger' ? 'danger' : 'primary'),
+      (/(^|\s)danger(-plain)?(\s|$)/.test(
+        trigger?.getAttribute('variant') ?? ''
+      )
+        ? 'danger'
+        : 'primary'),
   });
 }
 
