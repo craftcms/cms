@@ -57,8 +57,12 @@ it('only prints the SQL when pretending', function () {
         {
             Illuminate\Support\Facades\Schema::create("pretend_test", fn ($table) => $table->id());
             CraftCms\Cms\Support\Facades\ProjectConfig::set("pretendTest", true);
+            CraftCms\Cms\Support\Facades\ProjectConfig::saveModifiedConfigData();
         }
     };');
+
+    $delta = Path::configDelta(ProjectConfig::CONFIG_DELTA_FILENAME);
+    File::delete($delta);
 
     try {
         artisan('craft:migrate:all', [
@@ -74,10 +78,14 @@ it('only prints the SQL when pretending', function () {
     }
 
     $projectConfig = app(ProjectConfig::class);
+
+    expect($projectConfig->waitingToUpdateParsedConfigTimes)->toBeFalse();
+
     $projectConfig->flushChanges();
     $projectConfig->reset();
 
-    expect(Schema::hasTable('pretend_test'))->toBeFalse()
+    expect(File::exists($delta))->toBeFalse()
+        ->and(Schema::hasTable('pretend_test'))->toBeFalse()
         ->and($projectConfig->get('pretendTest'))->toBeNull()
         ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
         ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0');
@@ -96,6 +104,43 @@ it('does not write the project config YAML when pretending', function () {
     ])->assertSuccessful();
 
     expect($projectConfig->getDoesExternalConfigExist())->toBeFalse();
+});
+
+it('previews project config changes alongside pending YAML changes in read-only mode', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->regenerateExternalConfig();
+    $projectConfig->readOnly = true;
+
+    $file = Path::config($projectConfig->folderName).'/'.ProjectConfig::CONFIG_FILENAME;
+    $yaml = Yaml::parseFile($file);
+    $yaml['system']['name'] = 'Pending Name';
+    file_put_contents($file, Yaml::dump($yaml, 20));
+
+    MigrateCommand::registerMigrator(function () {
+        $migrator = Mockery::mock(Migrator::class);
+        $migrator->allows('getTrack')->andReturn('custom');
+        $migrator->allows('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
+        $migrator->allows('setOutput')->andReturnSelf();
+        $migrator->allows('getMigrationName')->andReturn('Custom migration');
+        $migrator->expects('run')->andReturnUsing(function () {
+            CraftCms\Cms\Support\Facades\ProjectConfig::set('pretendTest', true);
+
+            return [];
+        });
+
+        return $migrator;
+    });
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--pretend' => true,
+        '--no-interaction' => true,
+        '--track' => 'custom',
+    ])->assertSuccessful();
+
+    expect($projectConfig->readOnly)->toBeTrue()
+        ->and($projectConfig->writeYamlAutomatically)->toBeTrue()
+        ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
 
 it('leaves a Yii-era migration table alone when pretending', function () {

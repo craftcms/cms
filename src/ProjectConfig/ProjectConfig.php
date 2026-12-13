@@ -241,6 +241,8 @@ class ProjectConfig
 
     private ?Lock $lock = null;
 
+    private bool $saving = true;
+
     private readonly ChangeHandlers $handlers;
 
     private readonly ConfigStorage $storage;
@@ -296,6 +298,38 @@ class ProjectConfig
         $this->generation++;
         $this->resetClaimedPaths();
         $this->handlers->reset();
+    }
+
+    /**
+     * Runs a callback without saving project config changes, such as a migration preview.
+     *
+     * Changes made during the callback are discarded, along with changes to `readOnly` and
+     * `writeYamlAutomatically`, and nothing is written to the database, YAML files, or config deltas.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     *
+     * @internal
+     */
+    public function withoutSaving(callable $callback): mixed
+    {
+        $readOnly = $this->readOnly;
+        $writeYamlAutomatically = $this->writeYamlAutomatically;
+        $waitingToUpdateParsedConfigTimes = $this->waitingToUpdateParsedConfigTimes;
+        $this->saving = false;
+
+        try {
+            return $callback();
+        } finally {
+            $this->saving = true;
+            $this->readOnly = $readOnly;
+            $this->writeYamlAutomatically = $writeYamlAutomatically;
+            $this->waitingToUpdateParsedConfigTimes = $waitingToUpdateParsedConfigTimes;
+            $this->reset();
+            $this->releaseLock();
+        }
     }
 
     /**
@@ -749,6 +783,10 @@ class ProjectConfig
 
     private function persistModifiedConfigData(): void
     {
+        if (! $this->saving) {
+            return;
+        }
+
         $end = count($this->changes);
 
         if ($this->persistedChanges < $end) {
@@ -925,6 +963,10 @@ class ProjectConfig
      */
     public function writeYamlFiles(bool $force = false): void
     {
+        if (! $this->saving) {
+            return;
+        }
+
         if (! $force && ! $this->yamlDirty) {
             return;
         }
@@ -967,6 +1009,10 @@ class ProjectConfig
      */
     public function updateParsedConfigTimes(): bool
     {
+        if (! $this->saving) {
+            return false;
+        }
+
         return $this->storage->updateParsedTime($this->folderName);
     }
 
