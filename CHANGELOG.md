@@ -41,6 +41,9 @@
 - Fixed a bug where all nested entry cards in a restored revision were marked as edited. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed a bug where revisions’ Addresses and Content Block fields were empty when the revisions were queried on their own. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed an error that occurred when saving a site group without a name. ([#21702](https://github.com/craftcms/cms/pull/21702))
+- Fixed a bug where saving a user returned their old name or friendly name. ([#21708](https://github.com/craftcms/cms/pull/21708))
+- Fixed an error that occurred when saving a user with a base64-encoded photo that wasn’t an image. ([#21708](https://github.com/craftcms/cms/pull/21708))
+- Fixed an error that occurred when saving a user with a base64-encoded photo whose filename had no extension. ([#21708](https://github.com/craftcms/cms/pull/21708))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
