@@ -140,22 +140,25 @@ it('spawns next batch when there are more items', function () {
     }
 });
 
-it('resumes reverse status changes at the next lower element id', function () {
+it('resumes status changes in the requested direction', function (bool|string $reverse, int $remainingIndex) {
     $section = Section::factory()->withSites(Site::factory()->create())->create();
     $entries = Entry::factory()->forSection($section)->count(3)->create();
     Queue::fake();
 
     $job = new ResaveElements(
         elementType: EntryElement::class,
-        criteria: ['inReverse' => true, 'limit' => 2, 'status' => 'live'],
+        criteria: ['inReverse' => $reverse, 'limit' => 2, 'status' => 'live'],
         batchSize: 1,
         setEnabledForSite: false,
     );
     $job->handle();
     unserialize(serialize(Queue::pushed(ResaveElements::class)->sole()))->handle();
 
-    expect(EntryElement::find()->ids())->toBe([$entries->first()->id]);
-});
+    expect(EntryElement::find()->ids())->toBe([$entries[$remainingIndex]->id]);
+})->with([
+    'reverse' => [true, 0],
+    'forward' => ['false', 2],
+]);
 
 it('disables localized copies in title order across batches', function (array $criteria, array $remainingTitles) {
     $site = Site::factory()->create();

@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\Operations\ResaveMutation;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Queue\BatchedElementJob;
+use CraftCms\Cms\Support\Env;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -84,7 +85,7 @@ class ResaveElements extends BatchedElementJob
             return $query;
         }
 
-        $reverse = (bool) ($this->criteria['inReverse'] ?? false);
+        $reverse = $this->isReversed();
         $query->orderBy('elements_sites.siteId')->inReverse($reverse);
         if ($this->lastElementSite === null) {
             if (! $query->unique && isset($this->maxSiteSettingsId) &&
@@ -116,6 +117,11 @@ class ResaveElements extends BatchedElementJob
         return $query->where('elements.id', $operator, $this->lastElementSite[0]);
     }
 
+    private function isReversed(): bool
+    {
+        return Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false;
+    }
+
     #[Override]
     protected function queryOffset(): int
     {
@@ -133,7 +139,7 @@ class ResaveElements extends BatchedElementJob
                     assert($query instanceof ElementQuery);
                     $this->archived = $element->archived;
                     $this->remainingSites = $query->where('elements.id', $element->id)
-                        ->orderBy('elements_sites.siteId')->inReverse((bool) ($this->criteria['inReverse'] ?? false))
+                        ->orderBy('elements_sites.siteId')->inReverse($this->isReversed())
                         ->pluck('elements_sites.id', 'elements_sites.siteId')
                         ->skipUntil(fn (int $id, int $siteId): bool => $siteId === $element->siteId)
                         ->skip(1)->take($this->totalItems() - $this->itemOffset - 1)->all();
