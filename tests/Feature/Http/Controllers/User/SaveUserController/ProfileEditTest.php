@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Factories\AssetFactory;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
@@ -23,6 +24,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -52,6 +54,47 @@ it('succeeds when user edits their own profile without changing email or passwor
     expect($updatedUser)->not->toBeNull();
     expect($updatedUser->firstName)->toBe('Updated');
     expect($updatedUser->lastName)->toBe('User');
+});
+
+it('returns names derived from the submitted names', function (array $params, string $name, string $friendlyName) {
+    $user = UserFactory::new()->createElement([
+        'username' => 'nameless',
+        'fullName' => null,
+        'firstName' => null,
+        'lastName' => null,
+    ]);
+
+    actingAs($user)->postJson(action(SaveUserController::class), [
+        'userId' => $user->id,
+        ...$params,
+    ])
+        ->assertOk()
+        ->assertJsonPath('user.fullName', $name)
+        ->assertJsonPath('user.name', $name)
+        ->assertJsonPath('user.friendlyName', $friendlyName);
+})->with([
+    'full name' => [['fullName' => 'New Person'], 'New Person', 'New'],
+    'first and last names' => [['firstName' => 'New', 'lastName' => 'Person'], 'New Person', 'New'],
+]);
+
+it('returns names set explicitly while saving', function () {
+    $user = UserFactory::new()->createElement();
+
+    Event::listen(function (ElementSaving $event) {
+        if ($event->element instanceof User) {
+            $event->element->setName('Custom Name');
+            $event->element->setFriendlyName('Custom');
+        }
+    });
+
+    actingAs($user)->postJson(action(SaveUserController::class), [
+        'userId' => $user->id,
+        'fullName' => 'New Person',
+    ])
+        ->assertOk()
+        ->assertJsonPath('user.fullName', 'New Person')
+        ->assertJsonPath('user.name', 'Custom Name')
+        ->assertJsonPath('user.friendlyName', 'Custom');
 });
 
 describe('photo selection', function () {
