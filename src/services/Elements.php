@@ -2376,7 +2376,9 @@ class Elements extends Component
             $query
                 ->primaryOwnerId($owner->id)
                 ->siteId($owner->siteId)
-                ->status(null);
+                ->status(null)
+                ->offset(null)
+                ->limit(null);
 
             /** @var NestedElementInterface $element */
             foreach ($query->all() as $element) {
