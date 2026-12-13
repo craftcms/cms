@@ -416,6 +416,22 @@ describe('AuthorConditionRule', function () {
             ->and($rule->matchElement($entry))->toBeTrue()
             ->and($query->ids())->toBe([$entry->id]);
     });
+
+    it('lets entries through an OR group when its author template resolves to no IDs', function () {
+        $entry = EntryModel::factory()->createElement();
+
+        $condition = new EntryCondition(Entry::class);
+        $condition->setConditionRules(['operator' => 'or', 'rules' => [
+            ['class' => AuthorConditionRule::class, 'elementIds' => '{authorId}'],
+            ['class' => SectionConditionRule::class, 'operator' => 'ni', 'values' => [$entry->getSection()->uid]],
+        ]]);
+
+        $query = Entry::find()->id($entry->id);
+        $condition->modifyQuery($query);
+
+        expect($condition->matchElement($entry))->toBeTrue()
+            ->and($query->ids())->toBe([$entry->id]);
+    });
 });
 
 describe('PostDateConditionRule', function () {

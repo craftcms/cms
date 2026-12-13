@@ -21,6 +21,7 @@
 - Fixed a bug where relation field queries that combined `:empty:` or `:notempty:` with element IDs only matched elements meeting both conditions. ([#21680](https://github.com/craftcms/cms/pull/21680))
 - Fixed a bug where relational fields offered to paste elements their criteria excluded by ID. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Author” condition rules whose IDs resolved to nothing excluded entries without authors from queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
+- Fixed a bug where condition rules that didn’t filter anything were ignored in “any” condition groups. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Uploaded By” condition rules matched assets by uploaders other than the first one listed, unlike their queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 
 ## 6.0.0-beta.4 - 2026-12-10
