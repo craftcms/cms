@@ -79,19 +79,30 @@ readonly class FieldChangeComparisons
     /**
      * Returns the Compare screen’s URL for a version of an element, comparing it with what it was based on, or null
      * when there’s nothing to compare it with, as with the first revision, or it can’t be compared: an unpublished
-     * draft. A nested element’s is its root owner’s.
+     * draft. A nested element with its own revision history can be compared independently.
      *
      * @param  bool|null  $hasBase  Whether the version is known to have something to compare with, which spares looking.
      */
     public function compareUrl(ElementInterface $element, ?bool $hasBase = null): ?string
     {
-        $element = $element->getRootOwner();
+        $element = $this->comparisonVersion($element);
 
         if (! ($hasBase ?? $this->baseOf($element) !== null)) {
             return null;
         }
 
         return $this->compareScreenUrl($element, ['revisionId' => $element->revisionId]);
+    }
+
+    private function comparisonVersion(ElementInterface $element): ElementInterface
+    {
+        $root = $element->getRootOwner();
+
+        if ($root !== $element && $root->getIsCanonical() && ! $element->getIsDraft() && $element->hasRevisions()) {
+            return $element;
+        }
+
+        return $root;
     }
 
     /**
@@ -313,12 +324,12 @@ readonly class FieldChangeComparisons
      */
     public function label(ElementInterface $element): string
     {
-        $root = $element->getRootOwner();
+        $version = $this->comparisonVersion($element);
 
         return match (true) {
-            $root->getIsRevision() => $root->getRevisionLabel(),
-            $root->getIsDraft() && $root->isProvisionalDraft => t('Your changes'),
-            $root->getIsDraft() => $root->draftName ?: t('Draft'),
+            $version->getIsRevision() => $version->getRevisionLabel(),
+            $version->getIsDraft() && $version->isProvisionalDraft => t('Your changes'),
+            $version->getIsDraft() => $version->draftName ?: t('Draft'),
             default => t('Current'),
         };
     }
