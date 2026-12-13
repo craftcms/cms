@@ -96,17 +96,24 @@ class ResaveElements extends BatchedElementJob
         }
 
         $operator = $reverse ? '<' : '>';
-        if ($query->unique || $this->remainingSites === []) {
-            $query->where('elements.id', $operator, $this->lastElementSite[0]);
-        } elseif ($this->remainingSites === null) {
+        if (! $query->unique && $this->remainingSites === null) {
             $query->getQuery()->whereRowValues(['elements.id', 'elements_sites.siteId'], $operator, $this->lastElementSite);
-        } else {
-            $query->status(null)->archived($this->archived)
-                ->where('elements.id', $this->lastElementSite[0])
-                ->siteId(array_keys($this->remainingSites));
+
+            return $query;
         }
 
-        return $query;
+        if ($this->remainingSites) {
+            $pending = (clone $query)->status(null)->archived($this->archived)
+                ->where('elements.id', $this->lastElementSite[0])
+                ->siteId(array_keys($this->remainingSites));
+            if ($pending->exists()) {
+                return $pending;
+            }
+
+            $this->remainingSites = [];
+        }
+
+        return $query->where('elements.id', $operator, $this->lastElementSite[0]);
     }
 
     #[Override]

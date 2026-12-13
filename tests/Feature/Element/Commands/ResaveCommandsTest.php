@@ -413,6 +413,26 @@ it('keeps the original live selection when propagation changes site status', fun
     'all batches without a limit' => [false, '', []],
 ]);
 
+it('continues propagation when an entry with a pending site copy is deleted between batches', function () {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $first = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
+    $second = Entry::factory()->forSection($section)->createElement();
+    expect(EntryElement::find()->site('secondary')->ids())->toBe([$first->id]);
+
+    config(['queue.default' => 'database']);
+    $this->artisan('craft:resave:entries --no-interaction --queue --site=* --batch-size=1 --status=live --propagate-to=secondary --set-enabled-for-site=false')->assertSuccessful();
+    $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    expect(EntryElement::find()->site('secondary')->ids())->toBeEmpty();
+    expect(Elements::deleteElement($first))->toBeTrue();
+
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->site('secondary')->status(null)->ids())->toBe([$second->id]);
+});
+
 it('preserves a disabled site copy when propagating an archived entry', function () {
     $site = Site::factory()->create(['handle' => 'secondary']);
     $section = Section::factory()->withSites($site)->create();
