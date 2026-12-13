@@ -503,9 +503,24 @@ export function useElementEditor({
     submissionErrors: UiPayload['errors'],
     loaded: UiPayload | null | undefined
   ): UiPayload['errors'] {
-    return form.hasErrors || submitted.value
-      ? submissionErrors
-      : (loaded?.errors ?? []);
+    const loadedErrors = loaded?.errors ?? [];
+
+    // A draft save only checks the essentials, so its errors add to the
+    // payload's rather than replacing them.
+    if (form.hasErrors && !submissionValidates) {
+      const failed = new Set(
+        submissionErrors.map((error) => JSON.stringify(error.path))
+      );
+
+      return [
+        ...submissionErrors,
+        ...loadedErrors.filter(
+          (error) => !failed.has(JSON.stringify(error.path))
+        ),
+      ];
+    }
+
+    return form.hasErrors || submitted.value ? submissionErrors : loadedErrors;
   }
 
   const fieldErrors = computed(() =>

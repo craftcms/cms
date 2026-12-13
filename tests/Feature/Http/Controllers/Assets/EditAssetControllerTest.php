@@ -6,12 +6,16 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Element\Events\ElementEditorPayloadResolving;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout as FieldLayoutModel;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
@@ -355,4 +359,27 @@ it('names each of an image’s colors once on hover, while still giving each its
 
     expect($bar->attr('title'))->toBe('Red, Blue')
         ->and($bar->attr('aria-label'))->toBe('Red 50%, Blue 30%, Red 20%');
+});
+
+it('shows a prevalidated asset’s errors on its fields', function () {
+    $caption = Field::factory()->create(['name' => 'Caption', 'handle' => 'caption', 'type' => PlainText::class]);
+    $layout = FieldLayoutModel::factory()->forField($caption, required: true)->create(['type' => Asset::class]);
+    $volume = Volume::factory()->create(['disk' => 'edit-asset-test', 'fieldLayoutId' => $layout->id]);
+    app(Volumes::class)->reset();
+    Fields::refreshFields();
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => VolumeFolderModel::factory()->create(['volumeId' => $volume->id])->id,
+        'filename' => 'captionless.png',
+        'kind' => 'image',
+    ]);
+
+    // As a relation field that validates related elements opens it.
+    get($asset->getCpEditUrl().'?prevalidate=1')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('ui.errors', fn (Collection $errors) => $errors->contains(
+                fn (array $error) => $error['path'] === ['fields', 'caption'],
+            ))
+        );
 });
