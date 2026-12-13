@@ -17,6 +17,7 @@ use craft\enums\PropagationMethod;
 use craft\errors\InvalidElementException;
 use craft\errors\MutexException;
 use craft\errors\UnsupportedSiteException;
+use craft\fields\Matrix;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Cp;
 use craft\helpers\DateTimeHelper;
@@ -257,6 +258,7 @@ class EntriesController extends BaseEntriesController
             if ($duplicate) {
                 $source = $entry;
                 try {
+                    $entry = clone $source;
                     $entry->draftId = null;
                     $entry->isProvisionalDraft = false;
                     $entry = Craft::$app->getElements()->duplicateElement($entry);
@@ -270,10 +272,10 @@ class EntriesController extends BaseEntriesController
                     }
 
                     // Send the original entry back to the template, with any validation errors on the clone
-                    $entry->addErrors($clone->getErrors());
+                    $source->addErrors($clone->getErrors());
 
                     return $this->asModelFailure(
-                        $entry,
+                        $source,
                         Craft::t('app', 'Couldn’t duplicate {type}.', [
                             'type' => Entry::lowerDisplayName(),
                         ]),
@@ -316,6 +318,29 @@ class EntriesController extends BaseEntriesController
                     $mutex->release($lockKey);
                 }
             }
+
+            if (!$success && isset($source)) {
+                // Bind the submitted values to the original IDs without creating drafts of shared Matrix entries.
+                $canonicalId = $source->getCanonicalId();
+                $source->setCanonicalId(null);
+                $this->_populateEntryModel($source);
+                $source->setCanonicalId($canonicalId);
+
+                // Rebuild inline errors on the nested entries the form will render.
+                $attributes = [];
+                foreach ($source->getFieldLayout()?->getCustomFields() ?? [] as $field) {
+                    if ($field instanceof Matrix && $entry->hasErrors("$field->handle.*")) {
+                        $attributes[] = "field:$field->handle";
+                    }
+                }
+                if ($attributes) {
+                    $source->setScenario($entry->getScenario());
+                    $source->validate($attributes);
+                    $source->clearErrors();
+                }
+                $source->addErrors($entry->getErrors());
+                $entry = $source;
+            }
         } finally {
             if ($transaction) {
                 $success ? $transaction->commit() : $transaction->rollBack();
@@ -323,13 +348,6 @@ class EntriesController extends BaseEntriesController
         }
 
         if (!$success) {
-            if (isset($source)) {
-                // Nested entries on the copy were rolled back too, so bind the submitted values to the source.
-                $this->_populateEntryModel($source);
-                $source->addErrors($entry->getErrors());
-                $entry = $source;
-            }
-
             return $this->asModelFailure(
                 $entry,
                 Craft::t('app', 'Couldn’t save entry.'),
