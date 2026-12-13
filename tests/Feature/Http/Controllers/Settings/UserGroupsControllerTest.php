@@ -167,6 +167,24 @@ test('team page posts stored permissions that aren’t registered', function () 
     expect($postedPermissions)->toBe(['probe:view']);
 });
 
+test('team page form saves permissions and returns to the page', function () {
+    Edition::set(Edition::Team);
+    $group = UserGroups::getTeamGroup();
+    $url = action([UserGroupsController::class, 'edit'], $group->id);
+    $this->withSession(['auth.password_confirmed_at' => now()->unix()]);
+
+    $data = new Crawler(get($url)->assertOk()->inertiaProps('content'))
+        ->filter('input[type="hidden"][name]')
+        ->each(fn (Crawler $input) => [$input->attr('name'), $input->attr('value')]);
+    $data[] = ['permissions[]', 'accessSiteWhenSystemIsOff'];
+    parse_str(implode('&', array_map(fn (array $field) => urlencode($field[0]).'='.urlencode($field[1]), $data)), $data);
+
+    post($url, $data)->assertRedirect($url);
+
+    expect(UserPermissions::getPermissionsByGroupId($group->id)->all())->toContain('accessSiteWhenSystemIsOff');
+    get($url)->assertInertia(fn (AssertableInertia $page) => $page->where('messages.0.message', 'Permissions saved.'));
+});
+
 test('edit renders user group page when edition is pro or higher', function () {
     $group = UserGroup::factory()->create();
 
