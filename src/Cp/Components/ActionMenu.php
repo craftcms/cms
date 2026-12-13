@@ -397,7 +397,7 @@ class ActionMenu extends ViewComponent
         }
 
         // The dialog that asks the question is named after the item.
-        if (is_string($action['confirm'] ?? null) && isset($item['label'])) {
+        if (is_string($action['confirm'] ?? null) && $action['confirm'] !== '' && isset($item['label'])) {
             $action['confirm'] = [
                 'message' => $action['confirm'],
                 'label' => (string) $item['label'],
