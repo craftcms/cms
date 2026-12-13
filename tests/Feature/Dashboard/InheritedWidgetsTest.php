@@ -215,12 +215,16 @@ it('is customized once the user changes their dashboard, and not after a reset',
     'a tab added' => fn (Dashboard $dashboard) => $dashboard->createTab('Mine'),
 ]);
 
-it('isn’t customized by saving a widget’s inherited settings unchanged', function () {
+it('isn’t customized by saving a widget’s inherited settings unchanged', function (string $type) {
     UserModel::where('id', currentUser()->id)->update(['hasDashboard' => false]);
     DashboardTabModel::query()->delete();
     $dashboard = app(Dashboard::class);
 
-    $dashboard->saveWidget(dashboardWidget(Feed::class));
+    $dashboard->saveWidget(dashboardWidget($type));
 
     expect($dashboard->isCustomized())->toBeFalse();
-});
+})->with([
+    'a feed' => [Feed::class],
+    // Its default condition's rules get new UIDs each time it's created.
+    'Recent Entries' => [RecentEntries::class],
+]);

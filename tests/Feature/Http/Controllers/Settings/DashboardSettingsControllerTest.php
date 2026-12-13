@@ -14,6 +14,7 @@ use CraftCms\Cms\Dashboard\Widgets\RecentEntries;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Entry\Conditions\AuthorConditionRule;
 use CraftCms\Cms\Http\Controllers\Dashboard\DashboardController;
 use CraftCms\Cms\Http\Controllers\Dashboard\WidgetsController;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -143,6 +144,38 @@ it('renders and validates a widget from the builder’s unsaved settings', funct
     postJson(route('craft.cp.settings.dashboard.preview'), [
         'id' => 9, 'key' => 'w-new1', 'type' => Feed::class, 'settings' => ['url' => 'not a url', 'title' => 'Example'],
     ])->assertJsonValidationErrorFor('url');
+});
+
+it('lets admins set Recent Entries’ authors to environment variables, which only they can do', function () {
+    $authorRule = ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '$AUTHOR_ID'];
+
+    putJson(route('craft.cp.settings.dashboard.update-default'), ['widgets' => builderWidgets(function (array $widgets) use ($authorRule) {
+        $widgets['recent-entries']['settings']['condition']['conditionRules']['rules'][] = $authorRule;
+
+        return $widgets;
+    })])->assertOk();
+
+    // Users can still change the widget they inherit, and keep only their change.
+    Once::flush();
+    $widget = app(Dashboard::class)->getAllWidgets()->first(fn (WidgetInterface $widget) => $widget instanceof RecentEntries);
+
+    postJson(action([WidgetsController::class, 'update']), [
+        'widgetId' => $widget->id,
+        'settings' => [...$widget->getSettings(), 'limit' => 3],
+    ])->assertOk();
+
+    expect(WidgetModel::find($widget->id)->settings)->toBe(['limit' => 3]);
+
+    // But can't set it themselves, even by claiming their settings are for project config.
+    postJson(action([WidgetsController::class, 'update']), [
+        'widgetId' => $widget->id,
+        'settings' => ['condition' => ['conditionRules' => [[...$authorRule, 'elementIds' => '$OTHER_ID']]], 'forProjectConfig' => true],
+    ])->assertJsonValidationErrorFor('condition');
+
+    postJson(action([WidgetsController::class, 'store']), [
+        'type' => RecentEntries::class,
+        'settings' => ['condition' => ['conditionRules' => [$authorRule]], 'forProjectConfig' => true],
+    ])->assertJsonValidationErrorFor('condition');
 });
 
 it('only offers and accepts widgets whose settings can be kept in project config', function () {

@@ -183,6 +183,12 @@ abstract class Widget extends Component implements WidgetInterface
 
         $config = Arr::except($config, ['uid', 'userId', 'inheritedKey', 'sortOrder', 'enabled', 'hidden', 'tab']);
 
+        // Settings can come from users, and settings kept in project config can be templates, so only the caller says
+        // whether they are.
+        if (is_array($config['settings'] ?? null)) {
+            unset($config['settings']['forProjectConfig']);
+        }
+
         // Legacy widgets throw on properties they don't have.
         if (! property_exists((string) ($config['type'] ?? ''), 'forProjectConfig')) {
             unset($config['forProjectConfig']);

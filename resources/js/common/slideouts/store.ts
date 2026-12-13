@@ -95,6 +95,20 @@ export function setSlideoutDirtyCheck(
   }
 }
 
+/**
+ * Panels whose screens are saving. They stay open until the save finishes, so
+ * its result isn't lost with them, except when closed with `force`.
+ */
+const busyPanels = new Set<string>();
+
+export function setSlideoutBusy(id: string, busy: boolean): void {
+  if (busy) {
+    busyPanels.add(id);
+  } else {
+    busyPanels.delete(id);
+  }
+}
+
 function anyDirty(ids: string[]): boolean {
   return ids.some((id) => {
     try {
@@ -104,6 +118,11 @@ function anyDirty(ids: string[]): boolean {
       return false;
     }
   });
+}
+
+/** Whether any of the panels is saving, which keeps them open. */
+function anyBusy(ids: string[]): boolean {
+  return ids.some((id) => busyPanels.has(id));
 }
 
 /** Resolves with false when the user chooses to keep editing. */
@@ -287,16 +306,20 @@ function panelsReplacedBy(opener: HTMLElement | null): string[] {
 /**
  * Close the given panels, asking first if any have unsaved changes.
  *
- * Returns true once they're closed. When it has to ask, it returns a promise
- * instead, which resolves with false if the user declined, in which case
- * nothing is closed.
+ * Returns true once they're closed, or false when one is saving. When it has
+ * to ask, it returns a promise instead, which resolves with false if the user
+ * declined. Nothing is closed unless the result is true.
  */
 function discardPanels(
   ids: string[],
   {force = false} = {}
-): true | Promise<boolean> {
+): boolean | Promise<boolean> {
   if (!ids.length) {
     return true;
+  }
+
+  if (!force && anyBusy(ids)) {
+    return false;
   }
 
   if (!force && anyDirty(ids)) {
@@ -365,7 +388,12 @@ export function closeSlideout(
   // Closing a panel takes anything stacked on top of it with it — those were
   // opened from inside it and have nowhere to sit once it's gone. Ask about
   // all of them at once rather than prompting per panel.
-  if (!force && anyDirty(panels.slice(index).map((p) => p.id))) {
+  const closing = panels.slice(index).map((p) => p.id);
+  if (!force && anyBusy(closing)) {
+    return;
+  }
+
+  if (!force && anyDirty(closing)) {
     return confirmDiscard().then((confirmed) => {
       if (confirmed) {
         void closeSlideout(id, {force: true});
@@ -387,6 +415,7 @@ function removePanel(id: string, {restoreFocus = true} = {}): void {
   const [panel] = panels.splice(index, 1);
   if (panel) leaving.push(panel);
   dirtyChecks.delete(id);
+  busyPanels.delete(id);
   panel?.onClosed?.();
 
   if (restoreFocus && panel) {

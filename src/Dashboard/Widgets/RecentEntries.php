@@ -192,8 +192,13 @@ class RecentEntries extends Widget implements ProjectConfigCompatible
         return [
             'limit' => ['nullable', 'integer'],
             'customTitle' => ['nullable', 'string', 'max:255'],
-            // The condition is evaluated whenever the widget is shown, so its element select rules can't be set to templates
+            // The condition is evaluated whenever the widget is shown, so users' element select rules can't be set to
+            // templates. Admins' widgets in project config can, like other project config conditions.
             'condition' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                if ($this->forProjectConfig) {
+                    return;
+                }
+
                 $condition = Conditions::createCondition([
                     ...(is_array($value) ? $value : []),
                     'class' => EntryCondition::class,

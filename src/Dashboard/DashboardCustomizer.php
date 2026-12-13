@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Dashboard;
 
+use CraftCms\Cms\Condition\Contracts\ConditionRuleInterface;
 use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
@@ -390,8 +391,29 @@ class DashboardCustomizer
         return $changes;
     }
 
-    private function same(mixed $a, mixed $b): bool
+    /**
+     * Whether two widget attribute or setting values are the same. Condition rules get new UIDs each time a widget is
+     * created from a config without them, so their UIDs are ignored.
+     */
+    public function same(mixed $a, mixed $b): bool
     {
-        return Json::encode($a) === Json::encode($b);
+        return Json::encode($this->withoutRuleUids($a)) === Json::encode($this->withoutRuleUids($b));
+    }
+
+    /**
+     * A setting without the UIDs of the condition rules nested in it. Other UIDs are kept, as they can be what a
+     * setting selects.
+     */
+    public function withoutRuleUids(mixed $value): mixed
+    {
+        if (! is_array($value)) {
+            return $value;
+        }
+
+        if (is_string($value['class'] ?? null) && is_subclass_of($value['class'], ConditionRuleInterface::class)) {
+            unset($value['uid']);
+        }
+
+        return array_map($this->withoutRuleUids(...), $value);
     }
 }
