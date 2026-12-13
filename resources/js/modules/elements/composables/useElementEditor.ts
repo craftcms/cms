@@ -1105,7 +1105,11 @@ export function useElementEditor({
       },
       onError: (data) => {
         pendingRelease.value = null;
-        submitted.value = supersedesLoadedErrors();
+
+        // Only validation errors answer for the payload's; a 403 or 500 doesn't.
+        if (data?.errors && Object.keys(data.errors).length) {
+          submitted.value = supersedesLoadedErrors();
+        }
 
         if (data?.message) {
           showError(data.message);

@@ -1694,6 +1694,24 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
+  it('keeps showing the page’s errors when a save fails without validation errors', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    // As a slideout's save reports a 403 or 500: no validation errors.
+    await save.last().options.onError({});
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    save.restore();
+  });
+
   it('reloads the owner when another tab reorders the same draft, but not an unrelated draft', async () => {
     const slideout = slideoutController();
     mount(payload({draftId: 7}), slideout);
