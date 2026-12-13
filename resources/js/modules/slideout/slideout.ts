@@ -107,6 +107,17 @@ function contentNodes(contents: SlideoutContents | undefined): Node[] {
   if (typeof contents === 'string') {
     const template = document.createElement('template');
     template.innerHTML = contents;
+    // Scripts from parsed HTML don't run on their own, so replace them with
+    // fresh <script> elements that run once the slideout is added to the page,
+    // matching jQuery's behavior.
+    for (const parsed of template.content.querySelectorAll('script')) {
+      const script = document.createElement('script');
+      for (const {name, value} of parsed.attributes) {
+        script.setAttribute(name, value);
+      }
+      script.textContent = parsed.textContent;
+      parsed.replaceWith(script);
+    }
     return Array.from(template.content.childNodes);
   }
   if (contents instanceof Node) {

@@ -11,7 +11,7 @@ use Illuminate\Console\Application;
 
 readonly class LegacyCommandCompatibility
 {
-    public function boot()
+    public function boot(): void
     {
         /**
          * Don't need these for Laravel tests.

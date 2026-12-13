@@ -138,3 +138,137 @@ it('gives a nested entry added through a draft a complete first revision on a mu
 
     expect(nestedEntryTitles(nestedEntry($page, 'blocks', 0), 'innerBlocks'))->toBe(['Child']);
 });
+
+/**
+ * @return array{0: EntryElement, 1: EntryElement, 2: Site, 3: list<EntryElement>}
+ */
+function outdatedDraftMultiSiteFixture(): array
+{
+    actingAs(User::factory()->admin()->create());
+
+    $secondSite = Site::factory()->create();
+    Sites::refreshSites();
+
+    $blockEntryType = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $matrixField = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$blockEntryType->id], 'propagationMethod' => 'none'],
+    ]);
+    Fields::refreshFields();
+
+    $pageEntryType = EntryTypeModel::factory()->withField($matrixField)->create(['hasTitleField' => true]);
+    EntryTypes::refreshEntryTypes();
+
+    $section = Section::factory()
+        ->withEntryTypes($pageEntryType)
+        ->withSites($secondSite)
+        ->create([
+            'type' => SectionType::Channel,
+            'enableVersioning' => true,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+
+    $page = EntryModel::factory()
+        ->forSection($section)
+        ->forEntryType($pageEntryType)
+        ->createElement(['title' => 'Page']);
+    $page->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'P1'],
+        'new2' => ['type' => 'block', 'title' => 'P2'],
+    ]);
+    expect(Elements::saveElement($page))->toBeTrue();
+
+    $otherSitePage = EntryElement::find()->id($page->id)->siteId($secondSite->id)->status(null)->one();
+    $otherSitePage->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'X'],
+        'new2' => ['type' => 'block', 'title' => 'Y'],
+        'new3' => ['type' => 'block', 'title' => 'Z'],
+    ]);
+    expect(Elements::saveElement($otherSitePage))->toBeTrue();
+
+    travel(1)->minutes();
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($page, auth()->id());
+    $draft->title = 'Page A';
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    return [$page, $draft, $secondSite, otherSiteBlocks($page, $secondSite)];
+}
+
+/**
+ * @return list<EntryElement>
+ */
+function otherSiteBlocks(EntryElement $owner, Site $site): array
+{
+    return EntryElement::find()
+        ->ownerId($owner->id)
+        ->fieldId(Fields::getFieldByHandle('blocks')->id)
+        ->siteId($site->id)
+        ->drafts($owner->getIsDraft() ? null : false)
+        ->status(null)
+        ->all();
+}
+
+/**
+ * @param  list<EntryElement>  $blocks
+ * @return array<string, mixed>
+ */
+function reorderedBlocks(array $blocks): array
+{
+    return [
+        'sortOrder' => array_map(fn (EntryElement $block) => $block->id, $blocks),
+        'entries' => collect($blocks)->mapWithKeys(fn (EntryElement $block) => [$block->id => ['type' => 'block']])->all(),
+    ];
+}
+
+function publishOtherSiteBlockOrder(EntryElement $page, Site $site, array $blocks): void
+{
+    travel(1)->minutes();
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft(
+        EntryElement::find()->id($page->id)->siteId($site->id)->status(null)->one(),
+        auth()->id(),
+    );
+    $draft->setFieldValue('blocks', reorderedBlocks($blocks));
+    expect(Elements::saveElement($draft))->toBeTrue();
+    app(Drafts::class)->applyDraft($draft);
+}
+
+function applyPrimarySiteDraft(EntryElement $draft): EntryElement
+{
+    travel(1)->minutes();
+
+    return app(Drafts::class)->applyDraft(
+        EntryElement::find()->id($draft->id)->siteId(Sites::getPrimarySite()->id)->drafts()->status(null)->one(),
+    );
+}
+
+it('keeps the nested entry order published for another site when applying an outdated draft', function () {
+    [$page, $draft, $secondSite, [$x, $y, $z]] = outdatedDraftMultiSiteFixture();
+
+    publishOtherSiteBlockOrder($page, $secondSite, [$x, $z, $y]);
+    expect(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['X', 'Z', 'Y']);
+
+    $page = applyPrimarySiteDraft($draft);
+
+    expect($page->title)->toBe('Page A')
+        ->and(nestedEntryTitles($page, 'blocks'))->toBe(['P1', 'P2'])
+        ->and(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['X', 'Z', 'Y']);
+});
+
+it('keeps an outdated draft’s own nested entry order for another site when applying it', function () {
+    [$page, $draft, $secondSite, [$x, $y, $z]] = outdatedDraftMultiSiteFixture();
+
+    $otherSiteDraft = EntryElement::find()->id($draft->id)->siteId($secondSite->id)->drafts()->status(null)->one();
+    $otherSiteDraft->setFieldValue('blocks', reorderedBlocks([$z, $y, $x]));
+    expect(Elements::saveElement($otherSiteDraft))->toBeTrue();
+
+    publishOtherSiteBlockOrder($page, $secondSite, [$x, $z, $y]);
+
+    $page = applyPrimarySiteDraft($draft);
+
+    expect(array_column(otherSiteBlocks($page, $secondSite), 'title'))->toBe(['Z', 'Y', 'X']);
+});

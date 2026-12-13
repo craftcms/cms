@@ -75,6 +75,36 @@ it('updates stale live, pending, and expired entry statuses', function () {
         ->and(DB::table(Table::ENTRIES)->where('id', $expired->id)->value('status'))->toBe(EntryElement::STATUS_EXPIRED);
 });
 
+it('treats entries without a post date as pending', function () {
+    DateTimeHelper::pause(new DateTime('2026-03-24 12:00:00', new DateTimeZone('UTC')));
+
+    $storedLive = EntryModel::factory()
+        ->forSection($this->section)
+        ->forEntryType($this->entryType)
+        ->create([
+            'status' => EntryElement::STATUS_LIVE,
+            'expiryDate' => null,
+        ]);
+
+    $pastExpiry = EntryModel::factory()
+        ->forSection($this->section)
+        ->forEntryType($this->entryType)
+        ->create([
+            'status' => EntryElement::STATUS_PENDING,
+            'expiryDate' => '2026-03-24 11:00:00',
+        ]);
+
+    DB::table(Table::ENTRIES)->whereIn('id', [$storedLive->id, $pastExpiry->id])->update(['postDate' => null]);
+
+    $this->artisan('craft:update-statuses')
+        ->expectsOutputToContain("Updating entry ({$storedLive->id})")
+        ->doesntExpectOutputToContain("Updating entry ({$pastExpiry->id})")
+        ->assertSuccessful();
+
+    expect(DB::table(Table::ENTRIES)->where('id', $storedLive->id)->value('status'))->toBe(EntryElement::STATUS_PENDING)
+        ->and(DB::table(Table::ENTRIES)->where('id', $pastExpiry->id)->value('status'))->toBe(EntryElement::STATUS_PENDING);
+});
+
 it('supports the legacy aliases', function (string $command) {
     $this->artisan($command)->assertSuccessful();
 })->with([

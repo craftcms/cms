@@ -103,7 +103,7 @@ readonly class SettingsUi
                         'publicKey' => '`PASSPORT_PUBLIC_KEY`',
                     ]))->variant('warning'),
                 ]),
-                MarkdownContent::make('mcp-authenticated-description', t('Lets MCP clients act as a Craft user after the user signs in and approves access. Any active user can sign in. Tools still check their permissions.')),
+                MarkdownContent::make('mcp-authenticated-description', t('Lets MCP clients act as a Craft user after the user signs in and approves access. Admins and users with the “Access the authenticated MCP server” permission can sign in. Tools still check their permissions.')),
                 Field::make(t('Enable the Authenticated MCP Server'), Lightswitch::make('enabled')->reactive()),
                 Field::make(t('Endpoint'), Text::make('route')->monospace()->reactive())
                     ->instructions(t('The app-relative path MCP clients connect to, such as `/mcp`.'))

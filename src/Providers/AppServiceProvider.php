@@ -97,14 +97,15 @@ class AppServiceProvider extends ServiceProvider
         // The control panel sets these from JavaScript, so they can't be encrypted.
         EncryptCookies::except([Theme::COOKIE, Theme::PREFERENCE_COOKIE]);
 
-        AuthenticationException::redirectUsing(function () {
-            $loginPath = Cms::config()->routing->getLoginPath();
-
-            if (! request()->isCpRequest() && $loginPath !== false) {
-                return Url::siteUrl($loginPath);
+        AuthenticationException::redirectUsing(function (Request $request) {
+            if ($request->isCpRequest()) {
+                return Url::cpUrl(CpAuthPath::Login->value);
             }
 
-            return Url::cpUrl(CpAuthPath::Login->value);
+            // Without a login path, site guests get a 401, since the control panel's login URL would reveal `cpTrigger`
+            $loginPath = Cms::config()->routing->getLoginPath();
+
+            return $loginPath !== false ? Url::siteUrl($loginPath) : null;
         });
 
         // After every provider has booted, so it runs after Octane's own listeners give services the new sandbox.

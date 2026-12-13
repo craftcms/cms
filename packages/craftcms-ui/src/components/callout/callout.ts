@@ -236,22 +236,30 @@ export default class CraftCallout extends Paddable(LitElement, {
 
     const content = html`
       <div class="callout__body">
-        ${hasIcon
-          ? html`<span class="callout__icon">
-              <span class="callout__strut" aria-hidden="true">&#8203;</span>
-              <slot name="icon">
-                ${this.resolvedIcon
-                  ? html`<craft-icon name="${this.resolvedIcon}"></craft-icon>`
-                  : nothing}
-              </slot>
-            </span>`
-          : nothing}
+        ${
+          hasIcon
+            ? html`<span class="callout__icon">
+                <span class="callout__strut" aria-hidden="true">&#8203;</span>
+                <slot name="icon">
+                  ${
+                    this.resolvedIcon
+                      ? html`<craft-icon
+                          name="${this.resolvedIcon}"
+                        ></craft-icon>`
+                      : nothing
+                  }
+                </slot>
+              </span>`
+            : nothing
+        }
         <div class="callout__text">
-          ${hasTitle
-            ? html`<div class="callout__title">
-                <slot name="title">${this.label}</slot>
-              </div>`
-            : nothing}
+          ${
+            hasTitle
+              ? html`<div class="callout__title">
+                  <slot name="title">${this.label}</slot>
+                </div>`
+              : nothing
+          }
 
           <div class="callout__description">
             <slot></slot>
@@ -259,9 +267,11 @@ export default class CraftCallout extends Paddable(LitElement, {
         </div>
       </div>
 
-      ${hasAction
-        ? html`<div class="callout__action"><slot name="action"></slot></div>`
-        : nothing}
+      ${
+        hasAction
+          ? html`<div class="callout__action"><slot name="action"></slot></div>`
+          : nothing
+      }
     `;
 
     return html`
@@ -277,10 +287,14 @@ export default class CraftCallout extends Paddable(LitElement, {
           'callout--has-action': hasAction,
         })}"
       >
-        ${hasDismiss
-          ? html`<div class="callout__content">${content}</div>
-              <div class="callout__dismiss"><slot name="dismiss"></slot></div>`
-          : content}
+        ${
+          hasDismiss
+            ? html`<div class="callout__content">${content}</div>
+                <div class="callout__dismiss">
+                  <slot name="dismiss"></slot>
+                </div>`
+            : content
+        }
       </div>
     `;
   }

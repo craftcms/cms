@@ -33,6 +33,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -126,6 +127,28 @@ it('preserves configured upload defaults when the event does not override them',
     expect($stored->disk)->toBe('upload-parts')
         ->and($stored->uploader)->toBe('custom');
     Event::assertDispatchedTimes(UploadSessionStarting::class, 1);
+});
+
+it('does not keep a session or the uploaders resources when starting fails', function () {
+    $uploader = Mockery::mock(Uploader::class);
+    $uploader->shouldReceive('start')->once()->andThrow(new RuntimeException('CreateMultipartUpload failed.'));
+    $uploader->shouldReceive('start')->once()->andReturn(new UploadSetup(
+        chunkSize: 0,
+        state: ['uploadId' => 'multipart-id'],
+        transportType: 'custom',
+        transportOptions: [],
+    ));
+    $uploader->shouldReceive('abort')->once()->withArgs(fn (UploadSession $session) => $session->state === ['uploadId' => 'multipart-id']);
+    app(Uploaders::class)->extend('custom', fn () => $uploader);
+    Cms::config()->assets->uploader = 'custom';
+    $this->withoutExceptionHandling();
+
+    $request = ['filename' => 'example.txt', 'size' => 6, 'folderId' => $this->folder->id];
+    expect(fn () => postJson(action([UploadSessionController::class, 'store']), $request))
+        ->toThrow(RuntimeException::class, 'CreateMultipartUpload failed.')
+        ->and(fn () => postJson(action([UploadSessionController::class, 'store']), $request))
+        ->toThrow(HttpException::class, 'The uploader returned an invalid chunk size.')
+        ->and(UploadSession::count())->toBe(0);
 });
 
 it('negotiates tus, resumes short requests, and completes idempotently', function () {

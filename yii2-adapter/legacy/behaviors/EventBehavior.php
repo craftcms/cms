@@ -23,7 +23,6 @@ class EventBehavior extends Behavior
     /**
      * @param array<string,callable> $events Event name/handler pairs
      * @param bool $once Whether the events should only be handled once for the owner object
-     * @param array $config
      */
     public function __construct(
         private readonly array $events,

@@ -3,6 +3,7 @@ import type CraftActionMenu from './action-menu.js';
 import type CraftActionItem from '../action-item/action-item.js';
 import type {ActionMenuItem} from './action-menu.types.js';
 import './action-menu.js';
+import '../tooltip/tooltip.js';
 
 /**
  * Parses markup inertly and appends the complete subtree, matching how
@@ -86,6 +87,33 @@ describe('slot-based content added after setup', () => {
 
     expect(element.open).toBe(false);
     expect(changed).toBe(added);
+  });
+});
+
+describe('slotted invoker', () => {
+  it("keeps the invoker's own ID, so a tooltip can name it", async () => {
+    const element = await createFromMarkup(`
+      <div>
+        <craft-action-menu>
+          <button slot="invoker" type="button" id="row-actions"></button>
+          <div slot="content">
+            <craft-action-item>Remove</craft-action-item>
+          </div>
+        </craft-action-menu>
+        <craft-tooltip for="row-actions" invoker-relation="label">Actions</craft-tooltip>
+      </div>
+    `);
+    const tooltip = document.querySelector('craft-tooltip')!;
+    await (tooltip as unknown as {updateComplete: Promise<unknown>})
+      .updateComplete;
+    const invoker = element.querySelector<HTMLElement>('[slot="invoker"]')!;
+    const labelIds = invoker.getAttribute('aria-labelledby')?.split(' ') ?? [];
+
+    expect(invoker.id).toBe('row-actions');
+    expect(invoker.getAttribute('aria-controls')).toMatch(/^content-/);
+    expect(
+      labelIds.map((id) => document.getElementById(id)?.textContent?.trim())
+    ).toContain('Actions');
   });
 });
 

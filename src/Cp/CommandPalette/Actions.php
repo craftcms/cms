@@ -194,7 +194,7 @@ class Actions
                     ]);
             }
 
-            if ($schedulerRunning && $release->status === ReleaseStatus::Draft && $user->can('publish', $release)) {
+            if ($schedulerRunning && $user->can('schedule', $release)) {
                 $actions[] = new CommandPaletteItem()
                     ->id("schedule-release-$release->id")
                     ->label(t('Schedule {release}', ['release' => $release->name]))

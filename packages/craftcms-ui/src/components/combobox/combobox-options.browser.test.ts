@@ -162,7 +162,12 @@ it.each([
     await vi.waitFor(() =>
       expect(listbox.querySelectorAll('craft-option')).toHaveLength(2)
     );
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await control.updateComplete;
+    await Promise.all(
+      [...control.querySelectorAll('craft-option')].map(
+        (option) => option.updateComplete
+      )
+    );
 
     const field = control.getBoundingClientRect();
     const list = listbox.getBoundingClientRect();
@@ -185,13 +190,13 @@ it('opens and closes its options from the chevron, focusing the textbox', async 
   const chevron = control.shadowRoot!.querySelector<HTMLElement>('.indicator')!;
 
   await userEvent.click(chevron);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await control.updateComplete;
 
   expect(document.activeElement).toBe(control.querySelector('input'));
   expect(control.open).toBe(true);
 
   await userEvent.click(chevron);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await control.updateComplete;
 
   expect(control.open).toBe(false);
 });

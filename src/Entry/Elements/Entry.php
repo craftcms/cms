@@ -70,6 +70,7 @@ use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
@@ -1849,9 +1850,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
     public function workflow(): ?Workflow
     {
-        $workflowId = $this->getSection()?->workflowId;
-
-        return $workflowId === null ? null : Workflow::find($workflowId);
+        return $this->getSection()?->getWorkflow();
     }
 
     /**
@@ -3029,8 +3028,8 @@ JS;
                 $this->status = $status;
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($model->getDirty());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys(Arr::only($model->getDirty(), ['typeId', 'postDate', 'expiryDate']));
             $model->save();
 
             // save authors
@@ -3038,9 +3037,12 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (! $isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);
@@ -3149,6 +3151,18 @@ JS;
         ];
 
         if ($this->structureId) {
+            // Deleting other entries in the same batch may have shifted this one's position since it was loaded
+            $node = StructureElementModel::query()
+                ->where('structureId', $this->structureId)
+                ->where('elementId', $this->id)
+                ->first();
+
+            if ($node) {
+                $this->lft = $node->lft;
+                $this->rgt = $node->rgt;
+                $this->level = $node->level;
+            }
+
             // Remember the parent ID, in case the entry needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)

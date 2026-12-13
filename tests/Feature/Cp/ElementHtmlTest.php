@@ -22,6 +22,7 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\Asset\ControlPanelAssetTransformDriver;
 use CraftCms\Cms\Tests\TestClasses\Field\ModeThumbnailField;
@@ -61,6 +62,20 @@ describe('elementChipHtml', function () {
             ->and($html)->not->toContain('slot="thumbnail"')
             ->and($html)->toContain('"showThumb":true');
     });
+
+    it('prompts a user’s copy-URL menu item with the URL it copies', function (Closure $user, string $label, string $prompt) {
+        $html = $this->elementHtml->elementChipHtml($user(), ['showActionMenu' => true]);
+
+        $dom = new DOMDocument;
+        $dom->loadHTML('<?xml encoding="utf-8" ?>'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $item = new DOMXPath($dom)->query(sprintf('//craft-action-item[normalize-space(.)="%s"]', $label))->item(0);
+
+        expect($item)->not->toBeNull()
+            ->and(Json::decode($item->getAttribute('action'))['detail']['behavior']['prompt'])->toBe($prompt);
+    })->with([
+        'activation' => [fn () => UserModel::factory()->pending()->createElement(['password' => null]), 'Copy activation URL…', 'Copy the activation URL'],
+        'password reset' => [fn () => UserModel::factory()->createElement(), 'Copy password reset URL…', 'Copy the password reset URL'],
+    ]);
 
     it('renders field and index variants with expected controls', function () {
         $user = User::findOne(1);
@@ -199,6 +214,15 @@ describe('elementCardHtml', function () {
             expect($separate)->toBe('');
         }
     })->with(['fit provider' => 'fit', 'crop-only provider' => 'crop']);
+
+    it('hides the action menu of a card whose only action is Edit, which its edit button covers', function (Closure $element, bool $hidden) {
+        $html = $this->elementHtml->elementCardHtml($element(), ['showActionMenu' => true]);
+
+        expect($html)->toContainTag('craft-action-menu', ['hidden' => $hidden]);
+    })->with([
+        'the current user, with only Edit' => [fn () => User::findOne(1), true],
+        'an entry, with View and Copy too' => [fn () => Entry::factory()->createElement(), false],
+    ]);
 
     it('renders hidden input in field context', function () {
         $user = User::findOne(1);

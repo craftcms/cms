@@ -1,3 +1,4 @@
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {
   createApp,
   defineComponent,
@@ -2856,7 +2857,7 @@ describe('useElementEditor', () => {
     editor.save();
     editor.save();
     allow(true);
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
 
     expect(beforeSave).toHaveBeenCalledOnce();
     expect(save.calls()).toBe(1);
@@ -2877,7 +2878,7 @@ describe('useElementEditor', () => {
     app!.unmount();
     app = undefined;
     allow(true);
-    await new Promise((resolve) => setTimeout(resolve));
+    await flushPromises();
 
     expect(save.calls()).toBe(0);
   });

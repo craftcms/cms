@@ -116,6 +116,7 @@ class Asset extends BaseElementLinkType
 
                     return Gate::check("viewAssets:$volumeUid");
                 })
+                ->values()
                 ->all();
         }
 

@@ -189,4 +189,17 @@ describe('modifyQuery', function () {
             expect($query->count())->toBe(2);
         });
     });
+
+    describe('unknown operator', function () {
+        it('ignores the rule', function () {
+            createEntryWithTitle('Hello');
+            createEntryWithTitle('Goodbye');
+
+            $condition = createTitleConditionWithRule('*=', 'Hello');
+            $query = Entry::find();
+            $condition->modifyQuery($query);
+
+            expect($query->count())->toBe(2);
+        });
+    });
 });

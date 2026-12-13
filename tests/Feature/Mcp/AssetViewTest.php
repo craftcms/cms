@@ -134,7 +134,7 @@ it('rejects files that aren’t images', function (): void {
 it('only shows and downloads assets the user can view', function (string $tool, array $arguments): void {
     $asset = ($this->createAsset)('private.png', ($this->image)(10, 10, 'png'));
     $this->user->update(['admin' => false]);
-    app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($this->user->id, ['accessCp', 'accessMcp']);
     $arguments = array_map(fn (mixed $value): mixed => $value === 'ID' ? $asset->id : ($value === ['ID'] ? [$asset->id] : $value), $arguments);
 
     $result = ($this->call)($tool, $arguments);
@@ -186,7 +186,7 @@ it('returns single-use download URLs for the user that work on the MCP endpoint'
 it('only downloads files for active users who can still view the asset', function (): void {
     $asset = ($this->createAsset)('notes.txt', 'Private notes', 'text');
     $user = User::factory()->create(['admin' => false]);
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
     $download = function (int $userId) use ($asset) {
         $token = app(RouteTokens::class)->createToken([
             ActionRoute::uriForSegments(['assets', 'download-file'], false),
@@ -198,7 +198,7 @@ it('only downloads files for active users who can still view the asset', functio
 
     $download($user->id)->assertNotFound();
 
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', "viewAssets:{$this->volume->uid}", "viewPeerAssets:{$this->volume->uid}"]);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp', "viewAssets:{$this->volume->uid}", "viewPeerAssets:{$this->volume->uid}"]);
     expect($download($user->id)->assertOk()->streamedContent())->toBe('Private notes');
 
     $user->update(['suspended' => true]);

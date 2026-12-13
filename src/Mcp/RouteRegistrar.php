@@ -102,9 +102,12 @@ readonly class RouteRegistrar
             'craft.mcp.public' => $publicRoute,
         ]);
 
+        // Without a control panel trigger, every request is a control panel request
+        $allCp = trim((string) Cms::config()->routing->cpTrigger, '/') === '';
+
         foreach (array_unique($paths) as $name => $path) {
             $authenticated = $path === $route || $path === $authorizationRoute;
-            $this->registerEndpoint($name, $path, $authenticated, $path === $publicRoute, $settings->isCpRoute($path));
+            $this->registerEndpoint($name, $path, $authenticated, $path === $publicRoute, $allCp || $settings->isCpRoute($path));
         }
 
         if ($route !== null) {

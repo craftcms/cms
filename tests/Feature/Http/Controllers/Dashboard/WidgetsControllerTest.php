@@ -435,3 +435,18 @@ it('puts back a reset dashboard once, as it was', function () {
 
     postJson(action([WidgetsController::class, 'undoReset']))->assertUnprocessable();
 });
+
+test('refreshing settings rejects element ID templates in a posted condition', function () {
+    postJson(action([WidgetsController::class, 'refreshSettings']), [
+        'type' => RecentEntries::class,
+        'namespace' => 'settings',
+        'settings' => [
+            'condition' => [
+                'conditionRules' => [
+                    ['class' => AuthorConditionRule::class, 'operator' => 'in', 'elementIds' => '{{ currentUser.id }}'],
+                ],
+            ],
+        ],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrorFor('condition');
+});

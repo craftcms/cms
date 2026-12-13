@@ -45,9 +45,6 @@ class QueueLogBehavior extends VerboseBehavior
         ];
     }
 
-    /**
-     * @param ExecEvent $event
-     */
     public function beforeExec(ExecEvent $event): void
     {
         if (!$this->_jobExecuted) {
@@ -111,8 +108,6 @@ class QueueLogBehavior extends VerboseBehavior
 
     /**
      * Returns the job execution time in seconds.
-     *
-     * @return string
      */
     private function _formattedDuration(): string
     {

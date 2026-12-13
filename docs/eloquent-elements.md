@@ -59,7 +59,7 @@ Everything else has a default, derived from the model. Override a method on the 
 | `displayName()` | The model's class name, in words | Customer | Order Line |
 | `pluralDisplayName()` | The plural of `displayName()` | Customers | Order Lines |
 | `refHandle()` | The model's class name, kebab-cased | `customer` | `order-line` |
-| `labelAttribute()` | The model's `name` column, or else its `title` column | `name` | — |
+| `labelAttribute()` | The model's `name` column, or else its `title` column, unless it's in the model's `$hidden` property | `name` | — |
 | `modelAttributes()` | Every column but the primary key, the timestamps, the soft-delete column, and any named like one of the element's own properties | `name`, `email`, `company` | |
 | `cpIndexUri()` | The plural of `refHandle()` | `customers` | `order-lines` |
 | `cpNavIcon()` | `database` | | |
@@ -84,7 +84,7 @@ Request input is assigned to model attributes only when the model allows them to
 
 A column named like one of the element's own properties, such as `title`, `enabled`, `slug` or `uri`, isn't exposed, because the element's property would always win. Read it from the model: `$customer->getModel()->title`. A `title` column can still be the label, and is still searchable.
 
-Attributes in the model's `$hidden` property are left out when the element is serialized or looped over, as they are from the model itself. They aren't offered as index columns or sort options, and aren't added to the search index.
+Attributes in the model's `$hidden` property are left out when the element is serialized or looped over, as they are from the model itself. They aren't offered as index columns or sort options, aren't used as the element's label, and aren't added to the search index.
 
 ### Validation
 
@@ -122,7 +122,7 @@ The join applies the model's global scopes, so a tenant scope (for example) limi
 
 Two more helpers work from a model instance:
 
-- `Customer::findForModel($model)` returns the model's element, including a trashed one, or `null`. It ignores the model's global scopes.
+- `Customer::findForModel($model)` returns the model's element, including a trashed or archived one, or `null`. It ignores the model's global scopes.
 - `Customer::fromModel($model)` returns the model's element, or a new unsaved one.
 
 ## Writes from the app
@@ -145,12 +145,14 @@ When the element writes the model, or the model's event updates the element, the
 
 Every model write also saves its element. For bulk imports of many rows, consider how much work that adds.
 
-The model is written first, and its element is saved after. If saving the element fails, the model's write stays unless the app made it inside a database transaction, and the model row is left without an element. So is any row written while its events were muted (`withoutEvents()`, `saveQuietly()`, query builder updates), or before its element type was registered. Create the missing elements with:
+The model is written first, and its element is saved after. If saving the element fails, the model's write stays unless the app made it inside a database transaction, and the model row is left without an element. So is any row written while its events were muted (`withoutEvents()`, `saveQuietly()`, query builder updates), or before its element type was registered. Likewise, a row deleted without its events, by a query builder `delete()` or in SQL, leaves its element behind, out of element queries. A new row created with the deleted row's key gets an element of its own, and the old one is deleted. A query builder `delete()` or `restore()` on a soft-deleting model doesn't trash or restore the element either. Create the missing elements, trash and restore elements to match their rows, and delete the ones whose rows are gone with:
 
 ```sh
 php artisan craft:eloquent-elements:sync
 php artisan craft:eloquent-elements:sync customer
 ```
+
+The command only restores elements whose `trashBehavior()` is `ModelTrashBehavior::SoftDelete`. With `Keep`, a live row's element can be in the trash on purpose.
 
 ## Deleting and the trash
 
@@ -159,9 +161,9 @@ What happens to the model when the element is moved to the trash depends on `tra
 | Behavior | Element trashed | Element restored | Element hard-deleted |
 | --- | --- | --- | --- |
 | `ModelTrashBehavior::SoftDelete` | Model soft-deleted | Model restored | Model force-deleted |
-| `ModelTrashBehavior::Keep` | Model left alone | — | Model deleted |
+| `ModelTrashBehavior::Keep` | Model left alone | Model restored, if the app soft-deleted it | Model deleted |
 
-The default is `SoftDelete` when the model uses `SoftDeletes`, and `Keep` otherwise. With `Keep`, a trashed customer stays visible to the app until the element is hard-deleted.
+The default is `SoftDelete` when the model uses `SoftDeletes`, and `Keep` otherwise. With `Keep`, a trashed customer stays visible to the app until the element is hard-deleted. If the model uses `SoftDeletes` and the app soft-deletes it, the element still moves to the trash, and restoring either one restores the other.
 
 Garbage collection hard-deletes trashed elements once their soft-delete duration is up, and deletes their models with them.
 
@@ -177,9 +179,9 @@ Registering a type adds three routes beneath its `cpIndexUri()`. Their names sta
 | `customers/new` | Creates a new element's draft, then opens its editor |
 | `customers/{id}` | The element's editor |
 
-The editor sits beneath the index, so its nav item stays selected and its breadcrumbs lead back to the index. The edit route only opens elements of its own type.
+The editor sits beneath the index, so its nav item stays selected and its breadcrumbs lead back to the index. Saving or deleting an element returns to the index it was opened from, or else to the type’s own index. The edit route only opens elements of its own type.
 
-Return `null` from `cpIndexUri()` for a type without an index page or nav item. Its elements are then edited at the generic `edit/{id}` URL.
+Return `null` from `cpIndexUri()` for a type without an index page or nav item. Its elements are then edited at the generic `edit/{id}` URL, and saving or deleting one returns to the `postCpLoginRedirect` page, the dashboard by default.
 
 Registering a type whose index URI another control panel route already answers throws, such as `users` for a model named `User`. Override `cpIndexUri()` to give it another.
 

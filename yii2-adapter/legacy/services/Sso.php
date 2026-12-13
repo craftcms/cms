@@ -93,7 +93,6 @@ class Sso extends Component
 
     /**
      * Constructor
-     * @param array $config
      */
     public function __construct(array $config = [])
     {
@@ -134,7 +133,6 @@ class Sso extends Component
     }
 
     /**
-     * @param array $configs
      * @return MemoizableArray<ProviderInterface>
      * @throws InvalidConfigException
      */
@@ -151,8 +149,6 @@ class Sso extends Component
     /**
      * Creates an auth provider from a given config.
      *
-     * @param mixed $config
-     * @return ProviderInterface
      * @throws InvalidConfigException
      */
     public function createAuthProvider(mixed $config): ProviderInterface
@@ -188,8 +184,6 @@ class Sso extends Component
     /**
      * Returns an auth provider by its handle.
      *
-     * @param string $handle
-     * @return ProviderInterface|null
      */
     public function findProviderByHandle(string $handle): ?ProviderInterface
     {
@@ -199,8 +193,6 @@ class Sso extends Component
     /**
      * Returns an auth provider by its handle.
      *
-     * @param string $handle
-     * @return ProviderInterface
      * @throws AuthProviderNotFoundException
      */
     public function getProviderByHandle(string $handle): ProviderInterface
@@ -216,9 +208,6 @@ class Sso extends Component
     /**
      * Find a user based on the identity provider and identity id
      *
-     * @param ProviderInterface $provider
-     * @param string $idpIdentifier
-     * @return User|null
      */
     public function findUser(ProviderInterface $provider, string $idpIdentifier): ?User
     {
@@ -232,10 +221,6 @@ class Sso extends Component
     /**
      * Assigns a user to an identity
      *
-     * @param User $user
-     * @param ProviderInterface $provider
-     * @param string $idpIdentifier
-     * @return bool
      */
     public function linkUserToIdentity(User $user, ProviderInterface $provider, string $idpIdentifier): bool
     {
@@ -249,11 +234,6 @@ class Sso extends Component
     }
 
     /**
-     * @param ProviderInterface $provider
-     * @param User $user
-     * @param int|null $sessionDuration
-     * @param bool $rememberMe
-     * @return bool
      * @throws SsoFailedException
      */
     public function loginUser(ProviderInterface $provider, User $user, ?int $sessionDuration = null, bool $rememberMe = false): bool
@@ -283,8 +263,6 @@ class Sso extends Component
     /**
      * Returns whether the given user ID has an associated SSO identity.
      *
-     * @param int $userId
-     * @return bool
      * @since 5.7.8
      */
     public function identityExists(int $userId): bool
