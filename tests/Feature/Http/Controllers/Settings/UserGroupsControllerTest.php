@@ -5,7 +5,6 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Settings\Users\UserGroupsController;
-use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\UserPermissions;
@@ -23,6 +22,7 @@ use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\DomCrawler\Crawler;
 
+use function CraftCms\Cms\cp_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\delete;
 use function Pest\Laravel\deleteJson;
@@ -72,6 +72,9 @@ test('create requires pro edition', function () {
     config()->set('app.debug', false);
 
     get(action([UserGroupsController::class, 'create']))->assertNotFound();
+    postJson(action([UserGroupsController::class, 'store']), ['name' => 'Editors', 'handle' => 'editors'])->assertNotFound();
+    deleteJson(action([UserGroupsController::class, 'destroy'], [UserGroups::getTeamGroup()->id]))->assertNotFound();
+    expect(UserGroups::getGroupByHandle('editors'))->toBeNull();
 
     Edition::set(Edition::Pro);
 
@@ -273,9 +276,6 @@ it('can delete a group', function (bool $json) {
 
 it('checks permission elevation before saving group metadata', function (array $initialPermissions, array $permissions, bool $confirmed, bool $allowed, bool $team = false) {
     Edition::set($team ? Edition::Team : Edition::Pro);
-    if ($team) {
-        $this->withoutMiddleware(RequireEdition::class);
-    }
 
     config()->set('auth.password_timeout', 300);
     $this->withSession(['auth.password_confirmed_at' => $confirmed ? now()->unix() : now()->subMinutes(10)->unix()]);
@@ -292,7 +292,7 @@ it('checks permission elevation before saving group metadata', function (array $
     $originalConfig = $projectConfig->get();
     Event::fake([UserGroupSaving::class, UserGroupSaved::class, UserGroupPermissionsSaved::class]);
 
-    $response = postJson(action([UserGroupsController::class, 'store']), [
+    $response = postJson($team ? cp_url("settings/users/groups/$group->id") : action([UserGroupsController::class, 'store']), [
         'id' => $group->id,
         'name' => 'Updated group',
         'handle' => 'updatedGroup',
