@@ -1626,6 +1626,26 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
+  it('keeps a failed save’s errors over the page’s once the next save clears them', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    // A slideout keeps the payload it loaded when a save fails.
+    await save.fail(page, page.props, {title: 'Title is too long.'});
+    // The next save starts by clearing them, as `useSettingsSave()` does.
+    editor.form.clearErrors();
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual([]);
+
+    save.restore();
+  });
+
   it('reloads the owner when another tab reorders the same draft, but not an unrelated draft', async () => {
     const slideout = slideoutController();
     mount(payload({draftId: 7}), slideout);

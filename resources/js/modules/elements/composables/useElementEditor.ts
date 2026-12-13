@@ -333,9 +333,10 @@ export function useElementEditor({
   // loaded. Dropped again as soon as a visit brings a newer payload.
   const savedScreen = shallowRef<Partial<ElementEditPayload> | null>(null);
   /**
-   * Whether a save went through without replacing the payload it was made
-   * from, as one that keeps a slideout open can. Its lack of errors then
-   * supersedes the payload's own, such as a prevalidated editor's.
+   * Whether a save answered without replacing the payload it was made from,
+   * as one that keeps a slideout open can. Its errors, or its lack of them,
+   * then supersede the payload's own, such as a prevalidated editor's, even
+   * once the next save clears them.
    */
   const submitted = shallowRef(false);
   /** The field layout payload a submission went out from. */
@@ -1086,6 +1087,7 @@ export function useElementEditor({
       },
       onError: (data) => {
         pendingRelease.value = null;
+        submitted.value = loadedPayload().ui === submittedFrom;
 
         if (data?.message) {
           showError(data.message);
