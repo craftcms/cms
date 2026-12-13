@@ -22,6 +22,7 @@
 - Fixed an error that occurred when setting a variable with `craft:env:show NAME=value`. ([#21684](https://github.com/craftcms/cms/pull/21684))
 - Fixed a bug where inline-edited drafts’ validation errors weren’t shown on their element index rows. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed an error that occurred when saving inline-edited elements that failed validation on attributes that weren’t edited. ([#21685](https://github.com/craftcms/cms/pull/21685))
+- Fixed an error that occurred when moving an entry to a section that didn’t support the entry’s primary site. ([#21686](https://github.com/craftcms/cms/pull/21686))
 - Fixed a bug where `craft:migrate:all --pretend` toggled maintenance mode and updated the stored Craft and plugin versions. ([#21688](https://github.com/craftcms/cms/pull/21688))
 
 ## 6.0.0-beta.4 - 2026-12-10
