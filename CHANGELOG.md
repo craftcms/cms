@@ -27,6 +27,7 @@
 - Fixed a bug where relational fields offered to paste elements their criteria excluded by ID. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Author” condition rules whose IDs resolved to nothing excluded entries from queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
 - Fixed a bug where “Uploaded By” condition rules matched assets by uploaders other than the first one listed, unlike their queries. ([#21687](https://github.com/craftcms/cms/pull/21687))
+- Fixed a bug where uploaded images’ other sites could keep a copy of their own site’s alt text, rather than getting the alt text embedded in their language. ([#21694](https://github.com/craftcms/cms/pull/21694))
 - Fixed a bug where the control panel edit URLs of nested entries edited in a draft opened the live entries. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed a bug where all nested entry cards in a restored revision were marked as edited. ([#21695](https://github.com/craftcms/cms/pull/21695))
 
