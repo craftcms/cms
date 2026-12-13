@@ -188,6 +188,9 @@ abstract class BaseRelationField extends Field implements
         }
 
         if (!empty($value)) {
+            // Read the site before resolving target queries, which clear the active query
+            $siteId = ElementQuery::$activeQuery?->siteId;
+
             // The relations table only knows the field, not which instance holds each target,
             // so layouts with multiple instances look at the JSON values instead, as RelationalFieldConditionRule does
             $multiInstances = array_filter($instances, fn(self $instance): bool => self::isQueryConditionFieldMultiInstance([$instance]));
@@ -221,7 +224,6 @@ abstract class BaseRelationField extends Field implements
             }
 
             if (count($multiInstances) < count($instances)) {
-                $siteId = ElementQuery::$activeQuery?->siteId;
                 $parser = new ElementRelationParamParser([
                     'fields' => [
                         $field->handle => $field,

@@ -52,7 +52,7 @@ class RelationFieldInstanceQueryTest extends TestCase
     {
         parent::_before();
 
-        $this->field = new Entries(['name' => 'Related Entries', 'handle' => 'relatedEntries']);
+        $this->field = new Entries(['name' => 'Related Entries', 'handle' => 'relatedEntries', 'localizeRelations' => true]);
         if (!Craft::$app->getFields()->saveField($this->field)) {
             throw new RuntimeException('Could not save the field.');
         }
@@ -90,6 +90,10 @@ class RelationFieldInstanceQueryTest extends TestCase
         $this->section->setSiteSettings([
             new Section_SiteSettings([
                 'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'hasUrls' => false,
+            ]),
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getSiteByHandle('testSite1')->id,
                 'hasUrls' => false,
             ]),
         ]);
@@ -133,6 +137,24 @@ class RelationFieldInstanceQueryTest extends TestCase
         self::assertSame(
             array_map(fn(int $i): int => $this->sourceIds[$i], $expected),
             $query->ids(),
+        );
+    }
+
+    public function testKeepsTheQuerySiteWhenResolvingATargetQuery(): void
+    {
+        // Relate the single-instance layout entry in the primary site only
+        $entry = Entry::find()->id($this->sourceIds[3])->site('testSite1')->status(null)->one();
+        $entry->setFieldValue('firstEntries', []);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save the entry.');
+        }
+
+        // Resolving a target query with custom field params clears the active query
+        $target = Entry::find()->id($this->targetA)->status(null)->secondEntries(':empty:');
+
+        self::assertSame(
+            [$this->sourceIds[0]],
+            Entry::find()->site('testSite1')->id($this->sourceIds)->firstEntries($target)->orderBy('elements.id')->ids(),
         );
     }
 
