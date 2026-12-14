@@ -77,14 +77,15 @@ function createPageWithContentBlockInMatrix(): array
         ->create([
             'name' => 'Test Matrix Block',
             'handle' => 'testMatrixBlock',
-            'hasTitleField' => true,
+            'hasTitleField' => false,
+            'titleFormat' => '{id}',
+            'showSlugField' => true,
         ]);
 
     $result = EntryModel::factory()
         ->withField('testMatrix', Matrix::class, ['entryTypes' => [$blockEntryType->id]], value: [
             'new1' => [
                 'type' => $blockEntryType->handle,
-                'title' => 'Matrix block',
                 'fields' => [
                     'testBlock' => ['fields' => ['blockText' => 'original content']],
                 ],
@@ -95,14 +96,14 @@ function createPageWithContentBlockInMatrix(): array
     return [$result->element, $contentBlockField];
 }
 
-it('keeps only Matrix entries with edited Content Blocks after a live deletion', function (string $text, bool $edited) {
+it('keeps only edited Matrix entries with generated titles after a live deletion', function (string $text, ?string $slug, bool $edited) {
     $this->freezeSecond();
     [$page] = createPageWithContentBlockInMatrix();
     $entry = $page->testMatrix->one();
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($page, auth()->id());
     $draft->setFieldValueFromRequest('testMatrix', [
-        $entry->id => ['fields' => ['testBlock' => ['fields' => ['blockText' => $text]]]],
+        $entry->id => array_filter(['slug' => $slug, 'fields' => ['testBlock' => ['fields' => ['blockText' => $text]]]]),
     ]);
     expect(Elements::saveElement($draft))->toBeTrue();
     $copy = EntryElement::find()->ownerId($draft->id)->status(null)->one();
@@ -118,7 +119,14 @@ it('keeps only Matrix entries with edited Content Blocks after a live deletion',
     if ($edited) {
         expect($entries[0]->testBlock->blockText)->toBe($text);
     }
-})->with(['unchanged' => ['original content', false], 'edited' => ['Draft text', true]]);
+    if ($slug !== null) {
+        expect($entries[0]->slug)->toBe($slug);
+    }
+})->with([
+    'unchanged' => ['original content', null, false],
+    'edited Content Block' => ['Draft text', null, true],
+    'edited slug' => ['original content', 'custom-slug', true],
+]);
 
 /**
  * Reproduction test for https://github.com/craftcms/cms/issues/19543.

@@ -33,6 +33,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Exceptions\ElementNotFoundException;
 use CraftCms\Cms\Element\Queries\Exceptions\QueryAbortedException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\Field\MissingField;
@@ -796,6 +797,16 @@ readonly class ElementWrites
                     $userId = currentUser()?->getCraftUserId();
                     $timestamp = Query::prepareDateForDb(now());
 
+                    // A nested copy's ID can change its generated title and slug without an author edit.
+                    if ($element instanceof Entry && $element->getPrimaryOwnerId() && $element->getIsDerivative()) {
+                        if (! $element->getType()->hasTitleField) {
+                            $dirtyAttributes = array_diff($dirtyAttributes, ['title']);
+                        }
+                        if ($element->slug !== null && $element->slug === $element->ruleset->generatedSlug) {
+                            $dirtyAttributes = array_diff($dirtyAttributes, ['slug']);
+                        }
+                    }
+
                     foreach ($dirtyAttributes as $attributeName) {
                         DB::table(Table::CHANGEDATTRIBUTES)
                             ->upsert([
@@ -811,7 +822,7 @@ readonly class ElementWrites
                     if ($fieldLayout) {
                         foreach ($dirtyFields as $fieldHandle) {
                             // The children have now been saved, so their own edits are recorded.
-                            if (isset($unchangedStructure[$fieldHandle]) && ! ElementHelper::hasTrackedChanges($unchangedStructure[$fieldHandle])) {
+                            if (isset($unchangedStructure[$fieldHandle]) && ! ElementHelper::idsWithTrackedChanges($unchangedStructure[$fieldHandle])) {
                                 continue;
                             }
                             if (($field = $fieldLayout->getFieldByHandle($fieldHandle)) !== null) {

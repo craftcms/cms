@@ -42,6 +42,9 @@ class ElementRules extends Ruleset
 
     private ?string $uriPreparationError = null;
 
+    /** @internal */
+    public private(set) ?string $generatedSlug = null;
+
     #[Override]
     public function prepareForValidation(): void
     {
@@ -199,7 +202,8 @@ class ElementRules extends Ruleset
             }
 
             if ($slug === '') {
-                $this->setSlugOnElement($element, ElementHelper::tempSlug());
+                $this->generatedSlug = ElementHelper::tempSlug();
+                $this->setSlugOnElement($element, $this->generatedSlug);
 
                 return;
             }
@@ -210,6 +214,7 @@ class ElementRules extends Ruleset
         if (($slug === '' || $isTemp) && $element !== null) {
             $sourceValue = $element->title ?? '';
             $slug = ElementHelper::generateSlug($sourceValue, $limitToAscii, $language);
+            $this->generatedSlug = $slug;
         } else {
             $slug = ElementHelper::normalizeSlug($slug);
         }

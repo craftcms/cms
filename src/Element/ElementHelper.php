@@ -315,18 +315,22 @@ class ElementHelper
     }
 
     /**
-     * Returns whether any of the given elements has recorded changes on any site.
+     * Returns the IDs of elements with recorded changes on any site.
      *
      * @internal
      *
      * @param  int[]  $elementIds
+     * @return int[]
      */
-    public static function hasTrackedChanges(array $elementIds): bool
+    public static function idsWithTrackedChanges(array $elementIds): array
     {
-        return $elementIds && (
-            DB::table(Table::CHANGEDATTRIBUTES)->whereIn('elementId', $elementIds)->exists() ||
-            DB::table(Table::CHANGEDFIELDS)->whereIn('elementId', $elementIds)->exists()
-        );
+        if (! $elementIds) {
+            return [];
+        }
+
+        return DB::table(Table::CHANGEDATTRIBUTES)->select('elementId')->whereIn('elementId', $elementIds)
+            ->union(DB::table(Table::CHANGEDFIELDS)->select('elementId')->whereIn('elementId', $elementIds))
+            ->pluck('elementId')->all();
     }
 
     /**

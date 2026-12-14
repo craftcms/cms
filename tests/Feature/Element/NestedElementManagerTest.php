@@ -795,6 +795,36 @@ it('restores only edited children removed from the live entry after the first dr
         ->and(AddressElement::find()->id($untouched->id)->trashed()->status(null)->exists())->toBeTrue();
 });
 
+it('checks changes in batches when live addresses are removed', function () {
+    $this->freezeSecond();
+    $addresses = [];
+    foreach (range(1, 8) as $i) {
+        $addresses["new$i"] = ['countryCode' => 'US', 'addressLine1' => "$i Main Street"];
+    }
+    $owner = EntryModel::factory()->withField('addressesField', Addresses::class, value: $addresses)
+        ->createElementWithFields(save: false)->element;
+    $elements = app(Elements::class);
+    expect($elements->saveElement($owner, false))->toBeTrue();
+    $owner = EntryElement::find()->id($owner->id)->one();
+    $draft = app(Drafts::class)->createDraft($owner, auth()->id());
+    $ids = $owner->addressesField->ids();
+    $draft->setFieldValue('addressesField', ['entries' => [$ids[0] => ['addressLine1' => '1 Main Street']], 'sortOrder' => $ids]);
+    expect($elements->saveElement($draft))->toBeTrue();
+    $draft = EntryElement::find()->draftId($draft->draftId)->status(null)->one();
+    expect($draft->addressesField->ids())->toHaveCount(8);
+    $this->travel(1)->second();
+    $owner->setFieldValue('addressesField', []);
+    expect($elements->saveElement($owner))->toBeTrue();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $elements->mergeCanonicalChanges($draft);
+    DB::disableQueryLog();
+    $reads = collect(DB::getQueryLog())->filter(fn ($query) => preg_match('/^select .*changed(attributes|fields)/i', $query['query']));
+    expect($reads->count())->toBeLessThan(8);
+    expect(EntryElement::find()->draftId($draft->draftId)->status(null)->one()->addressesField->ids())->toBeEmpty();
+});
+
 it('loads field addresses for a revision queried on its own', function () {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();

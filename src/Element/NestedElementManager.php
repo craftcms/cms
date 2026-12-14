@@ -1246,6 +1246,9 @@ class NestedElementManager extends Component
                     } else {
                         // if the canonical element is owned by the target element, then go with its ID
                         if ($canonical->getOwnerId() === $target->id) {
+                            if ($canonical->trashed && DB::table(Table::ELEMENTS)->where('id', $canonical->id)->value('deletedWithOwner')) {
+                                Elements::restoreElement($canonical);
+                            }
                             $newElementId = $element->getCanonicalId();
                         } else {
                             $newElementId = $element->id;
@@ -1506,6 +1509,16 @@ class NestedElementManager extends Component
             // Keep the derivative's own sort order if it was modified for this site
             $mergeSortOrder = ! $this->isModified($localizedOwner);
 
+            // The first edit can be saved in the same second as the nested copy is created.
+            $removedCopies = [];
+            foreach ($canonicalElements as $canonicalElement) {
+                $copy = $derivativeElements[$canonicalElement->id] ?? null;
+                if ($canonicalElement->trashed && $copy && $copy->dateUpdated == $copy->dateCreated) {
+                    $removedCopies[] = $copy->id;
+                }
+            }
+            $untouched = array_flip(array_diff($removedCopies, ElementHelper::idsWithTrackedChanges($removedCopies)));
+
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
                     $derivativeElement = $derivativeElements[$canonicalElement->id];
@@ -1523,11 +1536,7 @@ class NestedElementManager extends Component
                     }
 
                     if ($canonicalElement->trashed) {
-                        // The first edit can be saved in the same second as the nested copy is created.
-                        if (
-                            $derivativeElement->dateUpdated == $derivativeElement->dateCreated &&
-                            ! ElementHelper::hasTrackedChanges([$derivativeElement->id])
-                        ) {
+                        if (isset($untouched[$derivativeElement->id])) {
                             $derivativeElement->mergingCanonicalChanges = true;
                             try {
                                 Elements::deleteElement($derivativeElement);
