@@ -13,6 +13,7 @@ use craft\base\ElementExporter;
 use craft\base\ElementInterface;
 use craft\elements\db\ElementQuery;
 use craft\elements\db\ElementQueryInterface;
+use craft\fields\Link;
 use craft\helpers\Component;
 use craft\helpers\DateTimeHelper;
 use craft\helpers\Db;
@@ -41,7 +42,8 @@ class Expanded extends ElementExporter
         // Eager-load as much as we can
         $eagerLoadableFields = [];
         foreach (Craft::$app->getFields()->getAllFields() as $field) {
-            if ($field instanceof EagerLoadingFieldInterface) {
+            // Link fields export their values, not their linked elements
+            if ($field instanceof EagerLoadingFieldInterface && !$field instanceof Link) {
                 $eagerLoadableFields[] = [
                     'path' => $field->handle,
                     'criteria' => [
