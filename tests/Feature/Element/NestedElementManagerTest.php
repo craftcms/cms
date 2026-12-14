@@ -10,6 +10,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Actions\Duplicate;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
@@ -23,6 +24,7 @@ use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
@@ -51,6 +53,54 @@ beforeEach(function () {
 });
 
 class TestPluginNestedElement extends AddressElement {}
+
+class TestStoredContainerField extends PlainText implements ElementContainerFieldInterface
+{
+    public function getFieldLayoutProviders(): array
+    {
+        return [];
+    }
+
+    public function getUriFormatForElement(NestedElementInterface $element): ?string
+    {
+        return null;
+    }
+
+    public function getRouteForElement(NestedElementInterface $element): mixed
+    {
+        return null;
+    }
+
+    public function getSupportedSitesForElement(NestedElementInterface $element): array
+    {
+        return [];
+    }
+
+    public function canViewElement(NestedElementInterface $element, User $user): ?bool
+    {
+        return null;
+    }
+
+    public function canSaveElement(NestedElementInterface $element, User $user): ?bool
+    {
+        return null;
+    }
+
+    public function canDuplicateElement(NestedElementInterface $element, User $user): ?bool
+    {
+        return null;
+    }
+
+    public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
+    {
+        return null;
+    }
+
+    public function canDeleteElementForSite(NestedElementInterface $element, User $user): ?bool
+    {
+        return null;
+    }
+}
 
 function createMatrixEntryType(): EntryTypeModel
 {
@@ -748,9 +798,9 @@ it('applies draft-owned field addresses to canonical entries', function () {
     expect(AddressElement::find()->id($address->id)->drafts(null)->status(null)->one())->toBeNull();
 });
 
-it('restores only edited children removed from the live entry after the first draft save', function () {
+it('restores only edited children removed from the live entry after the first draft save', function (string $fieldType) {
     $this->freezeSecond();
-    $text = Field::factory()->create(['handle' => 'matrixText', 'type' => PlainText::class]);
+    $text = Field::factory()->create(['handle' => 'matrixText', 'type' => $fieldType]);
     $blockType = EntryTypeModel::factory()->withField($text)->create(['handle' => 'block']);
     $owner = EntryModel::factory()
         ->withField('matrixField', Matrix::class, ['entryTypes' => [$blockType->id]], value: [
@@ -793,7 +843,7 @@ it('restores only edited children removed from the live entry after the first dr
         ->and($owner->addressesField->ids())->toBe([$office->id])
         ->and($owner->addressesField->one()->addressLine1)->toBe('3 Main Street')
         ->and(AddressElement::find()->id($untouched->id)->trashed()->status(null)->exists())->toBeTrue();
-});
+})->with([PlainText::class, TestStoredContainerField::class]);
 
 it('ignores a Matrix URI generated from the draft copy ID', function (string $title, bool $edited) {
     $this->freezeSecond();

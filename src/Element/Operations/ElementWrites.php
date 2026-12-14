@@ -870,7 +870,7 @@ readonly class ElementWrites
                     if ($fieldLayout) {
                         foreach ($dirtyFields as $fieldHandle) {
                             $field = $fieldLayout->getFieldByHandle($fieldHandle);
-                            if ($nestedCopy && $field instanceof ElementContainerFieldInterface) {
+                            if ($nestedCopy && $field instanceof ElementContainerFieldInterface && $field::dbType() === null) {
                                 continue;
                             }
                             if ($field !== null) {
