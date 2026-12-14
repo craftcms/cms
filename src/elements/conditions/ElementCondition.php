@@ -109,6 +109,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
 
     /**
      * @inheritdoc
+     * @param \craft\models\FieldLayout[]|mixed[][] $fieldLayouts
      */
     public function setFieldLayouts(array $fieldLayouts): void
     {

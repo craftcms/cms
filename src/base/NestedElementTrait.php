@@ -34,6 +34,7 @@ trait NestedElementTrait
 {
     /**
      * @inheritdoc
+     * @param \craft\base\NestedElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {

@@ -366,6 +366,7 @@ class ElementSources extends Component
      *
      * @param class-string<ElementInterface> $elementType
      * @since 5.9.0
+     * @param mixed[][] $sources
      */
     public function saveSources(string $elementType, array $sources): void
     {
