@@ -2106,6 +2106,7 @@ return [
     'Job restarted.' => 'Tâche relancée.',
     'Job retried.' => 'Tâche réessayée.',
     'Job' => 'Tâche',
+    'Keep' => 'Conserver',
     'Keep all' => 'Tout conserver',
     'Keep both' => 'Conserver les deux',
     'Keep me signed in' => 'Rester connecté',
