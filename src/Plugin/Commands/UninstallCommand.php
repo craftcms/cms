@@ -72,7 +72,7 @@ class UninstallCommand extends Command
             return self::SUCCESS;
         }
 
-        $pluginInfo->each(function (string $handle) {
+        $pluginInfo->each(function (string $handle): void {
             $this->uninstallPluginByHandle($handle);
             $this->newLine();
         });

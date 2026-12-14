@@ -19,7 +19,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::WORKFLOWS, function (Blueprint $table) {
+        Schema::create(Table::WORKFLOWS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->jsonb('stages');
@@ -28,7 +28,7 @@ return new class extends Migration
             $table->char('uid', 36)->unique();
         });
 
-        Schema::create(Table::WORKFLOWRUNS, function (Blueprint $table) {
+        Schema::create(Table::WORKFLOWRUNS, function (Blueprint $table): void {
             $table->id();
             $table->integer('workflowId')->nullable();
             $table->integer('draftId');
@@ -57,7 +57,7 @@ return new class extends Migration
         Schema::dropIfExists(Table::WORKFLOWRUNS);
 
         if (Schema::hasColumn(Table::SECTIONS, 'workflowId')) {
-            Schema::table(Table::SECTIONS, function (Blueprint $table) {
+            Schema::table(Table::SECTIONS, function (Blueprint $table): void {
                 $table->dropForeign(['workflowId']);
                 $table->dropColumn('workflowId');
             });

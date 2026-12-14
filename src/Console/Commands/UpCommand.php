@@ -235,7 +235,7 @@ class UpCommand extends Command implements Isolatable
 
     private function showLicensingIssues(Updates $updates, License $license): bool
     {
-        $this->components->task('Updating license info', function () use ($updates) {
+        $this->components->task('Updating license info', function () use ($updates): void {
             $updates->getUpdates(refresh: true);
         });
 

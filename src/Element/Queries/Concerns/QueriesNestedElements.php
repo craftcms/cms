@@ -90,7 +90,7 @@ trait QueriesNestedElements
 
     protected function initQueriesNestedElements(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             /** @var AddressQuery|ContentBlockQuery|EntryQuery<Entry> $elementQuery */
             if (! $elementQuery->shouldApplyNestedElementParams()) {
                 return;
@@ -532,10 +532,10 @@ trait QueriesNestedElements
                 ->on('elements_owners.elementId', '=', 'elements.id')
                 ->when(
                     $elementQuery->ownerId,
-                    function (JoinClause $join) use ($elementQuery) {
+                    function (JoinClause $join) use ($elementQuery): void {
                         $join->whereIn('elements_owners.ownerId', self::normalizeOwnerId($elementQuery->ownerId));
                     },
-                    function (JoinClause $join) use ($elementQuery) {
+                    function (JoinClause $join) use ($elementQuery): void {
                         $join->whereColumn('elements_owners.ownerId', $elementQuery::getPrimaryOwnerIdColumn());
                     },
                 ),

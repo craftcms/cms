@@ -223,7 +223,7 @@ trait Eagerloadable
         $descendantStructureQuery = DB::table(Table::STRUCTUREELEMENTS);
 
         foreach ($elementStructureData as $elementStructureDatum) {
-            $descendantStructureQuery->orWhere(function (Builder $query) use ($children, $elementStructureDatum) {
+            $descendantStructureQuery->orWhere(function (Builder $query) use ($children, $elementStructureDatum): void {
                 $query->where('structureId', $elementStructureDatum['structureId'])
                     ->where('lft', '>', $elementStructureDatum['lft'])
                     ->where('rgt', '<', $elementStructureDatum['rgt'])
@@ -286,7 +286,7 @@ trait Eagerloadable
 
         // Build the ancestor condition & params
         foreach ($elementStructureData as $elementStructureDatum) {
-            $ancestorStructureQuery->orWhere(function (Builder $query) use ($elementStructureDatum, $parents) {
+            $ancestorStructureQuery->orWhere(function (Builder $query) use ($elementStructureDatum, $parents): void {
                 $query->where('structureId', $elementStructureDatum['structureId'])
                     ->where('lft', '<', $elementStructureDatum['lft'])
                     ->where('rgt', '>', $elementStructureDatum['rgt'])

@@ -68,7 +68,7 @@ trait QueriesAssetLocation
 
     protected function initQueriesAssetLocation(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             $assetQuery->normalizeVolumeId();
 
             // See if 'volume' was set to an invalid handle
@@ -116,11 +116,11 @@ trait QueriesAssetLocation
             $value = reset($value);
         }
 
-        $query->where(function (Builder $q) use ($value, $assetQuery) {
+        $query->where(function (Builder $q) use ($value, $assetQuery): void {
             $q->whereNumericParam('assets.folderId', $value)
                 ->when(
                     is_numeric($value) && $assetQuery->includeSubfolders,
-                    function (Builder $q) use ($value) {
+                    function (Builder $q) use ($value): void {
                         $descendants = Folders::getAllDescendantFolders(Folders::getFolderById($value));
 
                         $q->orWhereIn('assets.folderId', array_keys($descendants));

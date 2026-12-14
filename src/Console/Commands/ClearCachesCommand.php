@@ -60,7 +60,7 @@ class ClearCachesCommand extends Command
         if ($key === 'all') {
             collect(ClearCaches::cacheOptions())
                 ->flatMap(fn (array $option) => array_values(Arr::only($option, ['key'])))
-                ->each(function (string $key) {
+                ->each(function (string $key): void {
                     $this->call("craft:clear-caches:$key");
                 });
 
@@ -71,7 +71,7 @@ class ClearCachesCommand extends Command
 
         $this->components->task(
             t('Clearing:').' '.$option['label'],
-            function () use ($option) {
+            function () use ($option): void {
                 if (is_string($option['action'])) {
                     File::cleanDirectory($option['action']);
 

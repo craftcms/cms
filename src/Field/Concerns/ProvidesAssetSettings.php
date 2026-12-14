@@ -264,7 +264,7 @@ trait ProvidesAssetSettings
         return [
             'uploadVolume' => ['nullable', Rule::in($volumeUids())],
             'availableVolumes' => [
-                function ($attribute, mixed $value, Closure $fail) use ($volumeUids) {
+                function ($attribute, mixed $value, Closure $fail) use ($volumeUids): void {
                     if ($value === '*') {
                         return;
                     }

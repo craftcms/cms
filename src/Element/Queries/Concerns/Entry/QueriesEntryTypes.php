@@ -47,7 +47,7 @@ trait QueriesEntryTypes
 
     protected function initQueriesEntryTypes(): void
     {
-        $this->beforeQuery(static function (EntryQuery $entryQuery) {
+        $this->beforeQuery(static function (EntryQuery $entryQuery): void {
             $entryQuery->normalizeTypeId($entryQuery);
 
             if ($entryQuery->typeId === []) {

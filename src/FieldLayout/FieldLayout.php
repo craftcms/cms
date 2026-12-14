@@ -304,7 +304,7 @@ class FieldLayout extends Component
     {
         return [
             'id' => ['nullable', 'integer'],
-            'customFields' => [function (string $attribute, array $value, Closure $fail) {
+            'customFields' => [function (string $attribute, array $value, Closure $fail): void {
                 $this->validateFields($value, $fail);
             }],
         ];

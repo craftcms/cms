@@ -217,7 +217,7 @@ class VolumesController extends BaseAssetSettingsController
             ))
             ->unless(
                 $this->readOnly,
-                function (CpScreenResponse $response) use ($volume) {
+                function (CpScreenResponse $response) use ($volume): void {
                     $response
                         ->formAttributes([
                             'action' => Url::cpUrl('settings/assets/volumes'),
@@ -231,7 +231,7 @@ class VolumesController extends BaseAssetSettingsController
                         ])
                         ->editUrl($volume->getCpEditUrl());
                 },
-                function (CpScreenResponse $response) {
+                function (CpScreenResponse $response): void {
                     $response->noticeHtml(app(ContentHtml::class)->readOnlyNoticeHtml());
                 },
             );

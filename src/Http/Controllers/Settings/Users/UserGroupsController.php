@@ -151,7 +151,7 @@ class UserGroupsController extends BaseUserSettingsController
                     'url' => action([self::class, 'destroy'], ['groupId' => $group->id]),
                 ],
             ])
-            ->when($this->readOnly, function (CpScreenResponse $response) {
+            ->when($this->readOnly, function (CpScreenResponse $response): void {
                 $response->noticeHtml(app(ContentHtml::class)->readOnlyNoticeHtml());
             });
     }

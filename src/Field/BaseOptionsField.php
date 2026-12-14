@@ -124,7 +124,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         $isEmptyValueParam = fn (mixed $value): bool => is_string($value) &&
             in_array(strtolower($value), [':empty:', ':notempty:', 'not :empty:'], true);
 
-        $applyConditions = function (Builder $query) use ($param, $valueSql, $isEmptyValueParam) {
+        $applyConditions = function (Builder $query) use ($param, $valueSql, $isEmptyValueParam): void {
             foreach ($param->values as $value) {
                 if ($isEmptyValueParam($value)) {
                     $query->whereParam($valueSql, $value, columnType: Query::TYPE_JSON, boolean: $param->operator);
@@ -139,7 +139,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         };
 
         if ($negate && Collection::make($param->values)->doesntContain($isEmptyValueParam)) {
-            $query->where(function (Builder $query) use ($valueSql, $applyConditions) {
+            $query->where(function (Builder $query) use ($valueSql, $applyConditions): void {
                 $query->whereNull($valueSql)
                     ->orWhereNot($applyConditions);
             });
@@ -604,7 +604,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
         }
 
         return [
-            function ($attribute, $value, $fail) use ($element) {
+            function ($attribute, $value, $fail) use ($element): void {
                 if ($this->isValueEmpty($value, $element)) {
                     return;
                 }

@@ -839,7 +839,7 @@ class Sites
 
         event(new SiteDeletionApplying($site));
 
-        DB::transaction(function () use ($siteRecord) {
+        DB::transaction(function () use ($siteRecord): void {
             DB::table(Table::SITES)->softDelete($siteRecord->id);
         });
 

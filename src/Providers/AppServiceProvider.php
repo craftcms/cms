@@ -85,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Inertia DevTools records every request in local environments unless told otherwise, which adds hundreds of
         // milliseconds to control panel requests, so it's opt-in. Set before providers boot, when DevTools checks it.
-        $this->app->booting(function () {
+        $this->app->booting(function (): void {
             if (config('inertia.devtools.enabled') === null) {
                 config()->set('inertia.devtools.enabled', false);
             }
@@ -114,7 +114,7 @@ class AppServiceProvider extends ServiceProvider
             PrepareCraftForNextOperation::class,
         ));
 
-        Event::listen(LocaleUpdated::class, function (LocaleUpdated $event) {
+        Event::listen(LocaleUpdated::class, function (LocaleUpdated $event): void {
             setlocale(
                 LC_COLLATE,
                 str_replace('-', '_', $event->locale), // target language
@@ -133,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
         $this->bootAliases();
         Cms::setDefaultTimezone();
 
-        $this->app->booted(function () {
+        $this->app->booted(function (): void {
             /**
              * Users can register their own password rules,
              * but we provide a sensible default.

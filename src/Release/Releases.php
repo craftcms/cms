@@ -946,10 +946,10 @@ class Releases
 
         $unpublishedTargets = $targetsByDraft === [] ? collect() : DB::table(Table::ELEMENTS)
             ->whereIn('id', array_keys(array_replace(...array_values($targetsByDraft))))
-            ->where(function (Builder $query) {
+            ->where(function (Builder $query): void {
                 $query
                     ->where('enabled', false)
-                    ->orWhere(function (Builder $query) {
+                    ->orWhere(function (Builder $query): void {
                         $query->whereNotNull('draftId')->whereNull('canonicalId');
                     });
             })

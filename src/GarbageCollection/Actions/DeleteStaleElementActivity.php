@@ -17,7 +17,7 @@ class DeleteStaleElementActivity extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting stale element activity records',
-            function () {
+            function (): void {
                 DB::table(Table::ELEMENTACTIVITY)
                     ->where('timestamp', '<', Query::prepareDateForDb(now()->subMinute()))
                     ->delete();

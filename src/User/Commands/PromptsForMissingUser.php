@@ -24,7 +24,7 @@ trait PromptsForMissingUser
                 label: 'Search for a user:',
                 options: fn ($value) => strlen($value) > 0
                     ? User::query()
-                        ->where(function (Builder $query) use ($value) {
+                        ->where(function (Builder $query) use ($value): void {
                             $query->whereLike('username', "%{$value}%")
                                 ->orWhereLike('email', "%{$value}%");
                         })

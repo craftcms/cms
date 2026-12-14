@@ -42,7 +42,7 @@ readonly class IconController
         $request->validate([
             'search' => ['nullable', 'string'],
             'freeOnly' => ['nullable', 'boolean'],
-            'sets' => ['nullable', function (string $attribute, mixed $value, Closure $fail) {
+            'sets' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== '*' && ! is_array($value)) {
                     $fail('The sets field must be an array or “*”.');
                 }

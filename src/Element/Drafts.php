@@ -179,7 +179,7 @@ readonly class Drafts
                 query: DB::table(Table::ELEMENTS_OWNERS, 'o')
                     ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
                     ->where('o.ownerId', $canonical->id)
-                    ->whereNotExists(function ($query) use ($draft) {
+                    ->whereNotExists(function ($query) use ($draft): void {
                         $query->selectRaw('1')
                             ->from(Table::ELEMENTS_OWNERS)
                             ->whereColumn('elementId', 'o.elementId')

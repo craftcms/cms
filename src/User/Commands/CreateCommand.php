@@ -154,7 +154,7 @@ class CreateCommand extends Command
         if ($groupIds) {
             $this->components->task(
                 description: 'Assigning the user to groups',
-                task: function () use ($users, $user, $groupIds) {
+                task: function () use ($users, $user, $groupIds): void {
                     $users->assignUserToGroups($user->id, $groupIds);
                 }
             );
@@ -164,7 +164,7 @@ class CreateCommand extends Command
             if ($this->option('send-activation-email') || ($this->input->isInteractive() && confirm('Send an activation email now?'))) {
                 $this->components->task(
                     'Sending activation email...',
-                    function () use ($users, $user) {
+                    function () use ($users, $user): void {
                         $users->sendActivationEmail($user);
                     }
                 );

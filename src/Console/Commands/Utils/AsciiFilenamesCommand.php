@@ -86,7 +86,7 @@ class AsciiFilenamesCommand extends Command
 
             $this->components->task(
                 "Renaming {$asset->getFilename()} to $asset->newFilename",
-                function () use ($elements, &$failCount, &$successCount, $asset) {
+                function () use ($elements, &$failCount, &$successCount, $asset): void {
                     try {
                         if (! $elements->saveElement($asset)) {
                             throw new InvalidElementException($asset, implode(', ', $asset->getFirstErrors()));

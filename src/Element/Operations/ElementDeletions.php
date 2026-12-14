@@ -105,7 +105,7 @@ readonly class ElementDeletions
                         $query->unique();
                     }
 
-                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement) {
+                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement): void {
                         foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
                             $fieldValue = $element->getCustomFieldRawValue($field->handle);
                             if (
@@ -464,7 +464,7 @@ readonly class ElementDeletions
             }
         }
 
-        DB::transaction(function () use ($elements, $firstElement) {
+        DB::transaction(function () use ($elements, $firstElement): void {
             $this->releases->lockElements(...array_values($elements));
 
             $siteElementIds = DB::table(Table::ELEMENTS_SITES)

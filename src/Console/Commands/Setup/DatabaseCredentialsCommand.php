@@ -229,7 +229,7 @@ class DatabaseCredentialsCommand extends Command
             goto top;
         }
 
-        PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger) {
+        PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger): void {
             $path = app()->environmentFilePath();
 
             if (! is_null(Env::get('DB_URL'))) {

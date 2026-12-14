@@ -167,7 +167,7 @@ readonly class Query
             $paramOperator = QueryParam::AND;
         }
 
-        $query->where(function (Builder $query) use ($caseColumn, $isMysql, $isPgsql, $parsedColumnType, $columnType, $defaultOperator, $column, $caseInsensitive, $paramOperator, $negate, $parsed) {
+        $query->where(function (Builder $query) use ($caseColumn, $isMysql, $isPgsql, $parsedColumnType, $columnType, $defaultOperator, $column, $caseInsensitive, $paramOperator, $negate, $parsed): void {
             $boolean = match ($paramOperator) {
                 QueryParam::AND => 'and',
                 default => 'or',
@@ -209,7 +209,7 @@ readonly class Query
                     ) {
                         $method = $operator === '!=' ? 'whereNot' : 'where';
 
-                        $query->$method(function (Builder $query) use ($column) {
+                        $query->$method(function (Builder $query) use ($column): void {
                             self::whereNull($query, $column)->orWhere($column, '');
                         }, boolean: $boolean);
 
@@ -290,7 +290,7 @@ readonly class Query
             }
 
             if (! empty($notInVals)) {
-                $query->where(function (Builder $query) use ($notInVals, $caseColumn, $parsedColumnType, $column) {
+                $query->where(function (Builder $query) use ($notInVals, $caseColumn, $parsedColumnType, $column): void {
                     $query->whereNotIn($caseColumn, $notInVals);
 
                     if ($parsedColumnType === self::TYPE_JSON) {
@@ -507,7 +507,7 @@ readonly class Query
             };
         }
 
-        return $query->where(function (Builder $query) use ($column, $value, $defaultValue) {
+        return $query->where(function (Builder $query) use ($column, $value, $defaultValue): void {
             if ($value === null) {
                 self::whereNull($query, $column);
             } else {

@@ -31,7 +31,7 @@ class EntryRules extends ElementRules
         $rules = parent::rules();
 
         $rules['sectionId'] = ['nullable', 'integer', 'required_without:fieldId'];
-        $rules['fieldId'] = ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail) {
+        $rules['fieldId'] = ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail): void {
             if ($this->subject->sectionId && $this->subject->fieldId) {
                 $fail(t('`sectionId` and `fieldId` cannot both be set on an entry.'));
             }
@@ -46,7 +46,7 @@ class EntryRules extends ElementRules
             'required',
             'integer',
             Rule::when($this->inScenarios(self::SCENARIO_DEFAULT, self::SCENARIO_LIVE), [
-                function (string $attribute, int $value, Closure $fail) {
+                function (string $attribute, int $value, Closure $fail): void {
                     $typeId = $this->subject->getType()->id;
 
                     if (array_any($this->subject->getAvailableEntryTypes(), fn ($entryType) => $entryType->id === $typeId)) {
@@ -59,7 +59,7 @@ class EntryRules extends ElementRules
                 },
             ]),
             Rule::when($this->inScenarios(self::SCENARIO_LIVE), [
-                function (string $attribute, int $value, Closure $fail) {
+                function (string $attribute, int $value, Closure $fail): void {
                     if (! $this->subject->getIsCanonical()) {
                         return;
                     }
@@ -98,7 +98,7 @@ class EntryRules extends ElementRules
                     isset($section->maxAuthors) &&
                     $section->maxAuthors !== 0;
             }, [
-                function (string $attribute, array $value, Closure $fail) {
+                function (string $attribute, array $value, Closure $fail): void {
                     $section = $this->subject->getSection();
 
                     if (is_null($section)) {

@@ -479,7 +479,7 @@ class Folders
             ->site('*')
             ->unique()
             ->cursor()
-            ->each(function (Asset $asset) use ($deleteDir) {
+            ->each(function (Asset $asset) use ($deleteDir): void {
                 $asset->keepFileOnDelete = ! $deleteDir;
                 Elements::deleteElement($asset, true);
             });

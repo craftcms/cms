@@ -910,7 +910,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         if ($this instanceof RelationalFieldInterface) {
             // find the outgoing field's relations that would collide with the persisting field's relations
             $conflictingIds = DB::table(Table::RELATIONS.' as outgoing')
-                ->join(Table::RELATIONS.' as persisting', function ($join) {
+                ->join(Table::RELATIONS.' as persisting', function ($join): void {
                     $join->on('persisting.sourceId', '=', 'outgoing.sourceId')
                         ->where(fn ($join) => $join
                             ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')

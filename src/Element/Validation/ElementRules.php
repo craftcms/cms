@@ -160,7 +160,7 @@ class ElementRules extends Ruleset
             [
                 'bail',
                 // Fail if we have an uriPreparationError
-                function (?string $attribute, mixed $value, Closure $fail) {
+                function (?string $attribute, mixed $value, Closure $fail): void {
                     if (is_null($this->uriPreparationError)) {
                         return;
                     }

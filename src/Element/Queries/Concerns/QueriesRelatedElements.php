@@ -40,7 +40,7 @@ trait QueriesRelatedElements
 
     protected function initQueriesRelatedElements(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             static::applyRelatedTo($elementQuery, $elementQuery->relatedTo, $elementQuery);
             static::applyNotRelatedTo($elementQuery, $elementQuery->notRelatedTo, $elementQuery);
         });
@@ -80,7 +80,7 @@ trait QueriesRelatedElements
             return;
         }
 
-        $query->whereNot(function (Builder $q) use ($elementQuery, $value) {
+        $query->whereNot(function (Builder $q) use ($elementQuery, $value): void {
             new ElementRelationParamFilter(
                 fields: $elementQuery->customFields
                     ? Arr::keyBy(

@@ -319,7 +319,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function ($attribute, ?ColorData $value, $fail) {
+            function ($attribute, ?ColorData $value, $fail): void {
                 if ($value === null) {
                     return;
                 }

@@ -22,7 +22,7 @@ class RemoveEmptyTempFolders extends GarbageCollectionAction
     {
         $this->components->task(
             'removing empty temp folders',
-            function () {
+            function (): void {
                 $activeUploadFolderIds = UploadSession::query()
                     ->where('handler', AssetUploads::class)
                     ->whereNull('result')

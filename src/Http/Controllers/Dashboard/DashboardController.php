@@ -52,7 +52,7 @@ readonly class DashboardController
             ->reject(fn (CustomWidgetDefinition $definition) => $widgets->contains(
                 fn (WidgetInterface $widget) => $widget instanceof Custom && $widget->definitionId === $definition->id,
             ))
-            ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs) {
+            ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs): void {
                 $widgetConfigs->put($definition->type(), [
                     'type' => Custom::class,
                     'settings' => [

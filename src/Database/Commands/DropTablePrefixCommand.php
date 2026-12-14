@@ -62,7 +62,7 @@ class DropTablePrefixCommand extends Command
 
             $this->components->task(
                 "Renaming `$oldName` to `$newName`",
-                function () use ($connection, $oldName, $newName) {
+                function () use ($connection, $oldName, $newName): void {
                     $this->renameTable($oldName, $newName, $connection);
                 },
             );

@@ -198,7 +198,7 @@ class ImageTransformer
             throw new ImageTransformException('Unable to read generated transform.');
         }
 
-        return response()->stream(function () use ($stream) {
+        return response()->stream(function () use ($stream): void {
             fpassthru($stream);
 
             if (is_resource($stream)) {
@@ -282,7 +282,7 @@ class ImageTransformer
         // Query for the indexes
         $results = $this->createTransformIndexQuery()
             ->whereIn('assetId', array_keys($assetsById))
-            ->where(function (Builder $query) use ($transforms, &$transformsByFingerprint) {
+            ->where(function (Builder $query) use ($transforms, &$transformsByFingerprint): void {
                 foreach ($transforms as $transform) {
                     $transformString = ImageTransformHelper::getTransformString($transform);
                     $fingerprint = ($transform->format !== null
@@ -291,7 +291,7 @@ class ImageTransformer
 
                     $transformsByFingerprint[$fingerprint] = $transform;
 
-                    $query->orWhere(function (Builder $query) use ($transform, $transformString) {
+                    $query->orWhere(function (Builder $query) use ($transform, $transformString): void {
                         $query->where('transformString', $transformString)
                             ->when(
                                 $transform->format !== null,
@@ -401,7 +401,7 @@ class ImageTransformer
             }
         }
 
-        $tempPath = ImageTransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index) {
+        $tempPath = ImageTransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index): void {
             $this->storeTransformIndexData($index);
         }, $image);
 

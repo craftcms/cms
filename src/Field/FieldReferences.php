@@ -29,7 +29,7 @@ readonly class FieldReferences
         $targetIds = $field->getReferenceTargetIds($element);
         $sourceSiteId = $element->siteId;
 
-        DB::transaction(function () use ($field, $element, $sourceSiteId, $targetIds) {
+        DB::transaction(function () use ($field, $element, $sourceSiteId, $targetIds): void {
             DB::table(Table::FIELDREFERENCES)
                 ->where('fieldId', $field->id)
                 ->where('fieldInstanceUid', $field->layoutElement->uid)

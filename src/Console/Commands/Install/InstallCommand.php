@@ -200,7 +200,7 @@ class InstallCommand extends Command
 
         info('Installing Craft CMS...');
 
-        PromptTask::run('Running initial migrations', function (Logger $logger) {
+        PromptTask::run('Running initial migrations', function (Logger $logger): void {
             $this->callSilent(MigrateCommand::class, [
                 '--force' => true,
             ]);
@@ -217,7 +217,7 @@ class InstallCommand extends Command
 
         $migrator->getRepository()->log('Install', 1);
 
-        PromptTask::run('Finishing up', function (Logger $logger) use ($migrator) {
+        PromptTask::run('Finishing up', function (Logger $logger) use ($migrator): void {
             $this->markPendingMigrationsAsApplied($migrator);
             $this->ensureProjectConfigFileExists();
             $logger->success('Done.');

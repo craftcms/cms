@@ -21,7 +21,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting orphaned foreign key rows',
-            function () {
+            function (): void {
                 // Find the orphaned rows a page at a time with plain SELECTs, which don't lock any rows,
                 // and delete each page in its own transaction.
                 // Foreign key checks stay enabled, so the deletions cascade and set columns to NULL as the schema says,
@@ -83,7 +83,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
         $query = DB::table("$table as child")
             ->select($qualifiedKeyColumns)
             ->distinct()
-            ->whereNotExists(function (Builder $parent) use ($referencedTable, $columns) {
+            ->whereNotExists(function (Builder $parent) use ($referencedTable, $columns): void {
                 $parent->selectRaw('1')->from("$referencedTable as parent");
 
                 foreach ($columns as $column => $referencedColumn) {
@@ -116,7 +116,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
 
             try {
                 DB::transaction(fn () => DB::table($table)
-                    ->where(function (Builder $query) use ($keys) {
+                    ->where(function (Builder $query) use ($keys): void {
                         foreach ($keys as $key) {
                             $query->orWhere(fn (Builder $query) => $query->where($key));
                         }

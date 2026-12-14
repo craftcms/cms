@@ -92,7 +92,7 @@ class UserRules extends ElementRules
 
         $unique = fn (string $column) => self::unique($column, $this->subject->id);
 
-        $noProtocol = function ($attribute, $value, $fail) {
+        $noProtocol = function ($attribute, $value, $fail): void {
             if (str_contains($value, '://')) {
                 $fail(t('Invalid value “{value}”.', [
                     'value' => ':input',

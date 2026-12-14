@@ -162,10 +162,10 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 // look at the JSON values rather than the `relations` table data
                 // (see https://github.com/craftcms/cms/issues/17290 + https://github.com/craftcms/cms/pull/18092)
                 if (in_array($emptyParam, [':notempty:', 'not :empty:'])) {
-                    $query->orWhere(function (Builder $query) use ($instances) {
+                    $query->orWhere(function (Builder $query) use ($instances): void {
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
-                            $query->orWhere(function (Builder $query) use ($valueSql) {
+                            $query->orWhere(function (Builder $query) use ($valueSql): void {
                                 // Laravel’s MySQL grammar mistakes a JSON extraction in a null check for a JSON path, so compile it as raw SQL
                                 $query->whereRaw($query->getGrammar()->getValue($valueSql).' is not null')
                                     ->whereNot($valueSql, '[]');
@@ -173,10 +173,10 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         }
                     });
                 } else {
-                    $query->orWhere(function (Builder $query) use ($instances) {
+                    $query->orWhere(function (Builder $query) use ($instances): void {
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
-                            $query->where(function (Builder $query) use ($valueSql) {
+                            $query->where(function (Builder $query) use ($valueSql): void {
                                 $query->whereRaw($query->getGrammar()->getValue($valueSql).' is null')
                                     ->orWhere($valueSql, '[]');
                             });
@@ -246,7 +246,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->whereColumn("relations_$ns.sourceId", 'elements.id')
             ->where("relations_$ns.fieldId", $field->id)
             ->whereNull("elements_$ns.dateDeleted")
-            ->where(function (Builder $query) use ($ns) {
+            ->where(function (Builder $query) use ($ns): void {
                 $query->whereNull("relations_$ns.sourceSiteId")
                     ->orWhereColumn("relations_$ns.sourceSiteId", 'elements_sites.siteId');
             });
@@ -1194,7 +1194,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
             $relationsAlias = sprintf('relations_%s', Str::random(10));
 
-            $query->beforeQuery(function (ElementQuery $elementQuery) use ($element, $relationsAlias) {
+            $query->beforeQuery(function (ElementQuery $elementQuery) use ($element, $relationsAlias): void {
                 // Make these changes directly on the prepared queries, so `sortOrder` doesn't ever make it into
                 // the criteria. Otherwise, if the query ends up A) getting executed normally, then B) getting
                 // eager-loaded with eagerly(), the `orderBy` value referencing the join table will get applied
@@ -1203,11 +1203,11 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
                 $query->join(
                     Table::RELATIONS." as $relationsAlias",
-                    function (JoinClause $join) use ($element, $relationsAlias) {
+                    function (JoinClause $join) use ($element, $relationsAlias): void {
                         $join->whereColumn("$relationsAlias.targetId", 'elements.id')
                             ->where("$relationsAlias.sourceId", $element->id)
                             ->where("$relationsAlias.fieldId", $this->id)
-                            ->where(function (JoinClause $join) use ($element, $relationsAlias) {
+                            ->where(function (JoinClause $join) use ($element, $relationsAlias): void {
                                 $join->whereNull("$relationsAlias.sourceSiteId")
                                     ->orWhere("$relationsAlias.sourceSiteId", $element->siteId);
                             });

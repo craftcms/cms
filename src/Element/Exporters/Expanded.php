@@ -50,7 +50,7 @@ class Expanded extends ElementExporter
 
         $query->with($eagerLoadableFields);
 
-        $query->each(function (ElementInterface $element) use (&$data) {
+        $query->each(function (ElementInterface $element) use (&$data): void {
             $attributes = array_flip($element->attributes());
 
             if (($fieldLayout = $element->getFieldLayout()) !== null) {

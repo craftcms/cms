@@ -150,7 +150,7 @@ readonly class LoginController extends AuthenticationController
         event($retrieving = new LoginUserRetrieving($loginName));
 
         $user = $retrieving->user ?? User::query()
-            ->where(function (Builder $query) use ($loginName) {
+            ->where(function (Builder $query) use ($loginName): void {
                 $loginName = mb_strtolower($loginName);
 
                 $query->where(new Lower('username'), $loginName)

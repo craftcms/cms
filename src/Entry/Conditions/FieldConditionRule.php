@@ -80,7 +80,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 
         if ($this->operator === self::OPERATOR_NOT_IN && $fieldIds !== null) {
             // Entries outside any field aren’t in the selected fields either.
-            $query->where(function (Builder $query) use ($fieldIds, $elementQuery) {
+            $query->where(function (Builder $query) use ($fieldIds, $elementQuery): void {
                 EntryQuery::applyFieldId($query, $fieldIds, $elementQuery);
                 $query->orWhereNull(EntryQuery::getFieldIdColumn());
             });

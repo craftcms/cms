@@ -40,7 +40,7 @@ class HardDeleteElements extends GarbageCollectionAction
 
         $this->components->task(
             'deleting trashed elements',
-            function () use ($normalElementTypes, $nestedElementTypes) {
+            function () use ($normalElementTypes, $nestedElementTypes): void {
                 $this->deleteTrashedElements($normalElementTypes, $nestedElementTypes);
             },
         );
@@ -86,7 +86,7 @@ class HardDeleteElements extends GarbageCollectionAction
             ->whereNull('en.fieldId')
             ->pluck('e.id')
             ->chunk($this->garbageCollection::CHUNK_SIZE)
-            ->each(function ($idsChunk) {
+            ->each(function ($idsChunk): void {
                 // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
                 DB::table(Table::ELEMENTS)
                     ->whereIn('canonicalId', $idsChunk)
@@ -116,7 +116,7 @@ class HardDeleteElements extends GarbageCollectionAction
             ->merge($ids2)
             ->unique()
             ->chunk($this->garbageCollection::CHUNK_SIZE)
-            ->each(function ($idsChunk) {
+            ->each(function ($idsChunk): void {
                 DB::table(Table::ELEMENTS)
                     ->whereIn('id', $idsChunk)
                     ->delete();

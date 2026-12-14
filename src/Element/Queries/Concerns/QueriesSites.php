@@ -37,7 +37,7 @@ trait QueriesSites
 
     protected function initQueriesSites(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             // A nested condition leaves the default site to the query it’s nested in
             if ($elementQuery->isNestedCondition && $elementQuery->siteId === null) {
                 return;

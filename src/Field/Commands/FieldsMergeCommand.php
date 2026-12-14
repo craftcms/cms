@@ -191,7 +191,7 @@ class FieldsMergeCommand extends Command
 
         $migrationPaths = [];
         foreach ($outgoingFields as $field) {
-            $this->components->task("Merging `$field->handle` → `$persistingField->handle`", function () use ($fieldsService, $persistingField, $field, &$migrationPaths) {
+            $this->components->task("Merging `$field->handle` → `$persistingField->handle`", function () use ($fieldsService, $persistingField, $field, &$migrationPaths): void {
                 $result = $fieldsService->merge($persistingField, $field);
                 $migrationPaths[] = $result->migrationPath;
             });

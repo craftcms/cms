@@ -905,7 +905,7 @@ class Fields
                 'elements.canonicalId',
                 'elements.dateDeleted',
             ])
-            ->where(function (Builder $query) use ($contentConditions, $nestedFieldIds) {
+            ->where(function (Builder $query) use ($contentConditions, $nestedFieldIds): void {
                 foreach ($contentConditions as $condition) {
                     $query->orWhereRaw($condition);
                 }
@@ -1693,7 +1693,7 @@ class Fields
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
             if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
+                $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
                     }

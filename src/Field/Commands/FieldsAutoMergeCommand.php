@@ -91,7 +91,7 @@ class FieldsAutoMergeCommand extends Command
 
             $usagesByField = [];
             $group = $group
-                ->each(function (FieldInterface $field) use ($fieldsService, &$usagesByField) {
+                ->each(function (FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
                 ->sortBy(fn (FieldInterface $field) => $field->handle)
@@ -139,9 +139,9 @@ class FieldsAutoMergeCommand extends Command
 
             $group
                 ->except($choice)
-                ->each(function (FieldInterface&MergeableFieldInterface $outgoingField) use ($fieldsService, $persistentField, &$migrationPaths) {
+                ->each(function (FieldInterface&MergeableFieldInterface $outgoingField) use ($fieldsService, $persistentField, &$migrationPaths): void {
                     $this->components->info("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`");
-                    $this->components->task("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`", function () use ($fieldsService, $persistentField, $outgoingField, &$migrationPaths) {
+                    $this->components->task("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`", function () use ($fieldsService, $persistentField, $outgoingField, &$migrationPaths): void {
                         $result = $fieldsService->merge($persistentField, $outgoingField);
                         $migrationPaths[] = $result->migrationPath;
                     });

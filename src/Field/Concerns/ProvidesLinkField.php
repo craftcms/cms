@@ -114,7 +114,7 @@ trait ProvidesLinkField
             $typesAttribute => [
                 'required',
                 'array',
-                function ($attribute, mixed $value, Closure $fail) {
+                function ($attribute, mixed $value, Closure $fail): void {
                     foreach ($value as $type) {
                         if (! is_string($type) || ! array_key_exists($type, Link::types())) {
                             $fail(t('Invalid link type.'));
@@ -128,7 +128,7 @@ trait ProvidesLinkField
             ...($this->supportsLinkLabelField() ? [$showLabelFieldAttribute => ['boolean']] : []),
             $advancedFieldsAttribute => [
                 'array',
-                function ($attribute, mixed $value, Closure $fail) use ($supportedAdvancedFields) {
+                function ($attribute, mixed $value, Closure $fail) use ($supportedAdvancedFields): void {
                     foreach ($value as $field) {
                         if (! is_string($field) || ! in_array($field, $supportedAdvancedFields, true)) {
                             $fail(t('Invalid link advanced field.'));

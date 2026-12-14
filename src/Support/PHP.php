@@ -218,7 +218,7 @@ class PHP
         $testValue = sprintf('%sM', ceil($testBytes / (1024 * 1024)));
 
         /** @phpstan-ignore-next-line */
-        set_error_handler(function () {});
+        set_error_handler(function (): void {});
 
         $result = ini_set('memory_limit', $testValue);
         $newValue = ini_get('memory_limit');

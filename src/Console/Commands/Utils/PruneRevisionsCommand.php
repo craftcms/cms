@@ -53,7 +53,7 @@ class PruneRevisionsCommand extends Command
 
         $this->components->task(
             'Finding elements with too many revisions',
-            function () use ($maxRevisions, $sectionIds, $connection, &$elements) {
+            function () use ($maxRevisions, $sectionIds, $connection, &$elements): void {
                 $elements = $this->elementsWithExtraRevisions($connection, $sectionIds, $maxRevisions);
             },
         );

@@ -132,20 +132,20 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
             $valueSql = $field->getValueSql();
             switch ($this->operator) {
                 case self::OPERATOR_RELATED_TO:
-                    $query->where(function (Builder $query) use ($valueSql) {
+                    $query->where(function (Builder $query) use ($valueSql): void {
                         foreach ($this->getElementIds() as $id) {
                             $query->orWhereJsonContains($valueSql, $id);
                         }
                     });
                     break;
                 case self::OPERATOR_NOT_EMPTY:
-                    $query->where(function (Builder $query) use ($valueSql) {
+                    $query->where(function (Builder $query) use ($valueSql): void {
                         $query->whereNotNull($valueSql)
                             ->where($valueSql, '!=', '[]');
                     });
                     break;
                 case self::OPERATOR_EMPTY:
-                    $query->where(function (Builder $query) use ($valueSql) {
+                    $query->where(function (Builder $query) use ($valueSql): void {
                         $query->whereNull($valueSql)
                             ->orWhere($valueSql, '=', '[]');
                     });

@@ -348,8 +348,8 @@ class UpdateCommand extends Command
         $output = '';
 
         try {
-            spin(function () use ($requirements, &$output) {
-                $this->composer->install($requirements, function ($type, $buffer) use (&$output) {
+            spin(function () use ($requirements, &$output): void {
+                $this->composer->install($requirements, function ($type, $buffer) use (&$output): void {
                     if ($type === Process::OUT) {
                         $output .= $buffer;
                     }
@@ -420,7 +420,7 @@ class UpdateCommand extends Command
 
         $this->components->task(
             'Reverting Composer changes',
-            function () use ($lockContents, $jsonContents) {
+            function () use ($lockContents, $jsonContents): void {
                 File::put($this->composer->getJsonPath(), $jsonContents);
                 File::put($this->composer->getLockPath(), $lockContents);
 

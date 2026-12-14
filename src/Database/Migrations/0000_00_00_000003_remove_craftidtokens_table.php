@@ -16,7 +16,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::create('craftidtokens', function (Blueprint $table) {
+        Schema::create('craftidtokens', function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
             $table->text('accessToken');

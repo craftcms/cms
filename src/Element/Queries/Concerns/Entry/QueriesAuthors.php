@@ -52,7 +52,7 @@ trait QueriesAuthors
 
     protected function initQueriesAuthors(): void
     {
-        $this->beforeQuery(static function (EntryQuery $query) {
+        $this->beforeQuery(static function (EntryQuery $query): void {
             if ($query->authorGroupId === []) {
                 throw new QueryAbortedException;
             }

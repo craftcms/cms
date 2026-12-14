@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasTable(Table::AGENT_GUIDANCE)) {
-            Schema::create(Table::AGENT_GUIDANCE, function (Blueprint $table) {
+            Schema::create(Table::AGENT_GUIDANCE, function (Blueprint $table): void {
                 $table->integer('id', true);
                 $table->integer('siteId')->nullable();
                 $table->integer('userId')->nullable();
@@ -30,7 +30,7 @@ return new class extends Migration
         }
 
         if (! Schema::hasTable(Table::AGENT_SKILLS)) {
-            Schema::create(Table::AGENT_SKILLS, function (Blueprint $table) {
+            Schema::create(Table::AGENT_SKILLS, function (Blueprint $table): void {
                 $table->integer('id', true);
                 $table->string('title');
                 $table->string('description');

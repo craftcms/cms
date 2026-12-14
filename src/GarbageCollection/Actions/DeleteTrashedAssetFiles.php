@@ -30,7 +30,7 @@ class DeleteTrashedAssetFiles extends GarbageCollectionAction
             return;
         }
 
-        $this->components->task('deleting leftover trashed asset files', function () use ($diskName) {
+        $this->components->task('deleting leftover trashed asset files', function () use ($diskName): void {
             $disk = Storage::disk($diskName);
             $cutoff = now()->subDay()->getTimestamp();
 
@@ -40,7 +40,7 @@ class DeleteTrashedAssetFiles extends GarbageCollectionAction
                     ? [$file->path() => (int) $match[1]]
                     : [])
                 ->chunk($this->garbageCollection::CHUNK_SIZE)
-                ->each(function ($chunk) use ($disk) {
+                ->each(function ($chunk) use ($disk): void {
                     $trashedIds = DB::table(Table::ASSETS)
                         ->whereIn('id', $chunk->values()->all())
                         ->where('trashedFileExists', true)

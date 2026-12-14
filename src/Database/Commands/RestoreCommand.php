@@ -94,7 +94,7 @@ class RestoreCommand extends Command
             }
         }
 
-        $this->components->task('Restoring database backup', function () use ($backups, $path, $connection) {
+        $this->components->task('Restoring database backup', function () use ($backups, $path, $connection): void {
             $restoreFormat = null;
 
             if ($connection->isPgsql()) {
@@ -114,7 +114,7 @@ class RestoreCommand extends Command
         });
 
         if (isset($tempDir)) {
-            $this->components->task('Deleting the temp directory', function () use ($tempDir) {
+            $this->components->task('Deleting the temp directory', function () use ($tempDir): void {
                 File::deleteDirectory($tempDir);
             });
         }

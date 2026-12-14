@@ -65,7 +65,7 @@ trait EditUserTrait
                 fn (CpScreenResponse $response) => $response
                     ->title($pageName)
                     ->docTitle($pageName),
-                function (CpScreenResponse $response) use ($user, $pageName) {
+                function (CpScreenResponse $response) use ($user, $pageName): void {
                     $username = $user->getUiLabel();
                     $docTitle = "$username - $pageName";
                     $response->title($username);

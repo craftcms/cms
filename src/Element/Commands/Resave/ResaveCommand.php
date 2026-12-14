@@ -346,7 +346,7 @@ abstract class ResaveCommand extends Command
         $ifEmpty = (bool) $this->option('if-empty');
         $ifInvalid = (bool) $this->option('if-invalid');
 
-        $beforeCallback = function (ElementResaving|ElementPropagating $e) use ($count, $query, $to, $set, $ifEmpty, $ifInvalid, $setEnabledForSite) {
+        $beforeCallback = function (ElementResaving|ElementPropagating $e) use ($count, $query, $to, $set, $ifEmpty, $ifInvalid, $setEnabledForSite): void {
             if ($e->query !== $query) {
                 return;
             }
@@ -373,7 +373,7 @@ abstract class ResaveCommand extends Command
             }
         };
 
-        $afterCallback = function (ElementPropagated|ElementResaved $e) use ($query, &$fail) {
+        $afterCallback = function (ElementPropagated|ElementResaved $e) use ($query, &$fail): void {
             if ($e->query !== $query) {
                 return;
             }

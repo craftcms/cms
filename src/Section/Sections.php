@@ -213,7 +213,7 @@ class Sections
                 'sections.uid',
                 'structures.maxLevels',
             ])
-            ->leftJoin(Table::STRUCTURES.' as structures', function (JoinClause $join) {
+            ->leftJoin(Table::STRUCTURES.' as structures', function (JoinClause $join): void {
                 $join->whereColumn('structures.id', 'sections.structureId')
                     ->whereNull('structures.dateDeleted');
             })
@@ -492,7 +492,7 @@ class Sections
                 'sections_sites.template',
                 'sections_sites.route',
             ])
-            ->join(Table::SITES.' as sites', function (JoinClause $join) {
+            ->join(Table::SITES.' as sites', function (JoinClause $join): void {
                 $join->whereColumn('sections_sites.siteId', 'sites.id')
                     ->whereNull('sites.dateDeleted');
             })
@@ -813,7 +813,7 @@ class Sections
                     $entriesByType = $entries->groupBy('typeId');
                     foreach ($entriesByType as $typeEntries) {
                         try {
-                            $typeEntries->each(function (Entry $entry) {
+                            $typeEntries->each(function (Entry $entry): void {
                                 $entry->deletedWithSection = false;
                             });
 
@@ -911,7 +911,7 @@ class Sections
             ->withStructure(false)
             ->orderBy('id')
             ->cursor()
-            ->each(function (Entry $entry) use ($sectionModel) {
+            ->each(function (Entry $entry) use ($sectionModel): void {
                 Structures::appendToRoot($sectionModel->structureId, $entry, Mode::Insert);
             });
     }
@@ -1055,7 +1055,7 @@ class Sections
             ->id(['not', $entry->id])
             ->status(null);
 
-        $otherEntriesQuery->cursor()->each(function (Entry $entryToDelete) use ($entry) {
+        $otherEntriesQuery->cursor()->each(function (Entry $entryToDelete) use ($entry): void {
             if (! $entryToDelete->getIsDraft() || $entry->canonicalId !== $entry->id) {
                 $this->elements->deleteElement($entryToDelete, true);
             }
@@ -1287,7 +1287,7 @@ class Sections
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
             if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
+                $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
                     }

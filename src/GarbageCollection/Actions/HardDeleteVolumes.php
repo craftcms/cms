@@ -23,7 +23,7 @@ class HardDeleteVolumes extends GarbageCollectionAction
 
         $this->components->task(
             'deleting trashed volumes and their folders',
-            function () {
+            function (): void {
                 $volumeIds = $this->hardDeleteQuery(DB::table(Table::VOLUMES))->pluck('id');
                 $folders = DB::table(Table::VOLUMEFOLDERS)
                     ->whereIn('volumeId', $volumeIds)

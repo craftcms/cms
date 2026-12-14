@@ -85,7 +85,7 @@ class UserQuery extends ElementQuery
             $identities->getBindings(),
         );
 
-        $this->beforeQuery(static function (self $userQuery) {
+        $this->beforeQuery(static function (self $userQuery): void {
             $orders = $userQuery->query->orders;
 
             if (is_null($orders)) {
@@ -168,13 +168,13 @@ class UserQuery extends ElementQuery
                 ->whereBool('users.active', true)
                 ->whereBool('users.suspended', false),
             User::STATUS_PENDING => fn (Builder $query) => $query->whereBool('users.pending', true),
-            self::STATUS_CREDENTIALED => fn (Builder $query) => $query->where(function (Builder $query) {
+            self::STATUS_CREDENTIALED => fn (Builder $query) => $query->where(function (Builder $query): void {
                 $query
                     ->whereBool('users.active', true)
                     ->orWhereBool('users.pending', true);
             }),
             User::STATUS_SUSPENDED => fn (Builder $query) => $query->whereBool('users.suspended', true),
-            User::STATUS_LOCKED => function (Builder $query) {
+            User::STATUS_LOCKED => function (Builder $query): void {
                 $query->whereBool('users.locked', true);
 
                 // Users whose cooldown has ended aren't locked anymore

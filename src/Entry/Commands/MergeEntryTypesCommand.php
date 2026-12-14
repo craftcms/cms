@@ -127,7 +127,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
                 &$handleMap,
                 &$addFields,
                 &$uidMap,
-            ) {
+            ): void {
                 foreach ($outgoingEntryType->getFieldLayout()->getCustomFields() as $outgoingField) {
                     $hasContent = $outgoingField::dbType() !== null;
                     // See if the same field already exists with the same handle
@@ -183,7 +183,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
                     &$handleMap,
                     &$addFields,
                     &$uidMap,
-                ) {
+                ): void {
                     $fieldLayout = $persistingEntryType->getFieldLayout();
                     /** @var array<string,true> $uidIdx */
                     $uidIdx = collect($fieldLayout->getAllElements())
@@ -232,7 +232,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
                 $persistingEntryType,
                 $outgoingEntryType,
                 $outgoingUsages,
-            ) {
+            ): void {
                 foreach ($outgoingUsages as $usage) {
                     if (method_exists($usage, 'getEntryTypes') && method_exists($usage, 'setEntryTypes')) {
                         $usage->setEntryTypes($this->modifyEntryTypes($usage->getEntryTypes(), $persistingEntryType, $outgoingEntryType));
@@ -248,7 +248,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
 
         $this->components->task(
             description: "Removing $outgoingEntryType->name",
-            task: function () use ($entryTypes, $outgoingEntryType) {
+            task: function () use ($entryTypes, $outgoingEntryType): void {
                 $entryTypes->deleteEntryType($outgoingEntryType);
             }
         );
@@ -263,7 +263,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
                 $persistingEntryType,
                 $outgoingEntryType,
                 $uidMap,
-            ) {
+            ): void {
                 ob_start();
                 File::getRequire(Aliases::get('@craftcms/stubs/entry-type-merge.php.stub'), [
                     'persistingEntryTypeUid' => $persistingEntryType->uid,

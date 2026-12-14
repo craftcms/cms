@@ -38,7 +38,7 @@ trait SearchesElements
 
     protected function initSearchesElements(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->applySearchParam($elementQuery);
         });
     }
@@ -94,9 +94,9 @@ trait SearchesElements
                 $elementIdsBySiteId[$siteId][] = $elementId;
             }
 
-            $elementQuery->where(function (Builder $query) use ($elementIdsBySiteId) {
+            $elementQuery->where(function (Builder $query) use ($elementIdsBySiteId): void {
                 foreach ($elementIdsBySiteId as $siteId => $elementIds) {
-                    $query->orWhere(function (Builder $query) use ($siteId, $elementIds) {
+                    $query->orWhere(function (Builder $query) use ($siteId, $elementIds): void {
                         $query->where('elements_sites.siteId', $siteId)
                             ->whereIn('elements.id', $elementIds);
                     });

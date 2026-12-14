@@ -135,7 +135,7 @@ class TextTwigExtension extends AbstractExtension
     {
         // http_build_query() encodes objects’ public properties without any sandbox checks
         if ($isSandboxed && is_array($url)) {
-            array_walk_recursive($url, function (mixed $value) {
+            array_walk_recursive($url, function (mixed $value): void {
                 if (is_object($value)) {
                     throw new RuntimeError('Arrays passed to the "url_encode" filter must not contain objects in sandbox mode.');
                 }

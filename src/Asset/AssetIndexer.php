@@ -257,7 +257,7 @@ class AssetIndexer
         $lockName = "idx--{$indexingSession->id}--";
         $indexEntry = null;
 
-        Cache::lock($lockName, 3)->block(3, function () use ($indexingSession, &$indexEntry) {
+        Cache::lock($lockName, 3)->block(3, function () use ($indexingSession, &$indexEntry): void {
             $indexEntry = $this->getNextIndexEntry($indexingSession);
 
             if (! $indexEntry && ! $indexingSession->processIfRootEmpty) {
@@ -390,7 +390,7 @@ class AssetIndexer
             ->unless(
                 $session->listEmptyFolders,
                 fn (Builder $query) => $query
-                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session) {
+                    ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session): void {
                         $join->whereColumn('folders.id', 'indexData.recordId')
                             ->where('indexData.sessionId', $session->id)
                             ->where('indexData.isDir', true);
@@ -410,7 +410,7 @@ class AssetIndexer
             ->leftJoin(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
             ->leftJoin(Table::VOLUMEFOLDERS.' as folders', 'folders.id', 'assets.folderId')
             ->leftJoin(Table::VOLUMES.' as volumes', 'volumes.id', 'assets.volumeId')
-            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session) {
+            ->leftJoin(Table::ASSETINDEXDATA.' as indexData', function (JoinClause $join) use ($session): void {
                 $join->whereColumn('assets.id', 'indexData.recordId')
                     ->where('indexData.sessionId', $session->id)
                     ->where('indexData.isDir', false);
@@ -819,7 +819,7 @@ class AssetIndexer
     {
         $lockName = "idx--update-{$session->id}--";
 
-        Cache::lock($lockName, 5)->block(5, function () use ($session) {
+        Cache::lock($lockName, 5)->block(5, function () use ($session): void {
             $session->refresh();
             $session->increment('processedEntries');
         });

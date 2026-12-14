@@ -93,7 +93,7 @@ class InstallCommand extends Command
             return self::SUCCESS;
         }
 
-        $pluginInfo->each(function (string $handle) {
+        $pluginInfo->each(function (string $handle): void {
             $this->installPluginByHandle($handle);
             $this->newLine();
         });

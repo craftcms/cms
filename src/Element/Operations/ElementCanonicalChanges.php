@@ -51,8 +51,8 @@ readonly class ElementCanonicalChanges
         event(new CanonicalChangesMerging($element));
 
         try {
-            $this->bulkOps->ensure(function () use ($element, $supportedSites) {
-                DB::transaction(function () use ($element, $supportedSites) {
+            $this->bulkOps->ensure(function () use ($element, $supportedSites): void {
+                DB::transaction(function () use ($element, $supportedSites): void {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
                     if (! empty($otherSiteIds)) {
                         $siteElements = $element->getLocalizedQuery()
@@ -176,7 +176,7 @@ readonly class ElementCanonicalChanges
             $updatedCanonical,
             $changedAttributes,
             $changedFields
-        ) {
+        ): void {
             foreach ($changedAttributes as $attribute) {
                 DB::table(Table::CHANGEDATTRIBUTES)
                     ->upsert([

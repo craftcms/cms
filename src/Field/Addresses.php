@@ -633,7 +633,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                     ->trashed(null);
             }
 
-            $query->beforeQuery(function (AddressQuery $query) {
+            $query->beforeQuery(function (AddressQuery $query): void {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
@@ -909,7 +909,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 'elements_owners.ownerId as source',
                 'addresses.id as target',
             ])
-            ->join(DbTable::ELEMENTS_OWNERS.' as elements_owners', function (JoinClause $join) use ($sourceElementIds) {
+            ->join(DbTable::ELEMENTS_OWNERS.' as elements_owners', function (JoinClause $join) use ($sourceElementIds): void {
                 $join->whereColumn('elements_owners.elementId', 'addresses.id')
                     ->whereIn('elements_owners.ownerId', $sourceElementIds);
             })

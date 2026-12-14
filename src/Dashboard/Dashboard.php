@@ -349,7 +349,7 @@ class Dashboard
             ],
         ]));
 
-        $customWidgets->each(function (CustomWidgetDefinition $definition) {
+        $customWidgets->each(function (CustomWidgetDefinition $definition): void {
             $this->saveWidget($this->createWidget([
                 'type' => CustomWidget::class,
                 'settings' => [

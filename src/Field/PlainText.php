@@ -230,7 +230,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
         $rules = ['string'];
 
         if ($this->byteLimit) {
-            $rules[] = function ($attribute, $value, $fail) {
+            $rules[] = function ($attribute, $value, $fail): void {
                 if (mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
                         'attribute' => ':attribute',

@@ -80,7 +80,7 @@ class Remove2faCommand extends Command implements PromptsForMissingInput
     {
         $this->components->task(
             "Removing “{$method::displayName()}” two-step verification method for the user ...",
-            function () use ($method) {
+            function () use ($method): void {
                 $method->remove();
             }
         );

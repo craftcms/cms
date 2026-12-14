@@ -122,7 +122,7 @@ class Uploads
         });
 
         try {
-            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) {
+            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader): void {
                 $this->clean($session, $uploader);
             }, authorize: false);
         } catch (Throwable $exception) {
@@ -135,7 +135,7 @@ class Uploads
     public function cancel(Request $request, string $id): void
     {
         try {
-            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) {
+            $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader): void {
                 $this->clean($session, $uploader);
                 $session->delete();
             }, authorize: false, allowExpired: true);

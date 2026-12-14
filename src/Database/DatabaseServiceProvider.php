@@ -244,7 +244,7 @@ class DatabaseServiceProvider extends ServiceProvider
         });
 
         SchemaBuilder::macro('createIndex', function (string $table, array|string|Expression $columns, ?string $name = null, bool $unique = false): void {
-            $this->table($table, function (Blueprint $table) use ($name, $columns, $unique) {
+            $this->table($table, function (Blueprint $table) use ($name, $columns, $unique): void {
                 $name ??= SchemaBuilder::indexName($table->getTable(), $columns);
 
                 if ($unique) {

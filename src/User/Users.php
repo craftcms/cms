@@ -167,7 +167,7 @@ class Users
                 'users.passwordResetRequired as passwordResetRequired',
             ])
             ->status(null)
-            ->where(function (Builder $query) use ($usernameOrEmail) {
+            ->where(function (Builder $query) use ($usernameOrEmail): void {
                 $query->where(new Lower('username'), mb_strtolower($usernameOrEmail))
                     ->orWhere(new Lower('email'), mb_strtolower($usernameOrEmail));
             })
@@ -947,7 +947,7 @@ class Users
      */
     public function destroyOtherSessions(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user): void {
             $userModel = UserModel::findOrFail($user->id);
             $userModel->setRememberToken(Str::random(60));
             $userModel->save();
@@ -965,7 +965,7 @@ class Users
 
     public function invalidateUserSessions(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user): void {
             $userModel = UserModel::findOrFail($user->id);
             $userModel->setRememberToken(Str::random(60));
             $userModel->save();
@@ -1045,7 +1045,7 @@ class Users
         return DB::table(Table::SHUNNEDMESSAGES)
             ->where('userId', $userId)
             ->where('message', $message)
-            ->where(function (Builder $query) {
+            ->where(function (Builder $query): void {
                 $query->whereNull('expiryDate')
                     ->orWhere('expiryDate', '>', Query::prepareDateForDb(now()));
             })
@@ -1097,14 +1097,14 @@ class Users
 
         User::find()
             ->status('pending')
-            ->whereNotExists(function (Builder $query) {
+            ->whereNotExists(function (Builder $query): void {
                 $query->from(Table::PASSWORD_RESET_TOKENS, 'password_reset_tokens')
                     ->whereColumn('password_reset_tokens.email', 'users.email')
                     // Laravel's password broker writes this table, in the system time zone
                     ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->garbageCollection->purgePendingUsersDuration)->toDateTimeString());
             })
             ->cursor()
-            ->each(function (User $user) {
+            ->each(function (User $user): void {
                 try {
                     $this->elements->deleteElement($user);
                     Log::info("Just deleted pending user $user->username ($user->id), because they took too long to activate their account.", [__METHOD__]);

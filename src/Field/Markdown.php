@@ -374,7 +374,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             'sanitizeHtml' => ['boolean'],
             'htmlSanitizer' => [
                 'nullable',
-                function ($attribute, mixed $value, Closure $fail) {
+                function ($attribute, mixed $value, Closure $fail): void {
                     if (! $this->sanitizeHtml || $value === null || in_array($value, $this->htmlSanitizerOptions()->pluck('value')->all(), true)) {
                         return;
                     }
@@ -384,7 +384,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
             ],
             'toolbarButtons' => [
                 'array',
-                function ($attribute, mixed $value, Closure $fail) {
+                function ($attribute, mixed $value, Closure $fail): void {
                     foreach ($value as $button) {
                         if (! is_string($button) || ! in_array($button, Arr::pluck(self::toolbarButtonOptions(), 'value'), true)) {
                             $fail(t('Invalid toolbar button.'));
@@ -456,7 +456,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function ($attribute, mixed $value, Closure $fail) {
+            function ($attribute, mixed $value, Closure $fail): void {
                 $value = $this->rawValue($value);
 
                 if ($value === null) {

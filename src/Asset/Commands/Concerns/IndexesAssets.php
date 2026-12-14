@@ -122,7 +122,7 @@ trait IndexesAssets
 
             $this->components->task(
                 'Deleting the'.($totalMissingFiles > 1 ? ' '.$totalMissingFiles : '').' missing asset '.Str::plural('record', $totalMissingFiles),
-                function () use ($assetIds) {
+                function () use ($assetIds): void {
                     $assets = Asset::find()->id($assetIds)->site('*')->unique()->get();
 
                     foreach ($assets as $asset) {
@@ -139,7 +139,7 @@ trait IndexesAssets
 
             $this->components->task(
                 'Deleting the'.($totalMissingFolders > 1 ? ' '.$totalMissingFolders : '').' missing and empty '.Str::plural('folder', $totalMissingFolders),
-                function () use ($missingFolders) {
+                function () use ($missingFolders): void {
                     Folders::deleteFoldersByIds(array_keys($missingFolders));
                 }
             );
@@ -296,7 +296,7 @@ trait IndexesAssets
 
             $this->components->task(
                 "Relocating asset $assetId to {$e->volume->name}/{$e->indexEntry->uri}",
-                function () use ($e, $assetId) {
+                function () use ($e, $assetId): void {
                     DB::table(Table::ASSETS)
                         ->where('id', $assetId)
                         ->update([

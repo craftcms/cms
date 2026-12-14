@@ -48,14 +48,14 @@ class SectionRules extends Ruleset
             'previewTargets' => [
                 'nullable',
                 'array',
-                function (string $attribute, array $value, Closure $fail) {
+                function (string $attribute, array $value, Closure $fail): void {
                     $this->validatePreviewTargets($value, $fail);
                 },
             ],
             'siteSettings' => [
                 'required',
                 'array',
-                function (string $attribute, array $value, Closure $fail) {
+                function (string $attribute, array $value, Closure $fail): void {
                     $this->validateSiteSettings($fail);
                 },
             ],

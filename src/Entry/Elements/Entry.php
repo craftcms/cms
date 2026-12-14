@@ -2024,7 +2024,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ->status(null)
             ->join(
                 Table::ENTRIES_AUTHORS.' as entries_authors',
-                function (JoinClause $join) {
+                function (JoinClause $join): void {
                     $join->on('entries_authors.authorId', '=', 'users.id')
                         ->where('entries_authors.entryId', '=', $this->id);
                 }
@@ -2726,7 +2726,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             }
         }
 
-        DeltaRegistry::withActive(true, function () {
+        DeltaRegistry::withActive(true, function (): void {
             DeltaRegistry::registerName('postDate');
             DeltaRegistry::registerName('expiryDate');
         });

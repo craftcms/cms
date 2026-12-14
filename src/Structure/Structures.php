@@ -574,7 +574,7 @@ class Structures
                 $this->lockTransactions[$structureId] = $transaction;
             }
 
-            $release = function () use ($structureId, $lock) {
+            $release = function () use ($structureId, $lock): void {
                 if (($this->locks[$structureId] ?? null) === $lock) {
                     $this->releaseLock($structureId);
                 }

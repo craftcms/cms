@@ -807,7 +807,7 @@ trait QueriesStructures
 
         $query->when(
             value: $allowNull,
-            callback: fn (BuilderContract $q) => $q->where(function (Builder $q) use ($value) {
+            callback: fn (BuilderContract $q) => $q->where(function (Builder $q) use ($value): void {
                 $q->whereNumericParam('structureelements.level', array_filter($value, fn ($v) => $v !== null))
                     ->orWhereNull('structureelements.level');
             }),

@@ -205,7 +205,7 @@ class CreateCommand extends Command
 
                 $this->components->task(
                     description: 'Saving the entry type',
-                    task: function () use ($entryTypesService, $entryType) {
+                    task: function () use ($entryTypesService, $entryType): void {
                         if (! $entryTypesService->saveEntryType($entryType)) {
                             throw new RuntimeException("Unable to save entry type: {$entryType->handle}");
                         }

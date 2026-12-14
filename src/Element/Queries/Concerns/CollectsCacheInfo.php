@@ -31,7 +31,7 @@ trait CollectsCacheInfo
 
     protected function initCollectsCacheInfo(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->cacheTags = null;
         });
     }

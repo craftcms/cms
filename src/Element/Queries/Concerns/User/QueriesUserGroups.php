@@ -66,7 +66,7 @@ trait QueriesUserGroups
 
     protected function initQueriesUserGroups(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             if ($userQuery->groupId === []) {
                 throw new QueryAbortedException;
             }

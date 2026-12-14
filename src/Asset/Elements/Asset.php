@@ -1391,12 +1391,12 @@ class Asset extends Element
     private static function _applyFolderQuerySearchCondition(Builder $query, SearchQueryTerm|SearchQueryTermGroup $token): void
     {
         if ($token instanceof SearchQueryTermGroup) {
-            $query->where(function (Builder $q) use ($token) {
+            $query->where(function (Builder $q) use ($token): void {
                 foreach ($token->terms as $i => $term) {
                     if ($i === 0) {
                         self::_applyFolderQuerySearchCondition($q, $term);
                     } else {
-                        $q->orWhere(function (Builder $sub) use ($term) {
+                        $q->orWhere(function (Builder $sub) use ($term): void {
                             self::_applyFolderQuerySearchCondition($sub, $term);
                         });
                     }
@@ -4006,7 +4006,7 @@ CSS,
         // The disks aren't part of the transaction, so the original only goes once the deletion is committed, and the
         // copy if it's rolled back
         DB::afterCommit(fn () => $sourceDisk->delete($path));
-        DB::afterRollBack(function () use ($trashDisk, $trashPath) {
+        DB::afterRollBack(function () use ($trashDisk, $trashPath): void {
             $trashDisk->delete($trashPath);
             $this->trashedFileExists = false;
         });
@@ -4036,7 +4036,7 @@ CSS,
         // As with trashing it, the trashed file only goes once the restoration is committed, and the copy if it's
         // rolled back
         DB::afterCommit(fn () => $trashedAssetDisk->delete($trashPath));
-        DB::afterRollBack(function () use ($volumeDisk, $path) {
+        DB::afterRollBack(function () use ($volumeDisk, $path): void {
             $volumeDisk->delete($path);
             $this->trashedFileExists = true;
         });

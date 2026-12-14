@@ -364,8 +364,8 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
 
     public function modifyQuery(ElementQueryInterface $elementQuery): void
     {
-        $elementQuery->beforeQuery(function (ElementQueryInterface $elementQuery) {
-            $elementQuery->where(function (Builder $query) use ($elementQuery) {
+        $elementQuery->beforeQuery(function (ElementQueryInterface $elementQuery): void {
+            $elementQuery->where(function (Builder $query) use ($elementQuery): void {
                 /** @var ElementConditionGroup $group */
                 $group = $this->getConditionRules();
                 $group->modifyQuery($query, $elementQuery);

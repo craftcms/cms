@@ -606,7 +606,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                     ->trashed(null);
             }
 
-            $query->beforeQuery(function (ContentBlockQuery $query) {
+            $query->beforeQuery(function (ContentBlockQuery $query): void {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;

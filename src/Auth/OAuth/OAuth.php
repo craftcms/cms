@@ -374,10 +374,10 @@ class OAuth
 
     public function linkIdentity(User $user, ProviderDefinition $provider, string $identity): void
     {
-        DB::transaction(function () use ($user, $provider, $identity) {
+        DB::transaction(function () use ($user, $provider, $identity): void {
             DB::table(Table::SSO_IDENTITIES)
                 ->where('provider', $provider->handle)
-                ->where(function (Builder $query) use ($user, $identity) {
+                ->where(function (Builder $query) use ($user, $identity): void {
                     $query
                         ->where('userId', $user->id)
                         ->orWhere('identityId', $identity);

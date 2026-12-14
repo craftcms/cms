@@ -160,7 +160,7 @@ class Search
         }
 
         foreach (array_chunk(array_values(array_filter($rows)), 100) as $chunk) {
-            retry(3, function () use ($chunk) {
+            retry(3, function () use ($chunk): void {
                 DB::table(Table::SEARCHINDEX)->insert($chunk);
             }, 1_000, fn (Throwable $e) => $e instanceof QueryException && str_contains($e->getMessage(), 'deadlock'));
         }
@@ -230,7 +230,7 @@ class Search
             }
         }
 
-        DB::transaction(function () use ($element, $fieldHandles) {
+        DB::transaction(function () use ($element, $fieldHandles): void {
             $jobId = DB::table(Table::SEARCHINDEXQUEUE)
                 ->insertGetId([
                     'elementId' => $element->id,

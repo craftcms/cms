@@ -168,7 +168,7 @@ class AuthServiceProvider extends ServiceProvider
             ->toBase()
             ->update(['updated_at' => Passport::client()->freshTimestampString()]));
 
-        Event::listen(function (Authenticated $event) {
+        Event::listen(function (Authenticated $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -178,7 +178,7 @@ class AuthServiceProvider extends ServiceProvider
             Cms::forgetTimezone();
         });
 
-        Event::listen(Login::class, function (Login $event) {
+        Event::listen(Login::class, function (Login $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -198,7 +198,7 @@ class AuthServiceProvider extends ServiceProvider
             Theme::rememberPreference($user);
         });
 
-        Event::listen(Failed::class, function (Failed $event) {
+        Event::listen(Failed::class, function (Failed $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -212,7 +212,7 @@ class AuthServiceProvider extends ServiceProvider
             UsersFacade::handleInvalidLogin($user);
         });
 
-        Event::listen(Logout::class, function (Logout $event) {
+        Event::listen(Logout::class, function (Logout $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }

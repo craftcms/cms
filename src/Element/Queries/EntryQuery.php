@@ -137,7 +137,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $this->query->addSelect(['entries.status as status']);
         }
 
-        $this->beforeQuery(static function (self $query) {
+        $this->beforeQuery(static function (self $query): void {
             static::applyEditable($query, $query->editable, $query);
             static::applySavable($query, $query->savable, $query);
         });
@@ -166,7 +166,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                 ->whereBool('elements.enabled', true)
                 ->whereBool('elements_sites.enabled', true)
                 ->where('entries.postDate', '<=', $currentTime)
-                ->where(function (Builder $query) use ($currentTime) {
+                ->where(function (Builder $query) use ($currentTime): void {
                     $query->whereNull('entries.expiryDate')
                         ->orWhere('entries.expiryDate', '>', $currentTime);
                 }),
@@ -296,7 +296,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
 
         $outerQuery = $query;
 
-        $query->where(function (Builder $query) use ($outerQuery, $value, $entryQuery, $peerDraftPermissionPrefix, $peerPermissionPrefix, $permissionPrefix, $user, $sections) {
+        $query->where(function (Builder $query) use ($outerQuery, $value, $entryQuery, $peerDraftPermissionPrefix, $peerPermissionPrefix, $permissionPrefix, $user, $sections): void {
             $partialAccessSections = [];
             $fullyAuthorizedSectionIds = [];
 
@@ -313,7 +313,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
 
                     $userId = $user->getCraftUserId();
 
-                    $query->orWhere(function (Builder $query) use ($excludePeerDrafts, $userId, $excludePeerEntries, $section) {
+                    $query->orWhere(function (Builder $query) use ($excludePeerDrafts, $userId, $excludePeerEntries, $section): void {
                         $query->where('entries.sectionId', $section->id);
 
                         if ($excludePeerEntries) {
@@ -325,7 +325,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                         }
 
                         if ($excludePeerDrafts) {
-                            $query->where(function (Builder $query) use ($userId) {
+                            $query->where(function (Builder $query) use ($userId): void {
                                 $query->whereNull('elements.draftId')
                                     ->orWhere('drafts.creatorId', $userId);
                             });

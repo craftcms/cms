@@ -423,7 +423,7 @@ class EntryTypes
         if ($wasTrashed) {
             // Restore the entries at the end of the request in case the section isn't restored yet
             // (see https://github.com/craftcms/cms/issues/15787)
-            Event::listen(RequestHandled::class, function () use ($entryTypeModel) {
+            Event::listen(RequestHandled::class, function () use ($entryTypeModel): void {
                 $entries = Entry::find()
                     ->typeId($entryTypeModel->id)
                     ->drafts(null)
@@ -693,7 +693,7 @@ class EntryTypes
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->getSearchParams($searchTerm);
             if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
+                $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
                     }

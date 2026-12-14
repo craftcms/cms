@@ -76,7 +76,7 @@ readonly class ElementRelations
         // Get the old relations
         $oldRelations = DB::table(Table::RELATIONS)
             ->where('sourceId', $element->id)
-            ->where(function (Builder $query) use ($element) {
+            ->where(function (Builder $query) use ($element): void {
                 $query->whereNull('sourceSiteId')
                     ->orWhere('sourceSiteId', $element->siteId);
             })

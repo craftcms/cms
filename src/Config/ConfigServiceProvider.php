@@ -51,7 +51,7 @@ class ConfigServiceProvider extends ServiceProvider
             return $this->loadGeneralConfig($repository);
         });
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             if ($file === 'general') {
                 return;
             }
@@ -135,7 +135,7 @@ class ConfigServiceProvider extends ServiceProvider
             return;
         }
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             $source = $file === 'twig-sandbox'
                 ? __DIR__.'/../../stubs/twig-sandbox.php.stub'
                 : __DIR__."/../../config/$file.php";
