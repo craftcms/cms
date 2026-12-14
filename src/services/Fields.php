@@ -217,8 +217,7 @@ class Fields extends Component
     /**
      * Returns all available field type classes.
      *
-     * @return string[] The available field type classes
-     * @phpstan-return class-string<FieldInterface>[]
+     * @return class-string<FieldInterface>[] The available field type classes
      */
     public function getAllFieldTypes(): array
     {
@@ -265,8 +264,7 @@ class Fields extends Component
     /**
      * Returns all field types that have a column in the content table.
      *
-     * @return string[] The field type classes
-     * @phpstan-return class-string<FieldInterface>[]
+     * @return class-string<FieldInterface>[] The field type classes
      */
     public function getFieldTypesWithContent(): array
     {
@@ -282,8 +280,7 @@ class Fields extends Component
      *
      * @param FieldInterface $field The current field to base compatible fields on
      * @param bool $includeCurrent Whether $field's class should be included
-     * @return string[] The compatible field type classes
-     * @phpstan-return class-string<FieldInterface>[]
+     * @return class-string<FieldInterface>[] The compatible field type classes
      */
     public function getCompatibleFieldTypes(FieldInterface $field, bool $includeCurrent = true): array
     {
@@ -355,8 +352,7 @@ class Fields extends Component
     /**
      * Returns all field types which manage nested entries.
      *
-     * @return string[] The field type classes which manage nested entries
-     * @phpstan-return class-string<ElementContainerFieldInterface>[]
+     * @return class-string<ElementContainerFieldInterface>[] The field type classes which manage nested entries
      */
     public function getNestedEntryFieldTypes(): array
     {
@@ -377,8 +373,7 @@ class Fields extends Component
     /**
      * Returns all available relational field type classes.
      *
-     * @return string[] The available relational field type classes
-     * @phpstan-return class-string<BaseRelationField>[]
+     * @return class-string<BaseRelationField>[] The available relational field type classes
      * @since 5.1.6
      */
     public function getRelationalFieldTypes(): array
@@ -397,8 +392,7 @@ class Fields extends Component
      * Creates a field with a given config.
      *
      * @template T of FieldInterface
-     * @param class-string<T>|array $config The field’s class name, or its config, with a `type` value and optionally a `settings` value
-     * @phpstan-param class-string<T>|array{type:class-string<T>,id?:int|string,uid?:string} $config
+     * @param class-string<T>|array{type:class-string<T>,id?:int|string,uid?:string} $config The field’s class name, or its config, with a `type` value and optionally a `settings` value
      * @return T The field
      */
     public function createField(mixed $config): FieldInterface
@@ -1107,7 +1101,7 @@ class Fields extends Component
      * Creates a field layout element instance from its config.
      *
      * @template T of FieldLayoutElement
-     * @phpstan-param array{type:class-string<T>} $config
+     * @param array{type:class-string<T>} $config
      * @return T
      * @throws InvalidArgumentException if `$config['type']` does not implement [[FieldLayoutElement]]
      * @since 3.5.0

@@ -381,8 +381,7 @@ class AssetIndexer extends Component
     /**
      * Get missing entries after an indexing session.
      *
-     * @return array with `files` and `folders` keys, containing missing entries.
-     * @phpstan-return array{folders:array<int,string>,files:array<int,string>}
+     * @return array{folders:array<int,string>,files:array<int,string>} with `files` and `folders` keys, containing missing entries.
      * @throws AssetException
      * @since 4.0.0
      */

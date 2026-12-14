@@ -162,8 +162,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     public bool $showLabelField = false;
 
     /**
-     * @var string[] Attribute fields to show.
-     * @phpstan-var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'>
+     * @var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'> Attribute fields to show.
      * @since 5.6.0
      */
     public array $advancedFields = [];

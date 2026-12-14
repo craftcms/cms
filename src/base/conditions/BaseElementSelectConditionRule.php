@@ -134,7 +134,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @phpstan-param array<int|string>|int|string|null $elementIds
+     * @param array<int|string>|int|string|null $elementIds
      * @since 5.6.0
      */
     public function setElementIds(array|int|string|null $elementIds): void
@@ -158,7 +158,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     }
 
     /**
-     * @phpstan-param array<int|string>|int|string|null $elementId
+     * @param array<int|string>|int|string|null $elementId
      */
     public function setElementId(array|int|string|null $elementId): void
     {
@@ -240,8 +240,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param ElementInterface|int|array|null $value
-     * @phpstan-param ElementInterface|int|array<ElementInterface|int>|null $value
+     * @param ElementInterface|int|array<ElementInterface|int>|null $value
      */
     protected function matchValue(mixed $value): bool
     {

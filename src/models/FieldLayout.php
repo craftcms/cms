@@ -410,8 +410,7 @@ class FieldLayout extends Model
     /**
      * Sets the layout’s tabs.
      *
-     * @param array $tabs An array of the layout’s tabs, which can either be FieldLayoutTab objects or arrays defining the tab’s attributes.
-     * @phpstan-param array<array|FieldLayoutTab> $tabs
+     * @param array<array|FieldLayoutTab> $tabs An array of the layout’s tabs, which can either be FieldLayoutTab objects or arrays defining the tab’s attributes.
      */
     public function setTabs(array $tabs): void
     {

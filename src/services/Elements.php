@@ -590,8 +590,7 @@ class Elements extends Component
      * Creates an element with a given config.
      *
      * @template T of ElementInterface
-     * @param class-string<T>|array $config The element’s class name, or its config, with a `type` value
-     * @phpstan-param class-string<T>|array{type:class-string<T>} $config
+     * @param class-string<T>|array{type:class-string<T>} $config The element’s class name, or its config, with a `type` value
      * @return T The element
      */
     public function createElement(mixed $config): ElementInterface
@@ -641,7 +640,7 @@ class Elements extends Component
     private ?array $_cacheTags = null;
 
     /**
-     * @phpstan-var array<int|null>
+     * @var array<int|null>
      */
     private array $_cacheDurationBuffers = [];
 
@@ -771,7 +770,7 @@ class Elements extends Component
      *
      * If no cache tags were registered, `[null, null]` will be returned.
      *
-     * @phpstan-return array{TagDependency|null,int|null}
+     * @return array{TagDependency|null,int|null}
      * @since 4.3.0
      */
     public function stopCollectingCacheInfo(): array
@@ -3122,8 +3121,7 @@ class Elements extends Component
     /**
      * Returns all available element classes.
      *
-     * @return string[] The available element classes.
-     * @phpstan-return class-string<ElementInterface>[]
+     * @return class-string<ElementInterface>[] The available element classes.
      */
     public function getAllElementTypes(): array
     {
@@ -3154,8 +3152,7 @@ class Elements extends Component
      * Creates an element action with a given config.
      *
      * @template T of ElementActionInterface
-     * @param class-string<T>|array $config The element action’s class name, or its config, with a `type` value and optionally a `settings` value
-     * @phpstan-param class-string<T>|array{type:class-string<T>} $config
+     * @param class-string<T>|array{type:class-string<T>} $config The element action’s class name, or its config, with a `type` value and optionally a `settings` value
      * @return T The element action
      */
     public function createAction(mixed $config): ElementActionInterface
@@ -3167,8 +3164,7 @@ class Elements extends Component
      * Creates an element exporter with a given config.
      *
      * @template T of ElementExporterInterface
-     * @param class-string<T>|array $config The element exporter’s class name, or its config, with a `type` value and optionally a `settings` value
-     * @phpstan-param class-string<T>|array{type:class-string<T>} $config
+     * @param class-string<T>|array{type:class-string<T>} $config The element exporter’s class name, or its config, with a `type` value and optionally a `settings` value
      * @return T The element exporter
      */
     public function createExporter(mixed $config): ElementExporterInterface
@@ -3419,7 +3415,7 @@ class Elements extends Component
     /**
      * Normalizes a `with` element query param into an array of eager-loading plans.
      *
-     * @phpstan-param string|array<EagerLoadPlan|array|string> $with
+     * @param string|array<EagerLoadPlan|array|string> $with
      * @return EagerLoadPlan[]
      * @since 3.5.0
      */

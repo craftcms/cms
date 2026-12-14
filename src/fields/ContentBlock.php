@@ -101,8 +101,7 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @var string The field’s view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The field’s view mode
      */
     public string $viewMode = self::VIEW_MODE_GROUPED;
 

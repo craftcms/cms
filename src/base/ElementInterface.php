@@ -354,8 +354,7 @@ interface ElementInterface extends
      * :::
      *
      * @param string $source The selected source’s key.
-     * @return array The available bulk element actions.
-     * @phpstan-return array<ElementActionInterface|class-string<ElementActionInterface>|array{type:class-string<ElementActionInterface>}>
+     * @return array<ElementActionInterface|class-string<ElementActionInterface>|array{type:class-string<ElementActionInterface>}> The available bulk element actions.
      */
     public static function actions(string $source): array;
 

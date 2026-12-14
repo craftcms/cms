@@ -1341,7 +1341,7 @@ class Gql extends Component
      * Returns the content arguments
      *
      * @param class-string<BaseElementInterface> $elementType
-     * @phpstan-param callable():array $setter
+     * @param callable():array $setter
      * @since 5.0.0
      */
     public function getOrSetContentArguments(string $elementType, callable $setter): array

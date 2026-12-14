@@ -220,8 +220,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
     /**
      * Returns the user-facing label for an address field, for a given country code.
      *
-     * @param string $field One of the [[AddressField]] class constants
-     * @phpstan-param AddressField::* $field
+     * @param AddressField::* $field One of the [[AddressField]] class constants
      * @since 4.3.0
      */
     public function getFieldLabel(string $field, string $countryCode): string

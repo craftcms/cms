@@ -225,8 +225,7 @@ class Matrix extends Field implements
     public bool $enableVersioning = false;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      * @since 5.0.0
      */
     public string $viewMode = self::VIEW_MODE_CARDS;

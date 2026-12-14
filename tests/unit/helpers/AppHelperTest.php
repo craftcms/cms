@@ -302,7 +302,7 @@ class AppHelperTest extends TestCase
     }
 
     /**
-     * @phpstan-param class-string $class
+     * @param class-string $class
      */
     #[DataProvider('humanizeClassDataProvider')]
     public function testHumanizeClass(string $expected, string $class): void

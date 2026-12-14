@@ -667,8 +667,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and the condition (if there is one).
-     * @phpstan-return array{string,string|null}
+     * @return array{string,string|null} An array containing the HTML content, and the condition (if there is one).
      * @see wrapIntoCondition()
      * @since 4.0.0
      */
@@ -687,8 +686,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
-     * @phpstan-return array{string,bool}
+     * @return array{string,bool} An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @since 4.0.0
      */
     public static function unwrapNoscript(string $content): array

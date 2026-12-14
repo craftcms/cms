@@ -94,7 +94,7 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * Returns all items.
      *
-     * @phpstan-return array<T>
+     * @return array<T>
      */
     public function all(): array
     {

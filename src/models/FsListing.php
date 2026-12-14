@@ -36,8 +36,7 @@ class FsListing extends Model
     private string $basename;
 
     /**
-     * @var string Type of listing. Can be "file" or "dir".
-     * @phpstan-var 'file'|'dir'
+     * @var 'file'|'dir' Type of listing. Can be "file" or "dir".
      */
     private string $type;
 
