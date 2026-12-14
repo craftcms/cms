@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
 use CraftCms\Cms\Http\Controllers\Settings\WorkflowsController;
 use CraftCms\Cms\Http\Controllers\Workflows\UserReviewController;
 use CraftCms\Cms\Http\Controllers\Workflows\WorkflowTransitionsController;
@@ -615,6 +616,31 @@ it('reopens an approved draft as soon as its final-stage reviewer starts editing
     expect($reopened->status)->toBe(WorkflowStatus::Pending)
         ->and(collect($reopened->payload[$stage->uid]['decisions'])->pluck('reviewerId')->all())->toBe([$this->reviewers[0]->id])
         ->and($this->workflows->reviewData($this->draft, $this->author)->canApply)->toBeFalse();
+});
+
+it('lets a reviewer save a draft after its creator is trashed', function () {
+    $reviewer = $this->reviewers[0];
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$reviewer]))]);
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+    $run = reviewStageAs($this->workflows, $reviewer, $run, $workflow->stages->sole(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+
+    actingAs($reviewer);
+    expect(Elements::deleteElement($this->author))->toBeTrue();
+    $response = postJson(action([ElementDraftsController::class, 'store']), [
+        'elementType' => Entry::class,
+        'draftId' => $this->draft->draftId,
+        'siteId' => $this->draft->siteId,
+        'title' => 'Edited by reviewer',
+    ]);
+
+    $draft = Entry::find()->draftId($this->draft->draftId)->status(null)->one();
+    expect($draft->title)->toBe('Edited by reviewer')
+        ->and($draft->draftCreatorId)->toBe($this->author->id)
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+    $response->assertOk()->assertJson(['creator' => null], strict: true);
+    expect($draft->getDraftCreator())->toBeNull()
+        ->and($draft->getDraftCreator())->toBeNull();
 });
 
 it('holds the current stage for a reviewer who edits it without having approved it', function () {
