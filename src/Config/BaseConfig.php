@@ -184,7 +184,7 @@ abstract class BaseConfig implements Arrayable, ArrayAccess
             }
         }
 
-        app()->booted(function () use ($name) {
+        app()->booted(function () use ($name): never {
             throw new BadMethodCallException("Method `$name` does not exist on ".static::class);
         });
 
