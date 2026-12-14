@@ -86,7 +86,9 @@ it('runs jobs on both queues and records progress only on the tracked queue', fu
 
     if ($connection === 'database') {
         expect($progress->getAll()->sole()->status)->toBe(JobStatus::Pending);
-        Artisan::call('queue:work', ['connection' => 'database', '--queue' => 'urgent,low', '--stop-when-empty' => true, '--sleep' => 0]);
+        foreach (['urgent', 'low'] as $queue) {
+            Artisan::call('queue:work', ['connection' => 'database', '--queue' => $queue, '--once' => true]);
+        }
     }
 
     expect(array_keys(SyncProgressJob::$handled))->toBe(['urgent', 'low']);
