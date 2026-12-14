@@ -60,7 +60,7 @@ readonly class EnforceLicenses
 
         $consoleUrl = rtrim(Api::craftIdEndpoint(), '/');
         $cartUrl = Uri::of("$consoleUrl/cart/new")
-            ->withQuery(['items' => array_map(fn ($issue) => $issue[2], $licenseIssues)])
+            ->withQuery(['items' => array_map(fn (array $issue) => $issue[2], $licenseIssues)])
             ->value();
 
         $duration = match ($data['count'] ?? 0) {

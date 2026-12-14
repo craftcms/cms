@@ -286,7 +286,7 @@ class ElementSources
             }
 
             // Make sure all native sources are accounted for
-            $missingSources = array_filter($nativeSources, fn ($s): bool => (
+            $missingSources = array_filter($nativeSources, fn (array $s): bool => (
                 $s['type'] === self::TYPE_NATIVE &&
                 isset($indexedNativeSources[$s['key']]) &&
                 ! isset($nativeSourceKeys[$s['key']])

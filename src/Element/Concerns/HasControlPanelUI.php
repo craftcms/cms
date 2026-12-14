@@ -1118,12 +1118,12 @@ JS, [
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Sites::getEditableSiteIds()->all();
-        $propSites = array_values(array_filter($supportedSites, fn ($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn (array $site) => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter(
             $supportedSites,
-            fn ($site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)
+            fn (array $site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)
         ));
 
         if (count($supportedSites) > 1) {

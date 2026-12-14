@@ -680,7 +680,7 @@ abstract class BaseOptionsField extends Field implements DefaultableFieldInterfa
     #[Override]
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
-        $options = array_values(array_filter($this->options, fn ($option): bool => ! empty($option['value'])));
+        $options = array_values(array_filter($this->options, fn (array $option): bool => ! empty($option['value'])));
 
         if (empty($options)) {
             return t('Option Label');

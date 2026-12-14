@@ -226,7 +226,7 @@ class Cp extends Component
         bool $showLocalizedNames = false,
         bool $appLocales = false,
     ): array {
-        return array_map(fn ($locale): array => [
+        return array_map(fn (array $locale): array => [
             'label' => $locale['label'],
             'value' => $locale['value'],
             'data' => [

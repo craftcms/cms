@@ -496,7 +496,7 @@ abstract class ContentIndexViewModel extends ViewModel
 
         $orderBy = array_values(array_filter(
             $this->sort(),
-            fn ($sortItem): bool => ! empty($sortItem['field']),
+            fn (array $sortItem): bool => ! empty($sortItem['field']),
         ));
 
         // Structure mode *is* the structure ordering: indexData() only walks the

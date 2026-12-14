@@ -640,7 +640,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
             if (! empty($order)) {
                 // sort as per the field's settings
-                usort($value, function ($a, $b) use ($order) {
+                usort($value, function (array $a, array $b) use ($order) {
                     $posA = array_search($a['rowId'], $order);
                     $posB = array_search($b['rowId'], $order);
 

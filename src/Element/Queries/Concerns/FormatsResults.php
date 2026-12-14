@@ -246,7 +246,7 @@ trait FormatsResults
 
         $elementQuery->query->orders = array_filter(
             array: $orders,
-            callback: fn ($order): bool => ! isset($order['column']) || ! $order['column'] instanceof OrderByPlaceholderExpression,
+            callback: fn (array $order): bool => ! isset($order['column']) || ! $order['column'] instanceof OrderByPlaceholderExpression,
         );
 
         // Order by was set, or the query is unioned: Laravel puts orders added after union() on the combined
