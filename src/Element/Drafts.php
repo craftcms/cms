@@ -394,16 +394,8 @@ readonly class Drafts
             $recordActivity = null;
 
             if ($canonical !== $draft) {
-                // Merge in any attribute & field values that were updated in the canonical element, but not the draft.
-                // Dates are stored to the second, so the canonical element may have changed after a merge in the same
-                // second, too.
-                if (
-                    $draft::trackChanges() &&
-                    (
-                        ElementHelper::isOutdated($draft) ||
-                        ($draft->dateLastMerged && $draft->dateLastMerged == $canonical->dateUpdated)
-                    )
-                ) {
+                // Merge in any attribute & field values that were updated in the canonical element, but not the draft
+                if ($draft::trackChanges() && ElementHelper::needsMergeBeforePublishing($draft)) {
                     $this->elements->mergeCanonicalChanges($draft);
                 }
 

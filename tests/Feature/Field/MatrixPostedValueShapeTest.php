@@ -291,6 +291,40 @@ it('keeps a block edited in a draft when the canonical block’s identity is pos
     'UUIDs' => [true],
 ]);
 
+it('reads a draft’s copy of a block from where its canonical identity was posted', function (bool $postUids) {
+    [$entry, $blockType] = matrixShapeFixture();
+    $uid = Str::uuid()->toString();
+
+    saveMatrixShape($entry, [
+        'entries' => ["uid:$uid" => ['type' => $blockType->handle, 'title' => 'First', 'fields' => ['shapeInnerText' => 'One']]],
+        'sortOrder' => ["uid:$uid"],
+    ]);
+    $block = entryQuery()->id($entry->id)->one()->getFieldValue('shapeMatrix')->one();
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
+    saveMatrixShape($draft, [
+        'entries' => ["uid:$uid" => ['fields' => ['shapeInnerText' => 'Edited']]],
+        'sortOrder' => ["uid:$uid"],
+    ]);
+
+    // Uploads are looked up under the entry’s field param namespace, so it has to match the posted key
+    $draft = entryQuery()->id($draft->id)->drafts()->status(null)->one();
+    $draft->setFieldParamNamespace('fields');
+    $postedKey = $postUids ? "uid:$block->uid" : (string) $block->id;
+    $draft->setFieldValueFromRequest('shapeMatrix', [
+        'entries' => [$postedKey => ['fields' => ['shapeInnerText' => 'Edited again']]],
+        'sortOrder' => [$postedKey],
+    ]);
+    $draftBlock = $draft->getFieldValue('shapeMatrix')->getResultOverride()[0];
+
+    expect($draftBlock->getCanonicalId())->toBe($block->id)
+        ->and($draftBlock->getFieldParamNamespace())->toBe("fields.shapeMatrix.entries.$postedKey.fields");
+})->with([
+    'element IDs' => [false],
+    'UUIDs' => [true],
+]);
+
 it('saves only the blocks a delta posts, and keeps the rest', function () {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];

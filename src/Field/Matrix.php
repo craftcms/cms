@@ -2089,6 +2089,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         }
 
         foreach ($newSortOrder as $entryId) {
+            // Where the entry's data was posted, which uploads are read from too
+            $postedEntryId = $entryId;
+
             if (isset($newEntryData[$entryId])) {
                 $entryData = $newEntryData[$entryId];
             } elseif (
@@ -2096,7 +2099,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 isset($newEntryData[$canonicalIdentityMap[$entryId]])
             ) {
                 // $entryId identifies a draft entry, but the data was sent with the canonical entry’s identity
-                $entryData = $newEntryData[$canonicalIdentityMap[$entryId]];
+                $postedEntryId = $canonicalIdentityMap[$entryId];
+                $entryData = $newEntryData[$postedEntryId];
             } else {
                 $entryData = [];
             }
@@ -2210,9 +2214,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             // Set the content post location on the entry if we can
             if ($baseEntryFieldNamespace) {
                 if ($uids) {
-                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.uid:$entryId.fields");
+                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.uid:$postedEntryId.fields");
                 } else {
-                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.$entryId.fields");
+                    $entry->setFieldParamNamespace("$baseEntryFieldNamespace.$postedEntryId.fields");
                 }
             }
 

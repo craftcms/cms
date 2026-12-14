@@ -1522,3 +1522,66 @@ it('keeps nested elements added to the canonical owner in the second its draft w
     'unmerged draft' => [false],
     'draft merged in that second' => [true],
 ]);
+
+it('keeps doubly-nested entries added live in the second a draft was merged', function () {
+    $this->freezeSecond();
+
+    $leafEntryType = createMatrixEntryType();
+    $innerFieldModel = Field::factory()->create([
+        'name' => 'Inner Matrix',
+        'handle' => 'innerMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$leafEntryType->id]],
+    ]);
+    $middleEntryType = EntryTypeModel::factory()
+        ->withField($innerFieldModel)
+        ->create(['name' => 'BlockWithInner', 'handle' => 'blockWithInner', 'hasTitleField' => true]);
+    $ownerType = createMatrixEntryType();
+    $section = SectionModel::factory()->withEntryTypes($ownerType, $middleEntryType, $leafEntryType)->create();
+    $result = EntryModel::factory()
+        ->forSection($section)
+        ->forEntryType($ownerType)
+        ->withField('matrixField', Matrix::class, ['entryTypes' => [$middleEntryType->id]])
+        ->createElementWithFields();
+
+    Sections::refreshSections();
+    Fields::refreshFields();
+
+    $owner = EntryElement::find()->id($result->element->id)->one();
+    $owner->setFieldValue('matrixField', [
+        'new1' => [
+            'type' => $middleEntryType->handle,
+            'title' => 'A',
+            'fields' => ['innerMatrix' => ['new1' => ['type' => $leafEntryType->handle, 'title' => 'v1']]],
+        ],
+    ]);
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
+    $blockA = $owner->getFieldValue('matrixField')->status(null)->one();
+    $inner = $blockA->getFieldValue('innerMatrix')->status(null)->one();
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($owner, auth()->id());
+    $draft->setFieldValue('matrixField', [
+        $blockA->id => [
+            'type' => $middleEntryType->handle,
+            'fields' => ['innerMatrix' => [$inner->id => ['type' => $leafEntryType->handle, 'title' => 'v2']]],
+        ],
+    ]);
+    expect(app(Elements::class)->saveElement($draft))->toBeTrue();
+    app(Elements::class)->mergeCanonicalChanges(EntryElement::find()->id($draft->id)->drafts()->status(null)->one());
+
+    // Someone adds an inner entry to the live block in the same second
+    $blockA = EntryElement::find()->id($blockA->id)->status(null)->one();
+    $blockA->setFieldValue('innerMatrix', [
+        $inner->id => [],
+        'new1' => ['type' => $leafEntryType->handle, 'title' => 'Live addition'],
+    ]);
+    expect(app(Elements::class)->saveElement($blockA))->toBeTrue();
+
+    app(Drafts::class)->applyDraft(EntryElement::find()->id($draft->id)->drafts()->status(null)->one());
+
+    $finalBlockA = EntryElement::find()->fieldId($blockA->fieldId)->ownerId($owner->id)->status(null)->one();
+
+    expect($finalBlockA->getFieldValue('innerMatrix')->status(null)->collect()->map(fn (EntryElement $entry) => $entry->title)->all())
+        ->toBe(['v2', 'Live addition']);
+});

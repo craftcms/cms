@@ -1534,7 +1534,7 @@ class NestedElementManager extends Component
                     } elseif (
                         ! $derivativeElement->trashed &&
                         $derivativeElement::trackChanges() &&
-                        ElementHelper::isOutdated($derivativeElement)
+                        ElementHelper::needsMergeBeforePublishing($derivativeElement)
                     ) {
                         Elements::mergeCanonicalChanges($derivativeElement);
                     }
