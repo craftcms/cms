@@ -15,9 +15,11 @@ use CraftCms\Cms\Element\ElementActions;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleted;
 use CraftCms\Cms\Element\Events\ElementRestored;
 use CraftCms\Cms\Filesystem\Data\UploadedFile;
+use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
@@ -207,6 +209,35 @@ it('leaves a file in its volume if trashing its asset is rolled back', function 
         ->and($this->volumeDisk->get('report.pdf'))->toBe('pdf bytes')
         ->and($this->trashDisk->allFiles())->toBe([])
         ->and(Asset::findOne($asset->id)->trashedFileExists)->toBeFalse();
+});
+
+it('undoes a trash restore before rolling back a move from the same path', function () {
+    actingAs(User::findOne());
+    $trashed = ($this->upload)('a.txt', 'trashed');
+    Elements::deleteElement($trashed);
+    $source = ($this->upload)('a.txt', 'source');
+    $target = ($this->upload)('b.txt', 'target');
+
+    DB::beginTransaction();
+    try {
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'filename' => 'b.txt',
+            'force' => true,
+        ])->assertOk();
+        expect(Elements::restoreElement(($this->findTrashed)($trashed->id)))->toBeTrue()
+            ->and($this->volumeDisk->get('a.txt'))->toBe('trashed')
+            ->and($this->volumeDisk->get('b.txt'))->toBe('source');
+    } finally {
+        DB::rollBack();
+    }
+
+    expect($this->volumeDisk->get('a.txt'))->toBe('source')
+        ->and($this->volumeDisk->get('b.txt'))->toBe('target')
+        ->and($this->trashDisk->get($trashed->getTrashedFilePath()))->toBe('trashed')
+        ->and(($this->findTrashed)($trashed->id)->trashedFileExists)->toBeTrue()
+        ->and(Asset::findOne($source->id)?->getPath())->toBe('a.txt')
+        ->and(Asset::findOne($target->id)?->getPath())->toBe('b.txt');
 });
 
 it('leaves a file in the trash if restoring its asset is rolled back', function () {

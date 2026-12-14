@@ -4048,7 +4048,7 @@ CSS,
         // As with trashing it, the trashed file only goes once the restoration is committed, and the copy if it's
         // rolled back
         DB::afterCommit(fn () => $trashedAssetDisk->delete($trashPath));
-        DB::afterRollBack(function () use ($volumeDisk, $path) {
+        AssetsService::onOverwriteRollback(function () use ($volumeDisk, $path) {
             $volumeDisk->delete($path);
             $this->trashedFileExists = true;
         });
