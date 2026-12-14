@@ -434,7 +434,7 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $file the file path
      * @param string $contents the new file contents
-     * @param array<string, mixed> $options options for file write. Valid options are:
+     * @param array $options options for file write. Valid options are:
      * - `createDirs`: bool, whether to create parent directories if they do
      *   not exist. Defaults to `true`.
      * - `append`: bool, whether the contents should be appended to the

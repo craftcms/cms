@@ -108,6 +108,20 @@ return RectorConfig::configure()
             __DIR__ . '/tests/unit/web/twig/ExtensionTest.php',
         ],
 
+        // the key access does not cover every caller, e.g. list options or by-ref params
+        AddParamArrayDocblockFromDimFetchAccessRector::class => [
+            __DIR__ . '/src/db/mysql/QueryBuilder.php',
+            __DIR__ . '/src/db/pgsql/QueryBuilder.php',
+            __DIR__ . '/src/elements/db/ElementQuery.php',
+            __DIR__ . '/src/helpers/ArrayHelper.php',
+            __DIR__ . '/src/helpers/FileHelper.php',
+        ],
+
+        // the trait expects nested elements, Entry passes any elements
+        AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class => [
+            __DIR__ . '/src/elements/Entry.php',
+        ],
+
         // promotion would rename constructor params, drop @since tags or section comments
         ClassPropertyAssignToConstructorPromotionRector::class => [
             __DIR__ . '/src/base/MemoizableArray.php',

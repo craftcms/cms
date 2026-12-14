@@ -3814,9 +3814,6 @@ class ElementQuery extends Query implements ElementQueryInterface
             : $column;
     }
 
-    /**
-     * @param array<int, mixed> $condition
-     */
     private function _parseArrayCondition(array $condition): array
     {
         $parsed = [];
