@@ -12,6 +12,7 @@
 - Added `CraftCms\Cms\Element\ElementLocks`. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
+- Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where embedded element indexes initially showed the wrong move and paste directions for cards. ([#21701](https://github.com/craftcms/cms/pull/21701))
