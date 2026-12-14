@@ -46,6 +46,7 @@ return RectorConfig::configure()
         ],
         ReplaceServiceContainerCallArgRector::class => [
             // `db.transactions` isn't aliased to its class, and tests bind their own transactions manager to the key
+            __DIR__.'/src/Asset/Assets.php',
             __DIR__.'/src/Structure/Structures.php',
         ],
         EnvVariableToEnvHelperRector::class => [

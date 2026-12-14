@@ -40,7 +40,6 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Database\DatabaseTransactionRecord;
-use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -252,7 +251,7 @@ class Assets
         }
 
         $connection = DB::connection()->getName();
-        $transaction = app(DatabaseTransactionsManager::class)->callbackApplicableTransactions()
+        $transaction = app('db.transactions')->callbackApplicableTransactions()
             ->first(fn (DatabaseTransactionRecord $record) => $record->connection === $connection);
         $locks = [];
         $rules->lockDestination = function (string $filename) use ($folder, $transaction, &$locks): bool {
