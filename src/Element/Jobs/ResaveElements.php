@@ -101,8 +101,10 @@ class ResaveElements extends BatchedElementJob
     {
         $query = $this->getQuery();
         assert($query instanceof ElementQuery);
+        if (isset($this->criteria['inReverse'])) {
+            $query->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse']) ?? false);
+        }
         $selection = $query->orderBy('elements_sites.siteId')
-            ->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false)
             ->offset($this->queryOffset())->limit($this->queryLimit() ?? PHP_INT_MAX)
             ->toBase();
         // Shared nested elements have one match per owner for the same site settings row.
@@ -126,11 +128,13 @@ class ResaveElements extends BatchedElementJob
         assert($query instanceof ElementQuery);
 
         if ($this->selectionKey !== null) {
-            $query->limit(null)->offset(null)->unique(false)->inReverse(false)
+            $query->limit(null)->offset(null)->unique(false)
                 ->site('*')->drafts(null)->provisionalDrafts(null)->revisions(null)
                 ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
                 ->join(Table::ELEMENTS_RESAVES.' as resaves', 'resaves.siteSettingsId', 'elements_sites.id')
-                ->where('resaves.key', $this->selectionKey)->reorder('resaves.id');
+                ->where('resaves.key', $this->selectionKey)
+                // Apply the cursor order after getQuery() overrides. The selection already includes their ordering.
+                ->beforeQuery(static fn (ElementQuery $query) => $query->inReverse(false)->reorder('resaves.id'));
             if ($query instanceof NestedElementQueryInterface) {
                 $query->allowOwnerDrafts()->allowOwnerRevisions();
             }

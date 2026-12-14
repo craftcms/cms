@@ -223,11 +223,11 @@ it('resumes status changes in the requested direction', function (array $criteri
 
     expect(EntryElement::find()->ids())->toBe([$entries[$remainingIndex]->id]);
 })->with([
-    'plugin job' => [[], 2, PluginResaveElements::class],
+    'plugin reverse order' => [[], 0, PluginResaveElements::class],
     'reverse' => [['inReverse' => true], 0],
     'forward' => [['inReverse' => 'false'], 2],
     'descending IDs' => [['orders' => [['column' => 'elements.id', 'direction' => 'desc']]], 0],
-    'selected alias' => [['orders' => [['column' => 'entry_key', 'direction' => 'desc']]], 0, PluginResaveElements::class],
+    'selected alias' => [['inReverse' => false, 'orders' => [['column' => 'entry_key', 'direction' => 'desc']]], 0, PluginResaveElements::class],
 ]);
 
 it('keeps custom-order queue payloads bounded as the selection grows', function () {
@@ -363,7 +363,7 @@ class PluginResaveElements extends ResaveElements
 {
     protected function getQuery(): EntryQuery
     {
-        return parent::getQuery()->addSelect('elements.id as entry_key');
+        return parent::getQuery()->addSelect('elements.id as entry_key')->inReverse();
     }
 }
 
