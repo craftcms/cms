@@ -588,6 +588,23 @@ it('persists changes again after an outer transaction rolls back', function () {
         ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test-2')->value('value'))->toBe('"value"');
 });
 
+it('does not update a dependency already added by another handler', function () {
+    $incoming = ['consumer' => ['name' => 'Updated'], 'dependency' => ['name' => 'New', 'settings' => ['enabled' => true]]];
+    $projectConfig = getFakeProjectConfig(['consumer' => ['name' => 'Original']], $incoming);
+    $projectConfig->onUpdate('consumer', function () use ($projectConfig) {
+        $projectConfig->processConfigChanges('dependency');
+    });
+    $handled = [];
+    $record = function (ConfigEvent $event) use (&$handled) {
+        $handled[] = [$event::class, $event->oldValue, $event->newValue];
+    };
+    $projectConfig->onAdd('dependency', $record)->onUpdate('dependency', $record);
+
+    $projectConfig->applyConfigChanges($incoming);
+
+    expect($handled)->toBe([[ItemAdded::class, null, $incoming['dependency']]]);
+});
+
 it('applies parent changes after processing descendants', function (array $incoming) {
     $projectConfig = getFakeProjectConfig([
         'test' => ['nested' => ['value' => 1, 'keep' => true], 'direct' => 1],
