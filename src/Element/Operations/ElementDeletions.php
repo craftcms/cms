@@ -334,7 +334,7 @@ readonly class ElementDeletions
                         $owner->getIsRevision()
                     )
                 ) {
-                    if (! $element->mergingCanonicalChanges) {
+                    if (! $element->mergingCanonicalChanges && ! $element->getIsDraft() && ! $element->getIsRevision()) {
                         app(ElementWrites::class)->recordDraftOwnerChanges($owner, $element->fieldId ?? null);
                     }
                     $this->elements->touchElementAndOwners($owner);

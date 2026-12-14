@@ -284,6 +284,27 @@ it('keeps independently added inner entries only after publication', function (s
     }
 })->with(['create', 'publish', 'unpublished']);
 
+it('keeps the live Matrix order after discarding an unsaved inner entry', function () {
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($this->owner, auth()->id());
+    $child = new Entry([
+        'fieldId' => $this->innerField->id,
+        'ownerId' => $draft->id,
+        'typeId' => $this->childType->id,
+        'siteId' => $draft->siteId,
+    ]);
+    $child->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+    expect($drafts->saveElementAsDraft($child, markAsSaved: false))->toBeTrue();
+    expect(Elements::deleteElement($child, true))->toBeTrue();
+
+    $this->travel(1)->second();
+    Elements::reorderNestedElements($this->owner, new ElementCollection($this->children), [$this->children[1]->id], 0);
+    $titles = fn () => Entry::find()->ownerId($this->owner->id)->pluck('title')->all();
+    expect($titles())->toBe(['Second', 'First']);
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    expect($titles())->toBe(['Second', 'First']);
+});
+
 it('restores only shared children deleted with an edited draft owner', function () {
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($this->page, auth()->id());
