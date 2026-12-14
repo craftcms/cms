@@ -3642,6 +3642,12 @@ CSS,
             $this->newFolderId = $this->newFilename = null;
         }
 
+        // An assigned folder is the upload destination, not a file the new asset already owns.
+        if ($isNew && isset($this->folderId) && ($this->tempFilePath !== null || $this->uploadSource !== null)) {
+            $this->newLocation ??= "{folder:$this->folderId}$this->_filename";
+            $this->folderId = null;
+        }
+
         // Get the (new?) folder ID
         if (isset($this->newLocation)) {
             [$folderId] = AssetsHelper::parseFileLocation($this->newLocation);

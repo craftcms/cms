@@ -428,6 +428,43 @@ it('uses the disk native move when renaming within a volume', function () {
     expect($this->assets->moveAsset($asset, $folder, 'renamed.txt'))->toBeTrue();
 });
 
+it('protects existing files when uploading with a folder already assigned', function (bool $reserved) {
+    $disk = Storage::fake('test-disk');
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $disk->put('document.txt', 'original');
+    $upload = UploadedFile::fake()->createWithContent('document.txt', 'incoming');
+    $asset = new Asset;
+    $asset->tempFilePath = $upload->getPathname();
+    $asset->setFilename('document.txt');
+    $asset->folderId = $folder->id;
+    $asset->setVolumeId($volume->id);
+    $asset->avoidFilenameConflicts = true;
+
+    if ($reserved) {
+        $asset->newFolderId = $folder->id;
+        $asset->ruleset->useScenario(AssetRules::SCENARIO_CREATE);
+        $lock = $this->assets->replacementLock($folder, 'document.txt');
+        expect($lock->get())->toBeTrue();
+    }
+    try {
+        $saved = app(Elements::class)->saveElement($asset);
+    } finally {
+        if ($reserved) {
+            $lock->release();
+        }
+    }
+
+    expect($disk->get('document.txt'))->toBe('original');
+    if ($reserved) {
+        expect($saved)->toBeFalse()
+            ->and(Asset::find()->folderId($folder->id)->exists())->toBeFalse();
+    } else {
+        expect($saved)->toBeTrue()
+            ->and($disk->get(Asset::findOne($asset->id)->getPath()))->toBe('incoming');
+    }
+})->with(['reserved' => true, 'available' => false]);
+
 it('keeps replacement bytes in a volume with a subpath unless reserved', function (bool $reserved) {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
