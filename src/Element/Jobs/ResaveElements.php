@@ -85,11 +85,16 @@ class ResaveElements extends BatchedElementJob
             $key = $this->job?->uuid() ?? (string) Str::uuid();
             $initialized = Cache::lock("resave-selection:$key", $this->timeout)->get(function () use ($key) {
                 $rows = DB::table(Table::ELEMENTS_RESAVES)->where('key', $key);
-                $this->totalItems = $rows->count();
-                if ($this->totalItems) {
-                    $this->selectByOwner = $rows->whereNotNull('ownerId')->exists();
+                $first = (clone $rows)->first();
+                if ($first !== null) {
+                    $this->totalItems = $rows->count('siteSettingsId');
+                    $this->selectByOwner = $first->ownerId !== null;
                 } else {
                     $this->captureSelection($key);
+                    // A null site settings ID records an empty selection without matching any site copy.
+                    if ($this->totalItems === 0) {
+                        $rows->insert(['key' => $key, 'timestamp' => Query::prepareDateForDb(now())]);
+                    }
                 }
 
                 return true;

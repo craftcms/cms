@@ -488,7 +488,7 @@ class Install extends Migration
         Schema::create(Table::ELEMENTS_RESAVES, function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->char('key', 36);
-            $table->integer('siteSettingsId');
+            $table->integer('siteSettingsId')->nullable();
             $table->integer('ownerId')->nullable();
             $table->dateTime('timestamp');
             $table->index(['key', 'id']);

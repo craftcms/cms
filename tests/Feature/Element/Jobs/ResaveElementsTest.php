@@ -215,8 +215,11 @@ it('captures each site copy once when a second delivery starts during selection'
         ->and(EntryElement::find()->ids())->toBe([$entries->last()->id]);
 });
 
-it('retries the original selection when interrupted before acknowledgement', function () {
-    $entries = Entry::factory()->forSection(Section::factory()->create())->count(2)->create();
+it('retries the original selection when interrupted before acknowledgement', function (bool $initiallyEmpty) {
+    $section = Section::factory()->create();
+    if (! $initiallyEmpty) {
+        Entry::factory()->forSection($section)->create();
+    }
     config(['queue.default' => 'database']);
     dispatch(new InterruptedResaveElements(
         elementType: EntryElement::class,
@@ -225,14 +228,15 @@ it('retries the original selection when interrupted before acknowledgement', fun
     ));
     $worker = 'queue:work database --once --no-interaction --tries=2 --queue='.Cms::config()->queue->name;
     $this->artisan($worker)->assertSuccessful();
-    expect(EntryElement::find()->ids())->toBe([$entries->last()->id]);
+    expect(EntryElement::find()->ids())->toBeEmpty();
 
+    $lateEntry = Entry::factory()->forSection($section)->create();
     $processed = collect();
     Event::listen(JobProcessed::class, fn (JobProcessed $event) => $processed->push($event->job->attempts()));
     $this->artisan($worker)->assertSuccessful();
     expect($processed->all())->toBe([2]);
-    expect(EntryElement::find()->ids())->toBe([$entries->last()->id]);
-});
+    expect(EntryElement::find()->ids())->toBe([$lateEntry->id]);
+})->with(['empty selection' => true, 'one match' => false]);
 
 it('resumes status changes in the requested direction', function (array $criteria, int $remainingIndex, string $jobType = ResaveElements::class) {
     $section = Section::factory()->withSites(Site::factory()->create())->create();
