@@ -40,6 +40,7 @@ use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -47,7 +48,6 @@ use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
-use Tpetry\QueryExpressions\Function\String\Lower;
 use WeakMap;
 
 use function CraftCms\Cms\currentUser;
@@ -123,14 +123,35 @@ class Assets
 
     public function findConflictingAsset(int $folderId, string $filename): ?Asset
     {
-        $query = $this->findAcrossSites()
-            ->status(null)
-            ->folderId($folderId)
-            ->where(fn (AssetQuery $query) => $query
-                ->where('assets.filename', $filename)
-                ->orWhere(new Lower('assets.filename'), mb_strtolower($filename)));
+        $candidates = $this->filenameCandidates($folderId, $filename);
+        $id = $candidates->search($filename, strict: true);
+        if ($id === false) {
+            $lower = mb_strtolower($filename);
+            $id = $candidates->search(fn (string $name) => mb_strtolower($name) === $lower);
+        }
+        if ($id === false) {
+            return null;
+        }
+
+        $query = $this->findAcrossSites()->status(null)->folderId($folderId)->id($id);
 
         return $query->one() ?? $query->archived()->one();
+    }
+
+    /** @return Collection<int, string> */
+    private function filenameCandidates(int $folderId, string $pattern): Collection
+    {
+        // SQLite's LIKE only folds ASCII. Let PHP compare the non-ASCII characters.
+        if (DB::isSqlite()) {
+            $pattern = preg_replace('/[^\x00-\x7f]+/', '%', $pattern);
+        }
+
+        return DB::table(Table::ASSETS, 'assets')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
+            ->where('assets.folderId', $folderId)
+            ->whereNull('elements.dateDeleted')
+            ->whereLike('assets.filename', $pattern)
+            ->pluck('assets.filename', 'assets.id');
     }
 
     public function getTotalAssets(mixed $criteria = null): int
@@ -410,12 +431,7 @@ class Assets
 
         $baseFileName = $buildFilename(pathinfo($originalFilename, PATHINFO_FILENAME));
 
-        $dbFileList = DB::table(Table::ASSETS, 'assets')
-            ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
-            ->where('assets.folderId', $folderId)
-            ->whereNull('elements.dateDeleted')
-            ->whereLike('assets.filename', $baseFileName.'%'.($extension !== '' ? ".$extension" : ''))
-            ->pluck('assets.filename');
+        $dbFileList = $this->filenameCandidates($folderId, $baseFileName.'%'.($extension !== '' ? ".$extension" : ''));
 
         $potentialConflicts = [];
 

@@ -85,7 +85,7 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
 })->with(['asset ID', 'asset filename', 'different case', 'unindexed file']);
 
-it('keeps the indexed asset when replacing a Unicode filename', function (bool $archived) {
+it('keeps the indexed asset when replacing a Unicode filename', function (bool $archived, string $filename) {
     $target = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,
         'folderId' => $this->folder->id,
@@ -99,13 +99,17 @@ it('keeps the indexed asset when replacing a Unicode filename', function (bool $
 
     postJson(action(ResolveUploadConflictController::class), [
         'sourceAssetId' => $this->source->id,
-        'targetFilename' => 'Änderung.txt',
+        'targetFilename' => $filename,
     ])->assertOk()->assertJsonPath('assetId', $target->id);
 
     expect($disk->get('Änderung.txt'))->toBe('replacement')
         ->and(Asset::findOne($this->source->id))->toBeNull()
         ->and(Asset::find()->archived($archived)->id($target->id)->one()?->getPath())->toBe('Änderung.txt');
-})->with(['active' => false, 'archived' => true]);
+})->with([
+    'active' => [false, 'Änderung.txt'],
+    'archived' => [true, 'Änderung.txt'],
+    'different Unicode case' => [false, 'änderung.txt'],
+]);
 
 it('rejects a competing forced move until an upload rolls back', function () {
     $other = AssetModel::factory()->createElement([

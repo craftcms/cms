@@ -139,29 +139,29 @@ describe('moveAsset', function () {
         }
     })->with(['indexed', 'unindexed', 'vacant']);
 
-    it('overwrites the indexed path when the requested name differs only in case', function () {
+    it('overwrites the indexed path when the requested name differs only in case', function (string $stored, string $requested) {
         $disk = Storage::fake('test-disk');
         $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
-        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => $stored]);
         $source = $factory->createElement(['folderId' => $banners->id]);
         $target = $factory->createElement(['folderId' => $this->folder->id]);
-        $disk->put('Banners/photo.png', 'replacement');
-        $disk->put('photo.png', 'original');
+        $disk->put("Banners/$stored", 'replacement');
+        $disk->put($stored, 'original');
 
         $params = [
             'assetId' => $source->id,
             'folderId' => $this->folder->id,
-            'filename' => 'Photo.png',
+            'filename' => $requested,
             'force' => true,
         ];
         postJson(action([ActionController::class, 'moveAsset']), $params)->assertOk()->assertJsonMissingPath('conflict');
         postJson(action([ActionController::class, 'moveAsset']), $params)->assertOk()->assertJsonMissingPath('conflict');
 
-        expect($disk->get('photo.png'))->toBe('replacement')
-            ->and($disk->allFiles())->toBe(['photo.png'])
-            ->and(Asset::findOne($source->id)?->getPath())->toBe('photo.png')
+        expect($disk->get($stored))->toBe('replacement')
+            ->and($disk->allFiles())->toBe([$stored])
+            ->and(Asset::findOne($source->id)?->getPath())->toBe($stored)
             ->and(Asset::findOne($target->id))->toBeNull();
-    });
+    })->with([['photo.png', 'Photo.png'], ['Änderung.png', 'änderung.png']]);
 
     it('merges an indexed extensionless destination even when its file is missing', function () {
         $disk = Storage::fake('test-disk');
