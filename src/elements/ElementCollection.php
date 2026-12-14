@@ -93,7 +93,6 @@ class ElementCollection extends Collection
      * ```
      *
      * @param array|string $with The property value
-     * @return $this
      */
     public function with(array|string $with): static
     {

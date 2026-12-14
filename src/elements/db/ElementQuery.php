@@ -1090,7 +1090,6 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * @inheritdoc
      * @uses $siteId
-     * @return static
      */
     public function language($value): self
     {
