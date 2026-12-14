@@ -117,6 +117,7 @@
       key: duplicate.id,
       title: duplicate.title,
       src: duplicate.thumbUrl,
+      alt: duplicate.alt,
       luminance: duplicate.luminance as Luminance | null,
       url: duplicate.url,
       details: {

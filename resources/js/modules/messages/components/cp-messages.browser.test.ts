@@ -41,6 +41,16 @@ it('moves focus to the messages with Alt+Shift+M, and Escape goes back', async (
   expect(document.activeElement).toBe(opener);
 });
 
+it('moves focus to the messages from a text field, where announcements also point to the shortcut', async () => {
+  const field = document.createElement('input');
+  document.querySelector('main')!.append(field);
+  field.focus();
+
+  await userEvent.keyboard('{Alt>}{Shift>}{KeyM}{/Shift}{/Alt}');
+
+  expect(document.activeElement).toBe(document.querySelector('cp-messages'));
+});
+
 it('takes the press as macOS reports it, where Option+Shift+M types another letter', () => {
   opener.dispatchEvent(
     new KeyboardEvent('keydown', {

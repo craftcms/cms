@@ -57,7 +57,7 @@ class UploadResult implements Arrayable
     /**
      * Images the uploaded one looks like a copy of, which the uploader can view, with the details to compare them by.
      *
-     * @var list<array{id: int, title: string, url: string, chipHtml: string, thumbUrl: string|null, luminance: list<list<list<float>|null>>|null, filename: string, width: int|null, height: int|null, size: int|null, extension: string, location: string, dateCreated: string|null, uploader: string|null}>
+     * @var list<array{id: int, title: string, url: string, chipHtml: string, thumbUrl: string|null, alt: string|null, luminance: list<list<list<float>|null>>|null, filename: string, width: int|null, height: int|null, size: int|null, extension: string, location: string, dateCreated: string|null, uploader: string|null}>
      */
     public private(set) array $duplicates;
 

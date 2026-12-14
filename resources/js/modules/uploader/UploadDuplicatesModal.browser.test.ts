@@ -46,6 +46,7 @@ function duplicate(
     url: `/admin/assets/edit/${id}`,
     chipHtml: '',
     thumbUrl: thumb,
+    alt: null,
     luminance: null,
     filename: 'photo.png',
     width: 30,
@@ -123,10 +124,15 @@ it('shows the upload beside the image it looks like, marking the rows that diffe
       width: 60,
       height: 40,
       location: 'Photos',
+      alt: 'Boats moored at dawn',
     }),
   ]);
   const dialog = page.getByRole('dialog', {name: 'Compare “photo.png”'});
   await expect.element(dialog).toBeVisible();
+  // The existing image keeps its author's description; the upload has none yet
+  await expect
+    .element(page.getByRole('img', {name: 'Boats moored at dawn'}))
+    .toBeInTheDocument();
   await expect
     .element(page.getByRole('columnheader', {name: 'New upload'}))
     .toBeVisible();

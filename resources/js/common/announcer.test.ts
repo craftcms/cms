@@ -5,6 +5,7 @@ import {
   announcement,
   installAnnouncer,
 } from './announcer';
+import type CraftDialog from '@craftcms/ui/components/dialog/dialog';
 import '@/test/plugin-dialog';
 
 function modalLayer(html: string): HTMLElement {
@@ -119,6 +120,46 @@ describe('announce() in a dialog', () => {
     expect(dialog.querySelector('[role="status"]')?.textContent).toBe(
       '3 results'
     );
+  });
+
+  it('speaks messages in the order they arrived while a new region waits', () => {
+    const dialog = document.createElement('craft-dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    const fallback = document.createElement('div');
+    document.body.append(fallback);
+
+    announceEach('Upload complete.', {fallback});
+    vi.advanceTimersByTime(100);
+    announceEach('Saved.', {fallback});
+    announce('3 results');
+
+    const region = dialog.querySelector('[role="status"]')!;
+    expect(region.textContent).toBe('');
+    vi.advanceTimersByTime(50);
+    expect([...region.children].map((line) => line.textContent)).toEqual([
+      'Upload complete.',
+      'Saved.',
+      '3 results',
+    ]);
+  });
+
+  it('speaks in the dialog opened last, not the one last in the page', async () => {
+    const later = document.createElement('craft-dialog') as CraftDialog;
+    const earlier = document.createElement('craft-dialog') as CraftDialog;
+    document.body.append(earlier, later);
+    later.open = true;
+    await later.updateComplete;
+    earlier.open = true;
+    await earlier.updateComplete;
+
+    announceEach('Saved.', {fallback: document.body});
+    vi.advanceTimersByTime(200);
+
+    expect(earlier.querySelector('[role="status"]')?.textContent).toBe(
+      'Saved.'
+    );
+    expect(later.querySelector('[role="status"]')).toBeNull();
   });
 
   it('leaves a non-modal dialog to the page', () => {

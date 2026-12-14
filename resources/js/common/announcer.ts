@@ -36,8 +36,8 @@ export function announce(
   }
   clear?.();
 
-  const layer = layerRegion();
-  const region = layer?.region ?? document.getElementById('global-live-region');
+  const region = layerRegion() ?? document.getElementById('global-live-region');
+  const delayed = region !== null && waiting.has(region);
 
   if (region) {
     // A line of its own, which replaces only the previous one of these, not
@@ -47,7 +47,7 @@ export function announce(
       line.textContent = message;
       region.append(line);
     };
-    const cancel = whenHeard(layer, write);
+    const cancel = whenHeard(region, write);
     clear = () => {
       cancel();
       line.remove();
@@ -65,7 +65,7 @@ export function announce(
       clear = null;
       timer = null;
     },
-    (options.timeout || 5000) + (layer?.created ? NEW_REGION_DELAY : 0)
+    (options.timeout || 5000) + (delayed ? NEW_REGION_DELAY : 0)
   );
 }
 
@@ -83,8 +83,7 @@ export function announceEach(
     return;
   }
 
-  const layer = layerRegion();
-  const region = layer?.region ?? fallback;
+  const region = layerRegion() ?? fallback;
   const write = () => {
     const line = document.createElement('p');
     line.textContent = message;
@@ -92,24 +91,35 @@ export function announceEach(
     setTimeout(() => line.remove(), timeout);
   };
 
-  whenHeard(layer, write);
+  whenHeard(region, write);
 }
 
 /**
- * Writes now, or once a region just added to a layer can be heard. Returns a
- * function that cancels a write still waiting.
+ * Writes waiting for a region just added to a layer to be heard, in the order
+ * they arrived.
  */
-function whenHeard(
-  layer: {created: boolean} | null,
-  write: () => void
-): () => void {
-  if (!layer?.created) {
+const waiting = new WeakMap<Element, (() => void)[]>();
+
+/**
+ * Writes now, or, while `region` was only just added, once it can be heard,
+ * after the writes already waiting for it. Returns a function that cancels a
+ * write still waiting.
+ */
+function whenHeard(region: Element, write: () => void): () => void {
+  const queue = waiting.get(region);
+
+  if (!queue) {
     write();
     return () => {};
   }
 
-  const pending = setTimeout(write, NEW_REGION_DELAY);
-  return () => clearTimeout(pending);
+  queue.push(write);
+  return () => {
+    const index = queue.indexOf(write);
+    if (index !== -1) {
+      queue.splice(index, 1);
+    }
+  };
 }
 
 /**
@@ -135,7 +145,7 @@ const NEW_REGION_DELAY = 150;
  * The top modal layer's live region, adding one if it has none, or `null`
  * with no modal layer open.
  */
-function layerRegion(): {region: Element; created: boolean} | null {
+function layerRegion(): Element | null {
   const layer = topLayer();
 
   if (!layer) {
@@ -148,14 +158,23 @@ function layerRegion(): {region: Element; created: boolean} | null {
   );
 
   if (region) {
-    return {region, created: false};
+    return region;
   }
 
   const added = createAnnouncementRegion();
   added.dataset.liveRegion = '';
   layer.append(added);
 
-  return {region: added, created: true};
+  const queue: (() => void)[] = [];
+  waiting.set(added, queue);
+  setTimeout(() => {
+    waiting.delete(added);
+    for (const write of queue.splice(0)) {
+      write();
+    }
+  }, NEW_REGION_DELAY);
+
+  return added;
 }
 
 /**
@@ -172,15 +191,48 @@ function topLayer(): Element | null {
 }
 
 /**
+ * `craft-dialog`s in the order they opened, which isn't their order in the
+ * page: one added at startup, such as the session timeout prompt, can open
+ * above one added later.
+ */
+const openedDialogs: Element[] = [];
+
+if (typeof document !== 'undefined') {
+  const forget = (dialog: Element) => {
+    const index = openedDialogs.indexOf(dialog);
+    if (index !== -1) {
+      openedDialogs.splice(index, 1);
+    }
+  };
+  // Fired by the dialog itself, which `composedPath()` finds in a shadow root
+  document.addEventListener('craft-show', (event) => {
+    const dialog = event.composedPath()[0] as Element;
+    forget(dialog);
+    openedDialogs.push(dialog);
+  });
+  document.addEventListener('craft-hide', (event) => {
+    forget(event.composedPath()[0] as Element);
+  });
+}
+
+/**
  * The open modal `craft-dialog` on top, if any. A native modal dialog sits
  * above everything else, Garnish's layers included.
  */
 function topDialog(): Element | null {
-  const dialogs = [...document.querySelectorAll('[open]')].filter(
-    isModalDialog
-  );
+  const isOpen = (element: Element) =>
+    element.isConnected &&
+    element.hasAttribute('open') &&
+    isModalDialog(element);
+  const opened = [...openedDialogs].reverse().find(isOpen);
 
-  return dialogs[dialogs.length - 1] ?? null;
+  // Ones that opened without telling us, such as before this module loaded,
+  // by their order in the page
+  return (
+    opened ??
+    [...document.querySelectorAll('[open]')].reverse().find(isOpen) ??
+    null
+  );
 }
 
 function topModalLayer(): Element | null {

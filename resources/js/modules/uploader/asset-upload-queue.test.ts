@@ -154,6 +154,7 @@ const chip = (id: number, title: string) => ({
   url: `/admin/assets/edit/${id}`,
   chipHtml: `<craft-chip data-id="${id}"><a class="label-link" href="/admin/assets/edit/${id}"><span>${title}</span></a></craft-chip>`,
   thumbUrl: null,
+  alt: null,
   luminance: null,
   filename: 'photo.png',
   width: null,

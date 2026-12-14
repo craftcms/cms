@@ -18,6 +18,7 @@ const duplicate = (id: number): UploadDuplicate => ({
   url: `/admin/assets/edit/${id}`,
   chipHtml: `<craft-chip><a href="/admin/assets/edit/${id}">Harbor at dusk, from the north pier ${id}</a></craft-chip>`,
   thumbUrl: null,
+  alt: null,
   luminance: null,
   filename: 'photo.png',
   width: null,

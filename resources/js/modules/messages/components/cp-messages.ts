@@ -160,6 +160,8 @@ export class CpMessages extends LitElement {
     this.setAttribute('aria-keyshortcuts', GO_TO_MESSAGES_KEYS.join('+'));
     this.#shortcut ??= registerShortcut(GO_TO_MESSAGES, () => this.focus(), {
       description: () => t('Go to messages'),
+      // Announcements point here from anywhere, text fields included
+      ignoreInputs: false,
       isAvailable: () =>
         this.isConnected && this.#stacked().length > 0 && !isModalLayerOpen(),
     });

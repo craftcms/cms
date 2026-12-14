@@ -25,6 +25,7 @@ use CraftCms\Cms\Filesystem\Uploads;
 use CraftCms\Cms\Http\Controllers\Assets\UploadSessionController;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Images as ImagesFacade;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -412,6 +413,7 @@ describe('what the uploader read from the file', function () {
             'path' => 'Harbor/',
         ]);
         $original = ($this->uploadImage)(['folderId' => $subfolder->id]);
+        AssetModel::findOrFail($original['assetId'])->sites()->updateExistingPivot(Sites::getPrimarySite()->id, ['alt' => 'Boats moored at dawn']);
         $copy = ($this->uploadImage)(['folderId' => $this->folder->id]);
         $duplicate = $copy['duplicates'][0];
         $luminance = fn (int $id): ?array => Asset::find()->id($id)->one()->analysis?->colors?->luminance;
@@ -425,6 +427,7 @@ describe('what the uploader read from the file', function () {
             'extension' => 'png',
             'location' => "{$this->volume->name} / Harbor",
             'uploader' => User::findOne()->getName(),
+            'alt' => 'Boats moored at dawn',
         ])
             ->and($duplicate['size'])->toBeGreaterThan(0)
             ->and($duplicate['dateCreated'])->toBeString()->not->toBeEmpty()
