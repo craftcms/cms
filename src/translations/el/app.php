@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Ενημερώσεις',
     'Updating Composer dependencies (this may take a minute)…' => 'Ενημέρωση εξαρτήσεων Composer (αυτό μπορεί να διαρκέσει λίγο)…',
     'Updating database…' => 'Ενημέρωση βάσης δεδομένων…',
+    'Updating license info…' => 'Ενημέρωση πληροφοριών άδειας…',
     'Updating element references' => 'Ενημέρωση αναφορών στοιχείων',
     'Updating element slugs and URIs' => 'Ενημέρωση slugs και URIs στοιχείων',
     'Updating search indexes' => 'Ενημέρωση ευρετηρίων αναζήτησης',
