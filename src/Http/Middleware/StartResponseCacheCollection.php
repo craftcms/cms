@@ -43,6 +43,6 @@ readonly class StartResponseCacheCollection
 
     private function isCacheableRequest(Request $request): bool
     {
-        return $request->isMethodCacheable() && ! $request->isCpRequest();
+        return in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true) && ! $request->isCpRequest();
     }
 }

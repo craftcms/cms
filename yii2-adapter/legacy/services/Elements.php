@@ -9,7 +9,6 @@
 
 namespace craft\services;
 
-use CraftCms\Cms\Cache\CacheContext;
 use Craft;
 use craft\errors\ElementNotFoundException;
 use craft\events\AuthorizationCheckEvent;
@@ -25,6 +24,7 @@ use craft\events\MultiElementActionEvent;
 use craft\events\RegisterComponentTypesEvent;
 use craft\helpers\Component as ComponentHelper;
 use craft\models\ElementActivity;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpStarting;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;

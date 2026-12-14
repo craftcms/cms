@@ -104,6 +104,8 @@ class CacheContext
      * Expires all open collections immediately. Use this for content that's only valid for this render,
      * such as a temporary image transform URL. A later expiry date can't undo it.
      *
+     * Collections started later are unaffected. Generate temporary URLs inside the `{% cache %}` block that uses them.
+     *
      * Craft skips storing the template block or GraphQL result. For an expired response,
      * {@see ResponseCacheability::isCacheable()} returns `false` and Craft routes send no-cache headers.
      */
@@ -117,10 +119,7 @@ class CacheContext
      */
     public function addElement(ElementInterface $element): void
     {
-        $current = $this->current();
-
-        // An ID query can add the tag before Twig reads the element and its expiry date.
-        if (! $current || ($element->id !== null && ! $current->registerElementId($element->id))) {
+        if (! $this->isCollecting()) {
             return;
         }
 

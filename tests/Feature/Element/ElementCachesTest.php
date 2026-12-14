@@ -151,6 +151,7 @@ it('still fires the deprecated ElementCachesInvalidated for element invalidation
 });
 
 it('keeps the deprecated collection methods working and logs their deprecation', function () {
+    $this->freezeSecond();
     $this->elementCaches->startCollectingCacheInfo();
     $this->elementCaches->collectCacheTags(['foo']);
     $this->elementCaches->collectCacheInfoForElement(elementCachesTestElement(123));
@@ -208,13 +209,16 @@ it('returns null cache info when nothing was collected', function () {
     expect(stopCacheCollection())->toBe([null, null]);
 });
 
-it('collects expiry info from expirable elements', function () {
+it('keeps the earlier expiry when the same element is collected twice', function () {
+    $this->travelTo(now()->startOfMinute());
     startCacheCollection();
 
     $element = new TestExpirableElementCachesElement;
     $element->id = 123;
-    $element->expiryDate = now()->addMinutes(5);
+    $element->expiryDate = now()->addMinutes(10);
+    app(CacheContext::class)->addElement($element);
 
+    $element->expiryDate = now()->addMinutes(5);
     app(CacheContext::class)->addElement($element);
 
     [$dependency, $duration] = stopCacheCollection();
@@ -225,9 +229,7 @@ it('collects expiry info from expirable elements', function () {
         'element::123',
     ]);
 
-    expect($duration)->toBeInt()
-        ->toBeGreaterThan(0)
-        ->toBeLessThanOrEqual(300);
+    expect($duration)->toBe(300);
 });
 
 it('expires caches at the start of the minute an element expires', function (string $expiryDate, ?int $expected) {

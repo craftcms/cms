@@ -69,8 +69,7 @@ readonly class RestrictCacheControl
         }
 
         return ($request->isCpRequest() && ! $this->isPrivatelyCacheable($response))
-            || $this->containsCsrfToken($request, $response)
-            || $this->hasExpired();
+            || $this->containsCsrfToken($request, $response);
     }
 
     /**
@@ -82,17 +81,6 @@ readonly class RestrictCacheControl
         return $response->headers->getCacheControlDirective('private') === true
             && ! $response->headers->hasCacheControlDirective('public')
             && $response->headers->hasCacheControlDirective('max-age');
-    }
-
-    /**
-     * Expired responses need `no-store`. With `max-age=0`, caches could still serve stale content under
-     * `stale-while-revalidate` or `stale-if-error`.
-     */
-    private function hasExpired(): bool
-    {
-        $expiryDate = $this->cacheability->getExpiryDate();
-
-        return $expiryDate !== null && $expiryDate->getTimestamp() <= now()->getTimestamp();
     }
 
     /**
@@ -154,7 +142,13 @@ readonly class RestrictCacheControl
             return;
         }
 
-        $ttl = max(0, $expiryDate->getTimestamp() - now()->getTimestamp());
+        $ttl = $expiryDate->getTimestamp() - now()->getTimestamp();
+        if ($ttl <= 0) {
+            // With max-age=0, caches could still serve stale content under stale-while-revalidate.
+            ResponseHeaders::setNoCacheHeaders($response);
+
+            return;
+        }
 
         // Set the directives directly: `setSharedMaxAge()` also makes the response public.
         foreach (['s-maxage', 'max-age'] as $directive) {

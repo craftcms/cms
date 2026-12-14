@@ -10,6 +10,7 @@ use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
@@ -141,8 +142,10 @@ class ElementCaches
     {
         self::deprecated('isCollectingCacheInfo()', 'CacheContext::isCollecting()');
 
-        // Legacy callers can contribute to template blocks but can't close them.
-        return app(CacheContext::class)->current()?->owner !== null;
+        // Legacy callers saw template and GraphQL collections, but not the response itself.
+        $current = app(CacheContext::class)->current();
+
+        return $current !== null && ! app(ResponseCacheability::class)->isResponseCollection($current);
     }
 
     /**

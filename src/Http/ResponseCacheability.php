@@ -16,7 +16,10 @@ use Symfony\Component\HttpFoundation\Response;
  * Tells HTTP cache integrations whether they can cache a response, when it expires and which tags apply.
  *
  * {@see StartResponseCacheCollection} collects dependencies for GET and HEAD requests outside the control panel.
- * Craft doesn't send a tag header. Cache integrations read the collection before sending the response:
+ * Craft doesn't send a tag header.
+ *
+ * HTTP cache integrations should evaluate the response after {@see RestrictCacheControl} and session middleware
+ * have run, and before Craft stops collecting dependencies at termination.
  *
  * ```php
  * if ($cacheability->isCacheable($response)) {
@@ -24,13 +27,16 @@ use Symfony\Component\HttpFoundation\Response;
  * }
  * ```
  *
- * Inject this service into middleware or resolve it per request. Don't retain it in a singleton.
+ * Resolve this service per request. Don't retain it in a singleton.
  *
  * @since 6.0.0
  */
 #[Scoped]
 class ResponseCacheability
 {
+    /** @internal */
+    public const array CACHEABLE_METHODS = ['GET', 'HEAD'];
+
     private ?CacheDependencies $dependencies = null;
 
     public function __construct(
@@ -51,8 +57,11 @@ class ResponseCacheability
     /**
      * Returns the earliest expiry date collected for the response, including any set with {@see CacheContext::addExpiryDate()}.
      *
-     * {@see RestrictCacheControl} caps lifetimes on Craft routes. Integrations should apply the same limit to
-     * headers such as `CDN-Cache-Control` and skip expired responses.
+     * On Craft routes, {@see RestrictCacheControl} limits how long the response stays fresh. Caches may still
+     * serve it after expiry if `stale-while-revalidate` or `stale-if-error` allows it.
+     *
+     * Apply the same freshness limit to headers such as `CDN-Cache-Control`. If the expiry date has already
+     * passed when the response is ready, skip storing it.
      */
     public function getExpiryDate(): ?DateTimeImmutable
     {
@@ -72,7 +81,7 @@ class ResponseCacheability
      */
     public function isCacheable(Response $response): bool
     {
-        if (! request()->isMethodCacheable() || ! $response->isCacheable()) {
+        if (! in_array(request()->method(), self::CACHEABLE_METHODS, true) || ! $response->isCacheable()) {
             return false;
         }
 
@@ -83,6 +92,12 @@ class ResponseCacheability
         $expiryDate = $this->getExpiryDate();
 
         return $expiryDate === null || $expiryDate->getTimestamp() > now()->getTimestamp();
+    }
+
+    /** @internal */
+    public function isResponseCollection(CacheDependencies $dependencies): bool
+    {
+        return $this->dependencies === $dependencies;
     }
 
     /**

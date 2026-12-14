@@ -150,7 +150,7 @@ it('only collects element tags for cacheable requests', function (string $method
     $uri = $uri === 'cp' ? '/'.Cms::config()->routing->cpTrigger.'/page' : $uri;
     $entry = EntryFactory::new()->create();
 
-    Route::match(['GET', 'POST'], $uri, function () use ($entry) {
+    Route::match(['GET', 'POST', 'QUERY'], $uri, function () use ($entry) {
         Entry::find()->id($entry->id)->one();
 
         return response(renderString("{% cache globally using key 'block' %}{{ craft.entries.id({$entry->id}).one().id }}{% endcache %}"));
@@ -164,5 +164,6 @@ it('only collects element tags for cacheable requests', function (string $method
         ->and($this->collected['expiry'])->toBeNull();
 })->with([
     'POST' => ['POST', '/page'],
+    'QUERY' => ['QUERY', '/page'],
     'control panel' => ['GET', 'cp'],
 ]);

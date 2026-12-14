@@ -233,6 +233,27 @@ it('fills the cache when querying through the new service', function () {
     expect($gql->getCachedResult($cacheKey))->toBeNull();
 });
 
+it('invalidates cached queries by tags added through the legacy collection guard', function () {
+    Cms::config()->gql->enableCaching = true;
+    $gql = app(Gql::class);
+    $schema = $gql->getPublicSchema();
+    $executions = 0;
+    Event::listen(GqlValidationRulesResolving::class, function () use (&$executions) {
+        $executions++;
+        if (ElementCaches::isCollectingCacheInfo()) {
+            ElementCaches::collectCacheTags(['plugin:ping']);
+        }
+    });
+
+    $gql->executeQuery($schema, '{ping}');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(1);
+
+    app(CacheInvalidator::class)->invalidateTags('plugin:ping');
+    $gql->executeQuery($schema, '{ping}');
+    expect($executions)->toBe(2);
+});
+
 it('does not create cache keys for mutations', function (string $query, ?string $operationName) {
     Cms::config()->gql->enableCaching = true;
 

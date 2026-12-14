@@ -17,9 +17,6 @@ class CacheDependencies
     /** @var array<array-key, true> */
     private array $tags = [];
 
-    /** @var array<int, true> */
-    private array $elementIds = [];
-
     private ?int $expiryTimestamp = null;
 
     /** @internal */
@@ -49,22 +46,6 @@ class CacheDependencies
     {
         // PHP turns numeric string keys into integers.
         return array_map(strval(...), array_keys($this->tags));
-    }
-
-    /**
-     * Returns false if this collection already processed the element.
-     *
-     * @internal
-     */
-    public function registerElementId(int $id): bool
-    {
-        if (isset($this->elementIds[$id])) {
-            return false;
-        }
-
-        $this->elementIds[$id] = true;
-
-        return true;
     }
 
     /** @internal */
