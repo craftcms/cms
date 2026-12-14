@@ -1683,7 +1683,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
-                    $timestamp = now();
+                    $timestamp = Query::prepareDateForDb(now());
 
                     foreach ($siteIds as $siteId) {
                         DB::table(Table::CHANGEDFIELDS)
