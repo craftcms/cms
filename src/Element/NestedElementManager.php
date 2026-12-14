@@ -22,6 +22,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
@@ -1523,7 +1524,7 @@ class NestedElementManager extends Component
                     }
 
                     if ($canonicalElement->trashed) {
-                        if ($derivativeElement->dateUpdated == $derivativeElement->dateCreated) {
+                        if (! $this->hasNestedChanges($derivativeElement, $canonicalElement)) {
                             $derivativeElement->mergingCanonicalChanges = true;
                             try {
                                 Elements::deleteElement($derivativeElement);
@@ -1558,6 +1559,50 @@ class NestedElementManager extends Component
                 $handledSiteIds[$siteId] = true;
             }
         }
+    }
+
+    private function hasNestedChanges(ElementInterface $copy, ElementInterface $canonical): bool
+    {
+        // The first edit can be saved in the same second as the nested copy is created.
+        if ($copy->dateUpdated != $copy->dateCreated || $copy->getModifiedAttributes()) {
+            return true;
+        }
+
+        foreach ($copy->getModifiedFields(true) as $handle) {
+            // Container fields are marked dirty even when the form posts their children unchanged.
+            $field = $copy->getFieldLayout()?->getFieldByHandle($handle);
+            if (! $field instanceof ElementContainerFieldInterface || $canonical->getFieldLayout()?->getFieldByHandle($handle)?->id !== $field->id) {
+                return true;
+            }
+
+            $value = $copy->getFieldValue($handle);
+            $originalValue = $canonical->getFieldValue($handle);
+            if (! $value instanceof ElementQueryInterface || ! $originalValue instanceof ElementQueryInterface) {
+                return true;
+            }
+
+            $children = (clone $value)->status(null)->all();
+            $originals = (clone $originalValue)
+                ->status(null)
+                ->trashed()
+                ->where('elements.deletedWithOwner', true)
+                ->all();
+            if (count($children) !== count($originals)) {
+                return true;
+            }
+
+            foreach ($children as $i => $child) {
+                $original = $originals[$i];
+                if (
+                    $child->getCanonicalId() !== $original->id ||
+                    ($child->getIsDerivative() && $this->hasNestedChanges($child, $original))
+                ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public function deleteNestedElements(ElementInterface $owner, bool $hardDelete = false): void
