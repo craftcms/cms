@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\File;
 
 use function Pest\Laravel\actingAs;
 
-it('records safe asset file replacement facts', function () {
+it('records safe asset file replacement facts', function (bool $archive) {
     actingAs(User::findOne());
 
     $root = storage_path('framework/testing/activity-assets');
@@ -49,7 +49,9 @@ it('records safe asset file replacement facts', function () {
 
     $replacement = Path::temp('replacement.txt');
     File::put($replacement, 'replacement');
+    $asset->archived = $archive;
     app(Assets::class)->replaceAssetFile($asset, $replacement, 'replacement.txt', 'text/plain');
+    expect(Asset::find()->id($asset->id)->archived($archive)->one()?->getFilename())->toBe('replacement.txt');
 
     $event = app(Activities::class)->query()->subject(ActivitySubject::fromElement($asset))->firstOrFail();
 
@@ -65,4 +67,4 @@ it('records safe asset file replacement facts', function () {
         ])
         ->and(app(Activities::class)->format($event))
         ->toBe('Replaced original.txt with replacement.txt');
-});
+})->with(['active' => false, 'archiving during replacement' => true]);
