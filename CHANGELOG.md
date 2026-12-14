@@ -10,6 +10,8 @@
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Fixed bugs where moving assets or resolving upload conflicts could delete the wrong file. ([#21713](https://github.com/craftcms/cms/pull/21713))
+- Fixed an error that occurred when renaming an asset to its current name without the extension. ([#21713](https://github.com/craftcms/cms/pull/21713))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where embedded element indexes initially showed the wrong move and paste directions for cards. ([#21701](https://github.com/craftcms/cms/pull/21701))

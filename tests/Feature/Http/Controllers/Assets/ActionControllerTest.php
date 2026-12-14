@@ -103,7 +103,7 @@ describe('moveAsset', function () {
             ->and(Asset::findOne($asset->id)?->getPath())->toBe('In-Progress.png');
     });
 
-    it('only replaces the cleaned destination of a forced move', function (bool $indexed) {
+    it('only replaces the cleaned destination of a forced move', function (string $destination) {
         $disk = Storage::fake('test-disk');
         $trash = Storage::fake('move-trash');
         Cms::config()->assets->trashDisk('move-trash');
@@ -111,10 +111,12 @@ describe('moveAsset', function () {
         $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);
         $source = $factory->createElement(['folderId' => $banners->id, 'filename' => 'photo.png']);
         $other = $factory->createElement(['filename' => 'photo.png']);
-        $target = $indexed ? $factory->createElement(['filename' => 'My-Photo.png']) : null;
+        $target = $destination === 'indexed' ? $factory->createElement(['filename' => 'My-Photo.png']) : null;
         $disk->put('Banners/photo.png', 'source');
         $disk->put('photo.png', 'unrelated');
-        $disk->put('My-Photo.png', 'original');
+        if ($destination !== 'vacant') {
+            $disk->put('My-Photo.png', 'original');
+        }
 
         postJson(action([ActionController::class, 'moveAsset']), [
             'assetId' => $source->id,
@@ -132,7 +134,7 @@ describe('moveAsset', function () {
             expect(Asset::findOne($target->id))->toBeNull()
                 ->and($trash->get("$target->id.png"))->toBe('original');
         }
-    })->with(['indexed' => true, 'unindexed' => false]);
+    })->with(['indexed', 'unindexed', 'vacant']);
 
     it('preserves both assets when a forced rename fails validation', function () {
         $disk = Storage::fake('test-disk');
