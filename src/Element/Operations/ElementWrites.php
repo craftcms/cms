@@ -827,7 +827,7 @@ readonly class ElementWrites
                     $element->touchOwnersOnSave
                 ) {
                     $this->touchOwners($element);
-                    if ($element->firstSave && ! $element->duplicateOf && ! $element->mergingCanonicalChanges && ! $element->resaving) {
+                    if ($element->firstSave && ! $element->mergingCanonicalChanges && ! $element->resaving) {
                         $this->recordDraftOwnerChanges($element->getPrimaryOwner(), $element->fieldId ?? null);
                     }
                 }

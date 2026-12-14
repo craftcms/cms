@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\Delete;
+use CraftCms\Cms\Element\Actions\Duplicate;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
@@ -270,6 +271,11 @@ it('keeps independently added inner entries only after publication', function (s
     ]);
     if ($operation === 'create') {
         expect(Elements::saveElement($child))->toBeTrue();
+    } elseif ($operation === 'duplicate') {
+        expect(new Duplicate(['elementType' => Entry::class])->performAction(
+            Entry::find()->ownerId($copy->id)->fieldId($this->innerField->id)->id($this->children[0]->id),
+        ))->toBeTrue();
+        expect(Entry::find()->ownerId($copy->id)->count())->toBe(3);
     } else {
         expect($drafts->saveElementAsDraft($child, markAsSaved: false))->toBeTrue();
         if ($operation === 'publish') {
@@ -284,9 +290,9 @@ it('keeps independently added inner entries only after publication', function (s
         expect($owner)->toBeNull();
     } else {
         expect($owner)->not->toBeNull()
-            ->and($owner->innerMatrix->pluck('title')->all())->toEqualCanonicalizing(['First', 'Second', 'Third']);
+            ->and($owner->innerMatrix->pluck('title')->all())->toEqualCanonicalizing(['First', 'Second', $operation === 'duplicate' ? 'First' : 'Third']);
     }
-})->with(['create', 'publish', 'unpublished']);
+})->with(['create', 'publish', 'unpublished', 'duplicate']);
 
 it('keeps the live Matrix order after discarding an unsaved inner entry', function () {
     $drafts = app(Drafts::class);
