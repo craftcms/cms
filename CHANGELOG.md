@@ -46,6 +46,7 @@
 - Fixed a bug where applying project config could save new fields and entry types twice. ([#21712](https://github.com/craftcms/cms/pull/21712))
 - Fixed a bug where `craft:migrate:all --pretend` toggled maintenance mode and updated the stored Craft and plugin versions. ([#21688](https://github.com/craftcms/cms/pull/21688))
 - Fixed a bug where the control panel edit URLs of nested entries edited in a draft opened the live entries. ([#21695](https://github.com/craftcms/cms/pull/21695))
+- Fixed a bug where applying a draft could discard first-save edits to nested entries and addresses removed from the live entry. ([#21717](https://github.com/craftcms/cms/pull/21717))
 - Fixed a bug where all nested entry cards in a restored revision were marked as edited. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed a bug where revisions’ Addresses and Content Block fields were empty when the revisions were queried on their own. ([#21695](https://github.com/craftcms/cms/pull/21695))
 - Fixed an error that occurred when saving a site group without a name. ([#21702](https://github.com/craftcms/cms/pull/21702))

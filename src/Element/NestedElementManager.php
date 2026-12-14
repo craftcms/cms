@@ -22,6 +22,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Shared\Enums\Color;
@@ -1523,7 +1524,7 @@ class NestedElementManager extends Component
                     }
 
                     if ($canonicalElement->trashed) {
-                        if ($derivativeElement->dateUpdated == $derivativeElement->dateCreated) {
+                        if (! $this->hasNestedEdits($derivativeElement)) {
                             $derivativeElement->mergingCanonicalChanges = true;
                             try {
                                 Elements::deleteElement($derivativeElement);
@@ -1558,6 +1559,24 @@ class NestedElementManager extends Component
                 $handledSiteIds[$siteId] = true;
             }
         }
+    }
+
+    private function hasNestedEdits(ElementInterface $copy): bool
+    {
+        // The first save can include edits in the same second the copy was created.
+        if ($copy->dateUpdated != $copy->dateCreated || $copy->getModifiedAttributes()) {
+            return true;
+        }
+
+        foreach ($copy->getModifiedFields(true) as $handle) {
+            // Posting a nested list marks its container dirty even when no child changed.
+            $field = $copy->getFieldLayout()?->getFieldByHandle($handle);
+            if (! $field instanceof ElementContainerFieldInterface || $field::dbType() !== null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function deleteNestedElements(ElementInterface $owner, bool $hardDelete = false): void
