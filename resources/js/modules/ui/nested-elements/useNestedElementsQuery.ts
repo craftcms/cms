@@ -18,7 +18,6 @@ import type {InlineEditingSaveResult} from '@/modules/elements/index/composables
 import type {ElementIndexExportFormat} from '@/modules/elements/index/types/exporters';
 import {
   appendPayloadAssets,
-  markInvalidElements,
   nestedElementsErrorMessage,
   nestedIndexParams,
   type NestedContentIndexData,
@@ -215,14 +214,6 @@ export function useNestedElementsQuery(options: {
     await index.load();
   }
 
-  function setInvalidElements(ids: number[]): void {
-    prevalidate.value = true;
-    index.payload.value = {
-      ...index.payload.value,
-      data: markInvalidElements(index.payload.value.data, ids),
-    };
-  }
-
   watch(
     () => options.props().manager?.prevalidate,
     (validate) => {
@@ -254,6 +245,6 @@ export function useNestedElementsQuery(options: {
     load,
     refresh: load,
     resetSearch,
-    setInvalidElements,
+    prevalidate,
   };
 }

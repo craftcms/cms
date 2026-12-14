@@ -55,6 +55,8 @@
   }>();
 
   const owner = inject(NestedOwnerEditorKey, null);
+  const invalidElementIds =
+    owner?.invalidElementIds ?? shallowRef<number[]>([]);
   const controlContext = useNestedElementsControl();
   const container = ref<HTMLElement>();
   const busy = shallowRef(false);
@@ -341,9 +343,10 @@
       event.target instanceof Element &&
       event.target.contains(container.value ?? null)
     ) {
-      queryState.setInvalidElements(
-        (event as CustomEvent<{ids: number[]}>).detail.ids
-      );
+      queryState.prevalidate.value = true;
+      invalidElementIds.value = (
+        event as CustomEvent<{ids: number[]}>
+      ).detail.ids;
     }
   });
 </script>
@@ -365,16 +368,12 @@
       :quick-edit="quickEdit"
       :footer-active="queryState.selection.hasSelection.value"
       :item-behavior="{
-        attrs: (row) => ({
-          'data-nested-id': row.id,
-          class: {
-            error: normalizeClass(
-              (row as NestedIndexElement).cardAttributes?.class
-            )
-              .split(/\s+/)
-              .includes('error'),
-          },
-        }),
+        attrs: (row) => ({'data-nested-id': row.id}),
+        hasErrors: (row) =>
+          invalidElementIds.includes(Number(row.id)) ||
+          normalizeClass((row as NestedIndexElement).cardAttributes?.class)
+            .split(/\s+/)
+            .includes('error'),
       }"
     >
       <template #toolbar-actions>

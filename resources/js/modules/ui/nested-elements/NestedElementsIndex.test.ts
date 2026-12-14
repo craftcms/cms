@@ -252,6 +252,34 @@ describe('NestedElementsIndex', () => {
     };
   }
 
+  it.each(['table', 'cards'] as const)(
+    'marks only the latest invalid entries in %s view',
+    async (mode) => {
+      const {root} = mount({mode});
+      await nextTick();
+      for (const ids of [[12], [11], []]) {
+        root.dispatchEvent(
+          new CustomEvent('craft:nested-validation', {
+            bubbles: true,
+            detail: {ids},
+          })
+        );
+        await nextTick();
+        const items = [
+          ...root.querySelectorAll<HTMLElement>('[data-nested-id]'),
+        ];
+        expect(items).toHaveLength(2);
+        for (const item of items) {
+          const invalid = ids.includes(Number(item.dataset.nestedId));
+          expect(item.matches('.error')).toBe(invalid);
+          expect(!!item.querySelector('[role="img"][aria-label="Error"]')).toBe(
+            invalid
+          );
+        }
+      }
+    }
+  );
+
   it('selects visible table rows by their IDs and clears selection on page change', async () => {
     vi.stubGlobal(
       'confirm',

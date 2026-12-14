@@ -25,7 +25,8 @@
   const owner = inject(NestedOwnerEditorKey, null);
   const controlContext = useNestedElementsControl();
   const container = ref<HTMLElement>();
-  const invalidElementIds = ref<number[]>([]);
+  const invalidElementIds =
+    owner?.invalidElementIds ?? shallowRef<number[]>([]);
   const manager = computed(() => props.control.manager);
   /**
    * A reorder being saved, shown until it's done. Payloads that arrive in the
