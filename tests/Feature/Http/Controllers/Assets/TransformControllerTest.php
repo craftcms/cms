@@ -52,8 +52,13 @@ describe('generate', function () {
 
         get($result->url)
             ->assertOk()
+            ->assertHeaderMissing('Set-Cookie')
             ->assertHeader('Content-Type', 'image/jpeg')
             ->assertHeader('Cache-Control', 'max-age=31536000, public');
+
+        $this->withCookie(config('session.cookie'), session()->getId())->head($result->url)
+            ->assertOk()
+            ->assertHeaderMissing('Set-Cookie');
 
         $index = app(ImageTransformer::class)->getTransformIndex($asset, ['width' => 100]);
         $url = Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
@@ -61,6 +66,17 @@ describe('generate', function () {
 
         actingAs(User::findOne());
         get($url)->assertOk()->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+    });
+
+    it('checks the session CSRF token on transform POSTs', function () {
+        $this->app->instance('env', 'local');
+        $this->withSession(['_token' => 'session-token']);
+        session()->save();
+        $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+
+        $url = action([TransformController::class, 'generate'], ['transformToken' => 'invalid']);
+        postJson($url, ['_token' => 'wrong-token'])->assertStatus(419);
+        postJson($url, ['_token' => 'session-token'])->assertBadRequest();
     });
 
     it('serves Craft driver transform results from a configured private output filesystem', function () {

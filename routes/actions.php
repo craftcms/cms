@@ -157,7 +157,7 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
             Route::post('users/set-password', [SetPasswordController::class, 'store']);
             Route::post('users/verify-email', [VerifyEmailController::class, 'store']);
             Route::any('users/session-info', [SessionInfoController::class, 'show'])
-                ->middleware(StartSessionWithoutPersistence::class)
+                ->middleware(StartSessionWithoutPersistence::class.':lazy')
                 ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
             Route::post('users/renew-session', [SessionInfoController::class, 'renew'])
                 ->middleware('auth');
@@ -179,7 +179,9 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::post('users/save-user', SaveUserController::class);
 
         // Asset Transforms (anonymous access)
-        Route::any('assets/generate-transform', [TransformController::class, 'generate']);
+        Route::any('assets/generate-transform', [TransformController::class, 'generate'])
+            ->middleware(StartSessionWithoutPersistence::class)
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class]);
 
         // GQL API
         // Access tokens are authenticated before the control panel and maintenance mode checks
