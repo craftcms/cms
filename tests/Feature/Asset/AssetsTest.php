@@ -378,6 +378,30 @@ it('preserves visibility when renaming an asset within its volume', function (st
         ->and(Asset::findOne($asset->id)->filename)->toBe('renamed.txt');
 })->with(['root' => '', 'subpath' => 'uploads/']);
 
+it('refuses to move an asset into a reserved destination outside the controller', function () {
+    $disk = Storage::fake('test-disk');
+    $volume = Volume::factory()->create(['disk' => 'test-disk']);
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $asset = AssetModel::factory()->createElement([
+        'volumeId' => $volume->id,
+        'folderId' => $folder->id,
+        'filename' => 'source.txt',
+        'kind' => FileKind::Text->value,
+    ]);
+    $disk->put('source.txt', 'contents');
+    $lock = $this->assets->replacementLock($folder, 'My-File.txt');
+    expect($lock->get())->toBeTrue();
+    try {
+        expect($this->assets->moveAsset($asset, $folder, 'My File'))->toBeFalse();
+    } finally {
+        $lock->release();
+    }
+
+    expect($disk->get('source.txt'))->toBe('contents')
+        ->and(Asset::findOne($asset->id)->getPath())->toBe('source.txt');
+    $disk->assertMissing('My-File.txt');
+});
+
 it('uses the disk native move when renaming within a volume', function () {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));

@@ -118,6 +118,31 @@ it('does not ingest a file into a destination reserved for replacement', functio
     Storage::disk('asset-ingest-destination')->assertMissing('Proof-Of-Address.txt');
 });
 
+it('holds upload reservations through the outer transaction and reuses them for duplicate names', function (bool $commit) {
+    $handler = app(AssetUploadHandler::class);
+    $lock = app(Assets::class)->replacementLock($this->folder, 'proof.txt');
+    DB::beginTransaction();
+    try {
+        foreach (['first', 'second'] as $contents) {
+            $result = $handler->ingest(new AssetIngest(
+                source: ($this->source)("$contents.txt", $contents),
+                filename: 'proof.txt',
+                mimeType: 'text/plain',
+                folder: $this->folder,
+                sanitizeOnUpload: false,
+            ));
+            expect($result->status)->toBe(AssetIngestStatus::Saved)
+                ->and(Storage::disk('asset-ingest-destination')->get($result->asset->getPath()))->toBe($contents)
+                ->and($lock->get())->toBeFalse();
+        }
+    } finally {
+        $commit ? DB::commit() : DB::rollBack();
+    }
+
+    expect($lock->get())->toBeTrue();
+    $lock->release();
+})->with(['commit' => true, 'rollback' => false]);
+
 it('saves and returns a prepared asset with its metadata and field values', function () {
     $preparedAsset = new Asset;
     $preparedAsset->title = 'Prepared title';

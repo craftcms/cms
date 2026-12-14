@@ -39,6 +39,8 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Database\DatabaseTransactionRecord;
+use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -60,6 +62,9 @@ use function CraftCms\Cms\t;
 #[Scoped]
 class Assets
 {
+    /** @var array<string, DatabaseTransactionRecord> */
+    private array $reservedDestinations = [];
+
     /** @var array<int|string, VolumeFolder> */
     private array $userTempFolders = [];
 
@@ -115,10 +120,15 @@ class Assets
 
     public function replacementLock(VolumeFolder $folder, string $filename): Lock
     {
+        return Cache::lock($this->destinationKey($folder, $filename), 3600);
+    }
+
+    private function destinationKey(VolumeFolder $folder, string $filename): string
+    {
         $volume = $folder->getVolume();
         $path = mb_strtolower($volume->getSubpath().$folder->path.$filename);
 
-        return Cache::lock('asset-replacement:'.hash('sha256', $volume->getResolvedDisk().':'.$path), 3600);
+        return 'asset-replacement:'.hash('sha256', $volume->getResolvedDisk().':'.$path);
     }
 
     public function findConflictingAsset(int $folderId, string $filename): ?Asset
@@ -228,7 +238,55 @@ class Assets
             $asset->ruleset->useScenario(AssetRules::SCENARIO_MOVE);
         }
 
-        return $this->elements->saveElement($asset);
+        return $this->saveAtDestination($asset, $folder);
+    }
+
+    /** @internal */
+    public function saveAtDestination(Asset $asset, VolumeFolder $folder): bool
+    {
+        /** @var AssetRules $rules */
+        $rules = $asset->ruleset;
+        // The move controller keeps its reservation through a possible forced retry.
+        if ($rules->lockDestination !== null) {
+            return $this->elements->saveElement($asset);
+        }
+
+        $connection = DB::connection()->getName();
+        $transaction = app(DatabaseTransactionsManager::class)->callbackApplicableTransactions()
+            ->first(fn (DatabaseTransactionRecord $record) => $record->connection === $connection);
+        $locks = [];
+        $rules->lockDestination = function (string $filename) use ($folder, $transaction, &$locks): bool {
+            $key = $this->destinationKey($folder, $filename);
+            if (isset($locks[$key]) || ($transaction !== null && ($this->reservedDestinations[$key] ?? null) === $transaction)) {
+                return true;
+            }
+
+            $lock = $this->replacementLock($folder, $filename);
+            if (! $lock->get()) {
+                return false;
+            }
+
+            $locks[$key] = $lock;
+
+            return true;
+        };
+
+        try {
+            return $this->elements->saveElement($asset);
+        } finally {
+            $rules->lockDestination = null;
+            foreach ($locks as $key => $lock) {
+                if ($transaction !== null) {
+                    $this->reservedDestinations[$key] = $transaction;
+                }
+                $release = function () use ($key, $lock) {
+                    unset($this->reservedDestinations[$key]);
+                    $lock->release();
+                };
+                DB::afterRollBack($release);
+                DB::afterCommit($release);
+            }
+        }
     }
 
     /**
