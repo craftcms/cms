@@ -1437,6 +1437,7 @@ class NestedElementManager extends Component
                     ->id($canonical->id)
                     ->siteId($siteId)
                     ->status(null)
+                    ->trashed(null)
                     ->one();
 
                 if ($owner === null) {

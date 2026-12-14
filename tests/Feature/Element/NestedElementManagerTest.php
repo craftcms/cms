@@ -1429,7 +1429,7 @@ function createLocalizedNestedMatrix(string $propagationMethod): array
     $type = createMatrixEntryType();
     $section = SectionModel::factory()->withEntryTypes($type)->withSites($site)->create();
     $owner = EntryModel::factory()->forSection($section)->forEntryType($type)
-        ->withField('matrixField', Matrix::class, ['entryTypes' => [$blockType->id]], value: [
+        ->withField('matrixField', Matrix::class, ['entryTypes' => [$blockType->id], 'enableVersioning' => true], value: [
             'new1' => ['type' => 'block', 'title' => 'Original', 'fields' => ['innerMatrix' => [
                 'new1' => ['type' => 'child', 'title' => 'Child'],
             ]]],
@@ -1458,6 +1458,11 @@ it('restores site-specific children with an edited shared Matrix entry', functio
     expect($children())->toBeEmpty();
     $drafts->applyDraft(EntryElement::find()->draftId($draft->draftId)->status(null)->one());
     expect($children())->toBe($before);
+
+    $revision = EntryElement::find()->revisionOf($block)->status(null)->orderByDesc('elements.id')->one();
+    expect($revision->title)->toBe('Edited');
+    $localizedRevision = EntryElement::find()->id($revision->id)->revisions()->siteId($site->id)->status(null)->one();
+    expect($localizedRevision->innerMatrix->pluck('title')->all())->toBe(['Localized']);
 });
 
 it('does not restore a deleted shared entry after posting an unchanged inner Matrix', function () {
