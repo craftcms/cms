@@ -105,7 +105,7 @@ readonly class AssetLocationRule implements ValidationRule
         $fail(strtr($message, array_map(
             fn ($value): string => (string) $value,
             array_combine(
-                array_map(fn ($key): string => "{{$key}}", array_keys($params)),
+                array_map(fn (string $key): string => "{{$key}}", array_keys($params)),
                 array_values($params),
             ),
         )));

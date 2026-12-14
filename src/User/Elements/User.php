@@ -1247,10 +1247,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function isInGroups(array $groups, bool $all = false): bool
     {
         if (! $all) {
-            return array_any($groups, fn ($group): bool => $this->isInGroup($group));
+            return array_any($groups, fn (int|string|UserGroup $group): bool => $this->isInGroup($group));
         }
 
-        return array_all($groups, fn ($group): bool => $this->isInGroup($group));
+        return array_all($groups, fn (int|string|UserGroup $group): bool => $this->isInGroup($group));
     }
 
     /**
