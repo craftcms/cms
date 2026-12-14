@@ -183,7 +183,7 @@ describe('moveAsset', function () {
     });
 
     it('restores both paths when a listener aborts an overwrite', function (string $event, bool $withTrash) {
-        $disk = Storage::fake('test-disk');
+        $disk = Storage::fake('test-disk', ['visibility' => 'private']);
         if ($withTrash) {
             Storage::fake('move-trash');
             Cms::config()->assets->trashDisk('move-trash');
@@ -192,8 +192,13 @@ describe('moveAsset', function () {
         $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
         $source = $factory->createElement(['folderId' => $banners->id]);
         $target = $factory->createElement(['folderId' => $this->folder->id]);
-        $disk->put('Banners/photo.png', 'replacement');
-        $disk->put('photo.png', 'original');
+        $sourceVisibility = $withTrash ? 'public' : 'private';
+        $targetVisibility = $withTrash ? 'private' : 'public';
+        $disk->put('Banners/photo.png', 'replacement', $sourceVisibility);
+        $disk->put('photo.png', 'original', $targetVisibility);
+        expect($disk->getVisibility('Banners/photo.png'))->toBe($sourceVisibility)
+            ->and($disk->getVisibility('photo.png'))->toBe($targetVisibility);
+
         Event::listen($event, function (ElementPersisted|ElementSaved $event) use ($source, $disk) {
             if ($event->element->id === $source->id) {
                 expect($disk->get('photo.png'))->toBe('replacement');
@@ -211,7 +216,9 @@ describe('moveAsset', function () {
         expect(Asset::findOne($source->id)?->getPath())->toBe('Banners/photo.png')
             ->and(Asset::findOne($target->id)?->getPath())->toBe('photo.png')
             ->and($disk->get('Banners/photo.png'))->toBe('replacement')
-            ->and($disk->get('photo.png'))->toBe('original');
+            ->and($disk->get('photo.png'))->toBe('original')
+            ->and($disk->getVisibility('Banners/photo.png'))->toBe($sourceVisibility)
+            ->and($disk->getVisibility('photo.png'))->toBe($targetVisibility);
     })->with([[ElementPersisted::class, true], [ElementSaved::class, false]]);
 
     it('preserves both assets when a forced rename fails validation', function () {

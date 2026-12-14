@@ -116,7 +116,9 @@ class Assets
         return $this->findAcrossSites()
             ->status(null)
             ->folderId($folderId)
-            ->where(new Lower('assets.filename'), mb_strtolower($filename))
+            ->where(fn (AssetQuery $query) => $query
+                ->where('assets.filename', $filename)
+                ->orWhere(new Lower('assets.filename'), mb_strtolower($filename)))
             ->one();
     }
 

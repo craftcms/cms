@@ -81,6 +81,26 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
 })->with(['asset ID', 'asset filename', 'different case', 'unindexed file']);
 
+it('keeps the indexed asset when replacing an uppercase Unicode filename', function () {
+    $target = AssetModel::factory()->createElement([
+        'volumeId' => $this->source->volumeId,
+        'folderId' => $this->folder->id,
+        'filename' => 'Änderung.txt',
+        'kind' => 'text',
+    ]);
+    $disk = Storage::disk('upload-conflicts');
+    $disk->put('Änderung.txt', 'original');
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'Änderung.txt',
+    ])->assertOk()->assertJsonPath('assetId', $target->id);
+
+    expect($disk->get('Änderung.txt'))->toBe('replacement')
+        ->and(Asset::findOne($this->source->id))->toBeNull()
+        ->and(Asset::findOne($target->id)?->getPath())->toBe('Änderung.txt');
+});
+
 it('preserves both files when the target filename cleans to the source name', function () {
     $source = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,

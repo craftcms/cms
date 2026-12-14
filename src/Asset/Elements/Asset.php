@@ -4068,20 +4068,23 @@ CSS,
         }
 
         // The trash copy has its own rollback cleanup, and unindexed files have no trash copy.
+        $sourceVisibility = $source->getVisibility($from);
+        $destinationVisibility = null;
         $temp = Storage::disk('craft-tmp');
         $backup = $destination->exists($to) ? 'asset-overwrites/'.Str::uuid() : null;
         if ($backup !== null) {
+            $destinationVisibility = $destination->getVisibility($to);
             $this->copyFileBetweenDisks($destination, $to, $temp, $backup);
             DB::afterCommit(fn () => $temp->delete($backup));
         }
 
-        DB::afterRollBack(function () use ($source, $from, $destination, $to, $temp, $backup) {
+        DB::afterRollBack(function () use ($source, $from, $sourceVisibility, $destination, $to, $destinationVisibility, $temp, $backup) {
             if (! $source->exists($from)) {
-                $this->copyFileBetweenDisks($destination, $to, $source, $from);
+                $this->copyFileBetweenDisks($destination, $to, $source, $from, $sourceVisibility);
             }
 
             if ($backup !== null) {
-                $this->copyFileBetweenDisks($temp, $backup, $destination, $to);
+                $this->copyFileBetweenDisks($temp, $backup, $destination, $to, $destinationVisibility);
                 $temp->delete($backup);
             } else {
                 $destination->delete($to);
@@ -4094,7 +4097,7 @@ CSS,
      *
      * @throws FilesystemException
      */
-    private function copyFileBetweenDisks(Filesystem $from, string $fromPath, Filesystem $to, string $toPath): void
+    private function copyFileBetweenDisks(Filesystem $from, string $fromPath, Filesystem $to, string $toPath, ?string $visibility = null): void
     {
         $stream = $from->readStream($fromPath);
 
@@ -4103,7 +4106,8 @@ CSS,
         }
 
         try {
-            if (! $to->writeStream($toPath, $stream)) {
+            $options = $visibility === null ? [] : ['visibility' => $visibility];
+            if (! $to->writeStream($toPath, $stream, $options)) {
                 throw new FilesystemException("Unable to write $toPath.");
             }
         } finally {
