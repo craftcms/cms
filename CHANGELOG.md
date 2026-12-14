@@ -60,6 +60,7 @@
 - Fixed a bug where saving a user returned their old name or friendly name. ([#21708](https://github.com/craftcms/cms/pull/21708))
 - Fixed an error that occurred when saving a user with a photo that wasn’t an image. ([#21708](https://github.com/craftcms/cms/pull/21708))
 - Fixed an error that occurred when saving a user with a base64-encoded photo whose filename had no extension. ([#21708](https://github.com/craftcms/cms/pull/21708))
+- Fixed a bug where Eloquent element queries could hydrate elements with models of the wrong type. ([#21422](https://github.com/craftcms/cms/discussions/21422), [#21721](https://github.com/craftcms/cms/pull/21721))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
