@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Operations\ResaveMutation;
+use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Queue\BatchedElementJob;
@@ -103,17 +104,18 @@ class ResaveElements extends BatchedElementJob
         $selection = $query->orderBy('elements_sites.siteId')
             ->inReverse(Env::normalizeBooleanValue($this->criteria['inReverse'] ?? false) ?? false)
             ->offset($this->queryOffset())->limit($this->queryLimit() ?? PHP_INT_MAX)
-            ->toBase()->select('elements_sites.id');
+            ->toBase();
         // Shared nested elements have one match per owner for the same site settings row.
         $columns = ['siteSettingsId'];
         $this->selectByOwner = ! empty($query->ownerId) && $selection->joinsTable(Table::ELEMENTS_OWNERS.' as elements_owners');
         if ($this->selectByOwner) {
             $columns[] = 'ownerId';
-            $selection->addSelect('elements_owners.ownerId');
         }
+        // Apply ordering and limits before dropping any aliases referenced by ORDER BY.
         $this->totalItems = DB::table(Table::ELEMENTS_RESAVES)->insertUsing(
             [...$columns, 'key', 'timestamp'],
-            $selection->selectRaw('?, ?', [$key, Query::prepareDateForDb(now())]),
+            DB::query()->fromSub($selection, 'selected')->select($columns)
+                ->selectRaw('?, ?', [$key, Query::prepareDateForDb(now())]),
         );
     }
 
@@ -129,6 +131,9 @@ class ResaveElements extends BatchedElementJob
                 ->status([$this->elementType::STATUS_ENABLED, $this->elementType::STATUS_DISABLED, $this->elementType::STATUS_ARCHIVED])
                 ->join(Table::ELEMENTS_RESAVES.' as resaves', 'resaves.siteSettingsId', 'elements_sites.id')
                 ->where('resaves.key', $this->selectionKey)->reorder('resaves.id');
+            if ($query instanceof NestedElementQueryInterface) {
+                $query->allowOwnerDrafts()->allowOwnerRevisions();
+            }
             if ($this->selectByOwner) {
                 $query->whereColumn('resaves.ownerId', 'elements_owners.ownerId');
             }

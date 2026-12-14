@@ -6,6 +6,7 @@ use CraftCms\Cms\Address\Elements\Address as AddressElement;
 use CraftCms\Cms\Address\Models\Address;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -167,22 +168,25 @@ it('keeps selected entries when their titles stop matching between batches', fun
     expect(EntryElement::find()->ids())->toBeEmpty();
 });
 
-it('disables an address selected by field and owner', function () {
+it('resaves an address selected by field and draft owner', function (string $criterion) {
     $field = Field::factory()->create(['type' => Addresses::class]);
     Fields::refreshFields();
-    $owner = Entry::factory()->create();
+    $owner = app(Drafts::class)->createDraft(Entry::factory()->createElement(), auth()->id());
     $address = Address::factory()->create(['primaryOwnerId' => $owner->id, 'fieldId' => $field->id]);
     DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $address->id, 'ownerId' => $owner->id, 'sortOrder' => 1]);
-    expect(AddressElement::find()->fieldId($field->id)->ownerId($owner->id)->ids())->toBe([$address->id]);
+    expect(AddressElement::find()->fieldId($field->id)->$criterion($owner->id)->ids())->toBe([$address->id])
+        ->and(AddressElement::find()->fieldId($field->id)->ids())->toBeEmpty();
 
     new ResaveElements(
         elementType: AddressElement::class,
-        criteria: ['fieldId' => $field->id, 'ownerId' => $owner->id],
+        criteria: ['fieldId' => $field->id, $criterion => $owner->id],
+        set: 'organization',
+        to: 'fn() => "Craft"',
         setEnabledForSite: false,
     )->handle();
 
-    expect(AddressElement::find()->id($address->id)->status('disabled')->ids())->toBe([$address->id]);
-});
+    expect($address->refresh()->organization)->toBe('Craft');
+})->with(['ownerId', 'primaryOwnerId']);
 
 it('retries the original selection when interrupted before acknowledgement', function () {
     $entries = Entry::factory()->forSection(Section::factory()->create())->count(2)->create();
@@ -223,6 +227,7 @@ it('resumes status changes in the requested direction', function (array $criteri
     'reverse' => [['inReverse' => true], 0],
     'forward' => [['inReverse' => 'false'], 2],
     'descending IDs' => [['orders' => [['column' => 'elements.id', 'direction' => 'desc']]], 0],
+    'selected alias' => [['orders' => [['column' => 'entry_key', 'direction' => 'desc']]], 0, PluginResaveElements::class],
 ]);
 
 it('keeps custom-order queue payloads bounded as the selection grows', function () {
@@ -354,7 +359,13 @@ it('includes batch info in description for multi-batch jobs', function () {
     expect($description)->toContain('batch');
 });
 
-class PluginResaveElements extends ResaveElements {}
+class PluginResaveElements extends ResaveElements
+{
+    protected function getQuery(): EntryQuery
+    {
+        return parent::getQuery()->addSelect('elements.id as entry_key');
+    }
+}
 
 class InterruptedResaveElements extends ResaveElements
 {
