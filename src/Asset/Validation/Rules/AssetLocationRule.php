@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Asset\Validation\Rules;
 
 use Closure;
 use CraftCms\Cms\Asset\AssetsHelper;
+use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
@@ -53,7 +54,8 @@ readonly class AssetLocationRule implements ValidationRule
             return;
         }
 
-        if (Folders::getFolderById($folderId) === null) {
+        $folder = Folders::getFolderById($folderId);
+        if ($folder === null) {
             $fail(t('Invalid folder ID: {folderId}', ['folderId' => $folderId]));
 
             return;
@@ -78,7 +80,7 @@ readonly class AssetLocationRule implements ValidationRule
         }
 
         $filename = AssetsHelper::prepareAssetName($filename);
-        if (! $this->reserve($filename, $fail)) {
+        if (! $this->reserve($folder, $filename, $fail)) {
             return;
         }
 
@@ -99,7 +101,7 @@ readonly class AssetLocationRule implements ValidationRule
                 return;
             }
 
-            if (! $this->reserve($suggestedFilename, $fail)) {
+            if (! $this->reserve($folder, $suggestedFilename, $fail)) {
                 return;
             }
         }
@@ -107,9 +109,9 @@ readonly class AssetLocationRule implements ValidationRule
         $this->asset->{$attribute} = "{folder:$folderId}$suggestedFilename";
     }
 
-    private function reserve(string $filename, Closure $fail): bool
+    private function reserve(VolumeFolder $folder, string $filename, Closure $fail): bool
     {
-        if ($this->lockDestination === null || ($this->lockDestination)($filename)) {
+        if ($this->lockDestination === null || ($this->lockDestination)($filename, $folder)) {
             return true;
         }
 

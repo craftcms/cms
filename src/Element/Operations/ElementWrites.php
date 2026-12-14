@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Asset\Assets;
+use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -489,6 +491,7 @@ readonly class ElementWrites
     ): bool {
         $originalScenario = $element->ruleset->getScenario();
         $saved = false;
+        $releaseDestinations = null;
 
         try {
             $isNewElement = ! $element->id;
@@ -520,6 +523,10 @@ readonly class ElementWrites
                 $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
                 return false;
+            }
+
+            if ($element->ruleset instanceof AssetRules && isset($element->newLocation)) {
+                $releaseDestinations = app(Assets::class)->reserveSaveDestinations($element->ruleset);
             }
 
             $supportedSites ??= Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
@@ -867,6 +874,9 @@ readonly class ElementWrites
 
             $saved = true;
         } finally {
+            if ($releaseDestinations !== null) {
+                $releaseDestinations();
+            }
             $element->ruleset->useScenario($originalScenario);
 
             if (! $saved) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Asset\Validation;
 
 use Closure;
+use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Validation\Rules\AssetLocationRule;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -40,7 +41,7 @@ class AssetRules extends ElementRules
     /**
      * @internal Reserve the destination after filename listeners run, before checking for conflicts.
      *
-     * @var (Closure(string): bool)|null
+     * @var (Closure(string, VolumeFolder): bool)|null
      */
     public ?Closure $lockDestination = null;
 

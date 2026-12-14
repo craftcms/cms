@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Asset;
 
+use Closure;
 use CraftCms\Cms\Asset\Contracts\AssetPreviewHandlerInterface;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
@@ -237,24 +238,29 @@ class Assets
             $asset->ruleset->useScenario(AssetRules::SCENARIO_MOVE);
         }
 
-        return $this->saveAtDestination($asset, $folder);
+        return $this->elements->saveElement($asset);
     }
 
     /** @internal */
-    public function saveAtDestination(Asset $asset, VolumeFolder $folder): bool
+    public function releaseAfterTransaction(Lock $lock): void
     {
-        /** @var AssetRules $rules */
-        $rules = $asset->ruleset;
+        DB::afterRollBack($lock->release(...));
+        DB::afterCommit($lock->release(...));
+    }
+
+    /** @internal Returns the cleanup to run when the element save finishes. */
+    public function reserveSaveDestinations(AssetRules $rules): ?Closure
+    {
         // The move controller keeps its reservation through a possible forced retry.
-        if ($rules->lockDestination !== null) {
-            return $this->elements->saveElement($asset);
+        if ($rules->lockDestination !== null || $rules->replaceLocation !== null) {
+            return null;
         }
 
         $connection = DB::connection()->getName();
         $transaction = app('db.transactions')->callbackApplicableTransactions()
             ->first(fn (DatabaseTransactionRecord $record) => $record->connection === $connection);
         $locks = [];
-        $rules->lockDestination = function (string $filename) use ($folder, $transaction, &$locks): bool {
+        $rules->lockDestination = function (string $filename, VolumeFolder $folder) use ($transaction, &$locks): bool {
             $key = $this->destinationKey($folder, $filename);
             if (isset($locks[$key]) || ($transaction !== null && ($this->reservedDestinations[$key] ?? null) === $transaction)) {
                 return true;
@@ -270,9 +276,7 @@ class Assets
             return true;
         };
 
-        try {
-            return $this->elements->saveElement($asset);
-        } finally {
+        return function () use ($rules, $transaction, &$locks): void {
             $rules->lockDestination = null;
             foreach ($locks as $key => $lock) {
                 if ($transaction !== null) {
@@ -285,7 +289,7 @@ class Assets
                 DB::afterRollBack($release);
                 DB::afterCommit($release);
             }
-        }
+        };
     }
 
     /**

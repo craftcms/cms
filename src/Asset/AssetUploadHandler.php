@@ -202,7 +202,7 @@ readonly class AssetUploadHandler
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
-        if (! $this->assets->saveAtDestination($asset, $folder)) {
+        if (! $this->elements->saveElement($asset)) {
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
@@ -236,7 +236,7 @@ readonly class AssetUploadHandler
                 $asset->avoidFilenameConflicts = false;
                 $asset->ruleset->useScenario(AssetRules::SCENARIO_MOVE);
 
-                if (! $this->assets->saveAtDestination($asset, $destinationFolder)) {
+                if (! $this->elements->saveElement($asset)) {
                     $this->elements->deleteElement($asset, true);
 
                     return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);

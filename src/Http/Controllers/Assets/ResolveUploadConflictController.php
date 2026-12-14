@@ -60,7 +60,7 @@ readonly class ResolveUploadConflictController
 
             return $this->replace($sourceAsset, $assetToReplace, $targetFilename);
         } finally {
-            $lock->release();
+            $this->assets->releaseAfterTransaction($lock);
         }
     }
 

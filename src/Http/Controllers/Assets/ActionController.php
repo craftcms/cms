@@ -101,7 +101,7 @@ readonly class ActionController
         /** @var AssetRules $rules */
         $rules = $asset->ruleset;
         $lock = null;
-        $rules->lockDestination = function (string $filename) use ($folder, $rules, &$lock): bool {
+        $rules->lockDestination = function (string $filename, VolumeFolder $folder) use ($rules, &$lock): bool {
             $destination = $this->assets->replacementLock($folder, $filename);
             abort_unless($destination->get(), 409);
             $lock = $destination;
@@ -114,7 +114,9 @@ readonly class ActionController
             return $this->moveToFolder($asset, $folder, $filename, $request->boolean('force'), $elements);
         } finally {
             $rules->lockDestination = null;
-            $lock?->release();
+            if ($lock !== null) {
+                $this->assets->releaseAfterTransaction($lock);
+            }
         }
     }
 

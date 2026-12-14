@@ -112,6 +112,42 @@ it('keeps the indexed asset when replacing a Unicode filename', function (bool $
     'different Unicode case' => [false, 'änderung.txt'],
 ]);
 
+it('protects a replacement until the enclosing transaction rolls back', function () {
+    $other = AssetModel::factory()->createElement([
+        'volumeId' => $this->source->volumeId,
+        'folderId' => $this->folder->id,
+        'filename' => 'other.txt',
+        'kind' => 'text',
+    ]);
+    $disk = Storage::disk('upload-conflicts');
+    $disk->put('other.txt', 'other');
+    $move = fn () => postJson(action([ActionController::class, 'moveAsset']), [
+        'assetId' => $other->id,
+        'filename' => 'document',
+        'force' => true,
+    ]);
+
+    DB::beginTransaction();
+    try {
+        postJson(action(ResolveUploadConflictController::class), [
+            'sourceAssetId' => $this->source->id,
+            'targetFilename' => 'document.txt',
+        ])->assertOk();
+        expect($disk->get('document.txt'))->toBe('replacement');
+        $competing = $move();
+    } finally {
+        DB::rollBack();
+    }
+
+    expect($disk->get('document_1.txt'))->toBe('replacement')
+        ->and($disk->get('document.txt'))->toBe('original')
+        ->and($disk->get('other.txt'))->toBe('other')
+        ->and(Asset::findOne($this->source->id)->getPath())->toBe('document_1.txt')
+        ->and(Asset::findOne($other->id)->getPath())->toBe('other.txt');
+    $competing->assertConflict();
+    $move()->assertOk();
+});
+
 it('rejects a competing move until an upload rolls back', function (bool $existing) {
     $cache = Storage::fake('replacement-cache');
     config()->set('cache.stores.replacements', ['driver' => 'file', 'path' => $cache->path('')]);
