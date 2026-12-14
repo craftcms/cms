@@ -517,7 +517,6 @@ readonly class Drafts
         $draft->firstSave = false;
         $draft->isProvisionalDraft = false;
         $draft->draftCreatorId = null;
-        $draft->setDraftCreator();
         $draft->draftName = null;
         $draft->draftNotes = null;
     }

@@ -81,7 +81,8 @@ trait Draftable
      */
     public function getDraftCreator(): ?User
     {
-        if (isset($this->draftCreator)) {
+        // Ignore a creator cached for another creator ID, such as one cloned from the element a draft was created from
+        if (isset($this->draftCreator) && ($this->draftCreator === false || $this->draftCreator->id === $this->draftCreatorId)) {
             return $this->draftCreator ?: null;
         }
 
