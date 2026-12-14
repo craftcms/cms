@@ -147,6 +147,9 @@ readonly class SaveElementController
 
         $element->setSortOrder($sortOrder);
 
+        $primaryOwnerId = $element->getPrimaryOwnerId();
+        $ownerId = $element->getOwnerId();
+
         DB::beginTransaction();
 
         try {
@@ -190,6 +193,10 @@ readonly class SaveElementController
 
             if (! $success) {
                 DB::rollBack();
+
+                // The move to the new owner was rolled back, so the response shouldn't claim it.
+                $element->setPrimaryOwnerId($primaryOwnerId);
+                $element->setOwnerId($ownerId);
 
                 return new ElementResponse()->failure($element, mb_ucfirst(t('Couldn’t save {type}.', [
                     'type' => $element::lowerDisplayName(),

@@ -387,6 +387,10 @@ readonly class Drafts
             draft: $draft,
         ));
 
+        // Capture the draft metadata for DraftApplied, since removeDraftData() clears it
+        $creatorId = $draft->draftCreatorId;
+        $provisional = $draft->isProvisionalDraft;
+        $draftName = $draft->draftName;
         $draftNotes = $draft->draftNotes;
 
         DB::beginTransaction();
@@ -425,10 +429,10 @@ readonly class Drafts
 
             event(new DraftApplied(
                 canonical: $newCanonical,
-                creatorId: $draft->draftCreatorId,
-                provisional: $draft->isProvisionalDraft,
-                draftName: $draft->draftName,
-                draftNotes: $draft->draftNotes,
+                creatorId: $creatorId,
+                provisional: $provisional,
+                draftName: $draftName,
+                draftNotes: $draftNotes,
                 draft: $draft,
             ));
 
@@ -511,6 +515,10 @@ readonly class Drafts
         }
 
         $draft->firstSave = false;
+        $draft->isProvisionalDraft = false;
+        $draft->draftCreatorId = null;
+        $draft->draftName = null;
+        $draft->draftNotes = null;
     }
 
     /**

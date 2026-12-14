@@ -146,6 +146,41 @@ it('can remove draft data from an element', function () {
     expect($draft->draftId)->toBeNull();
 });
 
+it('loads the new creator of a draft created from a published draft', function () {
+    $author = User::findOne();
+    actingAs($author);
+    $editor = CraftCms\Cms\User\Models\User::factory()->createElement();
+
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create();
+    $entry = new EntryElement([
+        'sectionId' => $section->id,
+        'typeId' => $entryType->id,
+        'title' => 'Unpublished Title',
+    ]);
+    expect($this->drafts->saveElementAsDraft($entry, $author->id))->toBeTrue()
+        ->and($entry->getDraftCreator()?->id)->toBe($author->id);
+
+    $published = $this->drafts->applyDraft($entry);
+    $draft = $this->drafts->createDraft($published, $editor->id);
+
+    expect($published->getDraftCreator())->toBeNull()
+        ->and($draft->getDraftCreator()?->id)->toBe($editor->id);
+});
+
+it('loads the creator of a draft created from an element with an eager-loaded empty creator', function () {
+    actingAs(User::findOne());
+
+    Entry::factory()->create();
+    $entry = EntryElement::find()->with('draftCreator')->one();
+
+    expect($entry->getDraftCreator())->toBeNull();
+
+    $draft = $this->drafts->createDraft($entry, User::findOne()->id);
+
+    expect($draft->getDraftCreator()?->id)->toBe(User::findOne()->id);
+});
+
 it('can replace canonical elements with provisional drafts', function () {
     actingAs(User::findOne());
 

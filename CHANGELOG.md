@@ -71,6 +71,9 @@
 - Fixed an error that occurred when saving a user with a photo that wasn’t an image. ([#21708](https://github.com/craftcms/cms/pull/21708))
 - Fixed an error that occurred when saving a user with a base64-encoded photo whose filename had no extension. ([#21708](https://github.com/craftcms/cms/pull/21708))
 - Fixed a bug where Eloquent element queries could hydrate elements with models of the wrong type. ([#21422](https://github.com/craftcms/cms/discussions/21422), [#21721](https://github.com/craftcms/cms/pull/21721))
+- Fixed a bug where published drafts and nested entries saved to a draft still reported their former draft metadata. ([#21724](https://github.com/craftcms/cms/pull/21724))
+- Fixed a bug where nested entries that failed validation when saved to a draft reported the draft as their owner. ([#21724](https://github.com/craftcms/cms/pull/21724))
+- Fixed a bug where saving an element as a new one didn’t report the new draft’s creator. ([#21724](https://github.com/craftcms/cms/pull/21724))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
