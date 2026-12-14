@@ -780,7 +780,9 @@ class FieldsController
 
         abort_if(! isset($layoutConfig['tabs']), 400, 'Layout config doesn’t have any tabs.');
 
-        $layoutConfig['type'] = $elementType;
+        // Set the type first, so setTabs() can add any missing mandatory fields
+        unset($layoutConfig['type']);
+        $layoutConfig = ['type' => $elementType, ...$layoutConfig];
 
         $componentConfig = $request->input('config', []);
         $componentConfig['elementType'] = $elementType;

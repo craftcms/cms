@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Condition\Conditions as ConditionsService;
 use CraftCms\Cms\Condition\Contracts\ConditionComponentInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
@@ -37,6 +38,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use RuntimeException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
@@ -146,6 +148,26 @@ class ElementSources
             ->values();
 
         return self::filterExtraHeadings($filtered);
+    }
+
+    /**
+     * Creates a custom source's condition for the source's element type.
+     *
+     * Conditions saved without an element type can have rules that the type doesn't allow, such as Site rules for
+     * users. Those are created as saved, so their rules stay editable instead of being dropped.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  array<string, mixed>  $config
+     */
+    public function createSourceCondition(string $elementType, array $config): ConditionInterface
+    {
+        $conditions = app(ConditionsService::class);
+
+        try {
+            return $conditions->createCondition([...$config, 'elementType' => $elementType]);
+        } catch (InvalidArgumentException) {
+            return $conditions->createCondition($config);
+        }
     }
 
     /**

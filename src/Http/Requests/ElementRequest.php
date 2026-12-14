@@ -333,6 +333,22 @@ class ElementRequest extends FormRequest
             return $element;
         }
 
+        // A revision is still there to view once its element is deleted, as when it was nested in an owner revision
+        // and removed since, as it is when requested by its revision ID
+        $element = $this->elementQuery()
+            ->id($elementId)
+            ->siteId($siteId)
+            ->preferSites($preferSites)
+            ->unique()
+            ->revisions()
+            ->trashed(null)
+            ->status(null)
+            ->one();
+
+        if ($element) {
+            return $element;
+        }
+
         // finally, check for an unpublished draft
         // (see https://github.com/craftcms/cms/issues/14199)
         return $this->elementQuery()

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Image;
 
+use CraftCms\Cms\Asset\Exceptions\MalformedImageException;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\ImagesConfig;
 use CraftCms\Cms\Image\Data\ImageColors;
@@ -470,7 +471,7 @@ class Images
     }
 
     /**
-     * @throws Exception if $filePath is a malformed SVG image
+     * @throws MalformedImageException if $filePath is a malformed SVG image
      */
     public function cleanImage(string $filePath): void
     {
@@ -488,7 +489,7 @@ class Images
             $svgContents = $sanitizer->sanitize($svgContents);
 
             if (! $svgContents) {
-                throw new Exception('There was a problem sanitizing the SVG file contents, likely due to malformed XML.');
+                throw new MalformedImageException('There was a problem sanitizing the SVG file contents, likely due to malformed XML.');
             }
 
             file_put_contents($filePath, $svgContents);

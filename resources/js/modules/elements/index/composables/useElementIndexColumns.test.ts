@@ -31,6 +31,25 @@ describe('useElementIndexColumns', () => {
     expect(table.getRowModel().rows[0]!.getValue(key)).toBe('Nested headline');
   });
 
+  // A draft's row ID is its own, while its ID column shows its canonical ID.
+  it('reads a cell the row sends apart from its own data', () => {
+    const {columns} = useElementIndexColumns(
+      {
+        tableColumns: [{label: 'ID', value: 'id'}],
+        defaultTableColumns: ['id'],
+      },
+      ref<ViewState>({showHeaderColumn: true, static: false}),
+      null,
+      visitor
+    );
+    const table = useCraftTable({
+      data: [{id: 3, label: 'Draft', cells: {id: '2'}}],
+      columns: columns.value,
+    });
+
+    expect(table.getRowModel().rows[0]!.getValue('id')).toBe('2');
+  });
+
   function columnsFor(query: IndexQueryParams, rendered?: string[]) {
     const viewState = ref<ViewState>({
       showHeaderColumn: true,
