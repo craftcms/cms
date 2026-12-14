@@ -920,6 +920,7 @@ export function useElementEditor({
         ...saveData?.(),
         ...changedValues,
         ...contextParams(),
+        ...(!reuseUis && invalidElementIds.value.size && {prevalidate: true}),
         elementType: props.elementType,
         elementId: props.elementId,
         draftId: autosave.draftId.value ?? props.draftId,
@@ -958,6 +959,9 @@ export function useElementEditor({
       !form.processing
     ) {
       applyingSavedPayload = true;
+      if (Array.isArray(response.invalidNestedElementIds)) {
+        invalidElementIds.value = new Set(response.invalidNestedElementIds);
+      }
       savedUi.value = withShownUis(response.ui);
       await nextTick();
       applyingSavedPayload = false;

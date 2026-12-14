@@ -40,9 +40,11 @@ readonly class UpdateFieldLayoutController
         }
 
         // Prevalidate?
+        $invalidNestedElementIds = null;
         if ($this->request->boolean('prevalidate') && $element->enabled && $element->getEnabledForSite()) {
             $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
             $element->validate();
+            $invalidNestedElementIds = $element->getInvalidNestedElementIds();
         }
 
         /**
@@ -71,6 +73,9 @@ readonly class UpdateFieldLayoutController
         Gate::authorize('view', $element);
 
         $data = $this->fieldLayoutData($element);
+        if ($invalidNestedElementIds !== null) {
+            $data['invalidNestedElementIds'] = $invalidNestedElementIds;
+        }
 
         $data += [
             'initialDeltaValues' => $this->deltaRegistry->getInitialValues(),

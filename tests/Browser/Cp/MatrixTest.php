@@ -94,14 +94,14 @@ it('creates nested entries in a slideout in cards view', function () {
     expect(nestedEntryTitles($page))->toBe(['Intro']);
 });
 
-it('identifies the invalid card when applying a draft fails', function () {
+it('identifies the invalid card until its title is corrected in the slideout', function () {
     $page = createPageWithMatrix(Matrix::VIEW_MODE_CARDS);
-    $page->setFieldValue('blocks', [
+    $draft = app(Drafts::class)->createDraft($page, auth()->id());
+    $draft->setFieldValue('blocks', [
         'new1' => ['type' => 'textBlock', 'title' => 'Intro'],
         'new2' => ['type' => 'textBlock', 'title' => 'Outro'],
     ]);
-    expect(Elements::saveElement($page))->toBeTrue();
-    $draft = app(Drafts::class)->createDraft($page, auth()->id());
+    expect(Elements::saveElement($draft))->toBeTrue();
     [$intro, $outro] = $draft->getFieldValue('blocks')->ids();
     DB::table(Table::ELEMENTS_SITES)->where('elementId', $outro)->update(['title' => null]);
 
@@ -110,6 +110,11 @@ it('identifies the invalid card when applying a draft fails', function () {
         ->assertSee('Couldn’t apply draft.')
         ->assertVisible("[data-nested-id='$outro'] >> role=img[name=\"Error\"]")
         ->assertMissing("[data-nested-id='$intro'] >> role=img[name=\"Error\"]")
+        ->click("[data-nested-id='$outro'] >> role=button[name=/^Edit /]")
+        ->type('role=dialog >> input[name="title"]', 'Closing credits')
+        ->click('role=dialog >> role=button[name="Save"]')
+        ->assertSeeIn("[data-nested-id='$outro']", 'Closing credits')
+        ->assertMissing("[data-nested-id='$outro'] >> role=img[name=\"Error\"]")
         ->assertNoJavaScriptErrors();
 });
 
