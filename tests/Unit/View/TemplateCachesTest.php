@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
@@ -132,7 +133,7 @@ it('stores blocks that link to private transforms, but not blocks that expire as
     $service->startTemplateCache(global: true);
 
     if ($expiresNow) {
-        app(Caches::class)->noCache();
+        app(CacheContext::class)->noCache();
     }
 
     $service->endTemplateCache('transform-cache', true, null, null, $body);
@@ -206,14 +207,14 @@ it('does not read or write template caches with pending invalidations', function
     $elementCaches = app(ElementCaches::class);
     $cacheWithElementTag = function (string $key, string $body) use ($service): void {
         $service->startTemplateCache(global: true);
-        app(Caches::class)->addTags(['element::'.Entry::class]);
+        app(CacheContext::class)->addTags(['element::'.Entry::class]);
         $service->endTemplateCache($key, true, null, null, $body);
     };
 
     $cacheWithElementTag('element-cache', 'cached body');
     expect($service->getTemplateCache('element-cache', true))->toBe('cached body');
 
-    app(Caches::class)->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag) {
+    app(CacheInvalidator::class)->deferInvalidations(function () use ($service, $elementCaches, $cacheWithElementTag) {
         $elementCaches->invalidateForElementType(Entry::class);
 
         expect($service->getTemplateCache('element-cache', true))->toBeNull();

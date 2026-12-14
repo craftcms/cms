@@ -15,7 +15,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\AssetIndexData;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
@@ -363,12 +363,12 @@ it('expires what links to a transform that hasn’t been generated yet, but not 
     $asset->getVolume()->sourceDisk()->put($asset->getPath(), file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/background.jpg'));
     Queue::fake();
 
-    ['result' => $url, 'expiryDate' => $expiryDate] = app(Caches::class)->collect(
-        fn () => app(AssetTransformers::class)->transform($asset, ['width' => 100])->url,
-    );
+    $dependencies = app(CacheContext::class)->startCollecting();
+    $url = app(AssetTransformers::class)->transform($asset, ['width' => 100])->url;
+    app(CacheContext::class)->stopCollecting($dependencies);
 
     expect($url)->toContain($volumeHasUrls ? 'transformId=' : 'transformToken=')
-        ->and($expiryDate?->getTimestamp())->toBe($volumeHasUrls ? now()->getTimestamp() : null);
+        ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($volumeHasUrls ? now()->getTimestamp() : null);
 })->with(['public volume' => true, 'private volume' => false]);
 
 it('follows has_urls in a disk’s deprecated asset_transformer key', function (bool $volumeHasUrls, ?string $outputDisk, ?bool $hasUrls, bool $direct) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Events;
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
@@ -15,7 +15,7 @@ use CraftCms\Cms\Element\ElementCaches;
  *
  * @since 6.0.0
  * @deprecated in 6.0.0. Listen to {@see CacheTagsInvalidated} instead, which also fires for custom tags invalidated
- * with {@see Caches::invalidateTags()}.
+ * with {@see CacheInvalidator::invalidateTags()}.
  */
 class ElementCachesInvalidated
 {

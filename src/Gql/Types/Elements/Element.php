@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Types\Elements;
 
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Element\Contracts\ElementInterface as BaseElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Queries\ElementQuery;
@@ -15,6 +14,7 @@ use CraftCms\Cms\Gql\Resolvers\ElementResolver;
 use CraftCms\Cms\Gql\Types\ObjectType;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Support\Facades\CacheContext;
 use GraphQL\Type\Definition\ResolveInfo;
 use Override;
 
@@ -84,7 +84,7 @@ class Element extends ObjectType
                 return null;
             }
 
-            app(Caches::class)->addTags(Release::CACHE_TAG);
+            CacheContext::addTags(Release::CACHE_TAG);
 
             return app(Releases::class)->releaseForDraft($source->draftId);
         }

@@ -5,27 +5,14 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Cache;
 
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
-use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
-use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
-use DateTimeImmutable;
-use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Collects cache tags and expiry dates and invalidates caches by tag.
- *
- * ```php
- * app(Caches::class)->addTags('my-plugin:nav');
- * ```
- *
- * Element queries add tags and expiry dates to every open collection. Template blocks and GraphQL results
- * replay those dependencies on cache hits. HTTP cache integrations read them from {@see ResponseCacheability}.
- *
- * Prefix plugin tags to avoid invalidating Craft's own caches (`element`, `element::*`, `template` and `graphql`).
+ * Invalidates caches by tag. Use {@see CacheContext::addTags()} to tag content as it renders.
  *
  * {@see ElementCaches} invalidates element tags when elements change. Integrations can listen for
  * {@see CacheTagsInvalidated} to purge their own caches.
@@ -33,7 +20,7 @@ use Throwable;
  * @since 6.0.0
  */
 #[Singleton]
-class Caches
+class CacheInvalidator
 {
     /**
      * Limit the retry queue so it can't grow indefinitely while the cache store is down.
@@ -52,87 +39,6 @@ class Caches
     private static bool $registeredShutdownFlush = false;
 
     /**
-     * Adds tags to every open collection.
-     *
-     * @param  string|list<string>  $tags
-     */
-    public function addTags(string|array $tags): void
-    {
-        $this->collections()->collectTags((array) $tags);
-    }
-
-    /**
-     * Adds an expiry date to every open collection. Each keeps the earliest one. Dates in the past are ignored.
-     *
-     * For content that's only valid for this render, call {@see noCache()}.
-     */
-    public function addExpiryDate(DateTimeInterface $expiryDate): void
-    {
-        $this->collections()->setExpiryDate($expiryDate);
-    }
-
-    /**
-     * Expires all open collections immediately. Use this for content that's only valid for this render,
-     * such as a temporary image transform URL. A later expiry date can't undo it.
-     *
-     * Craft skips storing the template block or GraphQL result. For an expired response,
-     * {@see ResponseCacheability::isCacheable()} returns `false` and Craft routes send no-cache headers.
-     */
-    public function noCache(): void
-    {
-        $this->collections()->noCache();
-    }
-
-    /**
-     * Adds an element's tags, and its expiry date if it has one, to every open collection.
-     */
-    public function addElement(ElementInterface $element): void
-    {
-        $this->collections()->collectElement($element);
-    }
-
-    /**
-     * Runs a callback and returns its result with the tags and earliest expiry date added while it ran.
-     *
-     * ```php
-     * ['result' => $html, 'tags' => $tags, 'expiryDate' => $expiryDate] = app(Caches::class)->collect(
-     *     fn () => $this->render(),
-     * );
-     * ```
-     *
-     * Enclosing collections also receive these dependencies. Collection stops when the callback returns or throws.
-     *
-     * @template T
-     *
-     * @param  callable(): T  $callback
-     * @param  bool  $withNextStatusChange  Whether to query for the next status change, such as a pending entry going live.
-     *                                      Pass `false` to skip the lookup unless an enclosing collection needs it.
-     *                                      Expiry dates on loaded elements still count.
-     * @return array{result: T, tags: list<string>, expiryDate: DateTimeImmutable|null}
-     */
-    public function collect(callable $callback, bool $withNextStatusChange = true): array
-    {
-        $collections = $this->collections();
-        $collection = $collections->start($withNextStatusChange);
-
-        try {
-            $result = $callback();
-        } finally {
-            $collections->end($collection);
-        }
-
-        return ['result' => $result, 'tags' => $collection->getTags(), 'expiryDate' => $collection->getExpiryDate()];
-    }
-
-    /**
-     * Returns whether any collection is open.
-     */
-    public function isCollecting(): bool
-    {
-        return $this->collections()->isCollecting();
-    }
-
-    /**
      * Invalidates the caches tagged with any of the given tags.
      *
      * Fires {@see CacheTagsInvalidated} immediately. Craft waits for the outermost {@see deferInvalidations()}
@@ -149,7 +55,7 @@ class Caches
             return [];
         }
 
-        $this->queueInvalidations($tags);
+        $this->queueTags($tags);
 
         event(new CacheTagsInvalidated($tags));
 
@@ -207,7 +113,7 @@ class Caches
             return $callback();
         } finally {
             if (--$this->deferDepth === 0) {
-                $this->flushPendingInvalidations();
+                $this->flush();
             }
         }
     }
@@ -220,7 +126,7 @@ class Caches
      *
      * @param  string[]|null  $tags
      */
-    public function hasPendingInvalidations(?array $tags = null): bool
+    public function hasPending(?array $tags = null): bool
     {
         if ($this->pendingTags === []) {
             return false;
@@ -237,12 +143,12 @@ class Caches
      *
      * @internal
      */
-    public function queueInvalidations(array $tags): void
+    public function queueTags(array $tags): void
     {
         $this->markPending($tags);
 
         if ($this->deferDepth === 0) {
-            $this->flushPendingInvalidations();
+            $this->flush();
         }
     }
 
@@ -261,7 +167,7 @@ class Caches
      *
      * @internal
      */
-    public function flushPendingInvalidations(): void
+    public function flush(): void
     {
         if ($this->pendingTags !== []) {
             DB::afterCommit($this->invalidatePendingTags(...));
@@ -277,7 +183,7 @@ class Caches
     public function flushBeforeFinalEvent(): void
     {
         if ($this->deferDepth <= 1) {
-            $this->flushPendingInvalidations();
+            $this->flush();
         }
     }
 
@@ -304,14 +210,6 @@ class Caches
             $this->retryLater($tags);
             report($e);
         }
-    }
-
-    /**
-     * Resolve the request's collections on each call because this service is a singleton.
-     */
-    private function collections(): DependencyCollections
-    {
-        return app(DependencyCollections::class);
     }
 
     /**

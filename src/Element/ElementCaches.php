@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
-use CraftCms\Cms\Cache\Caches;
-use CraftCms\Cms\Cache\DependencyCollections;
+use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -20,7 +20,7 @@ use Throwable;
 
 /**
  * Invalidates element tags such as `element::5` when elements change.
- * Use {@see Caches} to collect dependencies or invalidate custom tags.
+ * Use {@see CacheContext} to collect dependencies and {@see CacheInvalidator} to invalidate custom tags.
  *
  * @since 6.0.0
  */
@@ -28,7 +28,7 @@ use Throwable;
 class ElementCaches
 {
     public function __construct(
-        private readonly Caches $caches,
+        private readonly CacheInvalidator $cacheInvalidator,
     ) {}
 
     /**
@@ -71,13 +71,13 @@ class ElementCaches
     public function invalidateForElementAfterCommit(ElementInterface $element): void
     {
         $tags = $this->tagsForElement($element);
-        $this->caches->queueInvalidations($tags);
+        $this->cacheInvalidator->queueTags($tags);
 
         DB::afterCommit(function () use ($tags, $element): void {
             // Flush before the events, because a listener that throws makes Laravel skip the flush queued after this
             // callback. A deferInvalidations() call that's still collecting flushes once it returns.
-            if (! $this->caches->isDeferring()) {
-                $this->caches->invalidatePendingTags();
+            if (! $this->cacheInvalidator->isDeferring()) {
+                $this->cacheInvalidator->invalidatePendingTags();
             }
 
             $this->dispatchEvents($tags, $element);
@@ -85,7 +85,7 @@ class ElementCaches
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see Caches::deferInvalidations()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::deferInvalidations()} instead.
      *
      * @template T
      *
@@ -94,114 +94,116 @@ class ElementCaches
      */
     public function deferInvalidations(callable $callback): mixed
     {
-        self::deprecated('deferInvalidations()', 'Caches::deferInvalidations()');
+        self::deprecated('deferInvalidations()', 'CacheInvalidator::deferInvalidations()');
 
-        return $this->caches->deferInvalidations($callback);
+        return $this->cacheInvalidator->deferInvalidations($callback);
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see Caches::hasPendingInvalidations()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::hasPending()} instead.
      */
     public function hasAnyPendingInvalidations(): bool
     {
-        self::deprecated('hasAnyPendingInvalidations()', 'Caches::hasPendingInvalidations()');
+        self::deprecated('hasAnyPendingInvalidations()', 'CacheInvalidator::hasPending()');
 
-        return $this->caches->hasPendingInvalidations();
+        return $this->cacheInvalidator->hasPending();
     }
 
     /**
      * @param  string[]  $tags
      *
-     * @deprecated in 6.0.0. Use {@see Caches::hasPendingInvalidations()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::hasPending()} instead.
      */
     public function hasPendingInvalidations(array $tags): bool
     {
-        self::deprecated('hasPendingInvalidations()', 'Caches::hasPendingInvalidations()');
+        self::deprecated('hasPendingInvalidations()', 'CacheInvalidator::hasPending()');
 
-        return $this->caches->hasPendingInvalidations($tags);
+        return $this->cacheInvalidator->hasPending($tags);
     }
 
     /**
      * @param  string[]  $tags
      * @return list<string>
      *
-     * @deprecated in 6.0.0. Use {@see Caches::invalidateTags()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheInvalidator::invalidateTags()} instead.
      */
     public function invalidateTags(array $tags): array
     {
-        self::deprecated('invalidateTags()', 'Caches::invalidateTags()');
+        self::deprecated('invalidateTags()', 'CacheInvalidator::invalidateTags()');
 
-        return $this->caches->invalidateTags($tags);
+        return $this->cacheInvalidator->invalidateTags($tags);
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see Caches::isCollecting()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheContext::isCollecting()} instead.
      */
     public function isCollectingCacheInfo(): bool
     {
-        self::deprecated('isCollectingCacheInfo()', 'Caches::isCollecting()');
+        self::deprecated('isCollectingCacheInfo()', 'CacheContext::isCollecting()');
 
         // Legacy callers can contribute to template blocks but can't close them.
-        return app(DependencyCollections::class)->current()?->owner !== null;
+        return app(CacheContext::class)->current()?->owner !== null;
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see Caches::collect()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheContext::startCollecting()} instead.
      */
     public function startCollectingCacheInfo(bool $withStatusChanges = true): void
     {
-        self::deprecated('startCollectingCacheInfo()', 'Caches::collect()');
+        self::deprecated('startCollectingCacheInfo()', 'CacheContext::startCollecting()');
 
-        app(DependencyCollections::class)->startFor($this, $withStatusChanges);
+        app(CacheContext::class)->startFor($this, $withStatusChanges);
     }
 
     /**
      * @param  list<string>  $tags
      *
-     * @deprecated in 6.0.0. Use {@see Caches::addTags()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheContext::addTags()} instead.
      */
     public function collectCacheTags(array $tags): void
     {
-        self::deprecated('collectCacheTags()', 'Caches::addTags()');
+        self::deprecated('collectCacheTags()', 'CacheContext::addTags()');
 
-        $this->caches->addTags($tags);
+        app(CacheContext::class)->addTags($tags);
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see Caches::addExpiryDate()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheContext::addExpiryDate()} instead.
      */
     public function setCacheExpiryDate(DateTimeInterface $expiryDate): void
     {
-        self::deprecated('setCacheExpiryDate()', 'Caches::addExpiryDate()');
+        self::deprecated('setCacheExpiryDate()', 'CacheContext::addExpiryDate()');
 
-        $this->caches->addExpiryDate($expiryDate);
+        app(CacheContext::class)->addExpiryDate($expiryDate);
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see Caches::addElement()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheContext::addElement()} instead.
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
     {
-        self::deprecated('collectCacheInfoForElement()', 'Caches::addElement()');
+        self::deprecated('collectCacheInfoForElement()', 'CacheContext::addElement()');
 
-        $this->caches->addElement($element);
+        app(CacheContext::class)->addElement($element);
     }
 
     /**
      * @return array{TagDependency|null, int|null}
      *
-     * @deprecated in 6.0.0. Use {@see Caches::collect()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheContext::stopCollecting()} instead.
      */
     public function stopCollectingCacheInfo(): array
     {
-        self::deprecated('stopCollectingCacheInfo()', 'Caches::collect()');
+        self::deprecated('stopCollectingCacheInfo()', 'CacheContext::stopCollecting()');
 
-        $collections = app(DependencyCollections::class);
-        if ($collections->current()?->owner !== $this) {
+        $cacheContext = app(CacheContext::class);
+        if ($cacheContext->current()?->owner !== $this) {
             throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
         }
 
-        return $collections->endFor($this)->toLegacyResult();
+        $dependencies = $cacheContext->endFor($this);
+
+        return [$dependencies->getTagDependency(), $dependencies->getDuration()];
     }
 
     /**
@@ -210,7 +212,7 @@ class ElementCaches
      */
     private function invalidate(array $tags, ?ElementInterface $element = null): array
     {
-        $this->caches->queueInvalidations($tags);
+        $this->cacheInvalidator->queueTags($tags);
         $this->dispatchEvents($tags, $element);
 
         return $tags;

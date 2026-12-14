@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Console\Commands;
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Str;
@@ -53,7 +53,7 @@ class InvalidateTagsCommand extends Command
             // The task shows FAIL and rethrows if the closure throws.
             $this->components->task(
                 t('Invalidating:').' '.$option['label'],
-                fn () => app(Caches::class)->invalidateTagsOrFail($option['tag']),
+                fn () => app(CacheInvalidator::class)->invalidateTagsOrFail($option['tag']),
             );
         } catch (Throwable $e) {
             report($e);

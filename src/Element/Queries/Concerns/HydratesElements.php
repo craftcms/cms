@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Queries\Concerns;
 
-use CraftCms\Cms\Cache\DependencyCollections;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
@@ -58,15 +58,15 @@ trait HydratesElements
 
         $elements = $this->afterHydrate($elements)
             ->unless($this->asArray, function (Collection $elements) {
-                $dependencyCollections = app(DependencyCollections::class);
+                $cacheContext = app(CacheContext::class);
 
                 $allElements = $elements->all();
 
-                $elements = $elements->map(function (ElementInterface $element) use ($allElements, $dependencyCollections) {
+                $elements = $elements->map(function (ElementInterface $element) use ($allElements, $cacheContext) {
                     // Set the full query result on the element, in case it's needed for lazy eager loading
                     $element->elementQueryResult = $allElements;
 
-                    $dependencyCollections->collectElementExpiry($element);
+                    $cacheContext->addElementExpiry($element);
 
                     return $element;
                 });

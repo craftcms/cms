@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -44,13 +44,13 @@ it('ends the template collection even if a legacy child was left open', function
         ->and($this->collector->isCollecting())->toBeFalse();
 });
 
-it('cannot end a template collection through a callback collection', function () {
+it('cannot end a template collection across an explicit collection', function () {
     $this->collector->begin($this->context);
-    app(Caches::class)->collect(function () {
-        app(ElementCaches::class)->startCollectingCacheInfo();
-        expect(fn () => $this->collector->stop())->toThrow(RuntimeException::class);
-        $this->collector->collectTags(['inner']);
-    });
+    $dependencies = app(CacheContext::class)->startCollecting();
+    app(ElementCaches::class)->startCollectingCacheInfo();
+    expect(fn () => $this->collector->stop())->toThrow(RuntimeException::class);
+    $this->collector->collectTags(['inner']);
+    app(CacheContext::class)->stopCollecting($dependencies);
 
     [$dependency] = $this->collector->stop();
     expect($dependency->tags)->toBe(['inner']);
@@ -114,7 +114,7 @@ it('leaves collections without a deadline unconstrained', function () {
 });
 
 it('collects an element’s expiry when its tag was added first', function () {
-    // An ID query or Caches::addTags() can add the element's tag before Twig reads the element.
+    // An ID query or CacheContext::addTags() can add the element's tag before Twig reads the element.
     $expiryDate = now()->addMinutes(10);
     $entry = new Entry(['id' => 5, 'expiryDate' => $expiryDate]);
 

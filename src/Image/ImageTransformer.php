@@ -10,7 +10,6 @@ use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Claim;
 use CraftCms\Cms\Database\Table;
@@ -24,6 +23,7 @@ use CraftCms\Cms\Image\Jobs\GenerateImageTransform;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
+use CraftCms\Cms\Support\Facades\CacheContext;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\File;
@@ -132,7 +132,7 @@ class ImageTransformer
 
                 // Only temporary URLs need a fresh render. Private transform URLs are permanent.
                 if ($transformHasUrls) {
-                    app(Caches::class)->noCache();
+                    CacheContext::noCache();
                 }
 
                 // Return the temporary transform URL

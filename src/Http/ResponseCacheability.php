@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http;
 
-use CraftCms\Cms\Cache\Caches;
-use CraftCms\Cms\Cache\DependencyCollection;
-use CraftCms\Cms\Cache\DependencyCollections;
+use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencies;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use DateTimeImmutable;
@@ -32,32 +31,32 @@ use Symfony\Component\HttpFoundation\Response;
 #[Scoped]
 class ResponseCacheability
 {
-    private ?DependencyCollection $collection = null;
+    private ?CacheDependencies $dependencies = null;
 
     public function __construct(
-        private readonly DependencyCollections $collections,
+        private readonly CacheContext $cacheContext,
     ) {}
 
     /**
      * Returns the response's cache tags: those of the elements it queried, plus those added with
-     * {@see Caches::addTags()}.
+     * {@see CacheContext::addTags()}.
      *
      * @return list<string>
      */
     public function getTags(): array
     {
-        return $this->collection?->getTags() ?? [];
+        return $this->dependencies?->getTags() ?? [];
     }
 
     /**
-     * Returns the earliest expiry date collected for the response, including any set with {@see Caches::addExpiryDate()}.
+     * Returns the earliest expiry date collected for the response, including any set with {@see CacheContext::addExpiryDate()}.
      *
      * {@see RestrictCacheControl} caps lifetimes on Craft routes. Integrations should apply the same limit to
      * headers such as `CDN-Cache-Control` and skip expired responses.
      */
     public function getExpiryDate(): ?DateTimeImmutable
     {
-        return $this->collection?->getExpiryDate();
+        return $this->dependencies?->getExpiryDate();
     }
 
     /**
@@ -95,7 +94,7 @@ class ResponseCacheability
     public function start(): void
     {
         // Looking up when entries go live or expire costs queries on every page. `{% cache %}` blocks still do it.
-        $this->collection ??= $this->collections->start(withNextStatusChange: false);
+        $this->dependencies ??= $this->cacheContext->startCollecting(withNextStatusChange: false);
     }
 
     /**
@@ -105,9 +104,9 @@ class ResponseCacheability
      */
     public function stop(): void
     {
-        if ($this->collection !== null) {
-            $this->collections->end($this->collection);
-            $this->collection = null;
+        if ($this->dependencies !== null) {
+            $this->cacheContext->stopCollecting($this->dependencies);
+            $this->dependencies = null;
         }
     }
 }

@@ -8,13 +8,11 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeImmutable;
 
 /**
- * Tracks dependencies for one response, template block or callback.
+ * Cache tags and the earliest expiry date collected by {@see CacheContext::startCollecting()}.
  *
  * @since 6.0.0
- *
- * @internal
  */
-class DependencyCollection
+class CacheDependencies
 {
     /** @var array<array-key, true> */
     private array $tags = [];
@@ -22,14 +20,21 @@ class DependencyCollection
     /** @var array<int, true> */
     private array $elementIds = [];
 
-    public private(set) ?int $expiryTimestamp = null;
+    private ?int $expiryTimestamp = null;
 
+    /** @internal */
     public function __construct(
+        /** @internal */
         public readonly bool $withNextStatusChange,
+        /** @internal */
         public readonly ?object $owner,
     ) {}
 
-    /** @param list<string> $tags */
+    /**
+     * @internal
+     *
+     * @param  list<string>  $tags
+     */
     public function addTags(array $tags): void
     {
         foreach ($tags as $tag) {
@@ -46,7 +51,11 @@ class DependencyCollection
         return array_map(strval(...), array_keys($this->tags));
     }
 
-    /** Returns false if this collection already processed the element. */
+    /**
+     * Returns false if this collection already processed the element.
+     *
+     * @internal
+     */
     public function registerElementId(int $id): bool
     {
         if (isset($this->elementIds[$id])) {
@@ -58,6 +67,7 @@ class DependencyCollection
         return true;
     }
 
+    /** @internal */
     public function expireAt(int $timestamp): void
     {
         if ($this->expiryTimestamp === null || $timestamp < $this->expiryTimestamp) {
@@ -70,14 +80,19 @@ class DependencyCollection
         return $this->expiryTimestamp === null ? null : new DateTimeImmutable('@'.$this->expiryTimestamp);
     }
 
-    /** @return array{TagDependency|null, int|null} */
-    public function toLegacyResult(): array
+    /**
+     * Returns the remaining seconds, zero if expired, or null if no expiry date was collected.
+     */
+    public function getDuration(): ?int
+    {
+        return $this->expiryTimestamp === null ? null : max(0, $this->expiryTimestamp - now()->getTimestamp());
+    }
+
+    /** @internal */
+    public function getTagDependency(): ?TagDependency
     {
         $tags = $this->getTags();
 
-        return [
-            $tags === [] ? null : new TagDependency($tags),
-            $this->expiryTimestamp === null ? null : max(0, $this->expiryTimestamp - now()->getTimestamp()),
-        ];
+        return $tags === [] ? null : new TagDependency($tags);
     }
 }

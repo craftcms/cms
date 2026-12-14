@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Http\ResponseCacheability;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Collects dependencies for GET and HEAD requests outside the control panel, including actions.
  *
- * Element queries, {@see Caches::addTags()} and {@see Caches::addExpiryDate()} contribute to the same collection.
+ * Element queries, {@see CacheContext::addTags()} and {@see CacheContext::addExpiryDate()} contribute to the same collection.
  * {@see RestrictCacheControl} uses its earliest expiry to cap the response's lifetime.
  *
  * @since 6.0.0

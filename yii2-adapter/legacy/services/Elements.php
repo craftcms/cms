@@ -9,6 +9,7 @@
 
 namespace craft\services;
 
+use CraftCms\Cms\Cache\CacheContext;
 use Craft;
 use craft\errors\ElementNotFoundException;
 use craft\events\AuthorizationCheckEvent;
@@ -24,7 +25,6 @@ use craft\events\MultiElementActionEvent;
 use craft\events\RegisterComponentTypesEvent;
 use craft\helpers\Component as ComponentHelper;
 use craft\models\ElementActivity;
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpCompleted;
 use CraftCms\Cms\Element\BulkOp\Events\BulkOpStarting;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
@@ -591,7 +591,7 @@ class Elements extends Component
      * @see startCollectingCacheInfo()
      * @see stopCollectingCacheInfo()
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see Caches::isCollecting()} instead.
+     * @deprecated 6.0.0 use {@see CacheContext::isCollecting()} instead.
      */
     public function getIsCollectingCacheInfo(): bool
     {
@@ -613,7 +613,7 @@ class Elements extends Component
      * Starts collecting element cache invalidation info.
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see Caches::collect()} instead.
+     * @deprecated 6.0.0 use {@see CacheContext::startCollecting()} instead.
      */
     public function startCollectingCacheInfo(): void
     {
@@ -637,11 +637,11 @@ class Elements extends Component
      * @param  string[]  $tags
      *
      * @since 3.5.0
-     * @deprecated 6.0.0 use {@see Caches::addTags()} instead.
+     * @deprecated 6.0.0 use {@see CacheContext::addTags()} instead.
      */
     public function collectCacheTags(array $tags): void
     {
-        app(Caches::class)->addTags($tags);
+        app(CacheContext::class)->addTags($tags);
     }
 
     /**
@@ -651,11 +651,11 @@ class Elements extends Component
      *
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see Caches::addExpiryDate()} instead.
+     * @deprecated 6.0.0 use {@see CacheContext::addExpiryDate()} instead.
      */
     public function setCacheExpiryDate(DateTime $expiryDate): void
     {
-        app(Caches::class)->addExpiryDate($expiryDate);
+        app(CacheContext::class)->addExpiryDate($expiryDate);
     }
 
     /**
@@ -663,11 +663,11 @@ class Elements extends Component
      *
      *
      * @since 4.5.0
-     * @deprecated 6.0.0 use {@see Caches::addElement()} instead.
+     * @deprecated 6.0.0 use {@see CacheContext::addElement()} instead.
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
     {
-        app(Caches::class)->addElement($element);
+        app(CacheContext::class)->addElement($element);
     }
 
     /**
@@ -679,7 +679,7 @@ class Elements extends Component
      * @phpstan-return array{TagDependency|null,int|null}
      *
      * @since 4.3.0
-     * @deprecated 6.0.0 use {@see Caches::collect()} instead.
+     * @deprecated 6.0.0 use {@see CacheContext::stopCollecting()} instead.
      */
     public function stopCollectingCacheInfo(): array
     {

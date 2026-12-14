@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Entry;
 
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Elements;
@@ -22,6 +21,7 @@ use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\BulkOps;
+use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -340,7 +340,7 @@ class Entries
             }
 
             // Invalidate after commit so a listener exception can't undo the move, but before BulkOpCompleted.
-            app(Caches::class)->invalidateTags([sprintf('element::%s::section:%s', Entry::class, $oldSection->id)]);
+            CacheInvalidator::invalidateTags([sprintf('element::%s::section:%s', Entry::class, $oldSection->id)]);
         });
 
         event(new EntryMovedToSection($entry, $section));

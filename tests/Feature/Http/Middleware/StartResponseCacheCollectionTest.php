@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\ResponseCacheability;
+use CraftCms\Cms\Support\Facades\CacheContext;
+use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -82,11 +83,11 @@ it('doesn’t look up when pending entries go live, unless a cached block does',
     expect($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
 });
 
-it('collects tags added through the Caches service in PHP and Twig', function () {
+it('collects tags added through the CacheContext façade in PHP and Twig', function () {
     Route::get('/page', function () {
-        app(Caches::class)->addTags(['from-php']);
+        CacheContext::addTags(['from-php']);
 
-        return response(renderString("{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags(['from-twig']) %}ok"));
+        return response(renderString("{% do CacheContext.addTags(['from-twig']) %}ok"));
     });
 
     $this->get('/page');
@@ -99,7 +100,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'nav' %}{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags(['nav']) %}"
+        "{% cache globally using key 'nav' %}{% do CacheContext.addTags(['nav']) %}"
         ."{{ craft.entries.id({$entry->id}).one().id }}-{{ random() }}{% endcache %}",
     )));
 
@@ -116,14 +117,14 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
 
 it('clears cached blocks that added a tag when the tag is invalidated', function () {
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'nav' %}{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags(['nav']) %}{{ random() }}{% endcache %}",
+        "{% cache globally using key 'nav' %}{% do CacheContext.addTags(['nav']) %}{{ random() }}{% endcache %}",
     )));
 
     $first = $this->get('/page')->getContent();
     app()->forgetScopedInstances();
     expect($this->get('/page')->getContent())->toBe($first);
 
-    app(Caches::class)->invalidateTags('nav');
+    CacheInvalidator::invalidateTags('nav');
 
     app()->forgetScopedInstances();
     expect($this->get('/page')->getContent())->not->toBe($first);
@@ -131,7 +132,7 @@ it('clears cached blocks that added a tag when the tag is invalidated', function
 
 it('keeps numeric tags added inside a cached block', function () {
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'year' %}{% do app('CraftCms\\\\Cms\\\\Cache\\\\Caches').addTags([2024]) %}{{ random() }}{% endcache %}",
+        "{% cache globally using key 'year' %}{% do CacheContext.addTags([2024]) %}{{ random() }}{% endcache %}",
     )));
 
     $first = $this->get('/page')->getContent();
@@ -139,7 +140,7 @@ it('keeps numeric tags added inside a cached block', function () {
     expect($this->get('/page')->getContent())->toBe($first)
         ->and($this->collected['tags'])->toContain('2024');
 
-    app(Caches::class)->invalidateTags('2024');
+    CacheInvalidator::invalidateTags('2024');
 
     app()->forgetScopedInstances();
     expect($this->get('/page')->getContent())->not->toBe($first);

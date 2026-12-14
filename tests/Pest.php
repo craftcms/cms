@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Composer\InstalledVersions;
 use CraftCms\Cms\Asset\AssetTransformers;
-use CraftCms\Cms\Cache\DependencyCollections;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
@@ -413,12 +413,11 @@ function failCacheStore(): void
 }
 
 /**
- * Starts a collection until {@see stopCacheCollection()}, for tests that check what a block of code
- * collects without wrapping it in `Caches::collect()`.
+ * Starts a collection owned by the current test until {@see stopCacheCollection()}.
  */
 function startCacheCollection(bool $withNextStatusChange = true): void
 {
-    app(DependencyCollections::class)->startFor(test()->target, $withNextStatusChange);
+    app(CacheContext::class)->startFor(test()->target, $withNextStatusChange);
 }
 
 /**
@@ -426,5 +425,7 @@ function startCacheCollection(bool $withNextStatusChange = true): void
  */
 function stopCacheCollection(): array
 {
-    return app(DependencyCollections::class)->endFor(test()->target)->toLegacyResult();
+    $dependencies = app(CacheContext::class)->endFor(test()->target);
+
+    return [$dependencies->getTagDependency(), $dependencies->getDuration()];
 }

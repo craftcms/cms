@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Release\Models;
 
-use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Release\Enums\ReleaseStatus;
 use CraftCms\Cms\Shared\BaseModel;
+use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,7 +50,7 @@ class Release extends BaseModel
      */
     public static function invalidateCaches(): void
     {
-        app(Caches::class)->invalidateTags(self::CACHE_TAG);
+        CacheInvalidator::invalidateTags(self::CACHE_TAG);
     }
 
     #[\Override]

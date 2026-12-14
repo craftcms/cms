@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Utilities;
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Support\Flash;
 use CraftCms\Cms\Utility\Utilities;
@@ -57,7 +57,7 @@ readonly class ClearCachesController
     /**
      * Invalidates the given `tags`: a list of tags, or `*` for all of them.
      */
-    public function invalidateTags(Request $request, Caches $caches): Response
+    public function invalidateTags(Request $request, CacheInvalidator $cacheInvalidator): Response
     {
         $tags = self::selection($request->input('tags'));
 
@@ -72,7 +72,7 @@ readonly class ClearCachesController
         }
 
         try {
-            $caches->invalidateTagsOrFail(array_values($tags));
+            $cacheInvalidator->invalidateTagsOrFail(array_values($tags));
         } catch (Throwable $e) {
             report($e);
             $message = t('Couldn’t invalidate the caches.');

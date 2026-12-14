@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\View;
 
-use CraftCms\Cms\Cache\Caches;
-use CraftCms\Cms\Cache\DependencyCollections;
+use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -41,7 +41,7 @@ class TemplateCaches
     public function __construct(
         private readonly DependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
-        private readonly Caches $caches,
+        private readonly CacheInvalidator $cacheInvalidator,
     ) {}
 
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
@@ -53,7 +53,7 @@ class TemplateCaches
         $context = $this->context($key, $global, $registerResources);
         $data = $this->normalizeCachedValue(DependencyCache::get($context->cacheKey));
 
-        if ($data === null || $this->caches->hasPendingInvalidations($data['tags'])) {
+        if ($data === null || $this->cacheInvalidator->hasPending($data['tags'])) {
             return null;
         }
 
@@ -140,7 +140,7 @@ class TemplateCaches
         $duration = $this->normalizeDuration($duration, $expiration);
         $maxDuration = $this->durationUntil($expiryDate);
 
-        if ($maxDuration === 0 || $this->caches->hasPendingInvalidations($tags)) {
+        if ($maxDuration === 0 || $this->cacheInvalidator->hasPending($tags)) {
             return;
         }
 
@@ -195,7 +195,7 @@ class TemplateCaches
      */
     private function applyCachedPayload(array $data, TemplateCacheContext $context): void
     {
-        app(DependencyCollections::class)->apply($data['tags'], $data['expiryDate']);
+        app(CacheContext::class)->apply($data['tags'], $data['expiryDate']);
         $this->applyNonDependencyCollectorPayloads($data['collectors'], $context);
     }
 

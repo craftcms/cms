@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Volume;
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -159,6 +160,15 @@ it('executes a query through the new service', function () {
 
     expect(app(Gql::class)->executeQuery($schema, '{ping}'))
         ->toBe(['data' => ['ping' => 'pong']]);
+});
+
+it('stops collecting dependencies when GraphQL validation setup throws', function () {
+    $gql = app(Gql::class);
+    $schema = $gql->getPublicSchema();
+    Event::listen(GqlValidationRulesResolving::class, fn () => throw new RuntimeException('Invalid rules'));
+
+    expect(fn () => $gql->executeQuery($schema, '{ping}'))->toThrow(RuntimeException::class, 'Invalid rules')
+        ->and(app(CacheContext::class)->isCollecting())->toBeFalse();
 });
 
 it('shows resolver error details only when debug mode is enabled', function () {
@@ -393,10 +403,12 @@ it('keeps an expired GraphQL dependency from extending the enclosing cache lifet
         'expiryDate' => $expiry->toAtomString(),
     ], null, new TagDependency(['article']));
 
-    $collection = app(Caches::class)->collect(fn () => app(Gql::class)->getCachedResult('expired-dependency'));
+    $dependencies = app(CacheContext::class)->startCollecting();
+    app(Gql::class)->getCachedResult('expired-dependency');
+    app(CacheContext::class)->stopCollecting($dependencies);
 
-    expect($collection['tags'])->toBe(['article'])
-        ->and($collection['expiryDate']?->getTimestamp())->toBe($expiry->getTimestamp());
+    expect($dependencies->getTags())->toBe(['article'])
+        ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($expiry->getTimestamp());
 });
 
 it('supports token operations through the new service', function () {
@@ -579,7 +591,7 @@ it('does not read or write cached results with pending invalidations', function 
 
     expect($gql->getCachedResult('pendingInvalidationResult'))->toBe(['data' => 'cached']);
 
-    app(Caches::class)->deferInvalidations(function () use ($gql, $tag) {
+    app(CacheInvalidator::class)->deferInvalidations(function () use ($gql, $tag) {
         ElementCaches::invalidateForElementType(EntryElement::class);
 
         expect($gql->getCachedResult('pendingInvalidationResult'))->toBeNull();

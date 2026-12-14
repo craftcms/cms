@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
@@ -432,7 +432,7 @@ it('invalidates the caches of every deleted element after the commit when an Cac
         ->and($this->deletions->deleteElement($second))->toBeTrue()
         ->and(fn () => DB::commit())->toThrow(RuntimeException::class, 'Listener failed')
         ->and($invalidated)->toContain("element::$first->id", "element::$second->id")
-        ->and(app(Caches::class)->hasPendingInvalidations(["element::$first->id", "element::$second->id"]))->toBeFalse();
+        ->and(app(CacheInvalidator::class)->hasPending(["element::$first->id", "element::$second->id"]))->toBeFalse();
 });
 
 it('keeps the structure lock through later moves until the outer transaction commits', function () {

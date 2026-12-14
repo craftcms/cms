@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field\LinkTypes;
 
-use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -554,11 +554,11 @@ abstract class BaseElementLinkType extends BaseLinkType
 
         if ($element !== null) {
             // Include it in any active caches, as fetching it would have
-            $caches = app(Caches::class);
+            $cacheContext = app(CacheContext::class);
             if ($element) {
-                $caches->addElement($element);
-            } elseif ($caches->isCollecting() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
-                $caches->addTags($query->getCacheTags());
+                $cacheContext->addElement($element);
+            } elseif ($cacheContext->isCollecting() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                $cacheContext->addTags($query->getCacheTags());
             }
 
             return $element ?: null;
