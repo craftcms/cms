@@ -252,6 +252,45 @@ it('only marks the nested fields whose posted values changed as dirty', function
         ->and($secondBlock->getDirtyFields())->toBe([]);
 });
 
+it('keeps a block edited in a draft when the canonical block’s identity is posted', function (bool $postUids) {
+    [$entry, $blockType] = matrixShapeFixture();
+    [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];
+
+    saveMatrixShape($entry, [
+        'entries' => [
+            "uid:$first" => ['type' => $blockType->handle, 'title' => 'First', 'fields' => ['shapeInnerText' => 'One']],
+            "uid:$second" => ['type' => $blockType->handle, 'title' => 'Second', 'fields' => ['shapeInnerText' => 'Two']],
+        ],
+        'sortOrder' => ["uid:$first", "uid:$second"],
+    ]);
+    [$firstBlock, $secondBlock] = array_values(entryQuery()->id($entry->id)->one()->getFieldValue('shapeMatrix')->all());
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
+    saveMatrixShape($draft, [
+        'entries' => ["uid:$first" => ['fields' => ['shapeInnerText' => 'Edited']]],
+        'sortOrder' => ["uid:$first", "uid:$second"],
+    ]);
+
+    // Post the original order, which still names the canonical blocks rather than the draft’s copy
+    $draft = entryQuery()->id($draft->id)->drafts()->status(null)->one();
+    saveMatrixShape($draft, [
+        'sortOrder' => $postUids
+            ? ["uid:$firstBlock->uid", "uid:$secondBlock->uid"]
+            : [$firstBlock->id, $secondBlock->id],
+    ]);
+
+    $draft = entryQuery()->id($draft->id)->drafts()->status(null)->one();
+    $blocks = array_values($draft->getFieldValue('shapeMatrix')->status(null)->all());
+
+    expect(array_map(fn (EntryElement $block): array => [$block->title, $block->getFieldValue('shapeInnerText')], $blocks))
+        ->toBe([['First', 'Edited'], ['Second', 'Two']])
+        ->and($blocks[0]->getCanonicalId())->toBe($firstBlock->id);
+})->with([
+    'element IDs' => [false],
+    'UUIDs' => [true],
+]);
+
 it('saves only the blocks a delta posts, and keeps the rest', function () {
     [$entry, $blockType] = matrixShapeFixture();
     [$first, $second] = [Str::uuid()->toString(), Str::uuid()->toString()];

@@ -1449,3 +1449,76 @@ it('keeps doubly-nested edits when saving a draft as a new draft', function () {
         ->and($finalInner[0]->title)->toBe('v2')
         ->and($finalInner[0]->id)->toBe($originalInnerId);
 });
+
+it('keeps nested elements added to the canonical owner in the second its draft was created', function (bool $mergeDraft) {
+    $this->freezeSecond();
+    $usAddress = ['title' => 'Address', 'countryCode' => 'US', 'administrativeArea' => 'NY', 'locality' => 'New York', 'postalCode' => '10001'];
+
+    $entryType = createMatrixEntryType();
+    $ownerType = createMatrixEntryType();
+    $section = SectionModel::factory()->withEntryTypes($ownerType, $entryType)->create();
+    $result = EntryModel::factory()
+        ->forSection($section)
+        ->forEntryType($ownerType)
+        ->withField('matrixField', Matrix::class, ['entryTypes' => [$entryType->id]])
+        ->withField('addressesField', Addresses::class)
+        ->createElementWithFields();
+
+    Sections::refreshSections();
+
+    /** @var Matrix $matrix */
+    $matrix = Fields::getFieldById($result->field('matrixField')->id);
+    $owner = EntryElement::find()->id($result->element->id)->one();
+    $owner->setFieldValue('matrixField', [
+        'new1' => ['type' => $entryType->handle, 'title' => 'Original'],
+        'new2' => ['type' => $entryType->handle, 'title' => 'Removed'],
+    ]);
+    $owner->setFieldValue('addressesField', [
+        'new1' => [...$usAddress, 'addressLine1' => 'Original address'],
+    ]);
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
+    [$edited, $removed] = $owner->getFieldValue('matrixField')->status(null)->all();
+    $address = $owner->getFieldValue('addressesField')->status(null)->one();
+
+    /** @var EntryElement $draft */
+    $draft = app(Drafts::class)->createDraft($owner, auth()->id());
+    // The draft edits a block and an address, and removes a block that existed when the draft was created
+    $draft->setFieldValue('matrixField', [
+        $edited->id => ['type' => $entryType->handle, 'title' => 'Edited'],
+    ]);
+    $draft->setFieldValue('addressesField', [
+        $address->id => [...$usAddress, 'addressLine1' => 'Edited address'],
+    ]);
+    expect(app(Elements::class)->saveElement($draft))->toBeTrue();
+
+    if ($mergeDraft) {
+        // Opening the draft merges canonical changes into it
+        app(Elements::class)->mergeCanonicalChanges($draft);
+    }
+
+    // Someone adds a block and an address to the live entry in the same second
+    $owner = EntryElement::find()->id($owner->id)->one();
+    $owner->setFieldValue('matrixField', [
+        $edited->id => [],
+        $removed->id => [],
+        'new1' => ['type' => $entryType->handle, 'title' => 'Live addition'],
+    ]);
+    $owner->setFieldValue('addressesField', [
+        $address->id => [],
+        'new1' => [...$usAddress, 'addressLine1' => 'Live address'],
+    ]);
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
+
+    $draft = EntryElement::find()->id($draft->id)->drafts()->status(null)->one();
+    app(Drafts::class)->applyDraft($draft);
+
+    $owner = EntryElement::find()->id($owner->id)->one();
+
+    expect($owner->getFieldValue('matrixField')->status(null)->collect()->map(fn (EntryElement $entry) => $entry->title)->all())
+        ->toBe(['Edited', 'Live addition'])
+        ->and($owner->getFieldValue('addressesField')->status(null)->collect()->map(fn (AddressElement $address) => $address->addressLine1)->all())
+        ->toBe(['Edited address', 'Live address']);
+})->with([
+    'unmerged draft' => [false],
+    'draft merged in that second' => [true],
+]);

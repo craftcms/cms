@@ -2045,25 +2045,26 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             $oldEntriesById = [];
         }
 
-        if ($uids) {
-            // Get the canonical entry UUIDs in case the data was posted with them
-            $derivatives = Collection::make($oldEntriesById)
-                ->filter(fn (Entry $entry) => $entry->getIsDerivative())
-                ->keyBy(fn (Entry $entry) => $entry->getCanonicalId());
+        // Map the canonical entries’ identities to their derivatives’, in case the data was posted with them
+        $derivativeIdentityMap = [];
+        $canonicalIdentityMap = [];
+        $derivatives = Collection::make($oldEntriesById)
+            ->filter(fn (Entry $entry) => $entry->getIsDerivative())
+            ->keyBy(fn (Entry $entry) => $entry->getCanonicalId());
 
-            if ($derivatives->isNotEmpty()) {
-                $canonicalUids = DB::table(Table::ELEMENTS)
+        if ($derivatives->isNotEmpty()) {
+            $canonicalIdentities = $uids
+                ? DB::table(Table::ELEMENTS)
                     ->select(['id', 'uid'])
                     ->whereIn('id', $derivatives->keys())
-                    ->pluck('uid', 'id');
+                    ->pluck('uid', 'id')
+                : $derivatives->keys()->combine($derivatives->keys());
 
-                $derivativeUidMap = [];
-                $canonicalUidMap = [];
-                foreach ($canonicalUids as $canonicalId => $canonicalUid) {
-                    $derivativeUid = $derivatives->get($canonicalId)->uid;
-                    $derivativeUidMap[$canonicalUid] = $derivativeUid;
-                    $canonicalUidMap[$derivativeUid] = $canonicalUid;
-                }
+            foreach ($canonicalIdentities as $canonicalId => $canonicalIdentity) {
+                $derivative = $derivatives->get($canonicalId);
+                $derivativeIdentity = $uids ? $derivative->uid : $derivative->id;
+                $derivativeIdentityMap[$canonicalIdentity] = $derivativeIdentity;
+                $canonicalIdentityMap[$derivativeIdentity] = $canonicalIdentity;
             }
         }
 
@@ -2091,12 +2092,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             if (isset($newEntryData[$entryId])) {
                 $entryData = $newEntryData[$entryId];
             } elseif (
-                $uids &&
-                isset($canonicalUidMap[$entryId]) &&
-                isset($newEntryData[$canonicalUidMap[$entryId]])
+                isset($canonicalIdentityMap[$entryId]) &&
+                isset($newEntryData[$canonicalIdentityMap[$entryId]])
             ) {
-                // $entryId is a draft entry's UUID, but the data was sent with the canonical entry UUID
-                $entryData = $newEntryData[$canonicalUidMap[$entryId]];
+                // $entryId identifies a draft entry, but the data was sent with the canonical entry’s identity
+                $entryData = $newEntryData[$canonicalIdentityMap[$entryId]];
             } else {
                 $entryData = [];
             }
@@ -2104,12 +2104,11 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             // If this is a preexisting entry but we don't have a record of it,
             // check to see if it was recently duplicated.
             if (
-                $uids &&
                 ! isset($oldEntriesById[$entryId]) &&
-                isset($derivativeUidMap[$entryId]) &&
-                isset($oldEntriesById[$derivativeUidMap[$entryId]])
+                isset($derivativeIdentityMap[$entryId]) &&
+                isset($oldEntriesById[$derivativeIdentityMap[$entryId]])
             ) {
-                $entryId = $derivativeUidMap[$entryId];
+                $entryId = $derivativeIdentityMap[$entryId];
             }
 
             // Existing entry?
