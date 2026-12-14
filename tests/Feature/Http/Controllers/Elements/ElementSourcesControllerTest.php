@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cp\CustomNavigations;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\LanguageConditionRule;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementSources;
@@ -583,6 +584,43 @@ it('builds custom source conditions for the source’s element type when their c
 
     expect($builder['config']['elementType'])->toBe(User::class)
         ->and(array_column($builder['ruleTypes'], 'label'))->toContain('Status', 'Admin');
+});
+
+it('keeps rules the source’s element type doesn’t allow in conditions saved without one', function () {
+    Site::factory()->create(['handle' => 'second', 'name' => 'Second']);
+    Sites::refreshSites();
+
+    // Untyped user conditions offered Language rules on multi-site installs
+    $condition = [
+        'class' => UserCondition::class,
+        'conditionRules' => [['class' => LanguageConditionRule::class, 'operator' => 'in', 'values' => ['en-US']]],
+    ];
+
+    app(ProjectConfig::class)->set(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, User::class), [
+        ['type' => ElementSources::TYPE_NATIVE, 'key' => '*'],
+        ['type' => ElementSources::TYPE_CUSTOM, 'key' => 'custom:legacy', 'label' => 'Legacy', 'condition' => $condition],
+    ]);
+
+    $ui = postJson(action([ElementSourcesController::class, 'ui']), [
+        'elementType' => User::class,
+        'sourceKey' => 'custom:legacy',
+        'type' => ElementSources::TYPE_CUSTOM,
+    ])->assertOk()->json('ui');
+
+    postJson(action([ElementSourcesController::class, 'store']), [
+        'elementType' => User::class,
+        'sourceOrder' => ['*', 'custom:legacy'],
+        'sources' => ['custom:legacy' => ['label' => 'Legacy', 'condition' => $condition]],
+    ])->assertOk();
+
+    $config = collect(app(ProjectConfig::class)->get(sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, User::class)))
+        ->keyBy('key');
+
+    $rules = controlProps($ui, ['sources', 'custom:legacy', 'condition'])['builder']['rules'];
+
+    expect(array_column(array_column($rules, 'config'), 'class'))->toBe([LanguageConditionRule::class])
+        ->and($config['custom:legacy']['condition']['conditionRules']['rules'][0]['class'] ?? null)
+        ->toBe(LanguageConditionRule::class);
 });
 
 it('stores single-page source settings without page reordering', function () {
