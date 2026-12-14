@@ -80,6 +80,7 @@
 - Fixed a bug where published drafts and nested entries saved to a draft still reported their former draft metadata. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where nested entries that failed validation when saved to a draft reported the draft as their owner. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where saving an element as a new one didn’t report the new draft’s creator. ([#21724](https://github.com/craftcms/cms/pull/21724))
+- Fixed a bug where the Yii2 adapter logged a deprecation warning for the `cpTrigger` config setting on every request. ([#21733](https://github.com/craftcms/cms/pull/21733))
 - Fixed a bug where `srcset` URLs for assets with a transform set by `setTransform()` were sized from the original image. ([#21734](https://github.com/craftcms/cms/pull/21734))
 
 ## 6.0.0-beta.4 - 2026-12-10
