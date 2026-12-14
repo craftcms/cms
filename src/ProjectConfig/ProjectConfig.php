@@ -223,7 +223,7 @@ class ProjectConfig
     /** @var array<string, true> */
     private array $claimedPaths = [];
 
-    /** @var array<string, true> */
+    /** @var array<string, bool> Processed paths, true if the path itself was added. */
     private array $processedPaths = [];
 
     /** @var list<array{added?: array<string, mixed>, removed?: array<string, mixed>, message?: string}> */
@@ -696,7 +696,7 @@ class ProjectConfig
         $oldValue = $previousConfig === null ? $this->get($path) : ProjectConfigHelper::traverseDataArray($previousConfig, $path);
         $changed = $triggerUpdate || ProjectConfigHelper::encodeValueAsString($oldValue) !== ProjectConfigHelper::encodeValueAsString($value)
             || ($this->forceUpdate && ($oldValue !== null || $value !== null));
-        $this->processedPaths[$path] = true;
+        $this->processedPaths[$path] = $oldValue === null && $value !== null;
 
         if ($changed && ! $this->muteEvents) {
             event($this->changeEvent($path, $oldValue, $value, before: true));
@@ -713,7 +713,7 @@ class ProjectConfig
         $parent = $path;
 
         while (($parent = ProjectConfigHelper::pathWithoutLastSegment($parent)) !== null) {
-            $this->processedPaths[$parent] = true;
+            $this->processedPaths[$parent] ??= false;
         }
 
         if ($changed) {
@@ -1166,8 +1166,9 @@ class ProjectConfig
 
             foreach (['removedItems', 'changedItems', 'newItems'] as $category) {
                 foreach ($changes[$category] as $path) {
-                    // A path can contain both changed and new values; new items still need their handlers.
-                    $this->commit($path, ProjectConfigHelper::traverseDataArray($configData, $path), triggerUpdate: $category === 'newItems');
+                    // An earlier change can include new values without running their handlers.
+                    $triggerUpdate = $category === 'newItems' && ! ($this->processedPaths[$path] ?? false);
+                    $this->commit($path, ProjectConfigHelper::traverseDataArray($configData, $path), triggerUpdate: $triggerUpdate);
                 }
             }
 
