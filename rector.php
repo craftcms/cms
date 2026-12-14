@@ -28,7 +28,10 @@ use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
+use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -125,10 +128,13 @@ return RectorConfig::configure()
     ->withDeadCodeLevel(30)
     ->withPreparedSets(phpunitCodeQuality: true)
     ->withRules([
+        AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
+        AddParamArrayDocblockFromDimFetchAccessRector::class,
         ClassOnObjectRector::class,
         ArrayToFirstClassCallableRector::class,
         ClosureReturnTypeRector::class,
         ExplicitNullableParamTypeRector::class,
+        MergePhpstanDocTagIntoNativeRector::class,
         RemoveDeadConditionAboveReturnRector::class,
         RemoveDeadIfBlockRector::class,
         RemoveReflectionSetAccessibleCallsRector::class,
