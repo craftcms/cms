@@ -3597,6 +3597,7 @@ JS, [
      * Normalizes and cleans up the given disclosure menu items.
      *
      * @since 5.0.0
+     * @param mixed[][] $items
      */
     public static function normalizeMenuItems(array $items): array
     {

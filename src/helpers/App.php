@@ -1549,6 +1549,7 @@ class App
      * Returns a hash of the given licensing issues.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public static function licensingIssuesHash(array $issues): string
     {
