@@ -393,7 +393,7 @@ it('applies an inner Matrix reorder after an unchanged draft save', function () 
     expect($childTitles($this->owner->id))->toBe(['Second', 'First']);
 });
 
-it('keeps a nested owner when only a descendant changed', function (bool $independent, bool $deleteSibling) {
+it('keeps a nested owner only for a committed descendant edit', function (bool $independent, bool $deleteSibling, ?string $action = null) {
     $draft = app(Drafts::class)->createDraft($this->page, auth()->id());
     $draft->setFieldValueFromRequest('outerMatrix', [
         $this->owner->id => ['fields' => ['innerMatrix' => [
@@ -407,8 +407,16 @@ it('keeps a nested owner when only a descendant changed', function (bool $indepe
         $copy = Entry::find()->ownerId($draft->id)->status(null)->one();
         $child = $copy->innerMatrix->status(null)->one();
         expect($child->id)->not->toBe($this->children[0]->id);
+        if ($action) {
+            $child = app(Drafts::class)->createDraft($child, auth()->id());
+        }
         $child->title = 'Edited';
         expect(Elements::saveElement($child))->toBeTrue();
+        if ($action === 'discard') {
+            expect(Elements::deleteElement($child, true))->toBeTrue();
+        } elseif ($action === 'apply') {
+            app(Drafts::class)->applyDraft($child);
+        }
     }
 
     $this->travel(1)->second();
@@ -420,6 +428,11 @@ it('keeps a nested owner when only a descendant changed', function (bool $indepe
     Elements::mergeCanonicalChanges($draft);
 
     $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
+    if ($action === 'discard') {
+        expect($owner)->toBeNull();
+
+        return;
+    }
     $titles = $deleteSibling ? ['Edited'] : ['Edited', 'Second'];
     expect($owner)->not->toBeNull()
         ->and($owner->innerMatrix->status(null)->pluck('title')->all())->toBe($titles);
@@ -429,6 +442,8 @@ it('keeps a nested owner when only a descendant changed', function (bool $indepe
 })->with([
     'first draft save' => [false, false],
     'independent save' => [true, false],
+    'discarded child draft' => [true, false, 'discard'],
+    'applied child draft' => [true, false, 'apply'],
     'independently deleted sibling' => [false, true],
 ]);
 

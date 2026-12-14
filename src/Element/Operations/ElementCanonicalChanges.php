@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerged;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerging;
@@ -168,6 +169,15 @@ readonly class ElementCanonicalChanges
         }
 
         $updatedCanonical = $this->elementDuplicates->duplicateElement($element, $newAttributes);
+
+        if (
+            $element->getIsDraft() &&
+            $updatedCanonical instanceof NestedElementInterface &&
+            isset($updatedCanonical->fieldId) &&
+            ($changedAttributes->isNotEmpty() || $changedFields->isNotEmpty())
+        ) {
+            $this->elementWrites->recordDraftOwnerChanges($updatedCanonical->getPrimaryOwner(), $updatedCanonical->fieldId);
+        }
 
         // Written after the transaction commits, so the upserts don't hold locks during the save, and are skipped if it
         // rolls back.
