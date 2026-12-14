@@ -77,7 +77,7 @@ readonly class ClearCachesController
             report($e);
             $message = t('Couldn’t invalidate the caches.');
 
-            // As validation errors, so the utility's form shows the failure instead of its success message.
+            // The form needs a field error to distinguish failure from success.
             return $this->asFailure($message, ['errors' => ['tags' => [$message]]]);
         }
 

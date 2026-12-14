@@ -40,8 +40,7 @@ readonly class ResolveSite
         if (($site = $this->requestedSite($request)) !== null) {
             $this->sites->setCurrentSite($site);
 
-            // requestedSite() rejects invalid site tokens, so a token selected this site. It can select a disabled
-            // site, so RestrictCacheControl keeps caches from serving the response to visitors without the token.
+            // A valid token can select a disabled site. Never serve that response to visitors without the token.
             if (filled($request->siteToken())) {
                 Context::addHidden(self::HAD_SITE_TOKEN_KEY, true);
             }

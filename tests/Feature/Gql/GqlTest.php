@@ -211,7 +211,6 @@ it('fills the cache when querying through the new service', function () {
     expect($cacheKey)->not->toBeNull()
         ->and($gql->getCachedResult($cacheKey))->toBeNull();
 
-    // The response gets the GraphQL tag on a miss, as it does on a hit.
     startCacheCollection();
     $result = $gql->executeQuery($schema, '{ping}');
     [$dependency] = stopCacheCollection();
@@ -383,6 +382,21 @@ it('preserves cache dependencies when a result is served from cache', function (
         ->and($duration)->not->toBeNull()
         ->and($duration)->toBeGreaterThan(0)
         ->and($duration)->toBeLessThanOrEqual(60);
+});
+
+it('keeps an expired GraphQL dependency from extending the enclosing cache lifetime', function () {
+    $this->freezeSecond();
+    $expiry = now()->subSecond();
+    DependencyCache::put('expired-dependency', [
+        'result' => ['data' => 'cached'],
+        'tags' => ['article'],
+        'expiryDate' => $expiry->toAtomString(),
+    ], null, new TagDependency(['article']));
+
+    $collection = app(Caches::class)->collect(fn () => app(Gql::class)->getCachedResult('expired-dependency'));
+
+    expect($collection['tags'])->toBe(['article'])
+        ->and($collection['expiryDate']?->getTimestamp())->toBe($expiry->getTimestamp());
 });
 
 it('supports token operations through the new service', function () {

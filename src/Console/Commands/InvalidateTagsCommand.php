@@ -44,15 +44,7 @@ class InvalidateTagsCommand extends Command
         $tag = Str::after($this->signature, 'craft:invalidate-tags:');
 
         if ($tag === 'all') {
-            $result = self::SUCCESS;
-
-            foreach (array_column(ClearCaches::tagOptions(), 'tag') as $tag) {
-                if ($this->call("craft:invalidate-tags:$tag") !== self::SUCCESS) {
-                    $result = self::FAILURE;
-                }
-            }
-
-            return $result;
+            return $this->invalidateSelected(array_column(ClearCaches::tagOptions(), 'tag'));
         }
 
         $option = collect(ClearCaches::tagOptions())->firstWhere('tag', $tag);
@@ -94,6 +86,12 @@ class InvalidateTagsCommand extends Command
                 ->all(),
         );
 
+        return $this->invalidateSelected($tags);
+    }
+
+    /** @param  array<int|string>  $tags */
+    private function invalidateSelected(array $tags): int
+    {
         $result = self::SUCCESS;
 
         foreach ($tags as $tag) {

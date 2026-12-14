@@ -339,8 +339,7 @@ class Entries
                 throw $e;
             }
 
-            // After the move is committed, so a listener that throws can't make it look like the move failed, and
-            // before BulkOps::end() fires BulkOpCompleted
+            // Invalidate after commit so a listener exception can't undo the move, but before BulkOpCompleted.
             app(Caches::class)->invalidateTags([sprintf('element::%s::section:%s', Entry::class, $oldSection->id)]);
         });
 

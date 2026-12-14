@@ -9,15 +9,14 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 
 /**
- * Fired when Craft invalidates the caches tagged with any of {@see $tags}: element tags, such as `element::5`, when
- * elements change, or custom tags invalidated with {@see Caches::invalidateTags()}.
+ * Craft fires this event when {@see ElementCaches} invalidates element tags or {@see Caches::invalidateTags()}
+ * invalidates custom tags.
  *
- * Inside a database transaction, the event can fire before the caches are cleared, which happens once it commits.
- * Listeners that purge other caches, such as HTTP caches, should send their purges when the request or job ends,
- * as `craftcms/http-cache` does, so a purged cache isn't refilled with content from before the commit.
+ * The event can fire before a transaction commits. Defer HTTP purges until the request or job ends,
+ * as `craftcms/http-cache` does. Otherwise a cache could refill with stale content before the commit.
  *
- * It's not the `TagsInvalidated` event of `craftcms/laravel-dependency-aware-cache`, which fires when the cache store
- * clears the tags, and carries no element.
+ * `craftcms/laravel-dependency-aware-cache` fires `TagsInvalidated` when the store clears the tags.
+ * That event carries no element.
  *
  * @since 6.0.0
  */

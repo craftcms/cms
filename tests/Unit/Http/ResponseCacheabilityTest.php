@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Http\ResponseCacheability;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -53,6 +54,39 @@ it('includes tags from collections still open inside the response', function () 
     expect($cacheability->getTags())->toEqualCanonicalizing(['page', 'inner']);
 
     $cacheability->stop();
+});
+
+it('keeps the response separate from a collection opened while dependency tracking is suspended', function () {
+    $caches = app(Caches::class);
+    $response = app(ResponseCacheability::class);
+    $response->start();
+    $caches->addTags('page');
+
+    app(DependencyCollections::class)->withoutCollecting(function () use ($caches, $response) {
+        startCacheCollection();
+        $caches->addTags('lookup');
+        $caches->noCache();
+        expect($response->getTags())->toBe(['page'])
+            ->and($response->getExpiryDate())->toBeNull();
+        stopCacheCollection();
+    });
+
+    expect($response->getTags())->toBe(['page']);
+    $response->stop();
+});
+
+it('leaves the enclosing collection open when the response stops', function () {
+    $caches = app(Caches::class);
+    $response = app(ResponseCacheability::class);
+    startCacheCollection();
+    $caches->addTags('outer');
+    $response->start();
+    $caches->addTags('page');
+    $response->stop();
+
+    expect($caches->isCollecting())->toBeTrue();
+    [$dependency] = stopCacheCollection();
+    expect($dependency->tags)->toBe(['outer', 'page']);
 });
 
 it('closes collections left open inside it when it stops', function () {

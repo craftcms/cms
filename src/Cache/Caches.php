@@ -8,7 +8,6 @@ use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Http\ResponseCacheability;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -17,23 +16,19 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Tags and expiry dates for whatever Craft is caching, and invalidation of the caches tagged with them.
+ * Collects cache tags and expiry dates and invalidates caches by tag.
  *
  * ```php
  * app(Caches::class)->addTags('my-plugin:nav');
  * ```
  *
- * Element queries add the tags and expiry dates of the elements they return. Tags and expiry dates go to every
- * collection that's open: a `{% cache %}` block, which stores them and adds them again on a cache hit, a GraphQL
- * result, a {@see collect()} call, and the response's collection, which cache integrations read with
- * {@see ResponseCacheability}. Outside any collection, they go nowhere.
+ * Element queries add tags and expiry dates to every open collection. Template blocks and GraphQL results
+ * replay those dependencies on cache hits. HTTP cache integrations read them from {@see ResponseCacheability}.
  *
- * Craft uses some tags for its own caches: `element`, tags that start with `element::`, `template` and `graphql`.
- * Adding one of them to a cache ties it to Craft's caches, and invalidating one clears far more than intended. Plugins
- * should prefix their tags, such as `my-plugin:nav`.
+ * Prefix plugin tags to avoid invalidating Craft's own caches (`element`, `element::*`, `template` and `graphql`).
  *
- * {@see ElementCaches} invalidates element tags when elements change. Every invalidation fires
- * {@see CacheTagsInvalidated}, which cache integrations purge on.
+ * {@see ElementCaches} invalidates element tags when elements change. Integrations can listen for
+ * {@see CacheTagsInvalidated} to purge their own caches.
  *
  * @since 6.0.0
  */
@@ -41,8 +36,7 @@ use Throwable;
 class Caches
 {
     /**
-     * The most tags a failed invalidation keeps pending for a retry. Larger batches are dropped, so a cache store
-     * that keeps failing doesn't make every later flush retry a growing set.
+     * Limit the retry queue so it can't grow indefinitely while the cache store is down.
      */
     private const int MAX_RETRIED_TAGS = 1000;
 
@@ -64,7 +58,7 @@ class Caches
      */
     public function addTags(string|array $tags): void
     {
-        $this->collector()->collectTags((array) $tags);
+        $this->collections()->collectTags((array) $tags);
     }
 
     /**
@@ -74,20 +68,19 @@ class Caches
      */
     public function addExpiryDate(DateTimeInterface $expiryDate): void
     {
-        $this->collector()->setExpiryDate($expiryDate);
+        $this->collections()->setExpiryDate($expiryDate);
     }
 
     /**
-     * Keeps every open collection from being stored, like `Cache-Control: no-store`, for content that's only valid for
-     * this render, such as a link to an image transform that hasn't been generated yet.
+     * Expires all open collections immediately. Use this for content that's only valid for this render,
+     * such as a temporary image transform URL. A later expiry date can't undo it.
      *
-     * It expires the collections now, so it can't be undone. Craft doesn't store a collection that has expired:
-     * `{% cache %}` blocks and GraphQL results are skipped, responses on Craft's routes get no-cache headers, and
-     * {@see ResponseCacheability::isCacheable()} returns `false`.
+     * Craft skips storing the template block or GraphQL result. For an expired response,
+     * {@see ResponseCacheability::isCacheable()} returns `false` and Craft routes send no-cache headers.
      */
     public function noCache(): void
     {
-        $this->addExpiryDate(now());
+        $this->collections()->noCache();
     }
 
     /**
@@ -95,7 +88,7 @@ class Caches
      */
     public function addElement(ElementInterface $element): void
     {
-        $this->collector()->collectElement($element);
+        $this->collections()->collectElement($element);
     }
 
     /**
@@ -107,31 +100,28 @@ class Caches
      * );
      * ```
      *
-     * Collections nest: what an inner collection collects also goes to the ones around it, such as the response's.
-     * Collection stops when the callback returns or throws.
+     * Enclosing collections also receive these dependencies. Collection stops when the callback returns or throws.
      *
      * @template T
      *
      * @param  callable(): T  $callback
-     * @param  bool  $withNextStatusChange  Whether element queries should run an extra query to find when their results
-     *                                      will next change without a save, such as when a pending entry goes live.
-     *                                      Pass `false` when the result won't be cached, to skip those queries. The
-     *                                      expiry dates of the elements they return still count, and the queries still
-     *                                      run when an enclosing collection collects them.
+     * @param  bool  $withNextStatusChange  Whether to query for the next status change, such as a pending entry going live.
+     *                                      Pass `false` to skip the lookup unless an enclosing collection needs it.
+     *                                      Expiry dates on loaded elements still count.
      * @return array{result: T, tags: list<string>, expiryDate: DateTimeImmutable|null}
      */
     public function collect(callable $callback, bool $withNextStatusChange = true): array
     {
-        $collector = $this->collector();
-        $collector->startCollecting($withNextStatusChange);
+        $collections = $this->collections();
+        $collection = $collections->start($withNextStatusChange);
 
         try {
             $result = $callback();
         } finally {
-            [$tags, $expiryDate] = $collector->stopCollecting();
+            $collections->end($collection);
         }
 
-        return ['result' => $result, 'tags' => $tags, 'expiryDate' => $expiryDate];
+        return ['result' => $result, 'tags' => $collection->getTags(), 'expiryDate' => $collection->getExpiryDate()];
     }
 
     /**
@@ -139,15 +129,14 @@ class Caches
      */
     public function isCollecting(): bool
     {
-        return $this->collector()->isCollecting();
+        return $this->collections()->isCollecting();
     }
 
     /**
      * Invalidates the caches tagged with any of the given tags.
      *
-     * This clears `{% cache %}` blocks and data caches that depend on them, and fires {@see CacheTagsInvalidated} so
-     * cache integrations can purge the HTTP caches of the responses tagged with them. Inside a database transaction
-     * or a {@see deferInvalidations()} call, the caches are cleared once it ends.
+     * Fires {@see CacheTagsInvalidated} immediately. Craft waits for the outermost {@see deferInvalidations()}
+     * call to finish and any open transaction to commit before clearing the tagged entries.
      *
      * @param  string|list<string>  $tags
      * @return list<string> The tags that were invalidated, without empty strings and duplicates
@@ -168,9 +157,8 @@ class Caches
     }
 
     /**
-     * Invalidates the caches tagged with any of the given tags like {@see invalidateTags()}, but right away, even
-     * inside a database transaction or a {@see deferInvalidations()} call, and throws if the cache store fails. For
-     * places where someone asked for the caches to be cleared and should hear if they weren't.
+     * Clears tagged entries immediately, even inside a transaction or {@see deferInvalidations()}.
+     * Use this instead of {@see invalidateTags()} when the caller needs to report a failure to the user.
      *
      * If the cache store fails, the tags stay pending for the next flush, unless there were more than 1,000.
      *
@@ -200,7 +188,7 @@ class Caches
     }
 
     /**
-     * Runs a callback, collecting the cache tags it invalidates, and invalidates each one once after it returns.
+     * Batches invalidations during the callback and flushes each tag once, even if the callback throws.
      *
      * Nested calls defer to the outermost one. Tags are never invalidated while a database transaction is open:
      * they stay pending until it commits. If it rolls back, they stay pending until the next flush or the end of
@@ -225,11 +213,10 @@ class Caches
     }
 
     /**
-     * Returns whether any of the given cache tags, or any tags at all when none are given, are waiting to be
-     * invalidated.
+     * Checks for pending invalidations among the given tags. Omit the argument to check all tags.
      *
-     * Caches tagged with them are stale, so they shouldn't be read or written until the tags are invalidated. Caches
-     * with dependencies whose tags can't be read, such as an `AnyDependency`, may be stale while any tags are pending.
+     * Skip reads and writes for entries with pending tags. If a dependency hides its tags, as `AnyDependency`
+     * does, treat the entry as stale while any invalidation is pending.
      *
      * @param  string[]|null  $tags
      */
@@ -277,15 +264,13 @@ class Caches
     public function flushPendingInvalidations(): void
     {
         if ($this->pendingTags !== []) {
-            // Runs right away unless a transaction is open
             DB::afterCommit($this->invalidatePendingTags(...));
         }
     }
 
     /**
-     * Invalidates the tags collected so far before an operation tells listeners that it has finished, unless a
-     * wider {@see deferInvalidations()} call is still collecting. Like every flush, it waits for an open
-     * transaction to commit.
+     * Flushes pending tags before the operation's final event. An enclosing {@see deferInvalidations()}
+     * call or an open transaction still delays the flush.
      *
      * @internal
      */
@@ -299,9 +284,8 @@ class Caches
     /**
      * Invalidates the pending tags now, whether or not a transaction is open.
      *
-     * If the cache store fails, the error is reported and, unless there were more than 1,000 tags, they stay
-     * pending for the next flush. This often runs after a commit, where throwing would tell the caller that a saved
-     * change had failed.
+     * Report failures without throwing. After a commit, an exception would make a successful save look like
+     * a failure. Keep batches of up to 1,000 tags for the next flush.
      *
      * @internal
      */
@@ -323,15 +307,15 @@ class Caches
     }
 
     /**
-     * Resolved each time, because the collector is scoped to the request and this is a singleton.
+     * Resolve the request's collections on each call because this service is a singleton.
      */
-    private function collector(): DependencyCollector
+    private function collections(): DependencyCollections
     {
-        return app(DependencyCollector::class);
+        return app(DependencyCollections::class);
     }
 
     /**
-     * Keeps tags the cache store failed to clear pending for the next flush, unless there are too many to retry.
+     * Requeues a failed batch if it fits within the retry limit.
      *
      * @param  list<string>  $tags
      */
@@ -352,8 +336,7 @@ class Caches
         }
 
         if (! self::$registeredShutdownFlush) {
-            // In case the process exits or hits a fatal error before the tags are invalidated. Registered once per
-            // process, and resolves the service when it runs, so it doesn't keep Octane sandboxes' instances alive.
+            // Flush on early exit or fatal error. Resolve the service at shutdown to avoid retaining an Octane sandbox.
             register_shutdown_function(static function (): void {
                 try {
                     app(self::class)->invalidatePendingTags();

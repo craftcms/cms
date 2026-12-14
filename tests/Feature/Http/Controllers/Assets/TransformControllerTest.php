@@ -12,7 +12,9 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Http\Controllers\Assets\TransformController;
 use CraftCms\Cms\Image\Data\ImageTransform;
+use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\ImageTransforms;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Queue;
 
@@ -31,7 +33,7 @@ beforeEach(function () {
 });
 
 describe('generate', function () {
-    it('serves Craft driver transform results from filesystems without URLs', function () {
+    it('allows shared caching of private transforms only with a transform token', function () {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -50,7 +52,15 @@ describe('generate', function () {
 
         get($result->url)
             ->assertOk()
-            ->assertHeader('Content-Type', 'image/jpeg');
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('Cache-Control', 'max-age=31536000, public');
+
+        $index = app(ImageTransformer::class)->getTransformIndex($asset, ['width' => 100]);
+        $url = Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
+        get($url)->assertForbidden();
+
+        actingAs(User::findOne());
+        get($url)->assertOk()->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
     });
 
     it('serves Craft driver transform results from a configured private output filesystem', function () {

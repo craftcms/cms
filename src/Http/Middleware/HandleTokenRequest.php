@@ -50,8 +50,7 @@ readonly class HandleTokenRequest
         abort_if($tokenRoute === false, 400, 'Invalid token');
 
         Context::addHidden(self::TOKEN_KEY, $token);
-        // So RestrictCacheControl keeps caches from serving the response to requests for the same URL without the token,
-        // such as when the token came in a header.
+        // RestrictCacheControl must recognize token requests even after the rewrite removes the token.
         Context::addHidden(self::HAD_TOKEN_KEY, true);
 
         $originalUri = $request->uri()->withoutQuery([

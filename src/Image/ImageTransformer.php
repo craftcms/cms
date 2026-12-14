@@ -130,8 +130,7 @@ class ImageTransformer
                     ResponseHeaders::noCache();
                 }
 
-                // The temporary URL is replaced on the next render, so caches mustn't store it, whatever cache headers
-                // the page sets later. A private transform's URL is permanent.
+                // Only temporary URLs need a fresh render. Private transform URLs are permanent.
                 if ($transformHasUrls) {
                     app(Caches::class)->noCache();
                 }

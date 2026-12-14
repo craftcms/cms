@@ -7,35 +7,28 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\ResponseHeaders;
-use DateTimeImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Restricts the final response’s `Cache-Control` header. It never makes a response cacheable.
+ * Restricts caching after the session middleware runs and before HTTP cache integrations read the response.
+ * It never makes a response cacheable.
  *
- * Global middleware, inside the middleware that rewrites the request and outside the session middleware, so it knows
- * whether the session was saved. Cache integrations run outside it, and core doesn’t change `Cache-Control` after it.
+ * On any route, Craft sends no-cache headers if a token or site token selected the content, or if Craft saved
+ * or refreshed the session. This covers previews, even when a request rewrite removed the token.
  *
- * On every route, it sends no-cache headers for token and site token requests, and for responses that save or refresh
- * the visitor’s session. Craft rewrites those requests and saves those sessions itself, so routes outside Craft’s
- * middleware can’t tell that their response is private.
+ * Routes in the `craft` middleware group also get no-cache headers for:
  *
- * On routes that use the `craft` middleware group, such as Craft’s and plugins’, it also sends no-cache headers for
- * control panel requests, unless only the browser may cache the response, for responses that contain the session’s CSRF
- * token, and for responses that have already expired, such as ones that link to transforms that haven’t been generated
- * yet. Preview requests have a token, so they get no-cache headers on every route. Otherwise it caps the `max-age`,
- * `s-maxage` and `Expires` of successful, redirect and `304 Not Modified` responses at
- * {@see ResponseCacheability::getExpiryDate()}, so caches stop serving an expired entry on time. Responses with no
- * collection, such as control panel and POST requests, have no expiry date and keep their lifetimes.
+ * - Control panel responses unless they explicitly allow private caching.
+ * - Responses that contain the session's CSRF token.
+ * - Responses whose collected expiry date has passed.
  *
- * Other routes keep the cache headers they set.
+ * On those routes, Craft caps existing lifetimes at {@see ResponseCacheability::getExpiryDate()}.
  *
- * Responses that set no lifetime, such as most action responses, keep Symfony’s `no-cache, private`. A cache
- * integration that gives them a default lifetime decides which requests get it. An action’s response can be personal
- * without setting a cookie, so most should get none.
+ * Integrations that supply a default lifetime should take care with actions. An action can return personal
+ * content without setting a cookie.
  *
  * @since 6.0.0
  */
@@ -67,7 +60,6 @@ readonly class RestrictCacheControl
 
     private function needsNoCacheHeaders(Request $request, Response $response, bool $isCraftRoute): bool
     {
-        // Craft rewrites these requests and saves these sessions itself, so this applies on every route
         if ($request->getHadToken() || $request->getHadSiteToken() || $request->getSavedLazySession()) {
             return true;
         }
@@ -82,9 +74,8 @@ readonly class RestrictCacheControl
     }
 
     /**
-     * Whether only the browser may cache the response, with `private` and `max-age`, such as a file icon. A `private`
-     * directive that names fields, such as `private="Set-Cookie"`, still lets shared caches store the rest of the
-     * response.
+     * A browser can cache a file icon with `private` and `max-age`. A field list such as `private="Set-Cookie"`
+     * doesn't qualify because shared caches can still store the rest of the response.
      */
     private function isPrivatelyCacheable(Response $response): bool
     {
@@ -94,8 +85,7 @@ readonly class RestrictCacheControl
     }
 
     /**
-     * Whether the response's expiry date has already passed, so it's only valid for this render, such as when it links
-     * to a transform that hasn't been generated yet. A `max-age` of 0 would still let caches serve it stale, with
+     * Expired responses need `no-store`. With `max-age=0`, caches could still serve stale content under
      * `stale-while-revalidate` or `stale-if-error`.
      */
     private function hasExpired(): bool
@@ -126,14 +116,11 @@ readonly class RestrictCacheControl
     }
 
     /**
-     * Whether the response contains the session’s CSRF token. No cache may store such a response, because the token
-     * is only valid for this visitor’s session.
+     * Checks the body and headers for the session's CSRF token. {@see ResponseCacheability::isCacheable()}
+     * already rejects responses that set cookies.
      *
-     * This checks the body and headers. It skips cookies, because a cookie already keeps shared caches from storing
-     * the response. It can’t check streamed bodies, which are sent after this middleware, so streamed responses keep
-     * their cache headers unless {@see StartLazySession} saves the session for them. It can’t check the bodies of HEAD
-     * responses either, which are emptied before this middleware runs, so a HEAD response can have cache headers that
-     * the GET response for the same page doesn’t.
+     * Only headers are available for streams and HEAD requests. Streaming starts later, and Symfony has already
+     * removed the HEAD body. A token in the body can therefore lead to different cache headers for GET and HEAD.
      */
     private function containsCsrfToken(Request $request, Response $response): bool
     {
@@ -156,14 +143,14 @@ readonly class RestrictCacheControl
     }
 
     /**
-     * Lowers the response's `s-maxage`, `max-age` and `Expires` to its earliest expiry, so a page stops showing an
-     * expired entry on time. Redirects can depend on elements too, and a 304 updates the stored response's freshness.
+     * Caps `s-maxage`, `max-age` and `Expires` without adding a lifetime. Redirects can depend on elements too,
+     * and a 304 updates the stored response's freshness.
      */
     private function restrictLifetime(Response $response): void
     {
         $expiryDate = $this->cacheability->getExpiryDate();
 
-        if (! $expiryDate instanceof DateTimeImmutable || (! $response->isSuccessful() && ! $response->isRedirection())) {
+        if ($expiryDate === null) {
             return;
         }
 

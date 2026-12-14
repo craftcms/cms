@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\View;
 
 use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -110,7 +111,7 @@ class TemplateCaches
         $expiryDate = null;
         $collectorPayloads = [];
 
-        // So the page gets the tag on a miss too, as it does when a hit applies the stored tags.
+        // Cache hits replay the template tag. Add it to enclosing collections on misses too.
         $this->dependencyCollector->collectTags(['template']);
 
         foreach ($this->collectors() as $collector) {
@@ -188,14 +189,13 @@ class TemplateCaches
     /**
      * Applies everything that was stored with a cached fragment.
      *
-     * The tags and expiry date are stored apart from the other collectors' payloads because they also build the
-     * fragment's tag dependency when it's stored.
+     * Tags and expiry live outside the collector payloads because they also determine when the fragment expires.
      *
      * @param  array{result: string, tags: list<string>, expiryDate: string|null, collectors: array<string, mixed>}  $data
      */
     private function applyCachedPayload(array $data, TemplateCacheContext $context): void
     {
-        $this->dependencyCollector->apply(['tags' => $data['tags'], 'expiryDate' => $data['expiryDate']], $context);
+        app(DependencyCollections::class)->apply($data['tags'], $data['expiryDate']);
         $this->applyNonDependencyCollectorPayloads($data['collectors'], $context);
     }
 
@@ -279,8 +279,8 @@ class TemplateCaches
     }
 
     /**
-     * Returns a stored fragment, or `null` to treat it as a miss. Fragments in an earlier beta's format, stored under
-     * `body` and `cacheInfo`, are misses, so a hit never drops the tags that the page's other caches depend on.
+     * Returns the stored fragment or `null` on a miss. Rebuild older `body` and `cacheInfo` entries rather
+     * than serving a fragment without passing its dependencies to enclosing collections.
      *
      * @return array{result: string, tags: list<string>, expiryDate: string|null, collectors: array<string, mixed>}|null
      */

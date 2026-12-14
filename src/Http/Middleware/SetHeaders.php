@@ -15,12 +15,10 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Applies Craft’s robots and control panel security headers, then the headers queued with {@see ResponseHeaders}, then
- * `X-Powered-By`.
+ * Applies robots and control panel security headers, followed by queued {@see ResponseHeaders} and `X-Powered-By`.
  *
- * It runs inside the session middleware, so {@see StartLazySession} sees the queued headers when it checks the
- * response for the CSRF token. {@see RestrictCacheControl} decides which responses caches may store, once the session
- * is saved.
+ * {@see StartLazySession} needs the queued headers to check for the CSRF token.
+ * {@see RestrictCacheControl} runs after the session middleware finishes.
  *
  * @since 6.0.0
  */

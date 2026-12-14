@@ -8,6 +8,7 @@ use BadMethodCallException;
 use Closure;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -367,8 +368,7 @@ class Gql
                         ->setErrorsHandler($this->handleQueryErrors(...))
                         ->toArray($debugMode ? DebugFlag::INCLUDE_DEBUG_MESSAGE | DebugFlag::INCLUDE_TRACE : DebugFlag::NONE);
 
-                    // So a site response that runs this query gets the tag on a miss too, as it does when a hit applies
-                    // the stored tags.
+                    // Cache hits replay the GraphQL tag. Add it to enclosing collections on misses too.
                     if ($cacheKey) {
                         app(Caches::class)->addTags(self::CACHE_TAG);
                     }
@@ -379,8 +379,7 @@ class Gql
                 $dep = $tags !== [] ? new TagDependency($tags) : null;
                 $duration = $expiryDate !== null ? max(0, $expiryDate->getTimestamp() - now()->getTimestamp()) : null;
 
-                // A duration of 0 means the result expired while it ran, such as when it links to a transform that
-                // hasn't been generated yet.
+                // A temporary transform URL can expire the result during the query.
                 if (empty($result['errors']) && $cacheKey && $duration !== 0) {
                     $this->setCachedResult($cacheKey, $result, $dep, $duration);
                 }
@@ -420,12 +419,7 @@ class Gql
             return null;
         }
 
-        // Add this cache's tags and expiry date to the open collections
-        app(Caches::class)->addTags($data['tags']);
-        $expiryDate = DateTimeHelper::toDateTime($data['expiryDate'] ?? null);
-        if ($expiryDate) {
-            app(Caches::class)->addExpiryDate($expiryDate);
-        }
+        app(DependencyCollections::class)->apply($data['tags'], $data['expiryDate'] ?? null);
 
         return $data['result'];
     }

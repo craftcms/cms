@@ -130,9 +130,8 @@ class RouteServiceProvider extends ServiceProvider
             HandleTokenRequest::class,
             StripSiteBasePath::class,
             HandleActionRequest::class,
-            // After the request is rewritten, and outside sessions and exception rendering, so they see the final response.
-            // RestrictCacheControl caps lifetimes at the expiry date the response's collection gets, and cache integrations
-            // outside both see its headers.
+            // Start collection after request rewrites. Wrap sessions and exception rendering so cache integrations
+            // see the final headers after RestrictCacheControl runs.
             StartResponseCacheCollection::class,
             RestrictCacheControl::class,
             ...array_filter($globalMiddleware, fn (string $middleware): bool => ! $trustsProxies($middleware)),

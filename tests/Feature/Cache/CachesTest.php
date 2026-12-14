@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cache\Caches;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Entry\Elements\Entry;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 
 it('invalidates tags, skipping empty ones', function () {
@@ -47,6 +48,19 @@ it('collects tags, elements and the earliest expiry date with collect()', functi
         ->and($expiryDate?->getTimestamp())->toBe(now()->addMinutes(5)->getTimestamp());
 });
 
+it('expires the collection even when the clock ticks during noCache()', function () {
+    $clock = now()->toMutable();
+    Date::setTestNow(fn () => $clock->addSecond());
+
+    $caches = app(Caches::class);
+    ['expiryDate' => $expiry] = $caches->collect(function () use ($caches) {
+        $caches->addExpiryDate(now()->addHour());
+        $caches->noCache();
+    });
+
+    expect($expiry)->not->toBeNull()->toBeLessThanOrEqual(now());
+});
+
 it('returns no tags or expiry date when collect() collects nothing', function () {
     ['tags' => $tags, 'expiryDate' => $expiryDate] = app(Caches::class)->collect(fn () => null);
 
@@ -58,6 +72,7 @@ it('stops collecting when the collect() callback throws', function () {
     ['tags' => $outerTags] = app(Caches::class)->collect(function () {
         try {
             app(Caches::class)->collect(function () {
+                startCacheCollection();
                 app(Caches::class)->addTags('inner');
 
                 throw new RuntimeException('Query failed');

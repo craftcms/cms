@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Http\RespondsWithFlash;
+use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Image\ImageTransformer;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
@@ -78,10 +79,16 @@ readonly class TransformController
             }
 
             try {
-                return $transformer->getTransformResponse($asset, $transformIndexModel);
+                $response = $transformer->getTransformResponse($asset, $transformIndexModel);
             } catch (Throwable $e) {
                 return $this->asBrokenImage($e);
             }
+
+            if (! $hasPrivateToken) {
+                ResponseHeaders::setNoCacheHeaders($response);
+            }
+
+            return $response;
         }
 
         try {

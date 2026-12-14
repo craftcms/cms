@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Composer\InstalledVersions;
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
@@ -20,7 +21,6 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiResolver;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -418,7 +418,7 @@ function failCacheStore(): void
  */
 function startCacheCollection(bool $withNextStatusChange = true): void
 {
-    app(DependencyCollector::class)->startCollecting($withNextStatusChange);
+    app(DependencyCollections::class)->startFor(test()->target, $withNextStatusChange);
 }
 
 /**
@@ -426,5 +426,5 @@ function startCacheCollection(bool $withNextStatusChange = true): void
  */
 function stopCacheCollection(): array
 {
-    return app(DependencyCollector::class)->stop();
+    return app(DependencyCollections::class)->endFor(test()->target)->toLegacyResult();
 }

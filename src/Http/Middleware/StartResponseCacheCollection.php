@@ -11,14 +11,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Starts collecting the response's cache tags and expiry date for cacheable requests, and stops when the request
- * terminates.
+ * Collects dependencies for GET and HEAD requests outside the control panel, including actions.
  *
- * Global middleware, so it wraps the whole request. For a GET or HEAD request outside the control panel, the tags and
- * expiry dates of the elements the request queries, plus those added with {@see Caches::addTags()} and
- * {@see Caches::addExpiryDate()}, go to the response's collection until the request terminates. Cache integrations
- * read them from {@see ResponseCacheability} in any middleware that runs outside this one, and
- * {@see RestrictCacheControl} caps the response's lifetimes at the expiry date.
+ * Element queries, {@see Caches::addTags()} and {@see Caches::addExpiryDate()} contribute to the same collection.
+ * {@see RestrictCacheControl} uses its earliest expiry to cap the response's lifetime.
  *
  * @since 6.0.0
  */
@@ -38,7 +34,7 @@ readonly class StartResponseCacheCollection
     }
 
     /**
-     * Stops collecting once the response is sent, so outer middleware, such as a cache integration's, still reads it.
+     * Wait until termination so outer middleware can read {@see ResponseCacheability} before sending the response.
      */
     public function terminate(): void
     {

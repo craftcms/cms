@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
@@ -17,6 +19,41 @@ beforeEach(function () {
         global: true,
         resources: false,
     );
+});
+
+it('lets legacy callers see a template collection without stopping it', function () {
+    $legacy = app(ElementCaches::class);
+    $legacy->startCollectingCacheInfo();
+    $this->collector->begin($this->context);
+    expect($legacy->isCollectingCacheInfo())->toBeTrue()
+        ->and(fn () => $legacy->stopCollectingCacheInfo())->toThrow(RuntimeException::class);
+
+    $legacy->collectCacheTags(['block']);
+    expect($this->collector->end($this->context)['tags'])->toBe(['block']);
+    [$dependency] = $legacy->stopCollectingCacheInfo();
+    expect($dependency->tags)->toBe(['block']);
+});
+
+it('ends the template collection even if a legacy child was left open', function () {
+    $this->collector->begin($this->context);
+    $this->collector->collectTags(['block']);
+    app(ElementCaches::class)->startCollectingCacheInfo();
+    $this->collector->collectTags(['child']);
+
+    expect($this->collector->end($this->context)['tags'])->toBe(['block', 'child'])
+        ->and($this->collector->isCollecting())->toBeFalse();
+});
+
+it('cannot end a template collection through a callback collection', function () {
+    $this->collector->begin($this->context);
+    app(Caches::class)->collect(function () {
+        app(ElementCaches::class)->startCollectingCacheInfo();
+        expect(fn () => $this->collector->stop())->toThrow(RuntimeException::class);
+        $this->collector->collectTags(['inner']);
+    });
+
+    [$dependency] = $this->collector->stop();
+    expect($dependency->tags)->toBe(['inner']);
 });
 
 it('merges nested dependency payloads into the outer collection', function (int $outerExpiry, int $remaining) {

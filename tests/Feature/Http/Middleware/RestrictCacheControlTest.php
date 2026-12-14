@@ -10,6 +10,7 @@ use CraftCms\Cms\Http\Middleware\HandleActionRequest;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -23,7 +24,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 
-// Tests that check a cap freeze time at the start of a minute, since element expiry dates can be rounded down to one.
+// Freeze time on minute boundaries because Craft rounds element expiry dates down to the minute.
 
 it('runs after the request is rewritten, outside Craft’s route middleware', function () {
     $global = app(Kernel::class)->getGlobalMiddleware();
@@ -88,7 +89,7 @@ it('prevents caching responses that contain the CSRF token', function (string $t
 ]);
 
 it('prevents caching responses that have already expired, whatever cache headers they set', function () {
-    // As Craft's image transformer does when it links to a transform that hasn't been generated yet
+    // Craft's transformer expires the collection when it generates a temporary URL.
     Route::middleware(['web', 'craft'])->get('expired-page', function () {
         app(Caches::class)->noCache();
         ResponseHeaders::setCache(3600);
@@ -134,7 +135,7 @@ it('prevents caching token, site token and saved session responses on every rout
             session()->flash('notice', 'Saved');
         }
 
-        return response('page')->setPublic()->setMaxAge(3600);
+        return response('page', headers: ['CDN-Cache-Control' => 'public, max-age=600'])->setPublic()->setMaxAge(3600);
     });
 
     $response = match ($kind) {
@@ -143,7 +144,9 @@ it('prevents caching token, site token and saved session responses on every rout
         'saved session' => $this->get('/host-page'),
     };
 
-    expect($response->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
+    expect($response->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private')
+        ->and($response->headers->get('CDN-Cache-Control'))->toBe('public, max-age=600')
+        ->and(app(ResponseCacheability::class)->isCacheable($response->baseResponse))->toBeFalse();
 })->with(['token', 'site token', 'saved session']);
 
 it('prevents caching control panel responses on Craft’s routes without SetHeaders', function () {
@@ -234,7 +237,7 @@ it('caps lifetimes at expiry dates added through Caches', function () {
     expect($this->get('/page')->headers->getCacheControlDirective('max-age'))->toBe('300');
 });
 
-it('caps the lifetimes of successful responses, 304s and redirects only', function (Closure $respond, array $headers, int $status, string $maxAge) {
+it('caps existing lifetimes at the earliest dependency expiry regardless of status', function (Closure $respond, array $headers, int $status, string $maxAge) {
     $this->travelTo(now()->startOfMinute());
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
@@ -256,7 +259,8 @@ it('caps the lifetimes of successful responses, 304s and redirects only', functi
         return $response;
     }, ['If-None-Match' => '"abc"'], 304, '600'],
     'redirect' => [fn () => redirect('/elsewhere', 301)->setPublic()->setMaxAge(3600), [], 301, '600'],
-    'error' => [fn () => response('gone', 410)->setPublic()->setMaxAge(3600), [], 410, '3600'],
+    'not found' => [fn () => response('missing', 404)->setPublic()->setMaxAge(3600), [], 404, '600'],
+    'gone' => [fn () => response('gone', 410)->setPublic()->setMaxAge(3600), [], 410, '600'],
     'shorter lifetime' => [fn () => response('ok')->setPublic()->setMaxAge(60), [], 200, '60'],
 ]);
 

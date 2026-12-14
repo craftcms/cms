@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadInfo;
@@ -16,7 +17,6 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Validation\Rules\HandleRule;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Support\Collection;
@@ -198,9 +198,9 @@ readonly class ElementEagerLoader
      */
     private function eagerLoadElementsInternal(string $elementType, array $elementsBySite, array $with): void
     {
-        // DependencyCollector is scoped, so it can't be injected into this singleton
-        $dependencyCollector = app(DependencyCollector::class);
-        $dependencyCollector = $dependencyCollector->isCollecting() ? $dependencyCollector : null;
+        // DependencyCollections is scoped, so it can't be injected into this singleton
+        $dependencyCollections = app(DependencyCollections::class);
+        $dependencyCollections = $dependencyCollections->isCollecting() ? $dependencyCollections : null;
 
         foreach ($elementsBySite as $siteId => $elements) {
             $elements = array_values($elements);
@@ -438,8 +438,7 @@ readonly class ElementEagerLoader
                                     $targetElementsForSource[] = $element = $targetElements[$targetSiteId][$elementId];
                                     $positionsForSource[] = $targetElementIdsBySourceIds[$sourceElement->id][$elementId];
 
-                                    // If caches are being collected and the element is expirable, register its expiry date
-                                    $dependencyCollector?->collectElementExpiry($element);
+                                    $dependencyCollections?->collectElementExpiry($element);
 
                                     if ($limit && ++$count === $limit) {
                                         break 2;

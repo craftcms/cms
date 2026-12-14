@@ -247,7 +247,7 @@ it('expires caches at the start of the minute an element expires', function (str
 ]);
 
 it('throws when stopping cache collection without starting it', function () {
-    stopCacheCollection();
+    $this->elementCaches->stopCollectingCacheInfo();
 })->throws(RuntimeException::class, 'Element cache invalidation tags are not currently being collected.');
 
 it('dispatches an event when invalidating all caches', function () {

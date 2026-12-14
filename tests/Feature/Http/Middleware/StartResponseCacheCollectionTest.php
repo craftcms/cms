@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Route;
 
 use function CraftCms\Cms\renderString;
 
-// Tests that check an expiry freeze time at the start of a minute, since element expiry dates can be rounded down to one.
+// Freeze time on minute boundaries because Craft rounds element expiry dates down to the minute.
 beforeEach(function () {
-    // Where cache integrations such as craftcms/http-cache read the response's tags and expiry date: outermost global middleware.
+    // Read dependencies from outside Craft's middleware, as an HTTP cache integration would.
     $this->collected = new ArrayObject;
     app()->instance(RecordResponseCacheability::class, new RecordResponseCacheability($this->collected));
     app(Kernel::class)->prependMiddleware(RecordResponseCacheability::class);

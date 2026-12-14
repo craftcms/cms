@@ -72,13 +72,11 @@ use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
-use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Facades\ElementExporters;
 use CraftCms\Cms\Support\Facades\Elements as ElementsFacade;
 use CraftCms\Cms\User\Elements\User;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTime;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -597,8 +595,7 @@ class Elements extends Component
      */
     public function getIsCollectingCacheInfo(): bool
     {
-        // As in Craft 5, the response's own collection doesn't count.
-        return app(Caches::class)->isCollecting() && !app(ResponseCacheability::class)->isInnermost();
+        return $this->elementCaches()->isCollectingCacheInfo();
     }
 
     /**
@@ -620,7 +617,7 @@ class Elements extends Component
      */
     public function startCollectingCacheInfo(): void
     {
-        app(DependencyCollector::class)->startCollecting();
+        $this->elementCaches()->startCollectingCacheInfo();
     }
 
     /**
@@ -686,13 +683,8 @@ class Elements extends Component
      */
     public function stopCollectingCacheInfo(): array
     {
-        // As in Craft 5, this can't stop the response's own collection.
-        if (app(ResponseCacheability::class)->isInnermost()) {
-            throw new InvalidCallException('Element cache invalidation tags are not currently being collected.');
-        }
-
         try {
-            return app(DependencyCollector::class)->stop();
+            return $this->elementCaches()->stopCollectingCacheInfo();
         } catch (RuntimeException $e) {
             throw new InvalidCallException($e->getMessage(), previous: $e);
         }

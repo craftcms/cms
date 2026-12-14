@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Queries\Concerns;
 
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\Events\ElementQueryCacheTagsResolving;
@@ -11,7 +12,6 @@ use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Query;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use DateTimeInterface;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -46,15 +46,15 @@ trait CollectsCacheDependencies
      */
     protected function collectCacheDependencies(): void
     {
-        $collector = app(DependencyCollector::class);
+        $collections = app(DependencyCollections::class);
 
-        if (! $collector->isCollecting()) {
+        if (! $collections->isCollecting()) {
             return;
         }
 
-        $collector->collectTags($this->getCacheTags());
+        $collections->collectTags($this->getCacheTags());
 
-        if (! $collector->collectsNextStatusChange()) {
+        if (! $collections->collectsNextStatusChange()) {
             return;
         }
 
@@ -72,7 +72,7 @@ trait CollectsCacheDependencies
         }
 
         if ($date) {
-            $collector->setStatusChangeDate($date);
+            $collections->setStatusChangeDate($date);
         }
     }
 
@@ -84,10 +84,10 @@ trait CollectsCacheDependencies
      */
     protected function collectCacheTags(): void
     {
-        $collector = app(DependencyCollector::class);
+        $collections = app(DependencyCollections::class);
 
-        if ($collector->isCollecting()) {
-            $collector->collectTags($this->getCacheTags());
+        if ($collections->isCollecting()) {
+            $collections->collectTags($this->getCacheTags());
         }
     }
 
@@ -164,16 +164,16 @@ trait CollectsCacheDependencies
      */
     protected function collectLoadedElementDependencies(iterable $elements): void
     {
-        $collector = app(DependencyCollector::class);
+        $collections = app(DependencyCollections::class);
 
-        if (! $collector->isCollecting()) {
+        if (! $collections->isCollecting()) {
             return;
         }
 
-        $collector->collectTags($this->getCacheTags());
+        $collections->collectTags($this->getCacheTags());
 
         foreach ($elements as $element) {
-            $collector->collectElementExpiry($element);
+            $collections->collectElementExpiry($element);
         }
     }
 
@@ -221,7 +221,7 @@ trait CollectsCacheDependencies
         $lookUp = function (self $query) use ($column, $after): mixed {
             /** @var Connection $connection */
             $connection = $query->query->getConnection();
-            $value = fn () => app(DependencyCollector::class)->withoutCollecting(fn () => $query->toBase()
+            $value = fn () => app(DependencyCollections::class)->withoutCollecting(fn () => $query->toBase()
                 ->cloneWithout(['columns', 'orders', 'limit', 'offset', 'groups', 'havings', 'unions', 'unionLimit', 'unionOffset', 'unionOrders', 'lock'])
                 ->cloneWithoutBindings(['select', 'order', 'groupBy', 'having', 'union', 'unionOrder'])
                 ->where($column, '>', Query::prepareDateForDb($after))

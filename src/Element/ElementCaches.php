@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Cache\Caches;
+use CraftCms\Cms\Cache\DependencyCollections;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
-use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\Facades\Deprecator;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
@@ -20,10 +19,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Invalidates the caches of elements when they change, through their element tags, such as `element::5`.
- *
- * Element queries add these tags to every open collection. For custom tags, collecting and invalidating, use
- * {@see Caches}.
+ * Invalidates element tags such as `element::5` when elements change.
+ * Use {@see Caches} to collect dependencies or invalidate custom tags.
  *
  * @since 6.0.0
  */
@@ -144,8 +141,8 @@ class ElementCaches
     {
         self::deprecated('isCollectingCacheInfo()', 'Caches::isCollecting()');
 
-        // As in beta.3, the response's own collection doesn't count.
-        return app(DependencyCollector::class)->isCollecting() && ! app(ResponseCacheability::class)->isInnermost();
+        // Legacy callers can contribute to template blocks but can't close them.
+        return app(DependencyCollections::class)->current()?->owner !== null;
     }
 
     /**
@@ -155,7 +152,7 @@ class ElementCaches
     {
         self::deprecated('startCollectingCacheInfo()', 'Caches::collect()');
 
-        app(DependencyCollector::class)->startCollecting($withStatusChanges);
+        app(DependencyCollections::class)->startFor($this, $withStatusChanges);
     }
 
     /**
@@ -199,12 +196,12 @@ class ElementCaches
     {
         self::deprecated('stopCollectingCacheInfo()', 'Caches::collect()');
 
-        // As in beta.3, this can't stop the response's own collection.
-        if (app(ResponseCacheability::class)->isInnermost()) {
+        $collections = app(DependencyCollections::class);
+        if ($collections->current()?->owner !== $this) {
             throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
         }
 
-        return app(DependencyCollector::class)->stop();
+        return $collections->endFor($this)->toLegacyResult();
     }
 
     /**
@@ -220,8 +217,7 @@ class ElementCaches
     }
 
     /**
-     * Fires {@see CacheTagsInvalidated}, then the deprecated {@see ElementCachesInvalidated} for listeners that
-     * haven't moved to it yet.
+     * Keep existing listeners working until they migrate to {@see CacheTagsInvalidated}.
      *
      * @param  list<string>  $tags
      */
