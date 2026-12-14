@@ -4061,6 +4061,34 @@ CSS,
         }
     }
 
+    private function prepareOverwrite(Filesystem $source, string $from, Filesystem $destination, string $to): void
+    {
+        if (! $source->exists($from)) {
+            throw new FilesystemException("Unable to move $from to $to");
+        }
+
+        // The trash copy has its own rollback cleanup, and unindexed files have no trash copy.
+        $temp = Storage::disk('craft-tmp');
+        $backup = $destination->exists($to) ? 'asset-overwrites/'.Str::uuid() : null;
+        if ($backup !== null) {
+            $this->copyFileBetweenDisks($destination, $to, $temp, $backup);
+            DB::afterCommit(fn () => $temp->delete($backup));
+        }
+
+        DB::afterRollBack(function () use ($source, $from, $destination, $to, $temp, $backup) {
+            if (! $source->exists($from)) {
+                $this->copyFileBetweenDisks($destination, $to, $source, $from);
+            }
+
+            if ($backup !== null) {
+                $this->copyFileBetweenDisks($temp, $backup, $destination, $to);
+                $temp->delete($backup);
+            } else {
+                $destination->delete($to);
+            }
+        });
+    }
+
     /**
      * Streams a file from one disk to another, so large files aren’t read into memory.
      *
@@ -4273,6 +4301,10 @@ CSS,
         } elseif (! $sameFile) {
             if ($oldDisk === null || $oldPath === null) {
                 throw new FileException(t('There was an error relocating the file.'));
+            }
+
+            if ($this->ruleset instanceof AssetRules && $this->ruleset->replaceLocation !== null) {
+                $this->prepareOverwrite($oldDisk, $oldPath, $newDisk, $newPath);
             }
 
             if ($oldVolume->id === $newVolume->id) {

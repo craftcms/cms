@@ -7,11 +7,14 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\Events\ElementPersisted;
+use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
@@ -145,18 +148,71 @@ describe('moveAsset', function () {
         $disk->put('Banners/photo.png', 'replacement');
         $disk->put('photo.png', 'original');
 
-        postJson(action([ActionController::class, 'moveAsset']), [
+        $params = [
             'assetId' => $source->id,
             'folderId' => $this->folder->id,
             'filename' => 'Photo.png',
             'force' => true,
-        ])->assertOk()->assertJsonMissingPath('conflict');
+        ];
+        postJson(action([ActionController::class, 'moveAsset']), $params)->assertOk()->assertJsonMissingPath('conflict');
+        postJson(action([ActionController::class, 'moveAsset']), $params)->assertOk()->assertJsonMissingPath('conflict');
 
         expect($disk->get('photo.png'))->toBe('replacement')
             ->and($disk->allFiles())->toBe(['photo.png'])
             ->and(Asset::findOne($source->id)?->getPath())->toBe('photo.png')
             ->and(Asset::findOne($target->id))->toBeNull();
     });
+
+    it('merges an indexed extensionless destination even when its file is missing', function () {
+        $disk = Storage::fake('test-disk');
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'LICENSE']);
+        $source = $factory->createElement(['folderId' => $banners->id]);
+        $target = $factory->createElement(['folderId' => $this->folder->id]);
+        $disk->put('Banners/LICENSE', 'replacement');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'force' => true,
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        expect($disk->get('LICENSE'))->toBe('replacement')
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('LICENSE')
+            ->and(Asset::findOne($target->id))->toBeNull();
+    });
+
+    it('restores both paths when a listener aborts an overwrite', function (string $event, bool $withTrash) {
+        $disk = Storage::fake('test-disk');
+        if ($withTrash) {
+            Storage::fake('move-trash');
+            Cms::config()->assets->trashDisk('move-trash');
+        }
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
+        $source = $factory->createElement(['folderId' => $banners->id]);
+        $target = $factory->createElement(['folderId' => $this->folder->id]);
+        $disk->put('Banners/photo.png', 'replacement');
+        $disk->put('photo.png', 'original');
+        Event::listen($event, function (ElementPersisted|ElementSaved $event) use ($source, $disk) {
+            if ($event->element->id === $source->id) {
+                expect($disk->get('photo.png'))->toBe('replacement');
+                throw new RuntimeException('Abort overwrite');
+            }
+        });
+
+        $this->withoutExceptionHandling();
+        expect(fn () => postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'force' => true,
+        ]))->toThrow(RuntimeException::class, 'Abort overwrite');
+
+        expect(Asset::findOne($source->id)?->getPath())->toBe('Banners/photo.png')
+            ->and(Asset::findOne($target->id)?->getPath())->toBe('photo.png')
+            ->and($disk->get('Banners/photo.png'))->toBe('replacement')
+            ->and($disk->get('photo.png'))->toBe('original');
+    })->with([[ElementPersisted::class, true], [ElementSaved::class, false]]);
 
     it('preserves both assets when a forced rename fails validation', function () {
         $disk = Storage::fake('test-disk');

@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Uri;
 use Symfony\Component\HttpFoundation\Response;
-use Tpetry\QueryExpressions\Function\String\Lower;
 use ZipArchive;
 
 use function CraftCms\Cms\maxPowerCaptain;
@@ -107,20 +106,13 @@ readonly class ActionController
 
         if ($request->boolean('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             $filename = $asset->conflictingFilename;
-            if ($folder->id === $asset->folderId && $filename === $asset->getFilename()) {
+            $conflictingAsset = $this->assets->findConflictingAsset($folder->id, $filename);
+            if ($conflictingAsset?->id === $asset->id) {
                 return $this->asSuccess();
             }
 
-            /** @var Asset|null $conflictingAsset */
-            $conflictingAsset = $this->assets->findAcrossSites()
-                ->status(null)
-                ->folderId($folder->id)
-                ->where(new Lower('assets.filename'), mb_strtolower($filename))
-                ->one();
-
             DB::transaction(function () use ($conflictingAsset, $elements, $asset, $folder, $filename) {
                 if ($conflictingAsset) {
-                    abort_if($conflictingAsset->id === $asset->id, 422, 'An asset cannot replace itself.');
                     Gate::authorize('mergeFile', $conflictingAsset);
                     $filename = $conflictingAsset->getFilename();
                     $conflictingAsset->replaceFileOnDelete = true;

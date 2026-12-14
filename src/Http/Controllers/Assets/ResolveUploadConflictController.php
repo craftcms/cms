@@ -9,7 +9,6 @@ use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
-use CraftCms\Cms\Support\Query;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,11 +47,7 @@ readonly class ResolveUploadConflictController
             abort_if(str_contains($targetFilename, '/') || str_contains($targetFilename, '\\'), 422, 'Invalid filename.');
             abort_unless(pathinfo($targetFilename, PATHINFO_EXTENSION) === $sourceAsset->getExtension(), 422, 'The filename must retain the original file extension.');
 
-            $assetToReplace = $this->assets->findAcrossSites()
-                ->status(null)
-                ->folderId($sourceAsset->folderId)
-                ->filename(Query::escapeParam($targetFilename))
-                ->one();
+            $assetToReplace = $this->assets->findConflictingAsset($sourceAsset->folderId, $targetFilename);
         }
 
         if ($assetToReplace !== null) {

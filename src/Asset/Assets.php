@@ -45,6 +45,7 @@ use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
+use Tpetry\QueryExpressions\Function\String\Lower;
 use WeakMap;
 
 use function CraftCms\Cms\currentUser;
@@ -108,6 +109,15 @@ class Assets
             ->site('*')
             ->preferSites([$preferredSite->id])
             ->unique();
+    }
+
+    public function findConflictingAsset(int $folderId, string $filename): ?Asset
+    {
+        return $this->findAcrossSites()
+            ->status(null)
+            ->folderId($folderId)
+            ->where(new Lower('assets.filename'), mb_strtolower($filename))
+            ->one();
     }
 
     public function getTotalAssets(mixed $criteria = null): int
@@ -200,7 +210,7 @@ class Assets
         $rules->replaceLocation = $asset->newLocation = "{folder:$folderId}$filename";
 
         try {
-            return $this->elements->saveElement($asset);
+            return DB::transaction(fn () => $this->elements->saveElement($asset));
         } finally {
             $rules->replaceLocation = null;
         }
@@ -391,7 +401,7 @@ class Assets
             ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
             ->where('assets.folderId', $folderId)
             ->whereNull('elements.dateDeleted')
-            ->whereLike('assets.filename', $baseFileName.'%.'.$extension)
+            ->whereLike('assets.filename', $baseFileName.'%'.($extension !== '' ? ".$extension" : ''))
             ->pluck('assets.filename');
 
         $potentialConflicts = [];

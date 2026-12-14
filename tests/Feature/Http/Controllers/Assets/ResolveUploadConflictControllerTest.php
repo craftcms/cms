@@ -70,7 +70,7 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
     if ($target === 'asset ID') {
         $parameters['assetId'] = (string) $expectedId;
     } else {
-        $parameters['targetFilename'] = 'document.txt';
+        $parameters['targetFilename'] = $target === 'different case' ? 'Document.txt' : 'document.txt';
     }
 
     postJson(action(ResolveUploadConflictController::class), $parameters)
@@ -79,7 +79,7 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
     expect(Storage::disk('upload-conflicts')->get('document.txt'))->toBe('replacement')
         ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
-})->with(['asset ID', 'asset filename', 'unindexed file']);
+})->with(['asset ID', 'asset filename', 'different case', 'unindexed file']);
 
 it('preserves both files when the target filename cleans to the source name', function () {
     $source = AssetModel::factory()->createElement([
