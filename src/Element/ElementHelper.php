@@ -315,6 +315,21 @@ class ElementHelper
     }
 
     /**
+     * Returns whether any of the given elements has recorded changes on any site.
+     *
+     * @internal
+     *
+     * @param  int[]  $elementIds
+     */
+    public static function hasTrackedChanges(array $elementIds): bool
+    {
+        return $elementIds && (
+            DB::table(Table::CHANGEDATTRIBUTES)->whereIn('elementId', $elementIds)->exists() ||
+            DB::table(Table::CHANGEDFIELDS)->whereIn('elementId', $elementIds)->exists()
+        );
+    }
+
+    /**
      * Returns whether the given element is editable by the current user, taking user permissions into account.
      */
     public static function isElementEditable(ElementInterface $element): bool

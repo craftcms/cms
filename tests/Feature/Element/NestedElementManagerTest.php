@@ -23,6 +23,7 @@ use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
 use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
@@ -1287,6 +1288,36 @@ it('duplicates nested entries into a new site without losing existing site conte
         ->and($newSiteNested)->toHaveCount(1)
         ->and($newSiteNested[0]->title)->toBe('Default site content')
         ->and($newSiteNested[0]->id)->not->toBe($defaultSiteNested[0]->id);
+});
+
+it('keeps a shared nested draft edited only on another site when merging a live deletion', function () {
+    $this->freezeSecond();
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    $blockType = EntryTypeModel::factory()->create([
+        'handle' => 'block',
+        'hasTitleField' => true,
+        'titleTranslationMethod' => TranslationMethod::Site->value,
+    ]);
+    $type = createMatrixEntryType();
+    $section = SectionModel::factory()->withEntryTypes($type)->withSites($site)->create();
+    $owner = EntryModel::factory()->forSection($section)->forEntryType($type)
+        ->withField('matrixField', Matrix::class, ['entryTypes' => [$blockType->id]], value: [
+            'new1' => ['type' => 'block', 'title' => 'Original'],
+        ])->createElementWithFields()->element;
+    $block = $owner->matrixField->one();
+    $draft = app(Drafts::class)->createDraft($owner, auth()->id());
+    $localized = EntryElement::find()->draftId($draft->draftId)->siteId($site->id)->status(null)->one();
+    $localized->setFieldValue('matrixField', [$block->id => ['title' => 'Edited']]);
+    $elements = app(Elements::class);
+    expect($elements->saveElement($localized))->toBeTrue();
+    $titles = fn () => EntryElement::find()->ownerId($draft->id)->siteId([$owner->siteId, $site->id])->status(null)->pluck('title', 'siteId')->all();
+    expect($titles())->toMatchArray([$owner->siteId => 'Original', $site->id => 'Edited']);
+
+    $this->travel(1)->second();
+    expect($elements->deleteElement($block))->toBeTrue();
+    $elements->mergeCanonicalChanges(EntryElement::find()->draftId($draft->draftId)->status(null)->one());
+    expect($titles())->toMatchArray([$owner->siteId => 'Original', $site->id => 'Edited']);
 });
 
 it('keeps other sites’ nested entries in required fields when merging canonical changes and applying a draft', function () {

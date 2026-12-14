@@ -33,6 +33,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Exceptions\ElementNotFoundException;
 use CraftCms\Cms\Element\Queries\Exceptions\QueryAbortedException;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Search\Search;
@@ -717,6 +718,7 @@ readonly class ElementWrites
                         ! $element->mergingCanonicalChanges
                     ) {
                         $siteElements[$element->siteId] = $element;
+                        $unchangedStructure = $trackChanges ? $this->unchangedNestedStructure($element, $dirtyFields) : [];
                         $this->afterPropagate($element, $isNewElement, $siteElements);
                         BulkOps::trackElement($element);
                     }
@@ -807,6 +809,10 @@ readonly class ElementWrites
 
                     if ($fieldLayout) {
                         foreach ($dirtyFields as $fieldHandle) {
+                            // The children have now been saved, so their own edits are recorded.
+                            if (isset($unchangedStructure[$fieldHandle]) && ! ElementHelper::hasTrackedChanges($unchangedStructure[$fieldHandle])) {
+                                continue;
+                            }
                             if (($field = $fieldLayout->getFieldByHandle($fieldHandle)) !== null) {
                                 DB::table(Table::CHANGEDFIELDS)
                                     ->upsert([
@@ -847,6 +853,42 @@ readonly class ElementWrites
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
+    }
+
+    /**
+     * Forms post entire containers even when nothing changed. Compare the posted children with
+     * the draft’s own order before saving them, while the original ownership links still exist.
+     *
+     * @param  string[]  $dirtyFields
+     * @return array<string, int[]> The child copy IDs to check for edits, by field handle
+     */
+    private function unchangedNestedStructure(ElementInterface $element, array $dirtyFields): array
+    {
+        if (! $element instanceof NestedElementInterface || ! $element->getPrimaryOwnerId() || ! $element->getIsDerivative()) {
+            return [];
+        }
+
+        $unchanged = [];
+        foreach ($dirtyFields as $handle) {
+            if (! $element->getFieldLayout()?->getFieldByHandle($handle) instanceof ElementContainerFieldInterface) {
+                continue;
+            }
+
+            $value = $element->getFieldValue($handle);
+            if (! $value instanceof ElementQueryInterface || ($children = $value->getResultOverride()) === null) {
+                continue;
+            }
+
+            $before = clone $value;
+            $before->clearResultOverride();
+            $canonicalId = fn (ElementInterface $child) => $child->getCanonicalId();
+            if (array_map($canonicalId, $before->status(null)->drafts(false)->all()) === array_map($canonicalId, $children)) {
+                $copies = array_filter($children, fn (ElementInterface $child) => $child->getIsDerivative());
+                $unchanged[$handle] = array_column($copies, 'id');
+            }
+        }
+
+        return $unchanged;
     }
 
     /**

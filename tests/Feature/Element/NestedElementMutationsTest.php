@@ -305,6 +305,7 @@ it('preserves approval when a canonical merge deletes nested content and its des
     expect($run->fresh()->status)->toBe(WorkflowStatus::Approved);
 
     $this->travel(2)->seconds();
+    expect(Elements::deleteElement($this->children[0]))->toBeTrue();
     expect(Elements::deleteElement($this->owner))->toBeTrue();
     $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
     Elements::mergeCanonicalChanges($draft);
