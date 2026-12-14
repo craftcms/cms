@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers\Assets;
 use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetUploadHandler;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use Illuminate\Http\JsonResponse;
@@ -43,13 +44,28 @@ readonly class ResolveUploadConflictController
         if ($assetId = $request->integer('assetId')) {
             $assetToReplace = $this->assets->getAssetById($assetId);
             abort_unless($assetToReplace !== null, 404, 'Asset not found.');
+            $folder = $assetToReplace->getFolder();
+            $targetFilename = $assetToReplace->getFilename();
         } else {
             abort_if(str_contains($targetFilename, '/') || str_contains($targetFilename, '\\'), 422, 'Invalid filename.');
             abort_unless(pathinfo($targetFilename, PATHINFO_EXTENSION) === $sourceAsset->getExtension(), 422, 'The filename must retain the original file extension.');
-
-            $assetToReplace = $this->assets->findConflictingAsset($sourceAsset->folderId, $targetFilename);
+            $folder = $sourceAsset->getFolder();
         }
 
+        $lock = $this->assets->replacementLock($folder, $targetFilename);
+        abort_unless($lock->get(), 409);
+
+        try {
+            $assetToReplace ??= $this->assets->findConflictingAsset($folder->id, $targetFilename);
+
+            return $this->replace($sourceAsset, $assetToReplace, $targetFilename);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function replace(Asset $sourceAsset, ?Asset $assetToReplace, string $targetFilename): Response
+    {
         if ($assetToReplace !== null) {
             abort_if($assetToReplace->id === $sourceAsset->id, 422, 'An asset cannot replace itself.');
             Gate::authorize('replaceFile', $assetToReplace);

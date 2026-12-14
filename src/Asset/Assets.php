@@ -38,7 +38,9 @@ use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
@@ -111,15 +113,24 @@ class Assets
             ->unique();
     }
 
+    public function replacementLock(VolumeFolder $folder, string $filename): Lock
+    {
+        $volume = $folder->getVolume();
+        $path = mb_strtolower($volume->getSubpath().$folder->path.$filename);
+
+        return Cache::lock('asset-replacement:'.hash('sha256', $volume->getResolvedDisk().':'.$path), 3600);
+    }
+
     public function findConflictingAsset(int $folderId, string $filename): ?Asset
     {
-        return $this->findAcrossSites()
+        $query = $this->findAcrossSites()
             ->status(null)
             ->folderId($folderId)
             ->where(fn (AssetQuery $query) => $query
                 ->where('assets.filename', $filename)
-                ->orWhere(new Lower('assets.filename'), mb_strtolower($filename)))
-            ->one();
+                ->orWhere(new Lower('assets.filename'), mb_strtolower($filename)));
+
+        return $query->one() ?? $query->archived()->one();
     }
 
     public function getTotalAssets(mixed $criteria = null): int

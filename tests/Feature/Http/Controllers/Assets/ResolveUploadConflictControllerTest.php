@@ -6,11 +6,15 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaving;
+use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\Http\Controllers\Assets\ResolveUploadConflictController;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -81,13 +85,15 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
 })->with(['asset ID', 'asset filename', 'different case', 'unindexed file']);
 
-it('keeps the indexed asset when replacing an uppercase Unicode filename', function () {
+it('keeps the indexed asset when replacing a Unicode filename', function (bool $archived) {
     $target = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,
         'folderId' => $this->folder->id,
         'filename' => 'Änderung.txt',
         'kind' => 'text',
     ]);
+    DB::table(Table::ELEMENTS)->where('id', $target->id)->update(['archived' => $archived]);
+    expect(Asset::find()->archived($archived)->id($target->id)->exists())->toBeTrue();
     $disk = Storage::disk('upload-conflicts');
     $disk->put('Änderung.txt', 'original');
 
@@ -98,7 +104,43 @@ it('keeps the indexed asset when replacing an uppercase Unicode filename', funct
 
     expect($disk->get('Änderung.txt'))->toBe('replacement')
         ->and(Asset::findOne($this->source->id))->toBeNull()
-        ->and(Asset::findOne($target->id)?->getPath())->toBe('Änderung.txt');
+        ->and(Asset::find()->archived($archived)->id($target->id)->one()?->getPath())->toBe('Änderung.txt');
+})->with(['active' => false, 'archived' => true]);
+
+it('rejects a competing forced move until an upload rolls back', function () {
+    $other = AssetModel::factory()->createElement([
+        'volumeId' => $this->source->volumeId,
+        'folderId' => $this->folder->id,
+        'filename' => 'other.txt',
+        'kind' => 'text',
+    ]);
+    $disk = Storage::disk('upload-conflicts');
+    $disk->put('other.txt', 'other');
+    $move = fn () => postJson(action([ActionController::class, 'moveAsset']), [
+        'assetId' => $other->id,
+        'filename' => 'document.txt',
+        'force' => true,
+    ]);
+    $competing = null;
+    Event::listen(ElementPersisted::class, function (ElementPersisted $event) use ($move, $disk, &$competing) {
+        if ($event->element->id === $this->source->id && $disk->get('document.txt') === 'replacement') {
+            $competing = $move();
+            throw new RuntimeException('Abort upload');
+        }
+    });
+
+    postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'document.txt',
+    ])->assertServerError();
+
+    $competing->assertConflict();
+    expect($disk->get('document.txt'))->toBe('original')
+        ->and($disk->get('document_1.txt'))->toBe('replacement')
+        ->and($disk->get('other.txt'))->toBe('other');
+    $move()->assertOk();
+    expect($disk->get('document.txt'))->toBe('other')
+        ->and(Asset::findOne($other->id)?->getPath())->toBe('document.txt');
 });
 
 it('preserves both files when the target filename cleans to the source name', function () {

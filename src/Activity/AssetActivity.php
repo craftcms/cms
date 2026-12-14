@@ -31,7 +31,7 @@ class AssetActivity
             throw new LogicException('Only existing asset files can be replaced.');
         }
 
-        return Asset::find()->id($asset->id)->siteId($asset->siteId)->status(null)->one()
+        return Asset::find()->id($asset->id)->siteId($asset->siteId)->status(null)->archived($asset->archived)->one()
             ?? throw new LogicException("Could not load asset $asset->id before replacing its file.");
     }
 

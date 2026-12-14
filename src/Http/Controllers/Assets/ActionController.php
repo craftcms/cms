@@ -106,21 +106,28 @@ readonly class ActionController
 
         if ($request->boolean('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             $filename = $asset->conflictingFilename;
-            $conflictingAsset = $this->assets->findConflictingAsset($folder->id, $filename);
-            if ($conflictingAsset?->id === $asset->id) {
-                return $this->asSuccess();
+            $lock = $this->assets->replacementLock($folder, $filename);
+            abort_unless($lock->get(), 409);
+
+            try {
+                DB::transaction(function () use ($elements, $asset, $folder, $filename) {
+                    $conflictingAsset = $this->assets->findConflictingAsset($folder->id, $filename);
+                    if ($conflictingAsset?->id === $asset->id) {
+                        return;
+                    }
+
+                    if ($conflictingAsset) {
+                        Gate::authorize('mergeFile', $conflictingAsset);
+                        $filename = $conflictingAsset->getFilename();
+                        $conflictingAsset->replaceFileOnDelete = true;
+                        abort_unless($elements->mergeElements($conflictingAsset, $asset), 400);
+                    }
+
+                    abort_unless($this->assets->moveAssetOverFile($asset, $folder->id, $filename), 400);
+                });
+            } finally {
+                $lock->release();
             }
-
-            DB::transaction(function () use ($conflictingAsset, $elements, $asset, $folder, $filename) {
-                if ($conflictingAsset) {
-                    Gate::authorize('mergeFile', $conflictingAsset);
-                    $filename = $conflictingAsset->getFilename();
-                    $conflictingAsset->replaceFileOnDelete = true;
-                    abort_unless($elements->mergeElements($conflictingAsset, $asset), 400);
-                }
-
-                abort_unless($this->assets->moveAssetOverFile($asset, $folder->id, $filename), 400);
-            });
 
             return $this->asSuccess();
         }
