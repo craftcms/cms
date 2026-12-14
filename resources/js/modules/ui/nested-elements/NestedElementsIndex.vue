@@ -55,8 +55,7 @@
   }>();
 
   const owner = inject(NestedOwnerEditorKey, null);
-  const invalidElementIds =
-    owner?.invalidElementIds ?? shallowRef<number[]>([]);
+  const invalidElementIds = owner?.invalidElementIds ?? ref(new Set<number>());
   const controlContext = useNestedElementsControl();
   const container = ref<HTMLElement>();
   const busy = shallowRef(false);
@@ -345,9 +344,9 @@
       event.target.contains(container.value ?? null)
     ) {
       queryState.prevalidate.value = true;
-      invalidElementIds.value = (
-        event as CustomEvent<{ids: number[]}>
-      ).detail.ids;
+      invalidElementIds.value = new Set(
+        (event as CustomEvent<{ids: number[]}>).detail.ids
+      );
     }
   });
 </script>
@@ -371,7 +370,7 @@
       :item-behavior="{
         attrs: (row) => ({'data-nested-id': row.id}),
         hasErrors: (row) =>
-          invalidElementIds.includes(Number(row.id)) ||
+          invalidElementIds.has(Number(row.id)) ||
           hasValidationErrors(row as NestedIndexElement),
       }"
     >

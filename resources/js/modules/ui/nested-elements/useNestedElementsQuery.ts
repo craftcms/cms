@@ -32,7 +32,7 @@ type NestedColumns =
 
 export function useNestedElementsQuery(options: {
   props: () => NestedElementsProps;
-  invalidElementIds?: Ref<number[]>;
+  invalidElementIds?: Ref<Set<number>>;
   busy: Ref<boolean>;
   error: Ref<string>;
   onLoaded: () => Promise<void>;
@@ -56,7 +56,7 @@ export function useNestedElementsQuery(options: {
 
   const prevalidate = shallowRef(Boolean(manager.prevalidate));
   const {invalidElementIds} = options;
-  let submittedIds: number[] | undefined;
+  let submittedIds: Set<number> | undefined;
   const renderedMode = initial.viewState.mode;
   const initialSort = normalizeSort(initial.sort, {withoutScore: true});
   let preferredSort = initialSort;
@@ -100,7 +100,7 @@ export function useNestedElementsQuery(options: {
     requestParams: () => {
       const currentManager = options.props().manager;
       submittedIds = invalidElementIds?.value;
-      if (submittedIds?.length) {
+      if (submittedIds?.size) {
         prevalidate.value = true;
       }
 
@@ -124,16 +124,12 @@ export function useNestedElementsQuery(options: {
     rowReorder: options.rowReorder,
     columns: options.columns,
     onLoaded: async (payload, query) => {
-      // A refresh only revalidates this page, and a newer submission wins.
-      if (submittedIds?.length && invalidElementIds?.value === submittedIds) {
-        const valid = new Set(
-          payload.data
-            .filter((row) => !hasValidationErrors(row))
-            .map((row) => Number(row.id))
-        );
-        const remaining = submittedIds.filter((id) => !valid.has(id));
-        if (remaining.length !== submittedIds.length) {
-          invalidElementIds.value = remaining;
+      // Sibling indexes share a set until the next submission replaces it.
+      if (submittedIds?.size) {
+        for (const row of payload.data) {
+          if (!hasValidationErrors(row)) {
+            submittedIds.delete(Number(row.id));
+          }
         }
       }
       appliedQuery = query;

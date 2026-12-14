@@ -4,7 +4,7 @@ import type {UiPayload} from '@/modules/ui/types';
 
 /** The editor that owns a nested field, including when it lives in a slideout. */
 export interface NestedOwnerEditor {
-  invalidElementIds?: Ref<number[]>;
+  invalidElementIds?: Ref<Set<number>>;
   prepare(
     path: string[],
     context?: NestedOwnerContext

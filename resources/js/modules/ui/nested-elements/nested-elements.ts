@@ -289,9 +289,9 @@ export function hasValidationErrors(element: NestedElement): boolean {
 
 export function markInvalidElements<Entry extends NestedElement>(
   elements: Entry[],
-  invalidIds: number[]
+  invalidIds: ReadonlySet<number>
 ): Entry[] {
-  if (!invalidIds.length) {
+  if (!invalidIds.size) {
     return elements;
   }
 
@@ -303,7 +303,7 @@ export function markInvalidElements<Entry extends NestedElement>(
           ...element.cardAttributes,
           class: normalizeClass([
             element.cardAttributes?.class,
-            {error: invalidIds.includes(element.id)},
+            {error: invalidIds.has(element.id)},
           ]),
         },
       }) as Entry

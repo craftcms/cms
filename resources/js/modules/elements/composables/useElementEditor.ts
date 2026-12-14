@@ -814,7 +814,7 @@ export function useElementEditor({
   }
 
   // A deferred tab can mount after the validation event has fired.
-  const invalidElementIds = shallowRef<number[]>([]);
+  const invalidElementIds = ref(new Set<number>());
   const nestedOwnerEditor: NestedOwnerEditor = {
     invalidElementIds,
     async prepare(path, initialContext) {
@@ -1138,7 +1138,7 @@ export function useElementEditor({
           ? page.flash?.invalidNestedElementIds
           : data?.invalidNestedElementIds;
         if (Array.isArray(ids)) {
-          invalidElementIds.value = ids;
+          invalidElementIds.value = new Set(ids);
           root?.()?.dispatchEvent(
             new CustomEvent('craft:nested-validation', {
               bubbles: true,
@@ -1166,7 +1166,7 @@ export function useElementEditor({
           props.autosaveUrl;
       },
       onSuccess: (data) => {
-        invalidElementIds.value = [];
+        invalidElementIds.value.clear();
         draftElementIds.clear();
         // A save that loaded a newer payload has that payload's errors to show.
         submitted.value = supersedesLoadedErrors();
@@ -1601,7 +1601,7 @@ export function useElementEditor({
       autosave.resetStatus();
       // The errors were the discarded changes' own.
       form.clearErrors();
-      invalidElementIds.value = [];
+      invalidElementIds.value.clear();
       // The draft the autosave pointer names has just been deleted; leaving it
       // set would send the next save at it, and `draftIsProvisional` reads it to
       // decide whether the screen is showing provisional changes.

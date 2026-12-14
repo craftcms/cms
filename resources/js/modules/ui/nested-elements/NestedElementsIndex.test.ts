@@ -1,4 +1,4 @@
-import {createApp, h, nextTick, provide, shallowRef} from 'vue';
+import {createApp, h, nextTick, provide, ref} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import type {ActionItemButton} from '@/common/types';
 import {
@@ -180,7 +180,7 @@ describe('NestedElementsIndex', () => {
     });
 
     const owner = {
-      invalidElementIds: shallowRef<number[]>([]),
+      invalidElementIds: ref(new Set<number>()),
       prepare: vi.fn<() => Promise<NestedOwnerContext>>(async () => ({
         ownerId: 91,
         ownerIsDerivative: true,
@@ -288,7 +288,7 @@ describe('NestedElementsIndex', () => {
         [element(13)],
       ],
     });
-    owner.invalidElementIds.value = [11, 12, 13];
+    owner.invalidElementIds.value = new Set([11, 12, 13]);
     await nextTick();
     expect(root.querySelectorAll('[data-nested-id].error')).toHaveLength(2);
 
@@ -301,7 +301,7 @@ describe('NestedElementsIndex', () => {
     expect(
       root.querySelector('[data-nested-id="12"] [aria-label="Error"]')
     ).not.toBeNull();
-    expect(owner.invalidElementIds.value).toEqual([12, 13]);
+    expect([...owner.invalidElementIds.value]).toEqual([12, 13]);
     expect(indexRequests()[0]?.prevalidate).toBe(true);
   });
 
