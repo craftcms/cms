@@ -399,7 +399,7 @@ readonly class Drafts
 
             if ($canonical !== $draft) {
                 // Merge in any attribute & field values that were updated in the canonical element, but not the draft
-                if ($draft::trackChanges() && ElementHelper::isOutdated($draft)) {
+                if ($draft::trackChanges() && ElementHelper::needsMergeBeforePublishing($draft)) {
                     $this->elements->mergeCanonicalChanges($draft);
                 }
 
