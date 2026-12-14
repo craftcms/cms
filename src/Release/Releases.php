@@ -25,6 +25,7 @@ use CraftCms\Cms\Release\Exceptions\EarlyPublicationFailed;
 use CraftCms\Cms\Release\Exceptions\ReleaseDeletionRetry;
 use CraftCms\Cms\Release\Exceptions\ReleaseException;
 use CraftCms\Cms\Release\Exceptions\ReleaseNotDue;
+use CraftCms\Cms\Release\Exceptions\ReleasePublicationRetry;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Models\ReleaseItem;
 use CraftCms\Cms\Release\Notifications\ReleaseFailed;
@@ -536,8 +537,7 @@ class Releases
         $draftId = $this->draftId($draft);
 
         try {
-            return DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply): mixed {
-                $this->lockCanonicals([$draft->getCanonicalId()]);
+            return $this->withElementLocks([$draft->getCanonicalId()], fn (): mixed => DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply): mixed {
                 $release = $this->lockRelease($releaseId);
                 $this->ensureEditable($release);
                 $item = ReleaseItem::query()
@@ -568,7 +568,7 @@ class Releases
                 $this->unscheduleIfEmpty($release);
 
                 return $response;
-            });
+            }));
         } catch (EarlyPublicationFailed $exception) {
             return $exception->response;
         }
@@ -606,8 +606,27 @@ class Releases
      */
     private function publishReleaseInTransaction(Release $release, bool $scheduledExecution, ?CraftUser $actor): array
     {
-        return DB::transaction(function () use ($release, $scheduledExecution, $actor): array {
-            $this->lockCanonicals(ReleaseItem::query()->where('releaseId', $release->id)->pluck('canonicalId')->all());
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $canonicalIds = ReleaseItem::query()->where('releaseId', $release->id)->pluck('canonicalId')
+                ->filter()->map(fn ($id): int => (int) $id)->all();
+
+            try {
+                return $this->withElementLocks($canonicalIds, fn (): array => $this->publishLockedRelease($release, $scheduledExecution, $actor, $canonicalIds));
+            } catch (ReleasePublicationRetry) {
+                continue;
+            }
+        }
+
+        throw new ReleaseException(t('Release membership changed while publishing the release. Try again.'));
+    }
+
+    /**
+     * @param  int[]  $canonicalIds  the members whose locks are held
+     * @return array{Release|null, Release|null, Throwable|null}
+     */
+    private function publishLockedRelease(Release $release, bool $scheduledExecution, ?CraftUser $actor, array $canonicalIds): array
+    {
+        return DB::transaction(function () use ($release, $scheduledExecution, $actor, $canonicalIds): array {
             $release = $this->lockRelease($release->id);
             if ($scheduledExecution && $release->status !== ReleaseStatus::Scheduled) {
                 throw new ReleaseNotDue(t('The release is no longer scheduled.'));
@@ -622,6 +641,11 @@ class Releases
             }
 
             $items = $this->lockReleaseDrafts($release);
+
+            // A draft attached while this waited for the members' locks
+            if (array_diff($items->pluck('canonicalId')->filter()->map(fn ($id): int => (int) $id)->all(), $canonicalIds)) {
+                throw new ReleasePublicationRetry;
+            }
 
             if ($actor !== null && ! $actor->can('publishReleases')) {
                 throw new ReleaseException(t('You are not allowed to publish releases.'), Response::HTTP_FORBIDDEN);
@@ -689,10 +713,7 @@ class Releases
     /** @param Collection<int, ReleaseItem> $items */
     private function executePublication(Release $release, Collection $items): Release
     {
-        $rootIds = $items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->all();
-        // Members attached since publication began aren't locked yet
-        $this->lockCanonicals($rootIds);
-        $this->lockRootIds(...$rootIds);
+        $this->lockRootIds(...$items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->all());
 
         if ($items->isEmpty()) {
             throw new ReleaseException(t('The release has no drafts.'));
@@ -1014,21 +1035,40 @@ class Releases
     }
 
     /**
-     * Waits for other writes to the given canonical elements, and locks them until the transaction ends.
+     * Runs a callback while holding the locks of the given canonical elements and the elements nested in them.
      *
-     * Call it before locking any rows. Writes to an element take its lock before they lock rows, so taking them in
-     * the other order could deadlock with them. Taking them in ID order keeps publications from deadlocking.
+     * Call it before opening a transaction. Writes to an element take its lock before they lock rows, and a
+     * transaction’s reads could miss writes that finished while it waited. Taking the locks in ID order keeps
+     * publications from deadlocking with each other.
      *
-     * @param  array<int|string|null>  $canonicalIds
+     * @template T
+     *
+     * @param  array<int|null>  $canonicalIds
+     * @param  Closure(): T  $callback
+     * @return T
      */
-    private function lockCanonicals(array $canonicalIds): void
+    private function withElementLocks(array $canonicalIds, Closure $callback): mixed
     {
-        $canonicalIds = array_values(array_unique(array_map(intval(...), array_filter($canonicalIds))));
-        sort($canonicalIds);
+        $ids = array_values(array_filter($canonicalIds));
+        $unresolvedIds = $ids;
 
-        foreach ($canonicalIds as $canonicalId) {
-            app(ElementLocks::class)->withLock($canonicalId, fn () => null, waitSeconds: 10);
+        // Publishing merges changes to nested elements, such as Matrix entries, into the draft's copies
+        while ($unresolvedIds !== []) {
+            $unresolvedIds = array_values(array_diff(
+                DB::table(Table::ELEMENTS_OWNERS)->whereIn('ownerId', $unresolvedIds)->pluck('elementId')->map(fn ($id): int => (int) $id)->all(),
+                $ids,
+            ));
+            array_push($ids, ...$unresolvedIds);
         }
+
+        $ids = array_unique($ids);
+        rsort($ids);
+
+        foreach ($ids as $id) {
+            $callback = fn (): mixed => app(ElementLocks::class)->withLock($id, $callback, waitSeconds: 10);
+        }
+
+        return $callback();
     }
 
     private function lockRootIds(int ...$rootIds): void
