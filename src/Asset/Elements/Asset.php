@@ -4292,9 +4292,9 @@ CSS,
             throw new FileException(t('There was an error relocating the file.'));
         }
 
-        if (! $isNew && ($this->uploadSource !== null || $tempPath !== null)) {
+        if (($this->uploadSource !== null || $tempPath !== null) && (! $isNew || AssetsService::hasPendingOverwrites())) {
             $this->backupFile($newDisk, $newPath);
-            if (! $sameFile && $oldDisk !== null && $oldPath !== null) {
+            if (! $isNew && ! $sameFile && $oldDisk !== null && $oldPath !== null) {
                 $this->backupFile($oldDisk, $oldPath);
             }
         }

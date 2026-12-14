@@ -19,6 +19,7 @@ use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Filesystem\Data\UploadedFile;
+use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\Image\Data\ImageColors;
 use CraftCms\Cms\Image\Data\ImageMetadata;
 use CraftCms\Cms\Site\Models\Site as SiteModel;
@@ -34,6 +35,7 @@ use League\Flysystem\Filesystem as Flysystem;
 use League\Flysystem\Local\LocalFilesystemAdapter as LocalFlysystemAdapter;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\postJson;
 
 beforeEach(function () {
     config()->set('filesystems.disks.asset-ingest-source', [
@@ -116,6 +118,40 @@ it('does not ingest a file into a destination reserved for replacement', functio
         ->and($result->asset->errors()->has('newLocation'))->toBeTrue()
         ->and(Asset::find()->folderId($this->folder->id)->exists())->toBeFalse();
     Storage::disk('asset-ingest-destination')->assertMissing('Proof-Of-Address.txt');
+});
+
+it('restores a moved file when a new upload reused its path before rollback', function () {
+    actingAs(UserElement::findOne());
+    $disk = Storage::disk('asset-ingest-destination');
+    $upload = fn (string $contents) => app(AssetUploadHandler::class)->ingest(new AssetIngest(
+        source: ($this->source)("$contents.txt", $contents),
+        filename: 'a.txt',
+        mimeType: 'text/plain',
+        folder: $this->folder,
+        sanitizeOnUpload: false,
+    ));
+    $original = $upload('original')->asset;
+    $disk->put('b.txt', 'destination');
+
+    DB::beginTransaction();
+    try {
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $original->id,
+            'filename' => 'b.txt',
+            'force' => true,
+        ])->assertOk();
+        $new = $upload('incoming');
+        expect($new->status)->toBe(AssetIngestStatus::Saved)
+            ->and($disk->get('a.txt'))->toBe('incoming')
+            ->and($disk->get('b.txt'))->toBe('original');
+    } finally {
+        DB::rollBack();
+    }
+
+    expect($disk->get('a.txt'))->toBe('original')
+        ->and($disk->get('b.txt'))->toBe('destination')
+        ->and(Asset::findOne($original->id)?->getPath())->toBe('a.txt')
+        ->and(Asset::findOne($new->asset->id))->toBeNull();
 });
 
 it('holds upload reservations through the outer transaction and reuses them for duplicate names', function (bool $commit) {
