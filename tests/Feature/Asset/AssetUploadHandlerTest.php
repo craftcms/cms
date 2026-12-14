@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Analysis\Data\ImageAnalysis;
 use CraftCms\Cms\Asset\Analysis\Jobs\AnalyzeImage;
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Asset\Data\AssetIngest;
 use CraftCms\Cms\Asset\Data\VolumeFolder;
@@ -94,6 +95,27 @@ it('ingests a filesystem-backed file without an HTTP request', function () {
         ->and($asset->getMimeType())->toBe('text/plain')
         ->and($asset->uploaderId)->toBe($uploader->id)
         ->and(Storage::disk('asset-ingest-destination')->get($asset->getPath()))->toBe('asset contents');
+});
+
+it('does not ingest a file into a destination reserved for replacement', function () {
+    $lock = app(Assets::class)->replacementLock($this->folder, 'Proof-Of-Address.txt');
+    expect($lock->get())->toBeTrue();
+    try {
+        $result = app(AssetUploadHandler::class)->ingest(new AssetIngest(
+            source: ($this->source)('incoming.txt', 'upload'),
+            filename: 'Proof Of Address.txt',
+            mimeType: 'text/plain',
+            folder: $this->folder,
+            sanitizeOnUpload: false,
+        ));
+    } finally {
+        $lock->release();
+    }
+
+    expect($result->status)->toBe(AssetIngestStatus::Invalid)
+        ->and($result->asset->errors()->has('newLocation'))->toBeTrue()
+        ->and(Asset::find()->folderId($this->folder->id)->exists())->toBeFalse();
+    Storage::disk('asset-ingest-destination')->assertMissing('Proof-Of-Address.txt');
 });
 
 it('saves and returns a prepared asset with its metadata and field values', function () {

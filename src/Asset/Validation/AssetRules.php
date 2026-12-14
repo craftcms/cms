@@ -38,9 +38,9 @@ class AssetRules extends ElementRules
     public ?string $replaceLocation = null;
 
     /**
-     * @internal Acquire the move lock after filename listeners run, before checking for conflicts.
+     * @internal Reserve the destination after filename listeners run, before checking for conflicts.
      *
-     * @var (Closure(string): void)|null
+     * @var (Closure(string): bool)|null
      */
     public ?Closure $lockDestination = null;
 

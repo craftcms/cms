@@ -202,7 +202,7 @@ readonly class AssetUploadHandler
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
-        if (! $this->elements->saveElement($asset)) {
+        if (! $this->saveUpload($asset, $folder)) {
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
@@ -236,7 +236,7 @@ readonly class AssetUploadHandler
                 $asset->avoidFilenameConflicts = false;
                 $asset->ruleset->useScenario(AssetRules::SCENARIO_MOVE);
 
-                if (! $this->elements->saveElement($asset)) {
+                if (! $this->saveUpload($asset, $destinationFolder)) {
                     $this->elements->deleteElement($asset, true);
 
                     return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
@@ -264,6 +264,32 @@ readonly class AssetUploadHandler
             : null;
 
         return new AssetIngestResult(AssetIngestStatus::Saved, $asset, $conflictingAsset);
+    }
+
+    private function saveUpload(Asset $asset, VolumeFolder $folder): bool
+    {
+        /** @var AssetRules $rules */
+        $rules = $asset->ruleset;
+        $locks = [];
+        $rules->lockDestination = function (string $filename) use ($folder, &$locks): bool {
+            $lock = $this->assets->replacementLock($folder, $filename);
+            if (! $lock->get()) {
+                return false;
+            }
+
+            $locks[] = $lock;
+
+            return true;
+        };
+
+        try {
+            return $this->elements->saveElement($asset);
+        } finally {
+            $rules->lockDestination = null;
+            foreach ($locks as $lock) {
+                $lock->release();
+            }
+        }
     }
 
     /**

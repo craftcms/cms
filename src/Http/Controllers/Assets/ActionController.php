@@ -101,11 +101,13 @@ readonly class ActionController
         /** @var AssetRules $rules */
         $rules = $asset->ruleset;
         $lock = null;
-        $rules->lockDestination = function (string $filename) use ($folder, $rules, &$lock): void {
+        $rules->lockDestination = function (string $filename) use ($folder, $rules, &$lock): bool {
             $destination = $this->assets->replacementLock($folder, $filename);
             abort_unless($destination->get(), 409);
             $lock = $destination;
             $rules->lockDestination = null;
+
+            return true;
         };
 
         try {

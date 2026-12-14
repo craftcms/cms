@@ -78,9 +78,10 @@ readonly class AssetLocationRule implements ValidationRule
         }
 
         $filename = AssetsHelper::prepareAssetName($filename);
-        if ($this->lockDestination !== null) {
-            ($this->lockDestination)($filename);
+        if (! $this->reserve($filename, $fail)) {
+            return;
         }
+
         $suggestedFilename = AssetsService::getNameReplacementInFolder($filename, $folderId);
 
         if ($suggestedFilename !== $filename) {
@@ -97,9 +98,24 @@ readonly class AssetLocationRule implements ValidationRule
 
                 return;
             }
+
+            if (! $this->reserve($suggestedFilename, $fail)) {
+                return;
+            }
         }
 
         $this->asset->{$attribute} = "{folder:$folderId}$suggestedFilename";
+    }
+
+    private function reserve(string $filename, Closure $fail): bool
+    {
+        if ($this->lockDestination === null || ($this->lockDestination)($filename)) {
+            return true;
+        }
+
+        $fail(t('Couldn’t save {type}.', ['type' => Asset::displayName()]));
+
+        return false;
     }
 
     /**
