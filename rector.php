@@ -117,9 +117,9 @@ return RectorConfig::configure()
             __DIR__ . '/src/helpers/FileHelper.php',
         ],
 
-        // the trait expects nested elements, Entry passes any elements
+        // Entry passes any elements to the trait method
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class => [
-            __DIR__ . '/src/elements/Entry.php',
+            __DIR__ . '/src/base/NestedElementTrait.php',
         ],
 
         // promotion would rename constructor params, drop @since tags or section comments
