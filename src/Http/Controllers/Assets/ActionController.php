@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\Assets;
-use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Volumes;
@@ -82,6 +81,7 @@ readonly class ActionController
     {
         $request->validate([
             'assetId' => ['required'],
+            'filename' => ['nullable', 'string'],
         ]);
 
         $assetId = $request->input('assetId');
@@ -97,40 +97,47 @@ readonly class ActionController
 
         Gate::authorize('moveFile', [$asset, $folder]);
 
-        if ($request->boolean('force')) {
+        if ($this->assets->moveAsset($asset, $folder, $filename)) {
+            return $this->asSuccess();
+        }
+
+        if (! $asset->errors()->has('newLocation') || $asset->errors()->count() > 1) {
+            return $this->asModelFailure($asset);
+        }
+
+        if ($request->boolean('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
+            $filename = $asset->conflictingFilename;
+            if ($folder->id === $asset->folderId && $filename === $asset->getFilename()) {
+                return $this->asSuccess();
+            }
+
             /** @var Asset|null $conflictingAsset */
-            $conflictingAsset = Asset::find()
-                ->select(['elements.id', 'assets.volumeId', 'assets.uploaderId'])
+            $conflictingAsset = $this->assets->findAcrossSites()
+                ->status(null)
                 ->folderId($folder->id)
-                ->filename(Query::escapeParam($asset->getFilename()))
-                ->site('*')
-                ->unique()
+                ->filename(Query::escapeParam($filename))
                 ->one();
 
-            if ($conflictingAsset) {
-                Gate::authorize('mergeFile', $conflictingAsset);
+            DB::transaction(function () use ($conflictingAsset, $elements, $asset, $folder, $filename) {
+                if ($conflictingAsset) {
+                    abort_if($conflictingAsset->id === $asset->id, 422, 'An asset cannot replace itself.');
+                    Gate::authorize('mergeFile', $conflictingAsset);
+                    $conflictingAsset->replaceFileOnDelete = true;
+                    abort_unless($elements->mergeElements($conflictingAsset, $asset), 400);
+                }
 
-                $elements->mergeElementsByIds($conflictingAsset->id, $asset->id);
-            } else {
-                $volume = $folder->getVolume();
-                $volume->sourceDisk()->delete(rtrim($folder->path, '/').'/'.$asset->getFilename());
-            }
+                abort_unless($this->assets->moveAssetOverFile($asset, $folder->id, $filename), 400);
+            });
+
+            return $this->asSuccess();
         }
 
-        $result = $this->assets->moveAsset($asset, $folder, $filename);
-
-        if (! $result) {
-            [, $filename] = AssetsHelper::parseFileLocation($asset->newLocation);
-
-            return new JsonResponse([
-                'conflict' => $asset->errors()->first('newLocation'),
-                'suggestedFilename' => $asset->suggestedFilename,
-                'filename' => $filename,
-                'assetId' => $asset->id,
-            ]);
-        }
-
-        return $this->asSuccess();
+        return new JsonResponse([
+            'conflict' => $asset->errors()->first('newLocation'),
+            'suggestedFilename' => $asset->suggestedFilename,
+            'filename' => $asset->conflictingFilename ?? $filename,
+            'assetId' => $asset->id,
+        ]);
     }
 
     public function downloadAsset(Request $request): Response

@@ -6,10 +6,12 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
+use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Http\Controllers\Assets\ResolveUploadConflictController;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -78,6 +80,54 @@ it('resolves a conflict using an already uploaded asset', function (string $targ
         ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
     Storage::disk('upload-conflicts')->assertMissing('document_1.txt');
 })->with(['asset ID', 'asset filename', 'unindexed file']);
+
+it('preserves both files when the target filename cleans to the source name', function () {
+    $source = AssetModel::factory()->createElement([
+        'volumeId' => $this->source->volumeId,
+        'folderId' => $this->folder->id,
+        'filename' => 'In-Progress.png',
+    ]);
+    $disk = Storage::disk('upload-conflicts');
+    $disk->put('In-Progress.png', 'indexed');
+    $disk->put('In Progress.png', 'unindexed');
+
+    $response = postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $source->id,
+        'targetFilename' => 'In Progress.png',
+    ]);
+
+    expect($disk->get('In Progress.png'))->toBe('unindexed')
+        ->and($disk->get('In-Progress.png'))->toBe('indexed')
+        ->and(Asset::findOne($source->id)?->getPath())->toBe('In-Progress.png');
+    $response->assertBadRequest();
+});
+
+it('keeps both files when a replacement is canceled', function (bool $indexed) {
+    if ($indexed) {
+        $target = AssetModel::factory()->createElement([
+            'volumeId' => $this->source->volumeId,
+            'folderId' => $this->folder->id,
+            'filename' => 'document.txt',
+            'kind' => 'text',
+        ]);
+    }
+    Event::listen(ElementSaving::class, function (ElementSaving $event) {
+        $event->isValid = false;
+    });
+
+    $response = postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'targetFilename' => 'document.txt',
+    ]);
+
+    expect(Storage::disk('upload-conflicts')->get('document.txt'))->toBe('original')
+        ->and(Storage::disk('upload-conflicts')->get('document_1.txt'))->toBe('replacement')
+        ->and(Asset::findOne($this->source->id)?->getPath())->toBe('document_1.txt');
+    if ($indexed) {
+        expect(Asset::findOne($target->id)?->getPath())->toBe('document.txt');
+    }
+    $response->assertBadRequest();
+})->with(['indexed' => true, 'unindexed' => false]);
 
 it('checks replacement permissions for both assets', function (string $deniedAsset) {
     $target = AssetModel::factory()->createElement([

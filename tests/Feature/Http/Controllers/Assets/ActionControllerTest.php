@@ -6,10 +6,13 @@ use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -63,6 +66,114 @@ describe('moveAsset', function () {
     it('validates move asset input', function () {
         postJson(action([ActionController::class, 'moveAsset']))
             ->assertJsonValidationErrors(['assetId']);
+    });
+
+    it('keeps the moved asset and file when retrying a forced move', function () {
+        $disk = Storage::fake('test-disk');
+        $folder = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $asset = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'In-Progress.png',
+        ]);
+        $disk->put('In-Progress.png', 'source');
+        $params = ['assetId' => $asset->id, 'folderId' => $folder->id, 'force' => true];
+
+        for ($i = 0; $i < 2; $i++) {
+            postJson(action([ActionController::class, 'moveAsset']), $params)->assertOk()->assertJsonMissingPath('conflict');
+            expect([$disk->get('Banners/In-Progress.png'), Asset::findOne($asset->id)?->folderId])->toBe(['source', $folder->id]);
+        }
+    });
+
+    it('treats a rename to the current basename as a no-op', function () {
+        $disk = Storage::fake('test-disk');
+        $asset = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'In-Progress.png',
+        ]);
+        $disk->put('In-Progress.png', 'source');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $asset->id,
+            'filename' => 'In-Progress',
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        expect($disk->get('In-Progress.png'))->toBe('source')
+            ->and(Asset::findOne($asset->id)?->getPath())->toBe('In-Progress.png');
+    });
+
+    it('only replaces the cleaned destination of a forced move', function (bool $indexed) {
+        $disk = Storage::fake('test-disk');
+        $trash = Storage::fake('move-trash');
+        Cms::config()->assets->trashDisk('move-trash');
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);
+        $source = $factory->createElement(['folderId' => $banners->id, 'filename' => 'photo.png']);
+        $other = $factory->createElement(['filename' => 'photo.png']);
+        $target = $indexed ? $factory->createElement(['filename' => 'My-Photo.png']) : null;
+        $disk->put('Banners/photo.png', 'source');
+        $disk->put('photo.png', 'unrelated');
+        $disk->put('My-Photo.png', 'original');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'My Photo.png',
+            'force' => true,
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        $disk->assertMissing('Banners/photo.png');
+        expect($disk->get('photo.png'))->toBe('unrelated')
+            ->and(Asset::findOne($other->id)?->getPath())->toBe('photo.png')
+            ->and($disk->get('My-Photo.png'))->toBe('source')
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('My-Photo.png');
+        if ($target) {
+            expect(Asset::findOne($target->id))->toBeNull()
+                ->and($trash->get("$target->id.png"))->toBe('original');
+        }
+    })->with(['indexed' => true, 'unindexed' => false]);
+
+    it('preserves both assets when a forced rename fails validation', function () {
+        $disk = Storage::fake('test-disk');
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
+        $source = $factory->createElement(['folderId' => $banners->id]);
+        $other = $factory->createElement(['folderId' => $this->folder->id]);
+        $disk->put('Banners/photo.png', 'source');
+        $disk->put('photo.png', 'unrelated');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'invalid.exe',
+            'force' => true,
+        ])->assertOk()->assertJsonPath('assetId', $source->id)->assertJsonStructure(['conflict']);
+
+        expect($disk->get('photo.png'))->toBe('unrelated')
+            ->and(Asset::findOne($other->id)?->getPath())->toBe('photo.png')
+            ->and($disk->get('Banners/photo.png'))->toBe('source')
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('Banners/photo.png');
+    });
+
+    it('keeps the destination and both records if the source file is missing', function () {
+        $disk = Storage::fake('test-disk');
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
+        $source = $factory->createElement(['folderId' => $banners->id]);
+        $target = $factory->createElement(['folderId' => $this->folder->id]);
+        $disk->put('photo.png', 'original');
+
+        $this->withoutExceptionHandling();
+        expect(fn () => postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'force' => true,
+        ]))->toThrow(FilesystemException::class);
+
+        expect($disk->get('photo.png'))->toBe('original')
+            ->and(Asset::findOne($target->id)?->getPath())->toBe('photo.png')
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('Banners/photo.png');
     });
 
     it('replaces a conflicting asset when forced', function () {

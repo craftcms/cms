@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\Assets;
+use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
@@ -48,6 +49,7 @@ readonly class ResolveUploadConflictController
             abort_unless(pathinfo($targetFilename, PATHINFO_EXTENSION) === $sourceAsset->getExtension(), 422, 'The filename must retain the original file extension.');
 
             $assetToReplace = $this->assets->findAcrossSites()
+                ->status(null)
                 ->folderId($sourceAsset->folderId)
                 ->filename(Query::escapeParam($targetFilename))
                 ->one();
@@ -64,10 +66,9 @@ readonly class ResolveUploadConflictController
 
             $this->elements->deleteElement($sourceAsset);
         } else {
-            $sourceAsset->getVolume()->sourceDisk()->delete(rtrim((string) $sourceAsset->folderPath, '/').'/'.$targetFilename);
-            $sourceAsset->newFilename = $targetFilename;
+            abort_unless(AssetsHelper::prepareAssetName($targetFilename) === $targetFilename, 400, 'Invalid filename.');
 
-            if (! $this->elements->saveElement($sourceAsset)) {
+            if (! $this->assets->moveAssetOverFile($sourceAsset, $sourceAsset->folderId, $targetFilename)) {
                 return $this->asModelFailure($sourceAsset);
             }
         }

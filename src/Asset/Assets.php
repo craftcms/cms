@@ -149,7 +149,13 @@ class Assets
         $asset->uploaderId = currentUser()?->getCraftUserId();
         $asset->avoidFilenameConflicts = true;
         $asset->ruleset->useScenario(AssetRules::SCENARIO_REPLACE);
-        $this->elements->saveElement($asset);
+        if (! $this->elements->saveElement($asset)) {
+            if ($asset->errors()->isEmpty()) {
+                $asset->errors()->add('filename', t('Couldn’t save {type}.', ['type' => Asset::displayName()]));
+            }
+
+            return;
+        }
 
         event(new AssetReplaced(
             asset: $asset,
@@ -159,6 +165,7 @@ class Assets
 
     public function moveAsset(Asset $asset, VolumeFolder $folder, string $filename = ''): bool
     {
+        $filename = $asset->filenameWithExtension($filename);
         $folderChanging = $asset->folderId != $folder->id;
         $filenameChanging = $filename !== '' && $filename !== $asset->getFilename();
 
@@ -178,6 +185,25 @@ class Assets
         }
 
         return $this->elements->saveElement($asset);
+    }
+
+    /**
+     * Let the filesystem overwrite the authorized destination as part of the move.
+     * Deleting it first would lose the file if validation or the move failed.
+     *
+     * @internal The filename must already be cleaned and authorized for replacement.
+     */
+    public function moveAssetOverFile(Asset $asset, int $folderId, string $filename): bool
+    {
+        /** @var AssetRules $rules */
+        $rules = $asset->ruleset;
+        $rules->replaceLocation = $asset->newLocation = "{folder:$folderId}$filename";
+
+        try {
+            return $this->elements->saveElement($asset);
+        } finally {
+            $rules->replaceLocation = null;
+        }
     }
 
     /**

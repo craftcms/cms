@@ -32,6 +32,7 @@ readonly class AssetLocationRule implements ValidationRule
         private string|array|null $allowedExtensions = null,
         private ?string $disallowedExtension = null,
         private ?string $filenameConflict = null,
+        private ?string $replaceLocation = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -68,6 +69,10 @@ readonly class AssetLocationRule implements ValidationRule
                 $fail,
             );
 
+            return;
+        }
+
+        if ($value === $this->replaceLocation) {
             return;
         }
 

@@ -34,6 +34,8 @@ class AssetRules extends ElementRules
 
     public const string SCENARIO_REPLACE = 'replace';
 
+    public ?string $replaceLocation = null;
+
     /** @return array<string, list<array<int, object|string>|Closure|object|string>> */
     #[Override]
     public function rules(): array
@@ -69,12 +71,11 @@ class AssetRules extends ElementRules
         $rules['newLocation'] = [
             'nullable',
             Rule::requiredIf($this->inScenarios(self::SCENARIO_CREATE, self::SCENARIO_MOVE, self::SCENARIO_FILEOPS)),
-            Rule::when(! $this->inScenarios(self::SCENARIO_MOVE), [
-                new AssetLocationRule($this->subject),
-            ]),
-            Rule::when($this->inScenarios(self::SCENARIO_MOVE), [
-                new AssetLocationRule($this->subject, allowedExtensions: '*'),
-            ]),
+            new AssetLocationRule(
+                $this->subject,
+                allowedExtensions: $this->inScenarios(self::SCENARIO_MOVE) ? '*' : null,
+                replaceLocation: $this->replaceLocation,
+            ),
         ];
 
         $rules['tempFilePath'] = [

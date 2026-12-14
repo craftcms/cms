@@ -410,6 +410,9 @@ class Asset extends Element
      */
     public bool $keepFileOnDelete = false;
 
+    /** A move will overwrite this file. Keep its trash copy, but never unlink the replacement. */
+    public bool $replaceFileOnDelete = false;
+
     /**
      * Whether the asset is in the trash and its file already left its volume, so deleting it again shouldn’t touch
      * whatever file is at its path now.
@@ -2434,6 +2437,15 @@ class Asset extends Element
         return pathinfo($this->_filename, PATHINFO_FILENAME);
     }
 
+    public function filenameWithExtension(string $filename): string
+    {
+        if ($filename !== '' && pathinfo($filename, PATHINFO_EXTENSION) === '' && $this->getExtension() !== '') {
+            return rtrim($filename, '.').'.'.$this->getExtension();
+        }
+
+        return $filename;
+    }
+
     /**
      * Sets the filename (with extension).
      */
@@ -3571,6 +3583,7 @@ CSS,
         unset(
             $names['avoidFilenameConflicts'],
             $names['keepFileOnDelete'],
+            $names['replaceFileOnDelete'],
             $names['previewText'],
             $names['sanitizeOnUpload'],
             $names['uploadAnalysis'],
@@ -3615,17 +3628,8 @@ CSS,
         }
 
         // A rename without an extension keeps the current one (#19950)
-        if (
-            isset($this->newFilename, $this->_filename) &&
-            $this->newFilename !== '' &&
-            ! isset($this->tempFilePath) &&
-            pathinfo($this->newFilename, PATHINFO_EXTENSION) === ''
-        ) {
-            $extension = pathinfo($this->_filename, PATHINFO_EXTENSION);
-
-            if ($extension !== '') {
-                $this->newFilename = rtrim($this->newFilename, '.').".$extension";
-            }
+        if (isset($this->newFilename, $this->_filename) && ! isset($this->tempFilePath)) {
+            $this->newFilename = $this->filenameWithExtension($this->newFilename);
         }
 
         if ($this->newFilename === '' || $this->newFilename === $this->getFilename()) {
@@ -3899,7 +3903,7 @@ CSS,
 
             if ($trashedAssetDisk !== null) {
                 $this->moveFileToTrash($trashedAssetDisk);
-            } else {
+            } elseif (! $this->replaceFileOnDelete) {
                 try {
                     $this->getVolume()->sourceDisk()->delete($this->getPath());
                 } catch (UnableToDeleteFile) {
@@ -4005,7 +4009,9 @@ CSS,
 
         // The disks aren't part of the transaction, so the original only goes once the deletion is committed, and the
         // copy if it's rolled back
-        DB::afterCommit(fn () => $sourceDisk->delete($path));
+        if (! $this->replaceFileOnDelete) {
+            DB::afterCommit(fn () => $sourceDisk->delete($path));
+        }
         DB::afterRollBack(function () use ($trashDisk, $trashPath) {
             $trashDisk->delete($trashPath);
             $this->trashedFileExists = false;
