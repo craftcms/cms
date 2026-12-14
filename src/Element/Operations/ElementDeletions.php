@@ -114,7 +114,7 @@ readonly class ElementDeletions
                                 in_array($mergedElement->id, $fieldValue)
                             ) {
                                 if (in_array($prevailingElement->id, $fieldValue)) {
-                                    $value = array_values(array_filter($fieldValue, fn ($value) => $value !== $mergedElement->id));
+                                    $value = array_values(array_filter($fieldValue, fn ($value): bool => $value !== $mergedElement->id));
                                 } else {
                                     $value = array_map(fn ($value) => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
                                 }
@@ -139,7 +139,7 @@ readonly class ElementDeletions
                 ->get();
 
             if ($relations->isNotEmpty()) {
-                $relationKey = fn (object $relation) => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
+                $relationKey = fn (object $relation): string => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
                 $prevailingRelations = DB::table(Table::RELATIONS)
                     ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                     ->where('targetId', $prevailingElement->id)
@@ -271,7 +271,7 @@ readonly class ElementDeletions
         bool $recordActivity = true,
     ): bool {
         return $this->elementCaches->deferInvalidations(
-            fn () => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
+            fn (): bool => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
 
@@ -438,7 +438,7 @@ readonly class ElementDeletions
             $delete = fn () => Structures::withLock($structureId, $delete);
         }
 
-        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, $delete));
+        return BulkOps::ensure(fn (): bool => $this->releases->withElementDeletion($element, $delete));
     }
 
     public function deleteElementForSite(ElementInterface $element): void
@@ -575,7 +575,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return $this->elementCaches->deferInvalidations(fn () => $this->restoreElementsInScope($elements));
+        return $this->elementCaches->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
     }
 
     /**

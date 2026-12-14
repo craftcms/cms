@@ -567,7 +567,7 @@ readonly class ElementWrites
                     ! $element->getCanonical()->getEnabledForSite()
                 )) {
                     $names = array_map(
-                        fn (string $handle) => "field:$handle",
+                        fn (string $handle): string => "field:$handle",
                         array_unique(array_merge($dirtyFields, $element->getModifiedFields())),
                     );
                 } else {

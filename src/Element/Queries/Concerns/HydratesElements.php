@@ -34,7 +34,7 @@ trait HydratesElements
      */
     public function hydrate(array $items): array
     {
-        $items = array_map(fn (stdClass $row) => (array) $row, $items);
+        $items = array_map(fn (stdClass $row): array => (array) $row, $items);
 
         if ($this->asArray) {
             return $items;
@@ -171,7 +171,7 @@ trait HydratesElements
          * as `table.column`. We just want `column`
          */
         $row = collect($event->row)
-            ->mapWithKeys(fn (mixed $value, string $key) => [Str::after($key, '.') => $value])
+            ->mapWithKeys(fn (mixed $value, string $key): array => [Str::after($key, '.') => $value])
             ->all();
 
         $element = $event->element ?? new $class($row);

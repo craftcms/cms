@@ -72,7 +72,7 @@ class GqlDirectives extends TypeRegistry
     protected function reservedIdentities(): array
     {
         return array_values(array_map(
-            fn (GqlDirective $directive) => $directive->name,
+            fn (GqlDirective $directive): string => $directive->name,
             GqlDirective::builtInDirectives(),
         ));
     }

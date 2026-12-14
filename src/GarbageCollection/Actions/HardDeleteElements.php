@@ -54,7 +54,7 @@ class HardDeleteElements extends GarbageCollectionAction
     {
         // Eloquent elements take their models with them, and stay in the trash if a model refuses to go
         [$eloquentElementTypes, $normalElementTypes] = collect($normalElementTypes)
-            ->partition(fn (string $elementType) => is_subclass_of($elementType, EloquentElement::class))
+            ->partition(fn (string $elementType): bool => is_subclass_of($elementType, EloquentElement::class))
             ->map->values()
             ->map->all()
             ->all();

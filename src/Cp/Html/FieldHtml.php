@@ -38,7 +38,7 @@ readonly class FieldHtml
     {
         return $this->contentHtml->metadataHtml([
             t('ID') => $field->id,
-            t('Used by') => fn () => $this->usagesHtml($field),
+            t('Used by') => fn (): string => $this->usagesHtml($field),
         ]);
     }
 

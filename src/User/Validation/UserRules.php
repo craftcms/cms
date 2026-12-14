@@ -90,7 +90,7 @@ class UserRules extends ElementRules
             self::SCENARIO_ACTIVATION,
         );
 
-        $unique = fn (string $column) => self::unique($column, $this->subject->id);
+        $unique = fn (string $column): UniqueCaseInsensitiveRule => self::unique($column, $this->subject->id);
 
         $noProtocol = function ($attribute, $value, $fail): void {
             if (str_contains($value, '://')) {
@@ -109,7 +109,7 @@ class UserRules extends ElementRules
             'photoId' => ['nullable', 'integer'],
             // Only check a changed affiliation, since users keep theirs when its site is deleted
             'affiliatedSiteId' => ['nullable', 'integer', 'min:1', Rule::when(
-                fn () => $this->subject->affiliatedSiteId !== null && (
+                fn (): bool => $this->subject->affiliatedSiteId !== null && (
                     ! $this->subject->id ||
                     (int) DB::table(Table::USERS)->where('id', $this->subject->id)->value('affiliatedSiteId') !== $this->subject->affiliatedSiteId
                 ),
@@ -119,7 +119,7 @@ class UserRules extends ElementRules
                 'nullable',
                 'string',
                 'max:255',
-                Rule::requiredIf(fn () => ! $this->subject->getIsDraft()),
+                Rule::requiredIf(fn (): bool => ! $this->subject->getIsDraft()),
                 'email',
             ],
             'unverifiedEmail' => [
@@ -136,7 +136,7 @@ class UserRules extends ElementRules
             'lastLoginAttemptIp' => ['nullable', 'string', 'max:45'],
         ]);
 
-        $requiredNameField = (fn (bool $requiredWhenFirstAndLastNameFields) => Cms::config()->users->showFirstAndLastNameFields === $requiredWhenFirstAndLastNameFields
+        $requiredNameField = (fn (bool $requiredWhenFirstAndLastNameFields): bool => Cms::config()->users->showFirstAndLastNameFields === $requiredWhenFirstAndLastNameFields
             && ($this->subject
                 ->getFieldLayout()
                 ->getFirstVisibleElementByType(FullNameField::class, $this->subject)

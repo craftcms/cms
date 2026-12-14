@@ -345,7 +345,7 @@ readonly class ConditionSchema
         $operators = $this->call($rule, 'operators') ?? [];
 
         if ($operators !== []) {
-            $description['operators'] = array_map(fn (string $operator) => [
+            $description['operators'] = array_map(fn (string $operator): array => [
                 'value' => $operator,
                 'label' => $this->call($rule, 'operatorLabel', $operator) ?? $operator,
             ], $operators);
@@ -375,7 +375,7 @@ readonly class ConditionSchema
             $description['notes'] = 'Set elementIds to element IDs of elementType.';
         }
 
-        return array_filter($description, fn ($value) => $value !== null);
+        return array_filter($description, fn ($value): bool => $value !== null);
     }
 
     /** @return array<string, mixed>|null The settings a rule saves, without its UID */

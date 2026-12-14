@@ -83,7 +83,7 @@ class ResaveMutation
         if ($ifInvalid) {
             return $element->ruleset->withScenario(
                 ElementRules::SCENARIO_LIVE,
-                fn () => ! (($fieldOnly || $element->validate($attribute)) && $element->validate("field:$attribute")),
+                fn (): bool => ! (($fieldOnly || $element->validate($attribute)) && $element->validate("field:$attribute")),
             );
         }
 
@@ -94,7 +94,7 @@ class ResaveMutation
     public static function normalizeTo(?string $to): callable
     {
         if ($to === ':empty:') {
-            return fn () => '';
+            return fn (): string => '';
         }
 
         if (str_starts_with((string) $to, '=')) {

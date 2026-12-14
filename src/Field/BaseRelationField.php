@@ -213,7 +213,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     {
         foreach ($instances as $instance) {
             // See if this instance is used multiple times within its field layout
-            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn (BaseField $field) => (
+            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn (BaseField $field): bool => (
                 $field instanceof CustomField &&
                 $field->getFieldUid() === $instance->uid
             ));
@@ -1254,8 +1254,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         // Get all the instances of this field
         /** @var Collection<int, CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
-            ->filter(fn (CustomField $layoutElement) => $layoutElement->getField()->id === $this->id)
-            ->sortBy(fn (CustomField $layoutElement) => $layoutElement->dateAdded);
+            ->filter(fn (CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
+            ->sortBy(fn (CustomField $layoutElement): ?\DateTimeInterface => $layoutElement->dateAdded);
 
         // Only fetch DB relations if this is the first instance
         // (Compare handles here rather than UUIDs, since the UUID will change
@@ -1436,7 +1436,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             $rawValue = $element->getCustomFieldRawValue($this->handle);
             if (is_array($rawValue)) {
                 $ids = array_flip($rawValue);
-                $value = $value->filter(fn (ElementInterface $element) => isset($ids[$element->id]));
+                $value = $value->filter(fn (ElementInterface $element): bool => isset($ids[$element->id]));
             }
         }
 
@@ -1527,7 +1527,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 )
                 ->orderBy('sortOrder')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             array_push($map, ...$missingMappingsQuery);
@@ -1680,7 +1680,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                     fn (array $siteInfo) => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($element),
                 );
-                $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
+                $siteIds = Arr::where($siteIds, fn ($siteId): bool => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
                     $timestamp = Query::prepareDateForDb(now());
@@ -1712,7 +1712,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     public function getSourceOptions(): array
     {
         return Collection::make($this->availableSources())
-            ->map(fn ($s) => [
+            ->map(fn ($s): array => [
                 'label' => $s['label'] ?? '',
                 'value' => $s['key'],
                 'data' => [

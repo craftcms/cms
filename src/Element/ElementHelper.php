@@ -297,7 +297,7 @@ class ElementHelper
             ->asArray()
             ->select(['siteId', 'elements_sites.enabled as enabledForSite'])
             ->pluck('enabledForSite', 'siteId')
-            ->map(fn ($enabled) => (bool) $enabled)
+            ->map(fn ($enabled): bool => (bool) $enabled)
             ->all();
     }
 
@@ -903,9 +903,9 @@ class ElementHelper
             return false;
         }
 
-        return collect([Url::baseCpUrl(), ...SitesFacade::getAllSites(true)->map(fn (Site $site) => $site->getBaseUrl())])
+        return collect([Url::baseCpUrl(), ...SitesFacade::getAllSites(true)->map(fn (Site $site): ?string => $site->getBaseUrl())])
             ->filter()
-            ->map(fn (string $baseUrl) => strtolower((string) Uri::of($baseUrl)->authority()))
+            ->map(fn (string $baseUrl): string => strtolower((string) Uri::of($baseUrl)->authority()))
             ->push(strtolower(request()->getHttpHost()))
             ->filter()
             ->contains(strtolower((string) $uri->authority()));
@@ -955,7 +955,7 @@ class ElementHelper
 
         $otherSiteIds = array_values(array_filter(
             array_map(fn (array $site) => $site['siteId'], $propagatedSites),
-            fn (int $siteId) => $siteId !== $element->siteId,
+            fn (int $siteId): bool => $siteId !== $element->siteId,
         ));
 
         return DB::table(Table::ELEMENTS_SITES)
@@ -993,7 +993,7 @@ class ElementHelper
         // so compare keys case-insensitively and drop magic method names such as `__construct`
         $criteria = array_filter(
             $criteria,
-            fn (int|string $key) => ! is_string($key) || (
+            fn (int|string $key): bool => ! is_string($key) || (
                 ! str_starts_with($key, '__') &&
                 ! in_array(strtolower($key), $forbidden, true)
             ),

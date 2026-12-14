@@ -568,7 +568,7 @@ class Asset extends Element
                 ->all());
         }
 
-        return array_map(fn (int $siteId) => [
+        return array_map(fn (int $siteId): array => [
             'siteId' => $siteId,
             // Only actually propagate to this site if it's the current site, or the asset has been assigned
             // a status for this site, or the asset already exists for this site
@@ -609,7 +609,7 @@ class Asset extends Element
                 ->whereIn('id', $sourceElementIds)
                 ->whereNotNull('uploaderId')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             return [
@@ -1062,11 +1062,11 @@ class Asset extends Element
             ],
             'filename' => [
                 'label' => t('Filename'),
-                'placeholder' => fn () => t('placeholder').'.png',
+                'placeholder' => fn (): string => t('placeholder').'.png',
             ],
             'size' => [
                 'label' => t('File Size'),
-                'placeholder' => fn () => '2KB',
+                'placeholder' => fn (): string => '2KB',
             ],
             'kind' => [
                 'label' => t('File Kind'),
@@ -1075,15 +1075,15 @@ class Asset extends Element
             ],
             'imageSize' => [
                 'label' => t('Dimensions'),
-                'placeholder' => fn () => '700x500',
+                'placeholder' => fn (): string => '700x500',
             ],
             'width' => [
                 'label' => t('Image Width'),
-                'placeholder' => fn () => '700px',
+                'placeholder' => fn (): string => '700px',
             ],
             'height' => [
                 'label' => t('Image Height'),
-                'placeholder' => fn () => '500px',
+                'placeholder' => fn (): string => '500px',
             ],
             'location' => [
                 'label' => t('Folder'),
@@ -1107,7 +1107,7 @@ class Asset extends Element
             ],
             'colors' => [
                 'label' => t('Colors'),
-                'placeholder' => fn () => self::colorBarHtml(['#c81e28', '#e8a33d', '#1e50c8'], [0.5, 0.3, 0.2]),
+                'placeholder' => fn (): string => self::colorBarHtml(['#c81e28', '#e8a33d', '#1e50c8'], [0.5, 0.3, 0.2]),
             ],
             'creator' => [
                 'label' => t('Creator'),
@@ -1119,7 +1119,7 @@ class Asset extends Element
             ],
             'copyright' => [
                 'label' => t('Copyright'),
-                'placeholder' => fn () => '© '.now()->year,
+                'placeholder' => fn (): string => '© '.now()->year,
             ],
             'dateTaken' => [
                 'label' => t('Date Taken'),
@@ -1178,9 +1178,9 @@ class Asset extends Element
                     ->when($elementQuery->getOffset(), fn ($query) => $query->offset($elementQuery->getOffset()))
                     ->when($elementQuery->getLimit(), fn ($query) => $query->limit($elementQuery->getLimit()));
 
-                $folders = $folderQuery->get()->map(fn (object $result) => new VolumeFolder((array) $result))->all();
+                $folders = $folderQuery->get()->map(fn (object $result): VolumeFolder => new VolumeFolder((array) $result))->all();
 
-                $foldersByPath = Arr::keyBy($folders, fn (VolumeFolder $folder) => rtrim((string) $folder->path, '/'));
+                $foldersByPath = Arr::keyBy($folders, fn (VolumeFolder $folder): string => rtrim((string) $folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -1337,7 +1337,7 @@ class Asset extends Element
     private static function _validateSearchTermForIndex(SearchQueryTerm|SearchQueryTermGroup $token): bool
     {
         if ($token instanceof SearchQueryTermGroup) {
-            return array_all($token->terms, fn ($term) => self::_validateSearchTermForIndex($term));
+            return array_all($token->terms, fn ($term): bool => self::_validateSearchTermForIndex($term));
         }
 
         /** @var SearchQueryTerm $token */
@@ -1549,9 +1549,9 @@ class Asset extends Element
             // Filter out any volumes that don’t have an enabled source
             $sources = ElementSources::getSources(Asset::class);
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources->all())));
-            $volumes = $volumes->filter(fn (Volume $v) => isset($sourceKeys["volume:$v->uid"]));
+            $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
-            $volumeOptions = $volumes->map(fn (Volume $v) => [
+            $volumeOptions = $volumes->map(fn (Volume $v): array => [
                 'type' => 'link',
                 'label' => $v->getUiLabel(),
                 'href' => Url::cpUrl("assets/$v->handle"),
@@ -1778,7 +1778,7 @@ class Asset extends Element
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn (array $item) => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn (array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -4487,9 +4487,9 @@ CSS,
         // Make sure it's *not* within a system directory though
         $systemDirs = Path::system();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn ($value) => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
 
-        return array_all($systemDirs, fn ($dir) => ! str_starts_with($tempFilePath, (string) $dir));
+        return array_all($systemDirs, fn ($dir): bool => ! str_starts_with($tempFilePath, (string) $dir));
     }
 
     /**

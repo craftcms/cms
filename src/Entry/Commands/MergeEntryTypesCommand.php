@@ -110,7 +110,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
         // including the new field handles we're going to need to assign them.
         // And create a map of field instance UUIDs we'll need to update within JSON data.
         /** @var array<string,true> $handlesIdx */
-        $handlesIdx = $persistingFields->map(fn () => true)->all();
+        $handlesIdx = $persistingFields->map(fn (): bool => true)->all();
         /** @var array<string,string> $handleMap */
         $handleMap = [];
         /** @var FieldInterface[] $addFields */
@@ -141,7 +141,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
 
                     // If it's a single-instance field, check if the field already exists by a different handle
                     if (! $outgoingField::isMultiInstance()) {
-                        $persistingField = $persistingFields->first(fn (FieldInterface $field) => $field->id === $outgoingField->id);
+                        $persistingField = $persistingFields->first(fn (FieldInterface $field): bool => $field->id === $outgoingField->id);
                         if ($persistingField) {
                             $handleMap[$outgoingField->handle] = $persistingField->handle;
                             if ($hasContent) {
@@ -168,7 +168,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
 
         if (! empty($handleMap)) {
             $this->components->info("These fields will be renamed for existing $outgoingEntryType->name entries:");
-            $this->components->bulletList(collect($handleMap)->map(fn ($newHandle, $oldHandle) => "`$oldHandle` → `$newHandle`")->all());
+            $this->components->bulletList(collect($handleMap)->map(fn ($newHandle, $oldHandle): string => "`$oldHandle` → `$newHandle`")->all());
 
             if (! confirm('Proceed?')) {
                 return self::SUCCESS;
@@ -187,12 +187,12 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
                     $fieldLayout = $persistingEntryType->getFieldLayout();
                     /** @var array<string,true> $uidIdx */
                     $uidIdx = collect($fieldLayout->getAllElements())
-                        ->keyBy(fn (FieldLayoutElement $layoutElement) => $layoutElement->uid)
-                        ->map(fn () => true)
+                        ->keyBy(fn (FieldLayoutElement $layoutElement): ?string => $layoutElement->uid)
+                        ->map(fn (): bool => true)
                         ->all();
                     $tabs = $fieldLayout->getTabs();
                     /** @var FieldLayoutTab|null $tab */
-                    $tab = Arr::first($tabs, fn (FieldLayoutTab $tab) => $tab->name === 'Merged Fields');
+                    $tab = Arr::first($tabs, fn (FieldLayoutTab $tab): bool => $tab->name === 'Merged Fields');
                     if (! $tab) {
                         $tab = new FieldLayoutTab(['name' => 'Merged Fields']);
                         $fieldLayout->setTabs([...$tabs, $tab]);
@@ -298,7 +298,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
     {
         $modified = [];
         $hasPersistingEntryType = collect($entryTypes)->contains(
-            fn (EntryType $entryType) => $entryType->uid === $persistingEntryType->uid
+            fn (EntryType $entryType): bool => $entryType->uid === $persistingEntryType->uid
         );
 
         // Replace the outgoing entry type with the persisting one, or tack it onto the end
@@ -336,7 +336,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
     {
         $options = app(EntryTypes::class)->getAllEntryTypes()
             ->mapWithKeys(
-                fn (EntryType $entryType) => [$entryType->handle => $entryType->name." ({$entryType->handle})"],
+                fn (EntryType $entryType): array => [$entryType->handle => $entryType->name." ({$entryType->handle})"],
             );
 
         return [
@@ -346,7 +346,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
             ),
             'handleB' => fn () => select(
                 'Select the second entry type to merge',
-                $options->filter(fn ($name, $handle) => $handle !== $this->argument('handleA'))->all(),
+                $options->filter(fn ($name, $handle): bool => $handle !== $this->argument('handleA'))->all(),
             ),
         ];
     }

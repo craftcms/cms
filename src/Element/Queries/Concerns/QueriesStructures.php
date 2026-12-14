@@ -601,7 +601,7 @@ trait QueriesStructures
      */
     private function usesStructureParams(): bool
     {
-        return $this->leaves || array_any(self::STRUCTURE_PARAMS, fn (string $param) => ! in_array($this->$param, [null, false], true));
+        return $this->leaves || array_any(self::STRUCTURE_PARAMS, fn (string $param): bool => ! in_array($this->$param, [null, false], true));
     }
 
     private function shouldJoinStructureData(): bool
@@ -638,7 +638,7 @@ trait QueriesStructures
                 ->where('structureelements.root', $ancestorOf->root)
                 ->when(
                     $elementQuery->ancestorDist,
-                    fn (ElementQuery $q) => $q->where('structureelements.level', '>=', $ancestorOf->level - $elementQuery->ancestorDist)
+                    fn (ElementQuery $q): ElementQuery => $q->where('structureelements.level', '>=', $ancestorOf->level - $elementQuery->ancestorDist)
                 );
         }
 
@@ -651,7 +651,7 @@ trait QueriesStructures
                 ->where('structureelements.root', $descendantOf->root)
                 ->when(
                     $elementQuery->descendantDist,
-                    fn (ElementQuery $q) => $q->where('structureelements.level', '<=', $descendantOf->level + $elementQuery->descendantDist)
+                    fn (ElementQuery $q): ElementQuery => $q->where('structureelements.level', '<=', $descendantOf->level + $elementQuery->descendantDist)
                 );
         }
 
@@ -808,7 +808,7 @@ trait QueriesStructures
         $query->when(
             value: $allowNull,
             callback: fn (BuilderContract $q) => $q->where(function (Builder $q) use ($value): void {
-                $q->whereNumericParam('structureelements.level', array_filter($value, fn ($v) => $v !== null))
+                $q->whereNumericParam('structureelements.level', array_filter($value, fn ($v): bool => $v !== null))
                     ->orWhereNull('structureelements.level');
             }),
             default: fn (BuilderContract $q) => $q->whereNumericParam('structureelements.level', $value),

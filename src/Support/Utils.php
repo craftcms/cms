@@ -19,15 +19,15 @@ class Utils
     public static function getPublicReflectionProperties(object|string $target, ?Closure $filter = null): Collection
     {
         return collect(new ReflectionClass($target)->getProperties())
-            ->filter(fn (ReflectionProperty $property) => $property->isPublic() && ! $property->isPrivateSet() && ! $property->isStatic() && $property->isDefault())
-            ->filter($filter ?? fn () => true);
+            ->filter(fn (ReflectionProperty $property): bool => $property->isPublic() && ! $property->isPrivateSet() && ! $property->isStatic() && $property->isDefault())
+            ->filter($filter ?? fn (): bool => true);
     }
 
     /** @return array<string, mixed> */
     public static function getPublicProperties(object|string $target, ?Closure $filter = null): array
     {
         return self::getPublicReflectionProperties($target, $filter)
-            ->reject(fn (ReflectionProperty $property) => $property->isVirtual() && ! $property->hasHook(PropertyHookType::Get))
+            ->reject(fn (ReflectionProperty $property): bool => $property->isVirtual() && ! $property->hasHook(PropertyHookType::Get))
             ->mapWithKeys(function (ReflectionProperty $property) use ($target): array {
                 if (! $property->isInitialized($target)) {
                     // If a type of `array` is given with no value, let's assume users want

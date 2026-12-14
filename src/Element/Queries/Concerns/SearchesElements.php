@@ -57,7 +57,7 @@ trait SearchesElements
             return;
         }
 
-        $scoreOrder = Arr::first($elementQuery->query->orders ?? [], fn ($order) => ($order['column'] ?? '') === 'score');
+        $scoreOrder = Arr::first($elementQuery->query->orders ?? [], fn ($order): bool => ($order['column'] ?? '') === 'score');
 
         if ($scoreOrder || Search::shouldCallSearchElements($elementQuery)) {
             // Get the scored results up front

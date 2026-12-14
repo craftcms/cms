@@ -291,7 +291,7 @@ trait ProvidesLinkField
         $typeSettings = $this->{$this->namespacedAttribute('typeSettings')};
 
         return collect($this->{$this->namespacedAttribute('types')})
-            ->filter(fn (string $typeId) => isset($availableTypes[$typeId]))
+            ->filter(fn (string $typeId): bool => isset($availableTypes[$typeId]))
             ->map(function (string $typeId) use ($availableTypes, $typeSettings): array {
                 /** @var BaseLinkType $linkType */
                 $linkType = ComponentHelper::createComponent([

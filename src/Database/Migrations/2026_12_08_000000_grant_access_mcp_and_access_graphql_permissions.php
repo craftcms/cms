@@ -46,7 +46,7 @@ return new class extends Migration
             $granted = array_map(Str::lower(...), $permissions);
             $newPermissions = [
                 ...$permissions,
-                ...array_filter(self::PERMISSIONS, fn (string $permission) => ! in_array(Str::lower($permission), $granted, true)),
+                ...array_filter(self::PERMISSIONS, fn (string $permission): bool => ! in_array(Str::lower($permission), $granted, true)),
             ];
             sort($newPermissions);
 

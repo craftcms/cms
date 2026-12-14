@@ -141,7 +141,7 @@ readonly class License
      */
     public function issuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn ($issue) => JsonHelper::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn ($issue): string|false => JsonHelper::encode($issue[2]), $issues);
 
         sort($resolveItems);
 
@@ -168,9 +168,9 @@ readonly class License
             return null;
         }
 
-        $cmsIssues = $issues->filter(fn ($issue) => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
-        $pluginEditionIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-edition');
-        $pluginRenewalIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-renewal');
+        $cmsIssues = $issues->filter(fn ($issue): bool => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
+        $pluginEditionIssues = $issues->filter(fn ($issue): bool => $issue[2]['type'] === 'plugin-edition');
+        $pluginRenewalIssues = $issues->filter(fn ($issue): bool => $issue[2]['type'] === 'plugin-renewal');
 
         $names = $cmsIssues->map(fn ($issue) => $issue[0])->all();
         foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {

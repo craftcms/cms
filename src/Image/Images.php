@@ -160,7 +160,7 @@ class Images
         if ($this->additionalImageFormats === null || $this->supportedFormatsDriver !== $this->manager->driver) {
             $additionalFormats = array_filter(
                 FileExtension::cases(),
-                fn (FileExtension $extension) => ! in_array($extension->format(), [Format::JPEG, Format::GIF, Format::PNG], true)
+                fn (FileExtension $extension): bool => ! in_array($extension->format(), [Format::JPEG, Format::GIF, Format::PNG], true)
                     && $this->canDecodeFormat($extension),
             );
             $this->additionalImageFormats = array_map(fn (FileExtension $extension) => $extension->value, $additionalFormats);

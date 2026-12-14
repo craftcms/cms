@@ -382,7 +382,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     {
         $settings = parent::getSettings();
         $settings['entryTypes'] = array_map(
-            fn (EntryType $entryType) => $entryType->getUsageConfig(),
+            fn (EntryType $entryType): array => $entryType->getUsageConfig(),
             $this->_entryTypes,
         );
 
@@ -559,7 +559,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         if (! isset($this->_entryManager)) {
             $this->_entryManager = new NestedElementManager(
                 Entry::class,
-                fn (ElementInterface $owner) => $this->createEntryQuery($owner),
+                fn (ElementInterface $owner): EntryQuery => $this->createEntryQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -1580,9 +1580,9 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 // rather than predicate source code the client would eval().
                 'pasteableData' => [
                     'attribute' => 'entryTypeId',
-                    'values' => array_map(fn (EntryType $entryType) => $entryType->id, $entryTypes),
+                    'values' => array_map(fn (EntryType $entryType): ?int => $entryType->id, $entryTypes),
                 ],
-                'createAttributes' => array_map(fn (EntryType $entryType) => [
+                'createAttributes' => array_map(fn (EntryType $entryType): array => [
                     'group' => $entryType->group,
                     'icon' => $entryType->icon,
                     'color' => $entryType->color,
@@ -1610,7 +1610,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 ElementIndexViewMode::Cards,
                 $this->includeTableView ? ElementIndexViewMode::Table : null,
             ]),
-            'showHeaderColumn' => Collection::make($entryTypes)->contains(fn (EntryType $entryType) => (
+            'showHeaderColumn' => Collection::make($entryTypes)->contains(fn (EntryType $entryType): bool => (
                 $entryType->hasTitleField ||
                 $entryType->titleFormat ||
                 ($entryType->uiLabelFormat && $entryType->uiLabelFormat !== '{title}')
@@ -1618,7 +1618,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             'pageSize' => $this->pageSize ?? 50,
             'storageKey' => sprintf('field:%s', $this->uid),
             'defaultViewMode' => $this->defaultIndexViewMode,
-            'defaultTableColumns' => array_map(fn (string $attribute) => [$attribute], $this->defaultTableColumns),
+            'defaultTableColumns' => array_map(fn (string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
             'fieldLayouts' => array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes),
@@ -1696,7 +1696,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 $element->ruleset->getScenario() === ElementRules::SCENARIO_ESSENTIALS &&
                 ElementHelper::isDraft($element)
             ) {
-                $entries = array_values(array_filter($entries, fn (Entry $entry) => ! $entry->id || $entry->forceSave));
+                $entries = array_values(array_filter($entries, fn (Entry $entry): bool => ! $entry->id || $entry->forceSave));
             }
 
             $invalidEntryIds = [];
@@ -1801,7 +1801,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 ->where('entries.fieldId', $this->id))
             ->orderBy('elements_owners.sortOrder')
             ->get()
-            ->map(fn (object $row) => (array) $row)
+            ->map(fn (object $row): array => (array) $row)
             ->all();
 
         return [
@@ -1832,8 +1832,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         }
 
         // Make sure this field has all the entry types the outgoing field has
-        $outgoingEntryTypeIds = array_map(fn (EntryType $entryType) => $entryType->id, $outgoingField->getEntryTypes());
-        $persistentEntryTypeIds = array_map(fn (EntryType $entryType) => $entryType->id, $this->_entryTypes);
+        $outgoingEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
+        $persistentEntryTypeIds = array_map(fn (EntryType $entryType): ?int => $entryType->id, $this->_entryTypes);
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
         if (! empty($missingEntryTypeIds)) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
@@ -1902,7 +1902,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
     public function getGqlFragmentEntityByName(string $fragmentName): GqlInlineFragmentInterface
     {
         $entryType = Collection::make($this->_entryTypes)
-            ->first(fn (EntryType $entryType) => Entry::gqlTypeName($entryType) === $fragmentName);
+            ->first(fn (EntryType $entryType): bool => Entry::gqlTypeName($entryType) === $fragmentName);
 
         if (! $entryType) {
             throw new InvalidArgumentException('Invalid fragment name: '.$fragmentName);

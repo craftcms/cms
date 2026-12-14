@@ -29,7 +29,7 @@ class RemoveEmptyTempFolders extends GarbageCollectionAction
                     ->where('expiresAt', '>', Query::prepareDateForDb(now()))
                     ->get(['parameters'])
                     ->pluck('parameters')
-                    ->map(fn (array $parameters) => (int) ($parameters['folderId'] ?? 0))
+                    ->map(fn (array $parameters): int => (int) ($parameters['folderId'] ?? 0))
                     ->filter()
                     ->unique()
                     ->values();

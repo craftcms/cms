@@ -233,7 +233,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     {
         $this->_addressManager ??= new NestedElementManager(
             Address::class,
-            fn (ElementInterface $owner) => $this->createAddressQuery($owner),
+            fn (ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
             [
                 'field' => $this,
                 'criteria' => [
@@ -294,7 +294,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             if ($owner->getIsRevision()) {
                 return false;
             }
-            $authorized = array_any($element->getOwners(['revisions' => false]), fn ($otherOwner) => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
+            $authorized = array_any($element->getOwners(['revisions' => false]), fn ($otherOwner): bool => $otherOwner->id !== $owner->id && $user->can('save', $otherOwner));
 
             if (! $authorized) {
                 return false;
@@ -916,7 +916,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             ->where('addresses.fieldId', $this->id)
             ->orderBy('elements_owners.sortOrder')
             ->get()
-            ->map(fn (object $row) => (array) $row)
+            ->map(fn (object $row): array => (array) $row)
             ->all();
 
         return [

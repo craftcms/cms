@@ -496,7 +496,7 @@ abstract class ContentIndexViewModel extends ViewModel
 
         $orderBy = array_values(array_filter(
             $this->sort(),
-            fn ($sortItem) => ! empty($sortItem['field']),
+            fn ($sortItem): bool => ! empty($sortItem['field']),
         ));
 
         // Structure mode *is* the structure ordering: indexData() only walks the
@@ -517,7 +517,7 @@ abstract class ContentIndexViewModel extends ViewModel
             'order' => $structureMode ? 'structure' : ($orderBy[0]['field'] ?? null),
             'sort' => $structureMode ? 'asc' : ($orderBy[0]['direction'] ?? 'asc'),
             'orderHistory' => $structureMode ? [] : array_map(
-                fn (array $sortItem) => [$sortItem['field'], $sortItem['direction'] ?? 'asc'],
+                fn (array $sortItem): array => [$sortItem['field'], $sortItem['direction'] ?? 'asc'],
                 array_slice($orderBy, 1),
             ),
             'returnUrl' => $this->request->returnUrl(),
@@ -557,7 +557,7 @@ abstract class ContentIndexViewModel extends ViewModel
                             'label' => $status['label'] ?? ucfirst((string) $value),
                             'value' => $value,
                             'color' => $color instanceof Color ? $color->value : $color,
-                        ], fn ($option) => $option !== null);
+                        ], fn ($option): bool => $option !== null);
                     })
                     ->values()
                     ->all()
@@ -958,7 +958,7 @@ abstract class ContentIndexViewModel extends ViewModel
         $hasOwnThumbs = $this->elementType::hasThumbs();
         $fieldLayout = $hasOwnThumbs
             ? $fieldLayouts->first()
-            : $fieldLayouts->first(fn (FieldLayout $fieldLayout) => $fieldLayout->hasThumbField());
+            : $fieldLayouts->first(fn (FieldLayout $fieldLayout): bool => $fieldLayout->hasThumbField());
 
         if (! $hasOwnThumbs && $fieldLayout === null) {
             return null;
@@ -1348,7 +1348,7 @@ abstract class ContentIndexViewModel extends ViewModel
                 fieldLayouts: $fieldLayouts,
             )
                 ->map(fn (array $attribute) => $attribute[0])
-                ->filter(fn (string $attribute) => $attribute !== 'title')
+                ->filter(fn (string $attribute): bool => $attribute !== 'title')
                 ->values()
                 ->all();
         $sourceDefaultSort = $source['defaultSort'] ?? null;
@@ -1732,7 +1732,7 @@ abstract class ContentIndexViewModel extends ViewModel
                 ...$this->inlineRowData($element, $attributes),
             ];
             $cells = collect($attributes)
-                ->mapWithKeys(fn (string $attribute) => [
+                ->mapWithKeys(fn (string $attribute): array => [
                     $attribute => $attribute === 'title'
                         ? $this->titleLinkHtml($element)
                         : (string) $element->getAttributeHtml($attribute),
@@ -1925,7 +1925,7 @@ abstract class ContentIndexViewModel extends ViewModel
      */
     private function thumbData(array $elements): array
     {
-        return array_map(fn (ElementInterface $element) => [
+        return array_map(fn (ElementInterface $element): array => [
             'id' => $this->rowId($element),
             ...$this->baseRowData($element),
             'url' => $this->linksToElements() && ! $element->trashed

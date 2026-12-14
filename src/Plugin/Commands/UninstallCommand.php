@@ -38,7 +38,7 @@ class UninstallCommand extends Command
             return $this->uninstallAll();
         }
 
-        $handle = $this->getHandle(fn (array $info) => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')));
+        $handle = $this->getHandle(fn (array $info): bool => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')));
         $plugin = $this->plugins->isPluginInstalled($handle);
 
         if (! $plugin) {
@@ -59,7 +59,7 @@ class UninstallCommand extends Command
         $pluginInfo = $this->plugins
             ->getAllPluginInfo()
             // filter out the ones that are uninstalled/disabled
-            ->filter(fn (array $info) => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')))
+            ->filter(fn (array $info): bool => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')))
             ->keys();
 
         if ($pluginInfo->isEmpty()) {
@@ -84,6 +84,6 @@ class UninstallCommand extends Command
 
     private function uninstallPluginByHandle(string $handle): void
     {
-        $this->components->task("Uninstalling $handle", fn () => $this->plugins->uninstallPlugin($handle, $this->option('force')));
+        $this->components->task("Uninstalling $handle", fn (): bool => $this->plugins->uninstallPlugin($handle, $this->option('force')));
     }
 }

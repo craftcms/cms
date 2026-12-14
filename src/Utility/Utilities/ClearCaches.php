@@ -133,7 +133,7 @@ class ClearCaches extends Utility
             $options = app()->call(self::$optionTransformer, ['options' => $options]);
         }
 
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $options;
     }
@@ -335,7 +335,7 @@ class ClearCaches extends Utility
         }
 
         $options = collect($options)
-            ->map(fn (string $label, string $tag) => compact('tag', 'label'))
+            ->map(fn (string $label, string $tag): array => compact('tag', 'label'))
             ->values()
             ->all();
 
@@ -343,7 +343,7 @@ class ClearCaches extends Utility
             $options = app()->call(self::$tagTransformer, ['options' => $options]);
         }
 
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $options;
     }

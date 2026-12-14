@@ -229,7 +229,7 @@ class ImageTransforms
             ])
             ->orderBy('name')
             ->get()
-            ->map(fn (ImageTransformModel $model) => new ImageTransform(
+            ->map(fn (ImageTransformModel $model): ImageTransform => new ImageTransform(
                 Arr::except($model->toArray(), ['dateCreated', 'dateUpdated', 'dateDeleted'])
             ))
             ->values();

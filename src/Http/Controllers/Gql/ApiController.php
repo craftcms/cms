@@ -286,7 +286,7 @@ readonly class ApiController extends GqlController
     private function enforceSiteAccess(GqlSchema $schema): void
     {
         $allowedSites = GqlHelper::getAllowedSites($schema);
-        $allowedSiteIds = array_flip(array_map(fn (Site $site) => $site->id, $allowedSites));
+        $allowedSiteIds = array_flip(array_map(fn (Site $site): ?int => $site->id, $allowedSites));
 
         $currentSite = $this->sites->getCurrentSite();
 

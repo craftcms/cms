@@ -368,7 +368,7 @@ class Typecast
             if (! isset($parameters[0])) {
                 continue;
             }
-            if (count(array_filter($parameters, fn (ReflectionParameter $parameter) => ! $parameter->isOptional())) > 1) {
+            if (count(array_filter($parameters, fn (ReflectionParameter $parameter): bool => ! $parameter->isOptional())) > 1) {
                 continue;
             }
 

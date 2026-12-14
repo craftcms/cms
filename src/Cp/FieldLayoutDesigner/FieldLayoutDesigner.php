@@ -329,7 +329,7 @@ class FieldLayoutDesigner
     public function fldFieldSelectorsHtml(string $groupName, array $groupFields, FieldLayout $fieldLayout): string
     {
         $showGroup = Collection::make($groupFields)->contains(
-            fn (BaseField $field) => $this->showFldFieldSelector($fieldLayout, $field),
+            fn (BaseField $field): bool => $this->showFldFieldSelector($fieldLayout, $field),
         );
 
         return
@@ -341,7 +341,7 @@ class FieldLayoutDesigner
                 'data' => ['name' => mb_strtolower($groupName)],
             ]).
             Html::tag('h3', Html::encode($groupName), ['class' => 'cp-h6']).
-            implode('', array_map(fn (BaseField $field) => $this->layoutElementSelectorHtml($field, true, [
+            implode('', array_map(fn (BaseField $field): string => $this->layoutElementSelectorHtml($field, true, [
                 'class' => array_filter([
                     ! $this->showFldFieldSelector($fieldLayout, $field) ? 'hidden' : null,
                 ]),
@@ -373,7 +373,7 @@ class FieldLayoutDesigner
         }
 
         return ! $fieldLayout->isUiElementIncluded(
-            fn (FieldLayoutElement $element) => $uiElement::class === $element::class
+            fn (FieldLayoutElement $element): bool => $uiElement::class === $element::class
         );
     }
 }

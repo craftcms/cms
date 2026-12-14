@@ -707,7 +707,7 @@ class Users
         $this->validateUserChanges($user, $changes);
         $changes += $this->emailVerificationChanges($user);
 
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $indexAttributesChanged = DB::transaction(fn (): bool => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         event(new UserActivated($user));
@@ -848,7 +848,7 @@ class Users
     {
         $userModel = UserModel::findOrFail($user->id);
         $changes = $transition->changes($userModel);
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $indexAttributesChanged = DB::transaction(fn (): bool => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         return $indexAttributesChanged;
@@ -1175,7 +1175,7 @@ class Users
             // Add the new groups
             if (! empty($newGroupIds)) {
                 DB::table(Table::USERGROUPS_USERS)
-                    ->insert(array_map(fn (int $groupId) => [
+                    ->insert(array_map(fn (int $groupId): array => [
                         'userId' => $userId,
                         'groupId' => $groupId,
                         'dateCreated' => $now = now('UTC'),

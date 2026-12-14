@@ -873,7 +873,7 @@ class ImageTransformer
         return $this->createTransformIndexQuery()
             ->where('assetId', $asset->id)
             ->get()
-            ->map(fn (object $result) => new ImageTransformIndex((array) $result))
+            ->map(fn (object $result): ImageTransformIndex => new ImageTransformIndex((array) $result))
             ->all();
     }
 

@@ -119,8 +119,8 @@ abstract class BaseCondition extends Component implements ConditionInterface
     {
         $this->_selectableConditionRules ??= Collection::make($this->selectableConditionRuleTypes())
             ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
-            ->map(fn ($type) => $this->createConditionRule($type))
-            ->filter(fn (ConditionRuleInterface $rule) => $this->isConditionRuleSelectable($rule))
+            ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
+            ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
             ->all();
 
         return $this->_selectableConditionRules;
@@ -291,7 +291,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return true;
         }
 
-        return array_any($this->getSelectableConditionRules(), fn ($selectableRule) => $ruleClass === $selectableRule::class);
+        return array_any($this->getSelectableConditionRules(), fn ($selectableRule): bool => $ruleClass === $selectableRule::class);
     }
 
     #[Override]

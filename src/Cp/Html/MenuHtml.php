@@ -190,7 +190,7 @@ readonly class MenuHtml
             $items->pop();
         }
         $items = $items->values();
-        $items = $items->filter(fn (array $item, int $i) => (
+        $items = $items->filter(fn (array $item, int $i): bool => (
             ($item['type'] ?? null) !== MenuItemType::HR->value ||
             ($items->get($i + 1)['type'] ?? null) !== MenuItemType::HR->value
         ));
@@ -296,7 +296,7 @@ readonly class MenuHtml
         foreach ($siteGroups as $siteGroup) {
             $groupSites = $siteGroup->getSites();
             if (! $config['includeOmittedSites']) {
-                $groupSites = $groupSites->filter(fn (Site $site) => isset($sites[$site->id]));
+                $groupSites = $groupSites->filter(fn (Site $site): bool => isset($sites[$site->id]));
             }
 
             if ($groupSites->isEmpty()) {
@@ -329,7 +329,7 @@ readonly class MenuHtml
                 $items[] = [
                     'heading' => t($siteGroup->name, category: 'site'),
                     'items' => $groupSiteItems,
-                    'hidden' => $groupSiteItems->doesntContain(fn (array $item) => ! $item['hidden']),
+                    'hidden' => $groupSiteItems->doesntContain(fn (array $item): bool => ! $item['hidden']),
                 ];
             } else {
                 array_push($items, ...$groupSiteItems);

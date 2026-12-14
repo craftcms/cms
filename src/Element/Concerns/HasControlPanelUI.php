@@ -195,7 +195,7 @@ trait HasControlPanelUI
     {
         $items = [
             ...$this->safeActionMenuItems(),
-            ...array_map(fn (array $item) => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
+            ...array_map(fn (array $item): array => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
         ];
 
         event($event = new ElementActionMenuItemsResolving($this, $items));
@@ -299,7 +299,7 @@ trait HasControlPanelUI
                 ]),
             ];
 
-            HtmlStack::jsWithVars(fn ($id, $elementId) => <<<JS
+            HtmlStack::jsWithVars(fn ($id, $elementId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   btn.on('activate', () => {
@@ -1123,7 +1123,7 @@ JS, [
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter(
             $supportedSites,
-            fn ($site) => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)
+            fn ($site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)
         ));
 
         if (count($supportedSites) > 1) {
@@ -1210,13 +1210,13 @@ JS, [
             : ($siteStatuses[$site->id] ?? false);
 
         $cpEditUrl = $this->getCpEditUrl();
-        [$currentSites, $otherSites] = $sites->partition(fn (Site $site) => $site->id === $this->siteId);
+        [$currentSites, $otherSites] = $sites->partition(fn (Site $site): bool => $site->id === $this->siteId);
 
         // If there are more than 10 sites, list the other sites within a disclosure
         $idPrefix = sprintf('element-sites-%s', Str::random(10));
         $collapsible = $sites->count() > 10;
 
-        $siteField = fn (Site $site) => Html::tag('div', implode('', [
+        $siteField = fn (Site $site): string => Html::tag('div', implode('', [
             Html::tag('div', Html::tag('label', implode('', [
                 Html::tag('span', (
                     // Link to the element in the other sites
@@ -1268,7 +1268,7 @@ JS, [
                 'class' => ['toggle', 'element-sites-toggle'],
                 'aria' => [
                     'expanded' => 'false',
-                    'controls' => $otherSites->map(fn (Site $site) => "$idPrefix-$site->id")->implode(' '),
+                    'controls' => $otherSites->map(fn (Site $site): string => "$idPrefix-$site->id")->implode(' '),
                 ],
             ]), [
                 'class' => 'heading',
@@ -1345,8 +1345,8 @@ JS, [
                     ->pluck('siteId')
                     ->all();
             $draftOnlySiteIds = $sites
-                ->map(fn (Site $site) => $site->id)
-                ->reject(fn (int $siteId) => $siteId === $this->siteId || in_array($siteId, $canonicalSiteIds))
+                ->map(fn (Site $site): ?int => $site->id)
+                ->reject(fn (int $siteId): bool => $siteId === $this->siteId || in_array($siteId, $canonicalSiteIds))
                 ->all();
         } else {
             $draftOnlySiteIds = [];
@@ -1354,7 +1354,7 @@ JS, [
 
         $newSiteIds = $draftOnlySiteIds && Gate::check('deleteForSite', $this) ? $draftOnlySiteIds : [];
 
-        $sites = $sites->sortBy(fn (Site $site) => $site->id === $this->siteId ? 0 : 1)->values();
+        $sites = $sites->sortBy(fn (Site $site): int => $site->id === $this->siteId ? 0 : 1)->values();
 
         $value = [];
         if ($withStatuses) {
@@ -1368,7 +1368,7 @@ JS, [
         // Let authors enable or disable the element for all of its sites at once. ElementSitesControl.vue keeps the
         // items up to date as statuses change and sites are added, and hides them until there are 2+ sites.
         $statusActions = $withStatuses ? [
-            ActionMenu::make('element-sites:status-actions', array_map(fn (bool $enabled) => [
+            ActionMenu::make('element-sites:status-actions', array_map(fn (bool $enabled): array => [
                 'label' => $enabled ? t('Enable for all sites') : t('Disable for all sites'),
                 'action' => [
                     'type' => 'event',
@@ -1388,7 +1388,7 @@ JS, [
                     ElementSites::make('enabledForSite')
                         ->value($value)
                         ->withStatuses($withStatuses)
-                        ->sites($sites->map(fn (Site $site) => [
+                        ->sites($sites->map(fn (Site $site): array => [
                             'id' => $site->id,
                             'name' => t($site->getName(), category: 'site'),
                             'url' => $cpEditUrl && $site->id !== $this->siteId
@@ -1401,7 +1401,7 @@ JS, [
                                 ? app(FieldChangeComparisons::class)->siteCompareUrl($this, $site->id)
                                 : null,
                         ])->all())
-                        ->additionalSites(array_map(fn (array $site) => [
+                        ->additionalSites(array_map(fn (array $site): array => [
                             'id' => $site['siteId'],
                             'name' => t(Sites::getSiteById($site['siteId'], true)?->getName() ?? '', category: 'site'),
                             'enabledByDefault' => (bool) ($site['enabledByDefault'] ?? true),
@@ -1428,12 +1428,12 @@ JS, [
         $supportedSites = collect(ElementHelper::supportedSitesForElement($this, true));
         $allEditableSiteIds = Sites::getEditableSiteIds()->all();
         // Only list the sites the user can edit
-        $propSites = $supportedSites->filter(fn (array $site) => (
+        $propSites = $supportedSites->filter(fn (array $site): bool => (
             $site['propagate'] &&
             in_array($site['siteId'], $allEditableSiteIds)
         ));
         $additionalSites = $supportedSites
-            ->filter(fn (array $site) => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds))
+            ->filter(fn (array $site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds))
             ->values()
             ->all();
 

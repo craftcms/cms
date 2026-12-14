@@ -263,7 +263,7 @@ class UserPermissions
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
         return $this->getPermissionsByGroupId($groupId)
-            ->contains(fn (string $permission) => strcasecmp($permission, $checkPermission) === 0);
+            ->contains(fn (string $permission): bool => strcasecmp($permission, $checkPermission) === 0);
     }
 
     /**
@@ -671,7 +671,7 @@ class UserPermissions
         $permissions->add(new PermissionGroup(
             handle: 'sites',
             heading: t('Sites'),
-            permissions: Sites::getAllSites(true)->map(fn (Site $site) => new Permission(
+            permissions: Sites::getAllSites(true)->map(fn (Site $site): Permission => new Permission(
                 key: "editSite:$site->uid",
                 label: t('Edit “{title}”', [
                     'title' => t($site->getName(), category: 'site'),
@@ -880,7 +880,7 @@ class UserPermissions
             label: $template->label,
             info: $template->info,
             warning: $template->warning,
-            nested: $template->nested->map(fn (Permission $permission) => $this->sectionPermission($permission, $uid)),
+            nested: $template->nested->map(fn (Permission $permission): Permission => $this->sectionPermission($permission, $uid)),
         );
     }
 
@@ -1039,7 +1039,7 @@ class UserPermissions
         $storedPermissions = array_map(Str::lower(...), $storedPermissions);
 
         return collect($postedPermissions)
-            ->filter(fn (string $permission) => ! $this->validatePermission($permission)
+            ->filter(fn (string $permission): bool => ! $this->validatePermission($permission)
                 && in_array(Str::lower($permission), $storedPermissions, true))
             ->unique(Str::lower(...))
             ->values()
@@ -1113,8 +1113,8 @@ class UserPermissions
     private function permissionNamesByLowercase(): Collection
     {
         return $this->getAllPermissions()
-            ->flatMap(fn (PermissionGroup $group) => $this->collectPermissionNames($group->permissions))
-            ->mapWithKeys(fn (string $permission) => [Str::lower($permission) => $permission]);
+            ->flatMap(fn (PermissionGroup $group): Collection => $this->collectPermissionNames($group->permissions))
+            ->mapWithKeys(fn (string $permission): array => [Str::lower($permission) => $permission]);
     }
 
     /**

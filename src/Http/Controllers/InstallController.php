@@ -104,7 +104,7 @@ readonly class InstallController
 
                 return Str::markdown($license);
             }),
-            'localeOptions' => Inertia::defer(fn () => I18N::getAllLocales()->map(fn ($locale) => [
+            'localeOptions' => Inertia::defer(fn () => I18N::getAllLocales()->map(fn ($locale): array => [
                 'id' => $locale->id,
                 'value' => $locale->id,
                 'label' => $locale->getDisplayName(app()->getLocale()),
@@ -115,7 +115,7 @@ readonly class InstallController
                 $envOptions = SelectOptions::getEnvOptions(array_column($timezoneOptions, 'value'));
 
                 // Put the city in the label, so it can be searched for and still shows once selected
-                $timezoneOptions = array_map(fn (array $option) => [
+                $timezoneOptions = array_map(fn (array $option): array => [
                     'value' => $option['value'],
                     'label' => isset($option['data']['hint']) ? "{$option['label']} – {$option['data']['hint']}" : $option['label'],
                 ], $timezoneOptions);
@@ -334,7 +334,7 @@ readonly class InstallController
         $data['password'] ??= '';
         $data['prefix'] = ($data['prefix'] ?? null) ? Str::finish($data['prefix'], '_') : $defaults['prefix'];
 
-        return collect($data)->mapWithKeys(fn (mixed $value, string $key) => [$key => $value])->all();
+        return collect($data)->mapWithKeys(fn (mixed $value, string $key): array => [$key => $value])->all();
     }
 
     private function dbDriver(mixed $driver): string
@@ -350,7 +350,7 @@ readonly class InstallController
     private function dbDefaults(): array
     {
         return collect(self::DbDrivers)
-            ->mapWithKeys(fn (string $driver) => [$driver => $this->dbDefaultsForDriver($driver)])
+            ->mapWithKeys(fn (string $driver): array => [$driver => $this->dbDefaultsForDriver($driver)])
             ->all();
     }
 

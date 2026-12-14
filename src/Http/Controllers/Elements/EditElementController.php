@@ -122,7 +122,7 @@ class EditElementController
         $propSites = array_values(array_filter($supportedSites, fn ($site) => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn ($site) => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn ($site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
         $canEditMultipleSites = count($propEditableSiteIds) > 1 || $addlEditableSites;
 
         // Permissions
@@ -185,7 +185,7 @@ class EditElementController
 
         $notice = match (true) {
             $element->isProvisionalDraft => $this->draftNotice(...),
-            $isRevision => fn () => $this->revisionNotice($element::lowerDisplayName()),
+            $isRevision => fn (): string => $this->revisionNotice($element::lowerDisplayName()),
             default => null,
         };
 
@@ -194,7 +194,7 @@ class EditElementController
             ->docTitle($docTitle)
             ->title($title)
             ->crumbs($this->crumbs($element, hyperlink: false))
-            ->contextMenuItems(fn () => $this->contextMenuItems(
+            ->contextMenuItems(fn (): array => $this->contextMenuItems(
                 element: $element,
                 isUnpublishedDraft: $isUnpublishedDraft,
                 canCreateDrafts: $canCreateDrafts,
@@ -205,9 +205,9 @@ class EditElementController
                 // see https://github.com/craftcms/cms/issues/17260
                 $this->isSlideout() ? '' : Html::tag('div', attributes: ['class' => 'flex-grow']),
             )
-            ->actionMenuItems(fn () => $this->actionMenuItems($element, $previewTargets))
+            ->actionMenuItems(fn (): array => $this->actionMenuItems($element, $previewTargets))
             ->noticeHtml($notice)
-            ->errorSummary(fn () => new ElementResponse()->errorSummary($element))
+            ->errorSummary(fn (): string => new ElementResponse()->errorSummary($element))
             ->prepareScreen(
                 fn (CpScreenResponse $response, string $containerId) => $this->prepareEditor(
                     $element,
@@ -215,9 +215,9 @@ class EditElementController
                     $canSave,
                     $response,
                     $containerId,
-                    fn (?string $uiHtml) => $this->editorContent($element, $canSave, $uiHtml),
-                    fn () => $this->editorSidebar($element, $mergeCanonicalChanges, $canSave),
-                    fn () => [
+                    fn (?string $uiHtml): string => $this->editorContent($element, $canSave, $uiHtml),
+                    fn (): string => $this->editorSidebar($element, $mergeCanonicalChanges, $canSave),
+                    fn (): array => [
                         'additionalSites' => $addlEditableSites,
                         'canCreateDrafts' => $canCreateDrafts,
                         'canEditMultipleSites' => $canEditMultipleSites,
@@ -255,13 +255,13 @@ class EditElementController
             match (true) {
                 $isUnpublishedDraft => $response->when(
                     value: $canSaveCanonical,
-                    callback: fn (CpScreenResponse $response) => $response
+                    callback: fn (CpScreenResponse $response): CpScreenResponse => $response
                         ->submitButtonLabel(mb_ucfirst(t('Create {type}', [
                             'type' => $element::lowerDisplayName(),
                         ])))
                         ->action('elements/apply-draft')
                         ->redirectUrl("$redirectUrl#"),
-                    default: fn (CpScreenResponse $response) => $response
+                    default: fn (CpScreenResponse $response): CpScreenResponse => $response
                         ->action('elements/save-draft')
                         ->redirectUrl("$redirectUrl#")
                 ),
@@ -376,7 +376,7 @@ class EditElementController
         // if we're viewing a revision, make sure it's in the list
         if (
             $element->getIsRevision() &&
-            $revisions->doesntContain(fn (ElementInterface $revision) => $revision->id === $element->id)
+            $revisions->doesntContain(fn (ElementInterface $revision): bool => $revision->id === $element->id)
         ) {
             $revisions[] = $element;
         }
@@ -617,13 +617,13 @@ class EditElementController
         $settings = $jsSettingsFn();
 
         if ($this->isSlideout()) {
-            HtmlStack::jsWithVars(fn ($settings) => <<<JS
+            HtmlStack::jsWithVars(fn ($settings): string => <<<JS
 $('#$containerId').data('elementEditorSettings', $settings)
 JS, [
                 $settings,
             ]);
         } else {
-            HtmlStack::jsWithVars(fn ($settings) => <<<JS
+            HtmlStack::jsWithVars(fn ($settings): string => <<<JS
 new Craft.ElementEditor($('#$containerId'), $settings)
 JS, [
                 $settings,

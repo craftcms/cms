@@ -56,8 +56,8 @@ class RepairSectionStructureCommand extends RepairCommand implements PromptsForM
             'handle' => fn () => select(
                 label: 'Select a section',
                 options: app(Sections::class)->getAllSections()
-                    ->filter(fn (Section $section) => $section->type === SectionType::Structure)
-                    ->mapWithKeys(fn (Section $section) => [$section->handle => $section->name])
+                    ->filter(fn (Section $section): bool => $section->type === SectionType::Structure)
+                    ->mapWithKeys(fn (Section $section): array => [$section->handle => $section->name])
                     ->all(),
             ),
         ];

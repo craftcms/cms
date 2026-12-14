@@ -67,12 +67,12 @@ readonly class TwoFactorAuthenticationController
 
             /** @var AuthMethodInterface|null $method */
             $method = $activeMethods->first(
-                fn (AuthMethodInterface $method) => $method::handle() === $methodHandle,
+                fn (AuthMethodInterface $method): bool => $method::handle() === $methodHandle,
             );
 
             abort_if(! $method, 400, 'Invalid method handle: '.$methodHandle);
 
-            $activeMethods = $activeMethods->filter(fn ($m) => $m !== $method)->values();
+            $activeMethods = $activeMethods->filter(fn ($m): bool => $m !== $method)->values();
         } else {
             abort_if($activeMethods->isEmpty(), 400, 'User has no active two-step verification methods.');
 
@@ -109,7 +109,7 @@ readonly class TwoFactorAuthenticationController
         $authFormData = [
             'authMethod' => $method::class,
             'otherMethods' => $activeMethods
-                ->filter(fn (AuthMethodInterface $authMethod) => $authMethod::handle() !== $method::handle())
+                ->filter(fn (AuthMethodInterface $authMethod): bool => $authMethod::handle() !== $method::handle())
                 ->map(function (AuthMethodInterface $method) use ($request, $returnUrl): array {
                     $params = ['method' => $method::handle(), 'returnUrl' => $returnUrl];
 

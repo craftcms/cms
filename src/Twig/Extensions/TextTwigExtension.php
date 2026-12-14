@@ -175,7 +175,7 @@ class TextTwigExtension extends AbstractExtension
                 $regex === false ||
                 (
                     $regex === null &&
-                    Collection::make($search)->keys()->doesntContain(fn (string $pattern) => $this->isRegex($pattern))
+                    Collection::make($search)->keys()->doesntContain(fn (string $pattern): bool => $this->isRegex($pattern))
                 )
             ) {
                 return strtr($str, $search);

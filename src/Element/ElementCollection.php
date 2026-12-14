@@ -48,7 +48,7 @@ class ElementCollection extends Collection
         if ($key instanceof ElementInterface) {
             return Arr::first(
                 $this->items,
-                fn (ElementInterface $element) => $element->siteSettingsId === $key->siteSettingsId,
+                fn (ElementInterface $element): bool => $element->siteSettingsId === $key->siteSettingsId,
                 $default,
             );
         }
@@ -65,7 +65,7 @@ class ElementCollection extends Collection
             return $this->whereIn('id', $key);
         }
 
-        return Arr::first($this->items, fn (ElementInterface $element) => $element->id === $key, $default);
+        return Arr::first($this->items, fn (ElementInterface $element): bool => $element->id === $key, $default);
     }
 
     /**
@@ -122,11 +122,11 @@ class ElementCollection extends Collection
         }
 
         if ($key instanceof ElementInterface) {
-            return parent::contains(fn (ElementInterface $element) => $element->siteSettingsId === $key->siteSettingsId);
+            return parent::contains(fn (ElementInterface $element): bool => $element->siteSettingsId === $key->siteSettingsId);
         }
 
         if (is_int($key)) {
-            return parent::contains(fn (ElementInterface $element) => $element->id === $key);
+            return parent::contains(fn (ElementInterface $element): bool => $element->id === $key);
         }
 
         return false;
@@ -252,7 +252,7 @@ class ElementCollection extends Collection
         }
 
         return $this
-            ->filter(fn (ElementInterface $element) => isset($freshElements[$element::class][$element->siteSettingsId]))
+            ->filter(fn (ElementInterface $element): bool => isset($freshElements[$element::class][$element->siteSettingsId]))
             ->map(fn (ElementInterface $element) => $freshElements[$element::class][$element->siteSettingsId]);
     }
 
@@ -342,7 +342,7 @@ class ElementCollection extends Collection
         }
 
         $keys = array_flip($keys);
-        $elements = array_filter($this->items, fn (ElementInterface $element) => isset($keys[$element->id]));
+        $elements = array_filter($this->items, fn (ElementInterface $element): bool => isset($keys[$element->id]));
 
         return self::make(array_values($elements));
     }
@@ -372,7 +372,7 @@ class ElementCollection extends Collection
         }
 
         $keys = array_flip($keys);
-        $elements = array_filter($this->items, fn (ElementInterface $element) => ! isset($keys[$element->id]));
+        $elements = array_filter($this->items, fn (ElementInterface $element): bool => ! isset($keys[$element->id]));
 
         return self::make(array_values($elements));
     }

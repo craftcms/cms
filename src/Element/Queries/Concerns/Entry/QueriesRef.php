@@ -46,7 +46,7 @@ trait QueriesRef
         $joinSections = false;
         $query->where(function (Builder $q) use (&$joinSections, $refs): void {
             foreach ($refs as $ref) {
-                $parts = array_filter(explode('/', (string) $ref), static fn (string $part) => $part !== '');
+                $parts = array_filter(explode('/', (string) $ref), static fn (string $part): bool => $part !== '');
 
                 if (empty($parts)) {
                     continue;

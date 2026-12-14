@@ -71,7 +71,7 @@ class UserGroupsController extends BaseUserSettingsController
                 ['key' => 'name', 'label' => t('Name')],
                 ['key' => 'handle', 'label' => t('Handle')],
             ])
-            ->rows($this->userGroups->getAllGroups()->map(fn (UserGroup $group) => [
+            ->rows($this->userGroups->getAllGroups()->map(fn (UserGroup $group): array => [
                 'id' => $group->id,
                 'name' => [
                     'label' => $group->name,
@@ -86,7 +86,7 @@ class UserGroupsController extends BaseUserSettingsController
                 ]),
             ]))
             ->emptyMessage(t('No groups exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New user group'), route('craft.cp.settings.users.groups.create'))
                 ->createActionInPageHeader()
                 ->deletable()

@@ -31,7 +31,7 @@ class ImageAnalysisType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = self::getName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new ImageAnalysis([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): ImageAnalysis => new ImageAnalysis([
             'name' => $typeName,
             'fields' => function () use ($typeName) {
                 $fields = [

@@ -112,7 +112,7 @@ class Structures
 
         // https://github.com/craftcms/cms/issues/16085
         // don't assume that elements are in the top to bottom order
-        usort($elements, fn (ElementInterface $a, ElementInterface $b) => $a->lft <=> $b->lft);
+        usort($elements, fn (ElementInterface $a, ElementInterface $b): int => $a->lft <=> $b->lft);
 
         foreach ($elements as $element) {
             // An element that isn’t in a structure has no ancestors to fill in
@@ -621,7 +621,7 @@ class Structures
 
         return app('db.transactions')
             ->callbackApplicableTransactions()
-            ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
+            ->first(fn (DatabaseTransactionRecord $transaction): bool => $transaction->connection === $connection);
     }
 
     private function releaseLock(int $structureId): void

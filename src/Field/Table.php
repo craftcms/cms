@@ -108,7 +108,7 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
 
     public function hasMissingCellTypes(): bool
     {
-        return array_any($this->columns, fn ($column) => $this->cellType($column) instanceof MissingTableCell);
+        return array_any($this->columns, fn ($column): bool => $this->cellType($column) instanceof MissingTableCell);
     }
 
     #[Override]
@@ -385,8 +385,8 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     public function getRules(): array
     {
         return array_merge(parent::getRules(), [
-            'minRows' => ['nullable', Rule::when(fn ($input) => $input->maxRows > 0, ['lte:maxRows']), 'integer', 'min:0'],
-            'maxRows' => ['nullable', Rule::when(fn ($input) => $input->minRows > 0, ['gte:minRows']), 'integer', 'min:0'],
+            'minRows' => ['nullable', Rule::when(fn ($input): bool => $input->maxRows > 0, ['lte:maxRows']), 'integer', 'min:0'],
+            'maxRows' => ['nullable', Rule::when(fn ($input): bool => $input->minRows > 0, ['gte:minRows']), 'integer', 'min:0'],
         ]);
     }
 
@@ -972,10 +972,10 @@ class Table extends Field implements DefaultableFieldInterface, InputSchemaField
     {
         $typeName = $this->handle.'_TableRowInput';
 
-        $type = GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        $type = GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a row within the “%s” Table field’s data.', $this->name),
-            'fields' => fn () => TableRow::prepareRowFieldDefinition($this->columns, input: true),
+            'fields' => fn (): array => TableRow::prepareRowFieldDefinition($this->columns, input: true),
         ]));
 
         if (! $type instanceof InputObjectType) {

@@ -777,7 +777,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                  * Map errors from `field:attribute` -> `attribute`
                  */
                 $errors = collect($validator->errors())
-                    ->mapWithKeys(fn (array $errors, string $attribute) => [
+                    ->mapWithKeys(fn (array $errors, string $attribute): array => [
                         Str::after($attribute, 'field:') => $errors,
                     ])
                     ->all();

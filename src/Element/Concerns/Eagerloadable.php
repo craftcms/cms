@@ -239,7 +239,7 @@ trait Eagerloadable
 
         $descendantStructureData = $descendantStructureQuery
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         // Map the elements to their descendants
         $map = [];
@@ -302,7 +302,7 @@ trait Eagerloadable
 
         $ancestorStructureData = $ancestorStructureQuery
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         // Map the elements to their ancestors
         $map = [];
@@ -364,7 +364,7 @@ trait Eagerloadable
                 ->select(['structureId', 'elementId', 'lft', 'rgt'])
                 ->when($withLevel, fn (Builder $query) => $query->addSelect('level'))
                 ->get()
-                ->map(fn (object $data) => (array) $data)
+                ->map(fn (object $data): array => (array) $data)
                 ->all();
 
             array_push($data, ...$fetched);
@@ -433,7 +433,7 @@ trait Eagerloadable
                 're.id as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => static::class,
@@ -461,7 +461,7 @@ trait Eagerloadable
                 'e.id as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => static::class,
@@ -489,7 +489,7 @@ trait Eagerloadable
                 'e.id as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => static::class,
@@ -518,7 +518,7 @@ trait Eagerloadable
                 'd.creatorId as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => User::class,
@@ -546,7 +546,7 @@ trait Eagerloadable
                 'r.creatorId as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => User::class,

@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\Rules\Password;
@@ -81,7 +82,7 @@ class AppServiceProvider extends ServiceProvider
         $this->registerThrottleExceptionHandler();
 
         // Every log channel runs this processor, so decorating it reaches all of them.
-        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor) => new RequestBodyLogProcessor($processor));
+        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor): RequestBodyLogProcessor => new RequestBodyLogProcessor($processor));
 
         // Inertia DevTools records every request in local environments unless told otherwise, which adds hundreds of
         // milliseconds to control panel requests, so it's opt-in. Set before providers boot, when DevTools checks it.
@@ -123,7 +124,7 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        AboutCommand::add('Craft CMS', fn () => [
+        AboutCommand::add('Craft CMS', fn (): array => [
             'Edition' => Edition::get()->name,
             'Schema' => Cms::SCHEMA_VERSION,
             'Version' => Cms::VERSION,
@@ -169,7 +170,7 @@ class AppServiceProvider extends ServiceProvider
         Collection::macro('one', fn () => $this->first(...func_get_args()));
 
         // Register Collection::render() for rendering collections of Renderable objects
-        Collection::macro('render', fn (array $variables = []) => Template::render($this, $variables));
+        Collection::macro('render', fn (array $variables = []): HtmlString => Template::render($this, $variables));
 
         Collection::macro(
             'sentence',

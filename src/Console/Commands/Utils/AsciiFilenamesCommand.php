@@ -69,7 +69,7 @@ class AsciiFilenamesCommand extends Command
         $this->components->info("$total assets found with non-ASCII filenames:");
 
         $this->components->bulletList($assets->map(
-            fn (Asset $asset) => $asset->getFilename(),
+            fn (Asset $asset): string => $asset->getFilename(),
         )->all());
 
         if (! confirm('Ready to rename these filenames as ASCII?')) {

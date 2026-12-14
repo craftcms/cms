@@ -121,7 +121,7 @@ readonly class CustomFieldIdeHelperGenerator
         // Sort namespaces and classes within each namespace for deterministic output
         ksort($namespaces);
         foreach ($namespaces as &$classes) {
-            usort($classes, fn (array $a, array $b) => $a['className'] <=> $b['className']);
+            usort($classes, fn (array $a, array $b): int => $a['className'] <=> $b['className']);
         }
         unset($classes);
 
@@ -309,7 +309,7 @@ readonly class CustomFieldIdeHelperGenerator
         }
 
         $entryTypeClasses = collect($entryTypes)
-            ->map(fn ($entryType) => '\\CraftCms\\Cms\\Entry\\Elements\\'.$this->normalizeHandle($entryType->handle))
+            ->map(fn ($entryType): string => '\\CraftCms\\Cms\\Entry\\Elements\\'.$this->normalizeHandle($entryType->handle))
             ->sort()
             ->implode('|');
 
@@ -386,7 +386,7 @@ readonly class CustomFieldIdeHelperGenerator
         foreach ($importMap as $fqcn => $shortName) {
             $replacements['\\'.$fqcn] = $shortName;
         }
-        uksort($replacements, fn (string $a, string $b) => strlen($b) <=> strlen($a));
+        uksort($replacements, fn (string $a, string $b): int => strlen($b) <=> strlen($a));
 
         foreach ($fieldGroups as &$group) {
             foreach ($group as &$fields) {

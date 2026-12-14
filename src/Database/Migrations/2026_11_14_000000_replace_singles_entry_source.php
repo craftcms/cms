@@ -59,7 +59,7 @@ return new class extends Migration
         // the Entries page. Once one source has a page, those without one aren’t
         // shown, so they’re given the page they were shown on.
         if (! isset($sources[0]['page'])) {
-            $sources = array_map(fn (array $source) => [...$source, 'page' => $source['page'] ?? self::DEFAULT_PAGE], $sources);
+            $sources = array_map(fn (array $source): array => [...$source, 'page' => $source['page'] ?? self::DEFAULT_PAGE], $sources);
         }
 
         $index = array_find_key($sources, fn (array $source) => $this->isSinglesSource($source));
@@ -77,7 +77,7 @@ return new class extends Migration
             if ($singleUids !== []) {
                 $singlesSource = ['type' => ElementSources::TYPE_NATIVE, 'key' => 'singles'];
 
-                if (array_any($sources, fn (array $source) => ($source['type'] ?? null) === ElementSources::TYPE_HEADING)) {
+                if (array_any($sources, fn (array $source): bool => ($source['type'] ?? null) === ElementSources::TYPE_HEADING)) {
                     $sources[] = ['type' => ElementSources::TYPE_HEADING, 'heading' => '', 'page' => $page];
                     $index++;
                 }
@@ -119,7 +119,7 @@ return new class extends Migration
         if ($singleUids !== []) {
             // Fields that could relate entries from the Singles source get the
             // source that replaced it, or the singles’ own sources if there isn’t one.
-            $this->updateFieldSources($projectConfig, $customKey !== null ? [$customKey] : array_map(fn (string $uid) => "section:$uid", $singleUids));
+            $this->updateFieldSources($projectConfig, $customKey !== null ? [$customKey] : array_map(fn (string $uid): string => "section:$uid", $singleUids));
         }
 
         if ($customKey !== null) {
@@ -155,7 +155,7 @@ return new class extends Migration
 
         $singlesId = $this->pageNavItemId(self::SINGLES_PAGE);
 
-        if (array_any($nav['order'], fn (mixed $ids) => is_array($ids) && in_array($singlesId, $ids, true))) {
+        if (array_any($nav['order'], fn (mixed $ids): bool => is_array($ids) && in_array($singlesId, $ids, true))) {
             return;
         }
 
@@ -166,14 +166,14 @@ return new class extends Migration
 
         // The content section first, where Craft lists entry pages.
         $order = $nav['order'];
-        uksort($order, fn (string $a, string $b) => ($b === self::CONTENT_SECTION) <=> ($a === self::CONTENT_SECTION));
+        uksort($order, fn (string $a, string $b): int => ($b === self::CONTENT_SECTION) <=> ($a === self::CONTENT_SECTION));
 
         foreach ($order as $parent => $ids) {
             if (! is_array($ids)) {
                 continue;
             }
 
-            $index = array_find_key($ids, fn (mixed $id) => in_array($id, $pageIds, true));
+            $index = array_find_key($ids, fn (mixed $id): bool => in_array($id, $pageIds, true));
 
             if ($index === null) {
                 continue;
@@ -233,7 +233,7 @@ return new class extends Migration
 
         if (is_array($settings['sources'] ?? null) && in_array('singles', $settings['sources'], true)) {
             $settings['sources'] = array_values(array_unique(array_merge(...array_map(
-                fn (mixed $source) => $source === 'singles' ? $replacements : [$source],
+                fn (mixed $source): array => $source === 'singles' ? $replacements : [$source],
                 $settings['sources'],
             ))));
             $updated = true;
@@ -294,7 +294,7 @@ return new class extends Migration
      */
     private function sourceNavItemId(string $indexUri, string $key): string
     {
-        $escapedKey = preg_replace_callback('/[^A-Za-z0-9\-]/', fn (array $match) => '_'.bin2hex($match[0]), $key);
+        $escapedKey = preg_replace_callback('/[^A-Za-z0-9\-]/', fn (array $match): string => '_'.bin2hex($match[0]), $key);
 
         return $this->navItemId(sprintf('%s/source-%s', $indexUri, $escapedKey));
     }
@@ -320,7 +320,7 @@ return new class extends Migration
     private function singleUids(): array
     {
         return Sections::getSectionsByType(SectionType::Single)
-            ->map(fn (Section $section) => (string) $section->uid)
+            ->map(fn (Section $section): string => (string) $section->uid)
             ->values()
             ->all();
     }
@@ -390,12 +390,12 @@ return new class extends Migration
         ]));
 
         // Older project configs have permission names in lowercase.
-        $viewPermissions = array_map(fn (string $uid) => Str::lower("viewEntries:$uid"), $singleUids);
+        $viewPermissions = array_map(fn (string $uid): string => Str::lower("viewEntries:$uid"), $singleUids);
         $userGroups = array_keys(array_filter(
             $projectConfig->get(ProjectConfig::PATH_USER_GROUPS) ?? [],
-            fn (mixed $group) => is_array($group['permissions'] ?? null) && array_any(
+            fn (mixed $group): bool => is_array($group['permissions'] ?? null) && array_any(
                 $group['permissions'],
-                fn (mixed $permission) => is_string($permission) && in_array(Str::lower($permission), $viewPermissions, true),
+                fn (mixed $permission): bool => is_string($permission) && in_array(Str::lower($permission), $viewPermissions, true),
             ),
         ));
 
@@ -412,7 +412,7 @@ return new class extends Migration
             // Custom sources can only be limited to user groups on Pro and up.
             'userGroups' => Edition::isAtLeast(Edition::Pro) ? ($userGroups ?: false) : null,
             'page' => $page,
-        ], fn (mixed $value) => $value !== null);
+        ], fn (mixed $value): bool => $value !== null);
     }
 
     public function down(): void {}

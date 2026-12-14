@@ -47,7 +47,7 @@ class ElementRules extends Ruleset
     {
         parent::prepareForValidation();
 
-        $shouldPrepare = fn (string $attribute) => is_null($this->validationAttributes) || in_array($attribute, $this->validationAttributes, true);
+        $shouldPrepare = fn (string $attribute): bool => is_null($this->validationAttributes) || in_array($attribute, $this->validationAttributes, true);
 
         if ($shouldPrepare('title')) {
             $this->prepareTitle();

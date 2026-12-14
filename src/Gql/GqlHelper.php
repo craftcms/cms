@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql;
 
 use CraftCms\Cms\Asset\AssetTransformers;
+use CraftCms\Cms\Asset\Data\AssetTransformResult;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -68,7 +69,7 @@ class GqlHelper
 
         foreach ((array) $components as $component) {
             $component = strtolower($component);
-            $found = array_any($schema->scope, fn ($scopeComponent) => str_starts_with(strtolower((string) $scopeComponent), $component));
+            $found = array_any($schema->scope, fn ($scopeComponent): bool => str_starts_with(strtolower((string) $scopeComponent), $component));
             if (! $found) {
                 return false;
             }
@@ -167,7 +168,7 @@ class GqlHelper
             return $fields;
         }
 
-        return array_values(array_filter($fields, fn (FieldInterface $field) => self::isFieldEditableByUser($field, $user)));
+        return array_values(array_filter($fields, fn (FieldInterface $field): bool => self::isFieldEditableByUser($field, $user)));
     }
 
     /**
@@ -330,7 +331,7 @@ class GqlHelper
 
         $search = strtolower("$component:$action");
 
-        return array_any($schema->scope, fn ($scopeComponent) => strtolower((string) $scopeComponent) === $search);
+        return array_any($schema->scope, fn ($scopeComponent): bool => strtolower((string) $scopeComponent) === $search);
     }
 
     /**
@@ -417,9 +418,9 @@ class GqlHelper
      */
     public static function getUnionType(string $typeName, array $includedTypes, ?callable $resolveFunction = null): UnionType
     {
-        $resolveFunction ??= fn (ElementInterface $value) => $value->getGqlTypeName();
+        $resolveFunction ??= fn (ElementInterface $value): string => $value->getGqlTypeName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new UnionType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): UnionType => new UnionType([
             'name' => $typeName,
             'types' => $includedTypes,
             'resolveType' => $resolveFunction,
@@ -526,7 +527,7 @@ class GqlHelper
     ): mixed {
         try {
             $result = $immediately
-                ? app(AssetTransformers::class)->withImmediateTransforms(fn () => $asset->transform($definition))
+                ? app(AssetTransformers::class)->withImmediateTransforms(fn (): AssetTransformResult => $asset->transform($definition))
                 : $asset->transform($definition);
         } catch (NotSupportedException) {
             // Assets the transformer can’t transform, such as videos in a mixed Assets field, resolve untransformed.
@@ -603,7 +604,7 @@ class GqlHelper
         $allowedSiteUids = $allowedEntities['sites'] ?? [];
 
         return Sites::getAllSites(true)
-            ->filter(fn (Site $site) => in_array($site->uid, $allowedSiteUids, true))
+            ->filter(fn (Site $site): bool => in_array($site->uid, $allowedSiteUids, true))
             ->values()
             ->all();
     }
@@ -693,7 +694,7 @@ class GqlHelper
     public static function getSchemaContainedSections(?GqlSchema $schema = null): array
     {
         return Sections::getAllSections()
-            ->filter(fn (Section $section) => static::isSchemaAwareOf("sections.$section->uid", $schema))
+            ->filter(fn (Section $section): bool => static::isSchemaAwareOf("sections.$section->uid", $schema))
             ->all();
     }
 
@@ -709,7 +710,7 @@ class GqlHelper
             $fieldsService->getNestedEntryFieldTypes()->all()
         ));
 
-        return array_filter($fields, fn (ElementContainerFieldInterface $field) => static::isSchemaAwareOf("nestedentryfields.$field->uid", $schema));
+        return array_filter($fields, fn (ElementContainerFieldInterface $field): bool => static::isSchemaAwareOf("nestedentryfields.$field->uid", $schema));
     }
 
     /**

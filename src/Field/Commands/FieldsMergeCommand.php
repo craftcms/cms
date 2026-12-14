@@ -80,13 +80,13 @@ class FieldsMergeCommand extends Command
             ->keyBy(fn (FieldInterface $field) => $field->handle);
 
         /** @var Collection<string, Collection<int, FieldLayout>> $layoutsByField */
-        $layoutsByField = $fields->map(fn (FieldInterface $field) => $fieldsService->findFieldUsages($field));
+        $layoutsByField = $fields->map(fn (FieldInterface $field): Collection => $fieldsService->findFieldUsages($field));
 
         /** @var Collection<int, FieldLayout> $layouts */
         $layouts = $layoutsByField->values()->flatten(1)->unique();
 
         // Make sure all the layouts either have an ID or UUID; otherwise we wouldn't know what to do with it
-        $unsavableLayouts = $layouts->filter(fn (FieldLayout $layout) => ! $layout->id && ! $layout->uid);
+        $unsavableLayouts = $layouts->filter(fn (FieldLayout $layout): bool => ! $layout->id && ! $layout->uid);
 
         if ($unsavableLayouts->isNotEmpty()) {
             $this->components->error(<<<'EOD'
@@ -95,18 +95,18 @@ class FieldsMergeCommand extends Command
             EOD);
 
             $this->components->bulletList($unsavableLayouts->map(
-                fn ($layout) => sprintf(' - %s', $this->layoutDescriptor($layout))
+                fn ($layout): string => sprintf(' - %s', $this->layoutDescriptor($layout))
             )->all());
 
             return self::FAILURE;
         }
 
         // If any of them are single-instance fields, make sure there are no layouts that already 2+ of them
-        if ($fields->contains(fn (FieldInterface $field) => ! $field::isMultiInstance())) {
+        if ($fields->contains(fn (FieldInterface $field): bool => ! $field::isMultiInstance())) {
             foreach ($layouts as $layout) {
                 $includedFieldCount = 0;
                 foreach ($layout->getCustomFields() as $layoutField) {
-                    if ($fields->contains(fn (FieldInterface $field) => $field->id === $layoutField->id)) {
+                    if ($fields->contains(fn (FieldInterface $field): bool => $field->id === $layoutField->id)) {
                         $includedFieldCount++;
                         if ($includedFieldCount > 1) {
                             break;
@@ -120,7 +120,7 @@ class FieldsMergeCommand extends Command
 
                 $singleInstanceFields = $fields
                     ->reject(fn (FieldInterface $field): bool => $field::isMultiInstance())
-                    ->map(fn (FieldInterface $field) => sprintf('%s (%s)', $field->name, $field::displayName()))
+                    ->map(fn (FieldInterface $field): string => sprintf('%s (%s)', $field->name, $field::displayName()))
                     ->all();
 
                 $this->components->error(
@@ -138,7 +138,7 @@ class FieldsMergeCommand extends Command
         }
 
         /** @var Collection<string,bool> $canMergeByField */
-        $canMergeByField = $fields->map(fn () => true);
+        $canMergeByField = $fields->map(fn (): bool => true);
         $reasons = [];
 
         foreach ($fields as $fieldA) {
@@ -158,13 +158,13 @@ class FieldsMergeCommand extends Command
         }
 
         /** @var Collection<string,string> $mergeableFields */
-        $mergeableFields = $canMergeByField->filter()->map(fn (bool $value, string $handle) => $handle);
+        $mergeableFields = $canMergeByField->filter()->map(fn (bool $value, string $handle): string => $handle);
 
         if ($mergeableFields->isEmpty()) {
             $this->components->error(sprintf(
                 'Not all of those fields support merging into/from the other ones%s',
                 ! empty($reasons)
-                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn (string $reason) => " - $reason", $reasons)))
+                    ? sprintf(":\n\n%s\n", implode("\n", array_map(fn (string $reason): string => " - $reason", $reasons)))
                     : '.'
             ));
 
@@ -187,7 +187,7 @@ class FieldsMergeCommand extends Command
 
         $persistingField = $this->choosePersistingField($fields, $layoutsByField, $mergeableFields);
         /** @var Collection<string,FieldInterface&MergeableFieldInterface> $outgoingFields */
-        $outgoingFields = $fields->filter(fn (FieldInterface $field) => $field->handle !== $persistingField->handle);
+        $outgoingFields = $fields->filter(fn (FieldInterface $field): bool => $field->handle !== $persistingField->handle);
 
         $migrationPaths = [];
         foreach ($outgoingFields as $field) {
@@ -244,7 +244,7 @@ class FieldsMergeCommand extends Command
         }
 
         /** @var Collection<string,string> $infoByField */
-        $infoByField = $mergeableFields->mapWithKeys(fn (string $handle) => [
+        $infoByField = $mergeableFields->mapWithKeys(fn (string $handle): array => [
             $handle => sprintf(
                 '`%s` (%s)',
                 $handle,

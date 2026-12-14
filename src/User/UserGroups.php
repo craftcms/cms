@@ -226,7 +226,7 @@ readonly class UserGroups
                 ->whereIn('id', $assignments->pluck('groupId')->unique())
                 ->get()
                 ->keyBy('id')
-                ->map(fn (object $result) => new UserGroup((array) $result))
+                ->map(fn (object $result): UserGroup => new UserGroup((array) $result))
                 ->all();
 
             // Create batches of user groups by user ID

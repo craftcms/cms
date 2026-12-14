@@ -60,7 +60,7 @@ class BlockerRegistry
     public function __construct(
         private readonly SubjectTypeRegistry $subjectTypes,
     ) {
-        $this->register('entry-type', fn (EntryType $entryType) => [
+        $this->register('entry-type', fn (EntryType $entryType): array => [
             new EntryTypeUsageBlocker($entryType),
             new TrashedElementsBlocker(
                 Entry::class,
@@ -69,11 +69,11 @@ class BlockerRegistry
             ),
             $this->conditionReferences('entry-type', $entryType, $entryType->getFieldLayout()->id),
         ]);
-        $this->register('field', fn (FieldInterface $field) => [
+        $this->register('field', fn (FieldInterface $field): array => [
             new FieldUsageBlocker($field),
             $this->conditionReferences('field', $field),
         ]);
-        $this->register('section', fn (Section $section) => [
+        $this->register('section', fn (Section $section): array => [
             new TrashedElementsBlocker(
                 Entry::class,
                 ['sectionId' => $section->id],
@@ -90,18 +90,18 @@ class BlockerRegistry
             ),
             $this->conditionReferences('section', $section),
         ]);
-        $this->register('site', fn (Site $site) => [
+        $this->register('site', fn (Site $site): array => [
             new SiteSectionsBlocker($site),
             $this->conditionReferences('site', $site),
         ]);
-        $this->register('site-group', fn (SiteGroup $group) => [
+        $this->register('site-group', fn (SiteGroup $group): array => [
             $this->conditionReferences('site-group', $group),
         ]);
-        $this->register('user-group', fn (UserGroup $group) => [
+        $this->register('user-group', fn (UserGroup $group): array => [
             new UserGroupUsageBlocker($group),
             $this->conditionReferences('user-group', $group),
         ]);
-        $this->register('volume', fn (Volume $volume) => [
+        $this->register('volume', fn (Volume $volume): array => [
             new TrashedElementsBlocker(
                 Asset::class,
                 ['volumeId' => $volume->id],
@@ -176,8 +176,8 @@ class BlockerRegistry
     public function blockerData(array $blockers): array
     {
         return collect($blockers)
-            ->filter(fn (DeletionBlockerInterface $blocker) => $blocker->isActive())
-            ->map(fn (DeletionBlockerInterface $blocker) => [
+            ->filter(fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive())
+            ->map(fn (DeletionBlockerInterface $blocker): array => [
                 'summary' => $blocker->getSummary(),
                 'details' => $blocker->getDetails(),
                 'actions' => $blocker->getActions(),
@@ -222,7 +222,7 @@ class BlockerRegistry
             ->whereNull(['elements.canonicalId', 'elements.revisionId', 'elements.dateDeleted'])
             ->distinct()
             ->pluck('entries.typeId')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
         $siteId = array_key_first($section->getSiteSettings());
 
@@ -234,7 +234,7 @@ class BlockerRegistry
             [
                 'icon' => 'arrow-right',
                 'label' => t('Move entries'),
-                'callback' => Html::jsWithVars(fn ($sectionId, $siteId, $sectionUid) => <<<JS
+                'callback' => Html::jsWithVars(fn ($sectionId, $siteId, $sectionUid): string => <<<JS
 new Craft.EntryMover([], null, {
   sectionId: $sectionId,
   siteId: $siteId,

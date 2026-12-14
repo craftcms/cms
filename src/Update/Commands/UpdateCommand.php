@@ -224,7 +224,7 @@ class UpdateCommand extends Command
         }
 
         if ($this->option('except')) {
-            $handles = array_filter($handles, fn ($handle) => ! in_array(Str::before($handle, ':'), $this->option('except')));
+            $handles = array_filter($handles, fn ($handle): bool => ! in_array(Str::before($handle, ':'), $this->option('except')));
         }
 
         foreach ($handles as $handle) {
@@ -431,6 +431,6 @@ class UpdateCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn () => ! Cms::config()->allowUpdates;
+        return fn (): bool => ! Cms::config()->allowUpdates;
     }
 }

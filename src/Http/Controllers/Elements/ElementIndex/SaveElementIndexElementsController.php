@@ -72,7 +72,7 @@ class SaveElementIndexElementsController
                 $nestedElementScope = $embeddedScope;
                 $owner = $nestedElementScope->owner();
                 $preparedByOriginalId = $nestedElementScope->selectedElements($originalIds)
-                    ->mapWithKeys(fn ($element) => [
+                    ->mapWithKeys(fn ($element): array => [
                         $element->id => NestedElementManager::prepareElementForOwner($element, $owner),
                     ]);
                 $elements = collect($originalIds)->map(fn (int $id) => $preparedByOriginalId[$id]);

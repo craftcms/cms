@@ -398,7 +398,7 @@ class AssetIndexer
                     ->whereNull('indexData.id'),
             )
             ->get()
-            ->map(fn (object $row) => (array) $row);
+            ->map(fn (object $row): array => (array) $row);
 
         $missingFiles = DB::table(Table::ASSETS, 'assets')
             ->select([
@@ -424,7 +424,7 @@ class AssetIndexer
                 $whereInPath,
             )
             ->get()
-            ->map(fn (object $row) => (array) $row);
+            ->map(fn (object $row): array => (array) $row);
 
         foreach ($missingFolders as $folder) {
             $hasAssets = (int) $folder['assetCount'];
@@ -538,7 +538,7 @@ class AssetIndexer
 
         return $this->indexByListing(
             $indexEntry,
-            fn () => $this->indexFileByEntry($indexEntry, $createIfMissing, $analyzeImages),
+            fn (): Asset => $this->indexFileByEntry($indexEntry, $createIfMissing, $analyzeImages),
         );
     }
 
@@ -564,7 +564,7 @@ class AssetIndexer
 
         return $this->indexByListing(
             $indexEntry,
-            fn () => $this->indexFolderByEntry($indexEntry, $createIfMissing),
+            fn (): VolumeFolder => $this->indexFolderByEntry($indexEntry, $createIfMissing),
         );
     }
 

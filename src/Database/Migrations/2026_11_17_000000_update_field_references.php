@@ -19,10 +19,10 @@ return new class extends Migration
     public function up(): void
     {
         app(Fields::class)->getAllLayouts()
-            ->filter(fn (FieldLayout $layout) => $layout->type && is_subclass_of($layout->type, ElementInterface::class))
+            ->filter(fn (FieldLayout $layout): bool => $layout->type && is_subclass_of($layout->type, ElementInterface::class))
             ->filter(fn (FieldLayout $layout) => array_any(
                 $layout->getCustomFields(),
-                fn ($field) => $field instanceof TracksReferencesFieldInterface,
+                fn ($field): bool => $field instanceof TracksReferencesFieldInterface,
             ))
             ->groupBy('type')
             ->each(fn (Collection $layouts, string $type) => dispatch(new UpdateFieldReferences(

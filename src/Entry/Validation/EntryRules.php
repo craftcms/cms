@@ -49,7 +49,7 @@ class EntryRules extends ElementRules
                 function (string $attribute, int $value, Closure $fail): void {
                     $typeId = $this->subject->getType()->id;
 
-                    if (array_any($this->subject->getAvailableEntryTypes(), fn ($entryType) => $entryType->id === $typeId)) {
+                    if (array_any($this->subject->getAvailableEntryTypes(), fn ($entryType): bool => $entryType->id === $typeId)) {
                         return;
                     }
 

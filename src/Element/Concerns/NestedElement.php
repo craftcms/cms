@@ -199,7 +199,7 @@ trait NestedElement
         }
 
         $sameSiteElements = isset($this->id, $this->elementQueryResult)
-            ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
+            ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
             : [];
 
         if (in_array($this, $sameSiteElements, true)) {
@@ -272,7 +272,7 @@ trait NestedElement
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
             if (in_array($this, $sameSiteElements, true)) {

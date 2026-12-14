@@ -142,7 +142,7 @@ trait QueriesSites
         } elseif ($value instanceof Site || $value instanceof SiteModel) {
             $this->siteId = $value->id;
         } elseif (is_string($value)) {
-            $handles = str($value)->explode(',')->map(fn ($handle) => trim($handle))->all();
+            $handles = str($value)->explode(',')->map(fn ($handle): string => trim($handle))->all();
 
             $this->siteId = array_map(
                 fn (string $handle) => Sites::getSiteByHandle($handle)->id ?? throw new InvalidArgumentException('Invalid site handle: '.$value),
@@ -302,7 +302,7 @@ trait QueriesSites
         if (is_string($siteId)) {
             $siteId = str($siteId)
                 ->explode(',')
-                ->map(fn ($id) => trim($id))
+                ->map(fn ($id): string => trim($id))
                 ->all();
         }
 
@@ -330,7 +330,7 @@ trait QueriesSites
 
         // Filter out any invalid site IDs
         $filteredSiteIds = Collection::make((array) $siteId)
-            ->filter(fn ($siteId) => Sites::getSiteById($siteId, true) !== null)
+            ->filter(fn ($siteId): bool => Sites::getSiteById($siteId, true) !== null)
             ->all();
 
         if (empty($filteredSiteIds)) {

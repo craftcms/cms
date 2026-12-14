@@ -101,7 +101,7 @@ trait IndexesAssets
 
             $this->components->bulletList(
                 collect($missingFolders)
-                    ->map(fn (string $folderPath, int $folderId) => "$folderPath ($folderId)")
+                    ->map(fn (string $folderPath, int $folderId): string => "$folderPath ($folderId)")
                     ->all()
             );
         }
@@ -328,7 +328,7 @@ trait IndexesAssets
         $selection = select(
             label: "What is the new location for <fg=cyan>{$path}</>?",
             options: ['' => 'Skip'] + collect($missingRecords)
-                ->mapWithKeys(fn ($e, int $i) => [$i + 1 => "{$e->volume->name}/{$e->indexEntry->uri}"])
+                ->mapWithKeys(fn ($e, int $i): array => [$i + 1 => "{$e->volume->name}/{$e->indexEntry->uri}"])
                 ->all(),
         );
 

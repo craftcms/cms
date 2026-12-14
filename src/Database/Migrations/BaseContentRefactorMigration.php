@@ -282,7 +282,7 @@ class BaseContentRefactorMigration extends Migration
 
             $dbTypeKeys = array_keys($dbTypes);
             $extraColumns = array_map(
-                fn (string $key) => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
+                fn (string $key): string => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
                 array_slice($dbTypeKeys, 1),
             );
 

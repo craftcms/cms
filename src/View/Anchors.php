@@ -38,7 +38,7 @@ class Anchors
             $tags = array_values(array_filter(array_map(trim(...), explode(',', $tags))));
         }
 
-        $tagPattern = implode('|', array_map(fn (string $tag) => preg_quote($tag, '/'), $tags));
+        $tagPattern = implode('|', array_map(fn (string $tag): string => preg_quote($tag, '/'), $tags));
 
         return preg_replace_callback("/<($tagPattern)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>\s*([\w\W]+?)\s*<\/\\1>/", function (array $match) use ($config, $language, $lowercase): string {
             [, $tag, $attributes, $content] = $match;
@@ -89,7 +89,7 @@ class Anchors
 
         // Fully lowercase words that are all uppercase, and lowercase the first letter of the rest
         $words = array_map(
-            fn (string $word) => $lowercase || strtoupper($word) === $word ? strtolower($word) : lcfirst($word),
+            fn (string $word): string => $lowercase || strtoupper($word) === $word ? strtolower($word) : lcfirst($word),
             $matches[0],
         );
 

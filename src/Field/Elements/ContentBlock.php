@@ -100,7 +100,7 @@ class ContentBlock extends Element implements NestedElementInterface
         /** @var ContentBlockField[] $fields */
         $fields = app(Fields::class)->getFieldsByType(ContentBlockField::class)->all();
 
-        return array_map(fn (ContentBlockField $field) => $field->getFieldLayout(), $fields);
+        return array_map(fn (ContentBlockField $field): FieldLayout => $field->getFieldLayout(), $fields);
     }
 
     /**

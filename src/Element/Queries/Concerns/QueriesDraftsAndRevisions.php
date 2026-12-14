@@ -460,7 +460,7 @@ trait QueriesDraftsAndRevisions
 
         if (is_array($value) && ! empty($value)) {
             $c = Collection::make($value);
-            if ($c->every(fn ($v) => $v instanceof ElementInterface || is_numeric($v))) {
+            if ($c->every(fn ($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn ($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
 
                 if ($this->drafts === false) {

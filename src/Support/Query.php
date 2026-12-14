@@ -475,7 +475,7 @@ readonly class Query
     ): Builder {
         if (is_array($value)) {
             foreach ($value as $val) {
-                $query->orWhere(fn (Builder $query) => self::whereBooleanParam($query, $column, $val, $defaultValue, $columnType));
+                $query->orWhere(fn (Builder $query): Builder => self::whereBooleanParam($query, $column, $val, $defaultValue, $columnType));
             }
 
             return $query;

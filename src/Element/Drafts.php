@@ -679,7 +679,7 @@ readonly class Drafts
 
         $canonicalElements = array_filter(
             $elements,
-            fn (ElementInterface $element) => ! $element->getIsDraft() && ! $element->getIsRevision(),
+            fn (ElementInterface $element): bool => ! $element->getIsDraft() && ! $element->getIsRevision(),
         );
 
         if (empty($canonicalElements)) {

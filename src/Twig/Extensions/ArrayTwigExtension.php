@@ -138,7 +138,7 @@ class ArrayTwigExtension extends AbstractExtension
             $match = collect($array)
                 ->lazy()
                 ->map(self::checkLooseComparison($env, true, self::sandboxKey($env, true, $key, 'firstWhere'), $value, $strict))
-                ->map(fn (mixed $value) => ['value' => $value])
+                ->map(fn (mixed $value): array => ['value' => $value])
                 ->where('value', $strict ? '===' : '==', $value)
                 ->keys()
                 ->first();
@@ -183,7 +183,7 @@ class ArrayTwigExtension extends AbstractExtension
             return collect($array)
                 ->lazy()
                 ->map(self::checkLooseComparison($env, true, self::sandboxKey($env, true, $key, 'contains'), $value, $strict))
-                ->map(fn (mixed $value) => ['value' => $value])
+                ->map(fn (mixed $value): array => ['value' => $value])
                 ->contains('value', $strict ? '===' : '==', $value);
         }
 
@@ -204,7 +204,7 @@ class ArrayTwigExtension extends AbstractExtension
         if ($isSandboxed && ! $key instanceof Closure) {
             $matches = collect($array)
                 ->map(self::checkLooseComparison($env, true, self::sandboxKey($env, true, $key, 'where'), $value, $strict))
-                ->map(fn (mixed $value) => ['value' => $value])
+                ->map(fn (mixed $value): array => ['value' => $value])
                 ->where('value', $strict ? '===' : '==', $value);
             $filtered = collect($array)->intersectByKeys($matches);
         } else {
@@ -266,7 +266,7 @@ class ArrayTwigExtension extends AbstractExtension
 
         $source = new Source('', "$filterName filter");
 
-        return fn (mixed $item) => Template::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
+        return fn (mixed $item): mixed => Template::attribute($env, $source, $item, $key, ignoreStrictCheck: true, sandboxed: true);
     }
 
     /**
@@ -420,7 +420,7 @@ class ArrayTwigExtension extends AbstractExtension
             }
 
             return collect($array)
-                ->map(fn (mixed $item) => ['item' => $item, 'values' => array_map(fn (Closure $read) => $read($item), $readers)])
+                ->map(fn (mixed $item): array => ['item' => $item, 'values' => array_map(fn (Closure $read) => $read($item), $readers)])
                 ->sortBy($comparisons, collect($sortFlag)->sum())
                 ->map(fn (array $row) => $row['item'])
                 ->all();
@@ -484,7 +484,7 @@ class ArrayTwigExtension extends AbstractExtension
             : Arr::from($arr);
 
         return Collection::make($items)
-            ->reject(fn ($value) => in_array($value, Arr::wrap($exclude), $strict))
+            ->reject(fn ($value): bool => in_array($value, Arr::wrap($exclude), $strict))
             ->all();
     }
 
@@ -516,7 +516,7 @@ class ArrayTwigExtension extends AbstractExtension
             : Arr::from($var);
         $collection = Collection::make($items);
 
-        if ($collection->isNotEmpty() && $collection->doesntContain(fn ($item) => ! $item instanceof ElementInterface)) {
+        if ($collection->isNotEmpty() && $collection->doesntContain(fn ($item): bool => ! $item instanceof ElementInterface)) {
             return ElementCollection::make($collection);
         }
 

@@ -61,14 +61,14 @@ class Asset extends BaseElementLinkType
     protected function availableSourceKeys(): array
     {
         $volumes = Volumes::getAllVolumes()
-            ->filter(fn (Volume $volume) => $volume->sourceHasUrls());
+            ->filter(fn (Volume $volume): bool => $volume->sourceHasUrls());
 
         if (! $this->showUnpermittedVolumes) {
             $volumes = $volumes->filter(fn (Volume $volume) => Gate::check("viewAssets:$volume->uid"));
         }
 
         return $volumes
-            ->map(fn (Volume $volume) => "volume:$volume->uid")
+            ->map(fn (Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 

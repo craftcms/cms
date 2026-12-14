@@ -150,7 +150,7 @@ readonly class ElementSourceUi
             ? $this->elementSources->createSourceCondition($elementType, $values['condition'])
             : $elementType::createCondition();
         $siteOptions = $this->sites->getAllSites()
-            ->map(fn (Site $site) => ['label' => t($site->name, category: 'site'), 'value' => $site->uid])
+            ->map(fn (Site $site): array => ['label' => t($site->name, category: 'site'), 'value' => $site->uid])
             ->values()
             ->all();
         $groupOptions = $this->userGroupOptions();
@@ -201,7 +201,7 @@ readonly class ElementSourceUi
      */
     private function viewModeField(string $elementType, array $source): Field
     {
-        $options = array_map(fn (array $viewMode) => [
+        $options = array_map(fn (array $viewMode): array => [
             // The icon is presentational, so the title becomes the button's
             // accessible name.
             'label' => $viewMode['title'],
@@ -238,7 +238,7 @@ readonly class ElementSourceUi
 
         return [
             Field::make(t('Default Sort'), Choice::make('defaultSort.attr')->options(array_map(
-                fn (array $option) => [
+                fn (array $option): array => [
                     'label' => $option['label'],
                     'value' => $option['attr'],
                     // Custom fields sit apart, under their own heading.
@@ -289,7 +289,7 @@ readonly class ElementSourceUi
     {
         $attributes = $this->elementSources->getAvailableTableAttributes($elementType)
             ->merge($this->elementSources->getSourceTableAttributes($elementType, (string) $source['key']))
-            ->map(fn (array $labelInfo, string $key) => ['label' => $labelInfo['label'], 'value' => $key]);
+            ->map(fn (array $labelInfo, string $key): array => ['label' => $labelInfo['label'], 'value' => $key]);
 
         if ($isNew && ($source['type'] ?? null) === ElementSources::TYPE_CUSTOM) {
             $attributes = $attributes->merge($this->previewableFieldAttributes($elementType));
@@ -334,19 +334,19 @@ readonly class ElementSourceUi
     private function sortOptions(string $elementType, array $source): array
     {
         $options = collect($elementType::sortOptions())
-            ->map(fn ($option, $key) => [
+            ->map(fn ($option, $key): array => [
                 'label' => $option['label'] ?? $option,
                 'attr' => $option['attribute'] ?? $option['orderBy'] ?? $key,
                 'defaultDir' => $option['defaultDir'] ?? 'asc',
             ])
             ->concat($this->elementSources->getSourceSortOptions($elementType, (string) $source['key'])
-                ->map(fn (array $option) => [
+                ->map(fn (array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
                 ]))
             ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
-            ->sortBy(fn (array $option) => str_starts_with((string) $option['attr'], 'field:') ? 1 : 0)
+            ->sortBy(fn (array $option): int => str_starts_with((string) $option['attr'], 'field:') ? 1 : 0)
             ->values()
             ->all();
 
@@ -370,7 +370,7 @@ readonly class ElementSourceUi
     {
         return array_values(array_filter(
             $elementType::indexViewModes(),
-            fn (array $viewMode) => empty($viewMode['structuresOnly']) || ($source['structureId'] ?? false),
+            fn (array $viewMode): bool => empty($viewMode['structuresOnly']) || ($source['structureId'] ?? false),
         ));
     }
 
@@ -378,7 +378,7 @@ readonly class ElementSourceUi
     private function userGroupOptions(): array
     {
         return $this->userGroups->getAllGroups()
-            ->map(fn (UserGroup $group) => [
+            ->map(fn (UserGroup $group): array => [
                 'label' => t($group->name, category: 'site'),
                 'value' => $group->uid,
             ])
@@ -472,7 +472,7 @@ readonly class ElementSourceUi
         // The first column is always the title, and isn't selectable.
         array_shift($attributes);
 
-        return array_map(fn (array $attribute) => (string) $attribute[0], array_values($attributes));
+        return array_map(fn (array $attribute): string => (string) $attribute[0], array_values($attributes));
     }
 
     /**

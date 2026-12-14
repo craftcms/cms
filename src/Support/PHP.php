@@ -168,7 +168,7 @@ class PHP
 
         $path = File::normalizePath($path);
 
-        return array_any(self::$basePaths, fn ($basePath) => str_starts_with($path, (string) $basePath));
+        return array_any(self::$basePaths, fn ($basePath): bool => str_starts_with($path, (string) $basePath));
     }
 
     /**

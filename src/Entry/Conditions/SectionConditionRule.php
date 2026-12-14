@@ -68,7 +68,7 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     {
         return Sections::getAllSections()
             ->keyBy('uid')
-            ->map(fn (Section $section) => $section->name.($this->showLabelHint() ? " ($section->handle)" : ''))
+            ->map(fn (Section $section): string => $section->name.($this->showLabelHint() ? " ($section->handle)" : ''))
             ->all();
     }
 

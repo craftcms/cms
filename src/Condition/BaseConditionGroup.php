@@ -62,8 +62,8 @@ abstract class BaseConditionGroup implements ConditionGroupInterface
                         return null;
                     }
                 })
-                ->filter(fn (?array $config) => $config !== null)
-                ->reject(fn (array $config) => isset($config['rules']) && $config['rules'] === [])
+                ->filter(fn (?array $config): bool => $config !== null)
+                ->reject(fn (array $config): bool => isset($config['rules']) && $config['rules'] === [])
                 ->values()
                 ->all(),
         ];

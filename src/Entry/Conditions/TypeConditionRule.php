@@ -57,7 +57,7 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     protected function options(): array
     {
         return EntryTypes::getAllEntryTypes()
-            ->mapWithKeys(fn (EntryType $entryType) => [$entryType->uid => $entryType->getUiLabel()])
+            ->mapWithKeys(fn (EntryType $entryType): array => [$entryType->uid => $entryType->getUiLabel()])
             ->all();
     }
 

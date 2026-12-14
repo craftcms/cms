@@ -371,7 +371,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         if (! isset($initializers[$class])) {
             $uses = class_uses_recursive($class);
-            $conventionalInitMethods = array_map(static fn ($trait) => 'init'.class_basename($trait), $uses);
+            $conventionalInitMethods = array_map(static fn ($trait): string => 'init'.class_basename($trait), $uses);
             $initializers[$class] = [];
 
             foreach (new ReflectionClass($class)->getMethods() as $method) {
@@ -768,9 +768,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $aliases = array_filter([$column, $key, ...array_column($query->orders ?? [], 'column')], is_string(...));
         $query->columns = $this->selectsDefaultColumns ? array_values(array_filter(
             $this->selectedColumns,
-            fn (mixed $selected) => ($selected instanceof Expression && ! $selected instanceof Alias) || array_any(
+            fn (mixed $selected): bool => ($selected instanceof Expression && ! $selected instanceof Alias) || array_any(
                 $aliases,
-                fn (string $name) => $this->columnHasAlias($query, $selected, $name),
+                fn (string $name): bool => $this->columnHasAlias($query, $selected, $name),
             ),
         )) : $query->columns;
         $valueColumn = $this->pluckColumn($query, $column, 'pluckValue');
@@ -820,7 +820,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     private function selectsAlias(Builder $query, string $alias): bool
     {
-        return array_any($query->columns ?? [], fn (mixed $column) => $this->columnHasAlias($query, $column, $alias));
+        return array_any($query->columns ?? [], fn (mixed $column): bool => $this->columnHasAlias($query, $column, $alias));
     }
 
     /**
@@ -956,7 +956,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     protected function ensureOrderForCursorPagination($shouldReverse = false): Collection
     {
-        $reverse = fn (?array $orders) => array_map(fn (array $order) => isset($order['direction'])
+        $reverse = fn (?array $orders): array => array_map(fn (array $order): array => isset($order['direction'])
             ? [...$order, 'direction' => $order['direction'] === 'asc' ? 'desc' : 'asc']
             : $order, $orders ?? []);
 
@@ -1250,7 +1250,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             }
 
             return $this->applyAfterQueryCallbacks(new ElementCollection([$model]))->first();
-        })->reject(fn ($model) => is_null($model));
+        })->reject(fn ($model): bool => is_null($model));
     }
 
     /**
@@ -1404,7 +1404,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         };
 
         return collect($this->splitOrderByString($columns))
-            ->map(fn (string $column) => trim($column))
+            ->map(fn (string $column): string => trim($column))
             ->filter()
             ->map(function (string $column) use ($defaultDirection): array {
                 $direction = $defaultDirection;
@@ -1441,7 +1441,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function getCriteria(): array
     {
         return collect($this->criteriaAttributes())
-            ->mapWithKeys(fn (string $name) => [$name => $this->{$name}])
+            ->mapWithKeys(fn (string $name): array => [$name => $this->{$name}])
             ->all();
     }
 
@@ -1455,7 +1455,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $names = [];
 
         // By default, include all public, non-static properties that were defined by a sub class, and certain ones in this class
-        foreach (Utils::getPublicProperties($this, fn (ReflectionProperty $property) => ! in_array($property->getName(), ['elementType', 'query', 'subQuery', 'customFields', 'asArray', 'with', 'eagerly'], true)) as $name => $value) {
+        foreach (Utils::getPublicProperties($this, fn (ReflectionProperty $property): bool => ! in_array($property->getName(), ['elementType', 'query', 'subQuery', 'customFields', 'asArray', 'with', 'eagerly'], true)) as $name => $value) {
             $names[] = $name;
         }
 
@@ -1787,7 +1787,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $parameter = new ReflectionFunction($callback)->getParameters()[0] ?? null;
         $types = $parameter ? Reflector::getParameterClassNames($parameter) : [];
 
-        if ($types !== [] && ! array_any($types, fn (string $type) => $this instanceof $type)) {
+        if ($types !== [] && ! array_any($types, fn (string $type): bool => $this instanceof $type)) {
             $this->query->whereNested($callback, $boolean);
 
             return $this;
@@ -2038,13 +2038,13 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     private static function requiresDraftOrRevisionIds(array $wheres): bool
     {
         // Laravel ignores the first clause’s boolean. An `or` on any later clause means no single clause has to match.
-        if (array_any(array_slice($wheres, 1), fn (array $where) => str_starts_with($where['boolean'], 'or'))) {
+        if (array_any(array_slice($wheres, 1), fn (array $where): bool => str_starts_with($where['boolean'], 'or'))) {
             return false;
         }
 
         $columns = ['elements.canonicalId', 'elements.draftId', 'elements.revisionId'];
 
-        return array_any($wheres, fn (array $where) => ! str_ends_with($where['boolean'], 'not') && match ($where['type']) {
+        return array_any($wheres, fn (array $where): bool => ! str_ends_with($where['boolean'], 'not') && match ($where['type']) {
             'Basic' => $where['operator'] === '=' && in_array($where['column'], $columns, true),
             'In', 'InRaw' => in_array($where['column'], $columns, true),
             'Nested' => self::requiresDraftOrRevisionIds($where['query']->wheres),
@@ -2142,7 +2142,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     {
         $booleans = array_column($whereSlice, 'boolean');
 
-        if (! array_any($booleans, fn (string $boolean) => str_contains($boolean, 'or'))) {
+        if (! array_any($booleans, fn (string $boolean): bool => str_contains($boolean, 'or'))) {
             $this->query->wheres = [...$this->query->wheres, ...$whereSlice];
 
             return;
@@ -2165,7 +2165,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $this->applySelectParams();
 
         if ($this->query->groups) {
-            $this->query->groups = array_map(fn ($column) => $this->resolveColumn($this->sqlColumn($column)), $this->query->groups);
+            $this->query->groups = array_map(fn ($column): string|Expression => $this->resolveColumn($this->sqlColumn($column)), $this->query->groups);
         }
 
         // If the query isn't sourced from a concrete element table, explicitly filter by element type.

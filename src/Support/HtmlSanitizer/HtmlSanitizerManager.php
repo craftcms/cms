@@ -76,7 +76,7 @@ class HtmlSanitizerManager extends Manager
     public function all(): Collection
     {
         return collect($this->names())
-            ->mapWithKeys(fn (string $name) => [$name => $this->sanitizer($name)]);
+            ->mapWithKeys(fn (string $name): array => [$name => $this->sanitizer($name)]);
     }
 
     public function sanitize(string $html, HtmlSanitizerInterface|string|null $sanitizer = null): string

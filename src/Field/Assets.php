@@ -455,7 +455,7 @@ class Assets extends BaseRelationField
     {
         $allowedExtensions = $this->_getAllowedExtensions();
 
-        return array_any($files, fn ($file) => $this->isTooLarge($file) ||
+        return array_any($files, fn ($file): bool => $this->isTooLarge($file) ||
         (! empty($allowedExtensions) && ! $this->isAllowedFilename($file['filename'], $allowedExtensions)));
     }
 
@@ -997,7 +997,7 @@ class Assets extends BaseRelationField
 
         return [
             $this->_sourceKeyByFolder($folders[0]),
-            array_map(fn (VolumeFolder $folder) => $folder->getSourcePathInfo(), $folders),
+            array_map(fn (VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders),
         ];
     }
 
@@ -1050,7 +1050,7 @@ class Assets extends BaseRelationField
         }
 
         $sources = $this->getInputSources($element);
-        $sources = Arr::reject($sources, fn (string $source) => $source === 'temp');
+        $sources = Arr::reject($sources, fn (string $source): bool => $source === 'temp');
 
         return count($sources) === 1;
     }
@@ -1197,7 +1197,7 @@ class Assets extends BaseRelationField
         $kinds = [];
 
         /** @var FileTypeConditionRule[] $rules */
-        $rules = $condition->getConditionRules()->findRules(fn ($rule) => $rule instanceof FileTypeConditionRule);
+        $rules = $condition->getConditionRules()->findRules(fn ($rule): bool => $rule instanceof FileTypeConditionRule);
 
         foreach ($rules as $rule) {
             foreach ($rule->getValues() as $kind) {
@@ -1227,7 +1227,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment) => trim($segment, '/'), [
+                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));

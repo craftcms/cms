@@ -342,8 +342,8 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
         ];
 
         return collect(app(MarkdownService::class)->flavors())
-            ->reject(fn (string $flavor) => $flavor === MarkdownService::FLAVOR_PRE_ENCODED)
-            ->map(fn (string $flavor) => [
+            ->reject(fn (string $flavor): bool => $flavor === MarkdownService::FLAVOR_PRE_ENCODED)
+            ->map(fn (string $flavor): array => [
                 'label' => $labels[$flavor] ?? $flavor,
                 'value' => $flavor,
             ])
@@ -432,7 +432,7 @@ class Markdown extends Field implements InlineEditableFieldInterface, InputSchem
     private function htmlSanitizerOptions(): Collection
     {
         return collect(HtmlSanitizers::names())
-            ->map(fn (string $name) => [
+            ->map(fn (string $name): array => [
                 'label' => $name === 'default' ? t('Default') : $name,
                 'value' => $name,
             ])

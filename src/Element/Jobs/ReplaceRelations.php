@@ -144,7 +144,7 @@ class ReplaceRelations extends BatchedElementJob
                 ->ids();
         }
 
-        $value = array_map(fn ($id) => (int) $id, array_values(array_filter($value)));
+        $value = array_map(fn ($id): int => (int) $id, array_values(array_filter($value)));
 
         $newValue = array_values(array_unique(
             array_map(fn ($id) => in_array($id, $this->oldTargetIds) ? $this->newTargetId : $id, $value)

@@ -149,7 +149,7 @@ class DatabaseCredentialsCommand extends Command
                 'database' => $this->database,
                 'prefix' => $this->prefix,
                 'schema' => $this->schema ?? null,
-            ], fn (mixed $value) => ! is_null($value) && $value !== ''));
+            ], fn (mixed $value): bool => ! is_null($value) && $value !== ''));
 
             if ($this->driver === 'sqlite') {
                 $this->database = $config['database'];

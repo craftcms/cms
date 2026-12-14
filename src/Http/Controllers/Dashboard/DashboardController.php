@@ -50,7 +50,7 @@ readonly class DashboardController
 
         $this->customWidgets->all()
             ->reject(fn (CustomWidgetDefinition $definition) => $widgets->contains(
-                fn (WidgetInterface $widget) => $widget instanceof Custom && $widget->definitionId === $definition->id,
+                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $definition->id,
             ))
             ->each(function (CustomWidgetDefinition $definition) use ($widgetConfigs): void {
                 $widgetConfigs->put($definition->type(), [
@@ -92,7 +92,7 @@ readonly class DashboardController
 
         return Inertia::render('Dashboard', [
             'title' => t('Dashboard'),
-            'crumbs' => fn () => [
+            'crumbs' => fn (): array => [
                 new ActionItem()->label(t('Dashboard')),
             ],
             // Skip widgets the user is no longer allowed to use
@@ -101,7 +101,7 @@ readonly class DashboardController
                 ->map(fn (WidgetInterface $widget) => $this->getWidgetData($widget))
                 ->filter()
                 ->values(),
-            'widgetTypes' => $widgetTypeInfo->map(fn (array $info) => new WidgetTypeData(...$info)),
+            'widgetTypes' => $widgetTypeInfo->map(fn (array $info): WidgetTypeData => new WidgetTypeData(...$info)),
             // Offered for widgets, as for entry types; the color select's own palette is wider.
             'widgetColors' => array_column(Color::cases(), 'value'),
         ]);

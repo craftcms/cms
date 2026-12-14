@@ -114,7 +114,7 @@ class EntryTypes
             ->all();
 
         return collect($this->sectionEntryTypes[$sectionId] ?? [])
-            ->map(fn (array $entryType) => $this->getEntryType($entryType))
+            ->map(fn (array $entryType): ?EntryType => $this->getEntryType($entryType))
             ->filter()
             ->values();
     }

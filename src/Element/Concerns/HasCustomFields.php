@@ -75,13 +75,13 @@ trait HasCustomFields
     /** @return array<string,mixed> */
     public function getSerializedFieldValues(?array $fieldHandles = null): array
     {
-        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field) => $field->serializeValue($this->getFieldValue($field->handle), $this));
+        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field): mixed => $field->serializeValue($this->getFieldValue($field->handle), $this));
     }
 
     /** @return array<string,mixed> */
     public function getSerializedFieldValuesForDb(?array $fieldHandles = null): array
     {
-        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field) => $field->serializeValueForDb($this->getFieldValue($field->handle), $this));
+        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field): mixed => $field->serializeValueForDb($this->getFieldValue($field->handle), $this));
     }
 
     /**

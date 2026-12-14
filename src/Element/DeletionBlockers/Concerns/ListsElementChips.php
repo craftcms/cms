@@ -41,7 +41,7 @@ trait ListsElementChips
             ->get()
             ->map(fn (ElementInterface $element) => $this->chipElement($element))
             ->unique(fn (ElementInterface $element) => $element->id)
-            ->map(fn (ElementInterface $element) => Html::tag('li', $elementHtml->chipHtml($element, [
+            ->map(fn (ElementInterface $element): string => Html::tag('li', $elementHtml->chipHtml($element, [
                 'hyperlink' => true,
             ])))
             ->join('');

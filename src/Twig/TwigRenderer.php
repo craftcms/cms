@@ -61,7 +61,7 @@ class TwigRenderer implements TwigRendererInterface
         $templateMode ??= TemplateMode::get();
 
         return $this->sandbox(
-            fn () => $this->renderTemplate($template, $variables, $templateMode, $resolvedTemplate),
+            fn (): string => $this->renderTemplate($template, $variables, $templateMode, $resolvedTemplate),
             $templateMode,
         );
     }
@@ -107,7 +107,7 @@ class TwigRenderer implements TwigRendererInterface
         TemplateMode $templateMode = TemplateMode::Site,
         bool $escapeHtml = false,
     ): string {
-        return $this->sandbox(fn () => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
     }
 
     /**
@@ -193,7 +193,7 @@ class TwigRenderer implements TwigRendererInterface
         array $variables = [],
         TemplateMode $templateMode = TemplateMode::Site,
     ): string {
-        return $this->sandbox(fn () => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn (): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
     }
 
     /**

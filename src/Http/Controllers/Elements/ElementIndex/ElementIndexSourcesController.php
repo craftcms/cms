@@ -61,7 +61,7 @@ class ElementIndexSourcesController
         }
 
         $sortOptions = $this->elementSources->getSourceSortOptions($elementType, $sourceKey)
-            ->map(fn (array $option) => [
+            ->map(fn (array $option): array => [
                 'label' => $option['label'],
                 'attr' => $option['attribute'] ?? $option['orderBy'],
                 'defaultDir' => $option['defaultDir'] ?? 'asc',
@@ -70,7 +70,7 @@ class ElementIndexSourcesController
             ->all();
 
         $tableColumns = $this->elementSources->getSourceTableAttributes($elementType, $sourceKey)
-            ->map(fn (array $attribute, string $key) => [
+            ->map(fn (array $attribute, string $key): array => [
                 ...$attribute,
                 'attr' => $key,
             ])
@@ -83,7 +83,7 @@ class ElementIndexSourcesController
             fieldLayouts: $fieldLayouts,
         )
             ->map(fn (array $attribute) => $attribute[0])
-            ->filter(fn (string $attribute) => $attribute !== 'title')
+            ->filter(fn (string $attribute): bool => $attribute !== 'title')
             ->values()
             ->all();
 

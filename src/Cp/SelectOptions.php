@@ -311,9 +311,9 @@ class SelectOptions
     {
         $options = [];
         if ($appOnly) {
-            $allLanguages = I18N::getAppLocales()->map(fn (Locale $locale) => $locale->id);
+            $allLanguages = I18N::getAppLocales()->map(fn (Locale $locale): string => $locale->id);
         } else {
-            $allLanguages = I18N::getAllLocales()->map(fn (Locale $locale) => $locale->id);
+            $allLanguages = I18N::getAllLocales()->map(fn (Locale $locale): string => $locale->id);
         }
 
         foreach (array_keys($_SERVER) as $var) {
@@ -368,7 +368,7 @@ class SelectOptions
             $allLocales = I18N::getAllLocales();
         }
 
-        $allLocales = $allLocales->sortBy(fn (Locale $locale) => $locale->getDisplayName(app()->getLocale()));
+        $allLocales = $allLocales->sortBy(fn (Locale $locale): string => $locale->getDisplayName(app()->getLocale()));
 
         foreach ($allLocales as $locale) {
             $label = $locale->getDisplayName(app()->getLocale());
@@ -415,7 +415,7 @@ class SelectOptions
 
                 return ! in_array($diskName, Volume::INTERNAL_DISK_NAMES, true);
             })
-            ->map(fn (string $diskName) => [
+            ->map(fn (string $diskName): array => [
                 'label' => $diskName,
                 'value' => $diskName,
             ])
@@ -431,7 +431,7 @@ class SelectOptions
     public static function getVolumeOptions(): array
     {
         return Volumes::getAllVolumes()
-            ->map(fn (Volume $volume) => [
+            ->map(fn (Volume $volume): array => [
                 'label' => $volume->name,
                 'value' => $volume->id,
             ])

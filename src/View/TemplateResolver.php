@@ -125,7 +125,7 @@ class TemplateResolver
      */
     public function resolve(string $name, ?TemplateMode $templateMode = null, bool $publicOnly = false): string|false
     {
-        return TemplateMode::with($templateMode ?? TemplateMode::get(), fn () => $this->resolveInternal($name, $publicOnly));
+        return TemplateMode::with($templateMode ?? TemplateMode::get(), fn (): string|false => $this->resolveInternal($name, $publicOnly));
     }
 
     /**
@@ -218,7 +218,7 @@ class TemplateResolver
         if ($name !== '') {
             if ($publicOnly
                 && preg_quote($options['privateTrigger'], '/')
-                    |> (fn ($x) => sprintf('/(^|\/)%s/', $x))
+                    |> (fn ($x): string => sprintf('/(^|\/)%s/', $x))
                     |> (fn ($x) => preg_match($x, $name))
             ) {
                 return null;

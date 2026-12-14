@@ -316,7 +316,7 @@ abstract class ResaveCommand extends Command
             return true;
         }
 
-        return array_any($withFields, fn ($field) => (bool) $fieldLayout->getFieldByUid($field->uid));
+        return array_any($withFields, fn ($field): bool => (bool) $fieldLayout->getFieldByUid($field->uid));
     }
 
     /**
@@ -438,8 +438,8 @@ abstract class ResaveCommand extends Command
                     ->explode(',')
                     ->all();
             })
-            ->filter(fn (mixed $item) => $item !== null && $item !== '')
-            ->map(fn (mixed $item) => (string) $item)
+            ->filter(fn (mixed $item): bool => $item !== null && $item !== '')
+            ->map(fn (mixed $item): string => (string) $item)
             ->values()
             ->all();
     }

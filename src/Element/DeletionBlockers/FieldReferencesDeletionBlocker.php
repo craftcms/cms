@@ -88,7 +88,7 @@ class FieldReferencesDeletionBlocker extends BaseDeletionBlocker
                     $targetElementType,
                     $targetIds,
                     $hardDelete,
-                ) => <<<JS
+                ): string => <<<JS
 new Craft.CpModal('delete-elements/replace-references-modal', {
   title: $title,
   params: {

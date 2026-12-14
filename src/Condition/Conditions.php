@@ -143,7 +143,7 @@ readonly class Conditions
     public function requireNoElementIdTemplates(ConditionInterface $condition): void
     {
         $rules = $condition->getConditionRules()->findRules(
-            fn (ConditionRuleInterface $rule) => $rule instanceof BaseElementSelectConditionRule && is_string($rule->getElementIds(false)),
+            fn (ConditionRuleInterface $rule): bool => $rule instanceof BaseElementSelectConditionRule && is_string($rule->getElementIds(false)),
         );
 
         if ($rules !== []) {

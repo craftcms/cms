@@ -97,7 +97,7 @@ class EntryTypesController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No entry types exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New entry type'), route('craft.cp.settings.entry-types.create'))
                 ->createActionInPageHeader()
                 ->deletable()

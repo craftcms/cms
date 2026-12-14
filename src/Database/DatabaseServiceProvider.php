@@ -58,10 +58,10 @@ class DatabaseServiceProvider extends ServiceProvider
                 return $resolver->connection(config('database.bulk_ops_connection', $default->getDriverName() === 'sqlite' ? $resolver->getDefaultConnection() : 'db2'));
             });
 
-        Connection::macro('isMysql', fn (bool $strict = false) => $strict ? $this->getDriverName() === 'mysql' : in_array($this->getDriverName(), ['mysql', 'mariadb']));
-        Connection::macro('isMaria', fn () => $this->getDriverName() === 'mariadb');
-        Connection::macro('isPgsql', fn () => $this->getDriverName() === 'pgsql');
-        Connection::macro('isSqlite', fn () => $this->getDriverName() === 'sqlite');
+        Connection::macro('isMysql', fn (bool $strict = false): bool => $strict ? $this->getDriverName() === 'mysql' : in_array($this->getDriverName(), ['mysql', 'mariadb']));
+        Connection::macro('isMaria', fn (): bool => $this->getDriverName() === 'mariadb');
+        Connection::macro('isPgsql', fn (): bool => $this->getDriverName() === 'pgsql');
+        Connection::macro('isSqlite', fn (): bool => $this->getDriverName() === 'sqlite');
         /**
          * Commits the current transaction, even if MySQL already committed it implicitly after a schema change.
          *

@@ -78,7 +78,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
         // (tables without one fall back to the foreign key values, which may match more rows).
         // Including the foreign key values means a row whose key changed since the SELECT won't be deleted.
         $keyColumns = array_values(array_unique([...$primaryKey, ...array_keys($columns)]));
-        $qualifiedKeyColumns = array_map(fn (string $column) => "child.$column", $keyColumns);
+        $qualifiedKeyColumns = array_map(fn (string $column): string => "child.$column", $keyColumns);
 
         $query = DB::table("$table as child")
             ->select($qualifiedKeyColumns)
@@ -107,7 +107,7 @@ class DeleteOrphanedForeignKeyRows extends GarbageCollectionAction
                 // Continue after the last page, skipping any rows that couldn't be deleted
                 ->when($lastKey !== null, fn (Builder $query) => $query->whereRowValues($qualifiedKeyColumns, '>', $lastKey))
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             if ($keys === []) {

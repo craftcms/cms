@@ -199,8 +199,8 @@ class NavCustomizer
             // Kept where it differs, and always where the customization
             // creates items: project config may hand `items` back in another
             // order.
-            ->filter(fn (array $ids, string $parent) => $ids !== array_values(array_intersect($currentOrder[$parent], $ids))
-                || collect($ids)->contains(fn (string $id) => isset($items[$id]['type'])))
+            ->filter(fn (array $ids, string $parent): bool => $ids !== array_values(array_intersect($currentOrder[$parent], $ids))
+                || collect($ids)->contains(fn (string $id): bool => isset($items[$id]['type'])))
             ->all();
 
         return array_filter(['order' => $order, 'items' => $items]);
@@ -231,7 +231,7 @@ class NavCustomizer
             $inherited = $base[$id] ?? [];
             $config = array_filter(
                 $own,
-                fn (mixed $value, string $key) => ! array_key_exists($key, $inherited) || Json::encode($inherited[$key]) !== Json::encode($value),
+                fn (mixed $value, string $key): bool => ! array_key_exists($key, $inherited) || Json::encode($inherited[$key]) !== Json::encode($value),
                 ARRAY_FILTER_USE_BOTH,
             );
 

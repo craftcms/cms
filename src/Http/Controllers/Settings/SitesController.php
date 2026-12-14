@@ -110,7 +110,7 @@ readonly class SitesController
                 ->createActionInPageHeader()
                 ->deletable()
                 ->deletionBlockers('site')
-                ->when(isset($group), fn (Table $table) => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
+                ->when(isset($group), fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
 
         $crumbs = array_filter([
             ['label' => t('Settings'), 'href' => Url::cpUrl('settings')],
@@ -121,7 +121,7 @@ readonly class SitesController
         return Inertia::render('settings/sites/Index', [
             'title' => isset($group) ? $group->getName() : t('Sites'),
             'crumbs' => $crumbs,
-            'nameTextExpanderTriggers' => Inertia::defer(fn () => SelectOptions::getEnvTextExpanderTriggers()),
+            'nameTextExpanderTriggers' => Inertia::defer(fn (): array => SelectOptions::getEnvTextExpanderTriggers()),
             'group' => $group ?? null,
             'subnav' => [
                 new NavItem()->label(t('All sites'))->href(Url::cpUrl('settings/sites'))->selected(! isset($group)),
@@ -310,7 +310,7 @@ readonly class SitesController
         $isNew = $site->id === null;
         $isMultiSite = $this->sites->getTotalSites() > 1;
         $group = Field::make(t('Group'), Choice::make('group')
-            ->options($this->siteGroups->getAllGroups()->map(fn ($group) => [
+            ->options($this->siteGroups->getAllGroups()->map(fn ($group): array => [
                 'label' => $group->getName(),
                 'value' => $group->id,
             ])->all()))

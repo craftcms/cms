@@ -185,7 +185,7 @@ class Sections
 
                 if ($siteSettings = Arr::pull($siteSettingsBySection, $section->id)) {
                     $section->setSiteSettings(
-                        array_map(fn ($data) => new SectionSiteSettings($data), $siteSettings),
+                        array_map(fn ($data): SectionSiteSettings => new SectionSiteSettings($data), $siteSettings),
                     );
                 }
 
@@ -300,7 +300,7 @@ class Sections
         }
 
         return collect($this->getEditableSections())
-            ->filter(fn (Section $section) => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
+            ->filter(fn (Section $section): bool => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
     }
 
     /**
@@ -319,8 +319,8 @@ class Sections
         }
 
         return $this->getEditableSections()
-            ->filter(fn (Section $section) => $this->canUseSectionAsEntryMoveTarget($user, $section, $entryTypeIds, $siteId, $currentSectionUid))
-            ->sortBy(fn (Section $section) => $section->getUiLabel())
+            ->filter(fn (Section $section): bool => $this->canUseSectionAsEntryMoveTarget($user, $section, $entryTypeIds, $siteId, $currentSectionUid))
+            ->sortBy(fn (Section $section): string => $section->getUiLabel())
             ->all();
     }
 
@@ -693,7 +693,7 @@ class Sections
                 ->insert(Collection::wrap($data['entryTypes'] ?? [])
                     ->map(fn ($entryType) => EntryTypes::getEntryType($entryType))
                     ->filter()
-                    ->map(fn (EntryType $entryType, int $i) => [
+                    ->map(fn (EntryType $entryType, int $i): array => [
                         'sectionId' => $sectionModel->id,
                         'typeId' => $entryType->id,
                         'sortOrder' => $i + 1,
@@ -942,7 +942,7 @@ class Sections
         }
 
         $siteIds = Sites::getAllSites()
-            ->filter(fn (Site $site) => isset($siteSettings[$site->uid]))
+            ->filter(fn (Site $site): bool => isset($siteSettings[$site->uid]))
             ->pluck('id')
             ->values()
             ->all();

@@ -61,7 +61,7 @@ class CreateCommand extends Command
     {
         if (! $this->confirmToProceed(
             warning: 'Project config changes aren’t allowed on this environment.',
-            callback: fn () => $projectConfig->readOnly,
+            callback: fn (): bool => $projectConfig->readOnly,
         )) {
             return self::FAILURE;
         }
@@ -82,7 +82,7 @@ class CreateCommand extends Command
 
         $entryTypes = [];
 
-        foreach (collect($this->option('entryTypes'))->flatMap(fn (string $entryType) => explode(',', $entryType)) as $entryTypeHandle) {
+        foreach (collect($this->option('entryTypes'))->flatMap(fn (string $entryType): array => explode(',', $entryType)) as $entryTypeHandle) {
             $entryType = $entryTypesService->getEntryTypeByHandle($entryTypeHandle);
 
             if (! $entryType) {
@@ -113,7 +113,7 @@ class CreateCommand extends Command
             ->select(
                 label: 'Section type',
                 options: collect(SectionType::cases())
-                    ->mapWithKeys(fn (SectionType $type) => [$type->value => $type->descriptiveLabel()])
+                    ->mapWithKeys(fn (SectionType $type): array => [$type->value => $type->descriptiveLabel()])
                     ->all(),
                 default: $this->option('type'),
                 name: 'type',
@@ -127,17 +127,17 @@ class CreateCommand extends Command
                 label: 'Have you already created an entry type for this section?'
             ), 'createdEntryType')
             ->addIf(
-                condition: fn ($responses) => isset($responses['createdEntryType']) && $responses['createdEntryType'],
+                condition: fn ($responses): bool => isset($responses['createdEntryType']) && $responses['createdEntryType'],
                 step: fn () => select(
                     label: 'Which entry type should be used?',
                     options: $allEntryTypes->map(
-                        fn (EntryType $entryType) => $entryType->name,
+                        fn (EntryType $entryType): ?string => $entryType->name,
                     )->all(),
                 ),
                 name: 'chosenEntryTypeHandle'
             )
             ->addIf(
-                condition: fn ($responses) => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
+                condition: fn ($responses): bool => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
                 step: fn ($responses) => text(
                     label: 'Entry type name',
                     default: Str::singular($responses['name']),
@@ -147,7 +147,7 @@ class CreateCommand extends Command
                 name: 'entryTypeName'
             )
             ->addIf(
-                condition: fn ($responses) => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
+                condition: fn ($responses): bool => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
                 step: fn ($responses) => text(
                     label: 'Entry type handle',
                     default: Str::toHandle($responses['entryTypeName']),
@@ -171,7 +171,7 @@ class CreateCommand extends Command
         ]);
 
         $section->setSiteSettings(Sites::getAllSites(true)->map(
-            fn (Site $site) => new SectionSiteSettings([
+            fn (Site $site): SectionSiteSettings => new SectionSiteSettings([
                 'siteId' => $site->id,
                 'hasUrls' => $this->option('uriFormat') !== null,
                 'uriFormat' => $this->option('uriFormat'),
@@ -181,7 +181,7 @@ class CreateCommand extends Command
         )->all());
 
         $hasUrls = collect($section->getSiteSettings())->contains(
-            fn (SectionSiteSettings $siteSettings) => $siteSettings->hasUrls,
+            fn (SectionSiteSettings $siteSettings): bool => $siteSettings->hasUrls,
         );
 
         if ($hasUrls) {

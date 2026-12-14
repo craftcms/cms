@@ -126,7 +126,7 @@ class InstallCommand extends Command
             ->addIf(! $this->option('language'), fn () => suggest(
                 label: 'What is the site language?',
                 options: fn (string $value) => $i18n->getAllLocaleIds()
-                    ->filter(fn (string $locale) => str_contains($locale, $value))
+                    ->filter(fn (string $locale): bool => str_contains($locale, $value))
                     ->all(),
                 default: $defaultSiteLanguage,
                 validate: function (string $value) use ($i18n): ?string {

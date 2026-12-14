@@ -125,10 +125,10 @@ readonly class Cp
     private static function stableData(): array
     {
         $data = [
-            'asciiCharMap' => fn () => Str::asciiCharMap(true, app()->getLocale()),
-            'datepickerOptions' => fn () => self::datepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()),
+            'asciiCharMap' => fn (): array => Str::asciiCharMap(true, app()->getLocale()),
+            'datepickerOptions' => fn (): array => self::datepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()),
             'fileKinds' => AssetsHelper::getFileKinds(...),
-            'timepickerOptions' => fn () => self::timepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()->getOrientation()),
+            'timepickerOptions' => fn (): array => self::timepickerOptions(I18N::getFormattingLocale(), I18N::getLocale()->getOrientation()),
             'translations' => fn () => I18N::getAllTranslationsForLocale(app()->getLocale()) ?: new stdClass,
         ];
 

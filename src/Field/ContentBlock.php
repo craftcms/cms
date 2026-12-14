@@ -117,7 +117,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     {
         $this->_contentBlockManager ??= new NestedElementManager(
             ContentBlockElement::class,
-            fn (ElementInterface $owner) => $this->createContentBlockQuery($owner),
+            fn (ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
             [
                 'field' => $this,
                 'criteria' => [
@@ -529,7 +529,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn (ElementInterface $e) => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {

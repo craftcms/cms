@@ -396,7 +396,7 @@ readonly class ElementHtml
                 $element,
                 $config,
                 $config['attributes'],
-                fn () => $element->getChipLabelHtml(),
+                fn (): string|\Stringable => $element->getChipLabelHtml(),
             );
         }
 
@@ -1234,7 +1234,7 @@ readonly class ElementHtml
             return false;
         }
 
-        return array_all($this->containerFields($element), fn ($field) => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
+        return array_all($this->containerFields($element), fn ($field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
     }
 
     /**
@@ -1523,7 +1523,7 @@ readonly class ElementHtml
     private function elementLabelHtml(ElementInterface $element, array $config, array $attributes, callable $uiLabel): string
     {
         $content = implode('', array_map(
-            fn (string $segment) => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
+            fn (string $segment): string => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
             $element->getUiLabelPath()
         )).
             $uiLabel();

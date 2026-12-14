@@ -1141,7 +1141,7 @@ class NestedElementManager extends Component
         }
 
         $elements = $elements
-            ->filter(fn (ElementInterface $element) => isset($element->id))
+            ->filter(fn (ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 

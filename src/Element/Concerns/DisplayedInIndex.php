@@ -539,11 +539,11 @@ trait DisplayedInIndex
             ],
             'id' => [
                 'label' => t('ID'),
-                'placeholder' => fn () => 4321,
+                'placeholder' => fn (): int => 4321,
             ],
             'uid' => [
                 'label' => t('UID'),
-                'placeholder' => fn () => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'placeholder' => fn (): string => 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
             ],
         ];
 

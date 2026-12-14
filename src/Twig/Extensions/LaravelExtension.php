@@ -57,8 +57,8 @@ class LaravelExtension extends AbstractExtension implements GlobalsInterface
             'errors' => $errors,
             'Auth' => new FacadeVariable(Auth::class),
         ], collect(AliasLoader::getInstance()->getAliases())
-            ->filter(fn (string $class) => class_exists($class) && is_subclass_of($class, Facade::class))
-            ->map(fn (string $class) => new FacadeVariable($class))
+            ->filter(fn (string $class): bool => class_exists($class) && is_subclass_of($class, Facade::class))
+            ->map(fn (string $class): FacadeVariable => new FacadeVariable($class))
             ->all()
         );
     }

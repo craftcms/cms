@@ -41,7 +41,7 @@ readonly class FieldReferences
                 return;
             }
 
-            DB::table(Table::FIELDREFERENCES)->insert(array_map(fn (int $targetId) => [
+            DB::table(Table::FIELDREFERENCES)->insert(array_map(fn (int $targetId): array => [
                 'fieldId' => $field->id,
                 'fieldInstanceUid' => $field->layoutElement->uid,
                 'sourceId' => $element->id,
@@ -110,7 +110,7 @@ readonly class FieldReferences
             ->distinct()
             ->get()
             ->groupBy('type')
-            ->map(fn (Collection $rows) => $rows->pluck('sourceId')->map(fn ($id) => (int) $id)->values());
+            ->map(fn (Collection $rows) => $rows->pluck('sourceId')->map(fn ($id): int => (int) $id)->values());
     }
 
     /**
@@ -147,7 +147,7 @@ readonly class FieldReferences
             ->get()
             ->groupBy([
                 'type',
-                fn (object $row) => $row->sourceSiteId === null ? '*' : (string) $row->sourceSiteId,
+                fn (object $row): string => $row->sourceSiteId === null ? '*' : (string) $row->sourceSiteId,
             ]);
 
         return $groups;

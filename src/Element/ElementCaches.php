@@ -83,7 +83,7 @@ class ElementCaches
      */
     public function hasPendingInvalidations(array $tags): bool
     {
-        return $this->pendingTags !== [] && array_any($tags, fn ($tag) => isset($this->pendingTags[$tag]));
+        return $this->pendingTags !== [] && array_any($tags, fn ($tag): bool => isset($this->pendingTags[$tag]));
     }
 
     /**

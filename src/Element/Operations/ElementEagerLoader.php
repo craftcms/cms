@@ -127,7 +127,7 @@ readonly class ElementEagerLoader
                     unset($criteria['with']);
                     $plan->all = true;
                     if (is_string($nestedWith)) {
-                        $nestedWith = str($nestedWith)->explode(',')->map(fn (string $path) => trim($path))->filter()->all();
+                        $nestedWith = str($nestedWith)->explode(',')->map(fn (string $path): string => trim($path))->filter()->all();
                     }
                     foreach ($nestedWith as $nestedPath) {
                         $nestedWiths[$alias][] = $nestedPath;

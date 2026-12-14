@@ -374,7 +374,7 @@ class Assets
             $potentialConflicts[mb_strtolower((string) $filename)] = true;
         }
 
-        $canUse = static fn ($filenameToTest) => ! isset($potentialConflicts[mb_strtolower((string) $filenameToTest)])
+        $canUse = static fn ($filenameToTest): bool => ! isset($potentialConflicts[mb_strtolower((string) $filenameToTest)])
             && ! $volume->sourceDisk()->exists($folder->path.$filenameToTest);
 
         if ($canUse($originalFilename)) {

@@ -68,7 +68,7 @@ class Expanded extends ElementExporter
                 $elementArr[$attribute] = $date ? DateTimeHelper::toIso8601($date) : $element->$attribute;
             }
 
-            uksort($elementArr, fn ($a, $b) => $attributes[$a] <=> $attributes[$b]);
+            uksort($elementArr, fn ($a, $b): int => $attributes[$a] <=> $attributes[$b]);
 
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {

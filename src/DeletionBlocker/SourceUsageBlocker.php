@@ -80,7 +80,7 @@ class SourceUsageBlocker extends BaseResolvableDeletionBlocker
         $elementType = $this->fieldType::elementType();
 
         return Fields::getFieldsByType($this->fieldType)
-            ->filter(fn (BaseRelationField $field) => $this->offersSource($field))
+            ->filter(fn (BaseRelationField $field): bool => $this->offersSource($field))
             ->map(function (BaseRelationField $field) use ($elementType): array {
                 $query = DB::table(Table::RELATIONS, 'relations')
                     ->join("$this->elementTable as targets", 'targets.id', '=', 'relations.targetId')

@@ -85,7 +85,7 @@ class ElementRelationParamFilter
         }
 
         $relatedToParam = Collection::make($relatedToParam)->map(
-            fn ($relatedToParam) => self::normalizeRelatedToCriteria($relatedToParam, $siteId),
+            fn ($relatedToParam): array => self::normalizeRelatedToCriteria($relatedToParam, $siteId),
         )->all();
 
         if ($glue === 'or') {

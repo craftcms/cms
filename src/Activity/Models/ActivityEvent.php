@@ -67,7 +67,7 @@ class ActivityEvent extends BaseModel
     /** @return Attribute<list<ActivityChange>, never> */
     protected function changes(): Attribute
     {
-        return Attribute::get(fn () => array_map(
+        return Attribute::get(fn (): array => array_map(
             ActivityChange::fromArray(...),
             $this->payload['changes'],
         ));

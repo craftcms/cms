@@ -96,7 +96,7 @@ class Search
     {
         $customFields = array_values(array_filter(
             $element->getFieldLayout()?->getCustomFields() ?? [],
-            fn (FieldInterface $field) => $field->searchable && $field->layoutElement !== null,
+            fn (FieldInterface $field): bool => $field->searchable && $field->layoutElement !== null,
         ));
 
         // Reindex every instance of a field when any of its instances is being reindexed, so rows
@@ -142,7 +142,7 @@ class Search
                 empty($ignoreFieldIds),
                 fn (Builder $query) => $query->whereNot(fn (Builder $query) => $query
                     ->where('layoutElementUid', '0')
-                    ->whereIn('fieldId', array_map(fn (int $fieldId) => (string) $fieldId, $ignoreFieldIds))),
+                    ->whereIn('fieldId', array_map(fn (int $fieldId): string => (string) $fieldId, $ignoreFieldIds))),
             )
             ->delete();
 
@@ -162,7 +162,7 @@ class Search
         foreach (array_chunk(array_values(array_filter($rows)), 100) as $chunk) {
             retry(3, function () use ($chunk): void {
                 DB::table(Table::SEARCHINDEX)->insert($chunk);
-            }, 1_000, fn (Throwable $e) => $e instanceof QueryException && str_contains($e->getMessage(), 'deadlock'));
+            }, 1_000, fn (Throwable $e): bool => $e instanceof QueryException && str_contains($e->getMessage(), 'deadlock'));
         }
     }
 
@@ -237,7 +237,7 @@ class Search
                     'siteId' => $element->siteId,
                 ]);
 
-            $fieldData = array_map(fn (string $fieldHandle) => [
+            $fieldData = array_map(fn (string $fieldHandle): array => [
                 'jobId' => $jobId,
                 'fieldHandle' => $fieldHandle,
             ], $fieldHandles);
@@ -366,7 +366,7 @@ class Search
         $results = $query
             ->whereIn('elementId', $ids)
             ->get()
-            ->map(fn ($row) => (array) $row)
+            ->map(fn ($row): array => (array) $row)
             ->all();
 
         event($event = new SearchResultsResolving($elementQuery, $searchQuery, $results));
@@ -814,8 +814,8 @@ class Search
         // A field can be added to a layout more than once, with a different handle each time,
         // so look for every instance with this handle.
         return app(Fields::class)->getAllLayouts()
-            ->flatMap(fn (FieldLayout $layout) => $layout->getCustomFields())
-            ->filter(fn (FieldInterface $field) => $field->handle === $attribute)
+            ->flatMap(fn (FieldLayout $layout): array => $layout->getCustomFields())
+            ->filter(fn (FieldInterface $field): bool => $field->handle === $attribute)
             ->values()
             ->all();
     }
@@ -835,10 +835,10 @@ class Search
         )));
         $fieldIds = array_values(array_unique(array_map(fn (FieldInterface $field) => $field->id, $fields)));
 
-        $conditions = array_map(fn (string $uid) => $this->sqlWhere('layoutElementUid', '=', $uid), $layoutElementUids);
+        $conditions = array_map(fn (string $uid): array => $this->sqlWhere('layoutElementUid', '=', $uid), $layoutElementUids);
 
         $legacyFieldIds = $this->combineSqlConditions(
-            array_map(fn (int $fieldId) => $this->sqlWhere('fieldId', '=', $fieldId), $fieldIds),
+            array_map(fn (int $fieldId): array => $this->sqlWhere('fieldId', '=', $fieldId), $fieldIds),
             ' OR ',
         );
 
@@ -923,7 +923,7 @@ class Search
 
         if ($elementIds->isNotEmpty()) {
             $ids = $elementIds
-                ->map(fn (int|string $id) => (int) $id)
+                ->map(fn (int|string $id): int => (int) $id)
                 ->all();
             $placeholders = implode(', ', array_fill(0, count($ids), '?'));
 

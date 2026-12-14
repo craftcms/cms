@@ -985,7 +985,7 @@ class Gql
     {
         return $this->_createSchemaQuery()
             ->get()
-            ->map(fn (object $result) => new GqlSchema((array) $result))
+            ->map(fn (object $result): GqlSchema => new GqlSchema((array) $result))
             ->all();
     }
 
@@ -1216,7 +1216,7 @@ class Gql
                 $cacheKey .= "::$user->id::".$this->userPermissionsHash($user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn (UserGroup $group) => $group->id, $user->getGroups());
+                $groupIds = array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::'.implode(',', $groupIds);
             }
@@ -1466,7 +1466,7 @@ class Gql
         usort($fields, fn (
             ElementContainerFieldInterface $a,
             ElementContainerFieldInterface $b,
-        ) => $a::displayName() <=> $b::displayName());
+        ): int => $a::displayName() <=> $b::displayName());
 
         foreach ($fields as $field) {
             $name = t($field->name, category: 'site');

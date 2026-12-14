@@ -236,7 +236,7 @@ readonly class StartLazySession
     {
         $keys = array_filter(
             array_unique([...array_keys($before), ...array_keys($after)]),
-            fn (string|int $key) => ! array_key_exists($key, $before)
+            fn (string|int $key): bool => ! array_key_exists($key, $before)
                 || ! array_key_exists($key, $after)
                 || $before[$key] !== $after[$key],
         );
@@ -280,7 +280,7 @@ readonly class StartLazySession
         // `XSRF-TOKEN` is skipped, as `PreventRequestForgery` puts the token in it on every response.
         $inCookie = array_any(
             [...$response->headers->getCookies(), ...$this->cookies->getQueuedCookies()],
-            fn (Cookie $cookie) => $cookie->getName() !== 'XSRF-TOKEN' && str_contains((string) $cookie->getValue(), $token),
+            fn (Cookie $cookie): bool => $cookie->getName() !== 'XSRF-TOKEN' && str_contains((string) $cookie->getValue(), $token),
         );
 
         return $inCookie ? 'cookie' : null;

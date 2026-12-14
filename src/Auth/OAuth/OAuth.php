@@ -238,7 +238,7 @@ class OAuth
         $resolver = $this->resolveStrategy($provider->groupResolver, ResolvesOAuthUserGroups::class);
 
         return collect($resolver->handle($provider, $socialiteUser, $user, $identity))
-            ->map(fn (mixed $group) => $this->resolveGroupReference($group, fn () => new RuntimeException(
+            ->map(fn (mixed $group): int => $this->resolveGroupReference($group, fn (): RuntimeException => new RuntimeException(
                 sprintf('OAuth provider [%s] returned an unknown user group.', $provider->handle),
             )))
             ->unique()
@@ -508,7 +508,7 @@ class OAuth
     private function resolveConfiguredGroups(string $handle, mixed $value): array
     {
         return collect(Arr::wrap($value))
-            ->map(fn (mixed $group) => $this->resolveGroupReference($group, fn () => new ProviderConfigurationException(
+            ->map(fn (mixed $group): int => $this->resolveGroupReference($group, fn (): ProviderConfigurationException => new ProviderConfigurationException(
                 sprintf('OAuth provider [%s] references an unknown user group.', $handle),
             )))
             ->unique()

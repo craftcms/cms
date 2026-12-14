@@ -817,7 +817,7 @@ class Elements
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn ($id) => (int) $id, $elementIds);
+        $elementIds = array_map(fn ($id): int => (int) $id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -830,7 +830,7 @@ class Elements
             $oldSortOrders = $nestedElements
                 ->keyBy(fn (ElementInterface $element) => $element->id)
                 /** @phpstan-ignore-next-line */
-                ->map(fn (NestedElementInterface $element) => $element->getSortOrder())
+                ->map(fn (NestedElementInterface $element): ?int => $element->getSortOrder())
                 ->all();
         }
 

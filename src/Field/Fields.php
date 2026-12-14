@@ -308,7 +308,7 @@ class Fields
     public function getFieldTypesWithContent(): Collection
     {
         return $this->getAllFieldTypes()
-            ->filter(fn (string $class) => $class::dbType() !== null)
+            ->filter(fn (string $class): bool => $class::dbType() !== null)
             ->values();
     }
 
@@ -393,7 +393,7 @@ class Fields
     public function getRelationalFieldTypes(): Collection
     {
         return $this->getAllFieldTypes()->filter(
-            fn (string $class) => is_subclass_of($class, BaseRelationField::class),
+            fn (string $class): bool => is_subclass_of($class, BaseRelationField::class),
         );
     }
 
@@ -441,12 +441,12 @@ class Fields
         $context ??= $this->fieldContext;
 
         if (! Cms::isInstalled()) {
-            return new MemoizableArray([], fn () => []);
+            return new MemoizableArray([], fn (): array => []);
         }
 
         $this->_fields ??= new MemoizableArray(
             $this->_createFieldQuery()->get()->all(),
-            fn (object $config) => $this->createField((array) $config),
+            fn (object $config): FieldInterface => $this->createField((array) $config),
         );
 
         if ($context === false) {
@@ -482,7 +482,7 @@ class Fields
     public function getFieldsWithContent(mixed $context = null): Collection
     {
         return $this->getAllFields($context)
-            ->filter(fn (FieldInterface $field) => $field::dbType() !== null);
+            ->filter(fn (FieldInterface $field): bool => $field::dbType() !== null);
     }
 
     /**
@@ -500,7 +500,7 @@ class Fields
         // Types that no longer exist become missing fields, which don't store content either.
         $types = array_filter(
             array_unique(array_column($fields->raw(), 'type')),
-            fn (string $type) => ! is_subclass_of($type, FieldInterface::class) || $type::dbType() === null,
+            fn (string $type): bool => ! is_subclass_of($type, FieldInterface::class) || $type::dbType() === null,
         );
 
         return $fields->whereIn('type', array_values($types), true)->collect();
@@ -519,7 +519,7 @@ class Fields
     public function getFieldsByType(string $type, mixed $context = null): Collection
     {
         return $this->getAllFields($context)
-            ->filter(fn (FieldInterface $field) => $field instanceof $type);
+            ->filter(fn (FieldInterface $field): bool => $field instanceof $type);
     }
 
     /**
@@ -859,8 +859,8 @@ class Fields
         }
 
         // Sorted by ID, since the layouts query doesn’t order its rows
-        return $this->_layouts()->whereIn('id', $layoutIds, true)->collect()->filter(fn (FieldLayout $layout) => ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
-            $layout->isFieldIncluded(fn (BaseField $layoutField) => (
+        return $this->_layouts()->whereIn('id', $layoutIds, true)->collect()->filter(fn (FieldLayout $layout): bool => ComponentHelper::validateComponentClass($layout->type, ElementInterface::class) &&
+            $layout->isFieldIncluded(fn (BaseField $layoutField): bool => (
                 $layoutField instanceof CustomField &&
                 $layoutField->getFieldUid() === $field->uid
             )))->sortBy('id')->values();
@@ -966,7 +966,7 @@ class Fields
                 }
 
                 if ($layout->uid) {
-                    $projectConfigOccurrences = $projectConfigService->find(fn (array $item) => (
+                    $projectConfigOccurrences = $projectConfigService->find(fn (array $item): bool => (
                         isset($item[$layout->uid]) ||
                         in_array($layout->uid, array_column($item[ProjectConfig::ASSOC_KEY] ?? [], 0), true)
                     ));
@@ -1098,7 +1098,7 @@ class Fields
          */
         $layouts = new MemoizableArray(
             elements: $layoutConfigs,
-            normalizer: fn (object $config) => $this->_layoutFromConfig((array) $config),
+            normalizer: fn (object $config): FieldLayout => $this->_layoutFromConfig((array) $config),
         );
 
         return $this->_layouts = $layouts;

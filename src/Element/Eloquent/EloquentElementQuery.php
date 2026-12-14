@@ -43,7 +43,7 @@ class EloquentElementQuery extends ElementQuery
         $table = $elementType::newModel()->getTable();
 
         $this->query->addSelect(array_map(
-            fn (string $column) => "$table.$column as ".self::MODEL_COLUMN_PREFIX.$column,
+            fn (string $column): string => "$table.$column as ".self::MODEL_COLUMN_PREFIX.$column,
             $elementType::modelColumns(),
         ));
 
@@ -108,7 +108,7 @@ class EloquentElementQuery extends ElementQuery
 
         $model = $this->elementType::newModel();
 
-        if (array_filter($attributes, fn (mixed $value) => $value !== null) !== []) {
+        if (array_filter($attributes, fn (mixed $value): bool => $value !== null) !== []) {
             $model = $model->newFromBuilder($attributes, $model->getConnection()->getName());
         }
 

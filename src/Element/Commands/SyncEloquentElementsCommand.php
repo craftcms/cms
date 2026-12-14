@@ -44,7 +44,7 @@ class SyncEloquentElementsCommand extends Command
         $handle = $this->argument('type');
         $elementTypes = array_filter(
             $eloquentElements->types(),
-            fn (string $elementType) => $handle === null || $elementType::refHandle() === $handle,
+            fn (string $elementType): bool => $handle === null || $elementType::refHandle() === $handle,
         );
 
         if ($elementTypes === []) {
@@ -132,7 +132,7 @@ class SyncEloquentElementsCommand extends Command
                     }
 
                     // Without its row, deleting the element must not delete a model that takes its key meanwhile
-                    if (EloquentElement::syncing($model, fn () => $elements->deleteElement($element, hardDelete: true))) {
+                    if (EloquentElement::syncing($model, fn (): bool => $elements->deleteElement($element, hardDelete: true))) {
                         $deleted++;
                     } else {
                         $failed++;

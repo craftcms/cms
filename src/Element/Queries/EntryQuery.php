@@ -374,7 +374,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
 
         // The glue is ignored: negating the statuses flips both sides of each comparison below
         $statuses = array_map(strtolower(...), self::parseStatusParam($this->status)['statuses']);
-        $matches = fn (string $status) => in_array($status, $statuses, true) || in_array(Entry::STATUS_ENABLED, $statuses, true);
+        $matches = fn (string $status): bool => in_array($status, $statuses, true) || in_array(Entry::STATUS_ENABLED, $statuses, true);
 
         // Compare to the “now” the status conditions used, so an entry going live as the minute changes isn’t missed
         $after = $this->statusTime ?? now()->endOfMinute();

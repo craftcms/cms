@@ -44,7 +44,7 @@ class InvalidateTagsCommand extends Command
 
         if ($tag === 'all') {
             collect(ClearCaches::tagOptions())
-                ->flatMap(fn (array $option) => array_values(Arr::only($option, ['tag'])))
+                ->flatMap(fn (array $option): array => array_values(Arr::only($option, ['tag'])))
                 ->each(function (string $tag): void {
                     $this->call("craft:invalidate-tags:$tag");
                 });
@@ -82,7 +82,7 @@ class InvalidateTagsCommand extends Command
         $tags = multiselect(
             label: 'Which caches do you want to clear?',
             options: collect(ClearCaches::tagOptions())
-                ->mapWithKeys(fn (array $option) => [$option['tag'] => $option['label']])
+                ->mapWithKeys(fn (array $option): array => [$option['tag'] => $option['label']])
                 ->all(),
         );
 

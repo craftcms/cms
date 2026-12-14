@@ -1261,9 +1261,9 @@ class CpScreenResponse implements Responsable
             return $this->actionMenuItems;
         }
 
-        return fn () => array_filter(
+        return fn (): array => array_filter(
             call_user_func($this->actionMenuItems),
-            fn (array $item) => ! ($item['destructive'] ?? false),
+            fn (array $item): bool => ! ($item['destructive'] ?? false),
         );
     }
 

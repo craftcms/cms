@@ -30,7 +30,7 @@ class SuspendUsers extends ElementAction
 
     public function getTriggerHtml(): ?string
     {
-        HtmlStack::jsWithVars(fn ($type, $userId) => <<<JS
+        HtmlStack::jsWithVars(fn ($type, $userId): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

@@ -172,7 +172,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
                         ->value($this->multiline)
                         ->reactive()),
             ]),
-        ])->when($this->multiline, fn (Ui $ui) => $ui->add(
+        ])->when($this->multiline, fn (Ui $ui): Ui => $ui->add(
             Group::make('plain-text-multiline-settings', [
                 UiField::make(t('Initial Rows'))
                     ->control(Number::make('initialRows')

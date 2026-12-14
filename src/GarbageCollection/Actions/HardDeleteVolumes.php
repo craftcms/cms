@@ -31,7 +31,7 @@ class HardDeleteVolumes extends GarbageCollectionAction
                     ->get()
                     ->all();
 
-                usort($folders, fn (stdClass $a, stdClass $b) => (int) (substr_count((string) $a->path, '/') < substr_count((string) $b->path, '/')));
+                usort($folders, fn (stdClass $a, stdClass $b): int => (int) (substr_count((string) $a->path, '/') < substr_count((string) $b->path, '/')));
 
                 foreach ($folders as $folder) {
                     DB::table(Table::VOLUMEFOLDERS)->where('id', $folder->id)->delete();

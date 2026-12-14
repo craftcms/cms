@@ -59,7 +59,7 @@ class ClearCachesCommand extends Command
 
         if ($key === 'all') {
             collect(ClearCaches::cacheOptions())
-                ->flatMap(fn (array $option) => array_values(Arr::only($option, ['key'])))
+                ->flatMap(fn (array $option): array => array_values(Arr::only($option, ['key'])))
                 ->each(function (string $key): void {
                     $this->call("craft:clear-caches:$key");
                 });
@@ -118,7 +118,7 @@ class ClearCachesCommand extends Command
         $keys = multiselect(
             label: 'Which caches do you want to clear?',
             options: collect(ClearCaches::cacheOptions())
-                ->mapWithKeys(fn (array $option) => [$option['key'] => $option['label']])
+                ->mapWithKeys(fn (array $option): array => [$option['key'] => $option['label']])
                 ->all(),
         );
 

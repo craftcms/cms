@@ -97,7 +97,7 @@ readonly class ElementAttributeRenderer
             [$block, $nestedAttribute, $field] = $this->resolveContentBlockAttribute($element, $attribute);
 
             return $block ? InputNamespace::namespaceInputs(
-                fn () => $this->renderInlineInput($block, $nestedAttribute),
+                fn (): string|\Stringable => $this->renderInlineInput($block, $nestedAttribute),
                 "$field->handle[fields]",
             ) : '';
         }
@@ -520,9 +520,9 @@ readonly class ElementAttributeRenderer
         $currentLayout = $element->getFieldLayout();
 
         $handle = $this->fields->getLayoutsByType($element::class)
-            ->filter(fn ($fieldLayout) => $fieldLayout->uid !== $currentLayout?->uid)
+            ->filter(fn ($fieldLayout): bool => $fieldLayout->uid !== $currentLayout?->uid)
             ->flatMap(fn ($fieldLayout) => $fieldLayout->getCustomFields())
-            ->first(fn ($field) => $field->layoutElement->uid === $layoutElementUid)
+            ->first(fn ($field): bool => $field->layoutElement->uid === $layoutElementUid)
             ?->layoutElement->handle;
 
         if (! $handle) {
@@ -530,6 +530,6 @@ readonly class ElementAttributeRenderer
         }
 
         return Collection::make($currentLayout?->getCustomFields() ?? [])
-            ->first(fn ($field) => $field->layoutElement->handle === $handle);
+            ->first(fn ($field): bool => $field->layoutElement->handle === $handle);
     }
 }

@@ -87,7 +87,7 @@ class Uploads
         return $this->withSession(
             $request,
             $id,
-            fn (UploadSession $session, Uploader $uploader) => $uploader->handleRequest($request, $session),
+            fn (UploadSession $session, Uploader $uploader): Response => $uploader->handleRequest($request, $session),
             authorize: ! $request->isMethod('DELETE'),
             allowExpired: $request->isMethod('DELETE'),
         );
@@ -96,7 +96,7 @@ class Uploads
     /** @return array{uploaded: bool} */
     public function status(Request $request, string $id): array
     {
-        return $this->withSession($request, $id, fn (UploadSession $session, Uploader $uploader) => [
+        return $this->withSession($request, $id, fn (UploadSession $session, Uploader $uploader): array => [
             'uploaded' => $session->result !== null || $uploader->isUploaded($session),
         ]);
     }

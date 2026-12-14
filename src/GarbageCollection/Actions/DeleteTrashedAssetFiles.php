@@ -34,9 +34,9 @@ class DeleteTrashedAssetFiles extends GarbageCollectionAction
             $disk = Storage::disk($diskName);
             $cutoff = now()->subDay()->getTimestamp();
 
-            collect($disk->listContents('', false)->filter(fn (StorageAttributes $item) => $item->isFile())->toArray())
-                ->filter(fn (StorageAttributes $file) => ($file->lastModified() ?? $disk->lastModified($file->path())) < $cutoff)
-                ->mapWithKeys(fn (StorageAttributes $file) => preg_match('/^(\d+)(\.[^\/]*)?$/', $file->path(), $match)
+            collect($disk->listContents('', false)->filter(fn (StorageAttributes $item): bool => $item->isFile())->toArray())
+                ->filter(fn (StorageAttributes $file): bool => ($file->lastModified() ?? $disk->lastModified($file->path())) < $cutoff)
+                ->mapWithKeys(fn (StorageAttributes $file): array => preg_match('/^(\d+)(\.[^\/]*)?$/', $file->path(), $match)
                     ? [$file->path() => (int) $match[1]]
                     : [])
                 ->chunk($this->garbageCollection::CHUNK_SIZE)

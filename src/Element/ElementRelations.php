@@ -86,7 +86,7 @@ readonly class ElementRelations
             ->unless(empty($skipFieldIds), fn (Builder $query) => $query->whereNotIn('fieldId', $skipFieldIds))
             ->select(['id', 'fieldId', 'sourceSiteId', 'targetId', 'sortOrder'])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         $updateCommands = [];
         $deleteIds = [];
