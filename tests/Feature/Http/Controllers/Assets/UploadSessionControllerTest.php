@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Conditions\AssetCondition;
 use CraftCms\Cms\Asset\Conditions\FileTypeConditionRule;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Events\AssetFileHandling;
+use CraftCms\Cms\Asset\Exceptions\ImageException;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
@@ -522,13 +523,13 @@ it('stages an upload until an unsaved element dynamic folder can be resolved', f
     Storage::disk('temp-assets')->assertMissing($temporaryPath);
 });
 
-it('keeps the staged bytes when required processing fails and retries completion', function () {
+it('keeps the staged bytes when required processing fails and retries completion', function (RuntimeException $failure) {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
     $this->call('PATCH', $session['transport']['options']['url'], server: ['CONTENT_TYPE' => 'application/offset+octet-stream', 'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => 0], content: 'abc')->assertNoContent();
-    Event::listen(AssetFileHandling::class, function () {
-        throw new RuntimeException('Required processing failed.');
+    Event::listen(AssetFileHandling::class, function () use ($failure) {
+        throw $failure;
     });
     postJson($session['urls']['complete'])->assertServerError();
     Storage::disk('upload-parts')->assertExists("upload-sessions/{$session['id']}/file");
@@ -536,7 +537,10 @@ it('keeps the staged bytes when required processing fails and retries completion
     Event::forget(AssetFileHandling::class);
     postJson($session['urls']['complete'])->assertOk();
     expect(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
-});
+})->with([
+    'processing error' => fn () => new RuntimeException('Required processing failed.'),
+    'image processing error' => fn () => new ImageException('Not enough memory available to perform this image operation.'),
+]);
 
 it('replaces the existing asset without creating a second asset', function (string $subpath) {
     config()->set('filesystems.disks.upload-destination.root', Storage::disk('upload-destination')->path(''));

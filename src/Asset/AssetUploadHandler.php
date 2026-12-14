@@ -13,7 +13,7 @@ use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\AssetIngestStatus;
 use CraftCms\Cms\Asset\Enums\FileKind;
-use CraftCms\Cms\Asset\Exceptions\ImageException;
+use CraftCms\Cms\Asset\Exceptions\MalformedImageException;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -379,8 +379,9 @@ readonly class AssetUploadHandler
     }
 
     /**
-     * Saves an uploaded asset, reporting a file that can’t be processed, such as a malformed SVG, as a validation
-     * error rather than letting it fail the request. The save is rolled back, so the asset and its file are unchanged.
+     * Saves an uploaded asset, reporting a malformed file, such as an SVG that isn’t valid XML, as a validation error
+     * rather than letting it fail the request. The save is rolled back, so the asset and its file are unchanged.
+     * Other failures, such as running out of memory, still fail the request, so the upload is kept for a retry.
      *
      * @param  Closure(): mixed  $save
      */
@@ -388,7 +389,7 @@ readonly class AssetUploadHandler
     {
         try {
             return $save() !== false;
-        } catch (ImageException $e) {
+        } catch (MalformedImageException $e) {
             $asset->errors()->add('filename', $e->getMessage());
 
             return false;
