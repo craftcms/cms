@@ -235,6 +235,62 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
 
+it('restores only shared children deleted with an edited draft owner', function () {
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($this->page, auth()->id());
+    $draft->setFieldValueFromRequest('outerMatrix', [$this->owner->id => ['title' => 'Edited']]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $copy = Entry::find()->ownerId($draft->id)->status(null)->one();
+    expect($copy->innerMatrix->ids())->toBe(array_column($this->children, 'id'));
+
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($this->children[1]))->toBeTrue();
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    $owner = Entry::find()->id($this->owner->id)->one();
+    expect($owner->title)->toBe('Edited')
+        ->and($owner->innerMatrix->ids())->toBe([$this->children[0]->id]);
+});
+
+it('retains a draft owner after removing an inner entry in the creation second', function (string $operation) {
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($this->page, auth()->id());
+    $data = ['title' => 'Owner'];
+    if ($operation === 'delete') {
+        $data['fields']['innerMatrix'] = [
+            $this->children[0]->id => ['title' => 'First'],
+            $this->children[1]->id => ['title' => 'Second'],
+        ];
+    }
+    $draft->setFieldValueFromRequest('outerMatrix', [$this->owner->id => $data]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
+    $child = $owner->innerMatrix->one();
+    expect($child->getPrimaryOwnerId() === $owner->id)->toBe($operation === 'delete');
+    if ($operation === 'bulk detach') {
+        expect(new Delete(['elementType' => Entry::class])->performAction(
+            Entry::find()->ownerId($owner->id)->fieldId($this->innerField->id)->id($child->id),
+        ))->toBeTrue();
+    } else {
+        $this->withSession([
+            SessionAuth::$authAccessParam => ["manageNestedElements::{$owner->id}::field:innerMatrix"],
+        ])->postJson(action([NestedElementsController::class, 'destroy']), [
+            'ownerElementType' => Entry::class,
+            'ownerId' => $owner->id,
+            'ownerSiteId' => $owner->siteId,
+            'attribute' => 'field:innerMatrix',
+            'elementId' => $child->id,
+        ])->assertOk();
+    }
+    expect(Entry::find()->ownerId($owner->id)->pluck('title')->all())->toBe(['Second']);
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    $restored = Entry::find()->id($this->owner->id)->one();
+    expect($restored)->not->toBeNull()
+        ->and($restored->innerMatrix->ids())->toBe([$this->children[1]->id]);
+})->with(['delete', 'detach', 'bulk detach']);
+
 it('applies an inner Matrix reorder after an unchanged draft save', function () {
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($this->page, auth()->id());

@@ -1136,7 +1136,15 @@ class NestedElementManager extends Component
         bool $deleteOtherNestedElements = true,
         bool $force = false,
     ): void {
-        $elements = $this->getValue($source, true);
+        // Shared children are still linked to the draft but disappeared from its field when the live owner was deleted.
+        $restoreShared = $target->updatingFromDerivative && $source->getCanonical()->trashed && ! ElementHelper::isRevision($source);
+        if ($restoreShared) {
+            $elements = $this->nestedElementQuery($source)
+                ->drafts(null)->canonicalsOnly()->savedDraftsOnly()
+                ->status(null)->trashed(null)->limit(null);
+        } else {
+            $elements = $this->getValue($source, true);
+        }
         if ($elements instanceof ElementQueryInterface) {
             $elements = ElementCollection::make($elements->getResultOverride() ?? $elements->all());
         }
@@ -1170,6 +1178,15 @@ class NestedElementManager extends Component
 
             /** @var NestedElementInterface[] $elements */
             foreach ($elements as $element) {
+                if ($restoreShared && $element->trashed) {
+                    if (! $element->deletedWithOwner || $element->getPrimaryOwnerId() !== $target->id) {
+                        continue;
+                    }
+                    $element->setOwner($target);
+                    if (! Elements::restoreElement($element)) {
+                        throw new InvalidElementException($element, "Could not restore nested element $element->id.");
+                    }
+                }
                 if ($draftToDraft && $element->getPrimaryOwnerId() !== $source->id) {
                     // The nested element is shared with the canonical owner, so just share it with the target draft too
                     DB::table(Table::ELEMENTS_OWNERS)

@@ -57,6 +57,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
 use WeakMap;
 
@@ -918,7 +919,12 @@ readonly class ElementWrites
 
     public function recordDraftOwnerChanges(NestedElementInterface $child, ?ElementInterface $owner): void
     {
-        while ($owner?->getIsDerivative() && isset($child->fieldId)) {
+        $seen = [];
+        while ($owner?->getIsDerivative() && isset($child->fieldId) && ElementHelper::shouldTrackChanges($owner)) {
+            if (isset($seen[$owner->id])) {
+                throw new RuntimeException('Cyclic element ownership.');
+            }
+            $seen[$owner->id] = true;
             $field = $owner->getFieldLayout()?->getFieldById($child->fieldId);
             if (! $field) {
                 break;

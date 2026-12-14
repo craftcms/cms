@@ -8,6 +8,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\DeleteActionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Support\Facades\Drafts;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -215,10 +216,15 @@ JS, [
             $owner = $data['owner'];
             Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($ownerId, $data, $owner): void {
                 DB::table(Table::ELEMENTS_OWNERS)
-                    ->whereIn('elementId', $data['elementIds'])
+                    ->whereIn('elementId', array_column($data['children'], 'id'))
                     ->where('ownerId', $ownerId)
                     ->delete();
 
+                if ($owner->getIsDerivative()) {
+                    foreach (collect($data['children'])->unique('fieldId') as $child) {
+                        app(ElementWrites::class)->recordDraftOwnerChanges($child, $owner);
+                    }
+                }
                 Elements::touchElementAndOwners($owner);
             });
         }
@@ -245,7 +251,7 @@ JS, [
     }
 
     /**
-     * @param  array<int, array{owner: ElementInterface, elementIds: list<int|null>}>  $deleteOwnership
+     * @param  array<int, array{owner: ElementInterface, children: list<NestedElementInterface>}>  $deleteOwnership
      */
     private function deleteElement(
         ElementInterface $element,
@@ -257,8 +263,8 @@ JS, [
             if ($ownerId && $element->getPrimaryOwnerId() !== $ownerId) {
                 $owner = $deleteOwnership[$ownerId]['owner'] ?? $element->getOwner();
                 if ($owner !== null) {
-                    $deleteOwnership[$ownerId] ??= ['owner' => $owner, 'elementIds' => []];
-                    $deleteOwnership[$ownerId]['elementIds'][] = $element->id;
+                    $deleteOwnership[$ownerId] ??= ['owner' => $owner, 'children' => []];
+                    $deleteOwnership[$ownerId]['children'][] = $element;
 
                     return true;
                 }

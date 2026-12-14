@@ -140,19 +140,18 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
     'reset slug' => ['original content', '', true],
 ]);
 
-it('keeps the draft and rolls back the owner when its Content Block cannot be restored', function () {
+it('keeps the draft and rolls back the owner when its Content Block cannot be restored', function (bool $shared) {
     $this->freezeSecond();
     [$page] = createPageWithContentBlockInMatrix();
     $entry = $page->testMatrix->one();
     $blockId = $entry->testBlock->id;
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($page, auth()->id());
-    $draft->setFieldValueFromRequest('testMatrix', [
-        $entry->id => [
-            'slug' => 'draft-edit',
-            'fields' => ['testBlock' => ['fields' => ['blockText' => 'original content']]],
-        ],
-    ]);
+    $data = ['slug' => 'draft-edit'];
+    if (! $shared) {
+        $data['fields'] = ['testBlock' => ['fields' => ['blockText' => 'original content']]];
+    }
+    $draft->setFieldValueFromRequest('testMatrix', [$entry->id => $data]);
     expect(Elements::saveElement($draft))->toBeTrue();
 
     $this->travel(1)->second();
@@ -169,7 +168,7 @@ it('keeps the draft and rolls back the owner when its Content Block cannot be re
     expect($storedDraft()->testMatrix->one()->slug)->toBe('draft-edit')
         ->and(EntryElement::find()->id($entry->id)->status(null)->trashed()->exists())->toBeTrue()
         ->and(ContentBlockElement::find()->id($blockId)->status(null)->trashed()->exists())->toBeTrue();
-});
+})->with(['shared' => true, 'copied' => false]);
 
 /**
  * Reproduction test for https://github.com/craftcms/cms/issues/19543.

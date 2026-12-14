@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Controllers;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Http\Requests\NestedElementsRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Release\Releases;
@@ -65,6 +66,7 @@ readonly class NestedElementsController
                     ->where('elementId', $element->id)
                     ->delete();
 
+                app(ElementWrites::class)->recordDraftOwnerChanges($element, $owner);
                 $this->elements->touchElementAndOwners($owner);
             });
 

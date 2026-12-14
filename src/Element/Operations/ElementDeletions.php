@@ -334,6 +334,9 @@ readonly class ElementDeletions
                         $owner->getIsRevision()
                     )
                 ) {
+                    if (! $element->mergingCanonicalChanges) {
+                        app(ElementWrites::class)->recordDraftOwnerChanges($element, $owner);
+                    }
                     $this->elements->touchElementAndOwners($owner);
                 }
 
