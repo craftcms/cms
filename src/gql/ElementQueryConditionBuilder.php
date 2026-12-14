@@ -17,6 +17,7 @@ use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
 use craft\db\QueryParam;
 use craft\elements\db\EagerLoadPlan;
+use craft\elements\Entry;
 use craft\events\RegisterGqlEagerLoadableFields;
 use craft\fields\Assets as AssetField;
 use craft\fields\BaseRelationField;
@@ -28,6 +29,7 @@ use craft\gql\interfaces\elements\Asset as AssetInterface;
 use craft\helpers\ArrayHelper;
 use craft\helpers\Gql as GqlHelper;
 use craft\helpers\StringHelper;
+use craft\models\EntryType;
 use craft\models\Site;
 use craft\services\Gql;
 use GraphQL\Language\AST\ArgumentNode;
@@ -90,6 +92,11 @@ class ElementQueryConditionBuilder extends Component
      */
     private array $_transformableAssetProperties = ['url', 'width', 'height'];
     private array $_additionalEagerLoadableNodes;
+
+    /**
+     * @var array<string,EntryType>|null Entry types, indexed by their GraphQL type name
+     */
+    private ?array $_entryTypesByGqlTypeName = null;
 
 
     /**
@@ -467,6 +474,17 @@ class ElementQueryConditionBuilder extends Component
                 /** @var FieldInterface|null $craftContentField */
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
 
+                // Resolve the node through the fragment's field layout, so layout handle overrides are eager-loaded
+                // and a node never resolves to another field that merely has the same global handle
+                if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
+                    $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
+                    if ($layoutField instanceof EagerLoadingFieldInterface) {
+                        $craftContentField = $layoutField;
+                    } elseif ($layoutField !== null) {
+                        $craftContentField = null;
+                    }
+                }
+
                 // Within a Matrix field, a node named like an element attribute such as `drafts` is only a custom field if
                 // the fragment's own field layout has that field
                 if (
@@ -674,7 +692,9 @@ class ElementQueryConditionBuilder extends Component
                     }
                     // If we are not, just expand the fragment and traverse it as if on the same level in the query tree
                 } else {
-                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context);
+                    // Root-level entry type fragments (`... on news_Entry`) provide their entry type's field layout
+                    $typeFragmentEntity = $this->_entryTypeByGqlTypeName($subNode->typeCondition->name->value ?? null);
+                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity);
                 }
             }
 
@@ -725,5 +745,25 @@ class ElementQueryConditionBuilder extends Component
     public function canNodeBeAliased(string $nodeName, $parentField = null): bool
     {
         return !$this->_isAdditionalEagerLoadableNode($nodeName, $parentField) || $this->_canSpecialFieldBeAliased($nodeName);
+    }
+
+    /**
+     * Returns the entry type for a GraphQL type name (e.g. `news_Entry`), if there is one.
+     *
+     * @param string|null $name
+     * @return EntryType|null
+     */
+    private function _entryTypeByGqlTypeName(?string $name): ?EntryType
+    {
+        if ($name === null) {
+            return null;
+        }
+        if ($this->_entryTypesByGqlTypeName === null) {
+            $this->_entryTypesByGqlTypeName = [];
+            foreach (Craft::$app->getEntries()->getAllEntryTypes() as $entryType) {
+                $this->_entryTypesByGqlTypeName[Entry::gqlTypeName($entryType)] = $entryType;
+            }
+        }
+        return $this->_entryTypesByGqlTypeName[$name] ?? null;
     }
 }
