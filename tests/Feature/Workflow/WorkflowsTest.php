@@ -48,8 +48,10 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
 use CraftCms\Cms\Workflow\WorkflowStageTypes;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -836,6 +838,18 @@ it('reloads the draft after locking it for review submission', function () {
 
     expect(fn () => submitAs($this->workflows, $this->draft, $this->author))
         ->toThrow(WorkflowException::class, 'Only saved named drafts');
+});
+
+it('takes the canonical element’s lock before reading the workflow to apply a draft', function () {
+    $group = reviewerGroup([$this->reviewers[0]]);
+    workflowFor($this->entry, [userReviewStage('Review', $group)]);
+    expect(Cache::lock("element:{$this->entry->id}", 15, 'other-process')->get())->toBeTrue();
+    $called = false;
+
+    expect(fn () => $this->workflows->withApplicationLock($this->draft, null, null, function () use (&$called): void {
+        $called = true;
+    }))->toThrow(LockTimeoutException::class)
+        ->and($called)->toBeFalse();
 });
 
 it('does not submit disabled drafts for review', function () {

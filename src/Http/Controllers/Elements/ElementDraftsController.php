@@ -408,19 +408,23 @@ class ElementDraftsController
             $runId = $this->request->input('workflowRunId');
             $currentStage = $this->request->input('workflowCurrentStage');
 
-            return $this->workflows->withApplicationLock(
-                $element,
-                is_numeric($runId) ? (int) $runId : null,
-                is_numeric($currentStage) ? (int) $currentStage : null,
-                function (WorkflowRun $run) use ($element, $oldFieldLayoutId): Response {
-                    $validateOnly = $run->status === WorkflowStatus::Approved;
-                    if (! $validateOnly) {
-                        $this->applyParamsToElement($element);
-                    }
+            try {
+                return $this->workflows->withApplicationLock(
+                    $element,
+                    is_numeric($runId) ? (int) $runId : null,
+                    is_numeric($currentStage) ? (int) $currentStage : null,
+                    function (WorkflowRun $run) use ($element, $oldFieldLayoutId): Response {
+                        $validateOnly = $run->status === WorkflowStatus::Approved;
+                        if (! $validateOnly) {
+                            $this->applyParamsToElement($element);
+                        }
 
-                    return $this->applyElementDraft($element, $oldFieldLayoutId, $validateOnly);
-                },
-            );
+                        return $this->applyElementDraft($element, $oldFieldLayoutId, $validateOnly);
+                    },
+                );
+            } catch (LockTimeoutException) {
+                abort(500, 'Could not acquire a lock to save the element.');
+            }
         }
 
         if (! $paramsApplied) {
