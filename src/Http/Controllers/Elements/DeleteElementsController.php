@@ -15,6 +15,7 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Jobs\ReplaceReferences;
 use CraftCms\Cms\Element\Jobs\ReplaceRelations;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\Rules\ElementTypeRule;
 use CraftCms\Cms\Field\FieldReferences;
@@ -97,7 +98,13 @@ readonly class DeleteElementsController
                 $element instanceof NestedElementInterface &&
                 ! $this->elementOwnedByPrimaryOwner($element)
             ) {
-                $deleteOwnership[$element->getOwnerId()][] = $element->id;
+                $ownerId = $element->getOwnerId();
+                $deleteOwnership[$ownerId]['owner'] ??= $element->getOwner();
+                $deleteOwnership[$ownerId]['elementIds'][] = $element->id;
+                $fieldId = $element->fieldId ?? null;
+                if (is_int($fieldId)) {
+                    $deleteOwnership[$ownerId]['fieldIds'][$fieldId] = $fieldId;
+                }
 
                 continue;
             }
@@ -108,11 +115,15 @@ readonly class DeleteElementsController
             }
         }
 
-        foreach ($deleteOwnership as $ownerId => $elementIds) {
+        foreach ($deleteOwnership as $ownerId => $data) {
             DB::table(Table::ELEMENTS_OWNERS)
-                ->whereIn('elementId', $elementIds)
+                ->whereIn('elementId', $data['elementIds'])
                 ->where('ownerId', $ownerId)
                 ->delete();
+
+            foreach ($data['fieldIds'] ?? [] as $fieldId) {
+                app(ElementWrites::class)->recordDraftOwnerChanges($data['owner'], $fieldId);
+            }
         }
 
         $showAsFailure = $failureCount !== 0 && $failureCount === $elementsToDelete;

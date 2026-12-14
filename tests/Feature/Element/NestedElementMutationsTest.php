@@ -17,6 +17,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Http\Controllers\Elements\DeleteElementsController;
 use CraftCms\Cms\Http\Controllers\NestedElementsController;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
@@ -368,6 +369,12 @@ it('retains a draft owner after removing an inner entry in the creation second',
         expect(new Delete(['elementType' => Entry::class])->performAction(
             Entry::find()->ownerId($owner->id)->fieldId($this->innerField->id)->id($child->id),
         ))->toBeTrue();
+    } elseif ($operation === 'delete-elements') {
+        $this->postJson(action([DeleteElementsController::class, 'destroy']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$child->id],
+            'ownerId' => $owner->id,
+        ])->assertOk();
     } else {
         $this->withSession([
             SessionAuth::$authAccessParam => ["manageNestedElements::{$owner->id}::field:innerMatrix"],
@@ -391,7 +398,7 @@ it('retains a draft owner after removing an inner entry in the creation second',
     $restored = Entry::find()->id($this->owner->id)->one();
     expect($restored)->not->toBeNull()
         ->and($restored->innerMatrix->ids())->toBe([$this->children[1]->id]);
-})->with(['delete', 'detach', 'bulk detach']);
+})->with(['delete', 'detach', 'bulk detach', 'delete-elements']);
 
 it('applies an inner Matrix reorder after an unchanged draft save', function () {
     $drafts = app(Drafts::class);
