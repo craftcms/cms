@@ -233,7 +233,7 @@ TXT;
 
     public function testProviderPlansLeaveTheLinksOfOtherProvidersAlone(): void
     {
-        $this->withLinkFieldsSharingAHandle(function(Section $section, EntryType $typeA, EntryType $typeB) {
+        $this->withLinkFieldsSharingAHandle(function(Section $section, EntryType $typeA, EntryType $typeB): void {
             $targets = [$this->createEntry(), $this->createEntry()];
             $ownerIds = [
                 $this->createOwner($section, $typeA, 'linkField', $this->entryLink($targets[0]))->id,
@@ -250,7 +250,7 @@ TXT;
 
     public function testLinksOnlyLoadTogetherWithTheLinksOfTheSameField(): void
     {
-        $this->withLinkFieldsSharingAHandle(function(Section $section, EntryType $typeA, EntryType $typeB) {
+        $this->withLinkFieldsSharingAHandle(function(Section $section, EntryType $typeA, EntryType $typeB): void {
             $targets = [$this->createEntry(), $this->createEntry(), $this->createEntry()];
             $ownerIds = [
                 $this->createOwner($section, $typeA, 'linkField', $this->entryLink($targets[0]))->id,
@@ -568,7 +568,7 @@ TXT;
     {
         $target = $this->createEntry();
         $ids = $this->createLinkOwners([$this->entryLink($target), $this->entryLink($target)]);
-        $skipPlans = function(EagerLoadElementsEvent $event) {
+        $skipPlans = function(EagerLoadElementsEvent $event): void {
             $event->with = [];
         };
         Craft::$app->getElements()->on(Elements::EVENT_BEFORE_EAGER_LOAD_ELEMENTS, $skipPlans);
@@ -596,7 +596,7 @@ TXT;
         $target = $this->createEntry();
         $ids = $this->createLinkOwners([$this->entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
         $handles = [];
-        $collectHandles = function(EagerLoadElementsEvent $event) use (&$handles) {
+        $collectHandles = function(EagerLoadElementsEvent $event) use (&$handles): void {
             array_push($handles, ...array_map(fn(EagerLoadPlan $plan) => $plan->handle, $event->with));
         };
         Craft::$app->getElements()->on(Elements::EVENT_BEFORE_EAGER_LOAD_ELEMENTS, $collectHandles);
