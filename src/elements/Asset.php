@@ -3229,7 +3229,7 @@ JS;
                     'title' => $inBytes,
                 ]);
             },
-            Craft::t('app', 'Uploaded by') => function() {
+            Craft::t('app', 'Uploaded by') => function(): string|false {
                 $uploader = $this->getUploader();
                 return $uploader ? Cp::elementChipHtml($uploader) : false;
             },

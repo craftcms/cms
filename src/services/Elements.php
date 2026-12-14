@@ -3247,7 +3247,7 @@ class Elements extends Component
                 $defaultSiteId,
                 $sitesService,
                 &$allRefTagTokens
-            ) {
+            ): string {
                 $fullMatch = $matches[0];
                 $elementType = $matches['elementType'];
                 $ref = $matches['ref'];
@@ -3992,7 +3992,7 @@ class Elements extends Component
             $crossSiteValidate,
             $saveContent,
             &$siteSettingsRecord,
-        ) {
+        ): bool {
             return $this->_saveElementInScope(
                 $element,
                 $runValidation,

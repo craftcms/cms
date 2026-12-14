@@ -1497,7 +1497,7 @@ class ProjectConfig extends Component
         // - foo1.bar
         // - foo2.bar.baz
         // - foo2.bar
-        $sorter = function($a, $b) {
+        $sorter = function($a, $b): int {
             if (str_starts_with($a, "$b.")) {
                 // a is a subpath of b
                 return -1;

@@ -42,7 +42,7 @@ class ElementSelectorModalsController extends BaseElementsController
                 if ($statusRule) {
                     $statusValues = $statusRule->getValues();
                     $statuses = Collection::make($statuses)
-                        ->filter(function($info, string $status) use ($statusRule, $statusValues) {
+                        ->filter(function($info, string $status) use ($statusRule, $statusValues): bool {
                             $inValues = in_array($status, $statusValues);
                             return $statusRule->operator === 'in' ? $inValues : !$inValues;
                         });

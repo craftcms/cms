@@ -1072,7 +1072,7 @@ class Assets extends BaseRelationField
             return "temp";
         }
 
-        $segments = array_map(function(VolumeFolder $folder) {
+        $segments = array_map(function(VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }
