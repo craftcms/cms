@@ -17,6 +17,7 @@ use craft\elements\db\EagerLoadPlan;
 use craft\elements\db\ElementQueryInterface;
 use craft\elements\ElementCollection;
 use craft\elements\Entry;
+use craft\elements\exporters\Expanded;
 use craft\events\EagerLoadElementsEvent;
 use craft\fieldlayoutelements\CustomField;
 use craft\fields\data\LinkData;
@@ -588,6 +589,29 @@ TXT;
         Entry::find()->id($ids)->with(['linkField'])->all();
 
         self::assertNull((new SlugScopedEntryLinkType())->element($this->entryLink($target)['value']));
+    }
+
+    public function testExpandedExportsDontEagerLoadLinkedElements(): void
+    {
+        $target = $this->createEntry();
+        $ids = $this->createLinkOwners([$this->entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
+        $handles = [];
+        $collectHandles = function(EagerLoadElementsEvent $event) use (&$handles) {
+            array_push($handles, ...array_map(fn(EagerLoadPlan $plan) => $plan->handle, $event->with));
+        };
+        Craft::$app->getElements()->on(Elements::EVENT_BEFORE_EAGER_LOAD_ELEMENTS, $collectHandles);
+
+        try {
+            $data = (new Expanded())->export(Entry::find()->id($ids)->fixedOrder());
+        } finally {
+            Craft::$app->getElements()->off(Elements::EVENT_BEFORE_EAGER_LOAD_ELEMENTS, $collectHandles);
+        }
+
+        self::assertNotContains('linkField', $handles);
+        self::assertSame(
+            [$this->entryLink($target)['value'], 'https://example.com'],
+            array_map(fn(array $row) => $row['linkField']['value'], $data),
+        );
     }
 
     /**
