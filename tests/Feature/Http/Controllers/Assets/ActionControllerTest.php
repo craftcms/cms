@@ -182,25 +182,32 @@ describe('moveAsset', function () {
             ->and(Asset::findOne($target->id))->toBeNull();
     });
 
-    it('restores both paths when a listener aborts an overwrite', function (string $event, bool $withTrash) {
+    it('restores both paths when a listener aborts an overwrite', function (string $event, bool $withTrash, bool $crossVolume) {
         $disk = Storage::fake('test-disk', ['visibility' => 'private']);
+        $sourceDisk = $disk;
+        $sourceVolume = $this->volume;
+        if ($crossVolume) {
+            config()->set('filesystems.disks.move-source', ['driver' => 'local', 'root' => storage_path('framework/testing/move-source')]);
+            $sourceDisk = Storage::fake('move-source', ['visibility' => 'private']);
+            $sourceVolume = Volume::factory()->create(['disk' => 'move-source']);
+        }
         if ($withTrash) {
             Storage::fake('move-trash');
             Cms::config()->assets->trashDisk('move-trash');
         }
-        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
-        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
-        $source = $factory->createElement(['folderId' => $banners->id]);
-        $target = $factory->createElement(['folderId' => $this->folder->id]);
-        $sourceVisibility = $withTrash ? 'public' : 'private';
-        $targetVisibility = $withTrash ? 'private' : 'public';
-        $disk->put('Banners/photo.png', 'replacement', $sourceVisibility);
-        $disk->put('photo.png', 'original', $targetVisibility);
-        expect($disk->getVisibility('Banners/photo.png'))->toBe($sourceVisibility)
-            ->and($disk->getVisibility('photo.png'))->toBe($targetVisibility);
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $sourceVolume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['filename' => 'photo.png']);
+        $source = $factory->createElement(['volumeId' => $sourceVolume->id, 'folderId' => $banners->id]);
+        $target = $factory->createElement(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);
+        $sourceDisk->put('Banners/photo.png', 'replacement', $withTrash ? 'public' : 'private');
+        $disk->put('photo.png', 'original', $withTrash ? 'private' : 'public');
+        // Windows local disks can report public visibility for both files.
+        $sourceVisibility = $sourceDisk->getVisibility('Banners/photo.png');
+        $targetVisibility = $disk->getVisibility('photo.png');
 
-        Event::listen($event, function (ElementPersisted|ElementSaved $event) use ($source, $disk) {
+        Event::listen($event, function (ElementPersisted|ElementSaved $event) use ($source, $sourceDisk, $disk) {
             if ($event->element->id === $source->id) {
+                $sourceDisk->assertMissing('Banners/photo.png');
                 expect($disk->get('photo.png'))->toBe('replacement');
                 throw new RuntimeException('Abort overwrite');
             }
@@ -214,12 +221,17 @@ describe('moveAsset', function () {
         ]))->toThrow(RuntimeException::class, 'Abort overwrite');
 
         expect(Asset::findOne($source->id)?->getPath())->toBe('Banners/photo.png')
+            ->and(Asset::findOne($source->id)?->volumeId)->toBe($sourceVolume->id)
             ->and(Asset::findOne($target->id)?->getPath())->toBe('photo.png')
-            ->and($disk->get('Banners/photo.png'))->toBe('replacement')
+            ->and($sourceDisk->get('Banners/photo.png'))->toBe('replacement')
             ->and($disk->get('photo.png'))->toBe('original')
-            ->and($disk->getVisibility('Banners/photo.png'))->toBe($sourceVisibility)
+            ->and($sourceDisk->getVisibility('Banners/photo.png'))->toBe($sourceVisibility)
             ->and($disk->getVisibility('photo.png'))->toBe($targetVisibility);
-    })->with([[ElementPersisted::class, true], [ElementSaved::class, false]]);
+    })->with([
+        'with trash' => [ElementPersisted::class, true, false],
+        'without trash' => [ElementSaved::class, false, false],
+        'across volumes' => [ElementPersisted::class, true, true],
+    ]);
 
     it('preserves both assets when a forced rename fails validation', function () {
         $disk = Storage::fake('test-disk');
