@@ -235,15 +235,23 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
 
-it('keeps a nested owner when only a descendant changed on the first draft save', function () {
+it('keeps a nested owner when only a descendant changed', function (bool $independent) {
     $draft = app(Drafts::class)->createDraft($this->page, auth()->id());
     $draft->setFieldValueFromRequest('outerMatrix', [
         $this->owner->id => ['fields' => ['innerMatrix' => [
-            $this->children[0]->id => ['title' => 'Edited'],
+            $this->children[0]->id => ['title' => $independent ? 'First' : 'Edited'],
             $this->children[1]->id => ['title' => 'Second'],
         ]]],
     ]);
     expect(Elements::saveElement($draft))->toBeTrue();
+
+    if ($independent) {
+        $copy = Entry::find()->ownerId($draft->id)->status(null)->one();
+        $child = $copy->innerMatrix->status(null)->one();
+        expect($child->id)->not->toBe($this->children[0]->id);
+        $child->title = 'Edited';
+        expect(Elements::saveElement($child))->toBeTrue();
+    }
 
     $this->travel(1)->second();
     expect(Elements::deleteElement($this->owner))->toBeTrue();
@@ -253,7 +261,9 @@ it('keeps a nested owner when only a descendant changed on the first draft save'
     $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
     expect($owner)->not->toBeNull()
         ->and($owner->innerMatrix->status(null)->pluck('title')->all())->toBe(['Edited', 'Second']);
-});
+    app(Drafts::class)->applyDraft($draft);
+    expect(Entry::find()->id($this->children[0]->id)->status(null)->one()->title)->toBe('Edited');
+})->with(['first draft save' => false, 'independent save' => true]);
 
 it('preserves approval when a canonical merge deletes nested content and its descendants', function () {
     $actor = User::findOne();

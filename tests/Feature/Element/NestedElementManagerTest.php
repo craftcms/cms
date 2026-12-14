@@ -1320,6 +1320,45 @@ it('duplicates nested entries into a new site without losing existing site conte
         ->and($newSiteNested[0]->id)->not->toBe($defaultSiteNested[0]->id);
 });
 
+it('does not restore a deleted shared entry after posting an unchanged inner Matrix', function () {
+    $this->freezeSecond();
+    $site = Site::factory()->create();
+    Sites::refreshSites();
+    $childType = EntryTypeModel::factory()->create(['handle' => 'child', 'hasTitleField' => true]);
+    $inner = Field::factory()->create([
+        'handle' => 'innerMatrix',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$childType->id]],
+    ]);
+    $blockType = EntryTypeModel::factory()->withField($inner)->create(['handle' => 'block', 'hasTitleField' => true]);
+    $type = createMatrixEntryType();
+    $section = SectionModel::factory()->withEntryTypes($type)->withSites($site)->create();
+    $owner = EntryModel::factory()->forSection($section)->forEntryType($type)
+        ->withField('matrixField', Matrix::class, ['entryTypes' => [$blockType->id]], value: [
+            'new1' => ['type' => 'block', 'title' => 'Original', 'fields' => ['innerMatrix' => [
+                'new1' => ['type' => 'child', 'title' => 'Child'],
+            ]]],
+        ])->createElementWithFields()->element;
+    $block = $owner->matrixField->one();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($owner, auth()->id());
+    $draft->setFieldValueFromRequest('matrixField', [
+        $block->id => ['fresh' => true, 'fields' => ['innerMatrix' => [$block->innerMatrix->one()->id => ['title' => 'Child']]]],
+    ]);
+    $elements = app(Elements::class);
+    expect($elements->saveElement($draft))->toBeTrue();
+    $copy = EntryElement::find()->ownerId($draft->id)->siteId($site->id)->status(null)->one();
+    expect($copy->id)->not->toBe($block->id);
+    expect($copy->innerMatrix->one()->title)->toBe('Child');
+    $this->travel(1)->second();
+    expect($elements->deleteElement($block))->toBeTrue();
+    $draft = EntryElement::find()->draftId($draft->draftId)->status(null)->one();
+    $elements->mergeCanonicalChanges($draft);
+    expect(EntryElement::find()->id($copy->id)->status(null)->exists())->toBeFalse();
+    $drafts->applyDraft($draft);
+    expect(EntryElement::find()->id($block->id)->status(null)->exists())->toBeFalse();
+});
+
 it('keeps a shared nested draft edited only on another site when merging a live deletion', function () {
     $this->freezeSecond();
     $site = Site::factory()->create();

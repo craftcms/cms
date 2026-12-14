@@ -715,13 +715,11 @@ readonly class ElementWrites
                         }
                     }
 
-                    if (
-                        ! $element->propagating &&
-                        ! $element->duplicateOf &&
-                        ! $element->mergingCanonicalChanges
-                    ) {
+                    $unchangedStructure = $trackChanges
+                        ? $this->unchangedNestedStructure($element->propagatingFrom ?? $element, $dirtyFields)
+                        : [];
+                    if (! $element->propagating && ! $element->duplicateOf && ! $element->mergingCanonicalChanges) {
                         $siteElements[$element->siteId] = $element;
-                        $unchangedStructure = $trackChanges ? $this->unchangedNestedStructure($element, $dirtyFields) : [];
                         $this->afterPropagate($element, $isNewElement, $siteElements);
                         BulkOps::trackElement($element);
                     }
@@ -824,25 +822,45 @@ readonly class ElementWrites
                             ], ['elementId', 'siteId', 'attribute']);
                     }
 
+                    $changedFields = [];
                     if ($fieldLayout) {
                         foreach ($dirtyFields as $fieldHandle) {
-                            // The children have now been saved, so their own edits are recorded.
-                            if (isset($unchangedStructure[$fieldHandle]) && ! ElementHelper::idsWithTrackedChanges($unchangedStructure[$fieldHandle])) {
+                            // Only the source save runs after the children have recorded their edits.
+                            if (
+                                isset($unchangedStructure[$fieldHandle]) &&
+                                ($element->propagating || ! ElementHelper::idsWithTrackedChanges($unchangedStructure[$fieldHandle]))
+                            ) {
                                 continue;
                             }
                             if (($field = $fieldLayout->getFieldByHandle($fieldHandle)) !== null) {
-                                DB::table(Table::CHANGEDFIELDS)
-                                    ->upsert([
-                                        'elementId' => $element->id,
-                                        'siteId' => $element->siteId,
-                                        'fieldId' => $field->id,
-                                        'layoutElementUid' => $field->layoutElement->uid,
-                                        'dateUpdated' => $timestamp,
-                                        'propagated' => $element->propagating,
-                                        'userId' => $userId,
-                                    ], ['elementId', 'siteId', 'fieldId', 'layoutElementUid']);
+                                $changedFields[] = [$element, $field];
                             }
                         }
+                    }
+
+                    // Independently saved children have no enclosing save to record the edit on the draft.
+                    if (($dirtyAttributes || $changedFields) && ! $element->propagating && ($element->touchOwnersOnSave ?? false)) {
+                        $child = $element;
+                        while ($child instanceof NestedElementInterface && $child->getIsDerivative() && isset($child->fieldId)) {
+                            $owner = $child->getPrimaryOwner();
+                            if (! $owner?->getIsDerivative() || ! ($field = $owner->getFieldLayout()?->getFieldById($child->fieldId))) {
+                                break;
+                            }
+                            $changedFields[] = [$owner, $field];
+                            $child = $owner;
+                        }
+                    }
+
+                    foreach ($changedFields as [$changedElement, $field]) {
+                        DB::table(Table::CHANGEDFIELDS)->upsert([
+                            'elementId' => $changedElement->id,
+                            'siteId' => $changedElement->siteId,
+                            'fieldId' => $field->id,
+                            'layoutElementUid' => $field->layoutElement->uid,
+                            'dateUpdated' => $timestamp,
+                            'propagated' => $element->propagating,
+                            'userId' => $userId,
+                        ], ['elementId', 'siteId', 'fieldId', 'layoutElementUid']);
                     }
                 }
 
