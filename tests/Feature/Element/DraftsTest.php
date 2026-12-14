@@ -168,6 +168,19 @@ it('loads the new creator of a draft created from a published draft', function (
         ->and($draft->getDraftCreator()?->id)->toBe($editor->id);
 });
 
+it('loads the creator of a draft created from an element with an eager-loaded empty creator', function () {
+    actingAs(User::findOne());
+
+    Entry::factory()->create();
+    $entry = EntryElement::find()->with('draftCreator')->one();
+
+    expect($entry->getDraftCreator())->toBeNull();
+
+    $draft = $this->drafts->createDraft($entry, User::findOne()->id);
+
+    expect($draft->getDraftCreator()?->id)->toBe(User::findOne()->id);
+});
+
 it('can replace canonical elements with provisional drafts', function () {
     actingAs(User::findOne());
 
