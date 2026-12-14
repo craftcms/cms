@@ -747,6 +747,53 @@ it('applies draft-owned field addresses to canonical entries', function () {
     expect(AddressElement::find()->id($address->id)->drafts(null)->status(null)->one())->toBeNull();
 });
 
+it('restores only edited children removed from the live entry after the first draft save', function () {
+    $this->freezeSecond();
+    $text = Field::factory()->create(['handle' => 'matrixText', 'type' => PlainText::class]);
+    $blockType = EntryTypeModel::factory()->withField($text)->create(['handle' => 'block']);
+    $owner = EntryModel::factory()
+        ->withField('matrixField', Matrix::class, ['entryTypes' => [$blockType->id]], value: [
+            'new1' => ['type' => 'block', 'title' => 'Block', 'fields' => ['matrixText' => 'Original']],
+        ])
+        ->withField('addressesField', Addresses::class, value: [
+            'new1' => ['countryCode' => 'US', 'addressLine1' => '1 Main Street'],
+            'new2' => ['countryCode' => 'US', 'addressLine1' => '2 Main Street'],
+        ])
+        ->createElementWithFields(save: false)->element;
+    $elements = app(Elements::class);
+    expect($elements->saveElement($owner, false))->toBeTrue();
+    $owner = EntryElement::find()->id($owner->id)->one();
+    $block = $owner->matrixField->one();
+    [$office, $untouched] = $owner->addressesField->all();
+
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($owner, auth()->id());
+    $draft->setFieldValues([
+        'matrixField' => [$block->id => ['fields' => ['matrixText' => 'Edited']]],
+        'addressesField' => [
+            'entries' => [$office->id => ['addressLine1' => '3 Main Street']],
+            'sortOrder' => [$office->id, $untouched->id],
+        ],
+    ]);
+    expect($elements->saveElement($draft))->toBeTrue();
+    $draft = EntryElement::find()->draftId($draft->draftId)->status(null)->one();
+    expect($draft->addressesField->all()[1]->id)->not->toBe($untouched->id);
+
+    $this->travel(1)->second();
+    $owner->setFieldValues(['matrixField' => [], 'addressesField' => []]);
+    expect($elements->saveElement($owner))->toBeTrue()
+        ->and(EntryElement::find()->id($block->id)->trashed()->status(null)->exists())->toBeTrue()
+        ->and(AddressElement::find()->id($office->id)->trashed()->status(null)->exists())->toBeTrue();
+
+    $drafts->applyDraft($draft);
+    $owner = EntryElement::find()->id($owner->id)->one();
+    expect($owner->matrixField->ids())->toBe([$block->id])
+        ->and($owner->matrixField->one()->matrixText)->toBe('Edited')
+        ->and($owner->addressesField->ids())->toBe([$office->id])
+        ->and($owner->addressesField->one()->addressLine1)->toBe('3 Main Street')
+        ->and(AddressElement::find()->id($untouched->id)->trashed()->status(null)->exists())->toBeTrue();
+});
+
 it('loads field addresses for a revision queried on its own', function () {
     $entryType = EntryTypeModel::factory()->withFieldLayout()->create();
     $section = SectionModel::factory()->withEntryTypes($entryType)->create();

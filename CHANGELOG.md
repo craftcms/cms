@@ -26,6 +26,7 @@
 - Fixed a bug where relation field queries that combined `:empty:` or `:notempty:` with element IDs only matched elements meeting both conditions. ([#21680](https://github.com/craftcms/cms/pull/21680))
 - Fixed an error that occurred when setting a variable with `craft:env:show NAME=value`. ([#21684](https://github.com/craftcms/cms/pull/21684))
 - Fixed a bug where comparing a Matrix entry’s revisions from the Versions panel showed its owner’s changes instead. ([#21698](https://github.com/craftcms/cms/pull/21698))
+- Fixed a bug where applying a draft could discard edits to nested entries and addresses removed from the live entry. ([#21715](https://github.com/craftcms/cms/pull/21715))
 - Fixed a bug where inline-edited drafts’ validation errors weren’t shown on their element index rows. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed an error that occurred when saving inline-edited elements that failed validation on attributes that weren’t edited. ([#21685](https://github.com/craftcms/cms/pull/21685))
 - Fixed a bug where relation fields set to validate related elements showed the related elements’ validation errors at the top of the element editor. ([#21697](https://github.com/craftcms/cms/pull/21697))

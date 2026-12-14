@@ -235,6 +235,26 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
 
+it('keeps a nested owner when only a descendant changed on the first draft save', function () {
+    $draft = app(Drafts::class)->createDraft($this->page, auth()->id());
+    $draft->setFieldValueFromRequest('outerMatrix', [
+        $this->owner->id => ['fields' => ['innerMatrix' => [
+            $this->children[0]->id => ['title' => 'Edited'],
+            $this->children[1]->id => ['title' => 'Second'],
+        ]]],
+    ]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
+    Elements::mergeCanonicalChanges($draft);
+
+    $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
+    expect($owner)->not->toBeNull()
+        ->and($owner->innerMatrix->status(null)->pluck('title')->all())->toBe(['Edited', 'Second']);
+});
+
 it('preserves approval when a canonical merge deletes nested content and its descendants', function () {
     $actor = User::findOne();
     $reviewer = UserModel::factory()->admin()->createElement();
