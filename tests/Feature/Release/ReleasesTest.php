@@ -804,13 +804,22 @@ it('waits for another process to release a member’s lock before publishing the
 
     $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
     expect($lock->get())->toBeTrue();
+    $queries = [];
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = $query->sql;
+    });
+    $queriesBeforeWait = null;
     Sleep::fake(syncWithCarbon: true);
-    Sleep::whenFakingSleep(fn () => $lock->release());
+    Sleep::whenFakingSleep(function () use ($lock, &$queries, &$queriesBeforeWait) {
+        $queriesBeforeWait ??= $queries;
+        $lock->release();
+    });
 
     $published = $this->releases->publish($release, $this->actor);
 
     expect($published->status)->toBe(ReleaseStatus::Published)
-        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title');
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title')
+        ->and(array_filter($queriesBeforeWait, fn (string $sql) => preg_match('/from "(drafts|releases)"/', $sql)))->toBe([]);
 });
 
 it('records release publication in the activity of each published entry', function () {

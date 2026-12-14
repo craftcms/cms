@@ -537,6 +537,7 @@ class Releases
 
         try {
             return DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply): mixed {
+                $this->lockCanonicals([$draft->getCanonicalId()]);
                 $release = $this->lockRelease($releaseId);
                 $this->ensureEditable($release);
                 $item = ReleaseItem::query()
@@ -606,6 +607,7 @@ class Releases
     private function publishReleaseInTransaction(Release $release, bool $scheduledExecution, ?CraftUser $actor): array
     {
         return DB::transaction(function () use ($release, $scheduledExecution, $actor): array {
+            $this->lockCanonicals(ReleaseItem::query()->where('releaseId', $release->id)->pluck('canonicalId')->all());
             $release = $this->lockRelease($release->id);
             if ($scheduledExecution && $release->status !== ReleaseStatus::Scheduled) {
                 throw new ReleaseNotDue(t('The release is no longer scheduled.'));
@@ -687,14 +689,9 @@ class Releases
     /** @param Collection<int, ReleaseItem> $items */
     private function executePublication(Release $release, Collection $items): Release
     {
-        $rootIds = $items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->unique()->sort()->values()->all();
-
-        // Wait for other writes to the members, in ID order, before locking their rows. This transaction holds
-        // the locks until it ends.
-        foreach ($rootIds as $rootId) {
-            app(ElementLocks::class)->withLock($rootId, fn () => null, waitSeconds: 10);
-        }
-
+        $rootIds = $items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->all();
+        // Members attached since publication began aren't locked yet
+        $this->lockCanonicals($rootIds);
         $this->lockRootIds(...$rootIds);
 
         if ($items->isEmpty()) {
@@ -1014,6 +1011,24 @@ class Releases
         }
 
         return $owners;
+    }
+
+    /**
+     * Waits for other writes to the given canonical elements, and locks them until the transaction ends.
+     *
+     * Call it before locking any rows. Writes to an element take its lock before they lock rows, so taking them in
+     * the other order could deadlock with them. Taking them in ID order keeps publications from deadlocking.
+     *
+     * @param  array<int|string|null>  $canonicalIds
+     */
+    private function lockCanonicals(array $canonicalIds): void
+    {
+        $canonicalIds = array_values(array_unique(array_map(intval(...), array_filter($canonicalIds))));
+        sort($canonicalIds);
+
+        foreach ($canonicalIds as $canonicalId) {
+            app(ElementLocks::class)->withLock($canonicalId, fn () => null, waitSeconds: 10);
+        }
     }
 
     private function lockRootIds(int ...$rootIds): void

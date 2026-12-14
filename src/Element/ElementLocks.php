@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use Illuminate\Cache\Lock;
 use Illuminate\Container\Attributes\Scoped;
-use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\DatabaseTransactionRecord;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Serializes writes to an element across requests, queue jobs, and console commands.
@@ -113,12 +114,15 @@ class ElementLocks
             $transaction = $this->lockTransactions[$name] ?? null;
 
             if ($transaction === null || $this->rootTransaction() === $transaction) {
+                $this->ensureStillHeld($name, $id);
+
                 return false;
             }
 
             $this->releaseLock($name);
         }
 
+        /** @var Lock $lock */
         $lock = Cache::lock($name, self::TTL);
 
         try {
@@ -130,6 +134,25 @@ class ElementLocks
         $this->locks[$name] = $lock;
 
         return true;
+    }
+
+    /**
+     * Extends a held lock, or throws if it expired, since another process may have taken it since.
+     */
+    private function ensureStillHeld(string $name, int $id): void
+    {
+        $lock = $this->locks[$name];
+
+        try {
+            $held = $lock->refresh();
+        } catch (RuntimeException) {
+            // Not every cache store can extend a lock
+            $held = $lock->isOwnedByCurrentProcess();
+        }
+
+        if (! $held) {
+            throw new LockTimeoutException("The lock to save the element expired before saving finished: $id.");
+        }
     }
 
     /**
