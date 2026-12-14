@@ -159,7 +159,8 @@ class NestedElementManager extends Component
                 ->canonicalsOnly()
                 ->savedDraftsOnly()
                 ->status(null)
-                ->limit(null);
+                ->limit(null)
+                ->offset(null);
         }
 
         return $query;
@@ -938,6 +939,7 @@ class NestedElementManager extends Component
             $owner->getIsDerivative() && ElementHelper::shouldTrackChanges($owner)
         ) {
             $previous = $this->nestedElementQuery($owner)->status(null)->drafts(false)
+                ->limit(null)->offset(null)
                 ->select(['id', 'canonicalId'])->asArray()->all();
             $before = array_map(fn ($row) => $row['canonicalId'] ?? $row['id'], $previous);
             if ($before !== array_map(fn (ElementInterface $child) => $child->getCanonicalId(), $elements)) {

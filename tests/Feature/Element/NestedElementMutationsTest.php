@@ -11,6 +11,7 @@ use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Events\ElementLifecycleRestoring;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
+use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -405,6 +406,25 @@ it('retains a draft owner after removing an inner entry in the creation second',
     expect($restored)->not->toBeNull()
         ->and($restored->innerMatrix->ids())->toBe([$this->children[1]->id]);
 })->with(['delete', 'detach', 'bulk detach', 'delete-elements']);
+
+it('respects live deletion after saving unchanged children with a paginated query factory', function (bool $loaded) {
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($this->page, auth()->id());
+    $draft->setFieldValueFromRequest('outerMatrix', [$this->owner->id => ['title' => 'Owner']]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
+    $field = $owner->getFieldLayout()->getFieldByHandle('innerMatrix');
+    $query = fn (Entry $owner) => Entry::find()->owner($owner)->fieldId($field->id)->limit(1)->offset(1);
+    $manager = new NestedElementManager(Entry::class, $query, ['field' => $field]);
+    $owner->setFieldValue('innerMatrix', $loaded ? $owner->innerMatrix->collect() : $query($owner));
+    $manager->maintainNestedElements($owner, false);
+    expect(Entry::find()->ownerId($owner->id)->pluck('title')->all())->toBe(['First', 'Second']);
+
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    expect(Entry::find()->id($this->owner->id)->exists())->toBeFalse();
+})->with(['collection' => true, 'query' => false]);
 
 it('applies an inner Matrix reorder after an unchanged draft save', function () {
     $drafts = app(Drafts::class);
