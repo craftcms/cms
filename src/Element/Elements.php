@@ -865,7 +865,7 @@ class Elements
                         ? (clone $nestedElements)->status(null)->one()
                         : $nestedElements->first();
                     if ($child instanceof NestedElementInterface) {
-                        app(ElementWrites::class)->recordDraftOwnerChanges($child, $owner);
+                        app(ElementWrites::class)->recordDraftOwnerChanges($owner, $child->fieldId ?? null);
                     }
                 }
                 $this->touchElementAndOwners($owner);

@@ -66,7 +66,7 @@ readonly class NestedElementsController
                     ->where('elementId', $element->id)
                     ->delete();
 
-                app(ElementWrites::class)->recordDraftOwnerChanges($element, $owner);
+                app(ElementWrites::class)->recordDraftOwnerChanges($owner, $element->fieldId ?? null);
                 $this->elements->touchElementAndOwners($owner);
             });
 

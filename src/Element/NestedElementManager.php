@@ -19,6 +19,7 @@ use CraftCms\Cms\Element\Events\NestedElementRevisionsCreated;
 use CraftCms\Cms\Element\Events\NestedElementsDuplicated;
 use CraftCms\Cms\Element\Events\NestedElementsSaved;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
+use CraftCms\Cms\Element\Operations\ElementWrites;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -932,6 +933,18 @@ class NestedElementManager extends Component
         /** @var NestedElementInterface[] $elements */
         $this->setOwnerOnNestedElements($owner, $elements);
 
+        if (
+            isset($this->field) && $owner instanceof NestedElementInterface && $owner->getPrimaryOwnerId() &&
+            $owner->getIsDerivative() && ElementHelper::shouldTrackChanges($owner)
+        ) {
+            $previous = $this->nestedElementQuery($owner)->status(null)->drafts(false)
+                ->select(['id', 'canonicalId'])->asArray()->all();
+            $before = array_map(fn ($row) => $row['canonicalId'] ?? $row['id'], $previous);
+            if ($before !== array_map(fn (ElementInterface $child) => $child->getCanonicalId(), $elements)) {
+                app(ElementWrites::class)->recordDraftOwnerChanges($owner, $this->field->id);
+            }
+        }
+
         $elementIds = [];
         $sortOrder = 0;
 
@@ -1136,15 +1149,7 @@ class NestedElementManager extends Component
         bool $deleteOtherNestedElements = true,
         bool $force = false,
     ): void {
-        // Shared children are still linked to the draft but disappeared from its field when the live owner was deleted.
-        $restoreShared = $target->updatingFromDerivative && $source->getCanonical()->trashed && ! ElementHelper::isRevision($source);
-        if ($restoreShared) {
-            $elements = $this->nestedElementQuery($source)
-                ->drafts(null)->canonicalsOnly()->savedDraftsOnly()
-                ->status(null)->trashed(null)->limit(null);
-        } else {
-            $elements = $this->getValue($source, true);
-        }
+        $elements = $this->getValue($source, true);
         if ($elements instanceof ElementQueryInterface) {
             $elements = ElementCollection::make($elements->getResultOverride() ?? $elements->all());
         }
@@ -1178,15 +1183,6 @@ class NestedElementManager extends Component
 
             /** @var NestedElementInterface[] $elements */
             foreach ($elements as $element) {
-                if ($restoreShared && $element->trashed) {
-                    if (! $element->deletedWithOwner || $element->getPrimaryOwnerId() !== $target->id) {
-                        continue;
-                    }
-                    $element->setOwner($target);
-                    if (! Elements::restoreElement($element)) {
-                        throw new InvalidElementException($element, "Could not restore nested element $element->id.");
-                    }
-                }
                 if ($draftToDraft && $element->getPrimaryOwnerId() !== $source->id) {
                     // The nested element is shared with the canonical owner, so just share it with the target draft too
                     DB::table(Table::ELEMENTS_OWNERS)
@@ -1243,6 +1239,9 @@ class NestedElementManager extends Component
                         )
                     )
                 ) {
+                    if ($canonical->trashed && ! ElementHelper::isRevision($source) && ! Elements::restoreElement($canonical)) {
+                        throw new InvalidElementException($canonical, "Could not restore nested element $canonical->id.");
+                    }
                     if (
                         ElementHelper::isRevision($source) ||
                         ! empty($target->newSiteIds) ||
@@ -1264,9 +1263,6 @@ class NestedElementManager extends Component
                     } else {
                         // if the canonical element is owned by the target element, then go with its ID
                         if ($canonical->getOwnerId() === $target->id) {
-                            if ($canonical->trashed && $canonical->deletedWithOwner && ! Elements::restoreElement($canonical)) {
-                                throw new InvalidElementException($canonical, "Could not restore nested element $canonical->id.");
-                            }
                             $newElementId = $element->getCanonicalId();
                         } else {
                             $newElementId = $element->id;
@@ -1530,23 +1526,16 @@ class NestedElementManager extends Component
 
             // The first edit can be saved in the same second as the nested copy is created.
             $removedCopies = [];
-            $possiblyUntouched = [];
             foreach ($canonicalElements as $canonicalElement) {
-                $copy = $derivativeElements[$canonicalElement->id] ?? null;
-                if (! $canonicalElement->trashed || ! $copy) {
-                    continue;
-                }
-                $removedCopies[] = $copy->id;
-                if (! $canonicalElement->deletedWithOwner && $copy->dateUpdated == $copy->dateCreated) {
-                    $possiblyUntouched[] = $copy->id;
+                if ($canonicalElement->trashed && isset($derivativeElements[$canonicalElement->id])) {
+                    $removedCopies[] = $derivativeElements[$canonicalElement->id]->id;
                 }
             }
-            $untouched = array_diff($possiblyUntouched, ElementHelper::idsWithTrackedChanges($possiblyUntouched));
-            // Retained owners can have children that were deleted independently before the owner was deleted.
-            $retained = array_diff($removedCopies, $untouched);
-            $retainedOwners = $retained ? DB::table(Table::ELEMENTS_OWNERS)
-                ->whereIn('ownerId', $retained)->distinct()->pluck('ownerId')->flip()->all() : [];
-            $untouched = array_flip($untouched);
+            $edited = $removedCopies ? DB::table(Table::CHANGEDATTRIBUTES)->select('elementId')->whereIn('elementId', $removedCopies)
+                ->union(DB::table(Table::CHANGEDFIELDS)->select('elementId')->whereIn('elementId', $removedCopies))
+                ->pluck('elementId')->flip()->all() : [];
+            $owners = $removedCopies ? DB::table(Table::ELEMENTS_OWNERS)->whereIn('ownerId', $removedCopies)
+                ->distinct()->pluck('ownerId')->flip()->all() : [];
 
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
@@ -1564,7 +1553,11 @@ class NestedElementManager extends Component
                         $derivativeElement->setSortOrder($canonicalElement->getSortOrder());
                     }
 
-                    if (isset($untouched[$derivativeElement->id])) {
+                    if (
+                        $canonicalElement->trashed && ! $canonicalElement->deletedWithOwner &&
+                        $derivativeElement->dateUpdated == $derivativeElement->dateCreated &&
+                        ! isset($edited[$derivativeElement->id])
+                    ) {
                         $derivativeElement->mergingCanonicalChanges = true;
                         try {
                             Elements::deleteElement($derivativeElement);
@@ -1575,7 +1568,7 @@ class NestedElementManager extends Component
                         ! $derivativeElement->trashed &&
                         $derivativeElement->getIsDerivative() &&
                         $derivativeElement::trackChanges() &&
-                        ($canonicalElement->trashed ? isset($retainedOwners[$derivativeElement->id]) : ElementHelper::isOutdated($derivativeElement))
+                        ($canonicalElement->trashed ? isset($owners[$derivativeElement->id]) : ElementHelper::isOutdated($derivativeElement))
                     ) {
                         Elements::mergeCanonicalChanges($derivativeElement);
                     }

@@ -315,25 +315,6 @@ class ElementHelper
     }
 
     /**
-     * Returns the IDs of elements with recorded changes on any site.
-     *
-     * @internal
-     *
-     * @param  int[]  $elementIds
-     * @return int[]
-     */
-    public static function idsWithTrackedChanges(array $elementIds): array
-    {
-        if (! $elementIds) {
-            return [];
-        }
-
-        return DB::table(Table::CHANGEDATTRIBUTES)->select('elementId')->whereIn('elementId', $elementIds)
-            ->union(DB::table(Table::CHANGEDFIELDS)->select('elementId')->whereIn('elementId', $elementIds))
-            ->pluck('elementId')->all();
-    }
-
-    /**
      * Returns whether the given element is editable by the current user, taking user permissions into account.
      */
     public static function isElementEditable(ElementInterface $element): bool

@@ -36,7 +36,6 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
-use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Search\Search;
@@ -752,10 +751,11 @@ readonly class ElementWrites
                         }
                     }
 
-                    $unchangedStructure = $trackChanges
-                        ? $this->unchangedNestedStructure($element->propagatingFrom ?? $element, $dirtyFields)
-                        : [];
-                    if (! $element->propagating && ! $element->duplicateOf && ! $element->mergingCanonicalChanges) {
+                    if (
+                        ! $element->propagating &&
+                        ! $element->duplicateOf &&
+                        ! $element->mergingCanonicalChanges
+                    ) {
                         $siteElements[$element->siteId] = $element;
                         $this->afterPropagate($element, $isNewElement, $siteElements);
                         BulkOps::trackElement($element);
@@ -828,7 +828,7 @@ readonly class ElementWrites
                 ) {
                     $this->touchOwners($element);
                     if ($element->firstSave && ! $element->duplicateOf && ! $element->mergingCanonicalChanges && ! $element->resaving) {
-                        $this->recordDraftOwnerChanges($element, $element->getPrimaryOwner());
+                        $this->recordDraftOwnerChanges($element->getPrimaryOwner(), $element->fieldId ?? null);
                     }
                 }
 
@@ -837,7 +837,8 @@ readonly class ElementWrites
                     $timestamp = Query::prepareDateForDb(now());
 
                     // A nested copy's ID can change its generated title, slug and URI without an author edit.
-                    if ($element instanceof Entry && $element->getPrimaryOwnerId() && $element->getIsDerivative()) {
+                    $nestedCopy = $element instanceof NestedElementInterface && $element->getPrimaryOwnerId() && $element->getIsDerivative();
+                    if ($nestedCopy && $element instanceof Entry) {
                         if ($element->firstSave) {
                             $dirtyAttributes = array_diff($dirtyAttributes, ['uri']);
                         }
@@ -868,29 +869,22 @@ readonly class ElementWrites
                     $changed = (bool) $dirtyAttributes;
                     if ($fieldLayout) {
                         foreach ($dirtyFields as $fieldHandle) {
-                            // Only the source save runs after the children have recorded their edits.
-                            if (
-                                isset($unchangedStructure[$fieldHandle]) &&
-                                ($element->propagating || ! ElementHelper::idsWithTrackedChanges($unchangedStructure[$fieldHandle]))
-                            ) {
+                            $field = $fieldLayout->getFieldByHandle($fieldHandle);
+                            if ($nestedCopy && $field instanceof ElementContainerFieldInterface) {
                                 continue;
                             }
-                            if (($field = $fieldLayout->getFieldByHandle($fieldHandle)) !== null) {
+                            if ($field !== null) {
                                 $this->recordFieldChange($element, $field);
                                 $changed = true;
                             }
                         }
                     }
 
-                    // Independently saved children have no enclosing save to record the edit on the draft.
-                    if (
-                        $changed &&
-                        ! $element->propagating &&
-                        $element instanceof NestedElementInterface &&
-                        $element->getIsDerivative() &&
-                        ($element->touchOwnersOnSave ?? false)
-                    ) {
-                        $this->recordDraftOwnerChanges($element, $element->getPrimaryOwner());
+                    if ($changed && $nestedCopy && ! $element->propagating) {
+                        $owner = $element->getPrimaryOwner();
+                        if (($element->touchOwnersOnSave ?? false) || ($owner instanceof NestedElementInterface && $owner->getPrimaryOwnerId())) {
+                            $this->recordDraftOwnerChanges($owner, $element->fieldId ?? null);
+                        }
                     }
                 }
 
@@ -920,15 +914,15 @@ readonly class ElementWrites
         return true;
     }
 
-    public function recordDraftOwnerChanges(NestedElementInterface $child, ?ElementInterface $owner): void
+    public function recordDraftOwnerChanges(?ElementInterface $owner, ?int $fieldId): void
     {
         $seen = [];
-        while ($owner?->getIsDerivative() && isset($child->fieldId) && ElementHelper::shouldTrackChanges($owner)) {
+        while ($fieldId && $owner?->getIsDerivative() && ElementHelper::shouldTrackChanges($owner)) {
             if (isset($seen[$owner->id])) {
                 throw new RuntimeException('Cyclic element ownership.');
             }
             $seen[$owner->id] = true;
-            $field = $owner->getFieldLayout()?->getFieldById($child->fieldId);
+            $field = $owner->getFieldLayout()?->getFieldById($fieldId);
             if (! $field) {
                 break;
             }
@@ -936,8 +930,8 @@ readonly class ElementWrites
             if (! $owner instanceof NestedElementInterface) {
                 break;
             }
-            $child = $owner;
-            $owner = $child->getPrimaryOwner();
+            $fieldId = $owner->fieldId ?? null;
+            $owner = $owner->getPrimaryOwner();
         }
     }
 
@@ -952,47 +946,6 @@ readonly class ElementWrites
             'propagated' => $element->propagating,
             'userId' => currentUser()?->getCraftUserId(),
         ], ['elementId', 'siteId', 'fieldId', 'layoutElementUid']);
-    }
-
-    /**
-     * Forms post entire containers even when nothing changed. Compare the posted children with
-     * the draft’s own order before saving them, while the original ownership links still exist.
-     *
-     * @param  string[]  $dirtyFields
-     * @return array<string, int[]> The child copy IDs to check for edits, by field handle
-     */
-    private function unchangedNestedStructure(ElementInterface $element, array $dirtyFields): array
-    {
-        if (! $element instanceof NestedElementInterface || ! $element->getPrimaryOwnerId() || ! $element->getIsDerivative()) {
-            return [];
-        }
-
-        $unchanged = [];
-        foreach ($dirtyFields as $handle) {
-            $field = $element->getFieldLayout()?->getFieldByHandle($handle);
-            if (! $field instanceof ElementContainerFieldInterface) {
-                continue;
-            }
-
-            $value = $element->getFieldValue($handle);
-            if ($value instanceof ContentBlock) {
-                $children = [$value];
-                $before = ContentBlock::find()->owner($element)->fieldId($field->id)->siteId($element->siteId);
-            } elseif ($value instanceof ElementQueryInterface && ($children = $value->getResultOverride()) !== null) {
-                $before = clone $value;
-                $before->clearResultOverride();
-            } else {
-                continue;
-            }
-
-            $canonicalId = fn (ElementInterface $child) => $child->getCanonicalId();
-            if (array_map($canonicalId, $before->status(null)->drafts(false)->all()) === array_map($canonicalId, $children)) {
-                $copies = array_filter($children, fn (ElementInterface $child) => $child->getIsDerivative());
-                $unchanged[$handle] = array_column($copies, 'id');
-            }
-        }
-
-        return $unchanged;
     }
 
     /**

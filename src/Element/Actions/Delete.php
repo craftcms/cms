@@ -216,14 +216,12 @@ JS, [
             $owner = $data['owner'];
             Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($ownerId, $data, $owner): void {
                 DB::table(Table::ELEMENTS_OWNERS)
-                    ->whereIn('elementId', array_column($data['children'], 'id'))
+                    ->whereIn('elementId', $data['elementIds'])
                     ->where('ownerId', $ownerId)
                     ->delete();
 
-                if ($owner->getIsDerivative()) {
-                    foreach (collect($data['children'])->unique('fieldId') as $child) {
-                        app(ElementWrites::class)->recordDraftOwnerChanges($child, $owner);
-                    }
+                foreach ($data['fieldIds'] as $fieldId) {
+                    app(ElementWrites::class)->recordDraftOwnerChanges($owner, $fieldId);
                 }
                 Elements::touchElementAndOwners($owner);
             });
@@ -251,7 +249,7 @@ JS, [
     }
 
     /**
-     * @param  array<int, array{owner: ElementInterface, children: list<NestedElementInterface>}>  $deleteOwnership
+     * @param  array<int, array{owner: ElementInterface, elementIds: list<int|null>, fieldIds: array<int, int>}>  $deleteOwnership
      */
     private function deleteElement(
         ElementInterface $element,
@@ -263,8 +261,12 @@ JS, [
             if ($ownerId && $element->getPrimaryOwnerId() !== $ownerId) {
                 $owner = $deleteOwnership[$ownerId]['owner'] ?? $element->getOwner();
                 if ($owner !== null) {
-                    $deleteOwnership[$ownerId] ??= ['owner' => $owner, 'children' => []];
-                    $deleteOwnership[$ownerId]['children'][] = $element;
+                    $deleteOwnership[$ownerId] ??= ['owner' => $owner, 'elementIds' => [], 'fieldIds' => []];
+                    $deleteOwnership[$ownerId]['elementIds'][] = $element->id;
+                    $fieldId = $element->fieldId ?? null;
+                    if (is_int($fieldId)) {
+                        $deleteOwnership[$ownerId]['fieldIds'][$fieldId] = $fieldId;
+                    }
 
                     return true;
                 }
