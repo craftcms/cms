@@ -68,7 +68,7 @@ class SelectOptions
      *
      * @phpstan-return array{0: array{type: 'optgroup', label: string, options: list<SuggestionOption>}, 1?: array{type: 'optgroup', label: string, options: list<SuggestionOption>}}
      */
-    public static function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null)
+    public static function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null): array
     {
         $suggestions = [];
 
