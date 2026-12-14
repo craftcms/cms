@@ -34,6 +34,7 @@ use CraftCms\Cms\Element\Queries\Exceptions\ElementNotFoundException;
 use CraftCms\Cms\Element\Queries\Exceptions\QueryAbortedException;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
+use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Search\Search;
@@ -870,17 +871,22 @@ readonly class ElementWrites
 
         $unchanged = [];
         foreach ($dirtyFields as $handle) {
-            if (! $element->getFieldLayout()?->getFieldByHandle($handle) instanceof ElementContainerFieldInterface) {
+            $field = $element->getFieldLayout()?->getFieldByHandle($handle);
+            if (! $field instanceof ElementContainerFieldInterface) {
                 continue;
             }
 
             $value = $element->getFieldValue($handle);
-            if (! $value instanceof ElementQueryInterface || ($children = $value->getResultOverride()) === null) {
+            if ($value instanceof ContentBlock) {
+                $children = [$value];
+                $before = ContentBlock::find()->owner($element)->fieldId($field->id)->siteId($element->siteId);
+            } elseif ($value instanceof ElementQueryInterface && ($children = $value->getResultOverride()) !== null) {
+                $before = clone $value;
+                $before->clearResultOverride();
+            } else {
                 continue;
             }
 
-            $before = clone $value;
-            $before->clearResultOverride();
             $canonicalId = fn (ElementInterface $child) => $child->getCanonicalId();
             if (array_map($canonicalId, $before->status(null)->drafts(false)->all()) === array_map($canonicalId, $children)) {
                 $copies = array_filter($children, fn (ElementInterface $child) => $child->getIsDerivative());

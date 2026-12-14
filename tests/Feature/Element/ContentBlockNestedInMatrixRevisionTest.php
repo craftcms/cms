@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -25,25 +26,8 @@ beforeEach(function () {
     actingAs(User::findOne());
 });
 
-/**
- * Reproduction test for https://github.com/craftcms/cms/issues/19543.
- *
- * `ContentBlock::_normalizeValueInternal()`'s batched lookup (used whenever the owner element was
- * fetched alongside other same-site elements in a single query -- which a batched resave triggers for
- * any batch that includes revisions) constrained its `ContentBlockElement` query with
- * `->revisions($element->getIsRevision())`. When the owner was a revision, that became an INNER JOIN
- * requiring the content block's OWN row to be flagged as a revision -- but a nested element isn't
- * necessarily forked into its own revision row just because its owner was revisioned; it may still be
- * the canonical row, merely relinked (via `elements_owners`) to the new revision-owned block entry. That
- * row's own `revisionId` stays null, so the batched lookup missed it entirely, and
- * `_normalizeValueInternal()` fell through to creating a brand new, empty `ContentBlockElement` in its
- * place.
- *
- * This test relinks a canonical (unforked) `ContentBlockElement` to a revision-owned Matrix block entry
- * -- the state confirmed occurring in production -- and shows the batched lookup finding the real,
- * populated content block instead of substituting an empty one.
- */
-it('finds a nested content block for a revisioned matrix block entry via the batched lookup', function () {
+function createPageWithContentBlockInMatrix(): array
+{
     $innerField = Field::factory()->create([
         'name' => 'Block Text',
         'handle' => 'blockText',
@@ -93,14 +77,14 @@ it('finds a nested content block for a revisioned matrix block entry via the bat
         ->create([
             'name' => 'Test Matrix Block',
             'handle' => 'testMatrixBlock',
-            'hasTitleField' => false,
-            'titleFormat' => '{id}',
+            'hasTitleField' => true,
         ]);
 
     $result = EntryModel::factory()
         ->withField('testMatrix', Matrix::class, ['entryTypes' => [$blockEntryType->id]], value: [
             'new1' => [
                 'type' => $blockEntryType->handle,
+                'title' => 'Matrix block',
                 'fields' => [
                     'testBlock' => ['fields' => ['blockText' => 'original content']],
                 ],
@@ -108,7 +92,54 @@ it('finds a nested content block for a revisioned matrix block entry via the bat
         ])
         ->createElementWithFields();
 
-    $page = $result->element;
+    return [$result->element, $contentBlockField];
+}
+
+it('keeps only Matrix entries with edited Content Blocks after a live deletion', function (string $text, bool $edited) {
+    $this->freezeSecond();
+    [$page] = createPageWithContentBlockInMatrix();
+    $entry = $page->testMatrix->one();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($page, auth()->id());
+    $draft->setFieldValueFromRequest('testMatrix', [
+        $entry->id => ['fields' => ['testBlock' => ['fields' => ['blockText' => $text]]]],
+    ]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $copy = EntryElement::find()->ownerId($draft->id)->status(null)->one();
+    expect($copy->id)->not->toBe($entry->id)
+        ->and($copy->testBlock->blockText)->toBe($text);
+
+    $this->travel(1)->second();
+    $page->setFieldValue('testMatrix', []);
+    expect(Elements::saveElement($page))->toBeTrue();
+    $drafts->applyDraft(EntryElement::find()->draftId($draft->draftId)->status(null)->one());
+    $entries = EntryElement::find()->ownerId($page->id)->status(null)->all();
+    expect(array_column($entries, 'id'))->toBe($edited ? [$entry->id] : []);
+    if ($edited) {
+        expect($entries[0]->testBlock->blockText)->toBe($text);
+    }
+})->with(['unchanged' => ['original content', false], 'edited' => ['Draft text', true]]);
+
+/**
+ * Reproduction test for https://github.com/craftcms/cms/issues/19543.
+ *
+ * `ContentBlock::_normalizeValueInternal()`'s batched lookup (used whenever the owner element was
+ * fetched alongside other same-site elements in a single query -- which a batched resave triggers for
+ * any batch that includes revisions) constrained its `ContentBlockElement` query with
+ * `->revisions($element->getIsRevision())`. When the owner was a revision, that became an INNER JOIN
+ * requiring the content block's OWN row to be flagged as a revision -- but a nested element isn't
+ * necessarily forked into its own revision row just because its owner was revisioned; it may still be
+ * the canonical row, merely relinked (via `elements_owners`) to the new revision-owned block entry. That
+ * row's own `revisionId` stays null, so the batched lookup missed it entirely, and
+ * `_normalizeValueInternal()` fell through to creating a brand new, empty `ContentBlockElement` in its
+ * place.
+ *
+ * This test relinks a canonical (unforked) `ContentBlockElement` to a revision-owned Matrix block entry
+ * -- the state confirmed occurring in production -- and shows the batched lookup finding the real,
+ * populated content block instead of substituting an empty one.
+ */
+it('finds a nested content block for a revisioned matrix block entry via the batched lookup', function () {
+    [$page, $contentBlockField] = createPageWithContentBlockInMatrix();
     $primarySiteId = $page->siteId;
 
     $canonicalBlockEntry = EntryElement::find()
