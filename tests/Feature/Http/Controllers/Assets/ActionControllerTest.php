@@ -136,6 +136,28 @@ describe('moveAsset', function () {
         }
     })->with(['indexed', 'unindexed', 'vacant']);
 
+    it('overwrites the indexed path when the requested name differs only in case', function () {
+        $disk = Storage::fake('test-disk');
+        $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'filename' => 'photo.png']);
+        $source = $factory->createElement(['folderId' => $banners->id]);
+        $target = $factory->createElement(['folderId' => $this->folder->id]);
+        $disk->put('Banners/photo.png', 'replacement');
+        $disk->put('photo.png', 'original');
+
+        postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'Photo.png',
+            'force' => true,
+        ])->assertOk()->assertJsonMissingPath('conflict');
+
+        expect($disk->get('photo.png'))->toBe('replacement')
+            ->and($disk->allFiles())->toBe(['photo.png'])
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('photo.png')
+            ->and(Asset::findOne($target->id))->toBeNull();
+    });
+
     it('preserves both assets when a forced rename fails validation', function () {
         $disk = Storage::fake('test-disk');
         $banners = VolumeFolderModel::factory()->create(['volumeId' => $this->volume->id, 'path' => 'Banners/']);

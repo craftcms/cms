@@ -13,7 +13,6 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Support\Facades\Path;
-use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
@@ -24,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Uri;
 use Symfony\Component\HttpFoundation\Response;
+use Tpetry\QueryExpressions\Function\String\Lower;
 use ZipArchive;
 
 use function CraftCms\Cms\maxPowerCaptain;
@@ -115,13 +115,14 @@ readonly class ActionController
             $conflictingAsset = $this->assets->findAcrossSites()
                 ->status(null)
                 ->folderId($folder->id)
-                ->filename(Query::escapeParam($filename))
+                ->where(new Lower('assets.filename'), mb_strtolower($filename))
                 ->one();
 
             DB::transaction(function () use ($conflictingAsset, $elements, $asset, $folder, $filename) {
                 if ($conflictingAsset) {
                     abort_if($conflictingAsset->id === $asset->id, 422, 'An asset cannot replace itself.');
                     Gate::authorize('mergeFile', $conflictingAsset);
+                    $filename = $conflictingAsset->getFilename();
                     $conflictingAsset->replaceFileOnDelete = true;
                     abort_unless($elements->mergeElements($conflictingAsset, $asset), 400);
                 }
