@@ -889,6 +889,39 @@ it('waits outside the publication transaction for the locks of members’ Matrix
         ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel]);
 });
 
+it('waits outside the publication transaction for the locks of elements nested in a member while it waits', function () {
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    $draft = releaseDraft($canonical, 'Release title', $this->actor);
+    $release = $this->releases->create('Nested release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+    $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
+
+    $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
+    $nestedLock = Cache::lock("element:$nested->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    $baseTransactionLevel = DB::transactionLevel();
+    $transactionLevelsWhileWaiting = [];
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, $nestedLock, $canonical, $nested, &$transactionLevelsWhileWaiting) {
+        $transactionLevelsWhileWaiting[] = DB::transactionLevel();
+
+        if ($lock->isOwnedByCurrentProcess()) {
+            // A save attaches a nested element to the member and starts writing it
+            DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
+            $nestedLock->get();
+            $lock->release();
+        } else {
+            $nestedLock->release();
+        }
+    });
+
+    $published = $this->releases->publish($release, $this->actor);
+
+    expect($published->status)->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title')
+        ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel, $baseTransactionLevel]);
+});
+
 it('records release publication in the activity of each published entry', function () {
     $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
     $draft = releaseDraft($canonical, 'Release title', $this->actor);

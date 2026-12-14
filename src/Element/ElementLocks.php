@@ -85,19 +85,21 @@ class ElementLocks
         try {
             return $callback();
         } finally {
-            if ($transaction = $this->rootTransaction()) {
-                $this->lockTransactions[$name] = $transaction;
-            }
-
             $release = function () use ($name, $lock) {
                 if (($this->locks[$name] ?? null) === $lock) {
                     $this->releaseLock($name);
                 }
             };
 
-            // afterCommit() runs the callback right away when there's no transaction.
-            DB::afterRollBack($release);
-            DB::afterCommit($release);
+            // Register on the root transaction itself, since DB::afterRollBack() would register on the
+            // innermost one, and rolling back a savepoint would then release the lock too early.
+            if ($transaction = $this->rootTransaction()) {
+                $this->lockTransactions[$name] = $transaction;
+                $transaction->addCallback($release);
+                $transaction->addCallbackForRollback($release);
+            } else {
+                $release();
+            }
         }
     }
 

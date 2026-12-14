@@ -42,3 +42,22 @@ it('doesn’t reuse a lock whose release was skipped after its transaction ended
     }))->toThrow(LockTimeoutException::class)
         ->and($ran)->toBeFalse();
 });
+
+it('holds a lock taken inside a savepoint until the root transaction ends', function () {
+    $locks = app(ElementLocks::class);
+
+    DB::transaction(function () use ($locks) {
+        try {
+            DB::transaction(function () use ($locks) {
+                $locks->withLock(123, fn () => null);
+
+                throw new RuntimeException('savepoint failure');
+            });
+        } catch (RuntimeException) {
+        }
+
+        expect(Cache::lock('element:123', 15, 'other-process')->get())->toBeFalse();
+    });
+
+    expect(Cache::lock('element:123', 15, 'other-process')->get())->toBeTrue();
+});

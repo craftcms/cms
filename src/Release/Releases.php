@@ -1039,7 +1039,8 @@ class Releases
      *
      * Call it before opening a transaction. Writes to an element take its lock before they lock rows, and a
      * transaction’s reads could miss writes that finished while it waited. Taking the locks in ID order keeps
-     * publications from deadlocking with each other.
+     * publications from deadlocking with each other. Once it holds them, it looks for nested elements again,
+     * since a save may have added some while it waited, and starts over with those too.
      *
      * @template T
      *
@@ -1049,10 +1050,53 @@ class Releases
      */
     private function withElementLocks(array $canonicalIds, Closure $callback): mixed
     {
-        $ids = array_values(array_filter($canonicalIds));
+        $canonicalIds = array_values(array_filter($canonicalIds));
+        $ids = $this->withNestedElementIds($canonicalIds);
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $nestedElementsChanged = false;
+            $lockedIds = $ids;
+            $locked = function () use ($canonicalIds, $lockedIds, $callback, &$ids, &$nestedElementsChanged): mixed {
+                $ids = $this->withNestedElementIds($canonicalIds);
+                if (array_diff($ids, $lockedIds)) {
+                    $ids = array_values(array_unique([...$ids, ...$lockedIds]));
+                    $nestedElementsChanged = true;
+
+                    throw new ReleasePublicationRetry;
+                }
+
+                return $callback();
+            };
+
+            rsort($lockedIds);
+            foreach ($lockedIds as $id) {
+                $locked = fn (): mixed => app(ElementLocks::class)->withLock($id, $locked, waitSeconds: 10);
+            }
+
+            try {
+                return $locked();
+            } catch (ReleasePublicationRetry $exception) {
+                if (! $nestedElementsChanged) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new ReleaseException(t('Release membership changed while publishing the release. Try again.'));
+    }
+
+    /**
+     * Returns the given element IDs along with the IDs of the elements nested in them, at any depth.
+     *
+     * Publishing merges changes to nested elements, such as Matrix entries, into the draft’s copies.
+     *
+     * @param  int[]  $ids
+     * @return int[]
+     */
+    private function withNestedElementIds(array $ids): array
+    {
         $unresolvedIds = $ids;
 
-        // Publishing merges changes to nested elements, such as Matrix entries, into the draft's copies
         while ($unresolvedIds !== []) {
             $unresolvedIds = array_values(array_diff(
                 DB::table(Table::ELEMENTS_OWNERS)->whereIn('ownerId', $unresolvedIds)->pluck('elementId')->map(fn ($id): int => (int) $id)->all(),
@@ -1061,14 +1105,7 @@ class Releases
             array_push($ids, ...$unresolvedIds);
         }
 
-        $ids = array_unique($ids);
-        rsort($ids);
-
-        foreach ($ids as $id) {
-            $callback = fn (): mixed => app(ElementLocks::class)->withLock($id, $callback, waitSeconds: 10);
-        }
-
-        return $callback();
+        return array_values(array_unique($ids));
     }
 
     private function lockRootIds(int ...$rootIds): void
