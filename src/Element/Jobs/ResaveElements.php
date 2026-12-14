@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Contracts\Database\Query\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Override;
 use Throwable;
@@ -82,12 +83,21 @@ class ResaveElements extends BatchedElementJob
         if (isset($this->setEnabledForSite) && $this->selectionKey === null) {
             // A worker can retry even after handle() returns. Leave cleanup to DeleteStaleBulkOpData.
             $key = $this->job?->uuid() ?? (string) Str::uuid();
-            $rows = DB::table(Table::ELEMENTS_RESAVES)->where('key', $key);
-            $this->totalItems = $rows->count();
-            if ($this->totalItems) {
-                $this->selectByOwner = $rows->whereNotNull('ownerId')->exists();
-            } else {
-                $this->captureSelection($key);
+            $initialized = Cache::lock("resave-selection:$key", $this->timeout)->get(function () use ($key) {
+                $rows = DB::table(Table::ELEMENTS_RESAVES)->where('key', $key);
+                $this->totalItems = $rows->count();
+                if ($this->totalItems) {
+                    $this->selectByOwner = $rows->whereNotNull('ownerId')->exists();
+                } else {
+                    $this->captureSelection($key);
+                }
+
+                return true;
+            });
+            if (! $initialized) {
+                $this->release(5);
+
+                return;
             }
             $this->selectionKey = $key;
             // Keep the hydration context without reapplying filters that may no longer match.

@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Element\Queries\EntryQuery;
+use CraftCms\Cms\Element\Queries\Events\ElementQueryPreparing;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Field\Addresses;
@@ -19,6 +20,7 @@ use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
 use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -187,6 +189,31 @@ it('resaves an address selected by field and draft owner', function (string $cri
 
     expect($address->refresh()->organization)->toBe('Craft');
 })->with(['ownerId', 'primaryOwnerId']);
+
+it('captures each site copy once when a second delivery starts during selection', function () {
+    $entries = Entry::factory()->forSection(Section::factory()->create())->count(3)->create();
+    $job = new ResaveElements(
+        elementType: EntryElement::class,
+        criteria: ['status' => null, 'limit' => 2],
+        batchSize: 1,
+        setEnabledForSite: false,
+    );
+    $job->setJob(new SyncJob(app(), '{"uuid":"029b6429-964b-4a43-b85d-606cb4fa4893"}', 'sync', 'default'));
+    $duplicate = clone $job;
+    $overlapped = false;
+    Event::listen(ElementQueryPreparing::class, function (ElementQueryPreparing $event) use ($duplicate, &$overlapped) {
+        if (! $overlapped && $event->query instanceof EntryQuery) {
+            $overlapped = true;
+            $duplicate->handle();
+        }
+    });
+
+    $job->handle();
+
+    expect($overlapped)->toBeTrue()
+        ->and(DB::table(Table::ELEMENTS_RESAVES)->where('key', $job->job->uuid())->count())->toBe(2)
+        ->and(EntryElement::find()->ids())->toBe([$entries->last()->id]);
+});
 
 it('retries the original selection when interrupted before acknowledgement', function () {
     $entries = Entry::factory()->forSection(Section::factory()->create())->count(2)->create();
