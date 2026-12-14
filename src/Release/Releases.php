@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Models\Draft;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -686,7 +687,15 @@ class Releases
     /** @param Collection<int, ReleaseItem> $items */
     private function executePublication(Release $release, Collection $items): Release
     {
-        $this->lockRootIds(...$items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->all());
+        $rootIds = $items->pluck('canonicalId')->map(fn ($id): int => (int) $id)->unique()->sort()->values()->all();
+
+        // Wait for other writes to the members, in ID order, before locking their rows. This transaction holds
+        // the locks until it ends.
+        foreach ($rootIds as $rootId) {
+            app(ElementLocks::class)->withLock($rootId, fn () => null, waitSeconds: 10);
+        }
+
+        $this->lockRootIds(...$rootIds);
 
         if ($items->isEmpty()) {
             throw new ReleaseException(t('The release has no drafts.'));

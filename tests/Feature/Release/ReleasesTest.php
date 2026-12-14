@@ -51,10 +51,12 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -792,6 +794,23 @@ it('merges live changes into untouched fields while publishing the release draft
         ->and($live->slug)->toBe('live-slug')
         ->and($item->fresh()->draftId)->toBeNull()
         ->and(EntryElement::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
+});
+
+it('waits for another process to release a member’s lock before publishing the release', function () {
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    $draft = releaseDraft($canonical, 'Release title', $this->actor);
+    $release = $this->releases->create('Locked release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+
+    $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(fn () => $lock->release());
+
+    $published = $this->releases->publish($release, $this->actor);
+
+    expect($published->status)->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title');
 });
 
 it('records release publication in the activity of each published entry', function () {
