@@ -9,10 +9,16 @@ namespace crafttests\unit\console\controllers;
 
 use Codeception\Stub;
 use Craft;
+use craft\base\ElementInterface;
 use craft\console\controllers\SectionsController;
+use craft\elements\Category;
 use craft\elements\GlobalSet;
+use craft\elements\Tag;
+use craft\fieldlayoutelements\CustomField;
+use craft\fields\PlainText;
 use craft\models\CategoryGroup;
 use craft\models\CategoryGroup_SiteSettings;
+use craft\models\FieldLayout;
 use craft\models\Section;
 use craft\models\TagGroup;
 use craft\test\TestCase;
@@ -24,6 +30,19 @@ use yii\console\ExitCode;
 class SectionsControllerTest extends TestCase
 {
     private const HANDLE = 'sectionsTest';
+
+    private PlainText $field;
+
+    protected function _before(): void
+    {
+        parent::_before();
+
+        $this->field = new PlainText([
+            'name' => 'Sections Test Field',
+            'handle' => 'sectionsTestField',
+        ]);
+        self::assertTrue(Craft::$app->getFields()->saveField($this->field));
+    }
 
     protected function _after(): void
     {
@@ -52,6 +71,8 @@ class SectionsControllerTest extends TestCase
             Craft::$app->getGlobals()->deleteSet($globalSet);
         }
 
+        Craft::$app->getFields()->deleteField($this->field);
+
         parent::_after();
     }
 
@@ -76,13 +97,14 @@ class SectionsControllerTest extends TestCase
             fn(int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
             Craft::$app->getSites()->getAllSiteIds(),
         ));
+        $group->setFieldLayout($this->sourceFieldLayout(Category::class));
         self::assertTrue(Craft::$app->getCategories()->saveGroup($group));
 
         self::assertSame(ExitCode::OK, $this->runCreate([
             'fromCategoryGroup' => self::HANDLE,
         ]));
 
-        $this->assertSectionHasNewEntryType(Section::TYPE_STRUCTURE);
+        $this->assertSectionHasNewEntryType(Section::TYPE_STRUCTURE, true);
     }
 
     public function testCreateFromTagGroupNonInteractive(): void
@@ -91,13 +113,14 @@ class SectionsControllerTest extends TestCase
             'name' => 'Sections Test',
             'handle' => self::HANDLE,
         ]);
+        $group->setFieldLayout($this->sourceFieldLayout(Tag::class));
         self::assertTrue(Craft::$app->getTags()->saveTagGroup($group));
 
         self::assertSame(ExitCode::OK, $this->runCreate([
             'fromTagGroup' => self::HANDLE,
         ]));
 
-        $this->assertSectionHasNewEntryType(Section::TYPE_CHANNEL);
+        $this->assertSectionHasNewEntryType(Section::TYPE_CHANNEL, true);
     }
 
     public function testCreateFromGlobalSetNonInteractive(): void
@@ -106,13 +129,14 @@ class SectionsControllerTest extends TestCase
             'name' => 'Sections Test',
             'handle' => self::HANDLE,
         ]);
+        $globalSet->setFieldLayout($this->sourceFieldLayout(GlobalSet::class));
         self::assertTrue(Craft::$app->getGlobals()->saveSet($globalSet));
 
         self::assertSame(ExitCode::OK, $this->runCreate([
             'fromGlobalSet' => self::HANDLE,
         ]));
 
-        $section = $this->assertSectionHasNewEntryType(Section::TYPE_SINGLE);
+        $section = $this->assertSectionHasNewEntryType(Section::TYPE_SINGLE, true);
         self::assertFalse($section->getEntryTypes()[0]->showStatusField);
     }
 
@@ -127,7 +151,18 @@ class SectionsControllerTest extends TestCase
         return $controller->run('create', $params);
     }
 
-    private function assertSectionHasNewEntryType(string $type): Section
+    /**
+     * @param class-string<ElementInterface> $elementType
+     */
+    private function sourceFieldLayout(string $elementType): FieldLayout
+    {
+        return new FieldLayout([
+            'type' => $elementType,
+            'tabs' => [['name' => 'Content', 'elements' => [new CustomField($this->field)]]],
+        ]);
+    }
+
+    private function assertSectionHasNewEntryType(string $type, bool $hasSourceField = false): Section
     {
         $section = Craft::$app->getEntries()->getSectionByHandle(self::HANDLE);
         self::assertNotNull($section);
@@ -137,6 +172,13 @@ class SectionsControllerTest extends TestCase
         self::assertCount(1, $entryTypes);
         self::assertNotNull($entryTypes[0]->id);
         self::assertSame(self::HANDLE, $entryTypes[0]->handle);
+
+        $fieldLayout = $entryTypes[0]->getFieldLayout();
+        if ($hasSourceField) {
+            self::assertSame($this->field->id, $fieldLayout->getFieldByHandle($this->field->handle)?->id);
+        } else {
+            self::assertEmpty($fieldLayout->getCustomFields());
+        }
 
         return $section;
     }
