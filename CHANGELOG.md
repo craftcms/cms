@@ -15,6 +15,8 @@
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
+- Fixed a bug where custom element source conditions were saved without an element type, so their condition builders offered the wrong rules. ([#21725](https://github.com/craftcms/cms/pull/21725))
+- Fixed a bug where field layout tab and element settings omitted the element type’s mandatory fields. ([#21725](https://github.com/craftcms/cms/pull/21725))
 - Fixed a bug where dismissed control panel alerts stayed hidden indefinitely instead of for 24 hours. ([#21666](https://github.com/craftcms/cms/pull/21666))
 - Fixed a bug where embedded element indexes initially showed the wrong move and paste directions for cards. ([#21701](https://github.com/craftcms/cms/pull/21701))
 - Fixed a bug where console requests cached the Craft API’s trial info under the wrong host. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21659](https://github.com/craftcms/cms/pull/21659))
