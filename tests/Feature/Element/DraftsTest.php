@@ -26,6 +26,7 @@ use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Sleep;
@@ -164,6 +165,40 @@ it('applies a draft while the same process holds the canonical element’s lock'
 
     expect($canonical->title)->toBe('Draft title')
         ->and(Cache::lock("element:$element->id", 15)->get())->toBeTrue();
+});
+
+it('holds the canonical element’s lock until the enclosing transaction commits', function () {
+    actingAs(User::findOne());
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->title = 'Draft title';
+    Elements::saveElement($draft);
+
+    DB::transaction(function () use ($draft, $element) {
+        $this->drafts->applyDraft($draft);
+
+        expect(Cache::lock("element:$element->id", 15, 'other-process')->get())->toBeFalse();
+    });
+
+    expect(Cache::lock("element:$element->id", 15, 'other-process')->get())->toBeTrue();
+});
+
+it('merges canonical changes saved after the draft loaded its canonical element', function () {
+    Date::setTestNow('2026-12-01 12:00:00');
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->getCanonical();
+    $draft->getOutdatedAttributes();
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $element->title = 'Newer canonical title';
+    Elements::saveElement($element);
+
+    Elements::mergeCanonicalChanges($draft);
+
+    expect($draft->title)->toBe('Newer canonical title');
 });
 
 it('waits for the canonical element’s lock before merging its changes into a draft', function () {

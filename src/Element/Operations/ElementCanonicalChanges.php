@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerged;
@@ -54,6 +55,11 @@ readonly class ElementCanonicalChanges
         try {
             // Keep the canonical element from changing between reading its values and stamping dateLastMerged
             app(ElementLocks::class)->withLock($element->getCanonicalId(), fn () => $this->bulkOps->ensure(function () use ($element, $supportedSites) {
+                // The canonical element may have been saved since the draft loaded it
+                if ($element instanceof Element) {
+                    $element->forgetCanonicalState();
+                }
+
                 DB::transaction(function () use ($element, $supportedSites) {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
                     if (! empty($otherSiteIds)) {
