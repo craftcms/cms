@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Aws\CommandInterface;
+use Aws\Result;
+use Aws\S3\S3Client;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
@@ -14,8 +17,11 @@ use CraftCms\Cms\Http\Controllers\Assets\ActionController;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Utils;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToMoveFile;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -232,6 +238,54 @@ describe('moveAsset', function () {
         'without trash' => [ElementSaved::class, false, false],
         'across volumes' => [ElementPersisted::class, true, true],
     ]);
+
+    it('restores the destination when S3 rejects deletion after the copy', function () {
+        if (! class_exists(S3Client::class)) {
+            $this->markTestSkipped('The optional S3 adapter and AWS SDK are not installed.');
+        }
+
+        $disk = Storage::fake('test-disk');
+        $disk->put('photo.png', 'original');
+        $copied = null;
+        config()->set('filesystems.disks.move-s3', [
+            'driver' => 's3',
+            'region' => 'us-east-1',
+            'bucket' => 'source',
+            'key' => 'test',
+            'secret' => 'test',
+            'handler' => function (CommandInterface $command) use ($disk, &$copied) {
+                if ($command->getName() === 'DeleteObject') {
+                    $copied = $disk->get('photo.png');
+
+                    return Create::rejectionFor(new RuntimeException('Delete failed'));
+                }
+
+                return Create::promiseFor(new Result(match ($command->getName()) {
+                    'HeadObject' => ['ContentLength' => 11],
+                    'GetObjectAcl' => ['Grants' => []],
+                    'GetObject' => ['Body' => Utils::streamFor('replacement')],
+                }));
+            },
+        ]);
+        $volume = Volume::factory()->create(['disk' => 'move-s3']);
+        $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id, 'path' => '']);
+        $source = AssetModel::factory()->createElement([
+            'volumeId' => $volume->id,
+            'folderId' => $folder->id,
+            'filename' => 'photo.png',
+        ]);
+
+        $this->withoutExceptionHandling();
+        expect(fn () => postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'folderId' => $this->folder->id,
+            'force' => true,
+        ]))->toThrow(UnableToMoveFile::class);
+
+        expect($copied)->toBe('replacement')
+            ->and($disk->get('photo.png'))->toBe('original')
+            ->and(Asset::findOne($source->id)?->folderId)->toBe($folder->id);
+    });
 
     it('preserves both assets when a forced rename fails validation', function () {
         $disk = Storage::fake('test-disk');

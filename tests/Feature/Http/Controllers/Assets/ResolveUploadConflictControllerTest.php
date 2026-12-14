@@ -14,6 +14,7 @@ use CraftCms\Cms\Http\Controllers\Assets\ResolveUploadConflictController;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -112,6 +113,10 @@ it('keeps the indexed asset when replacing a Unicode filename', function (bool $
 ]);
 
 it('rejects a competing forced move until an upload rolls back', function () {
+    $cache = Storage::fake('replacement-cache');
+    config()->set('cache.stores.replacements', ['driver' => 'file', 'path' => $cache->path('')]);
+    Cache::setDefaultDriver('replacements');
+
     $other = AssetModel::factory()->createElement([
         'volumeId' => $this->source->volumeId,
         'folderId' => $this->folder->id,
@@ -128,6 +133,8 @@ it('rejects a competing forced move until an upload rolls back', function () {
     $competing = null;
     Event::listen(ElementPersisted::class, function (ElementPersisted $event) use ($move, $disk, &$competing) {
         if ($event->element->id === $this->source->id && $disk->get('document.txt') === 'replacement') {
+            // The competing request must see the lock through a separate cache client.
+            Cache::forgetDriver('replacements');
             $competing = $move();
             throw new RuntimeException('Abort upload');
         }
