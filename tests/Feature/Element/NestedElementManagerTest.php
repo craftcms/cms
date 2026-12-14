@@ -817,6 +817,29 @@ it('ignores a Matrix URI generated from the draft copy ID', function (string $ti
     expect(EntryElement::find()->id($block->id)->status(null)->one()?->title)->toBe($edited ? $title : null);
 })->with(['unchanged' => ['Original', false], 'edited' => ['Edited', true]]);
 
+it('restores a renamed Matrix entry when its old URI has been reused', function () {
+    $type = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $owner = EntryModel::factory()->withField('matrixField', Matrix::class, [
+        'entryTypes' => [$type->id],
+        'siteSettings' => [Sites::getPrimarySite()->uid => ['uriFormat' => 'blocks/{title}']],
+    ], value: ['new1' => ['type' => 'block', 'title' => 'original']])->createElementWithFields()->element;
+    $block = $owner->matrixField->one();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($owner, auth()->id());
+    $draft->setFieldValueFromRequest('matrixField', [$block->id => ['title' => 'renamed']]);
+    $elements = app(Elements::class);
+    expect($elements->saveElement($draft))->toBeTrue();
+    $this->travel(1)->second();
+    expect($elements->deleteElement($block))->toBeTrue();
+    $owner->setFieldValue('matrixField', ['new1' => ['type' => 'block', 'title' => 'original']]);
+    expect($elements->saveElement($owner))->toBeTrue();
+    $replacement = EntryElement::find()->ownerId($owner->id)->one();
+    expect($replacement->id)->not->toBe($block->id)->and($replacement->uri)->toBe('blocks/original');
+
+    $drafts->applyDraft(EntryElement::find()->draftId($draft->draftId)->status(null)->one());
+    expect(EntryElement::find()->id($block->id)->one()?->uri)->toBe('blocks/renamed');
+});
+
 it('checks changes in batches when live addresses are removed', function () {
     $this->freezeSecond();
     $addresses = [];

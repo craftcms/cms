@@ -1239,14 +1239,14 @@ class NestedElementManager extends Component
                         )
                     )
                 ) {
-                    if ($canonical->trashed && ! ElementHelper::isRevision($source) && ! Elements::restoreElement($canonical)) {
-                        throw new InvalidElementException($canonical, "Could not restore nested element $canonical->id.");
-                    }
                     if (
                         ElementHelper::isRevision($source) ||
                         ! empty($target->newSiteIds) ||
                         (! $source::trackChanges() || $this->isModified($source, true))
                     ) {
+                        if ($canonical->trashed && ! ElementHelper::isRevision($source)) {
+                            $newAttributes['dateDeleted'] = $canonical->dateDeleted;
+                        }
                         $newElementId = Elements::updateCanonicalElement($element, $newAttributes)->id;
                         DB::table(Table::ELEMENTS_OWNERS)
                             ->upsert(
@@ -1263,6 +1263,9 @@ class NestedElementManager extends Component
                     } else {
                         // if the canonical element is owned by the target element, then go with its ID
                         if ($canonical->getOwnerId() === $target->id) {
+                            if ($canonical->trashed && ! Elements::restoreElement($canonical)) {
+                                throw new InvalidElementException($canonical, "Could not restore nested element $canonical->id.");
+                            }
                             $newElementId = $element->getCanonicalId();
                         } else {
                             $newElementId = $element->id;
