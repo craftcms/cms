@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Override;
 
@@ -72,7 +73,9 @@ class EloquentElementQuery extends ElementQuery
         [$modelKey, $linkKey] = app(ModelLinks::class)->joinColumns($model);
 
         $this->query
-            ->leftJoin(Table::ELEMENTS_MODELS, Table::ELEMENTS_MODELS.'.elementId', '=', 'elements.id')
+            ->leftJoin(Table::ELEMENTS_MODELS, fn (JoinClause $join) => $join
+                ->on(Table::ELEMENTS_MODELS.'.elementId', '=', 'elements.id')
+                ->where(Table::ELEMENTS_MODELS.'.modelType', $model->getMorphClass()))
             ->leftJoinSub($modelQuery->toBase(), $table, $modelKey, '=', $linkKey)
             ->when($this->modelScopes, fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereNull(Table::ELEMENTS_MODELS.'.elementId')

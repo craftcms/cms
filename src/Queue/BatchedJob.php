@@ -56,7 +56,8 @@ abstract class BatchedJob extends Job
      */
     public int $itemOffset = 0;
 
-    private ?int $totalItems = null;
+    // SerializesModels skips private properties inherited from a parent class.
+    protected ?int $totalItems = null;
 
     private ?Batchable $data = null;
 

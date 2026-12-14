@@ -288,6 +288,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->thumbSize($this->thumbSize)
             ->maintainHierarchy($this->maintainHierarchy)
             ->branchLimit($this->branchLimit)
+            ->prevalidate($this->validateRelatedElements)
             ->search($searchCriteria, $searchCriteria !== null ? $this->targetSiteId($context->element) : null)
             ->disabledElementIds($this->disabledElementIds($context->element))
             // Which elements can be selected can depend on the field’s settings, such as its selectable element
@@ -1044,6 +1045,23 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     }
 
     /**
+     * Drops the errors {@see validateRelatedElements()} copied from invalid related elements, keyed
+     * `handle[index].attribute`. The field's own error already tells the user to edit them, and their editors show
+     * the details, so the error summary leaves them out too.
+     */
+    #[Override]
+    public function uiErrors(ElementInterface $element, array $errors): array
+    {
+        $prefix = "{$this->handle}[";
+
+        return array_filter(
+            $errors,
+            fn (string|int $key): bool => ! str_starts_with((string) $key, $prefix),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
      * Validates the related elements.
      *
      * @param  ElementQueryInterface|ElementCollection<int, ElementInterface>  $value
@@ -1665,7 +1683,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
-                    $timestamp = now();
+                    $timestamp = Query::prepareDateForDb(now());
 
                     foreach ($siteIds as $siteId) {
                         DB::table(Table::CHANGEDFIELDS)

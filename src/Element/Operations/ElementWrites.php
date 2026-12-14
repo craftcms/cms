@@ -315,7 +315,7 @@ readonly class ElementWrites
                                 }
 
                                 $siteElement = $this->siteElement($element, $siteId, $element->archived);
-                                if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+                                if ($this->shouldPropagateToSite($element, $siteElement)) {
                                     $siteElement ??= false;
                                     $this->propagate($element, $supportedSites, $siteId, $siteElement);
                                     $siteElements[$siteId] = $siteElement;
@@ -344,6 +344,41 @@ readonly class ElementWrites
         });
 
         event(new ElementsPropagated($query));
+    }
+
+    /** @param int[]|int|null $siteIds */
+    public function propagateToSites(ElementInterface $element, array|int|null $siteIds): void
+    {
+        $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
+        $element->newSiteIds = [];
+        $supportedSiteIds = array_column(ElementHelper::supportedSitesForElement($element), 'siteId');
+        $elementSiteIds = $siteIds !== null ? array_intersect((array) $siteIds, $supportedSiteIds) : $supportedSiteIds;
+        $siteElements = [];
+
+        foreach ($elementSiteIds as $siteId) {
+            if ($siteId === $element->siteId) {
+                continue;
+            }
+
+            $siteElement = $this->siteElement($element, $siteId, $element->archived);
+            if ($this->shouldPropagateToSite($element, $siteElement)) {
+                $siteElements[$siteId] = $this->propagateElement($element, $siteId, $siteElement ?? false);
+            }
+        }
+
+        $element->markAsDirty();
+        $this->afterPropagate($element, false, $siteElements);
+    }
+
+    private function shouldPropagateToSite(ElementInterface $element, ?ElementInterface $siteElement): bool
+    {
+        if ($siteElement === null || $siteElement->dateUpdated < $element->dateUpdated) {
+            return true;
+        }
+
+        $enabled = $element->getEnabledForSite($siteElement->siteId);
+
+        return $siteElement->dateUpdated == $element->dateUpdated && $enabled !== null && $enabled !== $siteElement->getEnabledForSite();
     }
 
     public function propagateElement(

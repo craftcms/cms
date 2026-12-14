@@ -1724,19 +1724,31 @@ abstract class ContentIndexViewModel extends ViewModel
             ? $this->descendantFlags(array_values($elements))
             : [];
 
-        return array_map(fn (ElementInterface $element) => [
-            'id' => $this->rowId($element),
-            ...$this->baseRowData($element, $elementHtml),
-            ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
-            ...$this->inlineRowData($element, $attributes),
-            ...collect($attributes)
+        return array_map(function (ElementInterface $element) use ($attributes, $elementHtml, $descendantFlags): array {
+            $row = [
+                'id' => $this->rowId($element),
+                ...$this->baseRowData($element, $elementHtml),
+                ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
+                ...$this->inlineRowData($element, $attributes),
+            ];
+            $cells = collect($attributes)
                 ->mapWithKeys(fn (string $attribute) => [
                     $attribute => $attribute === 'title'
                         ? $this->titleLinkHtml($element)
                         : (string) $element->getAttributeHtml($attribute),
                 ])
-                ->all(),
-        ], $elements);
+                ->all();
+
+            // A cell whose attribute shares a name with the row's own data, such as the ID column, which shows a draft's
+            // canonical ID, goes under `cells`, so it can't replace the row's ID that selection and actions use.
+            $overlappingCells = array_intersect_key($cells, $row);
+
+            return [
+                ...$cells,
+                ...$row,
+                ...($overlappingCells !== [] ? ['cells' => $overlappingCells] : []),
+            ];
+        }, $elements);
     }
 
     /** @return array<string, mixed> */

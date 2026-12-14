@@ -7,7 +7,7 @@ import {
   NESTED_OWNER_EDITOR_REQUEST,
 } from '@/modules/elements/nested-owner';
 import {toReactive, useEventListener} from '@vueuse/core';
-import {router, useForm} from '@inertiajs/vue3';
+import {router, useForm, usePage} from '@inertiajs/vue3';
 import {
   actionClient,
   appendBodyHtml,
@@ -324,6 +324,7 @@ export function useElementEditor({
   // resolves to the panel's own props there, and to `usePage()` on a full page.
   const pageProps = useScreenPageProps();
   const slideout = useSlideout();
+  const page = slideout ? null : usePage();
 
   // Autosave answers with the edit screen as the server now sees it, and page
   // props are only replaced by a visit — so what it returns is held here and
@@ -332,6 +333,21 @@ export function useElementEditor({
   // the drafts menu all belong to the draft rather than to the page that
   // loaded. Dropped again as soon as a visit brings a newer payload.
   const savedScreen = shallowRef<Partial<ElementEditPayload> | null>(null);
+  /**
+   * Whether a save answered without replacing the payload it was made from,
+   * as one that keeps a slideout open can. Its errors, or its lack of them,
+   * then supersede the payload's own, such as a prevalidated editor's, even
+   * once the next save clears them.
+   */
+  const submitted = shallowRef(false);
+  /** The field layout payload a submission went out from. */
+  let submittedFrom: unknown = null;
+  /**
+   * Whether that submission validates the element as the payload's errors
+   * did. Draft saves only check the essentials, so they leave those errors
+   * standing.
+   */
+  let submissionValidates = false;
 
   // Read through a computed rather than capturing the props object: it's
   // replaced wholesale on each visit, and saving in place — the normal path for
@@ -477,6 +493,59 @@ export function useElementEditor({
     renderer: sidebarRenderer,
     resetValues: resetSidebarValues,
   } = useInertiaUiRenderer(form, sidebarPayload);
+
+  /**
+   * The errors the renderers show: a submission's, once one fails or goes
+   * through, and otherwise the ones the page loaded with, such as a
+   * prevalidated editor's. Autosaves validate less than a save does, so the
+   * layouts they return don't replace those.
+   */
+  function shownErrors(
+    submissionErrors: UiPayload['errors'],
+    loaded: UiPayload | null | undefined
+  ): UiPayload['errors'] {
+    const loadedErrors = loaded?.errors ?? [];
+
+    // A draft save only checks the essentials, so its errors add to the
+    // payload's rather than replacing them, unless a live save already has.
+    if (form.hasErrors && !submissionValidates && !submitted.value) {
+      const failed = new Set(
+        submissionErrors.map((error) => JSON.stringify(error.path))
+      );
+
+      return [
+        ...submissionErrors,
+        ...loadedErrors.filter(
+          (error) => !failed.has(JSON.stringify(error.path))
+        ),
+      ];
+    }
+
+    return form.hasErrors || submitted.value ? submissionErrors : loadedErrors;
+  }
+
+  const fieldErrors = computed(() =>
+    shownErrors(errors.value, loadedPayload().ui)
+  );
+  const sidebarFieldErrors = computed(() =>
+    shownErrors(sidebarErrors.value, loadedPayload().sidebarUi)
+  );
+
+  /**
+   * Whether the payload's errors stay superseded once the submission that just
+   * answered is done. A draft save leaves the answer to the last save that
+   * validated the element live.
+   */
+  function supersedesLoadedErrors(): boolean {
+    return (
+      loadedPayload().ui === submittedFrom &&
+      (submissionValidates || submitted.value)
+    );
+  }
+
+  function loadedPayload(): IncomingElementEditPayload {
+    return pageProps() as unknown as IncomingElementEditPayload;
+  }
 
   /**
    * The control paths a server error key could belong to: the layout's, then
@@ -708,6 +777,7 @@ export function useElementEditor({
       savedUi.value = null;
       savedScreen.value = null;
       autosave.clearSaved();
+      submitted.value = false;
     }
   );
 
@@ -743,7 +813,10 @@ export function useElementEditor({
     return draftElementIds.get(id) ?? id;
   }
 
+  // A deferred tab can mount after the validation event has fired.
+  const invalidElementIds = ref(new Set<number>());
   const nestedOwnerEditor: NestedOwnerEditor = {
+    invalidElementIds,
     async prepare(path, initialContext) {
       if (
         props.readOnly ||
@@ -847,6 +920,7 @@ export function useElementEditor({
         ...saveData?.(),
         ...changedValues,
         ...contextParams(),
+        ...(!reuseUis && invalidElementIds.value.size && {prevalidate: true}),
         elementType: props.elementType,
         elementId: props.elementId,
         draftId: autosave.draftId.value ?? props.draftId,
@@ -885,6 +959,9 @@ export function useElementEditor({
       !form.processing
     ) {
       applyingSavedPayload = true;
+      if (Array.isArray(response.invalidNestedElementIds)) {
+        invalidElementIds.value = new Set(response.invalidNestedElementIds);
+      }
       savedUi.value = withShownUis(response.ui);
       await nextTick();
       applyingSavedPayload = false;
@@ -1052,15 +1129,24 @@ export function useElementEditor({
       onError: (data) => {
         pendingRelease.value = null;
 
+        // Only validation errors answer for the payload's; a 403 or 500 doesn't.
+        if (data?.errors && Object.keys(data.errors).length) {
+          submitted.value = supersedesLoadedErrors();
+        }
+
         if (data?.message) {
           showError(data.message);
         }
 
-        if (Array.isArray(data?.invalidNestedElementIds)) {
+        const ids = page
+          ? page.flash?.invalidNestedElementIds
+          : data?.invalidNestedElementIds;
+        if (Array.isArray(ids)) {
+          invalidElementIds.value = new Set(ids);
           root?.()?.dispatchEvent(
             new CustomEvent('craft:nested-validation', {
               bubbles: true,
-              detail: {ids: data.invalidNestedElementIds},
+              detail: {ids},
             })
           );
         }
@@ -1078,9 +1164,16 @@ export function useElementEditor({
         uiRefreshes.invalidate();
         autosave.cancel();
         autosave.resetStatus();
+        submittedFrom = loadedPayload().ui;
+        submissionValidates =
+          (pendingAction.value ?? props.editorActions.primary).actionUrl !==
+          props.autosaveUrl;
       },
       onSuccess: (data) => {
+        invalidElementIds.value.clear();
         draftElementIds.clear();
+        // A save that loaded a newer payload has that payload's errors to show.
+        submitted.value = supersedesLoadedErrors();
         if (slideout) {
           announceSaved(data);
         }
@@ -1512,6 +1605,7 @@ export function useElementEditor({
       autosave.resetStatus();
       // The errors were the discarded changes' own.
       form.clearErrors();
+      invalidElementIds.value.clear();
       // The draft the autosave pointer names has just been deleted; leaving it
       // set would send the next save at it, and `draftIsProvisional` reads it to
       // decide whether the screen is showing provisional changes.
@@ -1652,6 +1746,8 @@ export function useElementEditor({
     sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
+    fieldErrors,
+    sidebarFieldErrors,
     releaseDraftLocked,
     startEditingDraft,
     updatePayload,

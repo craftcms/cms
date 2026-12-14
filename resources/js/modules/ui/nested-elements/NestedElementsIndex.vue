@@ -7,7 +7,6 @@
     computed,
     h,
     inject,
-    normalizeClass,
     ref,
     shallowRef,
     watch,
@@ -31,6 +30,7 @@
   import NestedElementsCreateButton from './NestedElementsCreateButton.vue';
   import {useNestedElementsControl} from './nested-elements-context';
   import {
+    hasValidationErrors,
     nestedCreateChoices,
     nestedIndexParams,
     nestedOwnerParams,
@@ -55,6 +55,7 @@
   }>();
 
   const owner = inject(NestedOwnerEditorKey, null);
+  const invalidElementIds = owner?.invalidElementIds ?? ref(new Set<number>());
   const controlContext = useNestedElementsControl();
   const container = ref<HTMLElement>();
   const busy = shallowRef(false);
@@ -85,6 +86,7 @@
 
   queryState = useNestedElementsQuery({
     props: () => effectiveControl.value,
+    invalidElementIds,
     busy,
     error,
     onLoaded: async () => {
@@ -341,7 +343,8 @@
       event.target instanceof Element &&
       event.target.contains(container.value ?? null)
     ) {
-      queryState.setInvalidElements(
+      queryState.prevalidate.value = true;
+      invalidElementIds.value = new Set(
         (event as CustomEvent<{ids: number[]}>).detail.ids
       );
     }
@@ -365,16 +368,10 @@
       :quick-edit="quickEdit"
       :footer-active="queryState.selection.hasSelection.value"
       :item-behavior="{
-        attrs: (row) => ({
-          'data-nested-id': row.id,
-          class: {
-            error: normalizeClass(
-              (row as NestedIndexElement).cardAttributes?.class
-            )
-              .split(/\s+/)
-              .includes('error'),
-          },
-        }),
+        attrs: (row) => ({'data-nested-id': row.id}),
+        hasErrors: (row) =>
+          invalidElementIds.has(Number(row.id)) ||
+          hasValidationErrors(row as NestedIndexElement),
       }"
     >
       <template #toolbar-actions>
