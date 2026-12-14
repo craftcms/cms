@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\SessionAuth;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
@@ -32,6 +33,7 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
@@ -44,6 +46,7 @@ beforeEach(function () {
     $innerField = Field::factory()->create([
         'handle' => 'innerMatrix',
         'type' => Matrix::class,
+        'searchable' => true,
         'settings' => ['entryTypes' => [$childType->id]],
     ]);
     $ownerType = EntryType::factory()->withField($innerField)->create(['handle' => 'ownerBlock', 'hasTitleField' => true]);
@@ -319,7 +322,31 @@ it('restores only shared children deleted with an edited draft owner', function 
     $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
     $owner = Entry::find()->id($this->owner->id)->one();
     expect($owner->title)->toBe('Edited')
-        ->and($owner->innerMatrix->ids())->toBe([$this->children[0]->id]);
+        ->and($owner->innerMatrix->ids())->toBe([$this->children[0]->id])
+        ->and(DB::table(Table::SEARCHINDEX)->where('elementId', $owner->id)
+            ->where('fieldId', $this->innerField->id)->value('keywords'))->toBe(' first ');
+});
+
+it('respects a child removal when applying an older draft after its owner was restored', function () {
+    $drafts = app(Drafts::class);
+    $makeDraft = function (array $children) use ($drafts) {
+        $draft = $drafts->createDraft($this->page, auth()->id());
+        $draft->setFieldValueFromRequest('outerMatrix', [$this->owner->id => [
+            'fields' => ['innerMatrix' => $children],
+        ]]);
+        expect(Elements::saveElement($draft))->toBeTrue();
+
+        return $draft->draftId;
+    };
+    $first = [$this->children[0]->id => ['title' => 'First']];
+    $older = $makeDraft($first + [$this->children[1]->id => ['title' => 'Second']]);
+    $newer = $makeDraft($first);
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    foreach ([$newer, $older] as $id) {
+        $drafts->applyDraft(Entry::find()->draftId($id)->status(null)->one());
+        expect(Entry::find()->ownerId($this->owner->id)->ids())->toBe([$this->children[0]->id]);
+    }
 });
 
 it('retains a draft owner after removing an inner entry in the creation second', function (string $operation) {

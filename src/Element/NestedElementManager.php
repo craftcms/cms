@@ -1150,7 +1150,7 @@ class NestedElementManager extends Component
         bool $force = false,
     ): void {
         // The normalized field can omit shared children that were trashed with their live owner.
-        $restoring = $target->updatingFromDerivative && $source->getCanonical()->trashed && ! ElementHelper::isRevision($source);
+        $restoring = $target->updatingFromDerivative && $target->dateDeleted !== null;
         if ($restoring) {
             $elements = $this->nestedElementQuery($source)->drafts(null)->canonicalsOnly()->savedDraftsOnly()
                 ->status(null)->trashed(null)->limit(null);
@@ -1355,6 +1355,7 @@ class NestedElementManager extends Component
                     ->id($target->id)
                     ->siteId($otherSiteIds)
                     ->status(null)
+                    ->trashed($restoring)
                     ->indexBy('siteId')
                     ->all();
 
@@ -1573,7 +1574,7 @@ class NestedElementManager extends Component
                     }
 
                     if (
-                        $canonicalElement->trashed && ! $canonicalElement->deletedWithOwner &&
+                        $canonicalElement->trashed && ! ($canonicalOwner->trashed && $canonicalElement->deletedWithOwner) &&
                         $derivativeElement->dateUpdated == $derivativeElement->dateCreated &&
                         ! isset($edited[$derivativeElement->id])
                     ) {

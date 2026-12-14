@@ -1365,15 +1365,15 @@ it('duplicates nested entries into a new site without losing existing site conte
         ->and($newSiteNested[0]->id)->not->toBe($defaultSiteNested[0]->id);
 });
 
-it('does not restore a deleted shared entry after posting an unchanged inner Matrix', function () {
-    $this->freezeSecond();
+function createLocalizedNestedMatrix(string $propagationMethod): array
+{
     $site = Site::factory()->create();
     Sites::refreshSites();
     $childType = EntryTypeModel::factory()->create(['handle' => 'child', 'hasTitleField' => true]);
     $inner = Field::factory()->create([
         'handle' => 'innerMatrix',
         'type' => Matrix::class,
-        'settings' => ['entryTypes' => [$childType->id]],
+        'settings' => ['entryTypes' => [$childType->id], 'propagationMethod' => $propagationMethod],
     ]);
     $blockType = EntryTypeModel::factory()->withField($inner)->create(['handle' => 'block', 'hasTitleField' => true]);
     $type = createMatrixEntryType();
@@ -1384,6 +1384,35 @@ it('does not restore a deleted shared entry after posting an unchanged inner Mat
                 'new1' => ['type' => 'child', 'title' => 'Child'],
             ]]],
         ])->createElementWithFields()->element;
+
+    return [$owner, $site];
+}
+
+it('restores site-specific children with an edited shared Matrix entry', function () {
+    $this->freezeSecond();
+    [$owner, $site] = createLocalizedNestedMatrix('none');
+    $block = $owner->matrixField->one();
+    $localized = EntryElement::find()->id($block->id)->siteId($site->id)->one();
+    $localized->setFieldValue('innerMatrix', ['new1' => ['type' => 'child', 'title' => 'Localized']]);
+    $elements = app(Elements::class);
+    expect($elements->saveElement($localized))->toBeTrue();
+    $children = fn () => EntryElement::find()->ownerId($block->id)->siteId($site->id)->pluck('title', 'id')->all();
+    $before = $children();
+    expect(array_values($before))->toBe(['Localized']);
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($owner, auth()->id());
+    $draft->setFieldValueFromRequest('matrixField', [$block->id => ['title' => 'Edited']]);
+    expect($elements->saveElement($draft))->toBeTrue();
+    $this->travel(1)->second();
+    expect($elements->deleteElement($block))->toBeTrue();
+    expect($children())->toBeEmpty();
+    $drafts->applyDraft(EntryElement::find()->draftId($draft->draftId)->status(null)->one());
+    expect($children())->toBe($before);
+});
+
+it('does not restore a deleted shared entry after posting an unchanged inner Matrix', function () {
+    $this->freezeSecond();
+    [$owner, $site] = createLocalizedNestedMatrix('all');
     $block = $owner->matrixField->one();
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($owner, auth()->id());

@@ -302,11 +302,12 @@ readonly class ElementDuplicates
                     }
                 }
 
-                // Validate the restored element with the draft values on every site, before processing its children.
+                $this->elementWrites->afterPropagate($mainClone, empty($newAttributes['id']), $savedSiteElements);
+
+                // Keep the owner trashed until every site has its children, so restoration indexes the final content.
                 if ($mainClone->updatingFromDerivative && $mainClone->dateDeleted && ! $this->elementDeletions->restoreElement($mainClone)) {
                     throw new InvalidElementException($mainClone, "Could not restore nested element $mainClone->id.");
                 }
-                $this->elementWrites->afterPropagate($mainClone, empty($newAttributes['id']), $savedSiteElements);
 
                 DB::commit();
             } catch (Throwable $throwable) {
