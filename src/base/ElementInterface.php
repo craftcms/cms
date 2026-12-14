@@ -1076,16 +1076,12 @@ interface ElementInterface extends
 
     /**
      * Returns the next element relative to this one, from a given set of criteria.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNext(mixed $criteria = false): ?self;
 
     /**
      * Returns the previous element relative to this one, from a given set of criteria.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrev(mixed $criteria = false): ?self;
@@ -1102,8 +1098,6 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s parent.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getParent(): ?self;
@@ -1147,16 +1141,12 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s previous sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrevSibling(): ?self;
 
     /**
      * Returns the element’s next sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNextSibling(): ?self;
