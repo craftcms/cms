@@ -99,10 +99,11 @@ function createPageWithContentBlockInMatrix(): array
     return [$result->element, $contentBlockField];
 }
 
-it('keeps only edited Matrix entries with generated titles after a live deletion', function (string $text, ?string $slug, bool $edited) {
+it('keeps only edited Matrix entries with generated titles after a live deletion', function (string $text, ?string $slug, bool $edited, bool $shared = false) {
     $this->freezeSecond();
     [$page] = createPageWithContentBlockInMatrix();
     $entry = $page->testMatrix->one();
+    $blockId = $entry->testBlock->id;
     if ($slug === '') {
         $entry->slug = 'original-slug';
         expect(Elements::saveElement($entry))->toBeTrue();
@@ -112,7 +113,7 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
     $draft->setFieldValueFromRequest('testMatrix', [
         $entry->id => [
             ...($slug !== null ? ['slug' => $slug] : []),
-            'fields' => ['testBlock' => ['fields' => ['blockText' => $text]]],
+            'fields' => $shared ? [] : ['testBlock' => ['fields' => ['blockText' => $text]]],
         ],
     ]);
     expect(Elements::saveElement($draft))->toBeTrue();
@@ -127,7 +128,8 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
     $entries = EntryElement::find()->ownerId($page->id)->status(null)->all();
     expect(array_column($entries, 'id'))->toBe($edited ? [$entry->id] : []);
     if ($edited) {
-        expect($entries[0]->testBlock->blockText)->toBe($text);
+        expect($entries[0]->testBlock->id)->toBe($blockId)
+            ->and($entries[0]->testBlock->blockText)->toBe($text);
     }
     if ($slug !== null) {
         expect($entries[0]->slug)->toBe($slug === '' ? $copy->slug : $slug)
@@ -137,6 +139,7 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
     'unchanged' => ['original content', null, false],
     'edited Content Block' => ['Draft text', null, true],
     'edited slug' => ['original content', 'custom-slug', true],
+    'edited slug with shared block' => ['original content', 'custom-slug', true, true],
     'reset slug' => ['original content', '', true],
 ]);
 

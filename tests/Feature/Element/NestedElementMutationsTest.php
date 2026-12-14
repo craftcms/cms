@@ -355,6 +355,11 @@ it('retains a draft owner after removing an inner entry in the creation second',
     expect(Entry::find()->ownerId($owner->id)->pluck('title')->all())->toBe(['Second']);
     $this->travel(1)->second();
     expect(Elements::deleteElement($this->owner))->toBeTrue();
+    Event::listen(function (ElementLifecycleRestoring $event) {
+        if ($event->element->id === $this->children[0]->id) {
+            $event->isValid = false;
+        }
+    });
     $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
     $restored = Entry::find()->id($this->owner->id)->one();
     expect($restored)->not->toBeNull()
@@ -391,6 +396,29 @@ it('applies an inner Matrix reorder after an unchanged draft save', function () 
     expect($childTitles($owner->id))->toBe(['Second', 'First']);
     $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
     expect($childTitles($this->owner->id))->toBe(['Second', 'First']);
+});
+
+it('keeps an inline edit three levels deep after the live outer entry is deleted', function () {
+    $page = EntryModel::factory()->withField('blocks', Matrix::class, [
+        'entryTypes' => [$this->page->typeId],
+    ], value: ['new1' => ['type' => $this->page->getType()->handle, 'title' => 'Outer', 'fields' => [
+        'outerMatrix' => ['new1' => ['type' => 'ownerBlock', 'title' => 'Owner', 'fields' => [
+            'innerMatrix' => ['new1' => ['type' => 'childBlock', 'title' => 'First']],
+        ]]],
+    ]]])->createElementWithFields()->element;
+    $outer = $page->blocks->one();
+    $middle = $outer->outerMatrix->one();
+    $child = $middle->innerMatrix->one();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($page, auth()->id());
+    $draft->setFieldValueFromRequest('blocks', [$outer->id => ['fields' => [
+        'outerMatrix' => [$middle->id => ['fields' => ['innerMatrix' => [$child->id => ['title' => 'Edited']]]]],
+    ]]]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($outer))->toBeTrue();
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    expect(Entry::find()->id($child->id)->one()?->title)->toBe('Edited');
 });
 
 it('keeps a nested owner only for a committed descendant edit', function (bool $independent, bool $deleteSibling, ?string $action = null) {

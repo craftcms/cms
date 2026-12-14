@@ -881,8 +881,9 @@ readonly class ElementWrites
                     }
 
                     if ($changed && $nestedCopy && ! $element->propagating) {
-                        $owner = $element->getPrimaryOwner();
-                        $markOwner = ($element->touchOwnersOnSave ?? false)
+                        $independent = $element->touchOwnersOnSave ?? false;
+                        $owner = $independent ? $element->getPrimaryOwner() : $element->getOwner();
+                        $markOwner = $independent
                             ? ! $element->getIsDraft()
                             : $owner instanceof NestedElementInterface && $owner->getPrimaryOwnerId();
                         if ($markOwner) {
@@ -930,11 +931,11 @@ readonly class ElementWrites
                 break;
             }
             $this->recordFieldChange($owner, $field);
-            if (! $owner instanceof NestedElementInterface || $owner->getIsDraft()) {
+            if (! $owner instanceof NestedElementInterface || ($owner->getIsDraft() && ($owner->touchOwnersOnSave ?? true))) {
                 break;
             }
             $fieldId = $owner->fieldId ?? null;
-            $owner = $owner->getPrimaryOwner();
+            $owner = ($owner->touchOwnersOnSave ?? true) ? $owner->getPrimaryOwner() : $owner->getOwner();
         }
     }
 
