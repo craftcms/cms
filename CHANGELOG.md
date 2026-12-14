@@ -28,6 +28,8 @@
 - Fixed a bug where `craft:resave:entries --queue` ignored `--propagate-to` and `--set-enabled-for-site`. ([#21710](https://github.com/craftcms/cms/pull/21710))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
+- Fixed a bug where JSON responses to public registrations for inactive users’ email addresses included the user’s ID and the wrong status. ([#21727](https://github.com/craftcms/cms/pull/21727))
+- Fixed a bug where the `users/save-address` and `users/delete-address` actions could save and delete addresses that weren’t owned by users. ([#21727](https://github.com/craftcms/cms/pull/21727))
 - Fixed a bug where eager-loading a Link field replaced its value with an empty element collection. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed a bug where eager-loading a handle shared by fields in different field layouts only loaded the first field’s elements. ([#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed a bug where `{% cache %}` tags didn’t include a Link field’s element if it had already been fetched during the request. ([#20841](https://github.com/craftcms/cms/pull/20841))

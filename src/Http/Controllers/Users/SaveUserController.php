@@ -381,12 +381,18 @@ readonly class SaveUserController
         $returnCsrfToken = $returnCsrfToken || $loggedIn;
 
         if ($request->wantsJson()) {
+            // Report the status the registration left the account in, as a new account's response would
+            if ($responseUser !== $user) {
+                $responseUser->active = $user->active;
+                $responseUser->pending = $user->pending;
+            }
+
             return $this->asModelSuccess(
                 $responseUser,
                 t('{type} saved.', ['type' => User::displayName()]),
                 $userVariable,
                 array_filter([
-                    'id' => $user->id, // todo: remove
+                    'id' => $responseUser->id, // todo: remove
                     'csrfTokenValue' => $returnCsrfToken
                         ? csrf_token()
                         : null,

@@ -192,6 +192,37 @@ it('does not expose or modify an inactive user when registration fails', functio
         ->and(app(UserPermissions::class)->getPermissionsByUserId($inactiveUser->id)->all())->toBe(['accessCp']);
 });
 
+it('responds to an inactive user’s registration with the saved status but none of its identity', function (bool $requireEmailVerification, string $expectedStatus) {
+    Notification::fake();
+    Edition::set(Edition::Pro);
+    ProjectConfig::set('users.requireEmailVerification', $requireEmailVerification);
+
+    $inactiveUser = UserFactory::new()->createElement([
+        'email' => 'inactive-registered@example.com',
+        'fullName' => 'Existing Person',
+        'active' => false,
+        'pending' => false,
+    ]);
+
+    $response = postJson(action(SaveUserController::class), [
+        'email' => $inactiveUser->email,
+        'password' => 'newPassword123!',
+        'fullName' => 'New Registrant',
+    ])->assertOk();
+
+    expect(User::find()->id($inactiveUser->id)->status(null)->one()->getStatus())->toBe($expectedStatus)
+        ->and($response->json('user.status'))->toBe($expectedStatus)
+        ->and($response->json('user.fullName'))->toBe('New Registrant')
+        ->and($response->json())->not->toHaveKey('id')
+        ->and($response->json('modelId'))->toBeNull()
+        ->and($response->json('user.id'))->toBeNull()
+        ->and($response->getContent())->not->toContain('Existing')
+        ->not->toContain((string) $inactiveUser->uid);
+})->with([
+    'verification required' => [true, User::STATUS_PENDING],
+    'no verification' => [false, User::STATUS_ACTIVE],
+]);
+
 it('does not remove an inactive user’s groups when registration fails', function () {
     Edition::set(Edition::Pro);
 
