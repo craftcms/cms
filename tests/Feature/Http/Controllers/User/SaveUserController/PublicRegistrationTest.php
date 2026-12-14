@@ -10,6 +10,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Http\Controllers\Users\SaveUserController;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Events\UserPhotoSaving;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\UserGroups;
@@ -18,6 +19,7 @@ use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -263,12 +265,14 @@ it('removes an inactive user’s groups before processing the registrant’s pho
     ]);
     app(Users::class)->assignUserToGroups($inactiveUser->id, [$staffGroup->id]);
 
+    Event::listen(UserPhotoSaving::class, fn () => throw new RuntimeException('Photo processing failed.'));
+
     post(action(SaveUserController::class), [
         'email' => $inactiveUser->email,
         'password' => 'newPassword123!',
         'photo' => [
-            'data' => 'data:text/plain;base64,'.base64_encode('not an image'),
-            'filename' => 'photo.txt',
+            'data' => 'data:image/png;base64,'.base64_encode(UploadedFile::fake()->image('photo.png')->getContent()),
+            'filename' => 'photo.png',
         ],
     ])->assertServerError();
 

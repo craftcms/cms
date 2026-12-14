@@ -8,6 +8,7 @@ use CraftCms\Cms\Ai\Ai;
 use CraftCms\Cms\Asset\Analysis\ImageAnalysisChanges;
 use CraftCms\Cms\Asset\Analysis\ImageAnalysisTask;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Image\Data\ImageMetadata;
 use CraftCms\Cms\Support\Facades\I18N;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -51,19 +52,27 @@ class GenerateAltText extends ImageAnalysisTask
      * model instead, since it’s often a caption rather than a description.
      *
      * Other sites only get alt text written in their language. It also replaces alt text that’s just a copy of the
-     * file’s alt text in another language, as new assets are given in every site.
+     * file’s alt text in another language, as new assets are given in every site, and a new asset’s copies of what its
+     * own site fell back to.
      */
     public static function fillFromMetadata(Asset $asset, ImageMetadata $metadata, ImageAnalysisChanges $changes): void
     {
-        $fromFile = array_filter([$metadata->altText, ...array_values($metadata->altTextTranslations)]);
+        $fromFile = [$metadata->altText, ...array_values($metadata->altTextTranslations)];
         $fallback = $metadata->altText ?? (app(Ai::class)->available(self::handle()) ? null : $metadata->description);
+        // A new asset’s other sites are given its own site’s alt text, which may be the fallback, such as a caption.
+        // Elsewhere, matching it isn’t a sign of a copy, since an editor may have written the same text.
+        $copiedFallback = $asset->ruleset->inScenarios(AssetRules::SCENARIO_CREATE) && $asset->alt === $fallback ? $fallback : null;
 
         foreach (self::groups($asset, cached: false) as $group) {
             $own = $metadata->altTextIn($group->language);
 
             if (($group->value ?? '') === '') {
                 $alt = $own ?? ($group->siteId === $asset->siteId ? $fallback : null);
-            } elseif ($own !== null && $own !== $group->value && in_array($group->value, $fromFile, true)) {
+            } elseif (
+                $own !== null &&
+                $own !== $group->value &&
+                ($group->value === $copiedFallback || in_array($group->value, $fromFile, true))
+            ) {
                 $alt = $own;
             } else {
                 continue;

@@ -75,6 +75,12 @@ readonly class UsersController
             'User not authorized to perform this action.',
         );
 
+        // Relation fields that validate related elements open them prevalidated.
+        if ($request->boolean('prevalidate') && $user->enabled && $user->getEnabledForSite()) {
+            $user->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+            $user->validate();
+        }
+
         $viewModel = new UserEditViewModel(
             user: $user,
             request: $request,

@@ -39,7 +39,7 @@ trait UpdatesFieldLayout
             $element,
             new UiContext(
                 namespace: $this->fieldLayoutRootScope(),
-                errors: $element->errors()->getMessages(),
+                errors: $element->uiErrors(),
                 mode: Gate::check('save', $element) ? ControlMode::Editable : ControlMode::ReadOnly,
                 refreshable: true,
                 reuseUnchanged: request()->hasHeader('X-Craft-Ui-Reuse'),

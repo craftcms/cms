@@ -662,7 +662,8 @@
         // which would throw away the owner's unsaved edits.
         onSaved: ({data}) =>
           replaceAsset(data?.replacedAssetId, data?.newAssetId),
-      }
+      },
+      props.control.props.prevalidate ? {prevalidate: 1} : {}
     );
   }
 

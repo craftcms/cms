@@ -8,19 +8,24 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Dropdown;
 use CraftCms\Cms\Field\Lightswitch;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
@@ -28,6 +33,7 @@ use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Users;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
 it('runs the built-in resave commands from resave all', function () {
@@ -299,6 +305,198 @@ it('filters entries by section and can propagate to another site', function () {
     expect(EntryElement::find()->id($entry->id)->site('defaultSite')->one()?->title)->toBe('Section Match')
         ->and(EntryElement::find()->id($otherEntry->id)->site('defaultSite')->one()?->title)->toBeNull()
         ->and(DB::table(Table::ELEMENTS_SITES)->where('elementId', $entry->id)->where('siteId', $site->id)->exists())->toBeTrue();
+});
+
+it('applies site options when resaving entries', function (string $options, array $expected, bool $queued) {
+    $secondary = Site::factory()->create(['handle' => 'secondary']);
+    $third = Site::factory()->create(['handle' => 'third']);
+    $section = Section::factory()->withSites($secondary, $third)->create();
+    $entry = Entry::factory()->forSection($section)->title('Article')->createElement();
+
+    $sites = fn () => EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
+        ->mapWithKeys(fn (EntryElement $entry) => [$entry->getSite()->handle => [$entry->title, $entry->getEnabledForSite()]])
+        ->all();
+
+    expect($sites())->toBe(['defaultSite' => ['Article', true]]);
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --element-id=$entry->id $options".($queued ? ' --queue' : ''))
+        ->assertSuccessful();
+
+    if ($queued) {
+        expect($sites())->toBe(['defaultSite' => ['Article', true]]);
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect($sites())->toEqual($expected);
+})->with([
+    'target only' => ['--propagate-to=secondary --set-enabled-for-site=false', [
+        'defaultSite' => ['Article', true],
+        'secondary' => ['Article', false],
+    ]],
+    'source' => ['--set-enabled-for-site=false', [
+        'defaultSite' => ['Article', false],
+        'secondary' => ['Article', true],
+        'third' => ['Article', true],
+    ]],
+])->with(['inline' => false, 'queued' => true]);
+
+it('disables an existing site copy without changing the source', function (bool $queued) {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
+    $target = fn () => EntryElement::find()->id($entry->id)->site('secondary')->status(null)->one();
+    expect($target()->getEnabledForSite())->toBeTrue();
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --element-id=$entry->id --propagate-to=secondary --set-enabled-for-site=false".($queued ? ' --queue' : ''))
+        ->assertSuccessful();
+    if ($queued) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect($target()->getEnabledForSite())->toBeFalse()
+        ->and(EntryElement::findOne($entry->id)->getEnabledForSite())->toBeTrue();
+})->with(['inline' => false, 'queued' => true]);
+
+it('keeps the selected range when disabling live entries across batches', function () {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    Entry::factory()->forSection($section)->count(4)->create();
+    expect(EntryElement::find()->status('live')->count())->toBe(4);
+
+    config(['queue.default' => 'database']);
+    $this->artisan('craft:resave:entries --no-interaction --queue --batch-size=1 --offset=1 --limit=2 --status=live --set-enabled-for-site=false')->assertSuccessful();
+    for ($batch = 0; $batch < 2; $batch++) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->status(null)->orderBy('elements.id')->get()->map(fn (EntryElement $entry) => $entry->getEnabledForSite())->all())
+        ->toBe([true, false, false, true]);
+});
+
+it('excludes newly created site copies from later resave batches', function (string $options) {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entries = Entry::factory()->forSection($section)->count(2)->create();
+    expect(EntryElement::find()->site('*')->status(null)->count())->toBe(2);
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --queue --site=* --batch-size=1 --limit=2 $options")->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->site('secondary')->status(null)->ids())->toEqualCanonicalizing($entries->modelKeys());
+})->with([
+    'propagation' => '--propagate-to=secondary --set-enabled-for-site=false',
+    'ordinary resave' => '',
+]);
+
+it('keeps the original live selection when propagation changes site status', function (bool $enable, string $limit, array $liveIndexes) {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entries = Entry::factory()->forSection($section)->count(3)->create();
+    foreach (EntryElement::find()->get() as $entry) {
+        $entry->setEnabledForSite([$entry->siteId => true, $site->id => ! $enable]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+    }
+    expect(EntryElement::find()->site('secondary')->status(null)->count())->toBe(3)
+        ->and(EntryElement::find()->site('secondary')->status('live')->count())->toBe($enable ? 0 : 3);
+
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --queue --site=* --batch-size=1 $limit --status=live --propagate-to=secondary --set-enabled-for-site=".($enable ? 'true' : 'false'))->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->site('secondary')->orderBy('elements.id')->ids())
+        ->toBe(array_map(fn (int $index) => $entries[$index]->id, $liveIndexes));
+})->with([
+    'copies enter the filter' => [true, '--limit=2', [0, 1]],
+    'copies leave the filter' => [false, '--limit=2', [1, 2]],
+    'all batches without a limit' => [false, '', []],
+]);
+
+it('continues past a nested entry shared by two selected owners', function () {
+    $field = Field::factory()->create(['type' => ContentBlock::class]);
+    Fields::refreshFields();
+    $primary = Entry::factory()->create();
+    $other = Entry::factory()->create();
+    $shared = Entry::factory()->create(['primaryOwnerId' => $primary->id, 'fieldId' => $field->id]);
+    $next = Entry::factory()->create(['primaryOwnerId' => $primary->id, 'fieldId' => $field->id]);
+    DB::table(Table::ELEMENTS_OWNERS)->insert([
+        ['elementId' => $shared->id, 'ownerId' => $primary->id, 'sortOrder' => 1],
+        ['elementId' => $shared->id, 'ownerId' => $other->id, 'sortOrder' => 1],
+        ['elementId' => $next->id, 'ownerId' => $primary->id, 'sortOrder' => 2],
+    ]);
+    expect(EntryElement::find()->ownerId([$primary->id, $other->id])->orderBy('elements.id')->ids())
+        ->toBe([$shared->id, $shared->id, $next->id]);
+
+    $processed = [];
+    Event::listen(ElementSaving::class, function (ElementSaving $event) use (&$processed): void {
+        $processed[] = $event->element->id.':'.$event->element->ownerId;
+        $event->isValid = false;
+    });
+    config(['queue.default' => 'database']);
+    $this->artisan("craft:resave:entries --no-interaction --queue --owner-id=$primary->id,$other->id --batch-size=1 --set-enabled-for-site=false")->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect($processed)->toEqualCanonicalizing(["$shared->id:$primary->id", "$shared->id:$other->id", "$next->id:$primary->id"]);
+});
+
+it('disables every originally live site copy when also disabling the entry globally', function () {
+    $site = Site::factory()->create();
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
+    expect(EntryElement::find()->site('*')->status('live')->count())->toBe(2);
+
+    config(['queue.default' => 'database']);
+    $this->artisan('craft:resave:entries --no-interaction --queue --site=* --status=live --batch-size=1 --set=enabled --to="fn() => false" --set-enabled-for-site=false')->assertSuccessful();
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->id($entry->id)->site('*')->status(null)->get()
+        ->map(fn (EntryElement $copy) => $copy->getEnabledForSite())->all())->toBe([false, false]);
+});
+
+it('continues propagation when an entry with a pending site copy is deleted between batches', function () {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $first = Entry::factory()->forSection($section)->enabledForSites($site)->createElement();
+    $second = Entry::factory()->forSection($section)->createElement();
+    expect(EntryElement::find()->site('secondary')->ids())->toBe([$first->id]);
+
+    config(['queue.default' => 'database']);
+    $this->artisan('craft:resave:entries --no-interaction --queue --site=* --batch-size=1 --status=live --propagate-to=secondary --set-enabled-for-site=false')->assertSuccessful();
+    $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    expect(EntryElement::find()->site('secondary')->ids())->toBeEmpty();
+    expect(Elements::deleteElement($first))->toBeTrue();
+
+    while (Queue::size(Cms::config()->queue->name)) {
+        $this->artisan('queue:work database --once --no-interaction --queue='.Cms::config()->queue->name)->assertSuccessful();
+    }
+
+    expect(EntryElement::find()->site('secondary')->status(null)->ids())->toBe([$second->id]);
+});
+
+it('preserves a disabled site copy when propagating an archived entry', function () {
+    $site = Site::factory()->create(['handle' => 'secondary']);
+    $section = Section::factory()->withSites($site)->create();
+    $entry = Entry::factory()->forSection($section)->title('Archived')->createElement();
+    $entry->setEnabledForSite([$entry->siteId => true, $site->id => false]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $entry->archived = true;
+    expect(Elements::saveElement($entry, propagate: false))->toBeTrue();
+    $target = fn () => EntryElement::find()->id($entry->id)->site('secondary')->archived()->one();
+    expect($target()->getEnabledForSite())->toBeFalse();
+
+    $this->artisan('craft:resave:entries --no-interaction --status=archived --propagate-to=secondary')->assertSuccessful();
+
+    expect($target()->getEnabledForSite())->toBeFalse();
 });
 
 it('runs registered resave commands', function () {

@@ -1592,6 +1592,186 @@ describe('useElementEditor', () => {
     save.restore();
   });
 
+  it('shows the errors the page loaded with until a save supersedes them', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    // A draft is validated for less than a save, so its layout has none.
+    postSpy.mockResolvedValue({
+      data: {draftId: 7, ui: fieldLayout('Untitled')},
+    });
+    const {editor, page} = mount(payload({canAutosave: true, ui: loaded}));
+
+    await editor.autosave.save();
+    await nextTick();
+    expect(editor.uiPayload.value?.errors).toEqual([]);
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    // A save that hasn't answered, as one the network dropped never does.
+    const save = interceptSave();
+    editor.save();
+    await nextTick();
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    // One that went through and kept the panel open on what it loaded.
+    await save.last().options.onSuccess({props: page.props});
+    await nextTick();
+    expect(editor.fieldErrors.value).toEqual([]);
+
+    page.props = payload({canAutosave: true, ui: loaded});
+    await nextTick();
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    save.restore();
+  });
+
+  it('keeps a failed save’s errors over the page’s once the next save clears them', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    // A slideout keeps the payload it loaded when a save fails.
+    await save.fail(page, page.props, {title: 'Title is too long.'});
+    // The next save starts by clearing them, as `useSettingsSave()` does.
+    editor.form.clearErrors();
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual([]);
+
+    save.restore();
+  });
+
+  it('keeps showing the page’s errors after a draft save, which doesn’t validate them', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.submitAction({
+      label: 'Save draft',
+      actionUrl: '/actions/elements/save-draft',
+      params: {},
+      redirect: null,
+    } as any);
+    await save.last().options.onSuccess({props: page.props});
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    save.restore();
+  });
+
+  it('keeps a failed save’s answer over the page’s errors through a draft save', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    await save.fail(page, page.props, {title: 'Title is too long.'});
+
+    editor.submitAction({
+      label: 'Save draft',
+      actionUrl: '/actions/elements/save-draft',
+      params: {},
+      redirect: null,
+    } as any);
+    editor.form.clearErrors();
+    await save.last().options.onSuccess({props: page.props});
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual([]);
+
+    save.restore();
+  });
+
+  it('keeps showing the page’s errors when a save fails without validation errors', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    // As a slideout's save reports a 403 or 500: no validation errors.
+    await save.last().options.onError({});
+    await nextTick();
+
+    expect(editor.fieldErrors.value).toEqual(loaded.errors);
+
+    save.restore();
+  });
+
+  it('keeps the page’s errors on fields a failed draft save didn’t check', async () => {
+    const layout = fieldLayout('Untitled');
+    const title = layout.nodes[0]!;
+    const slug = {
+      ...title,
+      control: {...title.control!, path: ['slug'], deltaGroup: ['slug']},
+    };
+    const loaded = {
+      ...layout,
+      nodes: [...layout.nodes, slug],
+      values: {title: 'Untitled', slug: ''},
+      errors: [{path: ['slug'], messages: ['Slug cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.submitAction({
+      label: 'Save draft',
+      actionUrl: '/actions/elements/save-draft',
+      params: {},
+      redirect: null,
+    } as any);
+    await save.fail(page, page.props, {title: 'Title is too long.'});
+
+    expect(editor.fieldErrors.value).toEqual([
+      {path: ['title'], messages: ['Title is too long.']},
+      {path: ['slug'], messages: ['Slug cannot be blank.']},
+    ]);
+
+    save.restore();
+  });
+
+  it('adds none of the page’s errors to a failed draft save after a failed live save', async () => {
+    const loaded = {
+      ...fieldLayout('Untitled'),
+      errors: [{path: ['title'], messages: ['Title cannot be blank.']}],
+    };
+    const {editor, page} = mount(payload({canAutosave: false, ui: loaded}));
+    const save = interceptSave();
+
+    editor.save();
+    await save.fail(page, page.props, {title: 'Title is too long.'});
+    editor.form.clearErrors();
+
+    editor.submitAction({
+      label: 'Save draft',
+      actionUrl: '/actions/elements/save-draft',
+      params: {},
+      redirect: null,
+    } as any);
+    // On a field other than the one the page's error is on.
+    await save.fail(page, page.props, {notes: 'Notes are too long.'});
+
+    expect(editor.fieldErrors.value).toEqual([
+      {path: ['notes'], messages: ['Notes are too long.']},
+    ]);
+
+    save.restore();
+  });
+
   it('reloads the owner when another tab reorders the same draft, but not an unrelated draft', async () => {
     const slideout = slideoutController();
     mount(payload({draftId: 7}), slideout);

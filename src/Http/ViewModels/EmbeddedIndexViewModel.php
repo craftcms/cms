@@ -143,6 +143,7 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
             'ownerSiteId' => $owner->siteId,
             'attribute' => $attribute,
             'viewMode' => $config['defaultViewMode'],
+            'showInGrid' => $config['defaultViewMode'] === ElementIndexViewMode::Cards->value,
             'viewState' => [
                 'mode' => $config['defaultViewMode'],
             ],

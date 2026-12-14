@@ -1351,15 +1351,12 @@ class Asset extends Element
      */
     private static function _createFolderQueryForIndex(AssetQuery $assetQuery, ?VolumeFolder $queryFolder = null): Builder
     {
-        if (
-            is_array($assetQuery->orders) &&
-            is_string($firstOrderByCol = $assetQuery->orders[0]['column']) &&
-            in_array($firstOrderByCol, ['title', 'filename'])
-        ) {
-            $sortDir = $assetQuery->orders[0]['direction'] === 'asc' ? 'asc' : 'desc';
-        } else {
-            $sortDir = 'asc';
-        }
+        // Folders follow a title or filename sort, and list by name ascending for any other sort.
+        // Raw orders, such as custom field sorts, have no `column`.
+        $firstOrder = $assetQuery->getQuery()->orders[0] ?? [];
+        $sortDir = in_array($firstOrder['column'] ?? null, ['title', 'filename'], true)
+            ? ($firstOrder['direction'] === 'asc' ? 'asc' : 'desc')
+            : 'asc';
 
         $query = Folders::createFolderQuery()
             ->orderBy('name', $sortDir);

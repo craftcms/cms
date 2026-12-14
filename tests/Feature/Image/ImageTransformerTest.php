@@ -753,6 +753,23 @@ it('keeps eager loaded index dates independent and follows the current timezone'
     }
 });
 
+it('returns stored changes to an eager loaded index', function (?string $format) {
+    $asset = ($this->createImageAsset)();
+    $transform = new ImageTransform(['width' => 30, 'height' => 30, 'mode' => 'fit', 'format' => $format]);
+    $this->transformer->getTransformIndex($asset, $transform);
+    $this->transformer->eagerLoadTransforms([$transform], [$asset]);
+
+    $index = $this->transformer->getTransformIndex($asset, $transform);
+    $index->markGenerated();
+    $this->transformer->storeTransformIndexData($index);
+
+    expect($this->transformer->getTransformIndex($asset, $transform)->fileExists)->toBeTrue()
+        ->and((new ImageTransformer)->getTransformIndex($asset, $transform)->fileExists)->toBeTrue();
+})->with([
+    'source format' => null,
+    'webp' => 'webp',
+]);
+
 it('reevaluates stale generation state when retrieving an eager loaded index', function (string $timeZone) {
     Cms::config()->timezone($timeZone);
     Cms::setDefaultTimezone();

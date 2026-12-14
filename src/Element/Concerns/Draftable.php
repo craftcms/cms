@@ -95,7 +95,9 @@ trait Draftable
             ->status(null)
             ->first();
 
-        return $this->draftCreator = $creator ?? false;
+        $this->setDraftCreator($creator);
+
+        return $creator;
     }
 
     public function setDraftCreator(?User $creator = null): void
