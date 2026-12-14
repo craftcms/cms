@@ -261,6 +261,12 @@ class Assets
     }
 
     /** @internal */
+    public function hasOuterTransaction(): bool
+    {
+        return $this->rootTransaction()->level < DB::transactionLevel();
+    }
+
+    /** @internal */
     public function hasPendingOverwrites(): bool
     {
         return ! empty($this->overwriteRollbacks[$this->rootTransaction()]);

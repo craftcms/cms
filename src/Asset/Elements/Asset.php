@@ -3965,7 +3965,19 @@ CSS,
     public function afterRestore(): void
     {
         if ($this->trashedFileExists) {
-            $this->restoreFileFromTrash();
+            /** @var AssetRules $rules */
+            $rules = $this->ruleset;
+            $release = AssetsService::reserveSaveDestinations($rules);
+            try {
+                if (! ($rules->lockDestination)($this->getFilename(), $this->getFolder())) {
+                    throw new FileException(t('Couldn’t save {type}.', ['type' => self::displayName()]));
+                }
+                $this->restoreFileFromTrash();
+            } finally {
+                if ($release !== null) {
+                    $release();
+                }
+            }
 
             event(new AssetFileChanged(
                 asset: $this,
@@ -4322,14 +4334,25 @@ CSS,
                 throw new FileException(t('There was an error relocating the file.'));
             }
 
-            if (($this->ruleset instanceof AssetRules && $this->ruleset->replaceLocation !== null) || AssetsService::hasPendingOverwrites()) {
+            $nativeMove = $oldVolume->id === $newVolume->id;
+            // A standalone rename can be reversed without downloading the whole file. An outer
+            // transaction can move or delete it again before rollback, so keep an independent copy.
+            $backup = ! $nativeMove || AssetsService::hasOuterTransaction() || AssetsService::hasPendingOverwrites();
+            if ($backup) {
                 $this->backupFile($oldDisk, $oldPath, moveSource: true);
                 $this->backupFile($newDisk, $newPath);
             }
 
-            if ($oldVolume->id === $newVolume->id) {
+            if ($nativeMove) {
                 if (! $oldDisk->move($oldPath, $newPath)) {
                     throw new FilesystemException("Unable to move $oldPath to $newPath");
+                }
+                if (! $backup) {
+                    AssetsService::onOverwriteRollback(function () use ($oldDisk, $newPath, $oldPath) {
+                        if (! $oldDisk->move($newPath, $oldPath)) {
+                            throw new FilesystemException("Unable to move $newPath to $oldPath");
+                        }
+                    });
                 }
             } else {
                 new MountManager([

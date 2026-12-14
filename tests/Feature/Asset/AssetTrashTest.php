@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetUploadHandler;
 use CraftCms\Cms\Asset\Data\AssetIngest;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Exceptions\FileException;
 use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
@@ -81,6 +83,34 @@ it('names trashed files without an extension after just their asset’s ID', fun
     $asset->setFilename('LICENSE');
 
     expect($asset->getTrashedFilePath())->toBe('5');
+});
+
+it('respects a reserved restore destination and holds it through rollback', function () {
+    $asset = ($this->upload)('report.pdf', 'pdf bytes');
+    Elements::deleteElement($asset);
+    $lock = app(Assets::class)->replacementLock($asset->getFolder(), 'report.pdf');
+    $restore = fn () => Elements::restoreElement(($this->findTrashed)($asset->id));
+
+    expect($lock->get())->toBeTrue();
+    try {
+        expect($restore)->toThrow(FileException::class);
+        $this->volumeDisk->assertMissing('report.pdf');
+    } finally {
+        $lock->release();
+    }
+
+    DB::beginTransaction();
+    try {
+        expect($restore())->toBeTrue()
+            ->and($this->volumeDisk->get('report.pdf'))->toBe('pdf bytes')
+            ->and($lock->get())->toBeFalse();
+    } finally {
+        DB::rollBack();
+    }
+
+    $this->volumeDisk->assertMissing('report.pdf');
+    expect($this->trashDisk->get($asset->getTrashedFilePath()))->toBe('pdf bytes')
+        ->and($restore())->toBeTrue();
 });
 
 it('moves a restored asset’s file back into its volume', function () {

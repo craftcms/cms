@@ -175,11 +175,11 @@ describe('moveAsset', function () {
             ->and(Asset::findOne($target->id)?->getPath())->toBe('b.txt');
     });
 
-    it('restores all files and records when chained forced moves roll back', function (bool $vacant) {
+    it('restores all files and records when chained forced moves roll back', function (?string $vacant) {
         $disk = Storage::fake('test-disk');
         $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);
         $assets = [];
-        foreach ($vacant ? ['a.txt', 'b.txt'] : ['a.txt', 'b.txt', 'c.txt'] as $name) {
+        foreach (array_diff(['a.txt', 'b.txt', 'c.txt'], [$vacant]) as $name) {
             $assets[$name] = $factory->createElement(['filename' => $name, 'kind' => 'text']);
             $disk->put($name, "original $name");
         }
@@ -203,10 +203,10 @@ describe('moveAsset', function () {
             expect($disk->get($name))->toBe("original $name")
                 ->and(Asset::findOne($asset->id)?->getPath())->toBe($name);
         }
-        if ($vacant) {
-            $disk->assertMissing('c.txt');
+        if ($vacant !== null) {
+            $disk->assertMissing($vacant);
         }
-    })->with(['vacant' => true, 'indexed' => false]);
+    })->with(['first vacant' => 'b.txt', 'second vacant' => 'c.txt', 'both indexed' => [null]]);
 
     it('overwrites the indexed path when the requested name differs only in case', function (string $stored, string $requested) {
         $disk = Storage::fake('test-disk');
@@ -249,6 +249,32 @@ describe('moveAsset', function () {
         expect($disk->get('LICENSE'))->toBe('replacement')
             ->and(Asset::findOne($source->id)?->getPath())->toBe('LICENSE')
             ->and(Asset::findOne($target->id))->toBeNull();
+    });
+
+    it('reverses a standalone rename to a vacant path when persistence fails', function () {
+        $disk = Storage::fake('test-disk');
+        $source = AssetModel::factory()->createElement([
+            'volumeId' => $this->volume->id,
+            'folderId' => $this->folder->id,
+            'filename' => 'a.txt',
+            'kind' => 'text',
+        ]);
+        $disk->put('a.txt', 'source');
+        Event::listen(ElementPersisted::class, function () use ($disk) {
+            expect($disk->get('b.txt'))->toBe('source');
+            throw new RuntimeException('Abort rename');
+        });
+
+        $this->withoutExceptionHandling();
+        expect(fn () => postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $source->id,
+            'filename' => 'b.txt',
+            'force' => true,
+        ]))->toThrow(RuntimeException::class, 'Abort rename');
+
+        expect($disk->get('a.txt'))->toBe('source')
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('a.txt');
+        $disk->assertMissing('b.txt');
     });
 
     it('restores both paths when a listener aborts an overwrite', function (string $event, bool $withTrash, bool $crossVolume) {
