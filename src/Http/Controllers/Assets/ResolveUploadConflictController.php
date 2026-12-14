@@ -7,11 +7,15 @@ namespace CraftCms\Cms\Http\Controllers\Assets;
 use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\AssetsHelper;
 use CraftCms\Cms\Asset\AssetUploadHandler;
+use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Asset\Validation\AssetRules;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -55,27 +59,56 @@ readonly class ResolveUploadConflictController
         $lock = $this->assets->replacementLock($folder, $targetFilename);
         abort_unless($lock->get(), 409);
 
+        $locks = [$lock];
         try {
             $assetToReplace ??= $this->assets->findConflictingAsset($folder->id, $targetFilename);
+            if ($assetToReplace !== null) {
+                abort_if($assetToReplace->id === $sourceAsset->id, 422, 'An asset cannot replace itself.');
+                Gate::authorize('replaceFile', $assetToReplace);
+                $sourceLock = $this->assets->replacementLock($sourceAsset->getFolder(), $sourceAsset->getFilename());
+                abort_unless($sourceLock->get(), 409);
+                $locks[] = $sourceLock;
+            }
 
             return $this->replace($sourceAsset, $assetToReplace, $targetFilename);
         } finally {
-            $this->assets->releaseAfterTransaction($lock);
+            foreach ($locks as $heldLock) {
+                $this->assets->releaseAfterTransaction($heldLock);
+            }
         }
     }
 
     private function replace(Asset $sourceAsset, ?Asset $assetToReplace, string $targetFilename): Response
     {
         if ($assetToReplace !== null) {
-            abort_if($assetToReplace->id === $sourceAsset->id, 422, 'An asset cannot replace itself.');
-            Gate::authorize('replaceFile', $assetToReplace);
-            $this->assets->replaceAssetFile($assetToReplace, $sourceAsset->getCopyOfFile(), $assetToReplace->getFilename(), $sourceAsset->getMimeType());
+            DB::transaction(function () use ($sourceAsset, $assetToReplace) {
+                $filename = $assetToReplace->getFilename();
+                $folderId = $assetToReplace->folderId;
+                /** @var AssetRules $rules */
+                $rules = $assetToReplace->ruleset;
+                $rules->lockDestination = static fn (string $name, VolumeFolder $folder): bool => $name === $filename && $folder->id === $folderId;
+                try {
+                    $this->assets->replaceAssetFile($assetToReplace, $sourceAsset->getCopyOfFile(), $filename, $sourceAsset->getMimeType());
+                } finally {
+                    $rules->lockDestination = null;
+                }
+
+                if ($assetToReplace->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                if (Cms::config()->assets->getTrashDisk() === null) {
+                    $sourceAsset->replaceFileOnDelete = true;
+                    $disk = $sourceAsset->getVolume()->sourceDisk();
+                    $path = $sourceAsset->getPath();
+                    DB::afterCommit(fn () => $disk->delete($path));
+                }
+                abort_unless($this->elements->deleteElement($sourceAsset), 400);
+            });
 
             if ($assetToReplace->errors()->isNotEmpty()) {
                 return $this->asModelFailure($assetToReplace);
             }
-
-            $this->elements->deleteElement($sourceAsset);
         } else {
             abort_unless(AssetsHelper::prepareAssetName($targetFilename) === $targetFilename, 400, 'Invalid filename.');
 

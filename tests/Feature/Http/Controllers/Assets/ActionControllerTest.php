@@ -146,11 +146,11 @@ describe('moveAsset', function () {
         }
     })->with(['indexed', 'unindexed', 'vacant']);
 
-    it('restores all files and records when chained forced moves roll back', function () {
+    it('restores all files and records when chained forced moves roll back', function (bool $vacant) {
         $disk = Storage::fake('test-disk');
         $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);
         $assets = [];
-        foreach (['a.txt', 'b.txt', 'c.txt'] as $name) {
+        foreach ($vacant ? ['a.txt', 'b.txt'] : ['a.txt', 'b.txt', 'c.txt'] as $name) {
             $assets[$name] = $factory->createElement(['filename' => $name, 'kind' => 'text']);
             $disk->put($name, "original $name");
         }
@@ -174,7 +174,10 @@ describe('moveAsset', function () {
             expect($disk->get($name))->toBe("original $name")
                 ->and(Asset::findOne($asset->id)?->getPath())->toBe($name);
         }
-    });
+        if ($vacant) {
+            $disk->assertMissing('c.txt');
+        }
+    })->with(['vacant' => true, 'indexed' => false]);
 
     it('overwrites the indexed path when the requested name differs only in case', function (string $stored, string $requested) {
         $disk = Storage::fake('test-disk');

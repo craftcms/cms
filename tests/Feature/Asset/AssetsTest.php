@@ -428,7 +428,7 @@ it('uses the disk native move when renaming within a volume', function () {
     expect($this->assets->moveAsset($asset, $folder, 'renamed.txt'))->toBeTrue();
 });
 
-it('keeps replacement bytes in a volume with a subpath', function () {
+it('keeps replacement bytes in a volume with a subpath unless reserved', function (bool $reserved) {
     $disk = Storage::fake('test-disk');
     config()->set('filesystems.disks.test-disk.root', $disk->path(''));
     $volume = Volume::factory()->create(['disk' => 'test-disk', 'subpath' => 'uploads/']);
@@ -442,12 +442,29 @@ it('keeps replacement bytes in a volume with a subpath', function () {
     $disk->put('uploads/document.txt', 'original');
     $replacement = UploadedFile::fake()->createWithContent('document.txt', 'replacement');
 
-    $this->assets->replaceAssetFile($asset, $replacement->getPathname(), 'document.txt');
+    if ($reserved) {
+        $lock = $this->assets->replacementLock($folder, 'document.txt');
+        expect($lock->get())->toBeTrue();
+    }
+    try {
+        $this->assets->replaceAssetFile($asset, $replacement->getPathname(), 'document.txt');
+    } finally {
+        if ($reserved) {
+            $lock->release();
+        }
+    }
+
+    if ($reserved) {
+        expect($disk->get('uploads/document.txt'))->toBe('original')
+            ->and($asset->errors()->isNotEmpty())->toBeTrue();
+
+        return;
+    }
 
     expect($asset->errors()->getMessages())->toBe([]);
     expect($disk->get('uploads/document.txt'))->toBe('replacement')
         ->and(Asset::findOne($asset->id)->size)->toBe(11);
-});
+})->with(['reserved' => true, 'available' => false]);
 
 it('rejects replacing an asset file under a filename with a disallowed extension', function (string $filename) {
     $disk = Storage::fake('test-disk');

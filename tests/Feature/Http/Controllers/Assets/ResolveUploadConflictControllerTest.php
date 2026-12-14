@@ -7,6 +7,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Http\Controllers\Assets\ActionController;
@@ -214,6 +215,58 @@ it('preserves both files when the target filename cleans to the source name', fu
         ->and(Asset::findOne($source->id)?->getPath())->toBe('In-Progress.png');
     $response->assertBadRequest();
 });
+
+it('restores indexed replacements when the save or source deletion fails', function (string $failure) {
+    $target = AssetModel::factory()->createElement([
+        'volumeId' => $this->source->volumeId,
+        'folderId' => $this->folder->id,
+        'filename' => 'document.txt',
+        'kind' => 'text',
+        'size' => 8,
+    ]);
+    $disk = Storage::disk('upload-conflicts');
+    if ($failure === 'save') {
+        Event::listen(ElementPersisted::class, function (ElementPersisted $event) use ($target, $disk) {
+            if ($event->element->id === $target->id) {
+                expect($disk->get('document.txt'))->toBe('replacement');
+                throw new RuntimeException('Abort replacement');
+            }
+        });
+    } elseif ($failure === 'delete') {
+        Event::listen(ElementDeleting::class, function (ElementDeleting $event) {
+            $event->isValid = false;
+        });
+    }
+
+    $replace = fn () => postJson(action(ResolveUploadConflictController::class), [
+        'sourceAssetId' => $this->source->id,
+        'assetId' => $target->id,
+    ]);
+    if ($failure === 'rollback') {
+        DB::beginTransaction();
+        try {
+            $replace()->assertOk();
+            expect($disk->get('document.txt'))->toBe('replacement')
+                ->and(Asset::findOne($this->source->id))->toBeNull();
+            postJson(action([ActionController::class, 'moveAsset']), [
+                'assetId' => $target->id,
+                'filename' => 'document_1.txt',
+                'force' => true,
+            ])->assertConflict();
+        } finally {
+            DB::rollBack();
+        }
+    } elseif ($failure === 'save') {
+        $replace()->assertServerError();
+    } else {
+        $replace()->assertBadRequest();
+    }
+
+    expect($disk->get('document.txt'))->toBe('original')
+        ->and($disk->get('document_1.txt'))->toBe('replacement')
+        ->and(Asset::findOne($target->id)?->size)->toBe(8)
+        ->and(Asset::findOne($this->source->id)?->getPath())->toBe('document_1.txt');
+})->with(['save', 'delete', 'rollback']);
 
 it('keeps both files when a replacement is canceled', function (bool $indexed) {
     if ($indexed) {

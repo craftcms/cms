@@ -261,6 +261,12 @@ class Assets
     }
 
     /** @internal */
+    public function hasPendingOverwrites(): bool
+    {
+        return ! empty($this->overwriteRollbacks[$this->rootTransaction()]);
+    }
+
+    /** @internal */
     public function onOverwriteRollback(Closure $restore): void
     {
         // Laravel rolls back sibling saves in registration order. For A → B → C, restore B before A.

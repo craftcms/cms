@@ -3666,6 +3666,14 @@ CSS,
             event(new AssetFileHandling($this, isNew: ! $this->id));
         }
 
+        if (! $isNew && ($this->tempFilePath !== null || $this->uploadSource !== null) &&
+            $this->ruleset instanceof AssetRules && $this->ruleset->lockDestination !== null &&
+            ! ($this->ruleset->lockDestination)($this->getFilename(), $this->getFolder())) {
+            $this->errors()->add('filename', t('Couldn’t save {type}.', ['type' => self::displayName()]));
+
+            return false;
+        }
+
         // Set the kind based on filename
         $this->_setKind();
 
@@ -4065,8 +4073,18 @@ CSS,
             throw new FilesystemException("Unable to move $from to $to");
         }
 
-        // The trash copy has its own rollback cleanup, and unindexed files have no trash copy.
         $sourceVisibility = $source->getVisibility($from);
+        $this->backupFile($destination, $to);
+        AssetsService::onOverwriteRollback(function () use ($source, $from, $sourceVisibility, $destination, $to) {
+            if (! $source->exists($from)) {
+                $this->copyFileBetweenDisks($destination, $to, $source, $from, $sourceVisibility);
+            }
+        });
+    }
+
+    private function backupFile(Filesystem $destination, string $to): void
+    {
+        // The trash copy has its own rollback cleanup, and unindexed files have no trash copy.
         $destinationVisibility = null;
         $temp = Storage::disk('craft-tmp');
         $backup = $destination->exists($to) ? 'asset-overwrites/'.Str::uuid() : null;
@@ -4076,11 +4094,7 @@ CSS,
             DB::afterCommit(fn () => $temp->delete($backup));
         }
 
-        AssetsService::onOverwriteRollback(function () use ($source, $from, $sourceVisibility, $destination, $to, $destinationVisibility, $temp, $backup) {
-            if (! $source->exists($from)) {
-                $this->copyFileBetweenDisks($destination, $to, $source, $from, $sourceVisibility);
-            }
-
+        AssetsService::onOverwriteRollback(function () use ($destination, $to, $destinationVisibility, $temp, $backup) {
             if ($backup !== null) {
                 $this->copyFileBetweenDisks($temp, $backup, $destination, $to, $destinationVisibility);
                 $temp->delete($backup);
@@ -4278,6 +4292,13 @@ CSS,
             throw new FileException(t('There was an error relocating the file.'));
         }
 
+        if (! $isNew && ($this->uploadSource !== null || $tempPath !== null)) {
+            $this->backupFile($newDisk, $newPath);
+            if (! $sameFile && $oldDisk !== null && $oldPath !== null) {
+                $this->backupFile($oldDisk, $oldPath);
+            }
+        }
+
         if ($this->uploadSource !== null) {
             $this->uploadSource->storeAs($newDisk, $newPath, $this->getMimeType() ?? 'application/octet-stream', $tempPath);
         } elseif ($tempPath !== null) {
@@ -4305,7 +4326,7 @@ CSS,
                 throw new FileException(t('There was an error relocating the file.'));
             }
 
-            if ($this->ruleset instanceof AssetRules && $this->ruleset->replaceLocation !== null) {
+            if (($this->ruleset instanceof AssetRules && $this->ruleset->replaceLocation !== null) || AssetsService::hasPendingOverwrites()) {
                 $this->prepareOverwrite($oldDisk, $oldPath, $newDisk, $newPath);
             }
 

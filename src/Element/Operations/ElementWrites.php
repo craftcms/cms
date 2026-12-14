@@ -519,14 +519,14 @@ readonly class ElementWrites
 
             event($event = new ElementSaving($element, $isNewElement));
 
+            if ($element->ruleset instanceof AssetRules) {
+                $releaseDestinations = app(Assets::class)->reserveSaveDestinations($element->ruleset);
+            }
+
             if (! $event->isValid || ! $element->beforeSave($isNewElement)) {
                 $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
                 return false;
-            }
-
-            if ($element->ruleset instanceof AssetRules && isset($element->newLocation)) {
-                $releaseDestinations = app(Assets::class)->reserveSaveDestinations($element->ruleset);
             }
 
             $supportedSites ??= Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
