@@ -407,6 +407,20 @@ it('retains a draft owner after removing an inner entry in the creation second',
         ->and($restored->innerMatrix->ids())->toBe([$this->children[1]->id]);
 })->with(['delete', 'detach', 'bulk detach', 'delete-elements']);
 
+it('restores all shared children with a paginated query factory', function () {
+    $draft = app(Drafts::class)->createDraft($this->owner, auth()->id());
+    expect($draft->innerMatrix->ids())->toBe(array_column($this->children, 'id'));
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    $target = Entry::find()->id($this->owner->id)->trashed()->status(null)->one();
+    $target->updatingFromDerivative = true;
+    $field = $draft->getFieldLayout()->getFieldByHandle('innerMatrix');
+    $query = fn (Entry $owner) => Entry::find()->owner($owner)->fieldId($field->id)->limit(1)->offset(1);
+    $manager = new NestedElementManager(Entry::class, $query, ['field' => $field]);
+    $manager->duplicateNestedElements($draft, $target);
+
+    expect(Entry::find()->ownerId($target->id)->ids())->toBe(array_column($this->children, 'id'));
+});
+
 it('respects live deletion after saving unchanged children with a paginated query factory', function (bool $loaded) {
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($this->page, auth()->id());

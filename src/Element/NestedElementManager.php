@@ -127,7 +127,8 @@ class NestedElementManager extends Component
 
     private function nestedElementQuery(ElementInterface $owner): ElementQueryInterface
     {
-        return call_user_func($this->queryFactory, $owner);
+        // Ownership operations need every child, regardless of the field's display pagination.
+        return ($this->queryFactory)($owner)->limit(null)->offset(null);
     }
 
     /** @return ElementQueryInterface|ElementCollection<array-key,ElementInterface> */
@@ -148,7 +149,7 @@ class NestedElementManager extends Component
         }
 
         if (! $query instanceof ElementQueryInterface) {
-            $query = $this->nestedElementQuery($owner);
+            $query = ($this->queryFactory)($owner);
         }
 
         $result = $query->getResultOverride();
@@ -821,7 +822,7 @@ class NestedElementManager extends Component
 
         if ($isNew || $resetValue) {
             $dirtyFields = $owner->getDirtyFields();
-            $this->setValue($owner, $this->nestedElementQuery($owner));
+            $this->setValue($owner, ($this->queryFactory)($owner));
             $owner->setDirtyFields($dirtyFields, false);
         }
     }
@@ -939,7 +940,6 @@ class NestedElementManager extends Component
             $owner->getIsDerivative() && ElementHelper::shouldTrackChanges($owner)
         ) {
             $previous = $this->nestedElementQuery($owner)->status(null)->drafts(false)
-                ->limit(null)->offset(null)
                 ->select(['id', 'canonicalId'])->asArray()->all();
             $before = array_map(fn ($row) => $row['canonicalId'] ?? $row['id'], $previous);
             if ($before !== array_map(fn (ElementInterface $child) => $child->getCanonicalId(), $elements)) {
@@ -1155,7 +1155,7 @@ class NestedElementManager extends Component
         $restoring = $target->updatingFromDerivative && $target->dateDeleted !== null;
         if ($restoring) {
             $elements = $this->nestedElementQuery($source)->drafts(null)->canonicalsOnly()->savedDraftsOnly()
-                ->status(null)->trashed(null)->limit(null);
+                ->status(null)->trashed(null);
         } else {
             $elements = $this->getValue($source, true);
         }
