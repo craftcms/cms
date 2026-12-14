@@ -281,6 +281,12 @@ export function nestedElementReorderedIds(
   return [...remaining.slice(0, index), ...ids, ...remaining.slice(index)];
 }
 
+export function hasValidationErrors(element: NestedElement): boolean {
+  return normalizeClass(element.cardAttributes?.class)
+    .split(/\s+/)
+    .includes('error');
+}
+
 export function markInvalidElements<Entry extends NestedElement>(
   elements: Entry[],
   invalidIds: number[]

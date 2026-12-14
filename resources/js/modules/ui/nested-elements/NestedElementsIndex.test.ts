@@ -1,4 +1,4 @@
-import {createApp, h, nextTick, provide} from 'vue';
+import {createApp, h, nextTick, provide, shallowRef} from 'vue';
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import type {ActionItemButton} from '@/common/types';
 import {
@@ -180,6 +180,7 @@ describe('NestedElementsIndex', () => {
     });
 
     const owner = {
+      invalidElementIds: shallowRef<number[]>([]),
       prepare: vi.fn<() => Promise<NestedOwnerContext>>(async () => ({
         ownerId: 91,
         ownerIsDerivative: true,
@@ -279,6 +280,30 @@ describe('NestedElementsIndex', () => {
       }
     }
   );
+
+  it('clears only corrected entries on a prevalidated refresh of a deferred tab', async () => {
+    const {root, owner} = mount({
+      pages: [
+        [element(11), element(12, {}, {cardAttributes: {class: ['error']}})],
+        [element(13)],
+      ],
+    });
+    owner.invalidElementIds.value = [11, 12, 13];
+    await nextTick();
+    expect(root.querySelectorAll('[data-nested-id].error')).toHaveLength(2);
+
+    button(root, 'Refresh').click();
+    await vi.waitFor(() => expect(indexRequests()).toHaveLength(1));
+    await waitForIdle(root);
+    expect(
+      root.querySelector('[data-nested-id="11"] [aria-label="Error"]')
+    ).toBeNull();
+    expect(
+      root.querySelector('[data-nested-id="12"] [aria-label="Error"]')
+    ).not.toBeNull();
+    expect(owner.invalidElementIds.value).toEqual([12, 13]);
+    expect(indexRequests()[0]?.prevalidate).toBe(true);
+  });
 
   it('selects visible table rows by their IDs and clears selection on page change', async () => {
     vi.stubGlobal(

@@ -7,7 +7,6 @@
     computed,
     h,
     inject,
-    normalizeClass,
     ref,
     shallowRef,
     watch,
@@ -31,6 +30,7 @@
   import NestedElementsCreateButton from './NestedElementsCreateButton.vue';
   import {useNestedElementsControl} from './nested-elements-context';
   import {
+    hasValidationErrors,
     nestedCreateChoices,
     nestedIndexParams,
     nestedOwnerParams,
@@ -87,6 +87,7 @@
 
   queryState = useNestedElementsQuery({
     props: () => effectiveControl.value,
+    invalidElementIds,
     busy,
     error,
     onLoaded: async () => {
@@ -371,9 +372,7 @@
         attrs: (row) => ({'data-nested-id': row.id}),
         hasErrors: (row) =>
           invalidElementIds.includes(Number(row.id)) ||
-          normalizeClass((row as NestedIndexElement).cardAttributes?.class)
-            .split(/\s+/)
-            .includes('error'),
+          hasValidationErrors(row as NestedIndexElement),
       }"
     >
       <template #toolbar-actions>
