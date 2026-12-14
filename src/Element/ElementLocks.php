@@ -9,7 +9,6 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\DatabaseTransactionRecord;
-use Illuminate\Database\DatabaseTransactionsManager;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -140,7 +139,7 @@ class ElementLocks
     {
         $connection = DB::connection()->getName();
 
-        return app(DatabaseTransactionsManager::class)
+        return app('db.transactions')
             ->callbackApplicableTransactions()
             ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
     }
