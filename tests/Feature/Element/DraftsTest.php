@@ -201,6 +201,45 @@ it('merges canonical changes saved after the draft loaded its canonical element'
     expect($draft->title)->toBe('Newer canonical title');
 });
 
+it('keeps canonical changes saved after the draft loaded its canonical element when applying the draft', function () {
+    actingAs(User::findOne());
+    Date::setTestNow('2026-12-01 12:00:00');
+    Entry::factory()->createElement(['title' => 'Canonical title', 'slug' => 'canonical-slug']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->slug = 'draft-slug';
+    Elements::saveElement($draft);
+    $draft->getCanonical(true);
+    $draft->getCanonical();
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $element->title = 'Newer canonical title';
+    Elements::saveElement($element);
+
+    $this->drafts->applyDraft($draft);
+
+    $canonical = EntryElement::find()->id($element->id)->one();
+    expect($canonical->title)->toBe('Newer canonical title')
+        ->and($canonical->slug)->toBe('draft-slug');
+});
+
+it('merges canonical changes into a draft of an archived element', function () {
+    Date::setTestNow('2026-12-01 12:00:00');
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $element->archived = true;
+    Elements::saveElement($element);
+    $draft = $this->drafts->createDraft($element);
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $element->title = 'Newer canonical title';
+    Elements::saveElement($element);
+
+    Elements::mergeCanonicalChanges($draft);
+
+    expect($draft->title)->toBe('Newer canonical title');
+});
+
 it('waits for the canonical element’s lock before merging its changes into a draft', function () {
     Sleep::fake(syncWithCarbon: true);
     Entry::factory()->createElement(['title' => 'Canonical title']);

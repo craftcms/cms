@@ -317,10 +317,14 @@ readonly class Drafts
      */
     public function applyDraft(ElementInterface $draft, array $newAttributes = []): ElementInterface
     {
-        return app(ElementLocks::class)->withLock(
-            $draft->getCanonicalId(),
-            fn () => $this->applyDraftWithWorkflow($draft, $newAttributes),
-        );
+        return app(ElementLocks::class)->withLock($draft->getCanonicalId(), function () use ($draft, $newAttributes) {
+            // The canonical element may have been saved since the draft loaded it
+            if ($draft instanceof Element) {
+                $draft->forgetCanonicalState();
+            }
+
+            return $this->applyDraftWithWorkflow($draft, $newAttributes);
+        });
     }
 
     /**
