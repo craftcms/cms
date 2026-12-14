@@ -2106,6 +2106,7 @@ return [
     'Job restarted.' => 'Jobb startet på nytt.',
     'Job retried.' => 'Jobb forsøkt kjørt på nytt.',
     'Job' => 'Jobb',
+    'Keep' => 'Behold',
     'Keep all' => 'Behold alle',
     'Keep both' => 'Behold begge',
     'Keep me signed in' => 'Forbli innlogget',

@@ -26,6 +26,7 @@ use CraftCms\Cms\Filesystem\Uploads;
 use CraftCms\Cms\Http\Controllers\Assets\UploadSessionController;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Images as ImagesFacade;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -403,6 +404,40 @@ describe('what the uploader read from the file', function () {
         expect(Asset::findOne($copy['assetId'])->volumeId)->toBeNull()
             ->and(array_column($staged['duplicates'], 'id'))->toBe([$original['assetId']])
             ->and(array_column($copy['duplicates'], 'id'))->toBe([$original['assetId']]);
+    });
+
+    it('gives the details to compare copies by', function () {
+        $subfolder = VolumeFolder::factory()->create([
+            'volumeId' => $this->volume->id,
+            'parentId' => $this->folder->id,
+            'name' => 'Harbor',
+            'path' => 'Harbor/',
+        ]);
+        $original = ($this->uploadImage)(['folderId' => $subfolder->id]);
+        AssetModel::findOrFail($original['assetId'])->sites()->updateExistingPivot(Sites::getPrimarySite()->id, ['alt' => 'Boats moored at dawn']);
+        $copy = ($this->uploadImage)(['folderId' => $this->folder->id]);
+        $duplicate = $copy['duplicates'][0];
+        $luminance = fn (int $id): ?array => Asset::find()->id($id)->one()->analysis?->colors?->luminance;
+
+        expect($duplicate)->toMatchArray([
+            'id' => $original['assetId'],
+            'filename' => 'photo.png',
+            'width' => 13,
+            'height' => 17,
+            'size' => AssetModel::findOrFail($original['assetId'])->size,
+            'extension' => 'png',
+            'location' => "{$this->volume->name} / Harbor",
+            'uploader' => User::findOne()->getName(),
+            'alt' => 'Boats moored at dawn',
+        ])
+            ->and($duplicate['size'])->toBeGreaterThan(0)
+            ->and($duplicate['dateCreated'])->toBeString()->not->toBeEmpty()
+            // Thumbnails are served for volumes without public URLs too
+            ->and($this->volume->hasUrls)->toBeFalse()
+            ->and($duplicate['thumbUrl'])->toBeString()->not->toBeEmpty()
+            // How light each image is, which the comparison's slider is drawn for
+            ->and($duplicate['luminance'])->not->toBeEmpty()->toEqual($luminance($original['assetId']))
+            ->and($copy['luminance'])->not->toBeEmpty()->toEqual($luminance($copy['assetId']));
     });
 
     it('only lists copies the uploader can view', function () {
