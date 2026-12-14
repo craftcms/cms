@@ -12,7 +12,6 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\Requests\ElementIndexRequest;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
-use CraftCms\Cms\Support\Facades\Conditions;
 use CraftCms\Cms\Ui\Controls\Choice;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\Rule;
@@ -180,7 +179,7 @@ readonly class ElementSourcesController
                 if ($isCustom) {
                     $sourceConfig += [
                         'label' => $postedSettings['label'],
-                        'condition' => Conditions::createCondition($postedSettings['condition'])->getConfig(),
+                        'condition' => $elementSources->createSourceCondition($elementType, $postedSettings['condition'])->getConfig(),
                     ];
 
                     if (isset($postedSettings['sites']) && ! self::isAllScope($postedSettings['sites'])) {
