@@ -10,6 +10,7 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\If_\RemoveDeadIfBlockRector;
+use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
 use Rector\DeadCode\Rector\Plus\RemoveDeadZeroAndOneOperationRector;
 use Rector\DeadCode\Rector\Return_\RemoveDeadConditionAboveReturnRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
@@ -84,6 +85,9 @@ return RectorConfig::configure()
             __DIR__ . '/tests/unit/web/UserTest.php',
         ],
 
+        // keeps explicit null args
+        RemoveNullArgOnNullDefaultParamRector::class,
+
         // PHPStan needs the @var hint inside the case
         ChangeSwitchToMatchRector::class => [
             __DIR__ . '/src/elements/Entry.php',
@@ -122,8 +126,7 @@ return RectorConfig::configure()
     ->withCache(cacheClass: FileCacheStorage::class)
     ->withPhpSets(php80: true)
     ->withTypeCoverageLevel(6)
-    ->withDeadCodeLevel(30)
-    ->withPreparedSets(phpunitCodeQuality: true)
+    ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
     ->withRules([
         ClassOnObjectRector::class,
         ArrayToFirstClassCallableRector::class,
