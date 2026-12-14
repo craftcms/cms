@@ -349,6 +349,23 @@ describe('useNestedElementsQuery', () => {
     expect([...invalidElementIds.value]).toEqual([29, 31]);
   });
 
+  it('keeps new warnings when an earlier refresh finishes loading assets', async () => {
+    const invalidElementIds = ref(new Set([29]));
+    const state = setup({invalidElementIds});
+    const assets = deferred<void>();
+    ui.appendHeadHtml.mockClear().mockReturnValueOnce(assets.promise);
+    ui.post.mockResolvedValueOnce({data: payload()});
+    const earlier = state.load();
+    await vi.waitFor(() => expect(ui.appendHeadHtml).toHaveBeenCalledOnce());
+
+    invalidElementIds.value = new Set([29]);
+    ui.post.mockResolvedValueOnce({data: payload({data: []})});
+    await state.load();
+    assets.resolve();
+    await earlier;
+    expect([...invalidElementIds.value]).toEqual([29]);
+  });
+
   it('surfaces request failures and applies response assets before notifying the owner', async () => {
     ui.post.mockRejectedValueOnce(new Error('Connection lost'));
     const state = setup();

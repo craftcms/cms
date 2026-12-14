@@ -123,15 +123,7 @@ export function useNestedElementsQuery(options: {
     exportElements: exportElements,
     rowReorder: options.rowReorder,
     columns: options.columns,
-    onLoaded: async (payload, query) => {
-      // Sibling indexes share a set until the next submission replaces it.
-      if (submittedIds?.size) {
-        for (const row of payload.data) {
-          if (!hasValidationErrors(row)) {
-            submittedIds.delete(Number(row.id));
-          }
-        }
-      }
+    onLoaded: async (_payload, query) => {
       appliedQuery = query;
       preferredSort = normalizeSort(query.sort, {withoutScore: true});
       options.error.value = '';
@@ -145,6 +137,24 @@ export function useNestedElementsQuery(options: {
     },
   });
   const index = embedded.model;
+
+  // Only the latest request updates the payload. Reconcile it before onLoaded
+  // awaits assets, while submittedIds still belongs to that request.
+  watch(
+    index.payload,
+    ({data}) => {
+      const ids = submittedIds;
+      if (!ids?.size) {
+        return;
+      }
+      for (const row of data) {
+        if (!hasValidationErrors(row)) {
+          ids.delete(Number(row.id));
+        }
+      }
+    },
+    {flush: 'sync'}
+  );
 
   index.restore();
 
