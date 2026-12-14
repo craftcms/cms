@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
+use CraftCms\Cms\Element\Events\ElementsEagerLoading;
+use CraftCms\Cms\Element\Exporters\Expanded;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -19,7 +21,9 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * @param  list<array<string, string>>  $values
@@ -307,6 +311,147 @@ it('leaves link types with their own element query to them', function () {
     expect(Entry::find()->id($owner->id)->with(['link'])->one()->link->getElement())->toBeNull();
 
     app(LinkTypes::class)->remove(SlugScopedEntryLinkType::class);
+});
+
+it('loads the other links’ elements when a link is first read', function (Closure $read) {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $ids = linkOwnerIds(array_map(entryLink(...), $targets));
+    $owners = Entry::find()->id($ids)->fixedOrder()->all();
+
+    $read($owners[0]->link);
+    DB::table(Table::ELEMENTS)->where('id', $targets[1]->id)->delete();
+
+    expect($owners[1]->link->getElement()?->id)->toBe($targets[1]->id);
+})->with([
+    'getElement()' => [fn (LinkData $link) => $link->getElement()],
+    'getUrl()' => [fn (LinkData $link) => $link->getUrl()],
+    'getValue()' => [fn (LinkData $link) => $link->getValue()],
+    'getLabel()' => [fn (LinkData $link) => $link->getLabel()],
+    'getFilename(false)' => [fn (LinkData $link) => $link->getFilename(false)],
+]);
+
+it('resolves eager-loaded and lazily loaded links to the same site', function (array $with) {
+    $primarySite = Sites::getCurrentSite();
+    $site = Site::factory()->create();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($site)->create();
+    $multiSiteTarget = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    Elements::saveElement($multiSiteTarget);
+    $primarySiteTarget = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([
+        ['type' => 'entry', 'value' => "{entry:$multiSiteTarget->id@$primarySite->id:url}"],
+        ['type' => 'entry', 'value' => "{entry:$multiSiteTarget->id@$site->id:url}"],
+        ['type' => 'entry', 'value' => "{entry:$multiSiteTarget->id:url}"],
+        ['type' => 'entry', 'value' => "{entry:$primarySiteTarget->id:url}"],
+    ]);
+    Sites::setCurrentSite($site->id);
+
+    try {
+        $owners = Entry::find()->id($ids)->siteId($primarySite->id)->fixedOrder()->with($with)->all();
+        $resolved = array_map(function (Entry $owner) {
+            $element = $owner->link->getElement();
+
+            return [$element?->id, $element?->siteId];
+        }, $owners);
+    } finally {
+        Sites::setCurrentSite($primarySite->id);
+    }
+
+    expect($resolved)->toBe([
+        [$multiSiteTarget->id, $primarySite->id],
+        [$multiSiteTarget->id, $site->id],
+        [$multiSiteTarget->id, $site->id],
+        [$primarySiteTarget->id, $primarySite->id],
+    ]);
+})->with([
+    'lazily loaded' => [[]],
+    'eager-loaded' => [['link']],
+]);
+
+it('leaves the links of other field layout providers alone', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    [$ownerA] = linkOwnerIds([entryLink($targets[0])]);
+    [$ownerB] = linkOwnerIds([entryLink($targets[1])]);
+    $typeA = Entry::find()->id($ownerA)->one()->getType()->handle;
+    $owners = Entry::find()->id([$ownerA, $ownerB])->fixedOrder()->with(["$typeA:link"])->all();
+
+    expect($owners[1]->link->getElement()?->id)->toBe($targets[1]->id)
+        ->and(new EntryLinkType()->element(entryLink($targets[1])['value'])?->id)->toBe($targets[1]->id)
+        ->and($owners[0]->link->getElement()?->id)->toBe($targets[0]->id);
+});
+
+it('keeps the other links’ nested elements when a missing link is read', function () {
+    $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
+    $deleted = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([...array_map(entryLink(...), $targets), entryLink($deleted)]);
+    Elements::deleteElement($deleted, true);
+    $owners = Entry::find()->id($ids)->fixedOrder()->with(['link.authors'])->all();
+
+    expect($owners[2]->link->getElement())->toBeNull();
+
+    DB::enableQueryLog();
+
+    expect($owners[0]->link->getElement()->getAuthors())->toBe([])
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
+it('provides eager-loaded links’ reference targets', function () {
+    $target = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([entryLink($target), entryLink($target)]);
+    $owners = Entry::find()->id($ids)->with(['link'])->all();
+    $field = $owners[0]->getFieldLayout()->getFieldByHandle('link');
+    DB::table(Table::ELEMENTS)->where('id', $target->id)->delete();
+
+    expect($field->getReferenceTargetIds($owners[0]))->toBe([$target->id]);
+});
+
+it('localizes eager-loaded links when they propagate to another site', function () {
+    $site = Site::factory()->create();
+    $entryType = EntryType::factory()->create();
+    $section = Section::factory()->withEntryTypes($entryType)->withSites($site)->create();
+    $target = EntryModel::factory()->forSection($section)->forEntryType($entryType)->createElement();
+    Elements::saveElement($target);
+    $first = EntryModel::factory()
+        ->withField('link', Link::class, ['types' => ['entry', 'url'], 'translationMethod' => 'site'], value: entryLink($target))
+        ->createElementWithFields()
+        ->element;
+    $second = Elements::duplicateElement($first);
+    BaseElementLinkType::forgetFetchedElements();
+    $source = Entry::find()->id([$first->id, $second->id])->fixedOrder()->with(['link'])->all()[0];
+    $owner = clone $source;
+    $owner->siteId = $site->id;
+    $owner->propagating = true;
+    $owner->propagateAll = true;
+    $owner->propagatingFrom = $source;
+
+    $localized = $source->getFieldLayout()->getFieldByHandle('link')->normalizeValue($source->link, $owner);
+
+    expect($localized->serialize()['value'])->toBe("{entry:$target->id@$site->id:url}");
+});
+
+it('restores links serialized before eager-loading', function () {
+    $payload = 'O:32:"CraftCms\Cms\Field\Data\LinkData":13:{s:9:"urlSuffix";N;s:6:"target";s:6:"_blank";s:5:"title";N;s:5:"class";N;s:2:"id";N;s:3:"rel";N;s:9:"ariaLabel";N;s:8:"download";b:0;s:39:"~CraftCms\Cms\Field\Data\LinkData~label";s:7:"Example";s:42:"~CraftCms\Cms\Field\Data\LinkData~filename";N;s:47:"~CraftCms\Cms\Field\Data\LinkData~elementLoader";N;s:39:"~CraftCms\Cms\Field\Data\LinkData~value";s:19:"https://example.com";s:42:"~CraftCms\Cms\Field\Data\LinkData~linkType";O:32:"CraftCms\Cms\Field\LinkTypes\Url":4:{s:41:"~CraftCms\Cms\Component\Component~_errors";N;s:21:"allowRootRelativeUrls";b:0;s:12:"allowAnchors";b:0;s:18:"allowCustomSchemes";b:0;}}';
+    $link = unserialize(str_replace('~', "\0", $payload));
+
+    expect($link)->toBeInstanceOf(LinkData::class)
+        ->and($link->getValue())->toBe('https://example.com')
+        ->and($link->getType())->toBe('url')
+        ->and($link->getLabel())->toBe('Example')
+        ->and($link->target)->toBe('_blank');
+});
+
+it('doesn’t eager-load linked elements for expanded exports', function () {
+    $target = EntryModel::factory()->createElement();
+    $ids = linkOwnerIds([entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
+    $handles = [];
+    Event::listen(ElementsEagerLoading::class, function (ElementsEagerLoading $event) use (&$handles) {
+        array_push($handles, ...array_map(fn (EagerLoadPlan $plan) => $plan->handle, $event->with));
+    });
+
+    $data = new Expanded()->export(Entry::find()->id($ids)->fixedOrder());
+
+    expect($handles)->not->toContain('link')
+        ->and(array_map(fn (array $row) => $row['link']['value'], $data))->toBe([entryLink($target)['value'], 'https://example.com']);
 });
 
 class SlugScopedEntryLinkType extends EntryLinkType
