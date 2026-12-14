@@ -3,8 +3,11 @@ import './components/cp-messages';
 import {Notification} from './notification';
 import {listedShortcuts} from '@/common/shortcuts';
 import '@/test/plugin-dialog';
+import {iconSvg} from '@/common/craft/icon-svg';
 
-vi.mock('@/common/craft/icon-svg', () => ({iconSvg: async () => null}));
+vi.mock('@/common/craft/icon-svg', () => ({
+  iconSvg: vi.fn(async () => null),
+}));
 vi.mock('@/modules/element-thumb-loader/globals', () => ({
   loadElementThumbs: () => {},
 }));
@@ -217,6 +220,39 @@ describe('Notification', () => {
         .getAttribute('label')
     ).toBe('Error');
     expect(announced()).toEqual(['Error: This file extension is not allowed.']);
+  });
+
+  it('keeps the icon of the type it became last, whichever icon loads first', async () => {
+    const notification = await shown('notice', 'photo.png', {
+      icon: 'info',
+      iconLabel: 'Notice',
+      announce: false,
+      persist: true,
+    });
+    const svg = (name: string) => {
+      const element = document.createElementNS(
+        'http://www.w3.org/2000/svg',
+        'svg'
+      );
+      element.dataset.icon = name;
+      return element;
+    };
+    let loadAlert!: (svg: SVGSVGElement) => void;
+    vi.mocked(iconSvg)
+      .mockImplementationOnce(
+        () => new Promise((resolve) => (loadAlert = resolve))
+      )
+      .mockImplementationOnce(async () => svg('info'));
+
+    // Failed, then retried before the error icon arrived
+    const failed = notification.setType('error');
+    await notification.setType('notice');
+    loadAlert(svg('alert'));
+    await failed;
+
+    const icon = notification.element!.querySelector('.notification-icon')!;
+    expect(icon.getAttribute('label')).toBe('Notice');
+    expect(icon.querySelector('svg')?.dataset.icon).toBe('info');
   });
 
   it('closes itself after the notification duration, but not errors', async () => {

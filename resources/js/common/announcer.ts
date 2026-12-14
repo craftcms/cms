@@ -193,22 +193,24 @@ function topLayer(): Element | null {
 /**
  * `craft-dialog`s in the order they opened, which isn't their order in the
  * page: one added at startup, such as the session timeout prompt, can open
- * above one added later.
+ * above one added later. Held weakly, since a dialog removed while open, as
+ * `Modal.vue` removes its own, closes off the page where `craft-hide` doesn't
+ * reach this document.
  */
-const openedDialogs: Element[] = [];
+let openedDialogs: WeakRef<Element>[] = [];
 
 if (typeof document !== 'undefined') {
   const forget = (dialog: Element) => {
-    const index = openedDialogs.indexOf(dialog);
-    if (index !== -1) {
-      openedDialogs.splice(index, 1);
-    }
+    openedDialogs = openedDialogs.filter((ref) => {
+      const element = ref.deref();
+      return element !== undefined && element !== dialog && element.isConnected;
+    });
   };
   // Fired by the dialog itself, which `composedPath()` finds in a shadow root
   document.addEventListener('craft-show', (event) => {
     const dialog = event.composedPath()[0] as Element;
     forget(dialog);
-    openedDialogs.push(dialog);
+    openedDialogs.push(new WeakRef(dialog));
   });
   document.addEventListener('craft-hide', (event) => {
     forget(event.composedPath()[0] as Element);
@@ -224,7 +226,10 @@ function topDialog(): Element | null {
     element.isConnected &&
     element.hasAttribute('open') &&
     isModalDialog(element);
-  const opened = [...openedDialogs].reverse().find(isOpen);
+  const opened = openedDialogs
+    .map((ref) => ref.deref())
+    .reverse()
+    .find((element) => element !== undefined && isOpen(element));
 
   // Ones that opened without telling us, such as before this module loaded,
   // by their order in the page

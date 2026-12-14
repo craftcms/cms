@@ -265,7 +265,8 @@ export class Notification {
     if (element) {
       element.setAttribute('label', this.settings.iconLabel);
       const svg = await iconSvg(icon).catch(() => null);
-      if (svg) {
+      // Unless it became another type while the icon loaded
+      if (svg && this.type === type) {
         element.replaceChildren(svg);
       }
     }
