@@ -17,6 +17,7 @@ use CraftCms\Cms\Asset\AssetFileKinds;
 use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Asset\AssetUploads;
 use CraftCms\Cms\Asset\Events\AssetUrlResolving;
+use CraftCms\Cms\Asset\Events\AssetUrlsBySizeResolving;
 use CraftCms\Cms\Asset\Events\VolumeConfigPreparing;
 use CraftCms\Cms\Asset\Exceptions\AssetTransformException;
 use CraftCms\Cms\Cms;
@@ -192,6 +193,7 @@ class Yii2ServiceProvider extends ServiceProvider
             $event->handled = true;
         });
         Event::listen(AssetUrlResolving::class, [LegacyAssetTransforms::class, 'handleUrlResolving']);
+        Event::listen(AssetUrlsBySizeResolving::class, [LegacyAssetTransforms::class, 'handleUrlsBySizeResolving']);
         $this->app->scoped(Gql::class, LegacyGql::class);
         $this->app->scoped(SystemMessages::class, LegacySystemMessages::class);
         $this->app->scoped(UserPermissions::class, LegacyUserPermissions::class);
