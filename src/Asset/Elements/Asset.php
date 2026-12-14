@@ -563,11 +563,9 @@ class Asset extends Element
         $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
 
         if (! empty($sourceIds)) {
-            $currentSites = array_flip(self::find()
-                ->status(null)
-                ->id($sourceIds)
-                ->site('*')
-                ->pluck('elements_sites.siteId')
+            $currentSites = array_flip(DB::table(Table::ELEMENTS_SITES)
+                ->whereIn('elementId', $sourceIds)
+                ->pluck('siteId')
                 ->all());
         }
 

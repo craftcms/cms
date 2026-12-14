@@ -120,6 +120,19 @@ it('only saves assets to the sites they are assigned to in volumes with custom p
         ->and(assetPropagationSiteIds($asset))->toBe([$this->primarySite->id, $this->secondSite->id]);
 });
 
+it('keeps custom site assignments when saving an archived asset', function () {
+    $asset = assetPropagationAsset(assetPropagationVolume(PropagationMethod::Custom));
+    $siteIds = [$this->primarySite->id, $this->secondSite->id];
+    $asset->setEnabledForSite(array_fill_keys($siteIds, true));
+    expect(Elements::saveElement($asset))->toBeTrue();
+    DB::table(Table::ELEMENTS)->where('id', $asset->id)->update(['archived' => true]);
+
+    $archived = Asset::find()->archived()->id($asset->id)->one();
+    expect(assetPropagationSiteIds($archived))->toBe($siteIds);
+    expect(Elements::saveElement($archived))->toBeTrue()
+        ->and(assetPropagationSiteIds($archived))->toBe($siteIds);
+});
+
 it('finds assets by ID in other sites', function () {
     $volume = assetPropagationVolume(PropagationMethod::Custom);
     $folder = VolumeFolderModel::factory()->create(['volumeId' => $volume->id]);
