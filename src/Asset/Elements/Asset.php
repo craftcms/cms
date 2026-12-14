@@ -4076,7 +4076,7 @@ CSS,
             DB::afterCommit(fn () => $temp->delete($backup));
         }
 
-        DB::afterRollBack(function () use ($source, $from, $sourceVisibility, $destination, $to, $destinationVisibility, $temp, $backup) {
+        AssetsService::onOverwriteRollback(function () use ($source, $from, $sourceVisibility, $destination, $to, $destinationVisibility, $temp, $backup) {
             if (! $source->exists($from)) {
                 $this->copyFileBetweenDisks($destination, $to, $source, $from, $sourceVisibility);
             }

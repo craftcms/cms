@@ -19,6 +19,7 @@ use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Utils;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToMoveFile;
@@ -144,6 +145,36 @@ describe('moveAsset', function () {
                 ->and($trash->get("$target->id.png"))->toBe('original');
         }
     })->with(['indexed', 'unindexed', 'vacant']);
+
+    it('restores all files and records when chained forced moves roll back', function () {
+        $disk = Storage::fake('test-disk');
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);
+        $assets = [];
+        foreach (['a.txt', 'b.txt', 'c.txt'] as $name) {
+            $assets[$name] = $factory->createElement(['filename' => $name, 'kind' => 'text']);
+            $disk->put($name, "original $name");
+        }
+
+        DB::beginTransaction();
+        try {
+            foreach (['b.txt', 'c.txt'] as $name) {
+                postJson(action([ActionController::class, 'moveAsset']), [
+                    'assetId' => $assets['a.txt']->id,
+                    'filename' => $name,
+                    'force' => true,
+                ])->assertOk();
+                expect($disk->get($name))->toBe('original a.txt');
+            }
+            $disk->assertMissing(['a.txt', 'b.txt']);
+        } finally {
+            DB::rollBack();
+        }
+
+        foreach ($assets as $name => $asset) {
+            expect($disk->get($name))->toBe("original $name")
+                ->and(Asset::findOne($asset->id)?->getPath())->toBe($name);
+        }
+    });
 
     it('overwrites the indexed path when the requested name differs only in case', function (string $stored, string $requested) {
         $disk = Storage::fake('test-disk');

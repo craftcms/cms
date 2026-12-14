@@ -65,6 +65,9 @@ class Assets
     /** @var array<string, DatabaseTransactionRecord> */
     private array $reservedDestinations = [];
 
+    /** @var WeakMap<DatabaseTransactionRecord, list<Closure>> */
+    private WeakMap $overwriteRollbacks;
+
     /** @var array<int|string, VolumeFolder> */
     private array $userTempFolders = [];
 
@@ -82,6 +85,7 @@ class Assets
         private readonly AssetTransformers $assetTransformers,
     ) {
         $this->preloadedThumbUrls = new WeakMap;
+        $this->overwriteRollbacks = new WeakMap;
     }
 
     /**
@@ -248,6 +252,27 @@ class Assets
         DB::afterCommit($lock->release(...));
     }
 
+    private function rootTransaction(): ?DatabaseTransactionRecord
+    {
+        $connection = DB::connection()->getName();
+
+        return app('db.transactions')->callbackApplicableTransactions()
+            ->first(fn (DatabaseTransactionRecord $record) => $record->connection === $connection);
+    }
+
+    /** @internal */
+    public function onOverwriteRollback(Closure $restore): void
+    {
+        // Laravel rolls back sibling saves in registration order. For A → B → C, restore B before A.
+        $transaction = $this->rootTransaction();
+        $this->overwriteRollbacks[$transaction] ??= [];
+        $this->overwriteRollbacks[$transaction][] = $restore;
+        DB::afterRollBack(function () use ($transaction) {
+            $restore = array_pop($this->overwriteRollbacks[$transaction]);
+            $restore();
+        });
+    }
+
     /** @internal Returns the cleanup to run when the element save finishes. */
     public function reserveSaveDestinations(AssetRules $rules): ?Closure
     {
@@ -256,9 +281,7 @@ class Assets
             return null;
         }
 
-        $connection = DB::connection()->getName();
-        $transaction = app('db.transactions')->callbackApplicableTransactions()
-            ->first(fn (DatabaseTransactionRecord $record) => $record->connection === $connection);
+        $transaction = $this->rootTransaction();
         $locks = [];
         $rules->lockDestination = function (string $filename, VolumeFolder $folder) use ($transaction, &$locks): bool {
             $key = $this->destinationKey($folder, $filename);
