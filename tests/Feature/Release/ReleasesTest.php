@@ -51,6 +51,7 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -920,6 +921,49 @@ it('waits outside the publication transaction for the locks of elements nested i
     expect($published->status)->toBe(ReleaseStatus::Published)
         ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title')
         ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel, $baseTransactionLevel]);
+});
+
+it('doesn’t publish a release when a nested element’s lock expires while publication waits for another lock', function () {
+    // Locks are taken in ID order, so the nested element's lock is taken before its owner's
+    $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
+    $release = $this->releases->create('Expiring release', null, $this->actor);
+    $this->releases->attach($release, releaseDraft($canonical, 'Release title', $this->actor), $this->actor);
+
+    $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, $nested) {
+        // The nested element's lock expires, and another process takes it
+        $this->travel(61)->seconds();
+        expect(Cache::lock("element:$nested->id", 15, 'other-process')->get())->toBeTrue();
+        $lock->release();
+    });
+
+    expect(fn () => $this->releases->publish($release, $this->actor))->toThrow(LockTimeoutException::class);
+
+    expect($release->fresh()->status)->not->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Original title');
+});
+
+it('rolls back a release publication when a nested element’s lock expires before it commits', function () {
+    $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
+    $release = $this->releases->create('Expiring release', null, $this->actor);
+    $this->releases->attach($release, releaseDraft($canonical, 'Release title', $this->actor), $this->actor);
+
+    Event::listen(CraftCms\Cms\Element\Events\DraftApplied::class, function () use ($nested) {
+        // The nested element's lock expires while the draft is applied, and another process takes it
+        $this->travel(61)->seconds();
+        expect(Cache::lock("element:$nested->id", 15, 'other-process')->get())->toBeTrue();
+    });
+
+    expect(fn () => $this->releases->publish($release, $this->actor))->toThrow(LockTimeoutException::class);
+
+    expect($release->fresh()->status)->toBe(ReleaseStatus::Failed)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Original title');
 });
 
 it('records release publication in the activity of each published entry', function () {

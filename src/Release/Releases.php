@@ -537,7 +537,7 @@ class Releases
         $draftId = $this->draftId($draft);
 
         try {
-            return $this->withElementLocks([$draft->getCanonicalId()], fn (): mixed => DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply): mixed {
+            return $this->withElementLocks([$draft->getCanonicalId()], fn (Closure $ensureLocksHeld): mixed => DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply, $ensureLocksHeld): mixed {
                 $release = $this->lockRelease($releaseId);
                 $this->ensureEditable($release);
                 $item = ReleaseItem::query()
@@ -566,6 +566,7 @@ class Releases
 
                 $item->delete();
                 $this->unscheduleIfEmpty($release);
+                $ensureLocksHeld();
 
                 return $response;
             }));
@@ -611,7 +612,7 @@ class Releases
                 ->filter()->map(fn ($id): int => (int) $id)->all();
 
             try {
-                return $this->withElementLocks($canonicalIds, fn (): array => $this->publishLockedRelease($release, $scheduledExecution, $actor, $canonicalIds));
+                return $this->withElementLocks($canonicalIds, fn (Closure $ensureLocksHeld): array => $this->publishLockedRelease($release, $scheduledExecution, $actor, $canonicalIds, $ensureLocksHeld));
             } catch (ReleasePublicationRetry) {
                 continue;
             }
@@ -622,11 +623,12 @@ class Releases
 
     /**
      * @param  int[]  $canonicalIds  the members whose locks are held
+     * @param  Closure(): void  $ensureLocksHeld  throws if a lock expired before the publication finished
      * @return array{Release|null, Release|null, Throwable|null}
      */
-    private function publishLockedRelease(Release $release, bool $scheduledExecution, ?CraftUser $actor, array $canonicalIds): array
+    private function publishLockedRelease(Release $release, bool $scheduledExecution, ?CraftUser $actor, array $canonicalIds, Closure $ensureLocksHeld): array
     {
-        return DB::transaction(function () use ($release, $scheduledExecution, $actor, $canonicalIds): array {
+        return DB::transaction(function () use ($release, $scheduledExecution, $actor, $canonicalIds, $ensureLocksHeld): array {
             $release = $this->lockRelease($release->id);
             if ($scheduledExecution && $release->status !== ReleaseStatus::Scheduled) {
                 throw new ReleaseNotDue(t('The release is no longer scheduled.'));
@@ -652,9 +654,12 @@ class Releases
             }
 
             try {
-                $publishedRelease = DB::transaction(
-                    fn (): Release => $this->executePublication($release, $items),
-                );
+                $publishedRelease = DB::transaction(function () use ($release, $items, $ensureLocksHeld): Release {
+                    $publishedRelease = $this->executePublication($release, $items);
+                    $ensureLocksHeld();
+
+                    return $publishedRelease;
+                });
 
                 return [$publishedRelease, null, null];
             } catch (Throwable $exception) {
@@ -1042,10 +1047,15 @@ class Releases
      * publications from deadlocking with each other. Once it holds them, it looks for nested elements again,
      * since a save may have added some while it waited, and starts over with those too.
      *
+     * The locks can expire while it waits for later ones, or while the callback runs, and nested element
+     * writes don’t take them again to notice. So it extends them all before calling the callback, and passes
+     * the callback a closure that extends them again, or throws if one expired. Call that closure just before
+     * the transaction commits.
+     *
      * @template T
      *
      * @param  array<int|null>  $canonicalIds
-     * @param  Closure(): T  $callback
+     * @param  Closure(Closure(): void): T  $callback
      * @return T
      */
     private function withElementLocks(array $canonicalIds, Closure $callback): mixed
@@ -1056,7 +1066,13 @@ class Releases
         for ($attempt = 0; $attempt < 3; $attempt++) {
             $nestedElementsChanged = false;
             $lockedIds = $ids;
-            $locked = function () use ($canonicalIds, $lockedIds, $callback, &$ids, &$nestedElementsChanged): mixed {
+            // Taking a lock this process already holds extends it, or throws if it expired
+            $ensureLocksHeld = function () use ($lockedIds): void {
+                foreach ($lockedIds as $id) {
+                    app(ElementLocks::class)->withLock($id, fn () => null);
+                }
+            };
+            $locked = function () use ($canonicalIds, $lockedIds, $callback, $ensureLocksHeld, &$ids, &$nestedElementsChanged): mixed {
                 $ids = $this->withNestedElementIds($canonicalIds);
                 if (array_diff($ids, $lockedIds)) {
                     $ids = array_values(array_unique([...$ids, ...$lockedIds]));
@@ -1065,7 +1081,9 @@ class Releases
                     throw new ReleasePublicationRetry;
                 }
 
-                return $callback();
+                $ensureLocksHeld();
+
+                return $callback($ensureLocksHeld);
             };
 
             rsort($lockedIds);
