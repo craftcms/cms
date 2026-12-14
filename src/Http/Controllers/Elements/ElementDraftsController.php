@@ -32,6 +32,7 @@ use CraftCms\Cms\Workflow\Enums\WorkflowStatus;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -495,13 +496,6 @@ class ElementDraftsController
 
         $elementToApply = $validateOnly ? $elementToSave : $element;
 
-        if (! $isUnpublishedDraft) {
-            $mutex = Cache::lock("element:$elementToApply->canonicalId", 15);
-            if (! $mutex->get()) {
-                abort(500, 'Could not acquire a lock to save the element.');
-            }
-        }
-
         $attributes = [];
 
         if ($this->request->exists('workflowRunId')) {
@@ -517,10 +511,8 @@ class ElementDraftsController
             $canonical = $this->drafts->applyDraft($elementToApply, $attributes);
         } catch (InvalidElementException $exception) {
             return new ElementResponse()->applyDraftFailure($exception->element);
-        } finally {
-            if (! $isUnpublishedDraft) {
-                $mutex->release();
-            }
+        } catch (LockTimeoutException) {
+            abort(500, 'Could not acquire a lock to save the element.');
         }
 
         $this->elementActivity->trackActivity($canonical, ElementActivityType::Save);

@@ -19,6 +19,7 @@ use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -192,11 +193,12 @@ readonly class Revisions
      * @return ElementInterface The new source element
      *
      * @throws InvalidElementException
+     * @throws LockTimeoutException if another process holds the source element’s lock
      * @throws Throwable
      */
     public function revertToRevision(ElementInterface $revision, int $creatorId): ElementInterface
     {
-        return DB::transaction(function () use ($revision, $creatorId) {
+        return app(ElementLocks::class)->withLock($revision->getCanonicalId(), fn () => DB::transaction(function () use ($revision, $creatorId) {
             $canonical = $revision->getCanonical();
 
             event(new ElementRevertingToRevision(
@@ -228,6 +230,6 @@ readonly class Revisions
             ));
 
             return $newSource;
-        });
+        }));
     }
 }

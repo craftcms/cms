@@ -28,6 +28,7 @@ use CraftCms\Cms\Workflow\Contracts\WorkflowableInterface;
 use CraftCms\Cms\Workflow\Workflows;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -311,9 +312,27 @@ readonly class Drafts
      * @param  array<string,mixed>  $newAttributes  Any attributes to apply to the canonical element
      * @return T The canonical element with the draft applied to it
      *
+     * @throws LockTimeoutException if another process holds the canonical element’s lock
      * @throws Throwable
      */
     public function applyDraft(ElementInterface $draft, array $newAttributes = []): ElementInterface
+    {
+        return app(ElementLocks::class)->withLock(
+            $draft->getCanonicalId(),
+            fn () => $this->applyDraftWithWorkflow($draft, $newAttributes),
+        );
+    }
+
+    /**
+     * @template T of ElementInterface
+     *
+     * @param  T  $draft
+     * @param  array<string,mixed>  $newAttributes
+     * @return T
+     *
+     * @throws Throwable
+     */
+    private function applyDraftWithWorkflow(ElementInterface $draft, array $newAttributes): ElementInterface
     {
         if (! $draft instanceof WorkflowableInterface || ! $this->workflows->requiresApproval($draft)) {
             return $this->applyDraftInternal($draft, $newAttributes);

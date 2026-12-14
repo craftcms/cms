@@ -14,7 +14,6 @@ use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * @since 6.0.0
@@ -30,6 +29,8 @@ readonly class UserInitiatedElementSave
 
     /**
      * The caller must authorize the element before applying user input and authorize the mutated state before calling this method.
+     *
+     * @throws LockTimeoutException if another process holds the element’s lock
      */
     public function save(
         ElementInterface $element,
@@ -44,40 +45,34 @@ readonly class UserInitiatedElementSave
 
         $isNotNew = (bool) $element->id;
         $requiresApproval = $this->workflows->requiresApproval($element);
-        $mutex = null;
-
-        if ($isNotNew) {
-            $mutex = Cache::lock("element:{$element->id}", 15);
-
-            if (! $mutex->get()) {
-                throw new LockTimeoutException("Could not acquire a lock to save the element: {$element->id}.");
-            }
-        }
 
         if ($element instanceof NestedElementInterface && property_exists($element, 'updateSearchIndexForOwner')) {
             $element->updateSearchIndexForOwner = true;
         }
 
         try {
-            if ($requiresApproval && ! $element->getIsDraft() && $isNotNew) {
-                $element = $this->drafts->createDraft($element, $actor->getCraftUserId());
-                $successful = true;
-            } elseif ($requiresApproval && ! $element->getIsDraft()) {
-                $successful = $this->drafts->saveElementAsDraft($element, $actor->getCraftUserId());
-            } else {
-                $successful = $this->elements->saveElement(
+            $successful = app(ElementLocks::class)->withLock($element, function () use (&$element, $requiresApproval, $isNotNew, $actor, $crossSiteValidate) {
+                if ($requiresApproval && ! $element->getIsDraft() && $isNotNew) {
+                    $element = $this->drafts->createDraft($element, $actor->getCraftUserId());
+
+                    return true;
+                }
+
+                if ($requiresApproval && ! $element->getIsDraft()) {
+                    return $this->drafts->saveElementAsDraft($element, $actor->getCraftUserId());
+                }
+
+                return $this->elements->saveElement(
                     $element,
                     crossSiteValidate: $crossSiteValidate,
                 );
-            }
+            });
         } catch (InvalidElementException $exception) {
             $element = $exception->element;
             $successful = false;
         } catch (UnsupportedSiteException $exception) {
             $element->errors()->add('siteId', $exception->getMessage());
             $successful = false;
-        } finally {
-            $mutex?->release();
         }
 
         if (! $successful) {
