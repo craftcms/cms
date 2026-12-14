@@ -1090,6 +1090,7 @@ class Fields extends Component
      * Creates a field layout from the given config.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public function createLayout(array $config): FieldLayout
     {
@@ -1279,6 +1280,9 @@ class Fields extends Component
         }
     }
 
+    /**
+     * @param array<string, mixed> $replacedFields
+     */
     private function updateElementCondition(?ElementConditionInterface $condition, array $replacedFields): void
     {
         if (!$condition) {
@@ -1434,6 +1438,7 @@ class Fields extends Component
      * Applies a field save to the database.
      *
      * @since 3.1.0
+     * @param array<string, mixed> $data
      */
     public function applyFieldSave(string $fieldUid, array $data, string $context): void
     {

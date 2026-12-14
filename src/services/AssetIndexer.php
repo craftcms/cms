@@ -140,6 +140,7 @@ class AssetIndexer extends Component
      * Start an indexing session for an array of volumes. If first element of array is "all", all volumes wil be indexed.
      *
      * @since 4.0.0
+     * @param array<int, mixed> $volumes
      */
     public function startIndexingSession(array $volumes, bool $cacheRemoteImages = true, bool $listEmptyFolders = false): AssetIndexingSession
     {

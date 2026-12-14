@@ -718,7 +718,7 @@ class View extends \yii\web\View
      *
      * @param string $template the source template string
      * @param mixed $object the object that should be passed into the template
-     * @param array $variables any additional variables that should be available to the template
+     * @param array<string, mixed> $variables any additional variables that should be available to the template
      * @param string $templateMode The template mode to use.
      * @param string|false $escaperStrategy The escaper strategy to use (`false` by default)
      * @return string The rendered template.
@@ -2598,6 +2598,9 @@ JS;
         $this->registerJs($js, self::POS_HEAD);
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementIndexVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2632,6 +2635,9 @@ JS;
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementToolbarVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2662,6 +2668,9 @@ JS;
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementSourcesVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2690,6 +2699,7 @@ JS;
     /**
      * Renders an element’s chip HTML.
      *
+     * @param array<string, mixed> $context
      */
     private function _elementChipHtml(array $context): ?string
     {

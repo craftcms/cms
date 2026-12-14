@@ -96,6 +96,7 @@ abstract class ElementMutationResolver extends MutationResolver
      * @param T $element
      * @return T
      * @throws GqlException if data not found.
+     * @param array<string, mixed> $arguments
      */
     protected function populateElementWithData(ElementInterface $element, array $arguments, ?ResolveInfo $resolveInfo = null): ElementInterface
     {

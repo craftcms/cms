@@ -1547,7 +1547,7 @@ class Elements extends Component
      *
      * @template T of ElementInterface
      * @param T $element The derivative element
-     * @param array $newAttributes Any attributes to apply to the canonical element
+     * @param array<string, mixed> $newAttributes Any attributes to apply to the canonical element
      * @return T The updated canonical element
      * @throws InvalidArgumentException if the element is already a canonical element
      * @since 3.7.0
@@ -4704,7 +4704,7 @@ class Elements extends Component
     /**
      * Propagates an element to a different site
      *
-     * @param array $supportedSites The element’s supported site info, indexed by site ID
+     * @param array<int, mixed> $supportedSites The element’s supported site info, indexed by site ID
      * @param int $siteId The site ID being propagated to
      * @param ElementInterface|false|null $siteElement The element loaded for the propagated site
      * @param-out ElementInterface $siteElement

@@ -66,6 +66,7 @@ class FieldLayoutTab extends FieldLayoutComponent
      * Updates a field layout tab’s config to the new format.
      *
      * @since 3.5.0
+     * @param array<string, mixed> $config
      */
     public static function updateConfig(array &$config): void
     {

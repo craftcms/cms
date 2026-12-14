@@ -166,6 +166,7 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
      * Set all the contained project config names to the buffer.
      *
      * @deprecated in 4.4.17
+     * @param array<string, mixed> $data
      */
     protected function setContainedProjectConfigNames(string $lastPathSegment, array $data): void
     {

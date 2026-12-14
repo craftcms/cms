@@ -428,6 +428,7 @@ class Local extends Fs implements LocalFsInterface
     /**
      * Resolve visibility by a config array and type.
      *
+     * @param array<string, mixed> $config
      */
     protected function resolveVisibility(string $type, array $config = []): int
     {

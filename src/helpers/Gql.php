@@ -638,6 +638,7 @@ class Gql
      * Prepare arguments intended for asset transforms.
      *
      * @since 3.5.3
+     * @param array<string, mixed> $arguments
      */
     public static function prepareTransformArguments(array $arguments): array|string
     {
@@ -703,6 +704,9 @@ class Gql
         return array_filter($sites, static fn(Site $site): bool => in_array($site->uid, $allowedSiteUids, true));
     }
 
+    /**
+     * @param array<string, mixed> $variableValues
+     */
     private static function _convertArgumentValue(mixed $value, array $variableValues = []): mixed
     {
         if ($value instanceof VariableNode) {

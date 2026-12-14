@@ -228,6 +228,7 @@ class Console extends \yii\helpers\Console
      * @param array[] $data The table data
      * @throws InvalidValueException if an `align` value is invalid
      * @since 3.7.23
+     * @param array<string, mixed> $options
      */
     public static function table(array $headers, array $data, array $options = []): void
     {
@@ -267,6 +268,7 @@ class Console extends \yii\helpers\Console
     /**
      * @param int[] $sizes
      * @throws InvalidValueException
+     * @param array<string, mixed> $options
      */
     private static function _tableRow(array $row, array $sizes, array $options): void
     {

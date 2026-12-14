@@ -856,7 +856,7 @@ JS, [
     /**
      * Creates an array of entries based on the given serialized data.
      *
-     * @param array $value The raw field value
+     * @param array<string, mixed> $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
      */

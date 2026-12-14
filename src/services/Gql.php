@@ -1048,6 +1048,7 @@ class Gql extends Component
     /**
      * Creates a public token with the given config.
      *
+     * @param array<string, mixed> $config
      */
     private function _createPublicToken(array $config): ?GqlToken
     {

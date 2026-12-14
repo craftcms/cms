@@ -466,6 +466,7 @@ class NestedElementManager extends Component
     /**
      * Returns the HTML for managing nested elements via an element index.
      *
+     * @param array<string, mixed> $config
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -561,6 +562,9 @@ class NestedElementManager extends Component
         );
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function createView(?ElementInterface $owner, array $config, string $mode, callable $renderHtml): string
     {
         if (!$owner?->id) {

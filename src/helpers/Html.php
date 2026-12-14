@@ -371,7 +371,7 @@ class Html extends \yii\helpers\Html
      * Modifies a HTML tag’s attributes, supporting the same attribute definitions as [[renderTagAttributes()]].
      *
      * @param string $tag The HTML tag whose attributes should be modified.
-     * @param array $attributes The attributes to be added to the tag.
+     * @param array<string, mixed> $attributes The attributes to be added to the tag.
      * @return string The modified HTML tag.
      * @throws InvalidArgumentException if `$tag` doesn't contain a valid HTML tag
      * @since 3.3.0
@@ -1090,6 +1090,7 @@ class Html extends \yii\helpers\Html
      * Returns a visually-hidden input label.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $options
      */
     public static function hiddenLabel(string $content, ?string $for = null, array $options = []): string
     {

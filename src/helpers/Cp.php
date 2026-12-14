@@ -328,7 +328,7 @@ class Cp
      * - `sortable` – Whether the chip should include a drag handle
      *
      * @param Chippable $component The component that the chip represents
-     * @param array $config Chip configuration
+     * @param array<string, mixed> $config Chip configuration
      * @since 5.0.0
      */
     public static function chipHtml(Chippable $component, array $config = []): string
@@ -549,7 +549,7 @@ class Cp
      * - `sortable` – Whether the chip should include a drag handle
      *
      * @param ElementInterface $element The element to be rendered
-     * @param array $config Chip configuration
+     * @param array<string, mixed> $config Chip configuration
      * @since 5.0.0
      */
     public static function elementChipHtml(ElementInterface $element, array $config = []): string
@@ -643,7 +643,7 @@ class Cp
      * - `sortable` – Whether the card should include a drag handle
      *
      * @param ElementInterface $element The element to be rendered
-     * @param array $config Card configuration
+     * @param array<string, mixed> $config Card configuration
      * @since 5.0.0
      */
     public static function elementCardHtml(ElementInterface $element, array $config = []): string
@@ -892,7 +892,7 @@ JS, [
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
      * @param string $status Status string
-     * @param array $attributes Attributes to be passed along.
+     * @param array<string, mixed> $attributes Attributes to be passed along.
      * @since 5.0.0
      */
     public static function statusIndicatorHtml(string $status, array $attributes = []): ?string
@@ -966,7 +966,7 @@ JS, [
      * When the `status` is equal to "draft" the draft icon will be displayed. The attributes passed as the
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
-     * @param array $config Config options
+     * @param array<string, mixed> $config Config options
      * @since 5.2.0
      */
     public static function statusLabelHtml(array $config = []): ?string
@@ -1407,6 +1407,7 @@ JS, [
      *
      * @param class-string<ElementInterface> $elementType
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function elementIndexHtml(string $elementType, array $config = []): string
     {
@@ -2701,6 +2702,7 @@ JS, [
      * Renders a card view designer.
      *
      * @since 5.5.0
+     * @param array<string, mixed> $config
      */
     public static function cardViewDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -2883,6 +2885,7 @@ JS, [
      * Return HTML for managing thumbnail provider and position.
      *
      * @throws TemplateLoaderException
+     * @param array<string, mixed> $config
      */
     private static function _thumbManagementHtml(FieldLayout $fieldLayout, array $config): string
     {
@@ -3043,6 +3046,7 @@ JS, [
      * Renders a field layout designer.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function fieldLayoutDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3273,6 +3277,7 @@ JS;
      * Renders a field layout element’s selector HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $attributes
      */
     public static function layoutElementSelectorHtml(
         FieldLayoutElement $element,
@@ -3374,6 +3379,7 @@ JS;
 
     /**
      * Renders a Generated Fields table for a field layout
+     * @param array<string, mixed> $config
      */
     public static function generatedFieldsTableHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3495,6 +3501,7 @@ JS, [
      *
      * @param array $items The menu items.
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function disclosureMenu(array $items, array $config = []): string
     {
@@ -3633,6 +3640,7 @@ JS, [
      *
      * @param array<int,Site|array{site:Site,status?:string}> $sites
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function siteMenuItems(
         ?array $sites = null,

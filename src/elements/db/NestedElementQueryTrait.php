@@ -356,6 +356,7 @@ trait NestedElementQueryTrait
 
     /**
      * @inheritdoc
+     * @param array<string, mixed> $row
      */
     public function createElement(array $row): ElementInterface
     {

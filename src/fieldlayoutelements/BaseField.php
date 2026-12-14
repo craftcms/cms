@@ -899,6 +899,7 @@ abstract class BaseField extends FieldLayoutElement
      * Returns a “Copy field handle” action menu item definition for [[actionMenuItems()]].
      *
      * @since 5.9.0
+     * @param array<string, mixed> $config
      */
     protected function copyAttributeAction(array $config = []): array
     {

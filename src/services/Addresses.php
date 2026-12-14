@@ -256,6 +256,7 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     /**
      * Formats the address model into the correct sequence and format in HTML.
+     * @param array<string, mixed> $options
      */
     public function formatAddress(Address $address, array $options = [], ?FormatterInterface $formatter = null): string
     {

@@ -566,6 +566,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param array|Asset $asset The asset object or a raw database result
      * @return bool Whether the index result is still valid
+     * @param array<string, mixed> $result
      */
     protected function validateTransformIndexResult(array $result, ImageTransform $transform, array|Asset $asset): bool
     {

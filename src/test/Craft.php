@@ -290,6 +290,7 @@ class Craft extends Yii2
      * @throws InvalidConfigException
      * @throws Throwable
      * @throws InvalidPluginException
+     * @param array<string, mixed> $plugin
      */
     public function installPlugin(array $plugin): void
     {
