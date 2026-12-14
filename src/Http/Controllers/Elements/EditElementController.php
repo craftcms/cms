@@ -429,7 +429,7 @@ class EditElementController
             $items[] = [
                 'heading' => t('Drafts'),
                 'listAttributes' => ['class' => ['revision-group-drafts']],
-                'items' => array_map(function ($draft) use ($element, $formatter, $cpEditUrl, $baseParams) {
+                'items' => array_map(function ($draft) use ($element, $formatter, $cpEditUrl, $baseParams): array {
                     /** @var ElementInterface $draft */
                     $creator = $draft->getDraftCreator();
                     $timestamp = $formatter->asTimestamp($draft->dateUpdated, Locale::LENGTH_SHORT, true);
@@ -460,7 +460,7 @@ class EditElementController
             $items[] = [
                 'heading' => t('Recent Revisions'),
                 'listAttributes' => ['class' => ['revision-group-revisions']],
-                'items' => $revisions->map(function (ElementInterface $revision) use ($element, $formatter, $cpEditUrl, $baseParams) {
+                'items' => $revisions->map(function (ElementInterface $revision) use ($element, $formatter, $cpEditUrl, $baseParams): array {
                     $creator = $revision->getRevisionCreator();
                     $timestamp = $formatter->asTimestamp($revision->dateCreated, Locale::LENGTH_SHORT, true);
                     $timestampWithDate = $formatter->asDatetime($revision->dateCreated, Locale::LENGTH_SHORT, true);
@@ -519,7 +519,7 @@ class EditElementController
 
         return array_filter(
             $element->getActionMenuItems(),
-            function (array $item) use ($hideViewAction) {
+            function (array $item) use ($hideViewAction): bool {
                 // filter out "Edit" item - no point showing edit action on the edit page,
                 if (str_starts_with($item['id'] ?? '', 'action-edit-')) {
                     return false;

@@ -241,7 +241,7 @@ class Str extends \Illuminate\Support\Str
         // UTF-32's hex encoding is the same as HTML's hex encoding.
         // So, by converting from UTF-8 to UTF-32, we magically
         // get the correct hex encoding.
-        return Str::replaceMb4($str, static function ($char) {
+        return Str::replaceMb4($str, static function ($char): string {
             $unpacked = unpack('H*', mb_convert_encoding($char, 'UTF-32', 'UTF-8'));
 
             return isset($unpacked[1]) ? '&#x'.ltrim((string) $unpacked[1], '0').';' : '';

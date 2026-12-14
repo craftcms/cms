@@ -715,7 +715,7 @@ class Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function ($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function ($match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
 
@@ -1086,7 +1086,7 @@ class Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function ($match) use ($namespace) {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function ($match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";

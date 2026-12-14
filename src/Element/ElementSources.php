@@ -100,7 +100,7 @@ class ElementSources
     public static function filterExtraHeadings(array|Collection $sources): Collection
     {
         return collect($sources)
-            ->filter(function (array $source, int $i) use ($sources) {
+            ->filter(function (array $source, int $i) use ($sources): bool {
                 if ($source['type'] !== self::TYPE_HEADING) {
                     return true;
                 }
@@ -450,7 +450,7 @@ class ElementSources
         );
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn (array $sources) => collect($sources)->contains(function (array $source) {
+        $pages = array_filter($pages, fn (array $sources) => collect($sources)->contains(function (array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }

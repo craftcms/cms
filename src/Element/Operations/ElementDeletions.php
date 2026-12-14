@@ -82,7 +82,7 @@ readonly class ElementDeletions
         $mergedSubject = ActivitySubject::fromElement($mergedElement);
         $prevailingSubject = ActivitySubject::fromElement($prevailingElement);
 
-        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject) {
+        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject): bool {
             $data = DB::table(Table::RELATIONS, 'r')
                 ->select(['r.sourceId', 'r.sourceSiteId', 'e.type'])
                 ->join(Table::ELEMENTS.' as e', 'e.id', 'r.sourceId')
@@ -300,7 +300,7 @@ readonly class ElementDeletions
         $recordActivity = $recordActivity &&
             $this->shouldRecordLifecycleActivity($element);
 
-        $delete = function () use ($element, $recordActivity) {
+        $delete = function () use ($element, $recordActivity): bool {
             DB::beginTransaction();
             DateTimeHelper::pause();
 

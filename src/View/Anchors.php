@@ -40,7 +40,7 @@ class Anchors
 
         $tagPattern = implode('|', array_map(fn (string $tag) => preg_quote($tag, '/'), $tags));
 
-        return preg_replace_callback("/<($tagPattern)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>\s*([\w\W]+?)\s*<\/\\1>/", function (array $match) use ($config, $language, $lowercase) {
+        return preg_replace_callback("/<($tagPattern)((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>\s*([\w\W]+?)\s*<\/\\1>/", function (array $match) use ($config, $language, $lowercase): string {
             [, $tag, $attributes, $content] = $match;
 
             // Reuse the heading’s own `id`, unless the anchor goes on a separate tag

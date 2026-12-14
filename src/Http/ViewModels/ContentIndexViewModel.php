@@ -546,7 +546,7 @@ abstract class ContentIndexViewModel extends ViewModel
             ['label' => t('All'), 'value' => ''],
             ...($showStatusMenu
                 ? collect($this->elementType::statuses())
-                    ->map(function ($status, $value) {
+                    ->map(function ($status, $value): array {
                         if (! is_array($status)) {
                             return ['label' => $status, 'value' => $value];
                         }

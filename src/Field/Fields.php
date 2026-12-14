@@ -590,7 +590,7 @@ class Fields
          * Normalize the settings as some fields still define their
          * attributes in a simple array instead of key => value.
          */
-        $settings = collect($field->getSettings())->mapWithKeys(function ($value, $key) use ($field) {
+        $settings = collect($field->getSettings())->mapWithKeys(function ($value, $key) use ($field): array {
             if (! is_int($key)) {
                 return [$key => $value];
             }

@@ -110,7 +110,7 @@ readonly class InstallController
                 'label' => $locale->getDisplayName(app()->getLocale()),
                 'selected' => $locale->id === $defaultSiteLanguage,
             ])),
-            'timezoneOptions' => Inertia::defer(function () {
+            'timezoneOptions' => Inertia::defer(function (): array {
                 $timezoneOptions = SelectOptions::getTimeZoneOptions();
                 $envOptions = SelectOptions::getEnvOptions(array_column($timezoneOptions, 'value'));
 

@@ -85,7 +85,7 @@ class EntryRules extends ElementRules
         $rules['authorIds'] = [
             'nullable',
             'array',
-            Rule::when(function () {
+            Rule::when(function (): bool {
                 if (! $this->inScenarios(self::SCENARIO_DEFAULT, self::SCENARIO_LIVE)) {
                     return false;
                 }

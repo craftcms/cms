@@ -336,7 +336,7 @@ readonly class ApiController extends GqlController
             'message' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
-            'trace' => array_map(function (array $step) {
+            'trace' => array_map(function (array $step): array {
                 unset($step['args']);
 
                 return $step;

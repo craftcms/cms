@@ -102,7 +102,7 @@ class AuthMethods
             return $method;
         });
 
-        $this->methods[$user->id] = $this->methods[$user->id]->sort(function (AuthMethodInterface $a, AuthMethodInterface $b) {
+        $this->methods[$user->id] = $this->methods[$user->id]->sort(function (AuthMethodInterface $a, AuthMethodInterface $b): int {
             // place Recovery Codes at the end
             if ($a instanceof RecoveryCodes) {
                 return 1;

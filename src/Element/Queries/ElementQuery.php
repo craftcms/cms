@@ -969,7 +969,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $isUnion = ! empty($this->query->unionOrders);
 
         return collect($isUnion ? $this->query->unionOrders : $this->query->orders)
-            ->map(function (array $order) use ($isUnion) {
+            ->map(function (array $order) use ($isUnion): array {
                 $column = $order['column'] ?? null;
 
                 // Laravel compares unioned queries’ cursors by column name, so they can’t be ordered by a custom field
@@ -1406,7 +1406,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         return collect($this->splitOrderByString($columns))
             ->map(fn (string $column) => trim($column))
             ->filter()
-            ->map(function (string $column) use ($defaultDirection) {
+            ->map(function (string $column) use ($defaultDirection): array {
                 $direction = $defaultDirection;
 
                 if (preg_match('/^(.+?)\s+(asc|desc)$/i', $column, $matches)) {
@@ -2064,7 +2064,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     private function resolveWhereColumns(array $wheres): array
     {
-        return array_map(function (array $where) {
+        return array_map(function (array $where): array {
             $type = $where['type'] ?? '';
 
             if ($type === 'Nested') {

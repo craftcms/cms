@@ -97,7 +97,7 @@ class AppServiceProvider extends ServiceProvider
         // The control panel sets these from JavaScript, so they can't be encrypted.
         EncryptCookies::except([Theme::COOKIE, Theme::PREFERENCE_COOKIE]);
 
-        AuthenticationException::redirectUsing(function (Request $request) {
+        AuthenticationException::redirectUsing(function (Request $request): ?string {
             if ($request->isCpRequest()) {
                 return Url::cpUrl(CpAuthPath::Login->value);
             }

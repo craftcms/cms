@@ -45,7 +45,7 @@ class ConfigServiceProvider extends ServiceProvider
 
         $this->normalizePluginSettings($this->app->make(ConfigRepository::class));
 
-        $this->app->singleton(GeneralConfig::class, function () {
+        $this->app->singleton(GeneralConfig::class, function (): GeneralConfig {
             $repository = $this->app->make(ConfigRepository::class);
 
             return $this->loadGeneralConfig($repository);

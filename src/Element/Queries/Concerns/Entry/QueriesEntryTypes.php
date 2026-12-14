@@ -110,7 +110,7 @@ trait QueriesEntryTypes
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the entries’ entry type handles.')]
     public function type(mixed $value): static
     {
-        if (Query::normalizeParam($value, function ($item) {
+        if (Query::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = EntryTypes::getEntryTypeByHandle($item);
             }

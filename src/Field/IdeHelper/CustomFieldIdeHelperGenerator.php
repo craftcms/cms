@@ -253,7 +253,7 @@ readonly class CustomFieldIdeHelperGenerator
             );
         }
 
-        return array_map(function (array $fields) {
+        return array_map(function (array $fields): array {
             ksort($fields);
 
             return $fields;
@@ -327,7 +327,7 @@ readonly class CustomFieldIdeHelperGenerator
      */
     private function normalizePhpType(string $type): string
     {
-        $types = array_map(function (string $t) {
+        $types = array_map(function (string $t): string {
             $t = trim($t, ' \\');
 
             if (preg_match('/^(self|static|bool|boolean|int|integer|float|double|string|array|object|callable|callback|iterable|resource|null|mixed|void)(\[\])?$/i', $t)) {

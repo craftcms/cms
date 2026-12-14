@@ -341,7 +341,7 @@ class Structures
      */
     public function remove(int $structureId, ElementInterface $element): bool
     {
-        $removed = $this->withLock($structureId, function () use ($structureId, $element) {
+        $removed = $this->withLock($structureId, function () use ($structureId, $element): bool {
             $elementRecord = $this->getElementModel($structureId, $element);
 
             return ! $elementRecord || $elementRecord->delete();

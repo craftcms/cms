@@ -129,7 +129,7 @@ class InstallCommand extends Command
                     ->filter(fn (string $locale) => str_contains($locale, $value))
                     ->all(),
                 default: $defaultSiteLanguage,
-                validate: function (string $value) use ($i18n) {
+                validate: function (string $value) use ($i18n): ?string {
                     try {
                         $value = $i18n->normalizeLanguage($value);
                     } catch (Throwable) {

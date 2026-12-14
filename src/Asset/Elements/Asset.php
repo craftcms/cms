@@ -3260,7 +3260,7 @@ CSS,
     {
         return [
             t('Folder') => $this->locationHtml(...),
-            t('File size') => function () {
+            t('File size') => function (): false|string {
                 $size = $this->getFormattedSize(0);
                 if (! $size) {
                     return false;
@@ -3279,7 +3279,7 @@ CSS,
                     'appearance' => 'plain',
                 ]) : false;
             },
-            t('Dimensions') => function () {
+            t('Dimensions') => function (): false|string {
                 $dimensions = $this->getDimensions();
                 if (! $dimensions) {
                     return false;

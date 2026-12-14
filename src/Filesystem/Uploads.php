@@ -153,7 +153,7 @@ class Uploads
 
         foreach (UploadSession::query()->where('expiresAt', '<=', Query::prepareDateForDb(now()))->lazyById(100) as $expired) {
             try {
-                $removed += DB::transaction(function () use ($expired) {
+                $removed += DB::transaction(function () use ($expired): int {
                     $session = UploadSession::query()->lockForUpdate()->find($expired->id);
 
                     if ($session === null || $session->expiresAt->isFuture()) {

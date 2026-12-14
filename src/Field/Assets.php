@@ -690,7 +690,7 @@ class Assets extends BaseRelationField
                             $rootRestrictedFolderId = $this->_uploadFolder($element, true, false)->id;
                         }
 
-                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId) {
+                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId): bool {
                             if ($asset->folderId === $rootRestrictedFolderId) {
                                 return false;
                             }
@@ -1315,7 +1315,7 @@ class Assets extends BaseRelationField
             return 'temp';
         }
 
-        $segments = array_map(function (VolumeFolder $folder) {
+        $segments = array_map(function (VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }

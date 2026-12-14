@@ -131,7 +131,7 @@ class UpdateCommand extends Command
         $refreshed = false;
         $this->components->task(
             'Updating license info',
-            function () use (&$refreshed) {
+            function () use (&$refreshed): bool {
                 return $refreshed = $this->refreshLicenseInfo();
             },
         );

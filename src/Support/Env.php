@@ -144,7 +144,7 @@ class Env extends \Illuminate\Support\Env
         // …/$VAR/…
         $value = preg_replace_callback(
             '/(?<=^|\/)\$(\w+)(?=$|\/)/',
-            function ($m) {
+            function ($m): string {
                 $result = self::get($m[1]);
 
                 if (is_bool($result)) {
@@ -233,7 +233,7 @@ class Env extends \Illuminate\Support\Env
         $prefix = when(is_null($prefix), '', Str::finish($prefix, '_'));
 
         $envNames = self::$configEnvNames[$class] ??= Utils::getPublicReflectionProperties($class)
-            ->mapWithKeys(function (ReflectionProperty $property) {
+            ->mapWithKeys(function (ReflectionProperty $property): array {
                 $envName = str($property->getName())->snake()->upper()->value();
 
                 if ($attribute = Arr::first($property->getAttributes(EnvName::class))) {

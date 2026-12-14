@@ -307,7 +307,7 @@ class NavCustomizer
      */
     private function changes(array $nodes): array
     {
-        return collect($nodes)->reduce(function (array $items, NavNode $node) {
+        return collect($nodes)->reduce(function (array $items, NavNode $node): array {
             $config = array_filter($node->isCustom() ? [
                 'type' => $node->type,
                 'label' => $node->label,

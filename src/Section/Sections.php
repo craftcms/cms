@@ -170,7 +170,7 @@ class Sections
         /** @var MemoizableArray<Section> $sections */
         $sections = new MemoizableArray(
             elements: $results->all(),
-            normalizer: function (object $result) use (&$siteSettingsBySection) {
+            normalizer: function (object $result) use (&$siteSettingsBySection): Section {
                 if (! empty($result->previewTargets) && is_string($result->previewTargets)) {
                     $result->previewTargets = Json::decode($result->previewTargets);
                 } else {

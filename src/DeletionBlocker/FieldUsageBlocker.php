@@ -55,7 +55,7 @@ class FieldUsageBlocker extends BaseResolvableDeletionBlocker
     protected function defineItems(): array
     {
         return Fields::findFieldUsages($this->field)
-            ->map(function (FieldLayout $layout) {
+            ->map(function (FieldLayout $layout): array {
                 $layoutFields = array_filter(
                     $layout->getCustomFields(),
                     fn (FieldInterface $field) => $field->id === $this->field->id,

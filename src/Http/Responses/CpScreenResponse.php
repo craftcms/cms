@@ -872,7 +872,7 @@ class CpScreenResponse implements Responsable
             'tabs' => $this->tabs,
         ], templateMode: TemplateMode::Cp), $namespace) : null;
 
-        $content = InputNamespace::namespaceInputs(function () {
+        $content = InputNamespace::namespaceInputs(function (): string {
             $components = [];
 
             if ($this->contentHtml) {

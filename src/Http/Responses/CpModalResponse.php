@@ -189,7 +189,7 @@ class CpModalResponse implements Responsable
             InputNamespace::with($namespace, fn () => call_user_func($this->prepareModal, $this, $containerId));
         }
 
-        $content = InputNamespace::namespaceInputs(function () {
+        $content = InputNamespace::namespaceInputs(function (): string {
             $components = [];
             if ($this->contentHtml) {
                 $components[] = ! is_string($this->contentHtml) && is_callable($this->contentHtml) ? call_user_func($this->contentHtml) : $this->contentHtml;

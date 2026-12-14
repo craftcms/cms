@@ -1040,7 +1040,7 @@ class FieldLayout extends Component
     public function getCustomFieldElements(): array
     {
         return Collection::make($this->getElementsByType(CustomField::class))
-            ->filter(function (CustomField $layoutElement) {
+            ->filter(function (CustomField $layoutElement): bool {
                 try {
                     $layoutElement->getField();
                 } catch (FieldNotFoundException) {
@@ -1060,7 +1060,7 @@ class FieldLayout extends Component
      */
     public function getVisibleCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) {
+        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement): bool {
             if (! $layoutElement instanceof CustomField) {
                 return false;
             }
@@ -1082,7 +1082,7 @@ class FieldLayout extends Component
      */
     public function getEditableCustomFieldElements(ElementInterface $element): array
     {
-        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($element) {
+        return iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($element): bool {
             if (! $layoutElement instanceof CustomField) {
                 return false;
             }
@@ -1417,7 +1417,7 @@ class FieldLayout extends Component
     {
         return array_map(
             fn (CustomField $layoutElement) => $layoutElement->getField(),
-            iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($filter) {
+            iterator_to_array($this->_elements(function (FieldLayoutElement $layoutElement) use ($filter): bool {
                 if (
                     ! $layoutElement instanceof CustomField ||
                     ($filter && ! $filter($layoutElement))

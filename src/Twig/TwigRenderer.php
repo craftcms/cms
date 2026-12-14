@@ -240,7 +240,7 @@ class TwigRenderer implements TwigRendererInterface
         } while ($count > 0);
 
         // Swap out the remaining {xyz} tags with {{object.xyz}}
-        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function (array $match) {
+        $template = preg_replace_callback('/(?<!\{)\{\s*(\w+)([^\{]*?)\}/', function (array $match): string {
             // Is this a function call like `clone()`?
             if (! empty($match[2]) && $match[2][0] === '(') {
                 $replace = $match[1].$match[2];

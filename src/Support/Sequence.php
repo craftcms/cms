@@ -37,7 +37,7 @@ readonly class Sequence
         $name = Str::emojiToShortcodes($name);
 
         return Cache::lock('seq--'.str_replace(['/', '\\'], '-', $name), 10)
-            ->block(3, function () use ($name, $length) {
+            ->block(3, function () use ($name, $length): int|string {
                 $num = self::nextNumber($name);
 
                 if ($num === 1) {

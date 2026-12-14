@@ -231,7 +231,7 @@ class DatabaseServiceProvider extends ServiceProvider
 
     private function registerSchemaBuilderMacros(): void
     {
-        SchemaBuilder::macro('indexName', function (string $table, array|string|Expression $columns) {
+        SchemaBuilder::macro('indexName', function (string $table, array|string|Expression $columns): string {
             if ($this->getConnection()->getConfig('prefix_indexes')) {
                 $table = str_contains($table, '.')
                     ? substr_replace($table, '.'.$this->getConnection()->getTablePrefix(), strrpos($table, '.'), 1)

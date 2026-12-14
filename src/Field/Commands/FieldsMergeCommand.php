@@ -67,7 +67,7 @@ class FieldsMergeCommand extends Command
 
         /** @var Collection<string, FieldInterface&MergeableFieldInterface> $fields */
         $fields = $handles
-            ->map(function (string $handle) use ($fieldsService) {
+            ->map(function (string $handle) use ($fieldsService): MergeableFieldInterface {
                 $field = $fieldsService->getFieldByHandle($handle);
 
                 if (! $field instanceof MergeableFieldInterface) {

@@ -149,7 +149,7 @@ class UserPermissions
             return $this->getAllPermissions();
         }
 
-        return $this->getAllPermissions()->map(function (PermissionGroup $group) use ($user) {
+        return $this->getAllPermissions()->map(function (PermissionGroup $group) use ($user): ?PermissionGroup {
             $group->permissions = $this->filterUnassignablePermissions($group->permissions, $user);
 
             if ($group->permissions->isEmpty()) {
@@ -692,7 +692,7 @@ class UserPermissions
         // Each kind of section's permissions are only labeled once, since the labels don't vary by section
         $templates = [];
 
-        $entryPermissions = $sections->map(function (Section $section) use (&$templates) {
+        $entryPermissions = $sections->map(function (Section $section) use (&$templates): array {
             if ($section->type === SectionType::Single) {
                 $templates['single'] ??= $this->singleSectionPermission();
 
@@ -703,7 +703,7 @@ class UserPermissions
             $template = $templates[$hasCustomPropagation ? 'customPropagation' : 'multi'] ??= $this->multiSectionPermission($hasCustomPropagation);
 
             return [$section, $this->sectionPermission($template, $section->uid)];
-        })->map(function (array $result) {
+        })->map(function (array $result): PermissionGroup {
             /** @var array{Section, Permission} $result */
             [$section, $sectionPermission] = $result;
 
@@ -938,7 +938,7 @@ class UserPermissions
         $permissions->add(new PermissionGroup(
             handle: 'utilities',
             heading: t('Utilities'),
-            permissions: app(Utilities::class)->getAllUtilityTypes()->map(function (string $class) {
+            permissions: app(Utilities::class)->getAllUtilityTypes()->map(function (string $class): ?Permission {
                 /** @var class-string<Utility> $class */
                 // Admins only
                 if (in_array($class::id(), [
@@ -982,7 +982,7 @@ class UserPermissions
             return new Collection;
         }
 
-        return $permissions->map(function (Permission $permission) use ($currentUser, $user) {
+        return $permissions->map(function (Permission $permission) use ($currentUser, $user): ?Permission {
             if (
                 ! ($currentUser !== null && Gate::check($permission->key)) &&
                 ! ($user !== null && $user->can($permission->key))

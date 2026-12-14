@@ -86,7 +86,7 @@ readonly class UserGroups
         $recipient = $user ?? currentUserElement();
 
         return $this->getAllGroups()
-            ->filter(function (UserGroup $group) use ($currentUser, $recipient, $user) {
+            ->filter(function (UserGroup $group) use ($currentUser, $recipient, $user): bool {
                 if (
                     $currentUser !== null &&
                     $recipient !== null &&

@@ -795,7 +795,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'uri' => t('URI'),
             [
                 'label' => t('Section'),
-                'orderBy' => function (int $dir) {
+                'orderBy' => function (int $dir): FixedOrderExpression {
                     $sectionIds = Sections::getAllSections()
                         ->sort(
                             fn (Section $a, Section $b) => $dir === SORT_ASC
@@ -811,7 +811,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ],
             [
                 'label' => t('Entry Type'),
-                'orderBy' => function (int $dir) {
+                'orderBy' => function (int $dir): FixedOrderExpression {
                     $entryTypeIds = EntryTypes::getAllEntryTypes()
                         ->sort(fn (EntryType $a, EntryType $b) => $dir === SORT_ASC
                             ? $a->name <=> $b->name
@@ -2621,7 +2621,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $this->_applyActionBtnEntryTypeCompatibility();
 
         // Type
-        $fields['type'] = (function () use ($static) {
+        $fields['type'] = (function () use ($static): ?string {
             $entryTypes = $this->getAvailableEntryTypes();
             if (collect($entryTypes)->doesntContain(fn (EntryType $entryType) => $entryType->id === $this->typeId)) {
                 $entryTypes[] = $this->getType();
@@ -2656,7 +2656,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         // Parent
         if ($section?->type === SectionType::Structure && $section->maxLevels !== 1) {
-            $fields['parent'] = (function () use ($static, $section) {
+            $fields['parent'] = (function () use ($static, $section): string {
                 $parentQuery = self::find()
                     ->site('*')
                     ->preferSites([$this->siteId])
@@ -2701,7 +2701,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 $section->maxAuthors !== 0 &&
                 Edition::get() !== Edition::Solo
             ) {
-                $fields['authors'] = (function () use ($static, $section, $user) {
+                $fields['authors'] = (function () use ($static, $section, $user): string {
                     $authors = $this->getAuthors();
 
                     return FormFields::elementSelectFieldHtml([

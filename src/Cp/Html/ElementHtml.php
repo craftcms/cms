@@ -243,7 +243,7 @@ readonly class ElementHtml
                 $indicators = $component->getIndicators();
                 if (! empty($indicators)) {
                     $labelHtml .= Html::beginTag('div', ['class' => 'indicators']).
-                        implode('', array_map(function (array $indicator) {
+                        implode('', array_map(function (array $indicator): string {
                             $color = $indicator['iconColor'] ?? null;
                             if ($color instanceof Color) {
                                 $color = $color->value;

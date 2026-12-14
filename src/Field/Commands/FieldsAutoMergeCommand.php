@@ -98,7 +98,7 @@ class FieldsAutoMergeCommand extends Command
                 ->sortBy(fn (FieldInterface $field) => count($usagesByField[$field->id]), SORT_NUMERIC, true)
                 ->keyBy(fn (FieldInterface $field) => $field->handle);
 
-            $this->components->bulletList($group->map(function (FieldInterface $field) use (&$usagesByField) {
+            $this->components->bulletList($group->map(function (FieldInterface $field) use (&$usagesByField): string {
                 return sprintf(
                     '`%s` (%s)',
                     $field->handle,

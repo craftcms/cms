@@ -106,7 +106,7 @@ class AuthServiceProvider extends ServiceProvider
 
     private function bootRedirects(): void
     {
-        Authenticate::redirectUsing(function (Request $request) {
+        Authenticate::redirectUsing(function (Request $request): ?string {
             if ($request->isCpRequest()) {
                 return Cms::config()->routing->cpTrigger.'/login';
             }
@@ -124,7 +124,7 @@ class AuthServiceProvider extends ServiceProvider
          * This hooks our permission system into
          * Laravel's Gate authorization system
          */
-        Gate::after(function (Authenticatable $user, string $ability, ?bool $result) {
+        Gate::after(function (Authenticatable $user, string $ability, ?bool $result): ?bool {
             if (! $user instanceof CraftUser) {
                 return null;
             }

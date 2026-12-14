@@ -28,7 +28,7 @@ class Utils
     {
         return self::getPublicReflectionProperties($target, $filter)
             ->reject(fn (ReflectionProperty $property) => $property->isVirtual() && ! $property->hasHook(PropertyHookType::Get))
-            ->mapWithKeys(function (ReflectionProperty $property) use ($target) {
+            ->mapWithKeys(function (ReflectionProperty $property) use ($target): array {
                 if (! $property->isInitialized($target)) {
                     // If a type of `array` is given with no value, let's assume users want
                     // it prefilled with an empty array...

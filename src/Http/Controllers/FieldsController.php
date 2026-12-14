@@ -617,7 +617,7 @@ class FieldsController
             return $settings;
         }
 
-        return array_filter($settings, function ($attribute) use ($type, $oldType) {
+        return array_filter($settings, function ($attribute) use ($type, $oldType): bool {
             try {
                 $newProperty = new ReflectionProperty($type, $attribute);
                 $oldProperty = new ReflectionProperty($oldType, $attribute);

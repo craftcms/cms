@@ -110,7 +110,7 @@ readonly class TwoFactorAuthenticationController
             'authMethod' => $method::class,
             'otherMethods' => $activeMethods
                 ->filter(fn (AuthMethodInterface $authMethod) => $authMethod::handle() !== $method::handle())
-                ->map(function (AuthMethodInterface $method) use ($request, $returnUrl) {
+                ->map(function (AuthMethodInterface $method) use ($request, $returnUrl): array {
                     $params = ['method' => $method::handle(), 'returnUrl' => $returnUrl];
 
                     return [

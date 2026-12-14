@@ -54,7 +54,7 @@ abstract class BaseConditionGroup implements ConditionGroupInterface
         return [
             'operator' => $this->operator->value,
             'rules' => $this->rules
-                ->map(function (ConditionComponentInterface $rule) {
+                ->map(function (ConditionComponentInterface $rule): ?array {
                     try {
                         return $rule->getConfig();
                     } catch (RuntimeException) {
@@ -100,7 +100,7 @@ abstract class BaseConditionGroup implements ConditionGroupInterface
 
     public function removeRule(string $uid): void
     {
-        $this->rules = $this->rules->filter(function (ConditionComponentInterface $rule) use ($uid) {
+        $this->rules = $this->rules->filter(function (ConditionComponentInterface $rule) use ($uid): bool {
             if ($rule instanceof ConditionGroupInterface) {
                 $rule->removeRule($uid);
 

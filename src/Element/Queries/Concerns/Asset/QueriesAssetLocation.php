@@ -184,7 +184,7 @@ trait QueriesAssetLocation
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the volumes the assets belong to, per the volumes’ handles.')]
     public function volume(mixed $value): static
     {
-        if (Query::normalizeParam($value, function ($item) {
+        if (Query::normalizeParam($value, function ($item): ?int {
             if (is_string($item)) {
                 $item = Volumes::getVolumeByHandle($item);
             }

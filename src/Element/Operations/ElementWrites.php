@@ -452,7 +452,7 @@ readonly class ElementWrites
             $saveContent,
             &$siteSettingsRecord,
             $inheritedUpdateSearchIndex,
-        ) {
+        ): bool {
             return $this->saveInScope(
                 $element,
                 $runValidation,
@@ -603,7 +603,7 @@ readonly class ElementWrites
                 $draftIdsToLock,
                 &$dirtyAttributes,
                 &$siteSettingsRecord,
-            ) {
+            ): bool {
                 $resolvedUpdateSearchIndex = $updateSearchIndex ?? $inheritedUpdateSearchIndex ?? true;
                 $newSiteIds = $element->newSiteIds;
                 $element->newSiteIds = [];

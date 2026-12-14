@@ -133,7 +133,7 @@ class EntryTypes
         /** @var MemoizableArray<EntryType> $entryTypes */
         $entryTypes = new MemoizableArray(
             $this->_createEntryTypeQuery()->get()->all(),
-            function (object $result) {
+            function (object $result): EntryType {
                 $result->color = $result->color ? Color::from($result->color) : null;
 
                 return new EntryType($result);

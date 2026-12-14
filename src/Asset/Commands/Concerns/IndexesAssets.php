@@ -213,7 +213,7 @@ trait IndexesAssets
         );
 
         $this->components->bulletList(
-            $missingRecords->map(function (MissingAssetException|MissingVolumeFolderException $e) {
+            $missingRecords->map(function (MissingAssetException|MissingVolumeFolderException $e): string {
                 $line = "{$e->volume->name}/{$e->indexEntry->uri}";
 
                 if ($e instanceof MissingVolumeFolderException) {
@@ -246,7 +246,7 @@ trait IndexesAssets
         $this->components->bulletList(collect($missingFiles)->map(function (string $filePath, int $assetId) use (
             &$maybes,
             $missingRecordsByFilename
-        ) {
+        ): string {
             $line = "$filePath ($assetId)";
             $filename = basename($filePath);
 

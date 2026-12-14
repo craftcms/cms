@@ -50,7 +50,7 @@ class ElementRefs
         $allRefTagTokens = [];
         $str = preg_replace_callback(
             Elements::REF_TAG_PATTERN,
-            function (array $matches) use ($defaultSiteId, &$allRefTagTokens) {
+            function (array $matches) use ($defaultSiteId, &$allRefTagTokens): string {
                 $fullMatch = $matches[0];
                 $elementType = $matches['elementType'];
                 $ref = $matches['ref'];

@@ -357,7 +357,7 @@ class FieldLayoutDesigner
             return true;
         }
 
-        return ! $fieldLayout->isFieldIncluded(function (BaseField $field) use ($attribute, $uid) {
+        return ! $fieldLayout->isFieldIncluded(function (BaseField $field) use ($attribute, $uid): bool {
             if ($field instanceof CustomField) {
                 return $field->getFieldUid() === $uid;
             }

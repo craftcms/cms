@@ -461,7 +461,7 @@ readonly class Drafts
 
     public function discardDraft(ElementInterface $draft): bool
     {
-        return DB::transaction(function () use ($draft) {
+        return DB::transaction(function () use ($draft): bool {
             $canonical = $draft->getCanonical();
 
             if (! $this->elements->deleteElement($draft, true)) {
