@@ -757,12 +757,6 @@
     margin-block-end: var(--c-spacing-lg);
   }
 
-  /* The first tab's label and selected indicator start where the rail does,
-     its hover fill hanging past it. */
-  .dashboard-tabs > craft-tab:first-of-type {
-    margin-inline-start: calc(-1 * var(--c-tab-padding-inline));
-  }
-
   /* Its height comes from the widgets placed in it, so it ends at the last
      one's edge. The margin matches the space above the page's header. */
   .dashboard-grid {
