@@ -570,19 +570,21 @@ class Structures
             return $callback();
         } finally {
             // Only once the callback is done, so operations nested in it keep using the lock
-            if ($transaction = $this->rootTransaction()) {
-                $this->lockTransactions[$structureId] = $transaction;
-            }
-
             $release = function () use ($structureId, $lock) {
                 if (($this->locks[$structureId] ?? null) === $lock) {
                     $this->releaseLock($structureId);
                 }
             };
 
-            // afterCommit() runs the callback right away when there's no transaction.
-            DB::afterRollBack($release);
-            DB::afterCommit($release);
+            // Register on the root transaction itself, since DB::afterRollBack() would register on the
+            // innermost one, and rolling back a savepoint would then release the lock too early.
+            if ($transaction = $this->rootTransaction()) {
+                $this->lockTransactions[$structureId] = $transaction;
+                $transaction->addCallback($release);
+                $transaction->addCallbackForRollback($release);
+            } else {
+                $release();
+            }
         }
     }
 
