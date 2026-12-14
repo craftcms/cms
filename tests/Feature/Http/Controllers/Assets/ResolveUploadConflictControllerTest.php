@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
@@ -112,6 +113,34 @@ it('keeps the indexed asset when replacing a Unicode filename', function (bool $
     'archived' => [true, 'Änderung.txt'],
     'different Unicode case' => [false, 'änderung.txt'],
 ]);
+
+it('refuses to relocate a reserved source through either endpoint', function (bool $resolve) {
+    $lock = app(Assets::class)->replacementLock($this->source->getFolder(), 'document_1.txt');
+    $move = fn () => $resolve
+        ? postJson(action(ResolveUploadConflictController::class), [
+            'sourceAssetId' => $this->source->id,
+            'targetFilename' => 'document.txt',
+        ])
+        : postJson(action([ActionController::class, 'moveAsset']), [
+            'assetId' => $this->source->id,
+            'filename' => 'document.txt',
+            'force' => true,
+        ]);
+
+    expect($lock->get())->toBeTrue();
+    try {
+        $move()->assertConflict();
+    } finally {
+        $lock->release();
+    }
+
+    $disk = Storage::disk('upload-conflicts');
+    expect($disk->get('document_1.txt'))->toBe('replacement')
+        ->and($disk->get('document.txt'))->toBe('original')
+        ->and(Asset::findOne($this->source->id)?->getPath())->toBe('document_1.txt');
+    $move()->assertOk();
+    expect($disk->get('document.txt'))->toBe('replacement');
+})->with(['resolve' => true, 'move' => false]);
 
 it('protects a replacement until the enclosing transaction rolls back', function () {
     $other = AssetModel::factory()->createElement([

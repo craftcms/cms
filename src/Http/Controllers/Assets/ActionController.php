@@ -100,12 +100,10 @@ readonly class ActionController
 
         /** @var AssetRules $rules */
         $rules = $asset->ruleset;
-        $lock = null;
-        $rules->lockDestination = function (string $filename, VolumeFolder $folder) use ($rules, &$lock): bool {
-            $destination = $this->assets->replacementLock($folder, $filename);
-            abort_unless($destination->get(), 409);
-            $lock = $destination;
-            $rules->lockDestination = null;
+        $release = $this->assets->reserveSaveDestinations($rules);
+        $reserve = $rules->lockDestination;
+        $rules->lockDestination = static function (string $filename, VolumeFolder $folder) use ($reserve): bool {
+            abort_unless($reserve($filename, $folder), 409);
 
             return true;
         };
@@ -113,10 +111,7 @@ readonly class ActionController
         try {
             return $this->moveToFolder($asset, $folder, $filename, $request->boolean('force'), $elements);
         } finally {
-            $rules->lockDestination = null;
-            if ($lock !== null) {
-                $this->assets->releaseAfterTransaction($lock);
-            }
+            $release();
         }
     }
 

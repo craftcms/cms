@@ -65,10 +65,10 @@ readonly class ResolveUploadConflictController
             if ($assetToReplace !== null) {
                 abort_if($assetToReplace->id === $sourceAsset->id, 422, 'An asset cannot replace itself.');
                 Gate::authorize('replaceFile', $assetToReplace);
-                $sourceLock = $this->assets->replacementLock($sourceAsset->getFolder(), $sourceAsset->getFilename());
-                abort_unless($sourceLock->get(), 409);
-                $locks[] = $sourceLock;
             }
+            $sourceLock = $this->assets->replacementLock($sourceAsset->getFolder(), $sourceAsset->getFilename());
+            abort_unless($sourceLock->get(), 409);
+            $locks[] = $sourceLock;
 
             return $this->replace($sourceAsset, $assetToReplace, $targetFilename);
         } finally {

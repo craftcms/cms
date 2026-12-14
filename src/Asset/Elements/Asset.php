@@ -3672,7 +3672,7 @@ CSS,
             event(new AssetFileHandling($this, isNew: ! $this->id));
         }
 
-        if (! $isNew && ($this->tempFilePath !== null || $this->uploadSource !== null) &&
+        if (! $isNew && ($this->newLocation !== null || $this->tempFilePath !== null || $this->uploadSource !== null) &&
             $this->ruleset instanceof AssetRules && $this->ruleset->lockDestination !== null &&
             ! ($this->ruleset->lockDestination)($this->getFilename(), $this->getFolder())) {
             $this->errors()->add('filename', t('Couldn’t save {type}.', ['type' => self::displayName()]));
