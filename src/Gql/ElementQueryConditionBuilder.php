@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntryField;
 use CraftCms\Cms\Field\Field;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Users as UserField;
 use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
@@ -76,7 +77,9 @@ class ElementQueryConditionBuilder extends Component
         $allFields = Fields::getAllFields(false);
 
         foreach ($allFields as $field) {
-            if ($field instanceof EagerLoadingFieldInterface) {
+            // Link fields’ elements load together the first time one of their links is read, and their subfields
+            // aren’t elements, so they aren’t eager-loaded from here
+            if ($field instanceof EagerLoadingFieldInterface && ! $field instanceof Link) {
                 /** @var EagerLoadingFieldInterface&Field $field */
                 $this->_eagerLoadableFieldsByContext[$field->context][$field->handle] = $field;
             }

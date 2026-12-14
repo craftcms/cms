@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
@@ -24,6 +28,9 @@
 - Fixed a bug where `craft:resave:entries --queue` ignored `--propagate-to` and `--set-enabled-for-site`. ([#21710](https://github.com/craftcms/cms/pull/21710))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
+- Fixed a bug where eager-loading a Link field replaced its value with an empty element collection. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- Fixed a bug where eager-loading a handle shared by fields in different field layouts only loaded the first field’s elements. ([#20841](https://github.com/craftcms/cms/pull/20841))
+- Fixed a bug where `{% cache %}` tags didn’t include a Link field’s element if it had already been fetched during the request. ([#20841](https://github.com/craftcms/cms/pull/20841))
 - Fixed a bug where requests with an unknown or expired token were handled as if they had no token, rather than getting a 400 response. ([#21674](https://github.com/craftcms/cms/pull/21674))
 - Fixed a bug where `:empty:` relation field queries matched elements with related elements, when the field was included more than once in a field layout. ([#21680](https://github.com/craftcms/cms/pull/21680))
 - Fixed a bug where relation field queries that combined `:empty:` or `:notempty:` with element IDs only matched elements meeting both conditions. ([#21680](https://github.com/craftcms/cms/pull/21680))
