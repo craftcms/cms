@@ -647,6 +647,8 @@ readonly class FieldChangeComparisons
                 ->fieldId($revision->getField()?->id)
                 ->siteId($revision->siteId)
                 ->revisions(null)
+                // Removing a nested element trashes its revisions along with it.
+                ->trashed(null)
                 ->status(null)
                 ->where(fn (Builder $query) => $query
                     ->where('elements.id', $canonicalId)
