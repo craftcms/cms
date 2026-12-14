@@ -13,15 +13,8 @@ readonly class StoreReserved extends ProgressListener
 {
     public function handle(JobProcessing $event): void
     {
-        $queue = $event->job->getQueue();
-
-        if (! $this->shouldTrackQueue($queue)) {
-            return;
-        }
-
-        $uuid = $this->jobUuid($event->job->payload());
-
-        if ($uuid === null || ($queue === 'sync' && ! $this->progress->exists($uuid))) {
+        $uuid = $this->trackedJobUuid($event);
+        if ($uuid === null) {
             return;
         }
 

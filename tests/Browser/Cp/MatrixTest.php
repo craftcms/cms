@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
@@ -11,9 +13,11 @@ use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\User\Models\User;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -88,6 +92,30 @@ it('creates nested entries in a slideout in cards view', function () {
         ->assertSee('Entry saved.');
 
     expect(nestedEntryTitles($page))->toBe(['Intro']);
+});
+
+it('identifies the invalid card until its title is corrected in the slideout', function () {
+    $page = createPageWithMatrix(Matrix::VIEW_MODE_CARDS);
+    $draft = app(Drafts::class)->createDraft($page, auth()->id());
+    $draft->setFieldValue('blocks', [
+        'new1' => ['type' => 'textBlock', 'title' => 'Intro'],
+        'new2' => ['type' => 'textBlock', 'title' => 'Outro'],
+    ]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    [$intro, $outro] = $draft->getFieldValue('blocks')->ids();
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $outro)->update(['title' => null]);
+
+    visitCp("content/entries/pages/$page->id?draftId=$draft->draftId")
+        ->click('#main >> role=button[name="Apply draft"]')
+        ->assertSee('Couldn’t apply draft.')
+        ->assertVisible("[data-nested-id='$outro'] >> role=img[name=\"Error\"]")
+        ->assertMissing("[data-nested-id='$intro'] >> role=img[name=\"Error\"]")
+        ->click("[data-nested-id='$outro'] >> role=button[name=/^Edit /]")
+        ->type('role=dialog >> input[name="title"]', 'Closing credits')
+        ->click('role=dialog >> role=button[name="Save"]')
+        ->assertSeeIn("[data-nested-id='$outro']", 'Closing credits')
+        ->assertMissing("[data-nested-id='$outro'] >> role=img[name=\"Error\"]")
+        ->assertNoJavaScriptErrors();
 });
 
 describe('with the workbench content', function () {
