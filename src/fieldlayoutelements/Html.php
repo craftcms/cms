@@ -23,7 +23,7 @@ class Html extends FieldLayoutElement
     /**
      * Constructor
      */
-    public function __construct(private string $html, array $config = [])
+    public function __construct(private readonly string $html, array $config = [])
     {
         parent::__construct($config);
     }

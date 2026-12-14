@@ -494,7 +494,7 @@ class OAuthTestApplication extends Application
     public function getConfig(): object
     {
         return new class($this->oauthConfig, $this->generalConfig) {
-            public function __construct(private object $oauthConfig, private object $generalConfig)
+            public function __construct(private readonly object $oauthConfig, private readonly object $generalConfig)
             {
             }
 
@@ -513,7 +513,7 @@ class OAuthTestApplication extends Application
     public function getSites(): object
     {
         return new class($this->siteBaseUrl) {
-            public function __construct(private string $baseUrl)
+            public function __construct(private readonly string $baseUrl)
             {
             }
 
@@ -532,7 +532,7 @@ class OAuthTestApplication extends Application
     public function getUsers(): object
     {
         return new class($this->identity) {
-            public function __construct(private User $user)
+            public function __construct(private readonly User $user)
             {
             }
 

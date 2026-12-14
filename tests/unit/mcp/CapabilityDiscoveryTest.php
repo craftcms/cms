@@ -204,7 +204,7 @@ class DiscoveryTestApplication extends Application
     public function getUser(): object
     {
         return new class($this->identity) {
-            public function __construct(private User $identity)
+            public function __construct(private readonly User $identity)
             {
             }
             public function getIdentity(): User

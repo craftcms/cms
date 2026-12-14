@@ -37,7 +37,7 @@ class EventTagAdder extends BaseEventTagVisitor
      */
     private ?int $_bodyAttrOffset = null;
 
-    public function __construct(private View $view)
+    public function __construct(private readonly View $view)
     {
     }
 

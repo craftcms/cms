@@ -15,7 +15,7 @@ use yii\di\Container;
 /** Resolves MCP capabilities without rebinding Craft's application service container. */
 class CapabilityContainer implements ContainerInterface
 {
-    private Container $container;
+    private readonly Container $container;
 
     public function __construct()
     {

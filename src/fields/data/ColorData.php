@@ -45,7 +45,7 @@ class ColorData extends Model implements Serializable, Stringable
     /**
      * @var string The color’s hex value
      */
-    private string $_hex;
+    private readonly string $_hex;
 
     /**
      * @see _hsl()
