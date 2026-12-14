@@ -795,6 +795,28 @@ it('restores only edited children removed from the live entry after the first dr
         ->and(AddressElement::find()->id($untouched->id)->trashed()->status(null)->exists())->toBeTrue();
 });
 
+it('ignores a Matrix URI generated from the draft copy ID', function (string $title, bool $edited) {
+    $this->freezeSecond();
+    $type = EntryTypeModel::factory()->create(['handle' => 'block', 'hasTitleField' => true]);
+    $owner = EntryModel::factory()->withField('matrixField', Matrix::class, [
+        'entryTypes' => [$type->id],
+        'siteSettings' => [Sites::getPrimarySite()->uid => ['uriFormat' => 'blocks/{id}']],
+    ], value: ['new1' => ['type' => 'block', 'title' => 'Original']])->createElementWithFields()->element;
+    $block = $owner->matrixField->one();
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($owner, auth()->id());
+    $draft->setFieldValueFromRequest('matrixField', [$block->id => ['title' => $title]]);
+    $elements = app(Elements::class);
+    expect($elements->saveElement($draft))->toBeTrue();
+    $copy = EntryElement::find()->ownerId($draft->id)->status(null)->one();
+    expect($copy->id)->not->toBe($block->id)
+        ->and($copy->uri)->toBe("blocks/{$copy->id}");
+    $this->travel(1)->second();
+    expect($elements->deleteElement($block))->toBeTrue();
+    $drafts->applyDraft(EntryElement::find()->draftId($draft->draftId)->status(null)->one());
+    expect(EntryElement::find()->id($block->id)->status(null)->one()?->title)->toBe($edited ? $title : null);
+})->with(['unchanged' => ['Original', false], 'edited' => ['Edited', true]]);
+
 it('checks changes in batches when live addresses are removed', function () {
     $this->freezeSecond();
     $addresses = [];

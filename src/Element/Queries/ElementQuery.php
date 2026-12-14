@@ -2289,9 +2289,10 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             'elements_sites.enabled as enabledForSite',
         ]);
 
-        // If the query includes soft-deleted elements, include the date deleted
+        // A nested element deleted with its owner should be restored with it.
         if ($this->trashed !== false) {
             $select[] = 'elements.dateDeleted';
+            $select[] = 'elements.deletedWithOwner';
         }
 
         $this->query->columns = $select;

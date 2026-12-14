@@ -1246,7 +1246,7 @@ class NestedElementManager extends Component
                     } else {
                         // if the canonical element is owned by the target element, then go with its ID
                         if ($canonical->getOwnerId() === $target->id) {
-                            if ($canonical->trashed && DB::table(Table::ELEMENTS)->where('id', $canonical->id)->value('deletedWithOwner')) {
+                            if ($canonical->trashed && $canonical->deletedWithOwner) {
                                 Elements::restoreElement($canonical);
                             }
                             $newElementId = $element->getCanonicalId();
@@ -1476,6 +1476,7 @@ class NestedElementManager extends Component
             ->id($owner->getCanonicalId())
             ->siteId(array_keys($localizedOwners))
             ->status(null)
+            ->trashed(null)
             ->ignorePlaceholders()
             ->all();
 
@@ -1511,13 +1512,23 @@ class NestedElementManager extends Component
 
             // The first edit can be saved in the same second as the nested copy is created.
             $removedCopies = [];
+            $possiblyUntouched = [];
             foreach ($canonicalElements as $canonicalElement) {
                 $copy = $derivativeElements[$canonicalElement->id] ?? null;
-                if ($canonicalElement->trashed && $copy && $copy->dateUpdated == $copy->dateCreated) {
-                    $removedCopies[] = $copy->id;
+                if (! $canonicalElement->trashed || ! $copy) {
+                    continue;
+                }
+                $removedCopies[] = $copy->id;
+                if (! $canonicalElement->deletedWithOwner && $copy->dateUpdated == $copy->dateCreated) {
+                    $possiblyUntouched[] = $copy->id;
                 }
             }
-            $untouched = array_flip(array_diff($removedCopies, ElementHelper::idsWithTrackedChanges($removedCopies)));
+            $untouched = array_diff($possiblyUntouched, ElementHelper::idsWithTrackedChanges($possiblyUntouched));
+            // Retained owners can have children that were deleted independently before the owner was deleted.
+            $retained = array_diff($removedCopies, $untouched);
+            $retainedOwners = $retained ? DB::table(Table::ELEMENTS_OWNERS)
+                ->whereIn('ownerId', $retained)->distinct()->pluck('ownerId')->flip()->all() : [];
+            $untouched = array_flip($untouched);
 
             foreach ($canonicalElements as $canonicalElement) {
                 if (isset($derivativeElements[$canonicalElement->id])) {
@@ -1535,19 +1546,18 @@ class NestedElementManager extends Component
                         $derivativeElement->setSortOrder($canonicalElement->getSortOrder());
                     }
 
-                    if ($canonicalElement->trashed) {
-                        if (isset($untouched[$derivativeElement->id])) {
-                            $derivativeElement->mergingCanonicalChanges = true;
-                            try {
-                                Elements::deleteElement($derivativeElement);
-                            } finally {
-                                $derivativeElement->mergingCanonicalChanges = false;
-                            }
+                    if (isset($untouched[$derivativeElement->id])) {
+                        $derivativeElement->mergingCanonicalChanges = true;
+                        try {
+                            Elements::deleteElement($derivativeElement);
+                        } finally {
+                            $derivativeElement->mergingCanonicalChanges = false;
                         }
                     } elseif (
                         ! $derivativeElement->trashed &&
+                        $derivativeElement->getIsDerivative() &&
                         $derivativeElement::trackChanges() &&
-                        ElementHelper::isOutdated($derivativeElement)
+                        ($canonicalElement->trashed ? isset($retainedOwners[$derivativeElement->id]) : ElementHelper::isOutdated($derivativeElement))
                     ) {
                         Elements::mergeCanonicalChanges($derivativeElement);
                     }

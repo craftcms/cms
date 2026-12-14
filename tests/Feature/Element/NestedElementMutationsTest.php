@@ -235,7 +235,7 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
 
-it('keeps a nested owner when only a descendant changed', function (bool $independent) {
+it('keeps a nested owner when only a descendant changed', function (bool $independent, bool $deleteSibling) {
     $draft = app(Drafts::class)->createDraft($this->page, auth()->id());
     $draft->setFieldValueFromRequest('outerMatrix', [
         $this->owner->id => ['fields' => ['innerMatrix' => [
@@ -254,16 +254,25 @@ it('keeps a nested owner when only a descendant changed', function (bool $indepe
     }
 
     $this->travel(1)->second();
+    if ($deleteSibling) {
+        expect(Elements::deleteElement($this->children[1]))->toBeTrue();
+    }
     expect(Elements::deleteElement($this->owner))->toBeTrue();
     $draft = Entry::find()->draftId($draft->draftId)->status(null)->one();
     Elements::mergeCanonicalChanges($draft);
 
     $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
+    $titles = $deleteSibling ? ['Edited'] : ['Edited', 'Second'];
     expect($owner)->not->toBeNull()
-        ->and($owner->innerMatrix->status(null)->pluck('title')->all())->toBe(['Edited', 'Second']);
+        ->and($owner->innerMatrix->status(null)->pluck('title')->all())->toBe($titles);
     app(Drafts::class)->applyDraft($draft);
-    expect(Entry::find()->id($this->children[0]->id)->status(null)->one()->title)->toBe('Edited');
-})->with(['first draft save' => false, 'independent save' => true]);
+    expect(Entry::find()->id($this->children[0]->id)->status(null)->one()->title)->toBe('Edited')
+        ->and(Entry::find()->id($this->children[1]->id)->status(null)->exists())->toBe(! $deleteSibling);
+})->with([
+    'first draft save' => [false, false],
+    'independent save' => [true, false],
+    'independently deleted sibling' => [false, true],
+]);
 
 it('preserves approval when a canonical merge deletes nested content and its descendants', function () {
     $actor = User::findOne();
