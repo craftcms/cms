@@ -112,7 +112,7 @@ it('keeps the indexed asset when replacing a Unicode filename', function (bool $
     'different Unicode case' => [false, 'änderung.txt'],
 ]);
 
-it('rejects a competing forced move until an upload rolls back', function () {
+it('rejects a competing move until an upload rolls back', function (bool $existing) {
     $cache = Storage::fake('replacement-cache');
     config()->set('cache.stores.replacements', ['driver' => 'file', 'path' => $cache->path('')]);
     Cache::setDefaultDriver('replacements');
@@ -125,14 +125,18 @@ it('rejects a competing forced move until an upload rolls back', function () {
     ]);
     $disk = Storage::disk('upload-conflicts');
     $disk->put('other.txt', 'other');
+    if (! $existing) {
+        $disk->delete('document.txt');
+    }
     $move = fn () => postJson(action([ActionController::class, 'moveAsset']), [
         'assetId' => $other->id,
-        'filename' => 'document.txt',
-        'force' => true,
+        'filename' => 'document',
+        'force' => $existing,
     ]);
     $competing = null;
-    Event::listen(ElementPersisted::class, function (ElementPersisted $event) use ($move, $disk, &$competing) {
-        if ($event->element->id === $this->source->id && $disk->get('document.txt') === 'replacement') {
+    Event::listen($existing ? ElementPersisted::class : ElementSaving::class, function (ElementPersisted|ElementSaving $event) use ($move, $disk, $existing, &$competing) {
+        if ($event->element->id === $this->source->id) {
+            expect($disk->get('document.txt'))->toBe($existing ? 'replacement' : null);
             // The competing request must see the lock through a separate cache client.
             Cache::forgetDriver('replacements');
             $competing = $move();
@@ -146,13 +150,13 @@ it('rejects a competing forced move until an upload rolls back', function () {
     ])->assertServerError();
 
     $competing->assertConflict();
-    expect($disk->get('document.txt'))->toBe('original')
+    expect($disk->get('document.txt'))->toBe($existing ? 'original' : null)
         ->and($disk->get('document_1.txt'))->toBe('replacement')
         ->and($disk->get('other.txt'))->toBe('other');
     $move()->assertOk();
     expect($disk->get('document.txt'))->toBe('other')
         ->and(Asset::findOne($other->id)?->getPath())->toBe('document.txt');
-});
+})->with(['forced overwrite' => true, 'vacant destination' => false]);
 
 it('preserves both files when the target filename cleans to the source name', function () {
     $source = AssetModel::factory()->createElement([

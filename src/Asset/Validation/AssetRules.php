@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Asset\Validation;
 
+use Closure;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Validation\Rules\AssetLocationRule;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -35,6 +36,13 @@ class AssetRules extends ElementRules
     public const string SCENARIO_REPLACE = 'replace';
 
     public ?string $replaceLocation = null;
+
+    /**
+     * @internal Acquire the move lock after filename listeners run, before checking for conflicts.
+     *
+     * @var (Closure(string): void)|null
+     */
+    public ?Closure $lockDestination = null;
 
     /** @return array<string, list<array<int, object|string>|Closure|object|string>> */
     #[Override]
@@ -75,6 +83,7 @@ class AssetRules extends ElementRules
                 $this->subject,
                 allowedExtensions: $this->inScenarios(self::SCENARIO_MOVE) ? '*' : null,
                 replaceLocation: $this->replaceLocation,
+                lockDestination: $this->lockDestination,
             ),
         ];
 

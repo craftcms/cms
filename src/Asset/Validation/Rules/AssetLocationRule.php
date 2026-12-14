@@ -33,6 +33,7 @@ readonly class AssetLocationRule implements ValidationRule
         private ?string $disallowedExtension = null,
         private ?string $filenameConflict = null,
         private ?string $replaceLocation = null,
+        private ?Closure $lockDestination = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -77,6 +78,9 @@ readonly class AssetLocationRule implements ValidationRule
         }
 
         $filename = AssetsHelper::prepareAssetName($filename);
+        if ($this->lockDestination !== null) {
+            ($this->lockDestination)($filename);
+        }
         $suggestedFilename = AssetsService::getNameReplacementInFolder($filename, $folderId);
 
         if ($suggestedFilename !== $filename) {

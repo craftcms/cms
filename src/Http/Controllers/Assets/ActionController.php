@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Assets;
 
 use CraftCms\Cms\Asset\Assets;
+use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Folders;
+use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Asset\Volumes;
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Database\Table;
@@ -96,6 +98,26 @@ readonly class ActionController
 
         Gate::authorize('moveFile', [$asset, $folder]);
 
+        /** @var AssetRules $rules */
+        $rules = $asset->ruleset;
+        $lock = null;
+        $rules->lockDestination = function (string $filename) use ($folder, $rules, &$lock): void {
+            $destination = $this->assets->replacementLock($folder, $filename);
+            abort_unless($destination->get(), 409);
+            $lock = $destination;
+            $rules->lockDestination = null;
+        };
+
+        try {
+            return $this->moveToFolder($asset, $folder, $filename, $request->boolean('force'), $elements);
+        } finally {
+            $rules->lockDestination = null;
+            $lock?->release();
+        }
+    }
+
+    private function moveToFolder(Asset $asset, VolumeFolder $folder, string $filename, bool $force, Elements $elements): Response
+    {
         if ($this->assets->moveAsset($asset, $folder, $filename)) {
             return $this->asSuccess();
         }
@@ -104,30 +126,23 @@ readonly class ActionController
             return $this->asModelFailure($asset);
         }
 
-        if ($request->boolean('force') && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
+        if ($force && $asset->locationError === Asset::ERROR_FILENAME_CONFLICT) {
             $filename = $asset->conflictingFilename;
-            $lock = $this->assets->replacementLock($folder, $filename);
-            abort_unless($lock->get(), 409);
+            DB::transaction(function () use ($elements, $asset, $folder, $filename) {
+                $conflictingAsset = $this->assets->findConflictingAsset($folder->id, $filename);
+                if ($conflictingAsset?->id === $asset->id) {
+                    return;
+                }
 
-            try {
-                DB::transaction(function () use ($elements, $asset, $folder, $filename) {
-                    $conflictingAsset = $this->assets->findConflictingAsset($folder->id, $filename);
-                    if ($conflictingAsset?->id === $asset->id) {
-                        return;
-                    }
+                if ($conflictingAsset) {
+                    Gate::authorize('mergeFile', $conflictingAsset);
+                    $filename = $conflictingAsset->getFilename();
+                    $conflictingAsset->replaceFileOnDelete = true;
+                    abort_unless($elements->mergeElements($conflictingAsset, $asset), 400);
+                }
 
-                    if ($conflictingAsset) {
-                        Gate::authorize('mergeFile', $conflictingAsset);
-                        $filename = $conflictingAsset->getFilename();
-                        $conflictingAsset->replaceFileOnDelete = true;
-                        abort_unless($elements->mergeElements($conflictingAsset, $asset), 400);
-                    }
-
-                    abort_unless($this->assets->moveAssetOverFile($asset, $folder->id, $filename), 400);
-                });
-            } finally {
-                $lock->release();
-            }
+                abort_unless($this->assets->moveAssetOverFile($asset, $folder->id, $filename), 400);
+            });
 
             return $this->asSuccess();
         }
