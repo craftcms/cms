@@ -590,6 +590,7 @@ readonly class ElementWrites
 
                     $title = $element::hasTitles() ? $element->title : null;
                     $siteSettingsRecord->title = $title !== null && $title !== '' ? $title : null;
+                    $previousSlug = $siteSettingsRecord->slug;
                     $siteSettingsRecord->slug = $element->slug;
                     $siteSettingsRecord->uri = $element->uri;
 
@@ -802,7 +803,11 @@ readonly class ElementWrites
                         if (! $element->getType()->hasTitleField) {
                             $dirtyAttributes = array_diff($dirtyAttributes, ['title']);
                         }
-                        if ($element->slug !== null && $element->slug === $element->ruleset->generatedSlug) {
+                        if (
+                            $element->slug !== null &&
+                            $element->slug === $element->ruleset->generatedSlug &&
+                            ($previousSlug === null || $previousSlug === '' || ElementHelper::isTempSlug($previousSlug))
+                        ) {
                             $dirtyAttributes = array_diff($dirtyAttributes, ['slug']);
                         }
                     }

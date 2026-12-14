@@ -100,10 +100,17 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
     $this->freezeSecond();
     [$page] = createPageWithContentBlockInMatrix();
     $entry = $page->testMatrix->one();
+    if ($slug === '') {
+        $entry->slug = 'original-slug';
+        expect(Elements::saveElement($entry))->toBeTrue();
+    }
     $drafts = app(Drafts::class);
     $draft = $drafts->createDraft($page, auth()->id());
     $draft->setFieldValueFromRequest('testMatrix', [
-        $entry->id => array_filter(['slug' => $slug, 'fields' => ['testBlock' => ['fields' => ['blockText' => $text]]]]),
+        $entry->id => [
+            ...($slug !== null ? ['slug' => $slug] : []),
+            'fields' => ['testBlock' => ['fields' => ['blockText' => $text]]],
+        ],
     ]);
     expect(Elements::saveElement($draft))->toBeTrue();
     $copy = EntryElement::find()->ownerId($draft->id)->status(null)->one();
@@ -120,12 +127,14 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
         expect($entries[0]->testBlock->blockText)->toBe($text);
     }
     if ($slug !== null) {
-        expect($entries[0]->slug)->toBe($slug);
+        expect($entries[0]->slug)->toBe($slug === '' ? $copy->slug : $slug)
+            ->not->toBe('original-slug');
     }
 })->with([
     'unchanged' => ['original content', null, false],
     'edited Content Block' => ['Draft text', null, true],
     'edited slug' => ['original content', 'custom-slug', true],
+    'reset slug' => ['original content', '', true],
 ]);
 
 /**
