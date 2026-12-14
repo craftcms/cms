@@ -126,7 +126,7 @@ class MigrationHelper
             $counter = 0;
 
             foreach ($otherTable->foreignKeys as $fk) {
-                if ($fk[0] === $tableName && in_array($column, $fk, true) !== false) {
+                if ($fk[0] === $tableName && in_array($column, $fk, true)) {
                     $fk['updateType'] = $otherTable->getExtendedForeignKeys()[$counter]['updateType'];
                     $fk['deleteType'] = $otherTable->getExtendedForeignKeys()[$counter]['deleteType'];
                     $fks[$otherTable->name][] = $fk;

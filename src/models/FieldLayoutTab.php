@@ -188,9 +188,7 @@ class FieldLayoutTab extends FieldLayoutComponent
      */
     public function getConfig(): array
     {
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
 
         $config = $this->toArray(['name', 'uid', 'userCondition', 'elementCondition']);
         $config['elements'] = $this->getElementConfigs();
@@ -207,9 +205,7 @@ class FieldLayoutTab extends FieldLayoutComponent
     {
         $elementConfigs = [];
         foreach ($this->getElements() as $layoutElement) {
-            if (!isset($layoutElement->uid)) {
-                $layoutElement->uid = StringHelper::UUID();
-            }
+            $layoutElement->uid ??= StringHelper::UUID();
             $elementConfigs[] = ['type' => $layoutElement::class] + $layoutElement->toArray();
         }
         return $elementConfigs;

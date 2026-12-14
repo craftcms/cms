@@ -6,7 +6,6 @@ use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
-use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
 use Rector\DeadCode\Rector\Plus\RemoveDeadZeroAndOneOperationRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
@@ -62,12 +61,6 @@ return RectorConfig::configure()
         // implementers inherit this @param type
         RemoveUselessParamTagRector::class => [
             __DIR__ . '/src/elements/conditions/ElementConditionRuleInterface.php',
-        ],
-
-        // PHPStan needs these @var hints
-        RemoveNonExistingVarAnnotationRector::class => [
-            __DIR__ . '/src/elements/db/ElementQuery.php',
-            __DIR__ . '/src/log/MonologTarget.php',
         ],
 
         // + 0 turns -0.0 into 0.0

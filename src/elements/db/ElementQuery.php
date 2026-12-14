@@ -3857,7 +3857,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $elements = [];
 
-        if ($this->asArray === true) {
+        if ($this->asArray) {
             if (!isset($this->indexBy)) {
                 return $rows;
             }

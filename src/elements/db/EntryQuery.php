@@ -244,9 +244,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function init(): void
     {
-        if (!isset($this->withStructure)) {
-            $this->withStructure = true;
-        }
+        $this->withStructure ??= true;
 
         parent::init();
     }
