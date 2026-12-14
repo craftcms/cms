@@ -705,9 +705,9 @@ class UrlHelper
             if (!isset($params[$generalConfig->siteToken]) && ($siteToken = $request->getSiteToken()) !== null) {
                 $params[$generalConfig->siteToken] = $siteToken;
             }
-            if ($request->getIsSiteRequest()) {
+            // Action URLs don't need tokens or preview params
+            if ($addToken && $request->getIsSiteRequest()) {
                 if (
-                    $addToken &&
                     !isset($params[$generalConfig->tokenParam]) &&
                     ($token = $request->getToken()) !== null &&
                     Craft::$app->getTokens()->getRemainingTokenUsages($token) !== 0
@@ -716,15 +716,11 @@ class UrlHelper
                 }
 
                 if (
-                    !isset($params['x-craft-preview']) &&
                     !isset($params['x-craft-live-preview']) &&
-                    $request->getIsPreview()
+                    $request->getIsPreview() &&
+                    ($previewToken = $request->getQueryParam('x-craft-live-preview')) !== null
                 ) {
-                    if (($previewToken = $request->getQueryParam('x-craft-preview')) !== null) {
-                        $params['x-craft-preview'] = $previewToken;
-                    } elseif (($previewToken = $request->getQueryParam('x-craft-live-preview')) !== null) {
-                        $params['x-craft-live-preview'] = $previewToken;
-                    }
+                    $params['x-craft-live-preview'] = $previewToken;
                 }
             }
         }
