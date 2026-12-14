@@ -87,7 +87,8 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertSame(['plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
 
         $this->app->identity->admin = true;
-        self::assertSame(['plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
+        $toolNames = $this->toolNames($this->discovery->discover(__DIR__, []));
+        self::assertSame(['plugin_edit', 'plugin_read'], $toolNames);
 
         $this->config->allowAdminChanges = true;
         self::assertSame(['plugin_configure', 'plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));

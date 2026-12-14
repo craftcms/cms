@@ -12,6 +12,7 @@ namespace crafttests\unit\services;
 
 use Closure;
 use Codeception\Attribute\DataProvider;
+use Codeception\Stub;
 use Craft;
 use craft\base\Element;
 use craft\base\Field;
@@ -53,6 +54,8 @@ use ReflectionMethod;
 use RuntimeException;
 use yii\base\Behavior;
 use yii\base\Event;
+use yii\base\Exception;
+use yii\log\Logger;
 
 /**
  * Unit tests for the config service
@@ -812,6 +815,96 @@ class ElementsTest extends TestCase
                 ->from(Table::ENTRIES)
                 ->where(['id' => $ids['child']])
                 ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreThrowsAndRollsBackWhenAnotherSiteFailsEssentialValidation(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Restore Validation Test',
+            'handle' => 'restoreValidationTest',
+            'type' => Section::TYPE_CHANNEL,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $primarySiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => 'valid/{slug}',
+            ]),
+            new Section_SiteSettings([
+                'siteId' => $otherSiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => 'valid/{slug}',
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $validEntry = new Entry();
+            $validEntry->sectionId = $this->section->id;
+            $validEntry->typeId = $this->ownerEntryType->id;
+            $validEntry->title = 'Valid';
+            self::assertTrue($this->elements->saveElement($validEntry));
+
+            $entry = new Entry();
+            $entry->sectionId = $section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = 'Invalid';
+            self::assertTrue($this->elements->saveElement($entry));
+
+            self::assertTrue($this->elements->deleteElement($validEntry));
+            self::assertTrue($this->elements->deleteElement($entry));
+
+            Db::update(Table::SECTIONS_SITES, ['uriFormat' => 'invalid uri/{slug}'], [
+                'sectionId' => $section->id,
+                'siteId' => $otherSiteId,
+            ]);
+            Craft::$app->getEntries()->reset();
+
+            $warnings = [];
+            $logger = Craft::getLogger();
+            Craft::setLogger(Stub::make(Logger::class, [
+                'log' => function($message) use (&$warnings): void {
+                    if (is_string($message) && str_starts_with($message, 'Unable to restore element')) {
+                        $warnings[] = $message;
+                    }
+                },
+            ]));
+
+            try {
+                $this->elements->restoreElements([
+                    Entry::find()->id($validEntry->id)->trashed()->status(null)->one(),
+                    Entry::find()->id($entry->id)->siteId($primarySiteId)->trashed()->status(null)->one(),
+                ]);
+                self::fail('Restoring the entry should have thrown.');
+            } catch (Exception $e) {
+                self::assertSame("Element $entry->id doesn't pass essential validation for site $otherSiteId.", $e->getMessage());
+            } finally {
+                Craft::setLogger($logger);
+            }
+
+            self::assertCount(1, $warnings);
+            self::assertStringStartsWith("Unable to restore element $entry->id: doesn't pass essential validation for site $otherSiteId:", $warnings[0]);
+            self::assertStringContainsString('is not a valid URI', $warnings[0]);
+
+            $dateDeleted = (new Query())
+                ->select(['dateDeleted'])
+                ->from(Table::ELEMENTS)
+                ->where(['id' => [$validEntry->id, $entry->id]])
+                ->column();
+            self::assertCount(2, $dateDeleted);
+            self::assertNotContains(null, $dateDeleted);
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
         }

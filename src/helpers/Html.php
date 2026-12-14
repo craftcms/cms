@@ -580,7 +580,7 @@ class Html extends \yii\helpers\Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
                 return $marker;

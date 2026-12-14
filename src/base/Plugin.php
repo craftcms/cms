@@ -193,9 +193,7 @@ class Plugin extends Module implements PluginInterface
      */
     public function getSettings(): ?Model
     {
-        if (!isset($this->_settings)) {
-            $this->_settings = $this->createSettingsModel() ?: false;
-        }
+        $this->_settings ??= $this->createSettingsModel() ?: false;
 
         return $this->_settings ?: null;
     }

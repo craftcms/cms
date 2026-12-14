@@ -2130,7 +2130,6 @@ class Elements extends Component
                         if (!isset($propagatedTo[$siteId]) && $siteInfo['propagate']) {
                             $siteClone = $element->getIsDerivative() ? null : false;
                             if (!$this->_propagateElement($mainClone, $supportedSites, $siteId, $siteClone)) {
-                                /** @phpstan-ignore-next-line */
                                 throw $siteClone
                                     ? new InvalidElementException($siteClone, "Element $siteClone->id could not be propagated to site $siteId: " . implode(', ', $siteClone->getFirstErrors()))
                                     : new InvalidElementException($mainClone, "Element $mainClone->id could not be propagated to site $siteId.");
@@ -2936,8 +2935,8 @@ class Elements extends Component
                     if ($siteElement !== $element) {
                         $siteElement->setScenario(Element::SCENARIO_ESSENTIALS);
                         if (!$siteElement->validate()) {
-                            Craft::warning("Unable to restore element $element->id: doesn't pass essential validation for site $element->siteId: " . print_r($element->errors, true), __METHOD__);
-                            throw new Exception("Element $element->id doesn't pass essential validation for site $element->siteId.");
+                            Craft::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: " . print_r($siteElement->errors, true), __METHOD__);
+                            throw new Exception("Element $element->id doesn't pass essential validation for site $siteElement->siteId.");
                         }
                     }
                 }
@@ -3248,7 +3247,7 @@ class Elements extends Component
                 $defaultSiteId,
                 $sitesService,
                 &$allRefTagTokens
-            ) {
+            ): string {
                 $fullMatch = $matches[0];
                 $elementType = $matches['elementType'];
                 $ref = $matches['ref'];
@@ -3993,7 +3992,7 @@ class Elements extends Component
             $crossSiteValidate,
             $saveContent,
             &$siteSettingsRecord,
-        ) {
+        ): bool {
             return $this->_saveElementInScope(
                 $element,
                 $runValidation,

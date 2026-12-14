@@ -36,9 +36,7 @@ class CallableAction extends Action
     {
         $args = $this->_bindActionParams($params);
         Craft::debug('Running callable action', __METHOD__);
-        if (Craft::$app->requestedParams === null) {
-            Craft::$app->requestedParams = $args;
-        }
+        Craft::$app->requestedParams ??= $args;
 
         return call_user_func_array($this->callable, $args);
     }

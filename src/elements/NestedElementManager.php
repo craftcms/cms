@@ -322,9 +322,7 @@ class NestedElementManager extends Component
 
         if ($this->propagationMethod === PropagationMethod::Custom && $this->propagationKeyFormat !== null) {
             $cacheKey = sprintf('%s-%s-%s', md5($this->propagationKeyFormat), $owner->id, $owner->siteId);
-            if (!isset(self::$renderedPropagationFormats[$cacheKey])) {
-                self::$renderedPropagationFormats[$cacheKey] = $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
-            }
+            self::$renderedPropagationFormats[$cacheKey] ??= $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
             $propagationKey = self::$renderedPropagationFormats[$cacheKey];
         }
 
@@ -382,7 +380,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_CARDS,
-            function(string $id, array $config, $attribute, &$settings) use ($owner) {
+            function(string $id, array $config, $attribute, &$settings) use ($owner): string {
                 $settings += [
                     'deleteLabel' => StringHelper::upperCaseFirst(Craft::t('app', 'Delete {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -638,7 +636,7 @@ class NestedElementManager extends Component
                     if (count($settings['createAttributes']) === 1) {
                         $settings['createAttributes'] = ArrayHelper::firstValue($settings['createAttributes'])['attributes'];
                     } else {
-                        $settings['createAttributes'] = array_map(function(array $attributes) {
+                        $settings['createAttributes'] = array_map(function(array $attributes): array {
                             if (isset($attributes['icon'])) {
                                 $attributes['icon'] = Cp::iconSvg($attributes['icon']);
                             }

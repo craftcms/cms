@@ -56,7 +56,7 @@ class ImageTransformsTest extends Unit
         }
     }
 
-    public function createTransformsFromStringProvider(): array
+    public static function createTransformsFromStringProvider(): array
     {
         return [
             'happy path' => [
@@ -271,7 +271,7 @@ class ImageTransformsTest extends Unit
         });
     }
 
-    public function normalizeTransformInvalidClassProvider(): array
+    public static function normalizeTransformInvalidClassProvider(): array
     {
         return [
             'class' => [['class' => stdClass::class, 'width' => 100]],
@@ -299,7 +299,7 @@ class ImageTransformsTest extends Unit
         });
     }
 
-    public function generateTransformInvalidFormatProvider(): array
+    public static function generateTransformInvalidFormatProvider(): array
     {
         return [
             'php' => ['php'],

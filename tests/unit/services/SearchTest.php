@@ -225,6 +225,13 @@ class SearchTest extends TestCase
                 ['user1', 'user2', 'user3', 'user4'],
                 ['query' => 'username:*', 'subLeft' => true],
             ],
+
+            'exact attribute phrase' => [['user1'], ['user1', 'user2', 'user3', 'user4'], 'email::"user1 crafttest com"'],
+            'partial exact attribute phrase' => [[], ['user1', 'user2', 'user3', 'user4'], 'email::"user1"'],
+            'exact attribute wildcard' => [['user1', 'user2', 'user3', 'user4'], ['user1', 'user2', 'user3', 'user4'], 'email::*'],
+            'quoted exact attribute wildcard' => [['user1', 'user2', 'user3', 'user4'], ['user1', 'user2', 'user3', 'user4'], 'email::"*"'],
+            'quoted exact attribute prefix wildcard' => [['user1'], ['user1', 'user2', 'user3', 'user4'], 'email::"user1*"'],
+            'quoted exact attribute suffix wildcard' => [['user1', 'user2', 'user3'], ['user1', 'user2', 'user3', 'user4'], 'email::"*crafttest com"'],
         ];
     }
 
