@@ -214,6 +214,15 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
         return [...parent::pagination(), 'unfilteredTotal' => $this->unfilteredTotal()];
     }
 
+    /**
+     * Whether the index is static comes from its scope, so a request can't turn inline editing back on for a read-only index.
+     */
+    #[Override]
+    protected function sourceViewState(): array
+    {
+        return [...parent::sourceViewState(), 'static' => $this->readOnly()];
+    }
+
     #[Override]
     protected function resolveSourceSettings(): ElementIndexSourceSettings
     {
@@ -239,6 +248,10 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
         return $this->scope->showsStatusMenu() ? parent::statusOptions() : [];
     }
 
+    /**
+     * Counts the elements the index lists in its site before filters, search and the status menu apply,
+     * which nested element fields compare against their minimum and maximum.
+     */
     private function unfilteredTotal(): int
     {
         if ($this->unfilteredTotal !== null) {
@@ -252,6 +265,7 @@ class EmbeddedIndexViewModel extends ContentIndexViewModel
             baseCriteria: $this->baseCriteria(),
         )['query'];
         $this->scope->restrictQuery($query);
+        $query->siteId($this->siteId());
 
         return $this->unfilteredTotal = $this->elementType::indexElementCount($query, $sourceKey);
     }

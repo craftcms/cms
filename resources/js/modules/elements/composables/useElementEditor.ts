@@ -7,7 +7,7 @@ import {
   NESTED_OWNER_EDITOR_REQUEST,
 } from '@/modules/elements/nested-owner';
 import {toReactive, useEventListener} from '@vueuse/core';
-import {router, useForm} from '@inertiajs/vue3';
+import {router, useForm, usePage} from '@inertiajs/vue3';
 import {
   actionClient,
   appendBodyHtml,
@@ -324,6 +324,7 @@ export function useElementEditor({
   // resolves to the panel's own props there, and to `usePage()` on a full page.
   const pageProps = useScreenPageProps();
   const slideout = useSlideout();
+  const page = slideout ? null : usePage();
 
   // Autosave answers with the edit screen as the server now sees it, and page
   // props are only replaced by a visit — so what it returns is held here and
@@ -812,7 +813,10 @@ export function useElementEditor({
     return draftElementIds.get(id) ?? id;
   }
 
+  // A deferred tab can mount after the validation event has fired.
+  const invalidElementIds = ref(new Set<number>());
   const nestedOwnerEditor: NestedOwnerEditor = {
+    invalidElementIds,
     async prepare(path, initialContext) {
       if (
         props.readOnly ||
@@ -916,6 +920,7 @@ export function useElementEditor({
         ...saveData?.(),
         ...changedValues,
         ...contextParams(),
+        ...(!reuseUis && invalidElementIds.value.size && {prevalidate: true}),
         elementType: props.elementType,
         elementId: props.elementId,
         draftId: autosave.draftId.value ?? props.draftId,
@@ -954,6 +959,9 @@ export function useElementEditor({
       !form.processing
     ) {
       applyingSavedPayload = true;
+      if (Array.isArray(response.invalidNestedElementIds)) {
+        invalidElementIds.value = new Set(response.invalidNestedElementIds);
+      }
       savedUi.value = withShownUis(response.ui);
       await nextTick();
       applyingSavedPayload = false;
@@ -1130,11 +1138,15 @@ export function useElementEditor({
           showError(data.message);
         }
 
-        if (Array.isArray(data?.invalidNestedElementIds)) {
+        const ids = page
+          ? page.flash?.invalidNestedElementIds
+          : data?.invalidNestedElementIds;
+        if (Array.isArray(ids)) {
+          invalidElementIds.value = new Set(ids);
           root?.()?.dispatchEvent(
             new CustomEvent('craft:nested-validation', {
               bubbles: true,
-              detail: {ids: data.invalidNestedElementIds},
+              detail: {ids},
             })
           );
         }
@@ -1158,6 +1170,7 @@ export function useElementEditor({
           props.autosaveUrl;
       },
       onSuccess: (data) => {
+        invalidElementIds.value.clear();
         draftElementIds.clear();
         // A save that loaded a newer payload has that payload's errors to show.
         submitted.value = supersedesLoadedErrors();
@@ -1592,6 +1605,7 @@ export function useElementEditor({
       autosave.resetStatus();
       // The errors were the discarded changes' own.
       form.clearErrors();
+      invalidElementIds.value.clear();
       // The draft the autosave pointer names has just been deleted; leaving it
       // set would send the next save at it, and `draftIsProvisional` reads it to
       // decide whether the screen is showing provisional changes.

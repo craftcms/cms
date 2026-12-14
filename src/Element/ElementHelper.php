@@ -616,6 +616,26 @@ class ElementHelper
     }
 
     /**
+     * Returns whether canonical changes should be merged into the given derivative element before it’s published.
+     *
+     * Dates are stored to the second, so unlike [[isOutdated()]], this is also `true` when the canonical element was
+     * updated in the same second as the derivative’s last merge, which may have been before the update.
+     *
+     * @internal
+     */
+    public static function needsMergeBeforePublishing(ElementInterface $element): bool
+    {
+        if (self::isOutdated($element)) {
+            return true;
+        }
+
+        return
+            ! $element->getIsCanonical() &&
+            $element->dateLastMerged &&
+            $element->dateLastMerged == $element->getCanonical()->dateUpdated;
+    }
+
+    /**
      * Given an iterable of elements, sets the appropriate next and previous elements on them.
      *
      * @param  iterable<ElementInterface>  $elements

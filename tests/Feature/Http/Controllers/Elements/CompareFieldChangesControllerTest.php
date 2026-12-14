@@ -25,6 +25,8 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Tests\Support\Fields\HtmlText;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field as FieldNode;
@@ -810,4 +812,52 @@ it('doesn’t offer to compare outdated fields', function () {
 
     expect($draft->isFieldOutdated('summary'))->toBeTrue()
         ->and(comparisonActionLabels($draft, 'summary'))->not->toContain(t('Compare changes'));
+});
+
+it('compares a nested entry removed since the owner revision, from the field action the revision offers', function () {
+    $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'viewMode' => Matrix::VIEW_MODE_BLOCKS, 'enableVersioning' => true]]);
+    Fields::refreshFields();
+
+    $entry = comparisonEntry();
+    $saveBlocks = function (array $headings) use ($entry): void {
+        travel(1)->minutes();
+        $blocks = collect($entry->getFieldValue('blocks')->status(null)->all())->keyBy('title');
+        $entry->setFieldValue('blocks', [
+            'sortOrder' => array_map(fn (string $title) => $blocks[$title]->id ?? $title, array_keys($headings)),
+            'entries' => collect($headings)->mapWithKeys(fn (string $heading, string $title) => [
+                $blocks[$title]->id ?? $title => ['type' => 'block', 'title' => $title, 'fields' => ['heading' => $heading]],
+            ])->all(),
+        ]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+    };
+    $saveBlocks(['First' => 'First old', 'Second' => 'Second old']);
+    $saveBlocks(['First' => 'First new', 'Second' => 'Second new']);
+    $saveBlocks(['Second' => 'Second new']);
+
+    $revision = Entry::find()->revisionOf($entry)->status(null)->orderByDesc('revisions.num')->offset(1)->one();
+    $previous = Entry::find()->revisionOf($entry)->status(null)->orderByDesc('revisions.num')->offset(2)->one();
+    $removed = Entry::find()
+        ->ownerId($revision->id)
+        ->fieldId($this->blocksField->id)
+        ->title('First')
+        ->revisions(null)
+        ->trashed(null)
+        ->status(null)
+        ->one();
+    expect($removed->trashed)->toBeTrue();
+
+    $props = get(Url::urlWithParams($entry->getCpEditUrl(), ['revisionId' => $revision->revisionId]))->assertOk()->inertiaProps();
+    preg_match_all('/"name":"craft:compare-field-changes","detail":(\{[^}]*\})/', Json::encode($props), $matches);
+    $detail = collect($matches[1])->map(fn (string $detail) => Json::decode($detail))->firstWhere('elementId', $removed->id);
+    expect($detail)->not->toBeNull();
+    app()->forgetScopedInstances();
+
+    postJson(action(CompareFieldChangesController::class), $detail)
+        ->assertOk()
+        ->assertJson([
+            'fromLabel' => $previous->getRevisionLabel(),
+            'toLabel' => $revision->getRevisionLabel(),
+            'hasBase' => true,
+            'diff' => ['current' => 'First old', 'proposed' => 'First new'],
+        ]);
 });

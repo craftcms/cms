@@ -362,10 +362,24 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     private ?string $_name = null;
 
     /**
+     * The name resolved from the user’s names, when one wasn’t set with setName().
+     *
+     * @see getName()
+     */
+    private ?string $_resolvedName = null;
+
+    /**
      * @see getFriendlyName()
      * @see setFriendlyName()
      */
-    private string|bool|null $_friendlyName = null;
+    private ?string $_friendlyName = null;
+
+    /**
+     * The friendly name resolved from the user’s names, when one wasn’t set with setFriendlyName(), or `false` if there isn’t one.
+     *
+     * @see getFriendlyName()
+     */
+    private string|bool|null $_resolvedFriendlyName = null;
 
     /**
      * @var Asset|false|null user photo
@@ -1245,7 +1259,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[ElementProperty(ElementPropertyType::String, 'The user’s full name or username.', readable: true, writable: false, nonNull: true)]
     public function getName(): string
     {
-        return $this->_name ??= $this->_defineName();
+        return $this->_name ?? ($this->_resolvedName ??= $this->_defineName());
     }
 
     private function _defineName(): string
@@ -1270,9 +1284,13 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[ElementProperty(ElementPropertyType::String, 'The user’s first name or username.', readable: true, writable: false)]
     public function getFriendlyName(): ?string
     {
-        $this->_friendlyName ??= $this->_defineFriendlyName() ?? false;
+        if ($this->_friendlyName !== null) {
+            return $this->_friendlyName ?: null;
+        }
 
-        return $this->_friendlyName ?: null;
+        $this->_resolvedFriendlyName ??= $this->_defineFriendlyName() ?? false;
+
+        return $this->_resolvedFriendlyName ?: null;
     }
 
     private function _defineFriendlyName(): ?string
@@ -2311,6 +2329,9 @@ XML;
         }
 
         $this->prepareNamesForSave();
+
+        // Names resolved before saving, such as during validation, may predate the names just derived
+        $this->_resolvedName = $this->_resolvedFriendlyName = null;
 
         $model->photoId = $this->photoId;
         $model->affiliatedSiteId = $this->affiliatedSiteId;

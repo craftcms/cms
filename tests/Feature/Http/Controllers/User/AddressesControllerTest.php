@@ -5,15 +5,25 @@ declare(strict_types=1);
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Actions\Duplicate;
 use CraftCms\Cms\Element\ElementSources;
+use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
+use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Http\Controllers\Users\AddressesController;
+use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\EntryTypes;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\currentUser;
@@ -174,6 +184,90 @@ test('store ignores ownership attributes', function () {
 
     expect($address->primaryOwnerId)->toBe($user->id)
         ->and($address->fieldId)->toBeNull();
+});
+
+describe('entry addresses', function () {
+    beforeEach(function () {
+        Edition::set(Edition::Pro);
+
+        $addressesField = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
+        $entryType = EntryType::factory()->withField($addressesField)->create();
+        $section = Section::factory()->withEntryTypes($entryType)->create();
+        EntryTypes::refreshEntryTypes();
+        Fields::invalidateCaches();
+
+        $this->entry = new Entry(['sectionId' => $section->id, 'typeId' => $entryType->id, 'title' => 'Office']);
+        expect(Elements::saveElement($this->entry))->toBeTrue();
+
+        $this->addressData = [
+            'title' => 'Office',
+            'countryCode' => 'US',
+            'addressLine1' => '1 Entry Street',
+            'administrativeArea' => 'CA',
+            'locality' => 'San Francisco',
+            'postalCode' => '94107',
+        ];
+        $this->entryAddress = new Address([
+            'fieldId' => $addressesField->id,
+            'ownerId' => $this->entry->id,
+            ...$this->addressData,
+        ]);
+        expect(Elements::saveElement($this->entryAddress))->toBeTrue();
+
+        $site = Sites::getPrimarySite();
+        actingAs(UserModel::factory()
+            ->withPermissions([
+                'accessCp',
+                "editSite:$site->uid",
+                "viewEntries:$section->uid",
+                "viewPeerEntries:$section->uid",
+                "saveEntries:$section->uid",
+                "savePeerEntries:$section->uid",
+            ])
+            ->createElement(['admin' => false]));
+
+        expect(Gate::check('save', $this->entryAddress))->toBeTrue();
+    });
+
+    test('store does not edit an entry’s address', function () {
+        postJson(action([AddressesController::class, 'store']), [
+            ...$this->addressData,
+            'userId' => $this->entry->id,
+            'addressId' => $this->entryAddress->id,
+            'addressLine1' => '2 Changed Street',
+        ])->assertBadRequest()->assertJsonMissingPath('errors');
+
+        expect(Address::findOne($this->entryAddress->id)->addressLine1)->toBe('1 Entry Street');
+    });
+
+    test('store does not add a personal address to an entry', function () {
+        postJson(action([AddressesController::class, 'store']), [
+            ...$this->addressData,
+            'userId' => $this->entry->id,
+            'addressLine1' => '3 New Street',
+        ])->assertBadRequest()->assertJsonMissingPath('errors');
+
+        expect(Address::find()->ownerId($this->entry->id)->ids())->toBe([$this->entryAddress->id]);
+    });
+
+    test('destroy does not delete an entry’s address', function () {
+        postJson(action([AddressesController::class, 'destroy']), [
+            'addressId' => $this->entryAddress->id,
+        ])->assertBadRequest()->assertJsonMissingPath('errors');
+
+        expect(Address::findOne($this->entryAddress->id))->not->toBeNull();
+    });
+
+    test('the editor can still save and delete their own address', function () {
+        $id = postJson(action([AddressesController::class, 'store']), [
+            ...$this->addressData,
+            'addressLine1' => '4 Home Street',
+        ])->assertOk()->json('model.id');
+
+        postJson(action([AddressesController::class, 'destroy']), ['addressId' => $id])->assertOk();
+
+        expect(Address::findOne($id))->toBeNull();
+    });
 });
 
 test('duplicates a user address after opening the Addresses screen', function () {

@@ -29,6 +29,8 @@ export interface ElementIndexRow extends InlineEditableRow {
   siteId?: number | null;
   /** The element's plain-text name, for the row's checkbox and (in structure mode) its toggle label. */
   label: string;
+  /** Cells whose column keys the row also uses for its own data, such as `id`. */
+  cells?: Record<string, string>;
 }
 
 /**

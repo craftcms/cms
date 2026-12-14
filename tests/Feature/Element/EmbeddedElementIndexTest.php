@@ -8,6 +8,7 @@ use CraftCms\Cms\Cp\RequestedSite;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Actions\Restore;
 use CraftCms\Cms\Element\Actions\SetStatus;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\EmbeddedElementIndex;
 use CraftCms\Cms\Element\Events\ElementActionsResolving;
@@ -197,6 +198,21 @@ it('lists one site at a time when the criteria allow every site', function () {
         ->and(collect($payload['sites'])->pluck('id')->all())->toContain($entry->siteId, $otherSite->id);
 });
 
+it('counts the unfiltered total in the site it lists', function (bool $excludeListedSite, int $total) {
+    [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
+    $index = EmbeddedElementIndex::make(Entry::class)
+        ->criteria(['id' => $entry->id, 'siteId' => $excludeListedSite ? ['not', $otherSite->id] : '*']);
+
+    ($this->postEmbedded)(['embeddedIndexToken' => $index->token(), 'site' => $otherSite->handle])
+        ->assertOk()
+        ->assertJsonPath('siteId', $otherSite->id)
+        ->assertJsonPath('pagination.total', $total)
+        ->assertJsonPath('pagination.unfilteredTotal', $total);
+})->with([
+    'every site' => [false, 1],
+    'every site but the listed one' => [true, 0],
+]);
+
 it('offers only the sites the criteria list, and lists the menu’s first when another is requested', function () {
     [$entry, $otherSite] = embeddedIndexEntryInTwoSites();
     $unlistedSite = SiteModel::factory()->create();
@@ -320,6 +336,35 @@ it('offers element actions unless it’s read-only', function () {
         ->and(collect($editable['actions'])->pluck('action.body.elementAction')->all())->toContain(SetStatus::class)
         ->and($readOnly['readOnly'])->toBeTrue()
         ->and($readOnly['actions'])->toBeEmpty();
+});
+
+it('leaves inline editing off its rows when it’s read-only', function (bool $readOnly) {
+    $entry = EntryModel::factory()->createElement();
+    $index = EmbeddedElementIndex::make(Entry::class)->criteria(['id' => $entry->id])->readOnly($readOnly);
+
+    $row = ($this->postEmbedded)([
+        'embeddedIndexToken' => $index->token(),
+        'viewState' => ['mode' => 'table', 'static' => false],
+        'editable' => true,
+    ])->assertOk()->json('data.0');
+
+    expect($row['id'])->toBe($entry->id)
+        ->and(array_key_exists('inlineEditable', $row))->toBe(! $readOnly)
+        ->and(array_key_exists('inlineInputHtml', $row))->toBe(! $readOnly);
+})->with(['read-only' => true, 'editable' => false]);
+
+it('keeps a draft’s own ID as its row ID when the ID column shows its canonical ID', function () {
+    $entry = EntryModel::factory()->createElement();
+    $draft = app(Drafts::class)->createDraft($entry, User::findOne()->id);
+    $index = EmbeddedElementIndex::make(Entry::class)
+        ->criteria(['id' => $draft->id, 'drafts' => true])
+        ->defaultTableColumns(['id']);
+
+    $row = ($this->postEmbedded)(['embeddedIndexToken' => $index->token()])->assertOk()->json('data.0');
+
+    expect($draft->id)->not->toBe($entry->id)
+        ->and($row['id'])->toBe($draft->id)
+        ->and($row['cells']['id'])->toBe((string) $entry->id);
 });
 
 it('resolves element actions against the site it lists', function () {
