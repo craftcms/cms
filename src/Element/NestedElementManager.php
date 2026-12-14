@@ -1679,7 +1679,9 @@ class NestedElementManager extends Component
             $query->{$this->ownerIdParam} = null;
             $query->{$this->primaryOwnerIdParam} = $owner->id;
 
-            Elements::restoreElements($query->all());
+            if (! Elements::restoreElements($query->all())) {
+                throw new InvalidElementException($owner, "Could not restore nested elements for owner $owner->id.");
+            }
         }
     }
 }

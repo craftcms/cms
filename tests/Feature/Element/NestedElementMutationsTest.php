@@ -7,6 +7,8 @@ use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Events\ElementLifecycleRestoring;
+use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -30,6 +32,7 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
@@ -234,6 +237,52 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->toBe(array_map(fn (Entry $child): int => $child->id, $this->children))
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
+
+it('rolls back an owner restore when a descendant vetoes restoration', function () {
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    Event::listen(function (ElementLifecycleRestoring $event) {
+        if ($event->element->id === $this->children[1]->id) {
+            $event->isValid = false;
+        }
+    });
+
+    expect(fn () => Elements::restoreElement($this->owner))->toThrow(InvalidElementException::class);
+    expect(Entry::find()->id($this->owner->id)->trashed()->status(null)->exists())->toBeTrue()
+        ->and(Entry::find()->ownerId($this->owner->id)->trashed()->status(null)->count())->toBe(2);
+});
+
+it('keeps independently added inner entries only after publication', function (string $operation) {
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($this->page, auth()->id());
+    $draft->setFieldValueFromRequest('outerMatrix', [$this->owner->id => ['title' => 'Owner']]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $copy = Entry::find()->ownerId($draft->id)->status(null)->one();
+    $child = new Entry([
+        'fieldId' => $this->innerField->id,
+        'ownerId' => $copy->id,
+        'typeId' => $this->childType->id,
+        'siteId' => $copy->siteId,
+        'title' => 'Third',
+    ]);
+    if ($operation === 'create') {
+        expect(Elements::saveElement($child))->toBeTrue();
+    } else {
+        expect($drafts->saveElementAsDraft($child, markAsSaved: false))->toBeTrue();
+        if ($operation === 'publish') {
+            $drafts->applyDraft($child);
+        }
+    }
+    $this->travel(1)->second();
+    expect(Elements::deleteElement($this->owner))->toBeTrue();
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    $owner = Entry::find()->id($this->owner->id)->one();
+    if ($operation === 'unpublished') {
+        expect($owner)->toBeNull();
+    } else {
+        expect($owner)->not->toBeNull()
+            ->and($owner->innerMatrix->pluck('title')->all())->toEqualCanonicalizing(['First', 'Second', 'Third']);
+    }
+})->with(['create', 'publish', 'unpublished']);
 
 it('restores only shared children deleted with an edited draft owner', function () {
     $drafts = app(Drafts::class);
