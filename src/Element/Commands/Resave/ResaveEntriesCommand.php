@@ -61,7 +61,7 @@ class ResaveEntriesCommand extends ResaveCommand
         if ($this->option('owner-id')) {
             $criteria['ownerId'] = str($this->option('owner-id'))
                 ->explode(',')
-                ->map(intval(...))
+                ->map(fn (string $id): int => (int) $id)
                 ->all();
         }
 

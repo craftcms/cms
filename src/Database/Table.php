@@ -61,6 +61,8 @@ readonly class Table
 
     public const string ELEMENTS_OWNERS = 'elements_owners';
 
+    public const string ELEMENTS_RESAVES = 'elements_resaves';
+
     public const string ELEMENTS_SITES = 'elements_sites';
 
     public const string ENTRIES = 'entries';
