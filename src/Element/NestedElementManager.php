@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Element\Events\NestedElementRevisionsCreated;
 use CraftCms\Cms\Element\Events\NestedElementsDuplicated;
 use CraftCms\Cms\Element\Events\NestedElementsSaved;
+use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\Contracts\NestedElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
@@ -1246,8 +1247,8 @@ class NestedElementManager extends Component
                     } else {
                         // if the canonical element is owned by the target element, then go with its ID
                         if ($canonical->getOwnerId() === $target->id) {
-                            if ($canonical->trashed && $canonical->deletedWithOwner) {
-                                Elements::restoreElement($canonical);
+                            if ($canonical->trashed && $canonical->deletedWithOwner && ! Elements::restoreElement($canonical)) {
+                                throw new InvalidElementException($canonical, "Could not restore nested element $canonical->id.");
                             }
                             $newElementId = $element->getCanonicalId();
                         } else {

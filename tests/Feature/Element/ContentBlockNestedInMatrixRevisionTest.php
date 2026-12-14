@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\Events\ElementLifecycleRestoring;
+use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
@@ -19,6 +21,7 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 use function Pest\Laravel\actingAs;
 
@@ -136,6 +139,37 @@ it('keeps only edited Matrix entries with generated titles after a live deletion
     'edited slug' => ['original content', 'custom-slug', true],
     'reset slug' => ['original content', '', true],
 ]);
+
+it('keeps the draft and rolls back the owner when its Content Block cannot be restored', function () {
+    $this->freezeSecond();
+    [$page] = createPageWithContentBlockInMatrix();
+    $entry = $page->testMatrix->one();
+    $blockId = $entry->testBlock->id;
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($page, auth()->id());
+    $draft->setFieldValueFromRequest('testMatrix', [
+        $entry->id => [
+            'slug' => 'draft-edit',
+            'fields' => ['testBlock' => ['fields' => ['blockText' => 'original content']]],
+        ],
+    ]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    $this->travel(1)->second();
+    $page->setFieldValue('testMatrix', []);
+    expect(Elements::saveElement($page))->toBeTrue();
+    Event::listen(function (ElementLifecycleRestoring $event) use ($blockId) {
+        if ($event->element->id === $blockId) {
+            $event->isValid = false;
+        }
+    });
+
+    $storedDraft = fn () => EntryElement::find()->draftId($draft->draftId)->status(null)->one();
+    expect(fn () => $drafts->applyDraft($storedDraft()))->toThrow(InvalidElementException::class);
+    expect($storedDraft()->testMatrix->one()->slug)->toBe('draft-edit')
+        ->and(EntryElement::find()->id($entry->id)->status(null)->trashed()->exists())->toBeTrue()
+        ->and(ContentBlockElement::find()->id($blockId)->status(null)->trashed()->exists())->toBeTrue();
+});
 
 /**
  * Reproduction test for https://github.com/craftcms/cms/issues/19543.
