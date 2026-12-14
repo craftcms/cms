@@ -25,6 +25,7 @@ use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\PreventRequestForgery as CraftPreventRequestForgery;
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance as CraftMaintenanceMiddleware;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
+use CraftCms\Cms\Http\Middleware\RedirectPreviewParams;
 use CraftCms\Cms\Http\Middleware\RenderBridgedScreen;
 use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireCpRequest;
@@ -240,6 +241,8 @@ class RouteServiceProvider extends ServiceProvider
             CheckForUpdates::class,
             // Outside `Enforce2fa`, so the two-step verification setup screen gets the control panel’s headers.
             SetHeaders::class,
+            // Inside `SetHeaders`, so its redirects get the same headers as any other response.
+            RedirectPreviewParams::class,
             Enforce2fa::class,
             TrackSessionActivity::class,
             ShowBrokenImage::class,

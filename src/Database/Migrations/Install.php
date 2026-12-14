@@ -484,6 +484,18 @@ class Install extends Migration
             $table->primary(['elementId', 'key']);
         });
 
+        $logger?->subLabel('elements_resaves');
+        Schema::create(Table::ELEMENTS_RESAVES, function (Blueprint $table) {
+            $table->bigIncrements('id');
+            $table->char('key', 36);
+            $table->integer('siteSettingsId')->nullable();
+            $table->integer('ownerId')->nullable();
+            $table->dateTime('timestamp');
+            $table->index(['key', 'id']);
+            $table->index(['key', 'siteSettingsId']);
+            $table->index('timestamp');
+        });
+
         $logger?->subLabel('elements_models');
         Schema::create(Table::ELEMENTS_MODELS, function (Blueprint $table) {
             $table->integer('elementId')->primary();

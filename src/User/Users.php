@@ -1013,11 +1013,10 @@ class Users
             ->upsert([
                 'userId' => $userId,
                 'message' => $message,
+                'expiryDate' => Query::prepareDateForDb($expiryDate),
                 'dateCreated' => Query::prepareDateForDb(now()),
                 'dateUpdated' => Query::prepareDateForDb(now()),
-            ], ['userId', 'message'], [
-                'expiryDate' => Query::prepareDateForDb($expiryDate),
-            ]);
+            ], ['userId', 'message'], ['expiryDate', 'dateUpdated']);
     }
 
     /**

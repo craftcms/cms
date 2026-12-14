@@ -92,7 +92,11 @@ class UpCommand extends Command implements Isolatable
 
     public function handle(Updates $updates, License $license, ProjectConfig $projectConfig, LicenseInfoRefresh $licenseInfoRefresh): int
     {
-        $this->showLicensingIssues($updates, $license);
+        if (! $this->showLicensingIssues($updates, $license)) {
+            $this->components->warn('Aborted.');
+
+            return self::FAILURE;
+        }
 
         try {
             $pendingMigrations = ! empty($updates->pendingMigrationHandles(true));
@@ -131,6 +135,7 @@ class UpCommand extends Command implements Isolatable
             $res = $this->call(MigrateCommand::class, [
                 '--force' => true,
                 '--track' => 'content',
+                '--noBackup' => $this->option('noBackup'),
             ]);
 
             if ($res !== self::SUCCESS) {
@@ -241,7 +246,7 @@ class UpCommand extends Command implements Isolatable
         }
 
         $this->components->error('The following licensing issues were detected:');
-        $this->components->bulletList(array_map(fn (array $issue) => $issues[1], $issues));
+        $this->components->bulletList(array_map(fn (array $issue) => $issue[1], $issues));
 
         return confirm('Continue anyway?');
     }

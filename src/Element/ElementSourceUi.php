@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
+use CraftCms\Cms\Element\Conditions\ElementCondition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Fields;
@@ -145,7 +146,9 @@ readonly class ElementSourceUi
      */
     private function customNodes(string $elementType, array $source, array $values, bool $isNew): array
     {
-        $condition = $elementType::createCondition();
+        $condition = is_array($values['condition'] ?? null) && isset($values['condition']['class'])
+            ? $this->elementSources->createSourceCondition($elementType, $values['condition'])
+            : $elementType::createCondition();
         $siteOptions = $this->sites->getAllSites()
             ->map(fn (Site $site) => ['label' => t($site->name, category: 'site'), 'value' => $site->uid])
             ->values()
@@ -158,6 +161,7 @@ readonly class ElementSourceUi
                 t('{type} Criteria', ['type' => $elementType::displayName()]),
                 ConditionBuilder::make('condition')
                     ->conditionClass($condition::class)
+                    ->elementType($condition instanceof ElementCondition ? $condition->elementType : $elementType)
                     ->queryParams(['site', 'status'])
                     ->forProjectConfig()
                     ->addRuleLabel(t('Add a filter')),

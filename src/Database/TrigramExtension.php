@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Database;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Manages PostgreSQL’s `pg_trgm` extension, which the search index’s trigram index needs.
@@ -54,8 +55,13 @@ readonly class TrigramExtension
             }
 
             $connection->commit();
-        } catch (QueryException $e) {
+        } catch (Throwable $e) {
             $connection->rollBack();
+
+            if (! $e instanceof QueryException) {
+                throw $e;
+            }
+
             Log::warning('Couldn’t install the pg_trgm extension: '.$e->getMessage());
 
             return null;

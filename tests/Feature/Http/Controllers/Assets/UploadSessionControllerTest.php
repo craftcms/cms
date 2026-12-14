@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Conditions\AssetCondition;
 use CraftCms\Cms\Asset\Conditions\FileTypeConditionRule;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Events\AssetFileHandling;
+use CraftCms\Cms\Asset\Exceptions\ImageException;
 use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
@@ -557,13 +558,13 @@ it('stages an upload until an unsaved element dynamic folder can be resolved', f
     Storage::disk('temp-assets')->assertMissing($temporaryPath);
 });
 
-it('keeps the staged bytes when required processing fails and retries completion', function () {
+it('keeps the staged bytes when required processing fails and retries completion', function (RuntimeException $failure) {
     $session = postJson(action([UploadSessionController::class, 'store']), [
         'filename' => 'example.txt', 'size' => 3, 'folderId' => $this->folder->id,
     ])->assertCreated()->json();
     $this->call('PATCH', $session['transport']['options']['url'], server: ['CONTENT_TYPE' => 'application/offset+octet-stream', 'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => 0], content: 'abc')->assertNoContent();
-    Event::listen(AssetFileHandling::class, function () {
-        throw new RuntimeException('Required processing failed.');
+    Event::listen(AssetFileHandling::class, function () use ($failure) {
+        throw $failure;
     });
     postJson($session['urls']['complete'])->assertServerError();
     Storage::disk('upload-parts')->assertExists("upload-sessions/{$session['id']}/file");
@@ -571,7 +572,10 @@ it('keeps the staged bytes when required processing fails and retries completion
     Event::forget(AssetFileHandling::class);
     postJson($session['urls']['complete'])->assertOk();
     expect(Asset::find()->folderId($this->folder->id)->count())->toBe(1);
-});
+})->with([
+    'processing error' => fn () => new RuntimeException('Required processing failed.'),
+    'image processing error' => fn () => new ImageException('Not enough memory available to perform this image operation.'),
+]);
 
 it('replaces the existing asset without creating a second asset', function (string $subpath) {
     config()->set('filesystems.disks.upload-destination.root', Storage::disk('upload-destination')->path(''));
@@ -601,6 +605,80 @@ it('replaces the existing asset without creating a second asset', function (stri
     'volume root' => [''],
     'volume subpath' => ['uploads/'],
 ]);
+
+it('rejects a malformed svg without changing the existing asset or keeping the upload', function (string $operation) {
+    $upload = function (string $filename, string $bytes, array $parameters): array {
+        $session = postJson(action([UploadSessionController::class, 'store']), [
+            'filename' => $filename, 'size' => strlen($bytes), ...$parameters,
+        ])->assertCreated()->json();
+        foreach (str_split($bytes, 3) as $index => $chunk) {
+            $this->call('PATCH', $session['transport']['options']['url'], server: ['CONTENT_TYPE' => 'application/offset+octet-stream', 'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => $index * 3], content: $chunk)->assertNoContent();
+        }
+
+        return $session;
+    };
+
+    $original = postJson($upload('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>', ['folderId' => $this->folder->id])['urls']['complete'])
+        ->assertOk()->json();
+    $originalBytes = Storage::disk('upload-destination')->get('logo.svg');
+
+    $session = $upload('broken.svg', 'not an svg', $operation === 'replace'
+        ? ['operation' => 'replace', 'assetId' => $original['assetId']]
+        : ['folderId' => $this->folder->id]);
+
+    // Retrying returns the same answer, since the file won't become valid
+    foreach ([1, 2] as $attempt) {
+        postJson($session['urls']['complete'])->assertBadRequest()
+            ->assertJsonPath('errors.filename.0', 'There was a problem sanitizing the SVG file contents, likely due to malformed XML.');
+    }
+
+    $asset = Asset::findOne($original['assetId']);
+    expect($asset->getFilename())->toBe('logo.svg')
+        ->and(Asset::find()->folderId($this->folder->id)->count())->toBe(1)
+        ->and(Storage::disk('upload-destination')->allFiles())->toBe(['logo.svg'])
+        ->and(Storage::disk('upload-destination')->get('logo.svg'))->toBe($originalBytes);
+    Storage::disk('upload-parts')->assertDirectoryEmpty('upload-sessions');
+})->with(['upload', 'replace']);
+
+it('keeps an asset’s filename when the replacement’s name cleans to it', function () {
+    $upload = function (string $filename, string $bytes, array $parameters): array {
+        $session = postJson(action([UploadSessionController::class, 'store']), [
+            'filename' => $filename, 'size' => strlen($bytes), ...$parameters,
+        ])->assertCreated()->json();
+        $this->call('PATCH', $session['transport']['options']['url'], server: ['CONTENT_TYPE' => 'application/offset+octet-stream', 'HTTP_TUS_RESUMABLE' => '1.0.0', 'HTTP_UPLOAD_OFFSET' => 0], content: $bytes)->assertNoContent();
+
+        return postJson($session['urls']['complete'])->assertOk()->json();
+    };
+    Cms::config()->assets->uploadChunkSize = 10;
+
+    $original = $upload('public-pending.txt', 'abc', ['folderId' => $this->folder->id]);
+    $replacement = $upload('public pending.txt', 'defg', ['operation' => 'replace', 'assetId' => $original['assetId']]);
+
+    expect($replacement['filename'])->toBe('public-pending.txt')
+        ->and(Asset::findOne($original['assetId'])->getFilename())->toBe('public-pending.txt')
+        ->and(Storage::disk('upload-destination')->allFiles())->toBe(['public-pending.txt'])
+        ->and(Storage::disk('upload-destination')->get('public-pending.txt'))->toBe('defg');
+});
+
+it('rejects an upload when the fields upload location cannot be resolved for the element', function () {
+    $user = User::findOne();
+    expect($user->enabled)->toBeTrue()->and($user->slug)->toBeNull();
+    $fieldId = Entry::factory()
+        ->withField('attachment', Assets::class, [
+            'defaultUploadLocationSource' => "volume:{$this->volume->uid}",
+            'defaultUploadLocationSubpath' => 'Field Files/{slug}',
+        ])->createElementWithFields()->fields->get('attachment')->id;
+
+    postJson(action([UploadSessionController::class, 'store']), [
+        'filename' => 'example.txt', 'size' => 3, 'fieldId' => $fieldId, 'elementId' => $user->id,
+    ])->assertBadRequest()->assertJsonPath('message', 'The Attachment field’s Default Upload Location setting has an invalid subpath (“Field Files/{slug}”).');
+    expect(UploadSession::count())->toBe(0);
+
+    // Without an element, nothing can be resolved yet, so it's staged in the temporary folder
+    postJson(action([UploadSessionController::class, 'store']), [
+        'filename' => 'example.txt', 'size' => 3, 'fieldId' => $fieldId,
+    ])->assertCreated();
+});
 
 it('rejects uploaded files that do not match the fields selection condition', function () {
     $result = Entry::factory()

@@ -77,11 +77,17 @@ trait Draftable
     private User|false|null $draftCreator = null;
 
     /**
+     * @var int|null The creator ID that `$draftCreator` was cached for
+     */
+    private ?int $draftCreatorCacheId = null;
+
+    /**
      * Returns the draft’s creator.
      */
     public function getDraftCreator(): ?User
     {
-        if (isset($this->draftCreator)) {
+        // Ignore a creator cached for another creator ID, such as one cloned from the element a draft was created from
+        if (isset($this->draftCreator) && $this->draftCreatorCacheId === $this->draftCreatorId) {
             return $this->draftCreator ?: null;
         }
 
@@ -95,12 +101,15 @@ trait Draftable
             ->status(null)
             ->first();
 
-        return $this->draftCreator = $creator ?? false;
+        $this->setDraftCreator($creator);
+
+        return $creator;
     }
 
     public function setDraftCreator(?User $creator = null): void
     {
         $this->draftCreator = $creator ?? false;
+        $this->draftCreatorCacheId = $creator->id ?? $this->draftCreatorId;
     }
 
     public function getDraftName(): ?string

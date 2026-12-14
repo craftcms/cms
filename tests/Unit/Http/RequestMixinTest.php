@@ -247,25 +247,25 @@ describe('previewParam', function () {
 });
 
 describe('isPreview', function () {
-    it('returns false when no preview token was provided', function () {
-        expect(Request::create('/news')->isPreview())->toBeFalse();
+    it('returns false without a token', function () {
+        $previewParam = Crypt::encrypt('preview-param');
+
+        expect(Request::create('/news')->isPreview())->toBeFalse()
+            ->and(Request::create("/news?x-craft-preview={$previewParam}")->isPreview())->toBeFalse();
     });
 
-    it('returns false when the preview token cannot be decrypted', function () {
-        expect(Request::create('/news?x-craft-preview=invalid')->isPreview())->toBeFalse();
-    });
-
-    it('returns false when there is no active token context', function () {
-        $previewToken = Crypt::encrypt('preview-token');
-
-        expect(Request::create("/news?x-craft-preview={$previewToken}")->isPreview())->toBeFalse();
-    });
-
-    it('returns true for a valid preview request with token context', function () {
-        $previewToken = Crypt::encrypt('preview-token');
+    it('returns false for a token that is not a preview token, even with a preview param', function () {
+        $previewParam = Crypt::encrypt('preview-param');
         Context::addHidden(HandleTokenRequest::TOKEN_KEY, 'route-token');
 
-        expect(Request::create("/news?x-craft-preview={$previewToken}")->isPreview())->toBeTrue();
+        expect(Request::create("/news?x-craft-live-preview={$previewParam}")->isPreview())->toBeFalse();
+    });
+
+    it('returns true for a preview token, without a preview param', function () {
+        Context::addHidden(HandleTokenRequest::TOKEN_KEY, 'route-token');
+        Context::addHidden(HandleTokenRequest::IS_PREVIEW_KEY, true);
+
+        expect(Request::create('/news')->isPreview())->toBeTrue();
     });
 });
 

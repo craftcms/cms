@@ -11,6 +11,7 @@ export interface ElementIndexItemBehavior<
   Item extends ElementIndexItem = ElementIndexItem,
 > {
   attrs?: (item: Item) => Record<string, unknown> | undefined;
+  hasErrors?: (item: Item) => boolean;
   onClick?: (item: Item, event: MouseEvent) => boolean;
   /**
    * Returning `true` also marks the event handled (`preventDefault()`), so the

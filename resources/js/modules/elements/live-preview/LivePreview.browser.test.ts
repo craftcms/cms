@@ -27,7 +27,6 @@ const payload: ElementPreview = {
   token: 'token',
   tokenDuration: 86400,
   tokenParam: 'token',
-  paramValue: 'param',
   siteTokenParam: 'siteToken',
   siteToken: null,
 };

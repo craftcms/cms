@@ -616,6 +616,26 @@ class ElementHelper
     }
 
     /**
+     * Returns whether canonical changes should be merged into the given derivative element before it’s published.
+     *
+     * Dates are stored to the second, so unlike [[isOutdated()]], this is also `true` when the canonical element was
+     * updated in the same second as the derivative’s last merge, which may have been before the update.
+     *
+     * @internal
+     */
+    public static function needsMergeBeforePublishing(ElementInterface $element): bool
+    {
+        if (self::isOutdated($element)) {
+            return true;
+        }
+
+        return
+            ! $element->getIsCanonical() &&
+            $element->dateLastMerged &&
+            $element->dateLastMerged == $element->getCanonical()->dateUpdated;
+    }
+
+    /**
      * Given an iterable of elements, sets the appropriate next and previous elements on them.
      *
      * @param  iterable<ElementInterface>  $elements
@@ -743,7 +763,10 @@ class ElementHelper
      */
     public static function elementEditorUrl(ElementInterface $element, bool $withParams = true): string
     {
-        $url = sprintf('edit/%s', $element->getCanonicalId());
+        // A draft or revision is edited through its canonical element's URL with its own `draftId` or `revisionId`,
+        // but an owner draft's copy of a nested element is neither, so its URL needs its own ID.
+        $id = $element->getIsDraft() || $element->getIsRevision() ? $element->getCanonicalId() : $element->id;
+        $url = sprintf('edit/%s', $id);
 
         if ($element->slug && ! self::isTempSlug($element->slug)) {
             $url .= "-$element->slug";

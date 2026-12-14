@@ -76,12 +76,34 @@ it('tracks failed jobs with error message', function () {
         ->error->toBe('Test failure');
 });
 
-it('marks sync jobs as completed', function () {
-    dispatch(new SyncProgressJob);
+it('runs jobs on both queues and records progress only on the tracked queue', function (string $connection, string $tracked) {
+    Cms::config()->queue(['name' => 'urgent', 'lowPriorityName' => 'low', 'trackedNames' => [$tracked]]);
+    $progress = app(JobProgress::class);
 
-    $progress = app(JobProgress::class)->getAll()->firstWhere('description', SyncProgressJob::class);
+    SyncProgressJob::$handled = [];
+    dispatch(new SyncProgressJob)->onConnection($connection);
+    dispatch(new SyncProgressJob)->onConnection($connection)->onQueue('low');
 
-    expect($progress?->status)->toBe(JobStatus::Done);
+    if ($connection === 'database') {
+        expect($progress->getAll()->sole()->status)->toBe(JobStatus::Pending);
+        foreach (['urgent', 'low'] as $queue) {
+            Artisan::call('queue:work', ['connection' => 'database', '--queue' => $queue, '--once' => true]);
+        }
+    }
+
+    expect(array_keys(SyncProgressJob::$handled))->toBe(['urgent', 'low']);
+    $record = $progress->getProgress(SyncProgressJob::$handled[$tracked]);
+    expect($record->status)->toBe(JobStatus::Done)
+        ->and($record->progress)->toBe(100)
+        ->and($progress->getTotalJobs())->toBe(1);
+})->with(['database', 'sync'])->with(['low', 'urgent']);
+
+it('tracks the queue passed directly to the sync connection', function () {
+    Cms::config()->queue(['name' => 'urgent', 'trackedNames' => ['low']]);
+
+    app(QueueManager::class)->connection('sync')->pushOn('low', new SyncProgressJob);
+
+    expect(app(JobProgress::class)->getAll()->sole()->status)->toBe(JobStatus::Done);
 });
 
 it('handles jobs without uuid method gracefully', function () {
@@ -178,12 +200,12 @@ it('does not track jobs on non-tracked queues', function () {
 
 class SyncProgressJob extends Job
 {
-    public static bool $handled = false;
+    public static array $handled = [];
 
     public function handle(): void
     {
-        self::$handled = true;
-        $this->setProgress(50);
+        self::$handled[$this->queue] = $this->job->uuid();
+        $this->setProgress(25);
     }
 }
 
@@ -192,11 +214,11 @@ it('does not run cancelled jobs when the worker reserves them', function () {
     $queue->push(new SyncProgressJob, queue: Cms::config()->queue->name);
     $uid = app(JobProgress::class)->getAll()->sole()->uid;
     app(JobProgress::class)->cancel($uid);
-    SyncProgressJob::$handled = false;
+    SyncProgressJob::$handled = [];
 
     Artisan::call('queue:work', ['connection' => 'database', '--queue' => Cms::config()->queue->name, '--once' => true]);
 
-    expect(SyncProgressJob::$handled)->toBeFalse()
+    expect(SyncProgressJob::$handled)->toBeEmpty()
         ->and($queue->size(Cms::config()->queue->name))->toBe(0)
         ->and(app(JobProgress::class)->exists($uid))->toBeFalse()
         ->and(app(JobProgress::class)->getByStatus(JobStatus::Cancelled))->toHaveCount(1);
