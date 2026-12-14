@@ -58,7 +58,7 @@
 - The `configuration_update` MCP tool now warns about conditions that will still refer to fields removed from field layouts. ([#21230](https://github.com/craftcms/cms/pull/21230))
 - `craft.app.request.isPreview` is now `true` for any request with a preview token, including action requests made from preview pages, such as Sprig component renders. ([#21672](https://github.com/craftcms/cms/pull/21672))
 - Added the `save_Address` and `deleteAddress` GraphQL mutations, which let authenticated users add, update, and delete their own addresses, as well as the addresses of users they can edit. ([#20390](https://github.com/craftcms/cms/pull/20390))
-- Link fields can now be eager-loaded, including nested paths such as `linkField.image`, and counted. Their values remain links; aliased paths such as `linkField as linkedEntry` get the linked element. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- Link fields can now be eager-loaded. ([#20842](https://github.com/craftcms/cms/pull/20842))
 
 ### Extensibility
 
@@ -137,7 +137,7 @@
 - Improved the performance of wildcard, exact, and excluded search terms on PostgreSQL. Craft now adds a trigram index to the search index when the `pg_trgm` extension is installed or can be installed, database backups include the extension, and database restores install it first. ([#21609](https://github.com/craftcms/cms/pull/21609))
 - Requests now read only the parts of the project config they use from the cache, rather than the whole config, which cuts cache traffic on sites with a networked cache such as Redis or Valkey. After a project config change, only one request rewrites the cached config. ([#20809](https://github.com/craftcms/cms/pull/20809))
 - `craft\helpers\HtmlPurifier::process()` now caches HTML Purifier’s HTML definition when it’s passed a config array or no config, rather than rebuilding it on every call. HTML Purifier’s definition caches are now stored in `storage/runtime/htmlpurifier/`. ([#20847](https://github.com/craftcms/cms/issues/20847))
-- Link fields now fetch the linked elements of all elements from the same query together, the first time one is needed, including in GraphQL queries. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- Link fields now fetch the linked elements for all elements in a query at once. ([#20842](https://github.com/craftcms/cms/pull/20842))
 
 ### System
 
@@ -158,6 +158,5 @@
 
 ### Bug Fixes
 
-- Fixed a bug where eager-loading a Link field replaced its value with an empty element collection. ([#20842](https://github.com/craftcms/cms/pull/20842))
-- Fixed a bug where eager-loading a handle shared by fields in different field layouts only loaded the first field’s elements. If one of those fields skips eager-loading, each of them now fetches its own value. ([#20842](https://github.com/craftcms/cms/pull/20842))
-- Fixed a bug where `{% cache %}` tags didn’t include a Link field’s element if it had already been fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- Fixed a bug where eager-loading a field handle used by multiple field layouts only loaded the first field’s elements. ([#20842](https://github.com/craftcms/cms/pull/20842))
+- Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
