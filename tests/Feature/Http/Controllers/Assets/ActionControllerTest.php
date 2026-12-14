@@ -146,6 +146,35 @@ describe('moveAsset', function () {
         }
     })->with(['indexed', 'unindexed', 'vacant']);
 
+    it('restores both originals when the moved asset is deleted before rollback', function () {
+        $disk = Storage::fake('test-disk');
+        Cms::config()->assets->trashDisk(null);
+        $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id, 'kind' => 'text']);
+        $source = $factory->createElement(['filename' => 'a.txt']);
+        $target = $factory->createElement(['filename' => 'b.txt']);
+        $disk->put('a.txt', 'source');
+        $disk->put('b.txt', 'target');
+
+        DB::beginTransaction();
+        try {
+            postJson(action([ActionController::class, 'moveAsset']), [
+                'assetId' => $source->id,
+                'filename' => 'b.txt',
+                'force' => true,
+            ])->assertOk();
+            expect($disk->get('b.txt'))->toBe('source');
+            postJson(action([ActionController::class, 'deleteAsset']), ['assetId' => $source->id])->assertOk();
+            $disk->assertMissing(['a.txt', 'b.txt']);
+        } finally {
+            DB::rollBack();
+        }
+
+        expect($disk->get('a.txt'))->toBe('source')
+            ->and($disk->get('b.txt'))->toBe('target')
+            ->and(Asset::findOne($source->id)?->getPath())->toBe('a.txt')
+            ->and(Asset::findOne($target->id)?->getPath())->toBe('b.txt');
+    });
+
     it('restores all files and records when chained forced moves roll back', function (bool $vacant) {
         $disk = Storage::fake('test-disk');
         $factory = AssetModel::factory()->state(['volumeId' => $this->volume->id, 'folderId' => $this->folder->id]);

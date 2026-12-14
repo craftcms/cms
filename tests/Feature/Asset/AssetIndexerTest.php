@@ -6,10 +6,12 @@ use CraftCms\Cms\Ai\AiTasks;
 use CraftCms\Cms\Ai\Settings;
 use CraftCms\Cms\Asset\Analysis\Jobs\AnalyzeImage;
 use CraftCms\Cms\Asset\AssetIndexer;
+use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Data\Volume as VolumeData;
 use CraftCms\Cms\Asset\Enums\AssetIndexStatus;
 use CraftCms\Cms\Asset\Exceptions\AssetException;
 use CraftCms\Cms\Asset\Exceptions\MissingAssetException;
+use CraftCms\Cms\Asset\Folders;
 use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\AssetIndexData;
 use CraftCms\Cms\Asset\Models\AssetIndexingSession;
@@ -339,6 +341,33 @@ it('can get non-indexed terminal items for a session', function () {
     $skipped = $this->indexer->getSkippedItemsForSession($session);
 
     expect($skipped)->toHaveCount(3);
+});
+
+it('only indexes a reserved path after the replacement finishes', function () {
+    $volume = resolveIndexerVolumeData(createIndexerTestVolume());
+    $folder = app(Folders::class)->getRootFolderByVolumeId($volume->id);
+    $session = $this->indexer->createIndexingSession([$volume], isCli: true);
+    $disk = $volume->sourceDisk();
+    $disk->put('busy.txt', 'original');
+    $lock = app(Assets::class)->replacementLock($folder, 'busy.txt');
+    $index = fn () => $this->indexer->indexFile($volume, 'busy.txt', $session->id);
+
+    try {
+        expect($lock->get())->toBeTrue();
+        try {
+            expect($index)->toThrow(AssetException::class);
+            expect(Asset::where('folderId', $folder->id)->count())->toBe(0);
+        } finally {
+            $lock->release();
+        }
+
+        $asset = $index();
+        expect($index()->id)->toBe($asset->id)
+            ->and(Asset::where('folderId', $folder->id)->count())->toBe(1)
+            ->and($disk->get('busy.txt'))->toBe('original');
+    } finally {
+        $disk->delete('busy.txt');
+    }
 });
 
 it('persists direct indexing success', function () {

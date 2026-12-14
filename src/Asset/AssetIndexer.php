@@ -649,10 +649,24 @@ class AssetIndexer
             /** @var Volume $volume */
             $volume = $this->volumes->getVolumeById($indexEntry->volumeId);
             $folder = $this->folders->ensureFolderByFullPathAndVolume($path, $volume);
-        } else {
-            $volume = $folder->getVolume();
         }
 
+        $assets = app(Assets::class);
+        $lock = $assets->replacementLock($folder, $filename);
+        if (! $lock->get()) {
+            throw new AssetException("Cannot index \"{$indexEntry->uri}\" while the file is being modified.");
+        }
+
+        try {
+            return $this->indexReservedFile($indexEntry, $folder, $filename, $createIfMissing, $analyzeImages);
+        } finally {
+            $assets->releaseAfterTransaction($lock);
+        }
+    }
+
+    private function indexReservedFile(AssetIndexData $indexEntry, VolumeFolder $folder, string $filename, bool $createIfMissing, bool $analyzeImages): Asset
+    {
+        $volume = $folder->getVolume();
         $isLocalFs = $volume->sourceDisk() instanceof LocalFilesystemAdapter;
 
         /** @var Asset|null $asset */

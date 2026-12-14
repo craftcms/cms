@@ -4067,40 +4067,30 @@ CSS,
         }
     }
 
-    private function prepareOverwrite(Filesystem $source, string $from, Filesystem $destination, string $to): void
-    {
-        if (! $source->exists($from)) {
-            throw new FilesystemException("Unable to move $from to $to");
-        }
-
-        $sourceVisibility = $source->getVisibility($from);
-        $this->backupFile($destination, $to);
-        AssetsService::onOverwriteRollback(function () use ($source, $from, $sourceVisibility, $destination, $to) {
-            if (! $source->exists($from)) {
-                $this->copyFileBetweenDisks($destination, $to, $source, $from, $sourceVisibility);
-            }
-        });
-    }
-
-    private function backupFile(Filesystem $destination, string $to): void
+    private function backupFile(Filesystem $disk, string $path, bool $moveSource = false): void
     {
         // The trash copy has its own rollback cleanup, and unindexed files have no trash copy.
-        $destinationVisibility = null;
-        $temp = Storage::disk('craft-tmp');
-        $backup = $destination->exists($to) ? 'asset-overwrites/'.Str::uuid() : null;
-        if ($backup !== null) {
-            $destinationVisibility = $destination->getVisibility($to);
-            $this->copyFileBetweenDisks($destination, $to, $temp, $backup);
-            DB::afterCommit(fn () => $temp->delete($backup));
+        if (! $disk->exists($path)) {
+            if ($moveSource) {
+                throw new FilesystemException("Unable to move $path");
+            }
+
+            AssetsService::onOverwriteRollback(fn () => $disk->delete($path));
+
+            return;
         }
 
-        AssetsService::onOverwriteRollback(function () use ($destination, $to, $destinationVisibility, $temp, $backup) {
-            if ($backup !== null) {
-                $this->copyFileBetweenDisks($temp, $backup, $destination, $to, $destinationVisibility);
-                $temp->delete($backup);
-            } else {
-                $destination->delete($to);
+        $temp = Storage::disk('craft-tmp');
+        $backup = 'asset-overwrites/'.Str::uuid();
+        $visibility = $disk->getVisibility($path);
+        $this->copyFileBetweenDisks($disk, $path, $temp, $backup);
+        DB::afterCommit(fn () => $temp->delete($backup));
+        AssetsService::onOverwriteRollback(function () use ($disk, $path, $visibility, $temp, $backup, $moveSource) {
+            // A failed move may have left the source in place on a read-only disk.
+            if (! $moveSource || ! $disk->exists($path)) {
+                $this->copyFileBetweenDisks($temp, $backup, $disk, $path, $visibility);
             }
+            $temp->delete($backup);
         });
     }
 
@@ -4327,7 +4317,8 @@ CSS,
             }
 
             if (($this->ruleset instanceof AssetRules && $this->ruleset->replaceLocation !== null) || AssetsService::hasPendingOverwrites()) {
-                $this->prepareOverwrite($oldDisk, $oldPath, $newDisk, $newPath);
+                $this->backupFile($oldDisk, $oldPath, moveSource: true);
+                $this->backupFile($newDisk, $newPath);
             }
 
             if ($oldVolume->id === $newVolume->id) {
