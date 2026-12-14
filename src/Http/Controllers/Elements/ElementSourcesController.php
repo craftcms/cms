@@ -180,7 +180,10 @@ readonly class ElementSourcesController
                 if ($isCustom) {
                     $sourceConfig += [
                         'label' => $postedSettings['label'],
-                        'condition' => Conditions::createCondition($postedSettings['condition'])->getConfig(),
+                        'condition' => Conditions::createCondition([
+                            ...$postedSettings['condition'],
+                            'elementType' => $elementType,
+                        ])->getConfig(),
                     ];
 
                     if (isset($postedSettings['sites']) && ! self::isAllScope($postedSettings['sites'])) {

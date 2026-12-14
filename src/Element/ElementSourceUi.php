@@ -158,6 +158,7 @@ readonly class ElementSourceUi
                 t('{type} Criteria', ['type' => $elementType::displayName()]),
                 ConditionBuilder::make('condition')
                     ->conditionClass($condition::class)
+                    ->elementType($elementType)
                     ->queryParams(['site', 'status'])
                     ->forProjectConfig()
                     ->addRuleLabel(t('Add a filter')),
