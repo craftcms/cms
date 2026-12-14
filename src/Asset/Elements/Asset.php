@@ -3916,8 +3916,14 @@ CSS,
             if ($trashedAssetDisk !== null) {
                 $this->moveFileToTrash($trashedAssetDisk);
             } elseif (! $this->replaceFileOnDelete) {
+                $disk = $this->getVolume()->sourceDisk();
+                $path = $this->getPath();
+                // A pending rename may need this file to move it back on rollback.
+                if (AssetsService::hasPendingOverwrites()) {
+                    $this->backupFile($disk, $path);
+                }
                 try {
-                    $this->getVolume()->sourceDisk()->delete($this->getPath());
+                    $disk->delete($path);
                 } catch (UnableToDeleteFile) {
                     // NBD
                 }

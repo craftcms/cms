@@ -14,6 +14,7 @@ use CraftCms\Cms\Element\Events\ElementPersisted;
 use CraftCms\Cms\Element\Events\ElementSaved;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
 use CraftCms\Cms\Http\Controllers\Assets\ActionController;
+use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
@@ -251,7 +252,7 @@ describe('moveAsset', function () {
             ->and(Asset::findOne($target->id))->toBeNull();
     });
 
-    it('reverses a standalone rename to a vacant path when persistence fails', function () {
+    it('reverses a standalone rename to a vacant path when persistence fails', function (bool $delete) {
         $disk = Storage::fake('test-disk');
         $source = AssetModel::factory()->createElement([
             'volumeId' => $this->volume->id,
@@ -260,8 +261,12 @@ describe('moveAsset', function () {
             'kind' => 'text',
         ]);
         $disk->put('a.txt', 'source');
-        Event::listen(ElementPersisted::class, function () use ($disk) {
+        Event::listen(ElementPersisted::class, function (ElementPersisted $event) use ($disk, $delete) {
             expect($disk->get('b.txt'))->toBe('source');
+            if ($delete) {
+                expect(Elements::deleteElement($event->element, hardDelete: true))->toBeTrue();
+                $disk->assertMissing('b.txt');
+            }
             throw new RuntimeException('Abort rename');
         });
 
@@ -275,7 +280,7 @@ describe('moveAsset', function () {
         expect($disk->get('a.txt'))->toBe('source')
             ->and(Asset::findOne($source->id)?->getPath())->toBe('a.txt');
         $disk->assertMissing('b.txt');
-    });
+    })->with(['after hard deletion' => true, 'after rename' => false]);
 
     it('restores both paths when a listener aborts an overwrite', function (string $event, bool $withTrash, bool $crossVolume) {
         $disk = Storage::fake('test-disk', ['visibility' => 'private']);
