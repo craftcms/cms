@@ -3589,17 +3589,16 @@ class ElementQuery extends Query implements ElementQueryInterface
                     throw new InvalidValueException("Invalid element search score key: \"$key\". Search scores should be indexed by element ID and site ID (e.g. \"100-1\").");
                 }
                 $keyParamSuffix = sprintf('%s_%s', $paramSuffix, $i);
+                // Positions are inlined as integer literals, so PostgreSQL sorts them numerically.
+                // Bound params would be resolved as text there (0, 1, 10, 11, 2, …).
                 $scoreSql .= sprintf(
-                    ' WHEN [[elements.id]] = :elementId_%s AND [[elements_sites.siteId]] = :siteId_%s THEN :value_%s',
-                    $keyParamSuffix, $keyParamSuffix, $keyParamSuffix
+                    ' WHEN [[elements.id]] = :elementId_%s AND [[elements_sites.siteId]] = :siteId_%s THEN %d',
+                    $keyParamSuffix, $keyParamSuffix, $i
                 );
                 $scoreParams[":elementId_$keyParamSuffix"] = $elementId;
                 $scoreParams[":siteId_$keyParamSuffix"] = $siteId;
-                $scoreParams[":value_$keyParamSuffix"] = $i;
             }
-            $defaultParam = sprintf(':value_%s_%s', $paramSuffix, $i + 1);
-            $scoreSql .= sprintf(' ELSE %s END', $defaultParam);
-            $scoreParams[$defaultParam] = $i + 1;
+            $scoreSql .= sprintf(' ELSE %d END', $i + 1);
             $orderBy['score'] = new Expression($scoreSql, $scoreParams);
         } else {
             unset($orderBy['score']);
