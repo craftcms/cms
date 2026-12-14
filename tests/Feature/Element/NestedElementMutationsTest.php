@@ -235,6 +235,38 @@ it('rejects cyclic ownership before writing a nested reorder', function () {
         ->and(Entry::find()->id($owner->id)->one()->dateUpdated->getTimestamp())->toBe($owner->dateUpdated->getTimestamp());
 });
 
+it('applies an inner Matrix reorder after an unchanged draft save', function () {
+    $drafts = app(Drafts::class);
+    $draft = $drafts->createDraft($this->page, auth()->id());
+    $draft->setFieldValueFromRequest('outerMatrix', [
+        $this->owner->id => ['fields' => ['innerMatrix' => [
+            $this->children[0]->id => ['title' => 'First'],
+            $this->children[1]->id => ['title' => 'Second'],
+        ]]],
+    ]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $owner = Entry::find()->ownerId($draft->id)->status(null)->one();
+    [, $second] = $owner->innerMatrix->status(null)->all();
+    $this->withSession([
+        SessionAuth::$authAccessParam => [
+            "manageNestedElements::{$owner->id}::field:innerMatrix",
+            "reorderNestedElements::{$owner->id}::field:innerMatrix",
+        ],
+    ])->postJson(action([NestedElementsController::class, 'reorder']), [
+        'ownerElementType' => Entry::class,
+        'ownerId' => $owner->id,
+        'ownerSiteId' => $owner->siteId,
+        'attribute' => 'field:innerMatrix',
+        'elementIds' => [$second->id],
+        'offset' => 0,
+    ])->assertOk();
+
+    $childTitles = fn (int $id) => Entry::find()->ownerId($id)->status(null)->pluck('title')->all();
+    expect($childTitles($owner->id))->toBe(['Second', 'First']);
+    $drafts->applyDraft(Entry::find()->draftId($draft->draftId)->status(null)->one());
+    expect($childTitles($this->owner->id))->toBe(['Second', 'First']);
+});
+
 it('keeps a nested owner when only a descendant changed', function (bool $independent, bool $deleteSibling) {
     $draft = app(Drafts::class)->createDraft($this->page, auth()->id());
     $draft->setFieldValueFromRequest('outerMatrix', [

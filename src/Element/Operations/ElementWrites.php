@@ -35,6 +35,7 @@ use CraftCms\Cms\Element\Queries\Exceptions\QueryAbortedException;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
+use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Elements\ContentBlock;
 use CraftCms\Cms\Field\MissingField;
 use CraftCms\Cms\FieldLayout\FieldLayout;
@@ -860,7 +861,7 @@ readonly class ElementWrites
                             ], ['elementId', 'siteId', 'attribute']);
                     }
 
-                    $changedFields = [];
+                    $changed = (bool) $dirtyAttributes;
                     if ($fieldLayout) {
                         foreach ($dirtyFields as $fieldHandle) {
                             // Only the source save runs after the children have recorded their edits.
@@ -871,34 +872,21 @@ readonly class ElementWrites
                                 continue;
                             }
                             if (($field = $fieldLayout->getFieldByHandle($fieldHandle)) !== null) {
-                                $changedFields[] = [$element, $field];
+                                $this->recordFieldChange($element, $field);
+                                $changed = true;
                             }
                         }
                     }
 
                     // Independently saved children have no enclosing save to record the edit on the draft.
-                    if (($dirtyAttributes || $changedFields) && ! $element->propagating && ($element->touchOwnersOnSave ?? false)) {
-                        $child = $element;
-                        while ($child instanceof NestedElementInterface && $child->getIsDerivative() && isset($child->fieldId)) {
-                            $owner = $child->getPrimaryOwner();
-                            if (! $owner?->getIsDerivative() || ! ($field = $owner->getFieldLayout()?->getFieldById($child->fieldId))) {
-                                break;
-                            }
-                            $changedFields[] = [$owner, $field];
-                            $child = $owner;
-                        }
-                    }
-
-                    foreach ($changedFields as [$changedElement, $field]) {
-                        DB::table(Table::CHANGEDFIELDS)->upsert([
-                            'elementId' => $changedElement->id,
-                            'siteId' => $changedElement->siteId,
-                            'fieldId' => $field->id,
-                            'layoutElementUid' => $field->layoutElement->uid,
-                            'dateUpdated' => $timestamp,
-                            'propagated' => $element->propagating,
-                            'userId' => $userId,
-                        ], ['elementId', 'siteId', 'fieldId', 'layoutElementUid']);
+                    if (
+                        $changed &&
+                        ! $element->propagating &&
+                        $element instanceof NestedElementInterface &&
+                        $element->getIsDerivative() &&
+                        ($element->touchOwnersOnSave ?? false)
+                    ) {
+                        $this->recordDraftOwnerChanges($element, $element->getPrimaryOwner());
                     }
                 }
 
@@ -926,6 +914,35 @@ readonly class ElementWrites
         $this->resetElement($element, $originalFirstSave, $originalIsNewForSite, $originalPropagateAll);
 
         return true;
+    }
+
+    public function recordDraftOwnerChanges(NestedElementInterface $child, ?ElementInterface $owner): void
+    {
+        while ($owner?->getIsDerivative() && isset($child->fieldId)) {
+            $field = $owner->getFieldLayout()?->getFieldById($child->fieldId);
+            if (! $field) {
+                break;
+            }
+            $this->recordFieldChange($owner, $field);
+            if (! $owner instanceof NestedElementInterface) {
+                break;
+            }
+            $child = $owner;
+            $owner = $child->getPrimaryOwner();
+        }
+    }
+
+    private function recordFieldChange(ElementInterface $element, FieldInterface $field): void
+    {
+        DB::table(Table::CHANGEDFIELDS)->upsert([
+            'elementId' => $element->id,
+            'siteId' => $element->siteId,
+            'fieldId' => $field->id,
+            'layoutElementUid' => $field->layoutElement->uid,
+            'dateUpdated' => Query::prepareDateForDb(now()),
+            'propagated' => $element->propagating,
+            'userId' => currentUser()?->getCraftUserId(),
+        ], ['elementId', 'siteId', 'fieldId', 'layoutElementUid']);
     }
 
     /**

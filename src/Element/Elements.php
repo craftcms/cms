@@ -848,7 +848,7 @@ class Elements
 
         if ($updates !== []) {
             // Defer invalidating the owners until the content change is committed
-            $this->elementCaches->deferInvalidations(fn () => Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($owner, $updates): void {
+            $this->elementCaches->deferInvalidations(fn () => Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($owner, $updates, $nestedElements): void {
                 $this->releases->lockElements($owner);
 
                 foreach ($updates as $id => $sortOrder) {
@@ -860,6 +860,14 @@ class Elements
                         ]);
                 }
 
+                if ($owner->getIsDerivative() && ElementHelper::shouldTrackChanges($owner)) {
+                    $child = $nestedElements instanceof ElementQueryInterface
+                        ? (clone $nestedElements)->status(null)->one()
+                        : $nestedElements->first();
+                    if ($child instanceof NestedElementInterface) {
+                        app(ElementWrites::class)->recordDraftOwnerChanges($child, $owner);
+                    }
+                }
                 $this->touchElementAndOwners($owner);
             }));
         } else {
