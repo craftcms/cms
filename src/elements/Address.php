@@ -849,7 +849,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                 );
             }
             // Andorra is the only country with remapped localities.
-            if ($this->countryCode == 'AD' && isset($this->locality)) {
+            if ($this->countryCode === 'AD' && isset($this->locality)) {
                 $this->locality = SubdivisionUpdater::updateValue(
                     $this->countryCode,
                     $this->locality,

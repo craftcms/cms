@@ -1587,7 +1587,7 @@ class ProjectConfig extends Component
 
         // Go through all of them and move them forward.
         for ($i = $this->maxDeltas; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $this->maxDeltas) {
                     @unlink($thisFile);

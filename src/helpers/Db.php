@@ -710,13 +710,13 @@ class Db
             }
 
             // ['or', 1, 2, 3] => IN (1, 2, 3)
-            if ($param->operator == QueryParam::OR && $operator === '=') {
+            if ($param->operator === QueryParam::OR && $operator === '=') {
                 $inVals[] = $val;
                 continue;
             }
 
             // ['and', '!=1', '!=2', '!=3'] => NOT IN (1, 2, 3)
-            if ($param->operator == QueryParam::AND && $operator === '!=') {
+            if ($param->operator === QueryParam::AND && $operator === '!=') {
                 $notInVals[] = $val;
                 continue;
             }

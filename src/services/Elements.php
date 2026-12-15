@@ -2027,7 +2027,7 @@ class Elements extends Component
                     $placeInStructure &&
                     $mainClone->getIsCanonical() &&
                     !$mainClone->root &&
-                    (!$mainClone->structureId || !$element->structureId || $mainClone->structureId == $element->structureId)
+                    (!$mainClone->structureId || !$element->structureId || $mainClone->structureId === $element->structureId)
                 ) {
                     $canonical = $element->getCanonical(true);
                     if ($canonical->structureId && $canonical->root) {

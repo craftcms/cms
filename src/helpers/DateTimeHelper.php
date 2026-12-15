@@ -869,7 +869,7 @@ class DateTimeHelper
     {
         // PHP doesn't support "+1 week"
         if ($unit === 'week') {
-            if ($number == 1) {
+            if ($number === 1) {
                 $number = 7;
                 $unit = 'days';
             } else {
