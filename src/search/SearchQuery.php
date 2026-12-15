@@ -25,7 +25,7 @@ class SearchQuery
     private string $_query;
 
     /**
-     * @phpstan-var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
+     * @var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
      */
     private array $_defaultTermOptions;
 
@@ -37,7 +37,7 @@ class SearchQuery
     /**
      * Constructor
      *
-     * @phpstan-param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
+     * @param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
      */
     public function __construct(string $query, array $defaultTermOptions = [])
     {

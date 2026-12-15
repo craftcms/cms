@@ -378,6 +378,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sends a state response.
      *
+     * @param array<string, mixed> $state
      */
     protected function send(array $state = []): Response
     {
@@ -428,6 +429,7 @@ abstract class BaseUpdaterController extends Controller
      * @param string $error The status message to show
      * @param Throwable $e The exception that was thrown
      * @param string $output The Composer output
+     * @param array<string, mixed> $state
      */
     protected function sendComposerError(string $error, Throwable $e, string $output, array $state = []): Response
     {
@@ -452,6 +454,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Returns an option definition that kicks off a new action.
      *
+     * @param array<string, mixed> $state
      */
     protected function actionOption(string $label, string $action, array $state = []): array
     {
@@ -462,6 +465,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for the given next action.
      *
+     * @param array<string, mixed> $state
      */
     protected function actionState(string $nextAction, array $state = []): array
     {
@@ -497,6 +501,7 @@ abstract class BaseUpdaterController extends Controller
     /**
      * Sets the state info for when the job is done.
      *
+     * @param array<string, mixed> $state
      */
     protected function finishedState(array $state = []): array
     {

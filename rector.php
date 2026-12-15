@@ -28,7 +28,10 @@ use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
+use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -105,6 +108,20 @@ return RectorConfig::configure()
             __DIR__ . '/tests/unit/web/twig/ExtensionTest.php',
         ],
 
+        // the key access does not cover every caller, e.g. list options or by-ref params
+        AddParamArrayDocblockFromDimFetchAccessRector::class => [
+            __DIR__ . '/src/db/mysql/QueryBuilder.php',
+            __DIR__ . '/src/db/pgsql/QueryBuilder.php',
+            __DIR__ . '/src/elements/db/ElementQuery.php',
+            __DIR__ . '/src/helpers/ArrayHelper.php',
+            __DIR__ . '/src/helpers/FileHelper.php',
+        ],
+
+        // Entry passes any elements to the trait method
+        AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class => [
+            __DIR__ . '/src/base/NestedElementTrait.php',
+        ],
+
         // promotion would rename constructor params, drop @since tags or section comments
         ClassPropertyAssignToConstructorPromotionRector::class => [
             __DIR__ . '/src/base/MemoizableArray.php',
@@ -125,10 +142,13 @@ return RectorConfig::configure()
     ->withDeadCodeLevel(30)
     ->withPreparedSets(phpunitCodeQuality: true)
     ->withRules([
+        AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
+        AddParamArrayDocblockFromDimFetchAccessRector::class,
         ClassOnObjectRector::class,
         ArrayToFirstClassCallableRector::class,
         ClosureReturnTypeRector::class,
         ExplicitNullableParamTypeRector::class,
+        MergePhpstanDocTagIntoNativeRector::class,
         RemoveDeadConditionAboveReturnRector::class,
         RemoveDeadIfBlockRector::class,
         RemoveReflectionSetAccessibleCallsRector::class,

@@ -106,6 +106,7 @@ class ArgumentHandlerTest extends TestCase
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
      * @throws InvalidConfigException
+     * @param array<string, mixed> $arguments
      */
     #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void

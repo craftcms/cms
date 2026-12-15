@@ -57,7 +57,7 @@ class ErrorHandlerTest extends TestCase
     }
 
     /**
-     * @phpstan-param class-string $class
+     * @param class-string $class
      * @throws ReflectionException
      */
     #[DataProvider('getTypeUrlDataProvider')]

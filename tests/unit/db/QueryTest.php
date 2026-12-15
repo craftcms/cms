@@ -26,6 +26,7 @@ class QueryTest extends TestCase
 
     /**
      * @dataProvider offsetExistsDataProvider
+     * @param array<string, mixed> $queryParams
      */
     public function testOffsetExists(bool $expected, int $n, array $queryParams = []): void
     {

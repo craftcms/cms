@@ -43,6 +43,9 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
         $config['term'] ??= $term;

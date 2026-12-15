@@ -31,6 +31,7 @@ class ToolSchemaTest extends TestCase
 
     /**
      * @param string[] $missing
+     * @param array<string, mixed> $schema
      */
     private function collectArraysWithoutItems(array $schema, string $path, array &$missing): void
     {

@@ -473,7 +473,7 @@ class SoftDeleteBehavior extends Behavior
 
     /**
      * Updates owner attributes taking {@see BaseActiveRecord::optimisticLock()} into account.
-     * @param array $attributes the owner attributes (names or name-value pairs) to be updated
+     * @param array<string, mixed> $attributes the owner attributes (names or name-value pairs) to be updated
      * @return int the number of rows affected.
      * @throws StaleObjectException if optimistic locking is enabled and the data being updated is outdated.
      * @since 1.0.2

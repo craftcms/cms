@@ -24,8 +24,7 @@ use yii\test\Fixture;
 class TestCase extends Unit
 {
     /**
-     * @return array[]
-     * @phpstan-return array{class:class-string<Fixture>}[]
+     * @return array{class:class-string<Fixture>}[]
      */
     public function _fixtures(): array
     {

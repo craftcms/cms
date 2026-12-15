@@ -421,6 +421,7 @@ class UpdateController extends Controller
 
     /**
      * Updates the requirements.
+     * @param array<string, mixed> $requirements
      */
     private function _updateRequirements(array &$requirements, array &$info, string $handle, string $from, ?string $to, string $oldPackageName, Update $update): void
     {

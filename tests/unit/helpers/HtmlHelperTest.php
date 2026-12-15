@@ -52,6 +52,9 @@ class HtmlHelperTest extends TestCase
         }
     }
 
+    /**
+     * @param array<string, mixed> $info
+     */
     private function _normalizeParseTagInfo(array $info): array
     {
         if ($info['type'] === 'text') {

@@ -55,6 +55,9 @@ class DateCreatedConditionRuleTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<int, mixed> $expected
+     */
     #[DataProvider('queryParamValueDataProvider')]
     public function testQueryParamValue(array $config, array $expected): void
     {

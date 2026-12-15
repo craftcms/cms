@@ -220,6 +220,7 @@ class Webpack extends Component
 
     /**
      * @param class-string<AssetBundle> $class
+     * @param array<string, mixed> $json
      */
     private function _matchAsset(array $json, string $class): bool
     {

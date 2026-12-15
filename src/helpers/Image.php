@@ -81,8 +81,7 @@ class Image
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
-     * @return int[]
-     * @phpstan-return array{int,int}
+     * @return array{int,int}
      * @since 3.7.55
      */
     public static function targetDimensions(
@@ -262,8 +261,7 @@ class Image
      * Returns the size of an image based on its file path.
      *
      * @param string $filePath The path to the image
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function imageSize(string $filePath): array
     {
@@ -890,8 +888,7 @@ class Image
      * Parses SVG data and determines its size (normalized to pixels).
      *
      * @param string $svg The SVG data
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function parseSvgSize(string $svg): array
     {

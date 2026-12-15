@@ -505,6 +505,9 @@ class ProjectConfig extends Component
         return $items;
     }
 
+    /**
+     * @param array<string, mixed> $items
+     */
     private function findInternal(array $config, callable $callback, ?string $path, array &$items): void
     {
         foreach ($config as $key => $item) {
@@ -1298,7 +1301,7 @@ class ProjectConfig extends Component
     /**
      * Applies changes from a configuration array.
      *
-     * @param array $changes array nested array with keys `removedItems`, `changedItems` and `newItems`
+     * @param array<string, mixed> $changes array nested array with keys `removedItems`, `changedItems` and `newItems`
      * @param ReadOnlyProjectConfigData $existingConfig The config data repository that holds the current data
      * @param ReadOnlyProjectConfigData $incomingConfig The config data repository that holds the incoming data
      * @throws OperationAbortedException
@@ -1917,6 +1920,7 @@ class ProjectConfig extends Component
     /**
      * Returns the system config array.
      *
+     * @param array<string, mixed> $data
      */
     private function _systemConfig(array $data): array
     {
@@ -2035,6 +2039,7 @@ class ProjectConfig extends Component
     /**
      * Return user data config array.
      *
+     * @param array<string, mixed> $data
      */
     private function _getUserData(array $data): array
     {

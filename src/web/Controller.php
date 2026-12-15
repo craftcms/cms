@@ -402,7 +402,7 @@ abstract class Controller extends \yii\web\Controller
      *
      * @param Model|ModelInterface $model The model that was being operated on
      * @param string|null $modelName The route param name that the model should be set to
-     * @param array $data Additional data to include in the JSON response
+     * @param array<string, mixed> $data Additional data to include in the JSON response
      * @param string|null $redirect The default URL to redirect the request
      * @since 4.0.0
      */

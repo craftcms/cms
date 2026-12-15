@@ -35,9 +35,9 @@ class DateRangeHelperTest extends TestCase
     protected DateTimeZone $asiaTokyoTimezone;
 
     /**
-     * @phpstan-param DateRange::TYPE_* $rangeType
-     * @phpstan-param callable():DateTime $expectedStartDate
-     * @phpstan-param callable():DateTime $expectedEndDate
+     * @param DateRange::TYPE_* $rangeType
+     * @param callable():DateTime $expectedStartDate
+     * @param callable():DateTime $expectedEndDate
      */
     #[DataProvider('dateRangeByTypeDataProvider')]
     public function testDateRangeByType(string $rangeType, callable $expectedStartDate, callable $expectedEndDate): void

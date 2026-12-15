@@ -62,6 +62,9 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
         return $scope;
     }
 
+    /**
+     * @param \League\OAuth2\Server\Entities\ScopeEntityInterface[] $scopes
+     */
     public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, ?string $userIdentifier = null, ?string $authCodeId = null): array
     {
         if (!$scopes) {

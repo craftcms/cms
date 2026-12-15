@@ -324,6 +324,7 @@ class Composer extends Component
 
     /**
      * @return int|string|false The key in `$config['repositories']` referencing composer.craftcms.com
+     * @param array<string, mixed> $config
      */
     private function _findCraftRepo(array $config): int|string|false
     {
