@@ -113,21 +113,19 @@ class SectionsController extends Controller
     public function options($actionID): array
     {
         $options = parent::options($actionID);
-        switch ($actionID) {
-            case 'create':
-                $options = array_merge($options, [
-                    'name',
-                    'handle',
-                    'type',
-                    'noVersioning',
-                    'entryTypes',
-                    'uriFormat',
-                    'template',
-                    'fromCategoryGroup',
-                    'fromTagGroup',
-                    'fromGlobalSet',
-                ]);
-                break;
+        if ($actionID == 'create') {
+            $options = array_merge($options, [
+                'name',
+                'handle',
+                'type',
+                'noVersioning',
+                'entryTypes',
+                'uriFormat',
+                'template',
+                'fromCategoryGroup',
+                'fromTagGroup',
+                'fromGlobalSet',
+            ]);
         }
         return $options;
     }
