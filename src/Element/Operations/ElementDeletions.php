@@ -659,8 +659,8 @@ readonly class ElementDeletions
                     $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
                     if (! $siteElement->validate()) {
-                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $element->siteId: ".print_r($element->errors()->all(), true), [__METHOD__]);
-                        throw new Exception("Element $element->id doesn't pass essential validation for site $element->siteId.");
+                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: ".print_r($siteElement->errors()->all(), true), [__METHOD__]);
+                        throw new Exception("Element $element->id doesn't pass essential validation for site $siteElement->siteId.");
                     }
                 }
 
