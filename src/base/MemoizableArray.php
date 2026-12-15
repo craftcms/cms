@@ -37,7 +37,7 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * @var array Array elements
      */
-    private array $_elements;
+    private readonly array $_elements;
 
     /**
      * @var callable|null Normalizer method

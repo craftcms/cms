@@ -25,7 +25,7 @@ use Twig\Node\PrintNode;
 class EventTagFinder extends BaseEventTagVisitor
 {
     public function __construct(
-        private EventTagAdder $eventTagAdder,
+        private readonly EventTagAdder $eventTagAdder,
     ) {
     }
 

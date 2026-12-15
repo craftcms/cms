@@ -45,7 +45,7 @@ class AssetUploads
     private const StaleUploadAge = 86400;
     private const UploadIdPattern = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
-    private UrlValidator $urlValidator;
+    private readonly UrlValidator $urlValidator;
 
     public function __construct(?UrlValidator $urlValidator = null)
     {

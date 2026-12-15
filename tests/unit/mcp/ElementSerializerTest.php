@@ -332,7 +332,7 @@ class ElementSerializerTest extends TestCase
     private function element(array $fields, array $values): Entry
     {
         $layout = new class($fields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 
@@ -348,7 +348,7 @@ class ElementSerializerTest extends TestCase
         };
 
         return new class($layout, $values) extends Entry {
-            public function __construct(private FieldLayout $layout, private array $values)
+            public function __construct(private readonly FieldLayout $layout, private readonly array $values)
             {
             }
 
@@ -383,13 +383,13 @@ class McpOutputTestField extends PlainText implements McpOutputFieldInterface
 
 class TestEntry extends Entry
 {
-    private FieldLayout $testLayout;
+    private readonly FieldLayout $testLayout;
 
-    public function __construct(int $id, array $testFields, private array $testValues)
+    public function __construct(int $id, array $testFields, private readonly array $testValues)
     {
         $this->id = $id;
         $this->testLayout = new class($testFields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 
@@ -428,7 +428,7 @@ class TestEntry extends Entry
 
 class TestUser extends User
 {
-    public function __construct(private array $testFields, private array $testValues, private array $testAddresses)
+    public function __construct(private readonly array $testFields, private readonly array $testValues, private readonly array $testAddresses)
     {
         $this->id = 1;
     }
@@ -436,7 +436,7 @@ class TestUser extends User
     public function getFieldLayout(): FieldLayout
     {
         return new class($this->testFields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 

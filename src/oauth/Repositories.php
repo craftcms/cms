@@ -27,7 +27,7 @@ use yii\db\IntegrityException;
  */
 class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryInterface, AuthCodeRepositoryInterface, RefreshTokenRepositoryInterface, ScopeRepositoryInterface
 {
-    public function __construct(private Resource $resource)
+    public function __construct(private readonly Resource $resource)
     {
     }
 
