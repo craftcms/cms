@@ -109,6 +109,8 @@
 - Fixed a bug where the web installer didn’t show errors for its Language field. ([#21762](https://github.com/craftcms/cms/pull/21762))
 - Fixed accessibility issues in the web installer’s required fields, validation errors, and step indicator. ([#21762](https://github.com/craftcms/cms/pull/21762))
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21764](https://github.com/craftcms/cms/pull/21764))
+- Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
+- Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

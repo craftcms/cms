@@ -13,6 +13,7 @@ use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Gql\ArgumentManager;
@@ -31,6 +32,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use CraftCms\Cms\User\Users as UsersService;
+use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
 use GraphQL\Type\Definition\ObjectType;
@@ -144,15 +146,10 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
             return ($this->fragmentEntityResolver)($fragmentName);
         }
     };
-    $blocks->fragmentEntityResolver = function (string $fragmentName) use ($layoutFieldsByEntryType, $generatedFieldsByEntryType): EntryType {
-        $handle = Str::chopEnd($fragmentName, '_Entry');
-
-        if (! isset($layoutFieldsByEntryType[$handle])) {
-            throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
-        }
-
+    $entryTypes = [];
+    foreach ($layoutFieldsByEntryType as $handle => $layoutFields) {
         $fieldLayout = Mockery::mock(FieldLayout::class);
-        $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $fieldHandle) => $layoutFieldsByEntryType[$handle][$fieldHandle] ?? null);
+        $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $fieldHandle) => $layoutFields[$fieldHandle] ?? null);
         $fieldLayout->shouldReceive('getGeneratedFields')->andReturn(array_map(
             fn (string $generatedHandle) => ['uid' => Str::uuid()->toString(), 'handle' => $generatedHandle, 'template' => ''],
             $generatedFieldsByEntryType[$handle] ?? [],
@@ -160,9 +157,14 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
 
         $entryType = new EntryType(['handle' => $handle]);
         $entryType->setFieldLayout($fieldLayout);
+        $entryTypes[$handle] = $entryType;
+    }
 
-        return $entryType;
-    };
+    $blocks->fragmentEntityResolver = fn (string $fragmentName): EntryType => $entryTypes[Str::chopEnd($fragmentName, '_Entry')]
+        ?? throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
+
+    // Root-level entry type fragments are resolved through all entry types
+    EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect(array_values($entryTypes)));
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
 
@@ -174,7 +176,10 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
         new ObjectType(['name' => 'Query', 'fields' => []]),
         ['entry'],
         new Schema([]),
-        [],
+        collect($document->definitions)
+            ->whereInstanceOf(FragmentDefinitionNode::class)
+            ->keyBy(fn (FragmentDefinitionNode $fragment) => $fragment->name->value)
+            ->all(),
         null,
         $operation,
         [],
@@ -188,7 +193,7 @@ function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryT
 
 /**
  * @param  list<EagerLoadPlan>  $plans
- * @return list<array{handle: string|null, alias: string|null, criteria: array<string, mixed>, nested: list<mixed>}>
+ * @return list<array{handle: string|null, alias: string|null, criteria: array<string, mixed>, nested: list<mixed>, count?: true}>
  */
 function summarizeEagerLoadPlans(array $plans): array
 {
@@ -197,6 +202,7 @@ function summarizeEagerLoadPlans(array $plans): array
         'alias' => $plan->alias,
         'criteria' => $plan->criteria,
         'nested' => summarizeEagerLoadPlans($plan->nested),
+        ...($plan->count ? ['count' => true] : []),
     ], $plans);
 }
 
@@ -231,15 +237,19 @@ it('eager-loads the drafts and revisions of nested entries without an entry type
     'entry type fragment' => 'block_Entry',
 ]);
 
-it('tells custom fields named like drafts or revisions apart from the element attributes', function (string $query, array $expectedPlans) {
+it('resolves fields in entry type fragments by their layout handles, apart from element attributes', function (string $query, array $expectedPlans) {
     $draftsField = draftsNamedEntriesField(101, 'drafts');
     $relatedField = draftsNamedEntriesField(102, 'related');
     $overriddenField = clone $relatedField;
     $overriddenField->handle = 'drafts';
+    $renamedField = clone $relatedField;
+    $renamedField->handle = 'relatedItems';
 
     $plans = eagerLoadPlansForMatrixQuery($query, [
         'custom' => ['drafts' => $draftsField],
         'override' => ['drafts' => $overriddenField],
+        'rename' => ['relatedItems' => $renamedField],
+        'collision' => ['blocks' => new PlainText(['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
         'plain' => [],
         'generated' => [],
     ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
@@ -268,7 +278,39 @@ it('tells custom fields named like drafts or revisions apart from the element at
     ],
     'field with an overridden handle' => [
         '{ entry { blocks { ... on override_Entry { drafts { id } } } } }',
-        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'override:drafts', 'alias' => 'override:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []],
+        ]]],
+    ],
+    'field with an overridden handle in a root fragment' => [
+        '{ entry { ... on override_Entry { drafts { id } } } }',
+        [['handle' => 'override:drafts', 'alias' => 'override:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'field with a layout handle that differs from its global handle in a root fragment' => [
+        '{ entry { ... on rename_Entry { relatedItems { id } } } }',
+        [['handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'field in a named fragment nested in a root fragment on the same type' => [
+        '{ entry { ... on rename_Entry { ...RenameFields } } } fragment RenameFields on rename_Entry { relatedItems { id } }',
+        [['handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'criteria' => ['sectionId' => [5]], 'nested' => []]],
+    ],
+    'field with a layout handle that matches another field’s global handle in a root fragment' => [
+        '{ entry { ... on collision_Entry { blocks } } }',
+        [],
+    ],
+    'count of a field selected in a root fragment' => [
+        '{ entry { _count(field: "drafts") ... on custom_Entry { drafts { id } } } }',
+        [['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true]],
+    ],
+    'count of a built-in handle in a root fragment' => [
+        '{ entry { ... on plain_Entry { _count(field: "authors") } } }',
+        [['handle' => 'authors', 'alias' => 'authors', 'criteria' => [], 'nested' => [], 'count' => true]],
+    ],
+    'count of a built-in handle in a Matrix fragment' => [
+        '{ entry { blocks { ... on plain_Entry { _count(field: "owner") } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'owner', 'alias' => 'owner', 'criteria' => [], 'nested' => [], 'count' => true],
+        ]]],
     ],
     'aliased drafts attribute beside a custom field elsewhere' => [
         '{ entry { revisions: drafts { id } } }',
