@@ -35,7 +35,7 @@
     const value = props.value.toString();
 
     if (!value) {
-      return 'linear-gradient(60deg, var(--c-color-blue-fill-loud), var(--c-color-red-fill-loud)) border-box';
+      return 'linear-gradient(60deg, #184cef, #e5422b) border-box';
     }
 
     if (value === 'red') {

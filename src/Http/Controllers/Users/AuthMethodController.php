@@ -46,10 +46,10 @@ readonly class AuthMethodController
 
         $html = TemplateMode::with(
             TemplateMode::Cp,
-            fn () => Html::tag('h1', t('{name} Setup', [
+            fn (): string => Html::tag('h1', t('{name} Setup', [
                 'name' => $displayName,
             ])).InputNamespace::namespaceInputs(
-                fn () => $method->getSetupHtml($containerId),
+                fn (): string => $method->getSetupHtml($containerId),
                 $containerId,
             )
         );

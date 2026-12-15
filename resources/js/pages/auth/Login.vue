@@ -13,6 +13,7 @@
     authFormData?: Omit<TwoFactorData, 'headHtml' | 'bodyHtml'>;
     oauthLoginButtons?: string[];
     action: string;
+    showResetPasswordForm?: boolean;
   }>();
 
   // The page already includes the auth form's head and body HTML.
@@ -51,6 +52,7 @@
       :action="action"
       :challenge.prop="challenge"
       show-reset-password
+      :show-reset-password-form.prop="showResetPasswordForm ?? false"
       show-remember-me
       :username="page.props.username"
       :initial-error="loginError"

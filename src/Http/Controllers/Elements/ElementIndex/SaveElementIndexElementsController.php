@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Elements\ElementIndex;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\NestedElementManager;
@@ -16,6 +17,7 @@ use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -71,10 +73,10 @@ class SaveElementIndexElementsController
                 $nestedElementScope = $embeddedScope;
                 $owner = $nestedElementScope->owner();
                 $preparedByOriginalId = $nestedElementScope->selectedElements($originalIds)
-                    ->mapWithKeys(fn ($element) => [
+                    ->mapWithKeys(fn ($element): array => [
                         $element->id => NestedElementManager::prepareElementForOwner($element, $owner),
                     ]);
-                $elements = collect($originalIds)->map(fn (int $id) => $preparedByOriginalId[$id]);
+                $elements = collect($originalIds)->map(fn (int $id): NestedElementInterface => $preparedByOriginalId[$id]);
             } elseif ($embeddedScope !== null) {
                 // Clearing the status and drafts params only drops the listing's filters; the index's own criteria still apply
                 $elements = EmbeddedIndexViewModel::editableQuery($request)
@@ -122,9 +124,16 @@ class SaveElementIndexElementsController
                 ]);
             }
 
-            $saveElements = function () use ($elements): void {
-                foreach ($elements as $element) {
+            $saveElements = function () use ($elements, $guardedIds): void {
+                foreach ($elements as $index => $element) {
                     if (! $this->elements->saveElement($element)) {
+                        // Saving validates attributes that weren't posted, such as stored dates
+                        if ($element->errors()->isNotEmpty()) {
+                            throw new HttpResponseException(new JsonResponse([
+                                'errors' => [$this->errorKey($element, $index, $guardedIds) => $element->errors()->getMessages()],
+                            ]));
+                        }
+
                         Log::error("Couldn’t save element {$element->id}: ".implode(', ', $element->getFirstErrors()));
                         abort(500, "Couldn’t save element {$element->id}");
                     }
@@ -232,10 +241,21 @@ class SaveElementIndexElementsController
             );
 
             if (! $element->validate($names)) {
-                $errors[$originalIds[$index] ?? $element->getCanonicalId()] = $element->errors()->getMessages();
+                $errors[$this->errorKey($element, $index, $originalIds)] = $element->errors()->getMessages();
             }
         }
 
         return $errors;
+    }
+
+    /**
+     * Returns the ID of the index row that shows an element. A provisional draft's row is its canonical element's,
+     * as in the table view's `data-id`; other drafts have their own rows.
+     *
+     * @param  list<int>|null  $originalIds
+     */
+    private function errorKey(ElementInterface $element, int $index, ?array $originalIds): int
+    {
+        return $originalIds[$index] ?? ($element->isProvisionalDraft ? $element->getCanonicalId() : $element->id);
     }
 }

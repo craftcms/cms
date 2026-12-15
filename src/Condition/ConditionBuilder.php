@@ -69,7 +69,7 @@ readonly class ConditionBuilder
         }
 
         // Same order as Collection::sortBy(['group', 'label', 'hint']), without a data_get() per comparison
-        usort($types, fn (array $a, array $b) => [$a['group'], $a['label'], $a['hint']] <=> [$b['group'], $b['label'], $b['hint']]);
+        usort($types, fn (array $a, array $b): int => [$a['group'], $a['label'], $a['hint']] <=> [$b['group'], $b['label'], $b['hint']]);
 
         return new ConditionBuilderPayload(
             config: [

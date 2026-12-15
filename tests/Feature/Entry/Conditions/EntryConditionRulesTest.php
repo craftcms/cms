@@ -29,6 +29,7 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup as UserGroupModel;
 use Illuminate\Database\Query\Builder;
@@ -397,6 +398,56 @@ describe('AuthorConditionRule', function () {
 
         expect($results)->toHaveCount(1);
         expect($results[0]->getAuthorId())->toBe($author1->id);
+    });
+
+    it('leaves entries alone when its author template resolves to no IDs', function () {
+        $entry = EntryModel::factory()->createElement();
+        DB::table(Table::ENTRIES_AUTHORS)->where('entryId', $entry->id)->delete();
+        $entry = Entry::find()->id($entry->id)->one();
+
+        $condition = new EntryCondition(Entry::class);
+        $rule = $condition->createConditionRule(AuthorConditionRule::class);
+        $rule->setElementIds('{authorId}');
+
+        $query = Entry::find()->id($entry->id);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($entry->getAuthorId())->toBeNull()
+            ->and($rule->getElementIds())->toBe([])
+            ->and($rule->matchElement($entry))->toBeTrue()
+            ->and($query->ids())->toBe([$entry->id]);
+    });
+
+    it('lets entries through an OR group when its author template resolves to no IDs', function () {
+        $entry = EntryModel::factory()->createElement();
+
+        $condition = new EntryCondition(Entry::class);
+        $condition->setConditionRules(['operator' => 'or', 'rules' => [
+            ['class' => AuthorConditionRule::class, 'elementIds' => '{authorId}'],
+            ['class' => SectionConditionRule::class, 'operator' => 'ni', 'values' => [$entry->getSection()->uid]],
+        ]]);
+
+        $query = Entry::find()->id($entry->id);
+        $condition->modifyQuery($query);
+
+        expect($condition->matchElement($entry))->toBeTrue()
+            ->and($query->ids())->toBe([$entry->id]);
+    });
+
+    it('keeps rules that filter nothing but match nothing out of OR groups', function () {
+        $entry = EntryModel::factory()->createElement();
+
+        $condition = new EntryCondition(Entry::class);
+        $condition->setConditionRules(['operator' => 'or', 'rules' => [
+            ['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => [Str::uuid()->toString()]],
+            ['class' => SectionConditionRule::class, 'operator' => 'ni', 'values' => [$entry->getSection()->uid]],
+        ]]);
+
+        $query = Entry::find()->id($entry->id);
+        $condition->modifyQuery($query);
+
+        expect($condition->matchElement($entry))->toBeFalse()
+            ->and($query->ids())->toBe([]);
     });
 });
 

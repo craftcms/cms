@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table(Table::ENTRYTYPES, function (Blueprint $table) {
+        Schema::table(Table::ENTRYTYPES, function (Blueprint $table): void {
             if (! Schema::hasColumn(Table::ENTRYTYPES, 'showPostDateField')) {
                 $table->boolean('showPostDateField')->default(true)->after('showStatusField');
             }

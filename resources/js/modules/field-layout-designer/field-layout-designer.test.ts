@@ -1,4 +1,5 @@
 import {afterAll, afterEach, beforeAll, expect, it, vi} from 'vite-plus/test';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {Base} from '@craftcms/garnish';
 import {CardViewDesigner} from './card-view-designer';
 import {FieldLayoutDesigner} from './field-layout-designer';
@@ -109,9 +110,7 @@ it('initializes without a timer once the field search connects', async () => {
 
   const designer = new FieldLayoutDesigner(container);
   const search = addFieldSearch(container);
-  for (let i = 0; i < 10; i++) {
-    await Promise.resolve();
-  }
+  await flushPromises();
 
   expect(vi.getTimerCount()).toBe(0);
   expect(deferredInit).toHaveBeenCalledOnce();

@@ -66,7 +66,7 @@ class Delete extends ElementAction implements DeleteActionInterface
             $withDescendants,
             $hardDelete,
             $confirmationMessage,
-        ) => <<<JS
+        ): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     triggerId: $triggerId,
@@ -166,7 +166,7 @@ JS, [
                     [
                         'descendants',
                         [
-                            'orderByDesc' => 'structureelements.lft',
+                            'orderBy' => ['structureelements.lft' => SORT_DESC],
                             'status' => null,
                         ],
                     ],

@@ -6,7 +6,6 @@ use CraftCms\Cms\Activity\Activities;
 use CraftCms\Cms\Activity\ActivityTimelinePresenter;
 use CraftCms\Cms\Activity\Data\ActivitySubject;
 use CraftCms\Cms\Activity\EventTypes\DraftApplied;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
@@ -51,10 +50,13 @@ use CraftCms\Cms\Workflow\Models\Workflow;
 use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -549,14 +551,15 @@ it('publishes due releases when Laravel’s scheduler runs, but not while a Craf
     $this->releases->schedule($release, now()->addMinute(), $this->actor);
 
     Date::setTestNow('2026-10-01 12:05:00');
-    Info::fetch()->update(['schemaVersion' => '0.0.0.0']);
+    $migrationsHash = Info::fetch()->migrationsHash;
+    Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
     $this->artisan('schedule:run')->assertSuccessful();
 
     expect($release->fresh()->status)->toBe(ReleaseStatus::Scheduled);
 
-    Info::fetch()->update(['schemaVersion' => Cms::SCHEMA_VERSION]);
+    Info::fetch()->update(['migrationsHash' => $migrationsHash]);
     app()->forgetInstance(Updates::class);
 
     $this->artisan('schedule:run')->assertSuccessful();
@@ -721,9 +724,7 @@ it('reports each readiness issue once for a draft in several sites', function ()
         ->and($readiness->itemWarnings[$expiredItem->id])->toBe(['This entry will be expired in at least one site at the release time.'])
         ->and($readiness->itemErrors[$invalidItem->id])->toEqualCanonicalizing([
             "The {$sharedField->name} field is required.",
-            "The {$sharedField->name} field must be a string.",
             "The {$translatedField->name} field is required.",
-            "The {$translatedField->name} field must be a string.",
         ]);
 });
 
@@ -794,6 +795,175 @@ it('merges live changes into untouched fields while publishing the release draft
         ->and($live->slug)->toBe('live-slug')
         ->and($item->fresh()->draftId)->toBeNull()
         ->and(EntryElement::find()->draftId($draft->draftId)->status(null)->one())->toBeNull();
+});
+
+it('waits outside the publication transaction for members’ locks, including members attached while it waits', function () {
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    $draft = releaseDraft($canonical, 'Release title', $this->actor);
+    $release = $this->releases->create('Locked release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+    $lateCanonical = EntryModel::factory()->createElement(['title' => 'Late original']);
+    $lateDraft = releaseDraft($lateCanonical, 'Late title', $this->actor);
+
+    $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
+    $lateLock = Cache::lock("element:$lateCanonical->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    $baseTransactionLevel = DB::transactionLevel();
+    $transactionLevelsWhileWaiting = [];
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, $lateLock, $release, $lateDraft, &$transactionLevelsWhileWaiting) {
+        $transactionLevelsWhileWaiting[] = DB::transactionLevel();
+
+        if ($lock->isOwnedByCurrentProcess()) {
+            $lock->release();
+            $this->releases->attach($release, $lateDraft, $this->actor);
+            $lateLock->get();
+        } else {
+            $lateLock->release();
+        }
+    });
+
+    $published = $this->releases->publish($release, $this->actor);
+
+    expect($published->status)->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title')
+        ->and(EntryElement::find()->id($lateCanonical->id)->status(null)->one()->title)->toBe('Late title')
+        ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel, $baseTransactionLevel]);
+});
+
+it('waits outside the publication transaction for the locks of members’ Matrix entries', function () {
+    Date::setTestNow('2026-12-01 12:00:00');
+    $blockText = Field::factory()->create(['handle' => 'blockText', 'type' => PlainText::class]);
+    $blockNote = Field::factory()->create(['handle' => 'blockNote', 'type' => PlainText::class]);
+    $blockType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->withContentTab([
+        new CustomField(config: ['fieldUid' => $blockText->uid]),
+        new CustomField(config: ['fieldUid' => $blockNote->uid]),
+    ]))->create(['hasTitleField' => false, 'titleFormat' => '{id}']);
+    $blocks = Field::factory()->create(['handle' => 'blocks', 'type' => Matrix::class, 'settings' => ['entryTypes' => [$blockType->id]]]);
+    $entryType = EntryType::factory()->withFieldLayout(FieldLayoutModel::factory()->forField($blocks))->create();
+    $section = Section::factory()->withEntryTypes($entryType)->create();
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+
+    $entry = new EntryElement;
+    $entry->sectionId = $section->id;
+    $entry->typeId = $entryType->id;
+    $entry->title = 'Original title';
+    $entry->setAuthorIds([$this->actor->id]);
+    $entry->setFieldValue('blocks', [
+        'sortOrder' => ['new1'],
+        'entries' => ['new1' => ['type' => $blockType->handle, 'fields' => ['blockText' => 'Original text', 'blockNote' => 'Original note']]],
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $block = EntryElement::find()->id($entry->id)->status(null)->one()->getFieldValue('blocks')->one();
+    $draft = releaseDraft($entry, 'Release title', $this->actor);
+    $draft->setFieldValue('blocks', [
+        'sortOrder' => [$block->id],
+        'entries' => [$block->id => ['type' => $blockType->handle, 'fields' => ['blockText' => 'Draft text']]],
+    ]);
+    expect(Elements::saveElement($draft))->toBeTrue();
+    $release = $this->releases->create('Matrix release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $block->setFieldValue('blockNote', 'Live note');
+    expect(Elements::saveElement($block))->toBeTrue();
+
+    $lock = Cache::lock("element:$block->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    $baseTransactionLevel = DB::transactionLevel();
+    $transactionLevelsWhileWaiting = [];
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, &$transactionLevelsWhileWaiting) {
+        $transactionLevelsWhileWaiting[] = DB::transactionLevel();
+        $lock->release();
+    });
+
+    $published = $this->releases->publish($release, $this->actor);
+    $canonical = EntryElement::find()->id($entry->id)->status(null)->one();
+
+    expect($published->status)->toBe(ReleaseStatus::Published)
+        ->and($canonical->title)->toBe('Release title')
+        ->and($canonical->getFieldValue('blocks')->one()->getFieldValue('blockText'))->toBe('Draft text')
+        ->and($canonical->getFieldValue('blocks')->one()->getFieldValue('blockNote'))->toBe('Live note')
+        ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel]);
+});
+
+it('waits outside the publication transaction for the locks of elements nested in a member while it waits', function () {
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    $draft = releaseDraft($canonical, 'Release title', $this->actor);
+    $release = $this->releases->create('Nested release', null, $this->actor);
+    $this->releases->attach($release, $draft, $this->actor);
+    $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
+
+    $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
+    $nestedLock = Cache::lock("element:$nested->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    $baseTransactionLevel = DB::transactionLevel();
+    $transactionLevelsWhileWaiting = [];
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, $nestedLock, $canonical, $nested, &$transactionLevelsWhileWaiting) {
+        $transactionLevelsWhileWaiting[] = DB::transactionLevel();
+
+        if ($lock->isOwnedByCurrentProcess()) {
+            // A save attaches a nested element to the member and starts writing it
+            DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
+            $nestedLock->get();
+            $lock->release();
+        } else {
+            $nestedLock->release();
+        }
+    });
+
+    $published = $this->releases->publish($release, $this->actor);
+
+    expect($published->status)->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Release title')
+        ->and($transactionLevelsWhileWaiting)->toBe([$baseTransactionLevel, $baseTransactionLevel]);
+});
+
+it('doesn’t publish a release when a nested element’s lock expires while publication waits for another lock', function () {
+    // Locks are taken in ID order, so the nested element's lock is taken before its owner's
+    $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
+    $release = $this->releases->create('Expiring release', null, $this->actor);
+    $this->releases->attach($release, releaseDraft($canonical, 'Release title', $this->actor), $this->actor);
+
+    $lock = Cache::lock("element:$canonical->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+    Sleep::fake(syncWithCarbon: true);
+    Sleep::whenFakingSleep(function () use ($lock, $nested) {
+        // The nested element's lock expires, and another process takes it
+        $this->travel(61)->seconds();
+        expect(Cache::lock("element:$nested->id", 15, 'other-process')->get())->toBeTrue();
+        $lock->release();
+    });
+
+    expect(fn () => $this->releases->publish($release, $this->actor))->toThrow(LockTimeoutException::class);
+
+    expect($release->fresh()->status)->not->toBe(ReleaseStatus::Published)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Original title');
+});
+
+it('rolls back a release publication when a nested element’s lock expires before it commits', function () {
+    $nested = EntryModel::factory()->createElement(['title' => 'Nested']);
+    $canonical = EntryModel::factory()->createElement(['title' => 'Original title']);
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $nested->id, 'ownerId' => $canonical->id, 'sortOrder' => 1]);
+    $release = $this->releases->create('Expiring release', null, $this->actor);
+    $this->releases->attach($release, releaseDraft($canonical, 'Release title', $this->actor), $this->actor);
+
+    Event::listen(CraftCms\Cms\Element\Events\DraftApplied::class, function () use ($nested) {
+        // The nested element's lock expires while the draft is applied, and another process takes it
+        $this->travel(61)->seconds();
+        expect(Cache::lock("element:$nested->id", 15, 'other-process')->get())->toBeTrue();
+    });
+
+    expect(fn () => $this->releases->publish($release, $this->actor))->toThrow(LockTimeoutException::class);
+
+    expect($release->fresh()->status)->toBe(ReleaseStatus::Failed)
+        ->and(EntryElement::find()->id($canonical->id)->status(null)->one()->title)->toBe('Original title');
 });
 
 it('records release publication in the activity of each published entry', function () {

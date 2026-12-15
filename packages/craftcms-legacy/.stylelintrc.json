@@ -19,7 +19,25 @@
           "max-height",
           "min-height",
           "min-width",
-          "max-width"
+          "max-width",
+          "overflow",
+          "overflow-x",
+          "overflow-y",
+          "overscroll-behavior-x",
+          "overscroll-behavior-y",
+          "border-width",
+          "resize",
+          "scroll-snap-type",
+          "vw",
+          "svw",
+          "lvw",
+          "dvw",
+          "cqw",
+          "vh",
+          "svh",
+          "lvh",
+          "dvh",
+          "cqh"
         ]
       }
     ],

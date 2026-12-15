@@ -87,7 +87,7 @@ class Routes
     {
         return implode('/', array_filter(
             $segments,
-            fn (?string $segment) => $segment !== null && $segment !== '',
+            fn (?string $segment): bool => $segment !== null && $segment !== '',
         ));
     }
 
@@ -111,7 +111,7 @@ class Routes
     {
         return $this->sites->getAllSites()
             ->map(fn (Site $site) => Cms::config()->$getter($site->handle))
-            ->filter(fn (mixed $path) => is_string($path) && $path !== '')
+            ->filter(fn (mixed $path): bool => is_string($path) && $path !== '')
             ->unique()
             ->values();
     }
@@ -134,8 +134,8 @@ class Routes
         }
 
         $this->projectConfigRoutes = $this->getAllProjectConfigRoutes()
-            ->filter(fn (Route $route) => empty($route->siteUid) || $route->siteUid === $currentSiteUid)
-            ->unique(fn (Route $route) => $route->getUri())
+            ->filter(fn (Route $route): bool => empty($route->siteUid) || $route->siteUid === $currentSiteUid)
+            ->unique(fn (Route $route): string => $route->getUri())
             ->values()
             ->all();
 
@@ -161,7 +161,7 @@ class Routes
 
         $routes = collect($configRoutes)
             ->sortBy('sortOrder', SORT_NUMERIC)
-            ->filter(fn (array $route) => array_key_exists('siteUid', $route))
+            ->filter(fn (array $route): bool => array_key_exists('siteUid', $route))
             ->all();
 
         $allRoutes = [];
@@ -200,7 +200,7 @@ class Routes
         $this->validateAndNormalize($route);
 
         // Laravel reads braces in a route URI as parameters, so they can’t match literally
-        if (array_any($route->uriParts, fn (string|array $part) => is_string($part) && strpbrk($part, '{}') !== false)) {
+        if (array_any($route->uriParts, fn (string|array $part): bool => is_string($part) && strpbrk($part, '{}') !== false)) {
             throw new InvalidRouteException($route, [
                 'uriParts' => [t('Only tokens can be wrapped in braces.')],
             ]);

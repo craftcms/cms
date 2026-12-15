@@ -86,8 +86,14 @@ describe('craft-nav-list', () => {
 
     const added = document.createElement('craft-nav-item');
     added.textContent = 'Logs';
+    const changed = new Promise<void>((resolve) => {
+      element
+        .shadowRoot!.querySelector('slot')!
+        .addEventListener('slotchange', () => resolve(), {once: true});
+    });
     element.append(added);
-    await new Promise((resolve) => setTimeout(resolve));
+    await changed;
+    await added.updateComplete;
 
     expect(added.getAttribute('appearance')).toBe('tabs');
   });

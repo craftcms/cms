@@ -44,7 +44,7 @@ class TwigCacheCommand extends Command
         foreach (TemplateMode::cases() as $mode) {
             TemplateMode::with($mode, fn () => collect($mode->templateRoots())
                 ->put('', [$mode->templatesPath()])
-                ->each(function ($paths, $root) use ($mode, $twig) {
+                ->each(function ($paths, $root) use ($mode, $twig): void {
                     $prefix = $this->output->isVeryVerbose() ? '<fg=yellow;options=bold>DIR</> ' : '';
 
                     foreach ($paths as $path) {
@@ -73,7 +73,7 @@ class TwigCacheCommand extends Command
      */
     private function compileTemplates(Twig $twig, TemplateMode $mode, string $root, Collection $views): void
     {
-        $views->map(function (SplFileInfo $file) use ($mode, $twig, $root) {
+        $views->map(function (SplFileInfo $file) use ($mode, $twig, $root): void {
             $relativePathName = $root ? $root.'/'.$file->getRelativePathname() : $file->getRelativePathname();
 
             try {

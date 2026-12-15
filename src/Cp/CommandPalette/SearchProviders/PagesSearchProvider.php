@@ -42,7 +42,7 @@ readonly class PagesSearchProvider implements SearchProvider
     {
         return array_filter(
             $this->pages->all($user),
-            fn (CommandPaletteItem $page) => $page->matches($query),
+            fn (CommandPaletteItem $page): bool => $page->matches($query),
         );
     }
 }

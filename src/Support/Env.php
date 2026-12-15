@@ -55,7 +55,7 @@ class Env extends \Illuminate\Support\Env
         $envContent = $filesystem->get($pathToFile);
 
         $lines = explode(PHP_EOL, $envContent);
-        $lines = array_filter($lines, fn ($line) => ! str_starts_with($line, $key.'='));
+        $lines = array_filter($lines, fn ($line): bool => ! str_starts_with($line, $key.'='));
 
         $filesystem->put($pathToFile, implode(PHP_EOL, $lines));
     }
@@ -144,7 +144,7 @@ class Env extends \Illuminate\Support\Env
         // …/$VAR/…
         $value = preg_replace_callback(
             '/(?<=^|\/)\$(\w+)(?=$|\/)/',
-            function ($m) {
+            function ($m): string {
                 $result = self::get($m[1]);
 
                 if (is_bool($result)) {
@@ -169,7 +169,7 @@ class Env extends \Illuminate\Support\Env
 
     private static function parseNested(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn (array $m) => self::get($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn (array $m): mixed => self::get($m[1]), $value);
     }
 
     /**
@@ -233,7 +233,7 @@ class Env extends \Illuminate\Support\Env
         $prefix = when(is_null($prefix), '', Str::finish($prefix, '_'));
 
         $envNames = self::$configEnvNames[$class] ??= Utils::getPublicReflectionProperties($class)
-            ->mapWithKeys(function (ReflectionProperty $property) {
+            ->mapWithKeys(function (ReflectionProperty $property): array {
                 $envName = str($property->getName())->snake()->upper()->value();
 
                 if ($attribute = Arr::first($property->getAttributes(EnvName::class))) {

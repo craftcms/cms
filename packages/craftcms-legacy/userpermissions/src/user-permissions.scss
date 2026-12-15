@@ -59,7 +59,7 @@
   width: 10px;
   height: 0;
   border-block-start: 1px solid #eee;
-  @include left(20px);
+  inset-inline-start: 20px;
 }
 
 .user-permissions ul ul ul li::before {

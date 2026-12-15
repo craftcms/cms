@@ -12,6 +12,7 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Http\ViewModels\UserAddressesViewModel;
 use CraftCms\Cms\User\EditUserScreens;
+use CraftCms\Cms\User\Elements\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,6 +61,8 @@ readonly class AddressesController
             ]);
         }
 
+        abort_unless($address->getOwner() instanceof User, 400, "Invalid user ID: $userId");
+
         Gate::authorize('save', $address);
 
         // Addresses have no status, and the default element save controller also sets the address scenario to live
@@ -102,6 +105,7 @@ readonly class AddressesController
         $address = Address::findOne($addressId = $request->integer('addressId'));
 
         abort_if(! $address, 400, "Invalid address ID: $addressId");
+        abort_unless($address->getOwner() instanceof User, 400, "Address $addressId is not owned by a user");
 
         Gate::authorize('delete', $address);
 

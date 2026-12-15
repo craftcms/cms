@@ -13,5 +13,5 @@ it('returns the info row through the legacy application, ignoring columns the le
     app(SchedulerHeartbeat::class)->record();
     Context::forgetHidden('craft.info');
 
-    expect(Craft::$app->getInfo()->schemaVersion)->toBe(Cms::SCHEMA_VERSION);
+    expect(Craft::$app->getInfo()->version)->toBe(Cms::VERSION);
 });

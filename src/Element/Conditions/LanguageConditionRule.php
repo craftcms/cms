@@ -31,14 +31,20 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     {
         return I18N::getSiteLocales()
             ->keyBy('id')
-            ->map(fn (Locale $locale) => $locale->getDisplayName(app()->getLocale()))
+            ->map(fn (Locale $locale): string => $locale->getDisplayName(app()->getLocale()))
             ->all();
     }
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
+        $value = $this->paramValue();
+
+        if ($value === null) {
+            return;
+        }
+
         try {
-            $siteIds = ElementQuery::siteIdsFromLanguage($this->paramValue());
+            $siteIds = ElementQuery::siteIdsFromLanguage($value);
         } catch (InvalidArgumentException) {
             // No site uses the selected languages anymore, so the rule matches nothing.
             $siteIds = [];
