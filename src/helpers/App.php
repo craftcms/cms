@@ -825,9 +825,8 @@ class App
             if ($returnType instanceof ReflectionNamedType && $returnType->getName() === 'void') {
                 $callable();
                 return null;
-            } else {
-                return $callable();
             }
+            return $callable();
         } finally {
             error_reporting($old);
         }

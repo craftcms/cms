@@ -62,7 +62,8 @@ class UriFormatValidator extends Validator
                 return [Craft::t('app', '{attribute} cannot start with the {setting} config setting.'), [
                     'setting' => 'actionTrigger',
                 ]];
-            } elseif ($generalConfig->cpTrigger && $firstSeg === $generalConfig->cpTrigger) {
+            }
+            if ($generalConfig->cpTrigger && $firstSeg === $generalConfig->cpTrigger) {
                 return [Craft::t('app', '{attribute} cannot start with the {setting} config setting.'), [
                     'setting' => 'cpTrigger',
                 ]];

@@ -611,15 +611,13 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     if ($dir === SORT_ASC) {
                         if (Craft::$app->getDb()->getIsMysql()) {
                             return new Expression('[[postDate]] IS NOT NULL DESC, [[postDate]] ASC');
-                        } else {
-                            return new Expression('[[postDate]] ASC NULLS LAST');
                         }
+                        return new Expression('[[postDate]] ASC NULLS LAST');
                     }
                     if (Craft::$app->getDb()->getIsMysql()) {
                         return new Expression('[[postDate]] IS NULL DESC, [[postDate]] DESC');
-                    } else {
-                        return new Expression('[[postDate]] DESC NULLS FIRST');
                     }
+                    return new Expression('[[postDate]] DESC NULLS FIRST');
                 },
                 'attribute' => 'postDate',
                 'defaultDir' => 'desc',

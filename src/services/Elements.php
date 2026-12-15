@@ -4879,15 +4879,14 @@ class Elements extends Component
             // if the element we're trying to save has validation errors, notify original element about them
             if ($siteElement->hasErrors()) {
                 return $this->_crossSiteValidationErrors($siteElement, $element);
-            } else {
-                // Log the errors
-                $error = 'Couldn’t propagate element to other site due to validation errors:';
-                foreach ($siteElement->getFirstErrors() as $attributeError) {
-                    $error .= "\n- " . $attributeError;
-                }
-                Craft::error($error);
-                throw new Exception('Couldn’t propagate element to other site.');
             }
+            // Log the errors
+            $error = 'Couldn’t propagate element to other site due to validation errors:';
+            foreach ($siteElement->getFirstErrors() as $attributeError) {
+                $error .= "\n- " . $attributeError;
+            }
+            Craft::error($error);
+            throw new Exception('Couldn’t propagate element to other site.');
         }
 
         return true;

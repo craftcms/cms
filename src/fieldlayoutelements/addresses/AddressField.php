@@ -219,17 +219,16 @@ class AddressField extends BaseField
     {
         if ($element instanceof Address) {
             return $this->previewHtml($element);
-        } else {
-            $address = new Address([
-                'countryCode' => 'US',
-                'administrativeArea' => 'AK',
-                'addressLine1' => 'Address Line 1',
-                'locality' => 'Some City',
-                'postalCode' => '12345',
-            ]);
-            return Html::tag('div', Craft::$app->getAddresses()->formatAddress($address), [
-                'class' => 'no-truncate',
-            ]);
         }
+        $address = new Address([
+            'countryCode' => 'US',
+            'administrativeArea' => 'AK',
+            'addressLine1' => 'Address Line 1',
+            'locality' => 'Some City',
+            'postalCode' => '12345',
+        ]);
+        return Html::tag('div', Craft::$app->getAddresses()->formatAddress($address), [
+            'class' => 'no-truncate',
+        ]);
     }
 }
