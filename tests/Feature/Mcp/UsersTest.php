@@ -22,7 +22,7 @@ beforeEach(function (): void {
 });
 
 it('only lets admins set a user’s photo ID', function (): void {
-    $manager = User::factory()->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'registerUsers'])->create(['admin' => false]);
+    $manager = User::factory()->withPermissions(['accessCp', 'accessMcp', 'viewUsers', 'editUsers', 'registerUsers'])->create(['admin' => false]);
 
     // Saving a user moves their photo into the user photo volume, so the asset must not be chosen freely
     ($this->call)($manager, 'elements_create', [
