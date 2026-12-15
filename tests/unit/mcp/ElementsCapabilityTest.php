@@ -143,13 +143,14 @@ class ElementsCapabilityTest extends TestCase
             'type' => 'users',
             'attributes' => ['username' => 'mcp-photo-create', 'email' => 'mcp-photo-create@example.com', 'photoId' => 1],
         ], write: true, error: true)['error'];
-        self::assertStringContainsString('photoId', $error);
+        self::assertStringContainsString('photoId', (string) $error);
         self::assertNull(User::find()->username('mcp-photo-create')->status(null)->one());
 
         self::assertSame('Bob', $this->call('elements_create', [
             'type' => 'users',
             'attributes' => ['username' => 'mcp-photo-none', 'email' => 'mcp-photo-none@example.com', 'firstName' => 'Bob'],
         ], write: true)['element']['firstName']);
+        $this->assertInstanceOf(\yii\web\IdentityInterface::class, $admin);
 
         Craft::$app->getUser()->setIdentity($admin);
         self::assertNull($this->call('elements_create', [
