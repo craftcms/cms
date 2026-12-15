@@ -441,9 +441,11 @@ class ElementsTest extends TestCase
             if (!$this->elements->saveElement($draft)) {
                 throw new RuntimeException('Could not save draft: ' . implode(', ', $draft->getFirstErrors()));
             }
+            // (the draft also gets its own copy of the shared entry, so find the new one by its text)
             $draftOnly = Entry::find()
                 ->ownerId($draft->id)
                 ->primaryOwnerId($draft->id)
+                ->blockText('Draft only')
                 ->siteId($owner->siteId)
                 ->status(null)
                 ->one();
