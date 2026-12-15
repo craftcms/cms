@@ -1791,7 +1791,7 @@ XML;
      *
      * Only admins can change other users’ usernames, except while the user is being created.
      *
-     * @since 5.12.6
+     * @since 5.12.7
      */
     public function canChangeUsername(User $user): bool
     {
