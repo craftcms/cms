@@ -182,7 +182,7 @@ final class DeleteAllOfTypeCommand extends Command implements PromptsForMissingI
                     ->distinct()
                     ->orderBy('type')
                     ->pluck('type')
-                    ->mapWithKeys(fn (string $type) => [
+                    ->mapWithKeys(fn (string $type): array => [
                         $this->typeLabel(
                             type: $type,
                             total: 2,

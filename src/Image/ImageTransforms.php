@@ -108,7 +108,7 @@ class ImageTransforms
         $transformUid = $event->tokenMatches[0];
         $data = ImageTransform::fromConfig($event->newValue)->getConfig();
 
-        [$transformModel, $isNewTransform] = DB::transaction(function () use ($transformUid, $data) {
+        [$transformModel, $isNewTransform] = DB::transaction(function () use ($transformUid, $data): array {
             $transformModel = $this->getImageTransformModel($transformUid);
             $isNewTransform = ! $transformModel->exists;
             $parameters = Arr::only($data, ImageTransform::CORE_PARAMETERS);
@@ -229,7 +229,7 @@ class ImageTransforms
             ])
             ->orderBy('name')
             ->get()
-            ->map(fn (ImageTransformModel $model) => new ImageTransform(
+            ->map(fn (ImageTransformModel $model): ImageTransform => new ImageTransform(
                 Arr::except($model->toArray(), ['dateCreated', 'dateUpdated', 'dateDeleted'])
             ))
             ->values();

@@ -105,7 +105,7 @@ trait QueriesDraftsAndRevisions
 
     protected function initQueriesDraftsAndRevisions(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->applyDraftParams($elementQuery);
             $elementQuery->applyRevisionParams($elementQuery);
         });
@@ -157,7 +157,7 @@ trait QueriesDraftsAndRevisions
 
         if ($elementQuery->releaseId !== null) {
             $elementQuery->whereBool('drafts.provisional', false);
-            $elementQuery->whereExists(function (Builder $query) use ($elementQuery) {
+            $elementQuery->whereExists(function (Builder $query) use ($elementQuery): void {
                 $query
                     ->selectRaw('1')
                     ->from(Table::RELEASE_ITEMS, 'release_items')
@@ -192,16 +192,16 @@ trait QueriesDraftsAndRevisions
         }
 
         if (isset($elementQuery->provisionalDrafts)) {
-            $elementQuery->where(function (Builder $q) use ($elementQuery) {
+            $elementQuery->where(function (Builder $q) use ($elementQuery): void {
                 $q->whereNull('elements.draftId')
                     ->orWhereBool('drafts.provisional', $elementQuery->provisionalDrafts);
             });
         }
 
         if ($elementQuery->canonicalsOnly) {
-            $elementQuery->where(function (Builder $query) use ($elementQuery) {
+            $elementQuery->where(function (Builder $query) use ($elementQuery): void {
                 $query->whereNull('elements.draftId')
-                    ->orWhere(function (Builder $q) use ($elementQuery) {
+                    ->orWhere(function (Builder $q) use ($elementQuery): void {
                         $q
                             ->whereNull('elements.canonicalId')
                             ->when(
@@ -211,7 +211,7 @@ trait QueriesDraftsAndRevisions
                     });
             });
         } elseif ($elementQuery->savedDraftsOnly) {
-            $elementQuery->where(function (Builder $query) {
+            $elementQuery->where(function (Builder $query): void {
                 $query->whereNull('elements.draftId')
                     ->orWhereNotNull('elements.canonicalId')
                     ->orWhereBool('drafts.saved', true);
@@ -460,7 +460,7 @@ trait QueriesDraftsAndRevisions
 
         if (is_array($value) && ! empty($value)) {
             $c = Collection::make($value);
-            if ($c->every(fn ($v) => $v instanceof ElementInterface || is_numeric($v))) {
+            if ($c->every(fn ($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn ($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
 
                 if ($this->drafts === false) {

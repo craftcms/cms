@@ -118,7 +118,7 @@ class EmailField extends TextField
                 return null;
             }
 
-            HtmlStack::jsWithVars(fn ($id) => <<<JS
+            HtmlStack::jsWithVars(fn ($id): string => <<<JS
 new Craft.ElevatedSessionForm($('#' + $id).closest('form'), ['#' + $id]);
 JS, [
                 InputNamespace::namespaceId($this->attribute),

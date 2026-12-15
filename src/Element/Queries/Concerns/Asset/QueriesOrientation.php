@@ -29,7 +29,7 @@ trait QueriesOrientation
 
     protected function initQueriesOrientation(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             static::applyOrientation($assetQuery, $assetQuery->orientation);
         });
     }
@@ -69,9 +69,9 @@ trait QueriesOrientation
         // The larger side minus the smaller one, since MySQL’s unsigned columns can’t go negative
         $square = "(CASE WHEN $width > $height THEN $width - $height ELSE $height - $width END) * $ratio <= (CASE WHEN $width > $height THEN $width ELSE $height END)";
 
-        $query->where(function (Builder $query) use ($orientations, $width, $height, $square) {
+        $query->where(function (Builder $query) use ($orientations, $width, $height, $square): void {
             $query->where('assets.width', '>', 0)->where('assets.height', '>', 0);
-            $query->where(function (Builder $query) use ($orientations, $width, $height, $square) {
+            $query->where(function (Builder $query) use ($orientations, $width, $height, $square): void {
                 foreach ($orientations as $orientation) {
                     $query->orWhereRaw(match ($orientation) {
                         ImageOrientation::Square => $square,

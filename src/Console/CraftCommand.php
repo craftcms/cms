@@ -35,7 +35,7 @@ trait CraftCommand
             return;
         }
 
-        PromptTask::run('Generating project config files from the loaded project config', function (Logger $logger) use ($projectConfig) {
+        PromptTask::run('Generating project config files from the loaded project config', function (Logger $logger) use ($projectConfig): void {
             $projectConfig->regenerateExternalConfig();
             $logger->success('Done.');
         }, output: $this->output);

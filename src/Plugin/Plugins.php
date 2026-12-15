@@ -187,7 +187,7 @@ class Plugins
             ->orderBy('handle')
             ->get()
             ->keyBy('handle')
-            ->map(fn (object $row) => $this->storedInfoFromRow($row))
+            ->map(fn (object $row): ?array => $this->storedInfoFromRow($row))
             ->filter()
             ->all();
 
@@ -311,7 +311,7 @@ class Plugins
 
         return Arr::first(
             $this->plugins,
-            fn (PluginInterface $plugin) => $plugin->packageName === $packageName,
+            fn (PluginInterface $plugin): bool => $plugin->packageName === $packageName,
         );
     }
 
@@ -401,10 +401,10 @@ class Plugins
         }
 
         return Collection::make($configs)
-            ->filter(fn (mixed $config, string $handle) => ! empty($config['enabled'])
+            ->filter(fn (mixed $config, string $handle): bool => ! empty($config['enabled'])
                 && is_subclass_of($this->composerPluginInfo[$handle]['class'] ?? '', Plugin::class)
                 && ! $this->isPluginForceDisabled($handle))
-            ->map(fn (mixed $config, string $handle) => $this->createPlugin($handle))
+            ->map(fn (mixed $config, string $handle): ?PluginInterface => $this->createPlugin($handle))
             ->filter()
             ->all();
     }
@@ -988,7 +988,7 @@ class Plugins
 
         return Collection::make($this->composerPluginInfo)
             ->keys()
-            ->mapWithKeys(fn (string $handle) => [$handle => $this->getPluginInfo($handle)])
+            ->mapWithKeys(fn (string $handle): array => [$handle => $this->getPluginInfo($handle)])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE);
     }
 
@@ -1195,7 +1195,7 @@ class Plugins
 
         $basePath = Arr::first(
             array_unique($basePaths),
-            fn (string $basePath) => is_file($basePath.'/icon.svg') && File::isSvg($basePath.'/icon.svg'),
+            fn (string $basePath): bool => is_file($basePath.'/icon.svg') && File::isSvg($basePath.'/icon.svg'),
         );
 
         return $basePath === null ? null : $basePath.'/icon.svg';

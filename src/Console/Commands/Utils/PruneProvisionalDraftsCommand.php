@@ -37,7 +37,7 @@ class PruneProvisionalDraftsCommand extends Command
     {
         $this->components->task(
             'Finding elements with multiple provisional drafts per user',
-            function () use (&$elements, $connection) {
+            function () use (&$elements, $connection): void {
                 $elements = $this->elementsWithExtraProvisionalDrafts($connection);
             },
         );

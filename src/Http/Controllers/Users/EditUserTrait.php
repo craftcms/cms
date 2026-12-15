@@ -62,10 +62,10 @@ trait EditUserTrait
         $response = ($response ?? new CpScreenResponse)
             ->when(
                 $user->getIsCurrent(),
-                fn (CpScreenResponse $response) => $response
+                fn (CpScreenResponse $response): CpScreenResponse => $response
                     ->title($pageName)
                     ->docTitle($pageName),
-                function (CpScreenResponse $response) use ($user, $pageName) {
+                function (CpScreenResponse $response) use ($user, $pageName): void {
                     $username = $user->getUiLabel();
                     $docTitle = "$username - $pageName";
                     $response->title($username);
@@ -96,9 +96,9 @@ trait EditUserTrait
         ]);
 
         if ($screen !== EditUserScreens::PROFILE) {
-            $response->actionMenuItems(fn () => array_filter(
+            $response->actionMenuItems(fn (): array => array_filter(
                 $user->getActionMenuItems(),
-                fn (array $item) => ! str_starts_with($item['id'] ?? '', 'action-edit-'),
+                fn (array $item): bool => ! str_starts_with($item['id'] ?? '', 'action-edit-'),
             ));
 
             $response->metaSidebarHtml($user->getSidebarHtml(false).app(ContentHtml::class)->metadataHtml($user->getMetadata()));

@@ -59,7 +59,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('elementChip', app(ElementHtml::class)->elementChipHtml(...), ['is_safe' => ['html']]),
             new TwigFunction('fieldLayoutDesigner', app(FieldLayoutDesigner::class)->html(...), ['is_safe' => ['html']]),
             new TwigFunction('fieldLayoutDesignerField', app(FieldLayoutDesigner::class)->fieldHtml(...), ['is_safe' => ['html']]),
-            new TwigFunction('findCrumb', fn (array $items) => $this->findCrumb($items)),
+            new TwigFunction('findCrumb', fn (array $items): array => $this->findCrumb($items)),
             new TwigFunction('generatedFieldsTable', app(FieldLayoutDesigner::class)->generatedFieldsTableHtml(...), ['is_safe' => ['html']]),
             new TwigFunction('iconSvg', Icons::svg(...), ['is_safe' => ['html']]),
             new TwigFunction('siteMenuItems', app(MenuHtml::class)->siteMenuItems(...)),
@@ -106,7 +106,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
             return Cp::viteTags($entryPoints);
         } catch (ViteException $e) {
             if (app()->hasDebugModeEnabled()) {
-                HtmlStack::jsWithVars(fn ($message) => "console.error($message)", [
+                HtmlStack::jsWithVars(fn ($message): string => "console.error($message)", [
                     'message' => $e->getMessage(),
                 ]);
             }
@@ -163,9 +163,9 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
      */
     private function formatLegacySuggestions(array $options): array
     {
-        return array_map(fn ($group) => [
+        return array_map(fn (array $group): array => [
             'label' => $group['label'],
-            'data' => array_map(fn (array $option) => [
+            'data' => array_map(fn (array $option): array => [
                 'name' => $option['label'],
                 'hint' => $option['data']['hint'] ?? null,
             ], $group['options']),

@@ -31,7 +31,7 @@ trait CollectsCacheInfo
 
     protected function initCollectsCacheInfo(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->cacheTags = null;
         });
     }
@@ -116,7 +116,7 @@ trait CollectsCacheInfo
         if (is_numeric($this->id) ||
             (is_array($this->id) && count($this->id) <= 100 && Arr::isNumeric($this->id))
         ) {
-            array_push($this->cacheTags, ...array_map(fn ($id) => "element::$id", Arr::wrap($this->id)));
+            array_push($this->cacheTags, ...array_map(fn ($id): string => "element::$id", Arr::wrap($this->id)));
 
             return $this->cacheTags;
         }

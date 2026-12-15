@@ -76,7 +76,7 @@ class Install extends Migration
 
         PromptTask::run(
             label: str($label)->finish('...')->toString(),
-            callback: function (Logger $logger) use ($callback, $label) {
+            callback: function (Logger $logger) use ($callback, $label): void {
                 $callback($logger);
                 $logger->label($label);
             },
@@ -96,7 +96,7 @@ class Install extends Migration
             throw new OperationAbortedException($message);
         }
 
-        $this->task('Set up database', function (?Logger $logger = null) {
+        $this->task('Set up database', function (?Logger $logger = null): void {
             $logger?->subLabel('Ensuring Laravel tables exist...');
             $this->createLaravelTables();
             $logger?->success('Laravel tables created.');
@@ -121,7 +121,7 @@ class Install extends Migration
 
         event(new TablesCreated);
 
-        DB::afterCommit(function () {
+        DB::afterCommit(function (): void {
             try {
                 $this->insertDefaultData();
             } catch (Throwable $e) {
@@ -148,7 +148,7 @@ class Install extends Migration
         $this->dropEmptyStarterTable(Table::USERS);
 
         $logger?->subLabel('activityevents');
-        Schema::create(Table::ACTIVITYEVENTS, function (Blueprint $table) {
+        Schema::create(Table::ACTIVITYEVENTS, function (Blueprint $table): void {
             $table->id();
             $table->string('eventType');
             $table->string('source');
@@ -164,7 +164,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('addresses');
-        Schema::create(Table::ADDRESSES, function (Blueprint $table) {
+        Schema::create(Table::ADDRESSES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('primaryOwnerId')->nullable();
             $table->integer('fieldId')->nullable();
@@ -189,7 +189,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('agent_guidance');
-        Schema::create(Table::AGENT_GUIDANCE, function (Blueprint $table) {
+        Schema::create(Table::AGENT_GUIDANCE, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('siteId')->nullable();
             $table->integer('userId')->nullable();
@@ -200,7 +200,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('agent_skills');
-        Schema::create(Table::AGENT_SKILLS, function (Blueprint $table) {
+        Schema::create(Table::AGENT_SKILLS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('title');
             $table->string('description');
@@ -211,7 +211,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('assetindexdata');
-        Schema::create(Table::ASSETINDEXDATA, function (Blueprint $table) {
+        Schema::create(Table::ASSETINDEXDATA, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('sessionId');
             $table->integer('volumeId');
@@ -227,7 +227,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('assetindexingsessions');
-        Schema::create(Table::ASSETINDEXINGSESSIONS, function (Blueprint $table) {
+        Schema::create(Table::ASSETINDEXINGSESSIONS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->text('indexedVolumes')->nullable();
             $table->integer('totalEntries')->nullable();
@@ -243,7 +243,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('assets');
-        Schema::create(Table::ASSETS, function (Blueprint $table) {
+        Schema::create(Table::ASSETS, function (Blueprint $table): void {
             $table->integer('id')->primary();
             $table->integer('volumeId')->nullable();
             $table->integer('folderId');
@@ -270,7 +270,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('upload_sessions');
-        Schema::create(Table::UPLOADSESSIONS, function (Blueprint $table) {
+        Schema::create(Table::UPLOADSESSIONS, function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('owner');
             $table->string('handler');
@@ -288,7 +288,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('assets_sites');
-        Schema::create(Table::ASSETS_SITES, function (Blueprint $table) {
+        Schema::create(Table::ASSETS_SITES, function (Blueprint $table): void {
             $table->integer('assetId');
             $table->integer('siteId');
             $table->text('alt')->nullable();
@@ -296,7 +296,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('imagehashes');
-        Schema::create(Table::IMAGEHASHES, function (Blueprint $table) {
+        Schema::create(Table::IMAGEHASHES, function (Blueprint $table): void {
             $table->integer('assetId');
             $table->tinyInteger('band');
             $table->char('value', 4);
@@ -304,7 +304,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('imagetransformindex');
-        Schema::create(Table::IMAGETRANSFORMINDEX, function (Blueprint $table) {
+        Schema::create(Table::IMAGETRANSFORMINDEX, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('assetId');
             $table->string('filename')->nullable();
@@ -320,7 +320,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('imagetransforms');
-        Schema::create(Table::IMAGETRANSFORMS, function (Blueprint $table) {
+        Schema::create(Table::IMAGETRANSFORMS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->string('handle');
@@ -341,7 +341,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('authenticator');
-        Schema::create(Table::AUTHENTICATOR, function (Blueprint $table) {
+        Schema::create(Table::AUTHENTICATOR, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
             $table->string('auth2faSecret')->default(null)->nullable();
@@ -351,7 +351,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('bulkopevents');
-        Schema::create(Table::BULKOPEVENTS, function (Blueprint $table) {
+        Schema::create(Table::BULKOPEVENTS, function (Blueprint $table): void {
             $table->char('key', 10);
             $table->string('senderClass');
             $table->string('eventName');
@@ -360,7 +360,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('changedattributes');
-        Schema::create(Table::CHANGEDATTRIBUTES, function (Blueprint $table) {
+        Schema::create(Table::CHANGEDATTRIBUTES, function (Blueprint $table): void {
             $table->integer('elementId');
             $table->integer('siteId');
             $table->string('attribute');
@@ -371,7 +371,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('changedfields');
-        Schema::create(Table::CHANGEDFIELDS, function (Blueprint $table) {
+        Schema::create(Table::CHANGEDFIELDS, function (Blueprint $table): void {
             $table->integer('elementId');
             $table->integer('siteId');
             $table->integer('fieldId');
@@ -383,14 +383,14 @@ class Install extends Migration
         });
 
         $logger?->subLabel('contentblocks');
-        Schema::create(Table::CONTENTBLOCKS, function (Blueprint $table) {
+        Schema::create(Table::CONTENTBLOCKS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('primaryOwnerId')->nullable();
             $table->integer('fieldId')->nullable();
         });
 
         $logger?->subLabel('releases');
-        Schema::create(Table::RELEASES, function (Blueprint $table) {
+        Schema::create(Table::RELEASES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->text('description')->nullable();
@@ -407,7 +407,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('releaseitems');
-        Schema::create(Table::RELEASE_ITEMS, function (Blueprint $table) {
+        Schema::create(Table::RELEASE_ITEMS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('releaseId');
             $table->integer('draftId')->nullable();
@@ -420,7 +420,7 @@ class Install extends Migration
 
         /** @todo change back to Table::DEPRECATIONERRORS once larastan is updated */
         $logger?->subLabel('deprecationerrors');
-        Schema::create(Table::DEPRECATIONERRORS, function (Blueprint $table) {
+        Schema::create(Table::DEPRECATIONERRORS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('key');
             $table->string('fingerprint');
@@ -435,7 +435,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('drafts');
-        Schema::create(Table::DRAFTS, function (Blueprint $table) {
+        Schema::create(Table::DRAFTS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('canonicalId')->nullable();
             $table->integer('creatorId')->nullable();
@@ -448,7 +448,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elementactivity');
-        Schema::create(Table::ELEMENTACTIVITY, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTACTIVITY, function (Blueprint $table): void {
             $table->integer('elementId');
             $table->integer('userId');
             $table->integer('siteId');
@@ -459,7 +459,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elements');
-        Schema::create(Table::ELEMENTS, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('canonicalId')->nullable();
             $table->integer('draftId')->nullable();
@@ -477,7 +477,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elements_bulkops');
-        Schema::create(Table::ELEMENTS_BULKOPS, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS_BULKOPS, function (Blueprint $table): void {
             $table->integer('elementId');
             $table->char('key', 10);
             $table->dateTime('timestamp');
@@ -485,7 +485,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elements_resaves');
-        Schema::create(Table::ELEMENTS_RESAVES, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS_RESAVES, function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->char('key', 36);
             $table->integer('siteSettingsId')->nullable();
@@ -497,7 +497,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elements_models');
-        Schema::create(Table::ELEMENTS_MODELS, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS_MODELS, function (Blueprint $table): void {
             $table->integer('elementId')->primary();
             $table->string('modelType');
             $table->string('modelKey');
@@ -505,7 +505,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elements_owners');
-        Schema::create(Table::ELEMENTS_OWNERS, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS_OWNERS, function (Blueprint $table): void {
             $table->integer('elementId');
             $table->integer('ownerId');
             $table->unsignedSmallInteger('sortOrder');
@@ -513,7 +513,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('elements_sites');
-        Schema::create(Table::ELEMENTS_SITES, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS_SITES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('elementId');
             $table->integer('siteId');
@@ -528,14 +528,14 @@ class Install extends Migration
         });
 
         $logger?->subLabel('resourcepaths');
-        Schema::create(Table::RESOURCEPATHS, function (Blueprint $table) {
+        Schema::create(Table::RESOURCEPATHS, function (Blueprint $table): void {
             $table->string('hash');
             $table->string('path');
             $table->primary('hash');
         });
 
         $logger?->subLabel('revisions');
-        Schema::create(Table::REVISIONS, function (Blueprint $table) {
+        Schema::create(Table::REVISIONS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('canonicalId');
             $table->integer('creatorId')->nullable();
@@ -544,7 +544,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sequences');
-        Schema::create(Table::SEQUENCES, function (Blueprint $table) {
+        Schema::create(Table::SEQUENCES, function (Blueprint $table): void {
             $table->string('name');
             $table->unsignedInteger('next')->default(1);
             $table->primary('name');
@@ -552,7 +552,7 @@ class Install extends Migration
 
         /** @todo Change when Larastan is updated */
         $logger?->subLabel('systemmessages');
-        Schema::create(Table::SYSTEMMESSAGES, function (Blueprint $table) {
+        Schema::create(Table::SYSTEMMESSAGES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('language');
             $table->string('key');
@@ -564,7 +564,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('entries');
-        Schema::create(Table::ENTRIES, function (Blueprint $table) {
+        Schema::create(Table::ENTRIES, function (Blueprint $table): void {
             $table->integer('id');
             $table->integer('sectionId')->nullable();
             $table->integer('parentId')->nullable();
@@ -586,7 +586,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('entries_authors');
-        Schema::create(Table::ENTRIES_AUTHORS, function (Blueprint $table) {
+        Schema::create(Table::ENTRIES_AUTHORS, function (Blueprint $table): void {
             $table->integer('entryId');
             $table->integer('authorId');
             $table->unsignedSmallInteger('sortOrder');
@@ -594,7 +594,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('entrytypes');
-        Schema::create(Table::ENTRYTYPES, function (Blueprint $table) {
+        Schema::create(Table::ENTRYTYPES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('fieldLayoutId')->nullable();
             $table->string('name');
@@ -621,7 +621,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('workflows');
-        Schema::create(Table::WORKFLOWS, function (Blueprint $table) {
+        Schema::create(Table::WORKFLOWS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->jsonb('stages');
@@ -631,7 +631,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('workflowruns');
-        Schema::create(Table::WORKFLOWRUNS, function (Blueprint $table) {
+        Schema::create(Table::WORKFLOWRUNS, function (Blueprint $table): void {
             $table->id();
             $table->integer('workflowId')->nullable();
             $table->integer('draftId');
@@ -646,7 +646,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('fieldlayouts');
-        Schema::create(Table::FIELDLAYOUTS, function (Blueprint $table) {
+        Schema::create(Table::FIELDLAYOUTS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('type');
             $table->jsonb('config')->nullable();
@@ -657,7 +657,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('fields');
-        Schema::create(Table::FIELDS, function (Blueprint $table) {
+        Schema::create(Table::FIELDS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->text('name');
             $table->string('handle', 64);
@@ -677,7 +677,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('fieldreferences');
-        Schema::create(Table::FIELDREFERENCES, function (Blueprint $table) {
+        Schema::create(Table::FIELDREFERENCES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('fieldId');
             $table->uuid('fieldInstanceUid');
@@ -687,7 +687,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('gqltokens');
-        Schema::create(Table::GQLTOKENS, function (Blueprint $table) {
+        Schema::create(Table::GQLTOKENS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->string('accessToken');
@@ -701,7 +701,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('gqlschemas');
-        Schema::create(Table::GQLSCHEMAS, function (Blueprint $table) {
+        Schema::create(Table::GQLSCHEMAS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->jsonb('scope')->nullable();
@@ -713,7 +713,7 @@ class Install extends Migration
 
         /** @todo Change when Larastan is updated */
         $logger?->subLabel('info');
-        Schema::create(Table::INFO, function (Blueprint $table) {
+        Schema::create(Table::INFO, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('version', 50);
             $table->string('schemaVersion', 15);
@@ -729,13 +729,13 @@ class Install extends Migration
                 ->getRepository()
                 ->createRepository();
         } elseif (! Schema::hasColumn(Table::MIGRATIONS, 'track')) {
-            Schema::table(Table::MIGRATIONS, function (Blueprint $table) {
+            Schema::table(Table::MIGRATIONS, function (Blueprint $table): void {
                 $table->string('track')->nullable()->after('id');
             });
         }
 
         $logger?->subLabel('plugins');
-        Schema::create(Table::PLUGINS, function (Blueprint $table) {
+        Schema::create(Table::PLUGINS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('handle');
             $table->string('version');
@@ -747,13 +747,13 @@ class Install extends Migration
         });
 
         $logger?->subLabel('projectconfig');
-        Schema::create(Table::PROJECTCONFIG, function (Blueprint $table) {
+        Schema::create(Table::PROJECTCONFIG, function (Blueprint $table): void {
             $table->string('path')->primary();
             $table->text('value');
         });
 
         $logger?->subLabel('jobprogress');
-        Schema::create(Table::JOBPROGRESS, function (Blueprint $table) {
+        Schema::create(Table::JOBPROGRESS, function (Blueprint $table): void {
             $table->string('uid')->primary();
             $table->string('description')->nullable();
             $table->unsignedTinyInteger('status')->default(1); // JobStatus::Pending
@@ -768,7 +768,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('recoverycodes');
-        Schema::create(Table::RECOVERYCODES, function (Blueprint $table) {
+        Schema::create(Table::RECOVERYCODES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
             $table->text('recoveryCodes')->nullable();
@@ -777,7 +777,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('relations');
-        Schema::create(Table::RELATIONS, function (Blueprint $table) {
+        Schema::create(Table::RELATIONS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('fieldId');
             $table->integer('sourceId');
@@ -790,7 +790,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('routetokens');
-        Schema::create(Table::ROUTETOKENS, function (Blueprint $table) {
+        Schema::create(Table::ROUTETOKENS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->char('token', 32);
             $table->text('route')->nullable();
@@ -803,7 +803,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('searchindexqueue');
-        Schema::create(Table::SEARCHINDEXQUEUE, function (Blueprint $table) {
+        Schema::create(Table::SEARCHINDEXQUEUE, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('elementId');
             $table->integer('siteId');
@@ -812,7 +812,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('searchindexqueue_fields');
-        Schema::create(Table::SEARCHINDEXQUEUE_FIELDS, function (Blueprint $table) {
+        Schema::create(Table::SEARCHINDEXQUEUE_FIELDS, function (Blueprint $table): void {
             $table->integer('jobId');
             $table->string('fieldHandle');
 
@@ -820,7 +820,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sections');
-        Schema::create(Table::SECTIONS, function (Blueprint $table) {
+        Schema::create(Table::SECTIONS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('structureId')->nullable();
             $table->integer('workflowId')->nullable();
@@ -847,7 +847,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sections_entrytypes');
-        Schema::create(Table::SECTIONS_ENTRYTYPES, function (Blueprint $table) {
+        Schema::create(Table::SECTIONS_ENTRYTYPES, function (Blueprint $table): void {
             $table->integer('sectionId');
             $table->integer('typeId');
             $table->unsignedSmallInteger('sortOrder');
@@ -859,7 +859,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sections_sites');
-        Schema::create(Table::SECTIONS_SITES, function (Blueprint $table) {
+        Schema::create(Table::SECTIONS_SITES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('sectionId');
             $table->integer('siteId');
@@ -874,7 +874,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('shunnedmessages');
-        Schema::create(Table::SHUNNEDMESSAGES, function (Blueprint $table) {
+        Schema::create(Table::SHUNNEDMESSAGES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
             $table->string('message');
@@ -885,7 +885,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sites');
-        Schema::create(Table::SITES, function (Blueprint $table) {
+        Schema::create(Table::SITES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('groupId');
             $table->boolean('primary');
@@ -903,7 +903,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sitegroups');
-        Schema::create(Table::SITEGROUPS, function (Blueprint $table) {
+        Schema::create(Table::SITEGROUPS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->dateTime('dateCreated');
@@ -913,7 +913,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('sso_identities');
-        Schema::create(Table::SSO_IDENTITIES, function (Blueprint $table) {
+        Schema::create(Table::SSO_IDENTITIES, function (Blueprint $table): void {
             $table->string('provider');
             $table->string('identityId');
             $table->integer('userId');
@@ -924,7 +924,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('structureelements');
-        Schema::create(Table::STRUCTUREELEMENTS, function (Blueprint $table) {
+        Schema::create(Table::STRUCTUREELEMENTS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('structureId');
             $table->integer('elementId')->nullable();
@@ -938,7 +938,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('structures');
-        Schema::create(Table::STRUCTURES, function (Blueprint $table) {
+        Schema::create(Table::STRUCTURES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->unsignedSmallInteger('maxLevels')->nullable();
             $table->dateTime('dateCreated');
@@ -948,7 +948,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('usergroups');
-        Schema::create(Table::USERGROUPS, function (Blueprint $table) {
+        Schema::create(Table::USERGROUPS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->string('handle');
@@ -959,7 +959,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('usergroups_users');
-        Schema::create(Table::USERGROUPS_USERS, function (Blueprint $table) {
+        Schema::create(Table::USERGROUPS_USERS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('groupId');
             $table->integer('userId');
@@ -969,7 +969,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('userpermissions');
-        Schema::create(Table::USERPERMISSIONS, function (Blueprint $table) {
+        Schema::create(Table::USERPERMISSIONS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->string('name');
             $table->dateTime('dateCreated');
@@ -978,7 +978,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('userpermissions_usergroups');
-        Schema::create(Table::USERPERMISSIONS_USERGROUPS, function (Blueprint $table) {
+        Schema::create(Table::USERPERMISSIONS_USERGROUPS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('permissionId');
             $table->integer('groupId');
@@ -988,7 +988,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('userpermissions_users');
-        Schema::create(Table::USERPERMISSIONS_USERS, function (Blueprint $table) {
+        Schema::create(Table::USERPERMISSIONS_USERS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('permissionId');
             $table->integer('userId');
@@ -998,13 +998,13 @@ class Install extends Migration
         });
 
         $logger?->subLabel('userpreferences');
-        Schema::create(Table::USERPREFERENCES, function (Blueprint $table) {
+        Schema::create(Table::USERPREFERENCES, function (Blueprint $table): void {
             $table->integer('userId')->primary();
             $table->jsonb('preferences')->nullable();
         });
 
         $logger?->subLabel('users');
-        Schema::create(Table::USERS, function (Blueprint $table) {
+        Schema::create(Table::USERS, function (Blueprint $table): void {
             $table->integer('id');
             $table->integer('photoId')->nullable();
             $table->integer('affiliatedSiteId')->nullable();
@@ -1037,7 +1037,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('volumefolders');
-        Schema::create(Table::VOLUMEFOLDERS, function (Blueprint $table) {
+        Schema::create(Table::VOLUMEFOLDERS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('parentId')->nullable();
             $table->integer('volumeId')->nullable();
@@ -1049,7 +1049,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('volumes');
-        Schema::create(Table::VOLUMES, function (Blueprint $table) {
+        Schema::create(Table::VOLUMES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('fieldLayoutId')->nullable();
             $table->string('name');
@@ -1071,7 +1071,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('webauthn');
-        Schema::create(Table::WEBAUTHN, function (Blueprint $table) {
+        Schema::create(Table::WEBAUTHN, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
             $table->string('credentialId')->default(null)->nullable();
@@ -1084,7 +1084,7 @@ class Install extends Migration
         });
 
         $logger?->subLabel('widgets');
-        Schema::create(Table::WIDGETS, function (Blueprint $table) {
+        Schema::create(Table::WIDGETS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('userId');
             $table->string('type');
@@ -1240,7 +1240,7 @@ class Install extends Migration
         Schema::createIndex(Table::VOLUMES, ['dateDeleted']);
         Schema::createIndex(Table::WIDGETS, ['userId']);
 
-        Schema::create(Table::SEARCHINDEX, function (Blueprint $table) {
+        Schema::create(Table::SEARCHINDEX, function (Blueprint $table): void {
             $table->integer('elementId');
             $table->string('attribute', 25);
             $table->integer('fieldId');
@@ -1256,7 +1256,7 @@ class Install extends Migration
             Schema::createIndex(Table::USERS, ['email']);
             Schema::createIndex(Table::USERS, ['username']);
 
-            Schema::table(Table::SEARCHINDEX, function (Blueprint $table) {
+            Schema::table(Table::SEARCHINDEX, function (Blueprint $table): void {
                 $table->fullText('keywords');
             });
         } elseif (DB::isPgsql()) {
@@ -1265,7 +1265,7 @@ class Install extends Migration
             DB::statement('CREATE INDEX users_email_index ON '.DB::getTablePrefix().Table::USERS.' (lower(email))');
             DB::statement('CREATE INDEX users_username_index ON '.DB::getTablePrefix().Table::USERS.' (lower(username))');
 
-            Schema::table(Table::SEARCHINDEX, function (Blueprint $table) {
+            Schema::table(Table::SEARCHINDEX, function (Blueprint $table): void {
                 $table->rawColumn('keywords_vector', 'tsvector');
             });
 
@@ -1387,7 +1387,7 @@ class Install extends Migration
 
     public function insertDefaultData(): void
     {
-        $this->task('Populating the info table', function (?Logger $logger = null) {
+        $this->task('Populating the info table', function (?Logger $logger = null): void {
             Info::create([
                 'id' => 1,
                 'version' => Cms::VERSION,
@@ -1403,17 +1403,17 @@ class Install extends Migration
             // Make sure at least sites are processed
             ProjectConfigHelper::ensureAllSitesProcessed(true);
 
-            $this->task('Install plugins', function (?Logger $logger = null) {
+            $this->task('Install plugins', function (?Logger $logger = null): void {
                 $this->_installPlugins($logger);
             });
 
-            $this->task('Applying the project config', function (?Logger $logger = null) use ($projectConfig) {
+            $this->task('Applying the project config', function (?Logger $logger = null) use ($projectConfig): void {
                 // Save the existing system settings
                 $projectConfig->applyExternalChanges();
                 $logger?->success('Project config applied.');
             });
         } else {
-            $this->task('Saving default data', function (?Logger $logger = null) use ($projectConfig) {
+            $this->task('Saving default data', function (?Logger $logger = null) use ($projectConfig): void {
                 $configData = $this->_generateInitialConfig();
                 $projectConfig->applyConfigChanges($configData);
                 $logger?->success('Default data saved.');
@@ -1443,7 +1443,7 @@ class Install extends Migration
 
         app()->setLocale($this->site->getLanguage());
 
-        $this->task('Saving the first user', function (?Logger $logger = null) {
+        $this->task('Saving the first user', function (?Logger $logger = null): void {
             $user = new User([
                 'active' => true,
                 'admin' => true,

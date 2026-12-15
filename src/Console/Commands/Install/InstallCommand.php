@@ -88,26 +88,26 @@ class InstallCommand extends Command
         $defaultSiteLanguage = $this->defaultSiteLanguage();
 
         $responses = form()
-            ->addIf(! $generalConfig->users->useEmailAsUsername && ! $this->option('username'), fn ($form) => text(
+            ->addIf(! $generalConfig->users->useEmailAsUsername && ! $this->option('username'), fn ($form): string => text(
                 label: 'What is the username?',
                 required: true,
                 validate: ['alpha_dash']
             ), 'username')
-            ->addIf(! $this->option('email'), fn () => text(
+            ->addIf(! $this->option('email'), fn (): string => text(
                 label: 'What is the email address?',
                 required: true,
                 validate: [
                     'email:strict',
                 ]
             ), 'email')
-            ->addIf(! $this->option('password'), fn () => password(
+            ->addIf(! $this->option('password'), fn (): string => password(
                 label: 'What is the password?',
                 required: true,
                 validate: [
                     Password::required(),
                 ]
             ), 'password')
-            ->addIf(! $this->option('siteName'), fn () => text(
+            ->addIf(! $this->option('siteName'), fn (): string => text(
                 label: 'What is the site name?',
                 default: $defaultSiteName ?? '',
                 required: true,
@@ -115,7 +115,7 @@ class InstallCommand extends Command
                     'max:255',
                 ]
             ), 'siteName')
-            ->addIf(! $this->option('siteUrl'), fn () => text(
+            ->addIf(! $this->option('siteUrl'), fn (): string => text(
                 label: 'What is the site url?',
                 default: $defaultSiteUrl ?? '',
                 required: true,
@@ -123,13 +123,13 @@ class InstallCommand extends Command
                     'max:255',
                 ]
             ), 'siteUrl')
-            ->addIf(! $this->option('language'), fn () => suggest(
+            ->addIf(! $this->option('language'), fn (): string => suggest(
                 label: 'What is the site language?',
                 options: fn (string $value) => $i18n->getAllLocaleIds()
-                    ->filter(fn (string $locale) => str_contains($locale, $value))
+                    ->filter(fn (string $locale): bool => str_contains($locale, $value))
                     ->all(),
                 default: $defaultSiteLanguage,
-                validate: function (string $value) use ($i18n) {
+                validate: function (string $value) use ($i18n): ?string {
                     try {
                         $value = $i18n->normalizeLanguage($value);
                     } catch (Throwable) {
@@ -147,7 +147,7 @@ class InstallCommand extends Command
                     return null;
                 }
             ), 'language')
-            ->addIf(! $this->option('timezone'), function () {
+            ->addIf(! $this->option('timezone'), function (): string {
                 $timezoneBaseOptions = array_column(SelectOptions::getTimeZoneOptions(), 'value');
                 $timezoneEnvOptions = array_column(SelectOptions::getEnvOptions($timezoneBaseOptions)[0]['options'] ?? [], 'value');
 
@@ -200,7 +200,7 @@ class InstallCommand extends Command
 
         info('Installing Craft CMS...');
 
-        PromptTask::run('Running initial migrations', function (Logger $logger) {
+        PromptTask::run('Running initial migrations', function (Logger $logger): void {
             $this->callSilent(MigrateCommand::class, [
                 '--force' => true,
             ]);
@@ -217,7 +217,7 @@ class InstallCommand extends Command
 
         $migrator->getRepository()->log('Install', 1);
 
-        PromptTask::run('Finishing up', function (Logger $logger) use ($migrator) {
+        PromptTask::run('Finishing up', function (Logger $logger) use ($migrator): void {
             $this->markPendingMigrationsAsApplied($migrator);
             $this->ensureProjectConfigFileExists();
             $logger->success('Done.');

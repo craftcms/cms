@@ -19,10 +19,10 @@ class ResponseDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftRedirect', fn (string $expression) => sprintf('<?php %s::redirect(%s); ?>', self::class, $expression));
-        $blade->directive('craftHeader', fn (string $expression) => sprintf('<?php %s::header(%s); ?>', self::class, $expression));
-        $blade->directive('craftExpires', fn (string $expression) => sprintf('<?php %s::expires(%s); ?>', self::class, $expression));
-        $blade->directive('craftExit', fn (string $expression = '') => sprintf('<?php %s::templateExit(%s); ?>', self::class, $expression));
+        $blade->directive('craftRedirect', fn (string $expression): string => sprintf('<?php %s::redirect(%s); ?>', self::class, $expression));
+        $blade->directive('craftHeader', fn (string $expression): string => sprintf('<?php %s::header(%s); ?>', self::class, $expression));
+        $blade->directive('craftExpires', fn (string $expression): string => sprintf('<?php %s::expires(%s); ?>', self::class, $expression));
+        $blade->directive('craftExit', fn (string $expression = ''): string => sprintf('<?php %s::templateExit(%s); ?>', self::class, $expression));
     }
 
     public static function redirect(string $path, int $status = 302, ?string $notice = null, ?string $error = null): void

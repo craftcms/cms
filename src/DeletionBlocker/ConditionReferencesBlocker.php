@@ -6,6 +6,7 @@ namespace CraftCms\Cms\DeletionBlocker;
 
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Component\ComponentHelper;
+use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Conditions\AuthorGroupConditionRule;
@@ -29,6 +30,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Conditions\GroupConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use ReflectionClass;
 use ReflectionMethod;
@@ -166,7 +168,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         foreach (Fields::getAllFields(false) as $field) {
             if ($field instanceof BaseRelationField && $field->uid !== $this->uid && $this->checks($field::elementType())) {
                 $this->addItem($items, $field->getUiLabel(), $this->describe(
-                    $this->conditionConfig(fn () => $field->getSelectionCondition()),
+                    $this->conditionConfig(fn (): ?ElementConditionInterface => $field->getSelectionCondition()),
                     'selection',
                     $this->stopsLimiting('selection', $field::elementType()),
                 ), ['type' => 'field', 'uid' => $field->uid]);
@@ -254,11 +256,11 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function describeComponent(FieldLayoutComponent $component, string $context, string $elementType): array
     {
         return [
-            ...$this->describe($this->checks(User::class) ? $this->conditionConfig(fn () => $component->getUserCondition()) : null, $context, t('{context, select, tab{The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.} other{The field will be hidden from everyone, including admins, because its current user condition only allows {name}.}}', [
+            ...$this->describe($this->checks(User::class) ? $this->conditionConfig(fn (): ?UserCondition => $component->getUserCondition()) : null, $context, t('{context, select, tab{The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.} other{The field will be hidden from everyone, including admins, because its current user condition only allows {name}.}}', [
                 'context' => $context,
                 'name' => $this->name,
             ])),
-            ...$this->describe($this->checks($elementType) ? $this->conditionConfig(fn () => $component->getElementCondition()) : null, $context, t('{context, select, tab{The tab will always be hidden because its {type} condition only allows {name}.} other{The field will always be hidden because its {type} condition only allows {name}.}}', [
+            ...$this->describe($this->checks($elementType) ? $this->conditionConfig(fn (): ?ElementConditionInterface => $component->getElementCondition()) : null, $context, t('{context, select, tab{The tab will always be hidden because its {type} condition only allows {name}.} other{The field will always be hidden because its {type} condition only allows {name}.}}', [
                 'context' => $context,
                 'type' => $elementType::lowerDisplayName(),
                 'name' => $this->name,
@@ -432,7 +434,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         // Values that aren’t UIDs, such as dropdown options, aren’t configuration that can be deleted
         return array_values(array_filter(
             $values,
-            fn ($value) => ! is_string($value) || ! Str::isUuid($value) || isset($this->existingUids[$value]),
+            fn ($value): bool => ! is_string($value) || ! Str::isUuid($value) || isset($this->existingUids[$value]),
         ));
     }
 
@@ -442,7 +444,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function refersToSubject(array $rule): bool
     {
         $found = false;
-        array_walk_recursive($rule, function ($value) use (&$found) {
+        array_walk_recursive($rule, function ($value) use (&$found): void {
             $found = $found || $value === $this->uid;
         });
 
@@ -505,7 +507,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         return [
             'icon' => 'pencil',
             'label' => t('Edit {name}', ['name' => $model->getUiLabel()]),
-            'callback' => Html::jsWithVars(fn ($url) => <<<JS
+            'callback' => Html::jsWithVars(fn ($url): string => <<<JS
 Craft.openSlideout($url, {
   onSaved: () => blocker.manager.refresh(),
   onClosed: () => reject(),
