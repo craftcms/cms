@@ -170,6 +170,18 @@ return RectorConfig::configure()
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
     ->withPhpSets(php80: true)
+    ->withRules([
+        \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector::class,
+        \Rector\CodeQuality\Rector\Assign\CombinedAssignRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector::class,
+        \Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector::class,
+        \Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector::class,
+        \Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector::class,
+    ])
+    ->withConfiguredRule(\Rector\Renaming\Rector\FuncCall\RenameFunctionRector::class, [
+        'join' => 'implode',
+    ])
     ->withTypeCoverageLevel(6)
     ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
     ->withRules([

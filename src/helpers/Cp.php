@@ -1279,16 +1279,16 @@ JS, [
         if (Event::hasHandlers(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML)) {
             $parsed = Html::parseTag($html);
             $innerHtml = substr($html, $parsed['htmlStart'], $parsed['htmlEnd'] - $parsed['htmlStart']);
-            $event = new DefineElementInnerHtmlEvent(compact(
-                'element',
-                'context',
-                'size',
-                'showStatus',
-                'showThumb',
-                'showLabel',
-                'showDraftName',
-                'innerHtml',
-            ));
+            $event = new DefineElementInnerHtmlEvent([
+                'element' => $element,
+                'context' => $context,
+                'size' => $size,
+                'showStatus' => $showStatus,
+                'showThumb' => $showThumb,
+                'showLabel' => $showLabel,
+                'showDraftName' => $showDraftName,
+                'innerHtml' => $innerHtml,
+            ]);
             Event::trigger(self::class, self::EVENT_DEFINE_ELEMENT_INNER_HTML, $event);
             return substr($html, 0, $parsed['htmlStart']) .
                 $event->innerHtml .

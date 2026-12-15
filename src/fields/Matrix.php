@@ -982,15 +982,12 @@ JS, [
 
     private function cardViewActionMenuItems(): array
     {
-        $items = [];
-
-        // Copy
-        $items[] = $this->copyAction(
-            Entry::pluralLowerDisplayName(),
-            ' > .nested-element-cards > .elements > li > .element',
-        );
-
-        return $items;
+        return [
+            $this->copyAction(
+                Entry::pluralLowerDisplayName(),
+                ' > .nested-element-cards > .elements > li > .element',
+            ),
+        ];
     }
 
     private function copyAction(string $type, string $entrySelector): array
