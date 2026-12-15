@@ -22,6 +22,7 @@ use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\PermissionTree;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use CraftCms\Cms\Ui\Nodes\Tab;
@@ -254,7 +255,7 @@ readonly class SettingsController
             ->emptyMessage(t('No schemas exist yet.'))
             ->when($editable, fn (Table $table): Table => $table
                 ->createAction(t('New schema'), route('craft.cp.settings.graphql.schemas.create'))
-                ->createActionBelowTable()
+                ->createActionPosition(CreateActionPosition::End)
                 ->deletable()
                 ->deletionBlockers('graphql-schema'));
     }

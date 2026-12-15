@@ -109,8 +109,9 @@ export interface TableProps {
   createSlideout?: boolean;
   createSlideoutWidth?: string | null;
   createMenuItems: Array<{label: string; url: string}> | null;
-  createActionInPageHeader: boolean;
-  createActionBelowTable?: boolean;
+  createActionPosition: CraftCms.Cms.Ui.Enums.CreateActionPosition;
+  /** @deprecated in 6.0.0. Use `createActionPosition` instead. */
+  createActionInPageHeader?: boolean;
   reorderUrl: string | null;
   reorderSuccessMessage: string | null;
   reorderFailMessage: string | null;
