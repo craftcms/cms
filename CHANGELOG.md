@@ -4,6 +4,7 @@
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
+- Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
 - Fixed a bug where quoted wildcards in exact-match search terms, such as `title::"*"`, didn’t match anything on PostgreSQL. ([#21679](https://github.com/craftcms/cms/pull/21679))
 - Fixed a bug where `isset()` and `is defined` checks on query offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))

@@ -140,6 +140,7 @@ abstract class BaseRelationField extends Field implements
 
     /**
      * @inheritdoc
+     * @param self[] $instances
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array|false
     {
@@ -188,18 +189,109 @@ abstract class BaseRelationField extends Field implements
         }
 
         if (!empty($value)) {
+            // Read the site before resolving target queries, which clear the active query
             $siteId = ElementQuery::$activeQuery?->siteId;
-            $parser = new ElementRelationParamParser([
-                'fields' => [
-                    $field->handle => $field,
-                ],
-            ]);
-            $condition = $parser->parse([
-                'targetElement' => $value,
-                'field' => $field->handle,
-            ], $siteId !== '*' ? $siteId : null);
-            if ($condition !== false) {
-                $conditions[] = $condition;
+
+            // The relations table only knows the field, not which instance holds each target,
+            // so layouts with multiple instances check the JSON values as well, as RelationalFieldConditionRule does
+            $multiInstances = array_filter($instances, fn(self $instance): bool => self::isQueryConditionFieldMultiInstance([$instance]));
+            $singleInstances = array_diff_key($instances, $multiInstances);
+
+            // Relations from layouts outside the queried ones may come from other instances of the field
+            $singleLayoutIds = array_map(fn(self $instance): ?int => $instance->layoutElement?->getLayout()->id, $singleInstances);
+            $otherLayoutIds = [];
+            if (!empty($singleInstances) && !in_array(null, $singleLayoutIds, true)) {
+                foreach (Craft::$app->getFields()->findFieldUsages($field) as $layout) {
+                    if (!in_array($layout->id, $singleLayoutIds, true)) {
+                        $otherLayoutIds[] = $layout->id;
+                    }
+                }
+            }
+
+            if (!empty($multiInstances) || !empty($otherLayoutIds)) {
+                $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value], $siteId !== '*' ? $siteId : null);
+                $glue = array_shift($criteria['targetElement']);
+                $targetIds = [];
+
+                foreach ($criteria['targetElement'] as $target) {
+                    if (is_numeric($target)) {
+                        $targetIds[] = (int)$target;
+                    } elseif ($target instanceof ElementInterface) {
+                        // Unsaved elements have no ID, and match nothing
+                        $targetIds[] = $target->getCanonicalId();
+                    } elseif ($target instanceof ElementQueryInterface) {
+                        array_push($targetIds, ...$target->ids());
+                    }
+                }
+
+                if (empty($targetIds)) {
+                    $targetIds = [null];
+                }
+
+                // Looks up the relations of the given layouts through the relations table indexes
+                $relationsCondition = function(?array $layoutIds) use ($field, $criteria, $glue, $targetIds): array {
+                    $condition = [$glue];
+                    foreach ($glue === 'and' ? array_map(fn(?int $id): array => [$id], $targetIds) : [$targetIds] as $ids) {
+                        $ids = array_filter($ids, fn(?int $id): bool => $id !== null);
+                        if (empty($ids)) {
+                            $condition[] = '0 = 1';
+                            continue;
+                        }
+                        $subQuery = (new Query())
+                            ->select(['relations.sourceId'])
+                            ->from(['relations' => DbTable::RELATIONS])
+                            ->where([
+                                'relations.fieldId' => $field->id,
+                                'relations.targetId' => $ids,
+                            ]);
+                        if ($criteria['sourceSite']) {
+                            $subQuery->andWhere([
+                                'or',
+                                ['relations.sourceSiteId' => null],
+                                ['relations.sourceSiteId' => $criteria['sourceSite']],
+                            ]);
+                        }
+                        if ($layoutIds !== null) {
+                            $subQuery
+                                ->innerJoin(['sources' => DbTable::ELEMENTS], '[[sources.id]] = [[relations.sourceId]]')
+                                ->andWhere(['sources.fieldLayoutId' => $layoutIds]);
+                        }
+                        $condition[] = ['elements.id' => $subQuery];
+                    }
+                    return $condition;
+                };
+
+                if (!empty($multiInstances)) {
+                    $qb = Craft::$app->getDb()->getQueryBuilder();
+                    $jsonCondition = ['or'];
+                    foreach ($multiInstances as $instance) {
+                        $valueSql = $instance->getValueSql();
+                        $jsonCondition[] = [
+                            $glue,
+                            ...array_map(fn(?int $targetId): string => $targetId !== null ? $qb->jsonContains($valueSql, $targetId) : '0 = 1', $targetIds),
+                        ];
+                    }
+                    // The relations table narrows the elements down through its indexes,
+                    // and the JSON values tell which instance holds each target
+                    $conditions[] = ['and', $relationsCondition(null), $jsonCondition];
+                }
+
+                if (!empty($singleInstances)) {
+                    $conditions[] = $relationsCondition(!empty($otherLayoutIds) ? array_values($singleLayoutIds) : null);
+                }
+            } else {
+                $parser = new ElementRelationParamParser([
+                    'fields' => [
+                        $field->handle => $field,
+                    ],
+                ]);
+                $condition = $parser->parse([
+                    'targetElement' => $value,
+                    'field' => $field->handle,
+                ], $siteId !== '*' ? $siteId : null);
+                if ($condition !== false) {
+                    $conditions[] = $condition;
+                }
             }
         }
 
