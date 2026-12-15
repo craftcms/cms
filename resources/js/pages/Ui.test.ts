@@ -233,6 +233,23 @@ it('hides the footer and the save shortcut while a tab with nothing to save is s
   expect(hideFooter()).toBe(false);
 });
 
+it('keeps the save shortcut when the page hides the footer', async () => {
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/settings/graphql'},
+    hideFooter: true,
+  });
+  app.mount(container);
+
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', {key: 's', ctrlKey: true, bubbles: true})
+  );
+  await nextTick();
+
+  expect(state.layout.mock.lastCall?.[0].hideFooter).toBe(true);
+  expect(state.submit).toHaveBeenCalled();
+});
+
 it.each([
   ['page', []],
   ['slideout', undefined],

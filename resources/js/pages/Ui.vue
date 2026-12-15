@@ -89,16 +89,14 @@
   const activeTab = ref<string | null>(null);
   provide(UiActiveTab, activeTab);
 
-  /** Whether the footer is hidden: by the page, or while a tab with nothing to save is selected. */
-  const footerHidden = computed(
-    () =>
-      props.hideFooter ||
-      shownUi.value.nodes.some(
-        (node) =>
-          node.component === 'craft:tab' &&
-          node.uid === activeTab.value &&
-          node.props.hideFooter === true
-      )
+  /** Whether the selected tab has nothing to save, so it hides the footer and the save shortcut. */
+  const activeTabHidesFooter = computed(() =>
+    shownUi.value.nodes.some(
+      (node) =>
+        node.component === 'craft:tab' &&
+        node.uid === activeTab.value &&
+        node.props.hideFooter === true
+    )
   );
 
   // A slideout leaves out the page's own Save menu items, so there the
@@ -119,7 +117,7 @@
 
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
-        keyboardShortcutEnabled: () => !footerHidden.value,
+        keyboardShortcutEnabled: () => !activeTabHidesFooter.value,
         onSaveShortcut: (event) => {
           const action = shortcutAction(event.shiftKey);
 
@@ -274,7 +272,7 @@
         : props.defaultFormActions,
     formActions: props.formActionsInSidebar ? [] : translatedFormActions.value,
     formAdditionalButtons: props.formAdditionalButtons,
-    hideFooter: footerHidden.value,
+    hideFooter: props.hideFooter || activeTabHidesFooter.value,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
     onSave: isSlideout && save ? saveInSlideout : save,
   }));

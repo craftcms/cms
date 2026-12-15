@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql;
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Mcp\Validation\EndpointRule;
 use CraftCms\Cms\Support\Env;
 use Illuminate\Routing\Router;
@@ -31,7 +32,13 @@ class Settings extends Component
     {
         return [
             'enabled' => ['boolean'],
-            'route' => ['required', 'string', 'max:255', new EndpointRule(label: 'GraphQL', marker: self::ROUTE_MARKER, methods: Router::$verbs)],
+            'route' => ['required', 'string', 'max:255', new EndpointRule(
+                label: 'GraphQL',
+                marker: self::ROUTE_MARKER,
+                methods: Router::$verbs,
+                // A custom route to the API keeps serving the endpoint until it's removed, with a deprecation warning
+                controller: ApiController::class,
+            )],
         ];
     }
 

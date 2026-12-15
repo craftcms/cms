@@ -92,7 +92,14 @@ return new class extends Migration
                 }
             }
 
-            if (is_string($pattern) && is_string($target) && trim($target, '/') === 'graphql/api' && $this->isPlainRoute($pattern)) {
+            if (! is_string($pattern) || ! is_string($target) || trim($target, '/') !== 'graphql/api') {
+                continue;
+            }
+
+            // Patterns can begin with the HTTP methods they're limited to, such as `POST api`
+            $pattern = (string) preg_replace('/^(?:(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS),)*(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)\s+/', '', $pattern);
+
+            if ($this->isPlainRoute($pattern)) {
                 return trim($pattern, '/');
             }
         }

@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Gql\RouteRegistrar;
 use CraftCms\Cms\Gql\Settings;
+use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +50,23 @@ it('leaves an existing route at its endpoint alone, whichever methods it takes',
         ->and(Route::getRoutes()->getByName('custom-endpoint'))->not->toBeNull()
         ->and(new Settings(['enabled' => true, 'route' => '/custom-endpoint'])->validate())->toBeFalse();
 })->with(['PUT', 'PATCH']);
+
+it('rejects an endpoint that a control panel route already handles', function () {
+    $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
+
+    expect($cpTrigger)->not->toBe('')
+        ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql/api"])->validate())->toBeFalse()
+        ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql/api-v2"])->validate())->toBeTrue();
+});
+
+it('accepts the endpoint of a custom route to the API, which keeps serving it', function () {
+    Route::any('legacy-api', ApiController::class)->name('legacy-api');
+    enableGql(['route' => '/legacy-api']);
+
+    expect(new Settings(['enabled' => true, 'route' => '/legacy-api'])->validate())->toBeTrue()
+        ->and(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull()
+        ->and(Route::getRoutes()->getByName('legacy-api'))->not->toBeNull();
+});
 
 it('only re-registers its routes when the settings change', function () {
     $registrar = app(RouteRegistrar::class);

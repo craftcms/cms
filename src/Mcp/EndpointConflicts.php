@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Mcp;
 
+use CraftCms\Cms\Cms;
 use Illuminate\Routing\Router;
 
 /**
@@ -21,16 +22,24 @@ readonly class EndpointConflicts
      * @param  string  $marker  The route default that marks the endpoint's own routes, which never conflict with it.
      * @param  string  $label  The endpoint's name in the message.
      * @param  list<string>  $methods  The methods the endpoint is registered for.
+     * @param  class-string|null  $controller  A controller that custom routes, outside Craft's own, can send the endpoint's path to without conflicting with it.
      */
-    public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP', array $methods = self::Methods): ?string
+    public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP', array $methods = self::Methods, ?string $controller = null): ?string
     {
         $path = trim($endpoint, '/');
+
+        // Control panel and action routes begin with placeholders for their fixed triggers
+        $triggers = [
+            '{cpTrigger}' => trim((string) Cms::config()->routing->cpTrigger, '/'),
+            '{actionTrigger}' => trim(Cms::config()->routing->actionTrigger, '/'),
+        ];
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             if (
                 $route->isFallback
                 || ($route->defaults[$marker] ?? false) === true
-                || $route->uri() !== $path
+                || ($controller !== null && $route->getControllerClass() === $controller && ! str_starts_with((string) $route->getName(), 'craft.'))
+                || strtr($route->uri(), $triggers) !== $path
                 || $route->getDomain() !== null
             ) {
                 continue;

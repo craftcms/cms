@@ -18,12 +18,14 @@ readonly class EndpointRule implements ValidationRule
      * @param  string  $label  The endpoint's name in messages.
      * @param  string  $marker  The route default that marks the endpoint's own routes. See {@see EndpointConflicts::find()}.
      * @param  list<string>|null  $methods  The methods the endpoint is registered for, or null for the MCP endpoints' methods.
+     * @param  class-string|null  $controller  See {@see EndpointConflicts::find()}.
      */
     public function __construct(
         private bool $public = false,
         private string $label = 'MCP',
         private string $marker = 'mcp',
         private ?array $methods = null,
+        private ?string $controller = null,
     ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
@@ -56,8 +58,8 @@ readonly class EndpointRule implements ValidationRule
 
         $conflicts = app(EndpointConflicts::class);
         $conflict = $this->methods === null
-            ? $conflicts->find($value, $this->marker, $this->label)
-            : $conflicts->find($value, $this->marker, $this->label, $this->methods);
+            ? $conflicts->find($value, $this->marker, $this->label, controller: $this->controller)
+            : $conflicts->find($value, $this->marker, $this->label, $this->methods, $this->controller);
 
         if ($conflict !== null) {
             $fail($conflict);

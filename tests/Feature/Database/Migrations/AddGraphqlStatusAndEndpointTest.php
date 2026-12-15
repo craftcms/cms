@@ -54,6 +54,12 @@ it('takes the endpoint from a custom route to the GraphQL API', function () {
     expect(runAddGraphqlStatusAndEndpointMigration()[1])->toBe('/api');
 });
 
+it('takes the endpoint from a Craft 5 route, without its HTTP methods', function (string $pattern) {
+    $migration = require dirname(__DIR__, 4).'/src/Database/Migrations/2026_12_14_000000_add_graphql_status_and_endpoint.php';
+
+    expect((fn () => $this->findCraft5Route([$pattern => ['route' => 'graphql/api']]))->call($migration))->toBe('api');
+})->with(['api', 'POST api', 'GET,POST api']);
+
 it('defaults the endpoint to /graphql without a custom route', function () {
     expect(runAddGraphqlStatusAndEndpointMigration()[1])->toBe('/graphql');
 });
