@@ -151,7 +151,7 @@ class ElementIndexSettingsController extends BaseElementsController
                     $view->startJsBuffer();
                     $conditionBuilderHtml = $condition->getBuilderHtml();
                     $conditionBuilderJs = $view->clearJsBuffer();
-                    $source += compact('conditionBuilderHtml', 'conditionBuilderJs');
+                    $source += ['conditionBuilderHtml' => $conditionBuilderHtml, 'conditionBuilderJs' => $conditionBuilderJs];
                 }
 
                 if (isset($source['sites'])) {

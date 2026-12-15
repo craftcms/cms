@@ -64,7 +64,7 @@ class ProjectConfigData extends ReadOnlyProjectConfigData
 
         if ($valueChanged) {
             if (!$this->projectConfig->muteEvents) {
-                $event = new ConfigEvent(compact('path', 'oldValue', 'newValue'));
+                $event = new ConfigEvent(['path' => $path, 'oldValue' => $oldValue, 'newValue' => $newValue]);
                 if ($newValue === null && $oldValue !== null) {
                     // Fire a 'removeItem' event
                     $this->projectConfig->trigger(ProjectConfigService::EVENT_REMOVE_ITEM, $event);

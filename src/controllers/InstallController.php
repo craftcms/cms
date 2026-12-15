@@ -113,13 +113,13 @@ class InstallController extends Controller
         $defaultSiteUrl = InstallHelper::defaultSiteUrl();
         $defaultSiteLanguage = InstallHelper::defaultSiteLanguage();
 
-        return $this->renderTemplate('_special/install/index.twig', compact(
-            'showDbScreen',
-            'license',
-            'defaultSystemName',
-            'defaultSiteUrl',
-            'defaultSiteLanguage',
-        ));
+        return $this->renderTemplate('_special/install/index.twig', [
+            'showDbScreen' => $showDbScreen,
+            'license' => $license,
+            'defaultSystemName' => $defaultSystemName,
+            'defaultSiteUrl' => $defaultSiteUrl,
+            'defaultSiteLanguage' => $defaultSiteLanguage,
+        ]);
     }
 
     /**

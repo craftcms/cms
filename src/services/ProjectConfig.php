@@ -1532,7 +1532,7 @@ class ProjectConfig extends Component
         uasort($removedItems, $sorter);
         uasort($changedItems, $sorter);
 
-        return compact('newItems', 'removedItems', 'changedItems');
+        return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
 
     /**
