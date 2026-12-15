@@ -108,7 +108,7 @@
 - Fixed a bug where request context logs written by `craft\log\MonologTarget` included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
 - Fixed a bug where the web installer didn’t show errors for its Language field. ([#21762](https://github.com/craftcms/cms/pull/21762))
 - Fixed accessibility issues in the web installer’s required fields, validation errors, and step indicator. ([#21762](https://github.com/craftcms/cms/pull/21762))
-- Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist.
+- Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21764](https://github.com/craftcms/cms/pull/21764))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
