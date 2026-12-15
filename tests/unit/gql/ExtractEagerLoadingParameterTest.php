@@ -423,6 +423,16 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                 ],
             ],
+            'field in a named fragment nested in a root fragment on the same type' => [
+                '{ entry { ... on rename_Entry { ...RenameFields }}} fragment RenameFields on rename_Entry { relatedItems { id } }',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
             'field with a layout handle that matches another field’s global handle in a root fragment' => [
                 '{ entry { ... on collision_Entry { blocks }}}',
                 [],

@@ -11,6 +11,7 @@
 - Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
 - Fixed an error that could occur when saving elements with nested entries, if a custom field had the handle `language`. ([#21742](https://github.com/craftcms/cms/issues/21742), [#21757](https://github.com/craftcms/cms/pull/21757))
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
+- Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 
 ## 5.12.6 - 2026-12-10
 

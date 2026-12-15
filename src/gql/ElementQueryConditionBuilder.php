@@ -724,7 +724,7 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Prefixes the custom field plans built within a fragment with the fragment entity's eager-loading prefix.
      *
-     * Element attributes such as `drafts` don't take the prefix. Plans for attributes that the entity's field layout
+     * Element attributes such as `drafts` and plans that are already prefixed don't take the prefix. Plans for attributes that the entity's field layout
      * overrides with a field that can't be eager-loaded are dropped.
      *
      * @param EagerLoadPlan[] $plans
@@ -733,6 +733,11 @@ class ElementQueryConditionBuilder extends Component
     private function _prefixFragmentPlans(array $plans, GqlInlineFragmentInterface $fragmentEntity, ?FieldInterface $parentField): array
     {
         foreach ($plans as $i => $plan) {
+            // Plans from a nested fragment on the same type are already prefixed
+            if (str_contains((string)$plan->handle, ':')) {
+                continue;
+            }
+
             if ($this->_isAdditionalEagerLoadableNode((string)$plan->handle, $parentField)) {
                 $layoutField = $fragmentEntity instanceof FieldLayoutProviderInterface
                     ? $fragmentEntity->getFieldLayout()->getFieldByHandle((string)$plan->handle)
