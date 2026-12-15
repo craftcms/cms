@@ -7,7 +7,9 @@ namespace CraftCms\Cms\Element\Operations;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\BulkOp\BulkOps;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerged;
 use CraftCms\Cms\Element\Events\CanonicalChangesMerging;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -51,7 +53,13 @@ readonly class ElementCanonicalChanges
         event(new CanonicalChangesMerging($element));
 
         try {
-            $this->bulkOps->ensure(function () use ($element, $supportedSites): void {
+            // Keep the canonical element from changing between reading its values and stamping dateLastMerged
+            app(ElementLocks::class)->withLock($element->getCanonicalId(), fn (): mixed => $this->bulkOps->ensure(function () use ($element, $supportedSites): void {
+                // The canonical element may have been saved since the draft loaded it
+                if ($element instanceof Element) {
+                    $element->forgetCanonicalState();
+                }
+
                 DB::transaction(function () use ($element, $supportedSites): void {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
                     if (! empty($otherSiteIds)) {
@@ -89,7 +97,7 @@ readonly class ElementCanonicalChanges
 
                     $this->elementWrites->afterPropagate($element, false, [...$siteElements, $element]);
                 });
-            });
+            }), waitSeconds: 5);
         } finally {
             $element->mergingCanonicalChanges = false;
         }
