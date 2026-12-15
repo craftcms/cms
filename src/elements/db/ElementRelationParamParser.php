@@ -477,7 +477,7 @@ class ElementRelationParamParser extends BaseObject
             return false;
         }
 
-        if (count($conditions) == 1) {
+        if (count($conditions) === 1) {
             return $conditions[0];
         }
 

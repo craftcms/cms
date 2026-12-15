@@ -1199,7 +1199,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $parts = array_filter(explode('/', $ref));
 
             if (!empty($parts)) {
-                if (count($parts) == 1) {
+                if (count($parts) === 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {
                     $condition[] = [

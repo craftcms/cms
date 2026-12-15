@@ -40,7 +40,7 @@ class Site extends ArgumentHandler
         }
 
         // If all values requested, narrow to allowed values.
-        if (count($argumentValue) == 1 && $argumentValue[0] == '*') {
+        if (count($argumentValue) === 1 && $argumentValue[0] == '*') {
             $argumentValue = $allowedValues;
         } else {
             if ($argumentValue[0] == 'not') {
