@@ -50,7 +50,7 @@ class McpSettingsController extends Controller
             ]),
         ];
 
-        return $this->renderTemplate('mcp/settings', compact('settings', 'capabilities', 'content'), View::TEMPLATE_MODE_CP);
+        return $this->renderTemplate('mcp/settings', ['settings' => $settings, 'capabilities' => $capabilities, 'content' => $content], View::TEMPLATE_MODE_CP);
     }
 
     public function actionSave(): ?Response
