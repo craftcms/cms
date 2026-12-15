@@ -73,10 +73,32 @@ class OAuthRegistrationCest
         $I->assertNull((new Query())->select('updated_at')->from(Table::OAUTH_CLIENTS)->where(['id' => $clientId])->scalar());
     }
 
-    private function register(FunctionalTester $I): void
+    public function testConfidentialClientsGetASecret(FunctionalTester $I): void
+    {
+        $this->register($I, ['token_endpoint_auth_method' => 'client_secret_post']);
+        $I->seeResponseCodeIs(201);
+        $response = json_decode($I->grabPageSource(), true);
+        $I->assertSame('client_secret_post', $response['token_endpoint_auth_method']);
+        $I->assertSame(0, $response['client_secret_expires_at']);
+        $hash = (new Query())->select('secret')->from(Table::OAUTH_CLIENTS)->where(['id' => $response['client_id']])->scalar();
+        $I->assertNotSame($response['client_secret'], $hash);
+        $I->assertTrue(password_verify($response['client_secret'], $hash));
+
+        // Public clients don’t
+        $this->register($I);
+        $response = json_decode($I->grabPageSource(), true);
+        $I->assertSame('none', $response['token_endpoint_auth_method']);
+        $I->assertArrayNotHasKey('client_secret', $response);
+        $I->assertNull((new Query())->select('secret')->from(Table::OAUTH_CLIENTS)->where(['id' => $response['client_id']])->scalar());
+
+        $this->register($I, ['token_endpoint_auth_method' => 'private_key_jwt']);
+        $I->seeResponseCodeIs(400);
+    }
+
+    private function register(FunctionalTester $I, array $data = []): void
     {
         $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
-        $I->sendAjaxPostRequest("/$cpTrigger/oauth/mcp/register", [
+        $I->sendAjaxPostRequest("/$cpTrigger/oauth/mcp/register", $data + [
             'client_name' => 'Test client',
             'redirect_uris' => ['https://client.example/callback'],
         ]);

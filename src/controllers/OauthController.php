@@ -12,6 +12,7 @@ use craft\models\Site;
 use craft\oauth\Client;
 use craft\oauth\Repositories;
 use craft\oauth\User as OAuthUser;
+use craft\services\OAuth;
 use craft\web\Controller;
 use craft\web\View;
 use DateTime;
@@ -143,8 +144,9 @@ class OauthController extends Controller
         if ($this->isReservedClientName($name)) {
             return $this->error('invalid_client_metadata', 'The client name is reserved.');
         }
-        if (isset($data['token_endpoint_auth_method']) && $data['token_endpoint_auth_method'] !== 'none') {
-            return $this->error('invalid_client_metadata', 'Only public clients are supported.');
+        $authMethod = $data['token_endpoint_auth_method'] ?? 'none';
+        if (!in_array($authMethod, OAuth::TOKEN_ENDPOINT_AUTH_METHODS, true)) {
+            return $this->error('invalid_client_metadata', sprintf('The token endpoint authentication method must be %s.', implode(', ', OAuth::TOKEN_ENDPOINT_AUTH_METHODS)));
         }
         if (isset($data['grant_types']) && (
             !is_array($data['grant_types']) ||
@@ -163,10 +165,13 @@ class OauthController extends Controller
         }
 
         $id = StringHelper::UUID();
+        // Confidential clients get a secret. Like Passport, only its hash is stored. They still need PKCE.
+        $secret = $authMethod === 'none' ? null : Craft::$app->getSecurity()->generateRandomString(40);
         $now = Db::prepareDateForDb(new DateTime());
         Craft::$app->getDb()->createCommand()->insert(Table::OAUTH_CLIENTS, [
             'id' => $id,
             'name' => $name,
+            'secret' => $secret !== null ? password_hash($secret, PASSWORD_DEFAULT) : null,
             'redirect_uris' => json_encode($uris, JSON_THROW_ON_ERROR),
             'grant_types' => json_encode(['authorization_code', 'refresh_token'], JSON_THROW_ON_ERROR),
             'scopes' => json_encode(array_keys($definition->scopes), JSON_THROW_ON_ERROR),
@@ -177,15 +182,20 @@ class OauthController extends Controller
         ])->execute();
 
         $this->response->setStatusCode(201);
-        return $this->asJson([
+        $response = [
             'client_id' => $id,
             'client_name' => $name,
             'grant_types' => ['authorization_code', 'refresh_token'],
             'response_types' => ['code'],
             'redirect_uris' => $uris,
             'scope' => implode(' ', array_keys($definition->scopes)),
-            'token_endpoint_auth_method' => 'none',
-        ]);
+            'token_endpoint_auth_method' => $authMethod,
+        ];
+        if ($secret !== null) {
+            $response['client_secret'] = $secret;
+            $response['client_secret_expires_at'] = 0;
+        }
+        return $this->asJson($response);
     }
 
     public function actionAuthorize(string $resource): Response

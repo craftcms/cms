@@ -96,6 +96,25 @@ class OAuthTest extends TestCase
         $this->expectOAuthError(fn() => $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $fresh['refresh_token']]), 'access_denied');
     }
 
+    public function testConfidentialClientsMustSendTheirSecret(): void
+    {
+        Craft::$app->getDb()->createCommand()->update(Table::OAUTH_CLIENTS, ['secret' => password_hash('right-secret', PASSWORD_DEFAULT)], ['id' => 'test-mcp'])->execute();
+        $verifier = str_repeat('s', 43);
+        $code = $this->authorize($verifier);
+        $params = ['grant_type' => 'authorization_code', 'code' => $code, 'redirect_uri' => 'https://client.example/callback', 'code_verifier' => $verifier];
+        $this->expectOAuthError(fn() => $this->exchange($params), 'invalid_request');
+        $this->expectOAuthError(fn() => $this->exchange($params + ['client_secret' => 'wrong-secret']), 'invalid_client');
+        // PKCE still applies
+        $this->expectOAuthError(fn() => $this->exchange(['code_verifier' => str_repeat('t', 43)] + $params + ['client_secret' => 'right-secret']), 'invalid_grant');
+        $tokens = $this->exchange($params + ['client_secret' => 'right-secret']);
+        self::assertSame($this->app->identity->id, $this->authenticate($tokens['access_token'])->id);
+
+        $refresh = ['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']];
+        $this->expectOAuthError(fn() => $this->exchange($refresh + ['client_secret' => 'wrong-secret']), 'invalid_client');
+        $fresh = $this->exchange($refresh + ['client_secret' => 'right-secret']);
+        self::assertSame($this->app->identity->id, $this->authenticate($fresh['access_token'])->id);
+    }
+
     public function testAuthorizationRecordsWhenTheClientWasLastAuthorized(): void
     {
         $lastAuthorized = fn() => (new Query())->select('updated_at')->from(Table::OAUTH_CLIENTS)->where(['id' => 'test-mcp'])->scalar();

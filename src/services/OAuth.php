@@ -43,6 +43,13 @@ class OAuth extends Component
     /** @event RegisterOAuthResourcesEvent Registers protected API definitions. */
     public const EVENT_REGISTER_RESOURCES = 'registerResources';
 
+    /**
+     * @var string[] How clients can authenticate with the token endpoint. Public clients use `none`, and
+     * confidential clients send their secret in the request body or an HTTP basic auth header.
+     * @since 5.13.0
+     */
+    public const TOKEN_ENDPOINT_AUTH_METHODS = ['none', 'client_secret_post', 'client_secret_basic'];
+
     /** The user provider Craft 6’s Passport guard uses, which Passport matches personal access clients against. */
     private const PERSONAL_ACCESS_PROVIDER = 'craft';
 
@@ -476,7 +483,7 @@ class OAuth extends Component
             'authorization_endpoint' => $this->serverUrl('authorize', $resource),
             'token_endpoint' => $this->serverUrl('token', $resource),
             'registration_endpoint' => $this->serverUrl('register', $resource),
-            'token_endpoint_auth_methods_supported' => ['none'],
+            'token_endpoint_auth_methods_supported' => self::TOKEN_ENDPOINT_AUTH_METHODS,
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'scopes_supported' => array_keys($this->getResource($resource)->scopes),

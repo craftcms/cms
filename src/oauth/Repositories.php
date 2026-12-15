@@ -48,7 +48,11 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
 
     public function validateClient(string $clientIdentifier, ?string $clientSecret, ?string $grantType): bool
     {
-        return in_array($grantType, ['authorization_code', 'refresh_token'], true) && $this->getClientEntity($clientIdentifier) !== null;
+        if (!in_array($grantType, ['authorization_code', 'refresh_token'], true)) {
+            return false;
+        }
+        $client = $this->getClientEntity($clientIdentifier);
+        return $client instanceof Client && (!$client->isConfidential() || $client->verifySecret($clientSecret));
     }
 
     public function getScopeEntityByIdentifier(string $identifier): ?ScopeEntityInterface

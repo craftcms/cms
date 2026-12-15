@@ -177,7 +177,7 @@ Craft provides resource-specific registration, authorization, consent, and token
 
 | Endpoint | Method | Purpose |
 | --- | --- | --- |
-| `/admin/oauth/my-plugin-api/register` | POST | Register a public client with a JSON body containing `redirect_uris` and an optional `client_name`. |
+| `/admin/oauth/my-plugin-api/register` | POST | Register a client with a JSON body containing `redirect_uris` and an optional `client_name` and `token_endpoint_auth_method`. |
 | `/admin/oauth/my-plugin-api/authorize` | GET | Begin an authorization code request with S256 PKCE. |
 | `/admin/oauth/my-plugin-api/approve` | POST | Complete Craft’s consent form with approval. |
 | `/admin/oauth/my-plugin-api/deny` | POST | Complete Craft’s consent form with denial. |
@@ -204,13 +204,13 @@ Craft serves these routes automatically. The full resource or issuer path appear
 The supported flow is:
 
 1. Discover the resource and authorization server metadata.
-2. Register a public client against that resource’s registration endpoint. The response supplies its `client_id`; clients use `token_endpoint_auth_method=none`.
+2. Register a client against that resource’s registration endpoint. The response supplies its `client_id`. Public clients use `token_endpoint_auth_method=none`, the default. Confidential clients request `client_secret_post` or `client_secret_basic`, and the response also supplies a `client_secret`, which never expires. Craft stores only its hash.
 3. Send the user to the authorization endpoint with `response_type=code`, `client_id`, the registered `redirect_uri`, `state`, space-separated `scope`, and an S256 `code_challenge` with `code_challenge_method=S256`.
 4. Craft signs the user in and asks them to approve the requested scopes. The client validates the returned `state`.
-5. Exchange the code at the token endpoint with `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, and the original `code_verifier`.
+5. Exchange the code at the token endpoint with `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, and the original `code_verifier`. Confidential clients also send their secret, as a `client_secret` parameter or in an `Authorization: Basic …` header, here and when refreshing tokens.
 6. Send the access token in `Authorization: Bearer …` when calling the API. Refresh it at the same token endpoint with `grant_type=refresh_token`, `client_id`, and `refresh_token`.
 
-Only public clients, the authorization code grant with S256 PKCE, and refresh tokens are supported. Registering a client does not grant access. A registration request may include a supported scope subset, but the registration response advertises all allowed resource scopes; the authorization request determines the actual grant.
+Only the authorization code grant with S256 PKCE and refresh tokens are supported. Confidential clients need PKCE too. Registering a client does not grant access. A registration request may include a supported scope subset, but the registration response advertises all allowed resource scopes; the authorization request determines the actual grant.
 
 Discovery metadata, registration, and the token endpoint stay available while the system is offline, so clients can refresh tokens. Authorization still requires a user who may access the control panel while the system is offline, and each resource decides whether its API answers then. MCP requires the token's user to have that permission.
 
