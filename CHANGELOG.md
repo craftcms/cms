@@ -7,6 +7,7 @@
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
+- Email verification links sent before updating no longer work.
 - Added `CraftCms\Cms\Field\LinkTypes\BaseElementLinkType::eagerLoadingMaps()`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `x-craft-preview` and `x-craft-live-preview` query params now only take effect alongside a valid token, so leaked preview URLs no longer prevent static caching once their token expires. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
@@ -21,6 +22,8 @@
 - Plugins’ pending migrations are now detected from their migration files, so plugins no longer need to raise their schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - The `project_config_status` MCP tool now returns `configCompatible` and `compatibilityIssues` instead of `schemaVersionsCompatible` and `schemaIssues`. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Added `CraftCms\Cms\Database\Migration::changeProjectConfig()`. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Added `CraftCms\Cms\User\Users::isEmailVerificationCodeValid()`.
+- Added `CraftCms\Cms\User\Users::setEmailVerificationCodeOnUser()`.
 - Renamed `CraftCms\Cms\ProjectConfig\ProjectConfig::getAreConfigSchemaVersionsCompatible()` to `getIsConfigCompatible()`. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Removed `CraftCms\Cms\Cms::SCHEMA_VERSION`, `CraftCms\Cms\Cms::schemaVersion()`, and `CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SCHEMA_VERSION`. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Removed `craft\base\ApplicationTrait::$schemaVersion`, `craft\base\ApplicationTrait::getInstalledSchemaVersion()`, `craft\models\Info::$schemaVersion`, and `craft\services\ProjectConfig::PATH_SCHEMA_VERSION`. ([#21739](https://github.com/craftcms/cms/pull/21739))
@@ -108,6 +111,7 @@
 - Fixed a bug where request context logs written by `craft\log\MonologTarget` included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
 - Fixed a bug where the web installer didn’t show errors for its Language field. ([#21762](https://github.com/craftcms/cms/pull/21762))
 - Fixed accessibility issues in the web installer’s required fields, validation errors, and step indicator. ([#21762](https://github.com/craftcms/cms/pull/21762))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-p6mh-5jc5-jwcg)
 
 ## 6.0.0-beta.4 - 2026-12-10
