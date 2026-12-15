@@ -35,6 +35,7 @@ class Category extends ElementMutationResolver
      * Save a category using the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveCategory(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): CategoryElement
     {
@@ -76,6 +77,7 @@ class Category extends ElementMutationResolver
      * Delete a category identified by the arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteCategory(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {

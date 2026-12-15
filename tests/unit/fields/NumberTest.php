@@ -19,6 +19,9 @@ use craft\test\TestCase;
  */
 class NumberTest extends TestCase
 {
+    /**
+     * @param array<string, mixed> $config
+     */
     #[DataProvider('previewPlaceholderHtmlDataProvider')]
     public function testPreviewPlaceholderHtml(array $config): void
     {

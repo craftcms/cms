@@ -234,9 +234,7 @@ class Lightswitch extends Field implements
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
         // If this is a new entry, look for a default option
-        if ($value === null) {
-            $value = $this->default;
-        }
+        $value ??= $this->default;
 
         return (bool)$value;
     }

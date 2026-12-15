@@ -100,7 +100,7 @@ trait SoftDeleteTrait
         $behaviors['softDelete'] = [
             'class' => SoftDeleteBehavior::class,
             'softDeleteAttributeValues' => [
-                'dateDeleted' => fn() => Db::prepareDateForDb(new DateTime()),
+                'dateDeleted' => fn(): ?string => Db::prepareDateForDb(new DateTime()),
             ],
         ];
         return $behaviors;

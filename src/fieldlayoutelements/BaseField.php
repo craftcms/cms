@@ -270,7 +270,7 @@ abstract class BaseField extends FieldLayoutElement
         ]);
 
         if ($icon) {
-            $html = Html::tag('div', Cp::iconSvg($icon), [
+            return Html::tag('div', Cp::iconSvg($icon), [
                 'class' => ['cp-icon', 'medium'],
             ]) . $html;
         }
@@ -452,7 +452,7 @@ abstract class BaseField extends FieldLayoutElement
                         ],
                     ],
                 ],
-                !empty($actionMenuItems) ? ['type' => 'hr'] : null,
+                $actionMenuItems !== [] ? ['type' => 'hr'] : null,
                 ...$actionMenuItems,
             ]);
         }
@@ -612,7 +612,7 @@ abstract class BaseField extends FieldLayoutElement
      * @see inputHtml()
      * @since 3.7.24
      */
-    protected function describedBy(ElementInterface $element = null, bool $static = false): ?string
+    protected function describedBy(?ElementInterface $element = null, bool $static = false): ?string
     {
         $ids = array_filter([
             (!$static && $this->errors($element)) ? $this->errorsId() : null,
@@ -622,7 +622,7 @@ abstract class BaseField extends FieldLayoutElement
             $this->warning($element, $static) ? $this->warningId() : null,
         ]);
 
-        return $ids ? implode(' ', $ids) : null;
+        return $ids !== [] ? implode(' ', $ids) : null;
     }
 
     /**
@@ -757,7 +757,7 @@ abstract class BaseField extends FieldLayoutElement
      * @param bool $static Whether the form should be static (non-interactive)
      * @since 3.7.24
      */
-    protected function instructions(ElementInterface $element = null, bool $static = false): ?string
+    protected function instructions(?ElementInterface $element = null, bool $static = false): ?string
     {
         return $this->instructions ? Craft::t('site', $this->instructions) : $this->defaultInstructions($element, $static);
     }
@@ -899,6 +899,7 @@ abstract class BaseField extends FieldLayoutElement
      * Returns a “Copy field handle” action menu item definition for [[actionMenuItems()]].
      *
      * @since 5.9.0
+     * @param array<string, mixed> $config
      */
     protected function copyAttributeAction(array $config = []): array
     {

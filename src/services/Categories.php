@@ -95,7 +95,7 @@ class Categories extends Component
      */
     public function getAllGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group) => $group->id, $this->getAllGroups());
+        return array_map(fn(CategoryGroup $group): ?int => $group->id, $this->getAllGroups());
     }
 
     /**
@@ -105,7 +105,7 @@ class Categories extends Component
      */
     public function getEditableGroupIds(): array
     {
-        return array_map(fn(CategoryGroup $group) => $group->id, $this->getEditableGroups());
+        return array_map(fn(CategoryGroup $group): ?int => $group->id, $this->getEditableGroups());
     }
 
     /**
@@ -123,7 +123,7 @@ class Categories extends Component
 
             $this->_groups = new MemoizableArray(
                 $groupRecords,
-                fn(CategoryGroupRecord $record) => $this->_createCategoryGroupFromRecord($record),
+                fn(CategoryGroupRecord $record): ?CategoryGroup => $this->_createCategoryGroupFromRecord($record),
             );
         }
 
@@ -424,14 +424,14 @@ class Categories extends Component
                 // Are there any sites left?
                 if (!empty($siteData)) {
                     // Drop the old category URIs for any site settings that don't have URLs
-                    if (!empty($sitesNowWithoutUrls)) {
+                    if ($sitesNowWithoutUrls !== []) {
                         Db::update(Table::ELEMENTS_SITES, [
                             'uri' => null,
                         ], [
                             'elementId' => $categoryIds,
                             'siteId' => $sitesNowWithoutUrls,
                         ]);
-                    } elseif (!empty($sitesWithNewUriFormats)) {
+                    } elseif ($sitesWithNewUriFormats !== []) {
                         foreach ($categoryIds as $categoryId) {
                             App::maxPowerCaptain();
 
@@ -664,11 +664,11 @@ SQL)->execute();
 
     // Categories
     // -------------------------------------------------------------------------
-
     /**
      * Returns a category by its ID.
      *
      * @param int|int[]|string|null $siteId
+     * @param array<string, mixed> $criteria
      */
     public function getCategoryById(int $categoryId, mixed $siteId = null, array $criteria = []): ?Category
     {
@@ -677,14 +677,12 @@ SQL)->execute();
         }
 
         // Get the structure ID
-        if (!isset($criteria['structureId'])) {
-            $criteria['structureId'] = (new Query())
-                ->select(['categorygroups.structureId'])
-                ->from(['categories' => Table::CATEGORIES])
-                ->innerJoin(['categorygroups' => Table::CATEGORYGROUPS], '[[categorygroups.id]] = [[categories.groupId]]')
-                ->where(['categories.id' => $categoryId])
-                ->scalar();
-        }
+        $criteria['structureId'] ??= (new Query())
+            ->select(['categorygroups.structureId'])
+            ->from(['categories' => Table::CATEGORIES])
+            ->innerJoin(['categorygroups' => Table::CATEGORYGROUPS], '[[categorygroups.id]] = [[categories.groupId]]')
+            ->where(['categories.id' => $categoryId])
+            ->scalar();
 
         // All categories are part of a structure
         if (!$criteria['structureId']) {

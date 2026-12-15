@@ -36,8 +36,6 @@ class FieldsController extends Controller
 {
     /**
      * Merges custom fields together.
-     *
-     * @param string ...$handles
      */
     public function actionMerge(string ...$handles): int
     {
@@ -53,8 +51,8 @@ class FieldsController extends Controller
                 if (str_ends_with($handle, '#')) {
                     $pattern = preg_quote(substr($handle, 0, -1), '/');
                     return Collection::make($fieldsService->getAllFields())
-                        ->filter(fn(FieldInterface $field) => preg_match("/^$pattern\d*$/", $field->handle))
-                        ->map(fn(FieldInterface $field) => $field->handle)
+                        ->filter(fn(FieldInterface $field): int|false => preg_match("/^$pattern\d*$/", $field->handle))
+                        ->map(fn(FieldInterface $field): ?string => $field->handle)
                         ->all();
                 }
                 return $handle;
@@ -71,7 +69,7 @@ class FieldsController extends Controller
         try {
             /** @var Collection<string,FieldInterface> $fields */
             $fields = Collection::make($handles)
-                ->map(function(string $handle) use ($fieldsService) {
+                ->map(function(string $handle) use ($fieldsService): MergeableFieldInterface {
                     $field = $fieldsService->getFieldByHandle($handle);
                     if (!$field instanceof MergeableFieldInterface) {
                         $message = $field ? sprintf("%s fields don’t support merging.\n", $field::displayName()) : null;
@@ -79,7 +77,7 @@ class FieldsController extends Controller
                     }
                     return $field;
                 })
-                ->keyBy(fn(FieldInterface $field) => $field->handle);
+                ->keyBy(fn(FieldInterface $field): ?string => $field->handle);
         } catch (InvalidFieldException $e) {
             $this->stderr(sprintf("%s\n", $e->getMessage()), Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
@@ -119,7 +117,7 @@ EOD, Console::FG_RED);
                 if ($includedFieldCount > 1) {
                     $singleInstanceFields = $fields
                         ->filter(fn(FieldInterface $field): bool => !$field::isMultiInstance())
-                        ->map(fn(FieldInterface $field) => sprintf('%s (%s)', $field->name, $field::displayName()))
+                        ->map(fn(FieldInterface $field): string => sprintf('%s (%s)', $field->name, $field::displayName()))
                         ->all();
                     $this->output($this->markdownToAnsi(sprintf(<<<EOD
 These fields can’t be merged because %s %s support multiple instances,
@@ -155,7 +153,7 @@ EOD,
         if ($mergeableFields->isEmpty()) {
             $this->stderr(sprintf(
                 "Not all of those fields support merging into/from the other ones%s\n",
-                !empty($reasons)
+                $reasons !== []
                     ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason): string => " - $reason", $reasons)))
                     : '.',
             ), Console::FG_RED);
@@ -224,7 +222,7 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
         /** @var Collection<Collection<FieldInterface>> $groups */
         $groups = Collection::make($fieldsService->getAllFields())
             ->filter(fn($field): bool => $field instanceof MergeableFieldInterface)
-            ->groupBy(fn(FieldInterface $field) => implode(',', [
+            ->groupBy(fn(FieldInterface $field): string => implode(',', [
                 $field::class,
                 (int)$field->searchable,
                 $field->translationMethod,
@@ -272,9 +270,9 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
                 ->each(function(FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
-                ->sortBy(fn(FieldInterface $field) => $field->handle)
-                ->sortBy(fn(FieldInterface $field) => count($usagesByField[$field->id]), SORT_NUMERIC, true)
-                ->keyBy(fn(FieldInterface $field) => $field->handle)
+                ->sortBy(fn(FieldInterface $field): ?string => $field->handle)
+                ->sortBy(fn(FieldInterface $field): int => count($usagesByField[$field->id]), SORT_NUMERIC, true)
+                ->keyBy(fn(FieldInterface $field): ?string => $field->handle)
                 ->each(function(FieldInterface $field) use (&$usagesByField): void {
                     $this->output($this->markdownToAnsi(sprintf(
                         " - `%s` (%s)",
@@ -293,7 +291,7 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
 
             $mergingRelationFields = $group->first() instanceof BaseRelationField;
             if ($mergingRelationFields) {
-                $handles = $group->map(fn(FieldInterface $field) => $field->handle)->values()->all();
+                $handles = $group->map(fn(FieldInterface $field): ?string => $field->handle)->values()->all();
                 array_push($relationFieldHandles, ...$handles);
                 $this->warning('Merging relation fields should only be done after all elements using them have been resaved.');
                 if ($this->confirm('Resave them now?', true)) {
@@ -319,8 +317,8 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
             $choice = $this->select(
                 'Choose:',
                 $group
-                    ->keyBy(fn(FieldInterface $field) => $field->handle)
-                    ->map(fn(FieldInterface $field) => $field->getUiLabel())
+                    ->keyBy(fn(FieldInterface $field): ?string => $field->handle)
+                    ->map(fn(FieldInterface $field): string => $field->getUiLabel())
                     ->all(),
                 $group->first()->handle,
             );
@@ -342,13 +340,13 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', $fields->keys()->jo
             $projectConfig->flush();
         }
 
-        if (!empty($migrationPaths)) {
+        if ($migrationPaths !== []) {
             $this->success(sprintf(<<<EOD
 Fields merged. Commit the new content migrations and your project config changes,
 and run `%s` on other environments for the changes to take effect.
 EOD, App::craftCommand('up')));
 
-            if (!empty($relationFieldHandles)) {
+            if ($relationFieldHandles !== []) {
                 $this->warning(sprintf(<<<MD
 Be sure to run this command on other environments **before** deploying these changes:
 
@@ -376,7 +374,7 @@ MD, App::craftCommand(sprintf('resave/all --with-fields=%s', implode(',', $relat
     ): FieldInterface {
         if ($mergeableFields->count() > 1) {
             /** @var Collection<string,string> $infoByField */
-            $infoByField = $mergeableFields->map(fn(string $handle) => sprintf(
+            $infoByField = $mergeableFields->map(fn(string $handle): string => sprintf(
                 ' - `%s` (%s)',
                 $handle,
                 $this->usagesDescriptor($layoutsByField[$handle]),
@@ -391,7 +389,7 @@ MD, $infoByField->join("\n"))));
             $this->output();
 
             $layoutsByField = $layoutsByField
-                ->sortBy(fn(array $layouts) => count($layouts), SORT_NUMERIC, true);
+                ->sortBy(fn(array $layouts): int => count($layouts), SORT_NUMERIC, true);
 
             $choice = $this->select(
                 'Choose:',
@@ -548,7 +546,6 @@ MD, $infoByField->join("\n"))));
     /**
      * Deletes custom fields.
      *
-     * @param string ...$handles
      * @since 5.7.0
      */
     public function actionDelete(string ...$handles): int

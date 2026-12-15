@@ -153,16 +153,13 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
      */
     protected function attributeHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'address':
-                return Html::tag('div', Craft::$app->getAddresses()->formatAddress($this), [
-                    'class' => 'no-truncate',
-                ]);
-            case 'country':
-                return $this->getCountry()->getName();
-            default:
-                return parent::attributeHtml($attribute);
-        }
+        return match ($attribute) {
+            'address' => Html::tag('div', Craft::$app->getAddresses()->formatAddress($this), [
+                'class' => 'no-truncate',
+            ]),
+            'country' => $this->getCountry()->getName(),
+            default => parent::attributeHtml($attribute),
+        };
     }
 
     /**
@@ -392,7 +389,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * Returns whether the address belongs to the currently logged-in user.
      *
-     * @return bool
      * @since 4.5.13
      */
     #[AllowedInSandbox]
@@ -538,7 +534,6 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     /**
      * Returns a [[Country]] object representing the address’ country.
      *
-     * @return Country
      * @since 5.3.0
      */
     #[AllowedInSandbox]
@@ -826,6 +821,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     protected function cacheTags(): array
     {
@@ -853,7 +849,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
                 );
             }
             // Andorra is the only country with remapped localities.
-            if ($this->countryCode == 'AD' && isset($this->locality)) {
+            if ($this->countryCode === 'AD' && isset($this->locality)) {
                 $this->locality = SubdivisionUpdater::updateValue(
                     $this->countryCode,
                     $this->locality,

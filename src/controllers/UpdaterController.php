@@ -165,7 +165,7 @@ class UpdaterController extends BaseUpdaterController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             Craft::warning("The server doesn't meet Craft's new requirements:\n - " . implode("\n - ", $errors), __METHOD__);
             return $this->send([
                 'error' => Craft::t('app', 'The server doesn’t meet Craft’s new requirements:') . ' ' . implode(', ', $errors),
@@ -200,7 +200,7 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        return $this->runMigrations($handles) ?? $this->sendUpdateLicenseInfo();
     }
 
     /**
@@ -346,6 +346,16 @@ class UpdaterController extends BaseUpdaterController
             self::ACTION_SERVER_CHECK => Craft::t('app', 'Checking server requirements…'),
             default => parent::actionStatus($action),
         };
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function sendUpdateLicenseInfo(): Response
+    {
+        // The update is done, so don't keep the site in maintenance mode while the API request runs
+        Craft::$app->disableMaintenanceMode();
+        return parent::sendUpdateLicenseInfo();
     }
 
     /**

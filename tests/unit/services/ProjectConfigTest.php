@@ -278,8 +278,8 @@ class ProjectConfigTest extends TestCase
                 return new ProjectConfigData($config);
             },
         ]);
-        $listFiles = fn() => array_map(
-            fn($file) => substr($file, strlen($basePath) + 1),
+        $listFiles = fn(): array => array_map(
+            fn($file): string => substr($file, strlen($basePath) + 1),
             FileHelper::findFiles($basePath, ['except' => ['.gitignore']]),
         );
 
@@ -340,7 +340,7 @@ class ProjectConfigTest extends TestCase
 
         $incomingConfig = [
             'elementSources' => [
-                'craft\\elements\\Category' => [[
+                Category::class => [[
                     'defaultSort' => ['structure', 'asc'],
                     'tableAttributes' => ['link'],
                     'type' => 'native',

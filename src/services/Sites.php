@@ -226,12 +226,10 @@ class Sites extends Component
      */
     private function _groups(): MemoizableArray
     {
-        if (!isset($this->_groups)) {
-            $this->_groups = new MemoizableArray(
-                $this->_createGroupQuery()->all(),
-                fn(array $result): SiteGroup => new SiteGroup($result),
-            );
-        }
+        $this->_groups ??= new MemoizableArray(
+            $this->_createGroupQuery()->all(),
+            fn(array $result): SiteGroup => new SiteGroup($result),
+        );
 
         return $this->_groups;
     }
@@ -457,7 +455,7 @@ class Sites extends Component
      */
     public function getAllSiteIds(?bool $withDisabled = null): array
     {
-        return array_values(array_map(fn(Site $site) => $site->id, $this->_allSites($withDisabled)));
+        return array_values(array_map(fn(Site $site): ?int => $site->id, $this->_allSites($withDisabled)));
     }
 
     /**
@@ -868,7 +866,7 @@ class Sites extends Component
             // (skip assets in volumes with custom propagation, as they only get saved to the sites they're assigned to)
             $customVolumeIds = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
                 ->filter(fn(Volume $volume): bool => $volume->propagationMethod === PropagationMethod::Custom)
-                ->map(fn(Volume $volume) => $volume->id)
+                ->map(fn(Volume $volume): ?int => $volume->id)
                 ->values()
                 ->all();
 
@@ -1002,13 +1000,13 @@ class Sites extends Component
         foreach ($sectionIds as $sectionId) {
             $sectionSiteSettings = Craft::$app->getEntries()->getSectionSiteSettings($sectionId);
 
-            if (count($sectionSiteSettings) == 1 && $sectionSiteSettings[0]->siteId == $site->id) {
+            if (count($sectionSiteSettings) === 1 && $sectionSiteSettings[0]->siteId == $site->id) {
                 $soloSectionIds[] = $sectionId;
             }
         }
 
         // Did we find any?
-        if (!empty($soloSectionIds)) {
+        if ($soloSectionIds !== []) {
             // Should we enable those for a different site?
             if ($transferContentTo !== null) {
                 $transferContentToSite = $this->getSiteById($transferContentTo);
@@ -1386,7 +1384,7 @@ class Sites extends Component
                 }
             }
 
-            if (!empty($nonLocalizedElementTypes)) {
+            if ($nonLocalizedElementTypes !== []) {
                 // To be sure we don't hit any unique constraint database errors, first make sure there are no rows for
                 // these elements that don't currently use the old primary site ID
                 $qb = $db->getQueryBuilder();

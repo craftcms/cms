@@ -69,7 +69,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */
-        $groupUids = array_map(fn(UserGroup $group) => $group->uid, $element->getGroups());
+        $groupUids = array_map(fn(UserGroup $group): ?string => $group->uid, $element->getGroups());
         return $this->matchValue($groupUids);
     }
 }

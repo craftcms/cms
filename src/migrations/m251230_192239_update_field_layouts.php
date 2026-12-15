@@ -57,6 +57,9 @@ class m251230_192239_update_field_layouts extends Migration
         return true;
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function updateLayoutConfig(array &$config): bool
     {
         if (empty($config['tabs'])) {

@@ -357,6 +357,10 @@ class AppController extends Controller
         }
 
         Craft::$app->disableMaintenanceMode();
+
+        // Send the new Craft and plugin versions to the Craft API after responding
+        $updatesService->markLicenseInfoRefreshPending();
+
         return $this->response;
     }
 
@@ -417,6 +421,7 @@ class AppController extends Controller
      * Displays a licensing issues takeover page.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public function actionLicensingIssues(array $issues, string $hash): Response
     {
@@ -424,7 +429,7 @@ class AppController extends Controller
 
         $consoleUrl = rtrim(Craft::$app->getPluginStore()->craftIdEndpoint, '/');
         $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
-            'items' => array_map(fn($issue) => $issue[2], $issues),
+            'items' => array_map(fn(array $issue) => $issue[2], $issues),
         ]);
 
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
@@ -747,7 +752,7 @@ class AppController extends Controller
             $siteId = $criterion['siteId'];
             $instances = $criterion['instances'];
 
-            if (!$id || (!is_numeric($id) && !(is_array($id) && ArrayHelper::isNumeric($id)))) {
+            if (!$id || (!is_numeric($id) && (!is_array($id) || !ArrayHelper::isNumeric($id)))) {
                 throw new BadRequestHttpException('Invalid element ID');
             }
 
@@ -858,9 +863,9 @@ class AppController extends Controller
                     // Only the name, handle, and description can be overridden (e.g. for entry types in Matrix fields)
                     $overrides = is_array($config['overrides'] ?? null) ? array_filter(
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
-                        fn($value) => is_string($value),
+                        fn($value): bool => is_string($value),
                     ) : [];
-                    if (!empty($overrides)) {
+                    if ($overrides !== []) {
                         $component = clone $component;
                         Craft::configure($component, $overrides);
                     }

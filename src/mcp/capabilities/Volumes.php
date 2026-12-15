@@ -23,8 +23,8 @@ use Mcp\Server\RequestContext;
 class Volumes
 {
     public function __construct(
-        private FieldLayoutConfig $fieldLayouts,
-        private VolumeService $volumes,
+        private readonly FieldLayoutConfig $fieldLayouts,
+        private readonly VolumeService $volumes,
     ) {
     }
 

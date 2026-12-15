@@ -98,8 +98,6 @@ class Craft extends Yii2
      *
      * We need to merge the config settings here as this is the earliest point in the instance's existence.
      * Doing it in _initialize() won't work as the config variables have already been added.
-     *
-     * @param null $config
      */
     public function __construct(ModuleContainer $moduleContainer, $config = null)
     {
@@ -292,6 +290,7 @@ class Craft extends Yii2
      * @throws InvalidConfigException
      * @throws Throwable
      * @throws InvalidPluginException
+     * @param array<string, mixed> $plugin
      */
     public function installPlugin(array $plugin): void
     {
@@ -302,7 +301,7 @@ class Craft extends Yii2
 
     public static function getCodeceptionName(): string
     {
-        return '\craft\test\Craft';
+        return '\\' . self::class;
     }
 
     public static function normalizePathSeparators(mixed $path): string|false
@@ -546,6 +545,9 @@ class Craft extends Yii2
         return null;
     }
 
+    /**
+     * @return \craft\test\EventItem[]
+     */
     public function createEventItems(array $config = []): array
     {
         $items = [];

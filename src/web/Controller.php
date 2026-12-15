@@ -209,13 +209,12 @@ abstract class Controller extends \yii\web\Controller
             } elseif (Craft::$app->getUser()->getIsGuest()) {
                 if ($isLive) {
                     throw new ForbiddenHttpException();
-                } else {
-                    $retryDuration = Craft::$app->getProjectConfig()->get('system.retryDuration');
-                    if ($retryDuration) {
-                        $this->response->getHeaders()->setDefault('Retry-After', $retryDuration);
-                    }
-                    throw new ServiceUnavailableHttpException();
                 }
+                $retryDuration = Craft::$app->getProjectConfig()->get('system.retryDuration');
+                if ($retryDuration) {
+                    $this->response->getHeaders()->setDefault('Retry-After', $retryDuration);
+                }
+                throw new ServiceUnavailableHttpException();
             }
 
             // If the system is offline, make sure they have permission to access the control panel/site
@@ -318,7 +317,7 @@ abstract class Controller extends \yii\web\Controller
 
         $this->setFailFlash($message);
 
-        if (!empty($routeParams)) {
+        if ($routeParams !== []) {
             Craft::$app->getUrlManager()->setRouteParams($routeParams);
         }
 
@@ -402,7 +401,7 @@ abstract class Controller extends \yii\web\Controller
      *
      * @param Model|ModelInterface $model The model that was being operated on
      * @param string|null $modelName The route param name that the model should be set to
-     * @param array $data Additional data to include in the JSON response
+     * @param array<string, mixed> $data Additional data to include in the JSON response
      * @param string|null $redirect The default URL to redirect the request
      * @since 4.0.0
      */

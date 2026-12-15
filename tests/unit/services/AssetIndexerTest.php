@@ -146,6 +146,9 @@ class AssetIndexerTest extends TestCase
         return $this->indexVolumes([1000]);
     }
 
+    /**
+     * @param int[] $volumeIds
+     */
     private function indexVolumes(array $volumeIds, bool $listEmptyFolders = false): AssetIndexingSession
     {
         $indexer = Craft::$app->getAssetIndexer();

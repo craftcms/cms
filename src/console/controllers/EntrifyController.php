@@ -120,7 +120,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<CategoryGroup> $categoryGroups */
             $categoryGroups = Collection::make($categoriesService->getAllGroups())
-                ->keyBy(fn(CategoryGroup $group) => $group->handle);
+                ->keyBy(fn(CategoryGroup $group): ?string => $group->handle);
 
             if (empty($categoryGroups)) {
                 $this->output('No category groups exist.', Console::FG_YELLOW);
@@ -129,7 +129,7 @@ class EntrifyController extends Controller
 
             $categoryGroupHandle = $this->select(
                 'Choose a category group:',
-                $categoryGroups->map(fn(CategoryGroup $group) => $group->name)->all(),
+                $categoryGroups->map(fn(CategoryGroup $group): ?string => $group->name)->all(),
             );
             $categoryGroup = $categoryGroups->get($categoryGroupHandle);
         }
@@ -294,7 +294,7 @@ class EntrifyController extends Controller
                 ($config['type'] ?? null) === Categories::class &&
                 ($config['settings']['source'] ?? null) === "group:$categoryGroup->uid"
             ));
-            if (!empty($fields)) {
+            if ($fields !== []) {
                 $total = count($fields);
                 $this->stdout(sprintf("Found %s relating to the “{$categoryGroup->name}” category group.\n", $total === 1 ? 'one Categories field' : "$total Categories fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
@@ -350,7 +350,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<TagGroup> $tagGroups */
             $tagGroups = Collection::make($tagsService->getAllTagGroups())
-                ->keyBy(fn(TagGroup $group) => $group->handle);
+                ->keyBy(fn(TagGroup $group): ?string => $group->handle);
 
             if (empty($tagGroups)) {
                 $this->output('No tag groups exist.', Console::FG_YELLOW);
@@ -359,7 +359,7 @@ class EntrifyController extends Controller
 
             $tagGroupHandle = $this->select(
                 'Choose a tag group:',
-                $tagGroups->map(fn(TagGroup $group) => $group->name)->all(),
+                $tagGroups->map(fn(TagGroup $group): ?string => $group->name)->all(),
             );
             $tagGroup = $tagGroups->get($tagGroupHandle);
         }
@@ -402,9 +402,6 @@ class EntrifyController extends Controller
             $tagQuery
                 ->trashed()
                 ->andWhere(['tags.deletedWithGroup' => true]);
-        }
-
-        if ($tagGroup->dateDeleted) {
             $tagQuery
                 ->trashed()
                 ->andWhere(['tags.deletedWithGroup' => true]);
@@ -464,7 +461,7 @@ class EntrifyController extends Controller
                 ($config['type'] ?? null) === Tags::class &&
                 ($config['settings']['source'] ?? null) === "taggroup:$tagGroup->uid"
             ));
-            if (!empty($fields)) {
+            if ($fields !== []) {
                 $total = count($fields);
                 $this->stdout(sprintf("Found %s relating to the “{$tagGroup->name}” tag group.\n", $total === 1 ? 'one Tags field' : "$total Tags fields"));
                 if ($this->confirm($total === 1 ? 'Convert it to an Entries field?' : 'Convert them to Entries fields?', true)) {
@@ -520,7 +517,7 @@ class EntrifyController extends Controller
 
             /** @var Collection<GlobalSet> $globalSets */
             $globalSets = Collection::make($globalsService->getAllSets())
-                ->keyBy(fn(GlobalSet $globalSet) => $globalSet->handle);
+                ->keyBy(fn(GlobalSet $globalSet): ?string => $globalSet->handle);
 
             if (empty($globalSets)) {
                 $this->output('No global sets exist.', Console::FG_YELLOW);
@@ -529,7 +526,7 @@ class EntrifyController extends Controller
 
             $globalSetHandle = $this->select(
                 'Choose a global set:',
-                $globalSets->map(fn(GlobalSet $globalSet) => $globalSet->name)->all(),
+                $globalSets->map(fn(GlobalSet $globalSet): ?string => $globalSet->name)->all(),
             );
             $globalSet = $globalSets->get($globalSetHandle);
         }
@@ -669,7 +666,7 @@ class EntrifyController extends Controller
                     throw new InvalidConfigException('The --entry-type option is required when this command is run non-interactively.');
                 }
                 $entryTypeHandle = $this->select('Which entry type should the entries have?', array_map(
-                    fn(EntryType $entryType) => $entryType->name,
+                    fn(EntryType $entryType): ?string => $entryType->name,
                     $allEntryTypes,
                 ));
                 $this->_entryType = $allEntryTypes[$entryTypeHandle];
@@ -707,12 +704,12 @@ class EntrifyController extends Controller
         return $this->_author;
     }
 
-    private function _updateUserPermissions(array $map, $updateUserGroups): void
+    private function _updateUserPermissions(array $map, bool $updateUserGroups): void
     {
         // Normalize the permission map
         $map = array_combine(
             array_map('strtolower', array_keys($map)),
-            array_map(fn($newPermissions) => array_map('strtolower', (array)$newPermissions), $map)
+            array_map(fn($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
         );
 
         $this->do('Updating user permissions', function() use ($map, $updateUserGroups): void {
@@ -726,7 +723,7 @@ class EntrifyController extends Controller
 
                 $userIds = array_unique($userIds);
 
-                if (!empty($userIds)) {
+                if ($userIds !== []) {
                     $insert = [];
 
                     foreach ($newPermissions as $newPermission) {
@@ -822,7 +819,7 @@ MD);
 
         $sourceKey = sprintf('section:%s', $this->_section()->uid);
         $sourceConfigs = Collection::make($sourcesService->getSources(Entry::class, ElementSources::CONTEXT_SETTINGS, true))
-            ->map(function(array $config) use ($sourceKey, $name) {
+            ->map(function(array $config) use ($sourceKey, $name): array {
                 if (($config['key'] ?? null) === $sourceKey) {
                     $config['page'] = $name;
                 } else {

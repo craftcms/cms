@@ -69,8 +69,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on entries.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -97,8 +96,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on assets.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -119,8 +117,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on global sets.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -142,8 +139,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on categories
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -167,8 +163,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on tags
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -192,8 +187,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on Matrix entries.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -226,8 +220,7 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Test resolving fields on users.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string $gqlTypeClass
+     * @param class-string $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
@@ -294,12 +287,11 @@ class ElementFieldResolverTest extends TestCase
     /**
      * Run the test on an element for a type class with the property name.
      *
-     * @param string $gqlTypeClass The Gql type class
-     * @phpstan-param class-string<ObjectType> $gqlTypeClass
+     * @param class-string<ObjectType> $gqlTypeClass The Gql type class
      * @param string $propertyName The property being tested
      * @param mixed $result True for exact match, false for non-existing or a callback for fetching the data
      */
-    public function _runTest(mixed $element, string $gqlTypeClass, string $propertyName, mixed $result)
+    public function _runTest(mixed $element, string $gqlTypeClass, string $propertyName, mixed $result): void
     {
         $resolveInfo = $this->make(ResolveInfo::class, ['fieldName' => $propertyName]);
         $resolve = function() use ($gqlTypeClass, $element, $resolveInfo) {

@@ -53,13 +53,13 @@ class DateTimeHelperTest extends TestCase
         $now = (new DateTime('now'))->modify('-1 minute');
         $timestamp = $now->getTimestamp();
         DateTimeHelper::pause($now);
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::pause();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertNotEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertNotSame($timestamp, DateTimeHelper::currentTimeStamp());
     }
 
     /**
@@ -102,14 +102,14 @@ class DateTimeHelperTest extends TestCase
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         self::assertEquals(1, $generalConfig->defaultWeekStartDay);
-        self::assertEquals(1, DateTimeHelper::firstWeekDay());
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
 
         $utc = new DateTimeZone('UTC');
         DateTimeHelper::pause(new DateTime('2024-04-10 10:43:12', $utc));
         self::assertEquals(new DateTime('2024-04-08 00:00:00', $utc), DateTimeHelper::thisWeek($utc));
 
         $generalConfig->defaultWeekStartDay = 0;
-        self::assertEquals(0, DateTimeHelper::firstWeekDay());
+        self::assertSame(0, DateTimeHelper::firstWeekDay());
         self::assertEquals(new DateTime('2024-04-07 00:00:00', $utc), DateTimeHelper::thisWeek($utc));
         $generalConfig->defaultWeekStartDay = 1;
 
@@ -123,14 +123,14 @@ class DateTimeHelperTest extends TestCase
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         self::assertEquals(1, $generalConfig->defaultWeekStartDay);
-        self::assertEquals(1, DateTimeHelper::firstWeekDay());
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
 
         $utc = new DateTimeZone('UTC');
         DateTimeHelper::pause(new DateTime('2024-04-10 10:43:12', $utc));
         self::assertEquals(new DateTime('2024-04-15 00:00:00', $utc), DateTimeHelper::nextWeek($utc));
 
         $generalConfig->defaultWeekStartDay = 0;
-        self::assertEquals(0, DateTimeHelper::firstWeekDay());
+        self::assertSame(0, DateTimeHelper::firstWeekDay());
         self::assertEquals(new DateTime('2024-04-14 00:00:00', $utc), DateTimeHelper::nextWeek($utc));
         $generalConfig->defaultWeekStartDay = 1;
 
@@ -144,14 +144,14 @@ class DateTimeHelperTest extends TestCase
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         self::assertEquals(1, $generalConfig->defaultWeekStartDay);
-        self::assertEquals(1, DateTimeHelper::firstWeekDay());
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
 
         $utc = new DateTimeZone('UTC');
         DateTimeHelper::pause(new DateTime('2024-04-10 10:43:12', $utc));
         self::assertEquals(new DateTime('2024-04-01 00:00:00', $utc), DateTimeHelper::lastWeek($utc));
 
         $generalConfig->defaultWeekStartDay = 0;
-        self::assertEquals(0, DateTimeHelper::firstWeekDay());
+        self::assertSame(0, DateTimeHelper::firstWeekDay());
         self::assertEquals(new DateTime('2024-03-31 00:00:00', $utc), DateTimeHelper::lastWeek($utc));
         $generalConfig->defaultWeekStartDay = 1;
 
@@ -570,7 +570,7 @@ class DateTimeHelperTest extends TestCase
 
     public function testFirstWeekDay(): void
     {
-        self::assertSame(DateTimeHelper::firstWeekDay(), 1);
+        self::assertSame(1, DateTimeHelper::firstWeekDay());
     }
 
     public static function constantsDataProvider(): array
@@ -660,7 +660,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function formatsWithTimezoneDataProvider(): array
     {
-        $dt = function() {
+        $dt = function(): DateTime {
             $dt = new DateTime('2018-08-09 20:00:00', new DateTimeZone('Asia/Tokyo'));
             $dt->setTimezone(new DateTimeZone(Craft::$app->getTimeZone()));
 
@@ -708,7 +708,7 @@ class DateTimeHelperTest extends TestCase
     public static function toDateTimeFormatsDataProvider(): array
     {
         // Because we dont have access to Craft::$app here we smuggle this in via callback and call it in the test function. Which does have access to Craft::$app.
-        $dt = function($dateParam = '2018-08-09 20:00:00') {
+        $dt = function($dateParam = '2018-08-09 20:00:00'): DateTime {
             $systemTimezone = new DateTimezone(Craft::$app->getTimeZone());
             $utcTz = new DateTimeZone('UTC');
 

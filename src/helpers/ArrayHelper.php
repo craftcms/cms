@@ -358,7 +358,7 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      */
     public static function firstValue(array $array): mixed
     {
-        return !empty($array) ? reset($array) : null;
+        return $array !== [] ? reset($array) : null;
     }
 
     /**
@@ -369,7 +369,7 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      */
     public static function lastValue(array $array): mixed
     {
-        return !empty($array) ? end($array) : null;
+        return $array !== [] ? end($array) : null;
     }
 
     /**
@@ -454,7 +454,7 @@ class ArrayHelper extends \yii\helpers\ArrayHelper
      */
     public static function isNumeric(array $array): bool
     {
-        return Collection::make($array)->every(fn($v) => is_numeric($v));
+        return Collection::make($array)->every(fn($v): bool => is_numeric($v));
     }
 
     /**

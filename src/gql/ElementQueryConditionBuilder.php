@@ -15,6 +15,7 @@ use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
 use craft\base\GqlInlineFragmentInterface;
+use craft\db\QueryParam;
 use craft\elements\db\EagerLoadPlan;
 use craft\events\RegisterGqlEagerLoadableFields;
 use craft\fields\Assets as AssetField;
@@ -85,6 +86,9 @@ class ElementQueryConditionBuilder extends Component
 
     private array $_fragments;
     private array $_eagerLoadableFieldsByContext = [];
+    /**
+     * @var string[]
+     */
     private array $_transformableAssetProperties = ['url', 'width', 'height'];
     private array $_additionalEagerLoadableNodes;
 
@@ -334,11 +338,83 @@ class ElementQueryConditionBuilder extends Component
      */
     private function _prepareTransformArguments(array $arguments): array
     {
-        if (empty($arguments)) {
+        if ($arguments === []) {
             return [];
         }
 
         return [GqlHelper::prepareTransformArguments($arguments)];
+    }
+
+    /**
+     * Resolves relation field arguments that name what the schema scopes by ID, such as `volume` for `volumeId`
+     * or `section` for `sectionId`, into those IDs, and removes the conditions they cover from `$conditions`.
+     *
+     * Both set the same element query param, so the schema’s IDs would otherwise replace the IDs the argument
+     * resolves to, rather than narrow them.
+     *
+     * @param array $conditions The conditions the schema enforces
+     */
+    private function _resolveScopedHandleArguments(BaseRelationField $field, array &$arguments, array &$conditions): void
+    {
+        foreach ($conditions as $idParam => $allowedIds) {
+            if (!is_array($allowedIds) || !str_ends_with($idParam, 'Id')) {
+                continue;
+            }
+
+            $param = substr($idParam, 0, -2);
+
+            if (!isset($arguments[$param])) {
+                continue;
+            }
+
+            $query = $field::elementType()::find();
+            $query->$param(ArrayHelper::remove($arguments, $param));
+            $predicates = array_map(
+                fn($predicate): \craft\db\QueryParam => QueryParam::parse($predicate),
+                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn($predicate): bool => $predicate !== null),
+            );
+            unset($conditions[$idParam]);
+
+            if ($field instanceof UserField) {
+                // An empty list wouldn't limit which groups users belong to
+                if ($allowedIds === []) {
+                    $arguments['id'] = ['and', 1, 2];
+                    continue;
+                }
+
+                // Users can belong to several groups, so the schema’s groups and each predicate are checked separately
+                $checks = [$allowedIds];
+                foreach ($predicates as $predicate) {
+                    if ($predicate->values === [] && $predicate->operator !== QueryParam::NOT) {
+                        $arguments['id'] = ['and', 1, 2];
+                        continue 2;
+                    }
+                    if ($predicate->operator === QueryParam::AND) {
+                        array_push($checks, ...$predicate->values);
+                    } else {
+                        $checks[] = [$predicate->operator, ...$predicate->values];
+                    }
+                }
+                $arguments[$idParam] = ['and', ...$checks];
+                continue;
+            }
+
+            // Every other element belongs to one volume, section, type, or group
+            $ids = $allowedIds;
+            foreach ($predicates as $predicate) {
+                $ids = match ($predicate->operator) {
+                    QueryParam::NOT => array_diff($ids, $predicate->values),
+                    QueryParam::AND => count(array_unique($predicate->values)) === 1 ? array_intersect($ids, $predicate->values) : [],
+                    default => array_intersect($ids, $predicate->values),
+                };
+            }
+
+            if ($ids === []) {
+                $arguments['id'] = ['and', 1, 2];
+            } else {
+                $arguments[$idParam] = array_values($ids);
+            }
+        }
     }
 
     /**
@@ -378,7 +454,7 @@ class ElementQueryConditionBuilder extends Component
             // If this is a root asset query that has transform directive defined
             // We should eager-load transforms using the directive's arguments
             $transformArguments = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($parentNode));
-            if ($transformArguments) {
+            if ($transformArguments !== []) {
                 $parentPlan->criteria['withTransforms'] = $transformArguments;
             }
         }
@@ -413,12 +489,9 @@ class ElementQueryConditionBuilder extends Component
                 $isSpecialField = (
                     $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
                     // Custom fields named like element attributes are only told apart within a fragment whose layout has them
-                    !($craftContentField && $fragmentEntity instanceof FieldLayoutProviderInterface) &&
+                    (!$craftContentField || !$fragmentEntity instanceof FieldLayoutProviderInterface) &&
                     // Generated fields named like element attributes resolve to their own values
-                    !(
-                        $fragmentEntity instanceof FieldLayoutProviderInterface &&
-                        ArrayHelper::contains($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle', $nodeName, true)
-                    )
+                    (!$fragmentEntity instanceof FieldLayoutProviderInterface || !ArrayHelper::contains($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle', $nodeName, true))
                 );
                 $canBeAliased = !$isSpecialField || $this->_canSpecialFieldBeAliased($nodeName);
 
@@ -447,7 +520,7 @@ class ElementQueryConditionBuilder extends Component
                     }
 
                     // If we've found any eager-loadable transforms, massage the data.
-                    if (!empty($transformEagerLoadArguments)) {
+                    if ($transformEagerLoadArguments !== []) {
                         $transformEagerLoadArguments = $this->_prepareTransformArguments($transformEagerLoadArguments);
                         // If the property is transformable, then merge into the _parent_ plan.
                         if ($transformableAssetProperty) {
@@ -467,7 +540,13 @@ class ElementQueryConditionBuilder extends Component
                             // If `false` was returned, make sure nothing is returned by setting a constraint that always fails.
                             $arguments = ['id' => ['and', 1, 2]];
                         } else {
-                            // Loop through what schema allows for this content type
+                            if ($craftContentField instanceof BaseRelationField) {
+                                $this->_resolveScopedHandleArguments($craftContentField, $arguments, $additionalArguments);
+                            }
+
+                            // Loop through what schema allows for this content type.
+                            // Enforced arguments are always (re)added at the end, so they're applied after any
+                            // client-supplied arguments that set the same query param (e.g. `section` → `sectionId`).
                             foreach ($additionalArguments as $argumentName => $argumentValue) {
                                 // If they also want to filter by field that is enforced by schema.
                                 // (Non-array values, such as `editable`, are always enforced as-is.)
@@ -480,15 +559,17 @@ class ElementQueryConditionBuilder extends Component
                                     $allowed = array_intersect($arguments[$argumentName], $argumentValue);
 
                                     // If they wanted to filter by values that were not allowed by schema, make it impossible
-                                    if (empty($allowed)) {
+                                    if ($allowed === []) {
                                         $arguments = ['id' => ['and', 1, 2]];
                                         break;
                                     }
 
                                     // Otherwise, allow the overlapping things.
+                                    unset($arguments[$argumentName]);
                                     $arguments[$argumentName] = $allowed;
                                 } else {
                                     // Otherwise, just add their filters to the list.
+                                    unset($arguments[$argumentName]);
                                     $arguments[$argumentName] = $argumentValue;
                                 }
                             }
@@ -600,7 +681,7 @@ class ElementQueryConditionBuilder extends Component
             if (isset($plan)) {
                 if (!empty($plan->handle)) {
                     $plans[] = $plan;
-                } elseif (!empty($plan->nested)) {
+                } elseif ($plan->nested !== []) {
                     // Unpack plans generated by parsing fragments.
                     foreach ($plan->nested as $nestedPlan) {
                         $plans[] = $nestedPlan;
@@ -633,7 +714,7 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
-        $allowedSiteIds = array_map(fn(Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $allowedSiteIds = array_map(fn(Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
         }
@@ -641,9 +722,6 @@ class ElementQueryConditionBuilder extends Component
         return $plans;
     }
 
-    /**
-     * @param null $parentField
-     */
     public function canNodeBeAliased(string $nodeName, $parentField = null): bool
     {
         return !$this->_isAdditionalEagerLoadableNode($nodeName, $parentField) || $this->_canSpecialFieldBeAliased($nodeName);

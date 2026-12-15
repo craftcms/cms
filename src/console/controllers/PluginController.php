@@ -128,7 +128,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => !$info['isInstalled']);
 
             // if all plugins are already installed, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 $this->stdout('There aren’t any uninstalled plugins present.' . PHP_EOL);
                 return ExitCode::OK;
             }
@@ -173,7 +173,7 @@ class PluginController extends Controller
                     }
                     $edition = $this->prompt('Choose:', [
                         'default' => reset($editions),
-                        'validate' => fn($input) => in_array($input, $editions),
+                        'validate' => fn($input): bool => in_array($input, $editions),
                     ]);
                 }
             }
@@ -181,18 +181,7 @@ class PluginController extends Controller
             $this->_installPluginByHandle($handle, $edition);
         }
 
-        // get plugin license info
-        $this->stdout('Updating license info ... ');
-        $apiService = Craft::$app->getApi();
-        try {
-            $apiService->request('GET', 'cms-licenses', [
-                'query' => ['include' => 'plugins'],
-            ]);
-        } catch (Throwable $e) {
-            // do nothing
-        }
-        $this->stdout("done\n", Console::FG_GREEN);
-
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
     }
 
@@ -213,7 +202,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => $info['isInstalled'] && ($info['isEnabled'] || $this->force));
 
             // if all plugins are already uninstalled/disabled, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 if ($this->force) {
                     $this->stdout('There aren’t any installed plugins present.' . PHP_EOL);
                 } else {
@@ -236,6 +225,7 @@ class PluginController extends Controller
             $this->_uninstallPluginByHandle($handle);
         }
 
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
     }
 
@@ -254,7 +244,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => $info['isInstalled'] && !$info['isEnabled']);
 
             // if all plugins are already uninstalled/enabled, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 $this->stdout('There aren’t any installed and disabled plugins present.' . PHP_EOL);
                 return ExitCode::OK;
             }
@@ -267,6 +257,7 @@ class PluginController extends Controller
             $this->_enablePluginByHandle($handle);
         }
 
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
     }
 
@@ -285,7 +276,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => $info['isInstalled'] && $info['isEnabled']);
 
             // if all plugins are already uninstalled/enabled, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 $this->stdout('There aren’t any installed and enabled plugins present.' . PHP_EOL);
                 return ExitCode::OK;
             }
@@ -298,7 +289,23 @@ class PluginController extends Controller
             $this->_disablePluginByHandle($handle);
         }
 
+        $this->_updateLicenseInfo();
         return ExitCode::OK;
+    }
+
+    /**
+     * Sends the updated plugin info to the Craft API, if anything changed.
+     */
+    private function _updateLicenseInfo(): void
+    {
+        $updatesService = Craft::$app->getUpdates();
+        if (!$updatesService->getIsLicenseInfoRefreshPending()) {
+            return;
+        }
+
+        $this->stdout('Updating license info ... ');
+        $updatesService->refreshLicenseInfo();
+        $this->stdout("done\n", Console::FG_GREEN);
     }
 
     /**

@@ -18,7 +18,6 @@ use yii\base\Exception;
 use yii\base\InvalidConfigException;
 use function base64_decode;
 use function mb_strlen;
-use function mb_strpos;
 use function serialize;
 use const ENT_QUOTES;
 
@@ -487,7 +486,7 @@ class StringHelperTest extends TestCase
 
         foreach ($testArray as $testString => $testResult) {
             $result = StringHelper::isHtml($testString);
-            static::assertSame($result, $testResult);
+            self::assertSame($result, $testResult);
         }
     }
 
@@ -550,7 +549,7 @@ class StringHelperTest extends TestCase
     #[DataProvider('firstLineDataProvider')]
     public function testFirstLine(string $expected, string $string): void
     {
-        self::assertEquals($expected, StringHelper::firstLine($string));
+        self::assertSame($expected, StringHelper::firstLine($string));
     }
 
     /**
@@ -572,7 +571,7 @@ class StringHelperTest extends TestCase
 
         foreach ($testArray as $testString => $testResult) {
             $actual = StringHelper::lineWrapAfterWord($testString, 10);
-            static::assertSame($testResult, $actual);
+            self::assertSame($testResult, $actual);
         }
     }
 
@@ -637,7 +636,7 @@ class StringHelperTest extends TestCase
 
         // Loop through the string and see if any of the characters aren't on the list of allowed chars.
         for ($i = 0; $i < $strLen; $i++) {
-            if (mb_strpos($string, $str[$i]) === false) {
+            if (!str_contains($string, $str[$i])) {
                 $this->fail('Invalid chars');
             }
         }
@@ -1810,7 +1809,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function(array $array): array {
                 $array[2] = [$array[2]];
                 return $array;
             },
@@ -1850,7 +1849,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function($array) {
+            static function(array $array): array {
                 $array[2] = [$array[2]];
 
                 return $array;

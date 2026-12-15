@@ -547,6 +547,9 @@ class ProjectConfig extends Component
         return $items;
     }
 
+    /**
+     * @param array<string, mixed> $items
+     */
     private function findInternal(array $config, callable $callback, ?string $path, array &$items): void
     {
         foreach ($config as $key => $item) {
@@ -851,7 +854,7 @@ class ProjectConfig extends Component
         // process (e.g. the stdio MCP server) don't overwrite newer values stored by other requests
         $changeSets = array_slice($this->_appliedChanges, $this->_savedChanges);
 
-        if (!empty($changeSets)) {
+        if ($changeSets !== []) {
             $deltaChanges = [];
             $db = Craft::$app->getDb();
 
@@ -911,7 +914,7 @@ class ProjectConfig extends Component
                         }
 
                         // Store in the DB
-                        if (!empty($batch)) {
+                        if ($batch !== []) {
                             $this->removeInternalConfigValuesByPaths($pathsToInsert);
                             $this->removeInternalConfigValuesByPaths(array_keys($additionalCleanupPaths));
                             $this->persistInternalConfigValues($batch);
@@ -920,7 +923,7 @@ class ProjectConfig extends Component
 
                     $changeSet = array_filter($changeSet);
 
-                    if (!empty($changeSet)) {
+                    if ($changeSet !== []) {
                         $deltaChanges[] = $changeSet;
                     }
                 }
@@ -931,7 +934,7 @@ class ProjectConfig extends Component
 
             $this->_savedChanges += count($changeSets);
 
-            if (!empty($deltaChanges)) {
+            if ($deltaChanges !== []) {
                 $this->storeYamlHistory([
                     'dateApplied' => date('Y-m-d H:i:s'),
                     'changes' => $deltaChanges,
@@ -1045,7 +1048,7 @@ class ProjectConfig extends Component
             }
         }
 
-        return empty($issues);
+        return $issues === [];
     }
 
     // Config Change Event Registration
@@ -1338,7 +1341,7 @@ class ProjectConfig extends Component
     /**
      * Applies changes from a configuration array.
      *
-     * @param array $changes array nested array with keys `removedItems`, `changedItems` and `newItems`
+     * @param array<string, mixed> $changes array nested array with keys `removedItems`, `changedItems` and `newItems`
      * @param ReadOnlyProjectConfigData $existingConfig The config data repository that holds the current data
      * @param ReadOnlyProjectConfigData $incomingConfig The config data repository that holds the incoming data
      * @throws OperationAbortedException
@@ -1378,7 +1381,7 @@ class ProjectConfig extends Component
         }
 
         $defers = -count($this->_deferredEvents);
-        while (!empty($this->_deferredEvents)) {
+        while ($this->_deferredEvents !== []) {
             if ($defers > $this->maxDefers) {
                 $paths = [];
 
@@ -1450,9 +1453,7 @@ class ProjectConfig extends Component
                 $insertionPoint = &$generatedConfig;
 
                 foreach ($configPath as $pathSegment) {
-                    if (!isset($insertionPoint[$pathSegment])) {
-                        $insertionPoint[$pathSegment] = [];
-                    }
+                    $insertionPoint[$pathSegment] ??= [];
 
                     $insertionPoint = &$insertionPoint[$pathSegment];
                 }
@@ -1490,9 +1491,7 @@ class ProjectConfig extends Component
 
         $currentConfig = $this->getCurrentWorkingConfig()->export();
 
-        if ($configData === null) {
-            $configData = $this->getExternalConfig()->export();
-        }
+        $configData ??= $this->getExternalConfig()->export();
 
         unset($configData['imports'], $currentConfig['imports']);
 
@@ -1524,7 +1523,7 @@ class ProjectConfig extends Component
         }
 
         if ($existsOnly) {
-            return !empty($flatCurrent);
+            return $flatCurrent !== [];
         }
 
         $removedItems = array_keys($flatCurrent);
@@ -1541,7 +1540,7 @@ class ProjectConfig extends Component
         // - foo1.bar
         // - foo2.bar.baz
         // - foo2.bar
-        $sorter = function($a, $b) {
+        $sorter = function($a, $b): int {
             if (str_starts_with($a, "$b.")) {
                 // a is a subpath of b
                 return -1;
@@ -1573,7 +1572,7 @@ class ProjectConfig extends Component
         uasort($removedItems, $sorter);
         uasort($changedItems, $sorter);
 
-        return compact('newItems', 'removedItems', 'changedItems');
+        return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
 
     /**
@@ -1581,7 +1580,7 @@ class ProjectConfig extends Component
      */
     private function _getConfigFileList(): array
     {
-        if (!empty($this->_configFileList)) {
+        if ($this->_configFileList !== []) {
             return $this->_configFileList;
         }
 
@@ -1595,9 +1594,7 @@ class ProjectConfig extends Component
      */
     private function _findConfigFiles(?string $path = null): array
     {
-        if ($path === null) {
-            $path = Craft::$app->getPath()->getProjectConfigPath(false);
-        }
+        $path ??= Craft::$app->getPath()->getProjectConfigPath(false);
         if (!is_dir($path)) {
             return [];
         }
@@ -1632,7 +1629,7 @@ class ProjectConfig extends Component
 
         // Go through all of them and move them forward.
         for ($i = $this->maxDeltas; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $this->maxDeltas) {
                     @unlink($thisFile);
@@ -1715,7 +1712,7 @@ class ProjectConfig extends Component
                 ksort($configData);
                 $filePath = FileHelper::normalizePath($basePath . DIRECTORY_SEPARATOR . $relativeFile);
                 $yamlContent = Yaml::dump($configData, 20, 2);
-                if (!empty($uids)) {
+                if ($uids !== []) {
                     $yamlContent = preg_replace($uids, $replacements, $yamlContent);
                 }
 
@@ -1850,9 +1847,7 @@ class ProjectConfig extends Component
      */
     protected function getExternalConfig(): ReadOnlyProjectConfigData
     {
-        if ($this->_externalConfig === null) {
-            $this->_externalConfig = $this->_loadExternalConfig();
-        }
+        $this->_externalConfig ??= $this->_loadExternalConfig();
 
         return $this->_externalConfig;
     }
@@ -1862,9 +1857,7 @@ class ProjectConfig extends Component
      */
     protected function getInternalConfig(): ReadOnlyProjectConfigData
     {
-        if ($this->_internalConfig === null) {
-            $this->_internalConfig = $this->_loadInternalConfig();
-        }
+        $this->_internalConfig ??= $this->_loadInternalConfig();
 
         return $this->_internalConfig;
     }
@@ -1874,12 +1867,10 @@ class ProjectConfig extends Component
      */
     protected function getCurrentWorkingConfig(): ProjectConfigData
     {
-        if ($this->_currentWorkingConfig === null) {
-            $this->_currentWorkingConfig = Craft::createObject(ProjectConfigData::class, [
-                'data' => $this->getInternalConfig()->export(),
-                'projectConfig' => $this,
-            ]);
-        }
+        $this->_currentWorkingConfig ??= Craft::createObject(ProjectConfigData::class, [
+            'data' => $this->getInternalConfig()->export(),
+            'projectConfig' => $this,
+        ]);
 
         return $this->_currentWorkingConfig;
     }
@@ -2151,6 +2142,7 @@ class ProjectConfig extends Component
     /**
      * Returns the system config array.
      *
+     * @param array<string, mixed> $data
      */
     private function _systemConfig(array $data): array
     {
@@ -2269,6 +2261,7 @@ class ProjectConfig extends Component
     /**
      * Return user data config array.
      *
+     * @param array<string, mixed> $data
      */
     private function _getUserData(array $data): array
     {

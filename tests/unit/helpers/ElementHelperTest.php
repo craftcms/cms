@@ -150,7 +150,6 @@ class ElementHelperTest extends TestCase
         self::assertNull($one->getPrev());
 
         self::assertSame($two, $one->getNext());
-        self::assertSame($two, $one->getNext());
         self::assertSame($two, $three->getPrev());
 
         self::assertNull($three->getNext());
@@ -159,7 +158,7 @@ class ElementHelperTest extends TestCase
     #[DataProvider('rootSourceDataProvider')]
     public function testRootSource(string $expected, string $sourceKey): void
     {
-        self::assertEquals($expected, ElementHelper::rootSourceKey($sourceKey));
+        self::assertSame($expected, ElementHelper::rootSourceKey($sourceKey));
     }
 
     public static function generateSlugDataProvider(): array

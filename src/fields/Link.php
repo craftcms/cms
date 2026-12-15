@@ -174,8 +174,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     public bool $showLabelField = false;
 
     /**
-     * @var string[] Attribute fields to show.
-     * @phpstan-var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'>
+     * @var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'> Attribute fields to show.
      * @since 5.6.0
      */
     public array $advancedFields = [];
@@ -384,7 +383,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
             $remainingTypes = Collection::make(self::types())
                 ->filter(fn($value, $key): bool => !isset($selectedTypes[$key]))
                 // and sort them by label, with URL at the top
-                ->sort(function(string $a, string $b) {
+                ->sort(function(string $a, string $b): int {
                     /** @var class-string<BaseLinkType> $a */
                     /** @var class-string<BaseLinkType> $b */
                     if ($a === UrlType::class) {
@@ -557,11 +556,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 'target' => (!empty($value['target']) && in_array('target', $this->advancedFields)) ? $value['target'] : null,
                 'title' => (!empty($value['title']) && in_array('title', $this->advancedFields)) ? $value['title'] : null,
                 'class' => (!empty($value['class']) && in_array('class', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $class) => Html::id($class), explode(' ', $value['class']))))
+                    ? (implode(' ', array_map(fn(string $class): string => Html::id($class), explode(' ', $value['class']))))
                     : null,
                 'id' => (!empty($value['id']) && in_array('id', $this->advancedFields)) ? Html::id($value['id']) : null,
                 'rel' => (!empty($value['rel']) && in_array('rel', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $rel) => Html::id($rel), explode(' ', $value['rel']))))
+                    ? (implode(' ', array_map(fn(string $rel): string => Html::id($rel), explode(' ', $value['rel']))))
                     : null,
                 'ariaLabel' => (!empty($value['ariaLabel']) && in_array('ariaLabel', $this->advancedFields)) ? $value['ariaLabel'] : null,
                 'download' => (!empty($value['download']) && in_array('download', $this->advancedFields)) ? (bool)$value['download'] : null,
@@ -903,7 +902,7 @@ JS;
                 Html::endTag('div');
         }
 
-        $pane = $this->showLabelField || !empty($this->advancedFields);
+        $pane = $this->showLabelField || $this->advancedFields !== [];
         $html =
             Html::beginTag('div', [
                 'id' => $id,
@@ -932,7 +931,7 @@ JS;
             ]);
         }
 
-        if (!empty($this->advancedFields)) {
+        if ($this->advancedFields !== []) {
             $html .=
                 Html::button(Craft::t('app', 'Advanced'), options: [
                     'class' => ['fieldtoggle', 'mb-0'],

@@ -79,10 +79,10 @@ class Announcements extends Component
         // Any enabled plugins?
         $pluginsService = Craft::$app->getPlugins();
         $enabledPluginHandles = array_map(
-            fn(PluginInterface $plugin) => $plugin->getHandle(),
+            fn(PluginInterface $plugin): string => $plugin->getHandle(),
             $pluginsService->getAllPlugins(),
         );
-        if (!empty($enabledPluginHandles)) {
+        if ($enabledPluginHandles !== []) {
             $query
                 ->addSelect(['pluginHandle' => 'p.handle'])
                 ->leftJoin(['p' => Table::PLUGINS], '[[p.id]] = [[a.pluginId]]')
@@ -122,7 +122,7 @@ class Announcements extends Component
      */
     public function markAsRead(array $ids): void
     {
-        if (empty($ids)) {
+        if ($ids === []) {
             return;
         }
 

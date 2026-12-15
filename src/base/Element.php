@@ -1401,7 +1401,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         $elements = static::indexElements($elementQuery, $sourceKey);
 
-        if (empty($elements) && !$includeContainer) {
+        if ($elements === [] && !$includeContainer) {
             // load-more request
             return '';
         }
@@ -1613,7 +1613,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         if (static::hasUris()) {
-            $attributes = array_merge($attributes, [
+            return array_merge($attributes, [
                 'link' => ['label' => Craft::t('app', 'Link'), 'icon' => 'world'],
                 'slug' => ['label' => Craft::t('app', 'Slug')],
                 'uri' => ['label' => Craft::t('app', 'URI')],
@@ -1689,11 +1689,11 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         $attributes = [
             'dateCreated' => [
                 'label' => Craft::t('app', 'Date Created'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P16D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P16D')),
             ],
             'dateUpdated' => [
                 'label' => Craft::t('app', 'Date Updated'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P15D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P15D')),
             ],
             'id' => [
                 'label' => Craft::t('app', 'ID'),
@@ -1706,10 +1706,10 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         ];
 
         if (static::hasUris()) {
-            $attributes = array_merge($attributes, [
+            return array_merge($attributes, [
                 'link' => [
                     'label' => Craft::t('app', 'Link'),
-                    'placeholder' => fn() => ElementHelper::linkAttributeHtml('#'),
+                    'placeholder' => fn(): string => ElementHelper::linkAttributeHtml('#'),
                 ],
                 'slug' => [
                     'label' => Craft::t('app', 'Slug'),
@@ -1717,7 +1717,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 ],
                 'uri' => [
                     'label' => Craft::t('app', 'URI'),
-                    'placeholder' => fn() => ElementHelper::uriAttributeHtml(Craft::t('app', 'link/to/something'), '#'),
+                    'placeholder' => fn(): string => ElementHelper::uriAttributeHtml(Craft::t('app', 'link/to/something'), '#'),
                 ],
             ]);
         }
@@ -1826,7 +1826,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         // If there were any matching fields, get the maps of each one that's included in at least one of the
         // source elements’ field layouts
-        if (!empty($fields)) {
+        if ($fields !== []) {
             $results = [];
             $fieldIds = [];
 
@@ -1846,7 +1846,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     })
                 );
 
-                if (empty($fieldSourceElements)) {
+                if ($fieldSourceElements === []) {
                     continue;
                 }
 
@@ -1914,7 +1914,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $children);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -1986,7 +1986,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $parents);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -2074,7 +2074,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             }
         }
 
-        if (!empty($fetchDataForIds)) {
+        if ($fetchDataForIds !== []) {
             // Get the structure data for these elements
             $selectColumns = ['structureId', 'elementId', 'lft', 'rgt'];
 
@@ -2110,7 +2110,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         // Map the source elements to themselves
         $map = [];
-        if (!empty($otherSiteIds)) {
+        if ($otherSiteIds !== []) {
             foreach ($sourceElements as $element) {
                 $map[] = [
                     'source' => $element->id,
@@ -2140,7 +2140,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapCurrentRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2170,7 +2170,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapDrafts(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2198,7 +2198,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2226,7 +2226,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapDraftCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2254,7 +2254,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private static function _mapRevisionCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = (new Query())
             ->select([
@@ -2649,7 +2649,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     public function __toString(): string
     {
         if (isset($this->title) && $this->title !== '') {
-            return (string)$this->title;
+            return $this->title;
         }
 
         if (!$this->id || $this->getIsUnpublishedDraft()) {
@@ -2764,14 +2764,8 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     public function propertyAllowedInSandbox(string $property): bool
     {
         // Allow field handles
-        if (
-            $this->hasEagerLoadedElements($property) ||
-            $this->fieldByHandle($property) !== null
-        ) {
-            return true;
-        }
-
-        return false;
+        return $this->hasEagerLoadedElements($property) ||
+            $this->fieldByHandle($property) !== null;
     }
 
     /**
@@ -2881,7 +2875,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn() => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn(): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }
@@ -2941,18 +2935,16 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         // Include custom fields, unless this is coming from Twig’s sandbox
         // (see https://github.com/craftcms/cms/issues/19004)
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, limit: 3);
-        if (!(
-            ($backtrace[2]['class'] ?? null) === SecurityChecker::class &&
-            $backtrace[2]['function'] === 'doEnsureToStringAllowed'
-        )) {
+        if (
+            ($backtrace[2]['class'] ?? null) !== SecurityChecker::class ||
+            $backtrace[2]['function'] !== 'doEnsureToStringAllowed'
+        ) {
             $fieldLayout = $this->getFieldLayout();
 
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFieldElements() as $layoutElement) {
                     $field = $layoutElement->getField();
-                    if (!isset($attributes[$field->handle])) {
-                        $attributes[$field->handle] = $this->getFieldValue($field->handle);
-                    }
+                    $attributes[$field->handle] ??= $this->getFieldValue($field->handle);
                 }
             }
         }
@@ -3032,7 +3024,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             ['title'],
             'required',
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
-            'when' => fn() => $this->shouldValidateTitle(),
+            'when' => fn(): bool => $this->shouldValidateTitle(),
         ];
         $rules[] = [
             ['title'],
@@ -3204,7 +3196,6 @@ abstract class Element extends Component implements ElementInterface, AllowableI
      */
     public function validateCustomFieldAttribute(string $attribute, ?array $params = null): void
     {
-        /** @var array|null $params */
         [$field, $method, $fieldParams] = $params;
 
         if (is_string($method) && !is_callable($method)) {
@@ -3364,15 +3355,13 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         // Just fetch that one value ourselves
-        if (!isset($this->_canonicalUid)) {
-            $this->_canonicalUid = static::find()
-                ->id($this->_canonicalId)
-                ->site('*')
-                ->status(null)
-                ->ignorePlaceholders()
-                ->select(['elements.uid'])
-                ->scalar();
-        }
+        $this->_canonicalUid ??= static::find()
+            ->id($this->_canonicalId)
+            ->site('*')
+            ->status(null)
+            ->ignorePlaceholders()
+            ->select(['elements.uid'])
+            ->scalar();
 
         return $this->_canonicalUid;
     }
@@ -3418,9 +3407,10 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             return;
         }
 
-        // Update any attributes that were modified upstream
+        // Update any attributes that were modified upstream.
+        // Older entry revisions can have `id` recorded as changed, but the derivative must keep its own ID.
         foreach ($this->getOutdatedAttributes() as $attribute) {
-            if (!$this->isAttributeModified($attribute)) {
+            if ($attribute !== 'id' && !$this->isAttributeModified($attribute)) {
                 $this->$attribute = $canonical->$attribute;
             }
         }
@@ -3655,6 +3645,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     public function getUiLabelPath(): array
     {
@@ -4029,7 +4020,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     : Craft::t('app', 'Save and continue editing'),
                 'redirect' => '{cpEditUrl}',
                 'params' => array_filter([
-                    'redirectParams' => !empty($redirectParams) ? Json::encode($redirectParams) : null,
+                    'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                 ]),
                 'shortcut' => true,
                 'retainScroll' => true,
@@ -4075,7 +4066,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     'params' => [
                         'asUnpublishedDraft' => true,
                         'deleteProvisionalDraft' => true,
-                        'redirectParams' => !empty($redirectParams) ? Json::encode($redirectParams) : null,
+                        'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                     ],
                 ];
             }
@@ -4109,7 +4100,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $items = [
             ...$this->safeActionMenuItems(),
-            ...array_map(fn(array $item) => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
+            ...array_map(fn(array $item): array => $item + ['destructive' => true], $this->destructiveActionMenuItems()),
         ];
 
         // Fire a 'defineActionMenuItems' event
@@ -4454,9 +4445,7 @@ JS,
                 continue;
             }
             $previewTarget['url'] = UrlHelper::siteUrl($previewTarget['url'], siteId: $this->siteId);
-            if (!isset($previewTarget['refresh'])) {
-                $previewTarget['refresh'] = true;
-            }
+            $previewTarget['refresh'] ??= true;
             $normalized[] = $previewTarget;
         }
 
@@ -4593,7 +4582,6 @@ JS,
     /**
      * Returns whether the element’s thumbnail is potentially animated.
      *
-     * @return boolean
      * @since 5.7.0
      */
     protected function couldHaveAnimatedThumb(): bool
@@ -4606,9 +4594,7 @@ JS,
      */
     public function getEnabledForSite(?int $siteId = null): ?bool
     {
-        if ($siteId === null) {
-            $siteId = $this->siteId;
-        }
+        $siteId ??= $this->siteId;
         if (is_array($this->_enabledForSite)) {
             return $this->_enabledForSite[$siteId] ?? ($siteId == $this->siteId ? true : null);
         }
@@ -4840,9 +4826,7 @@ JS,
      */
     protected function hasNewParent(): bool
     {
-        if (!isset($this->_hasNewParent)) {
-            $this->_hasNewParent = $this->_checkForNewParent();
-        }
+        $this->_hasNewParent ??= $this->_checkForNewParent();
 
         return $this->_hasNewParent;
     }
@@ -4992,9 +4976,7 @@ JS,
             $query->status(null);
             $this->_prevSibling = $query->one();
 
-            if (!isset($this->_prevSibling)) {
-                $this->_prevSibling = false;
-            }
+            $this->_prevSibling ??= false;
         }
 
         return $this->_prevSibling ?: null;
@@ -5014,9 +4996,7 @@ JS,
             $query->status(null);
             $this->_nextSibling = $query->one();
 
-            if (!isset($this->_nextSibling)) {
-                $this->_nextSibling = false;
-            }
+            $this->_nextSibling ??= false;
         }
 
         return $this->_nextSibling ?: null;
@@ -5083,7 +5063,7 @@ JS,
     public function isSiblingOf(ElementInterface $element): bool
     {
         if ($this->root == $element->root && isset($this->level) && $this->level == $element->level) {
-            if ($this->level == 1 || $this->isPrevSiblingOf($element) || $this->isNextSiblingOf($element)) {
+            if ($this->level === 1 || $this->isPrevSiblingOf($element) || $this->isNextSiblingOf($element)) {
                 return true;
             }
 
@@ -5228,16 +5208,14 @@ JS,
             return [];
         }
 
-        if (!isset($this->_modifiedAttributes)) {
-            $this->_modifiedAttributes = array_flip((new Query())
-                ->select(['attribute'])
-                ->from([Table::CHANGEDATTRIBUTES])
-                ->where([
-                    'elementId' => $this->id,
-                    'siteId' => $this->siteId,
-                ])
-                ->column());
-        }
+        $this->_modifiedAttributes ??= array_flip((new Query())
+            ->select(['attribute'])
+            ->from([Table::CHANGEDATTRIBUTES])
+            ->where([
+                'elementId' => $this->id,
+                'siteId' => $this->siteId,
+            ])
+            ->column());
 
         return $this->_modifiedAttributes;
     }
@@ -5266,7 +5244,7 @@ JS,
      */
     public function setDirtyAttributes(array $names, bool $merge = true): void
     {
-        if ($merge && !empty($this->_dirtyAttributes)) {
+        if ($merge && $this->_dirtyAttributes !== []) {
             $this->_dirtyAttributes = array_merge($this->_dirtyAttributes, array_flip($names));
         } else {
             $this->_dirtyAttributes = array_flip($names);
@@ -5559,7 +5537,7 @@ JS,
     public function getDirtyFields(): array
     {
         if ($this->_allDirty()) {
-            return array_map(fn(FieldInterface $field) => $field->handle, $this->fieldLayoutFields());
+            return array_map(fn(FieldInterface $field): ?string => $field->handle, $this->fieldLayoutFields());
         }
 
         return array_keys($this->_dirtyFields);
@@ -5570,7 +5548,7 @@ JS,
      */
     public function setDirtyFields(array $fieldHandles, bool $merge = true): void
     {
-        if ($merge && !empty($this->_dirtyFields)) {
+        if ($merge && $this->_dirtyFields !== []) {
             $this->_dirtyFields = array_merge($this->_dirtyFields, array_flip($fieldHandles));
         } else {
             $this->_dirtyFields = array_flip($fieldHandles);
@@ -5589,7 +5567,7 @@ JS,
         $uids = array_flip($uids);
         $handles = [];
 
-        if (!empty($uids)) {
+        if ($uids !== []) {
             foreach ($this->getFieldLayout()->getCustomFieldElements() as $layoutElement) {
                 if (isset($uids[$layoutElement->uid])) {
                     $handles[$layoutElement->attribute()] = true;
@@ -5729,7 +5707,10 @@ JS,
     public function addInvalidNestedElementIds(array $ids): void
     {
         foreach ($ids as $id) {
-            $this->_invalidNestedElementIds[$id] = true;
+            // Unsaved nested elements have no ID for the control panel to flag.
+            if ($id) {
+                $this->_invalidNestedElementIds[$id] = true;
+            }
         }
     }
 
@@ -6319,7 +6300,7 @@ JS,
      * Find field instance that matches the instance UID from another layout.
      *
      */
-    private function _getFieldFromAlternativeLayouts($layoutElementUid): ?FieldInterface
+    private function _getFieldFromAlternativeLayouts(string $layoutElementUid): ?FieldInterface
     {
         $currentLayout = $this->getFieldLayout();
 
@@ -6522,10 +6503,10 @@ JS,
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
-        $propSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
-        $addlEditableSites = array_values(array_filter($supportedSites, fn($site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
+        $addlEditableSites = array_values(array_filter($supportedSites, fn(array $site): bool => !$site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));
 
         if (count($supportedSites) > 1) {
             $expandStatusBtn = (count($propEditableSiteIds) > 1 || $addlEditableSites)
@@ -6792,8 +6773,8 @@ JS,
         $formatter = Craft::$app->getFormatter();
 
         return array_merge([
-            Craft::t('app', 'ID') => fn() => $this->id ?? false,
-            Craft::t('app', 'Status') => function() {
+            Craft::t('app', 'ID') => fn(): int|false => $this->id ?? false,
+            Craft::t('app', 'Status') => function(): false|string {
                 if (!static::hasStatuses()) {
                     return false;
                 }
@@ -6955,9 +6936,7 @@ JS,
                     $sourceSiteIds[$field->id] = $localizeRelations ? $this->siteId : null;
                     $relationData[$field->id] ??= [];
                     foreach ($field->getRelationTargetIds($this) as $targetId) {
-                        if (!isset($relationData[$field->id][$targetId])) {
-                            $relationData[$field->id][$targetId] = count($relationData[$field->id]) + 1;
-                        }
+                        $relationData[$field->id][$targetId] ??= count($relationData[$field->id]) + 1;
                     }
                 }
             } else {
@@ -7013,7 +6992,7 @@ JS,
             }
         }
 
-        if (empty($updateCommands) && empty($deleteIds) && empty($relationData)) {
+        if ($updateCommands === [] && $deleteIds === [] && $relationData === []) {
             // Nothing to do here
             return;
         }
@@ -7040,7 +7019,7 @@ JS,
                 Db::batchInsert(Table::RELATIONS, ['fieldId', 'sourceId', 'sourceSiteId', 'targetId', 'sortOrder'], $values, $db);
             }
 
-            if (!empty($deleteIds)) {
+            if ($deleteIds !== []) {
                 Db::delete(Table::RELATIONS, [
                     'id' => $deleteIds,
                 ], [], $db);
@@ -7427,7 +7406,7 @@ JS,
             $variables = $event->variables;
         }
 
-        if (!empty($templates)) {
+        if ($templates !== []) {
             $view = Craft::$app->getView();
             foreach (Arr::sort($templates, 'priority') as $template) {
                 if ($view->doesTemplateExist($template['template'], View::TEMPLATE_MODE_SITE)) {

@@ -135,7 +135,7 @@ class App
             $value = static::normalizeValue($env);
             if (is_string($value)) {
                 // parse nested variables
-                $value = self::parseNestedEnv($value);
+                return self::parseNestedEnv($value);
             }
             return $value;
         }
@@ -149,7 +149,7 @@ class App
 
     private static function parseNestedEnv(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m) => static::env($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m): mixed => static::env($m[1]), $value);
     }
 
     /**
@@ -164,7 +164,7 @@ class App
      *
      * @param class-string $class The class name
      * @param string|null $envPrefix The environment variable name prefix
-     * @phpstan-return array<string, mixed>
+     * @return array<string, mixed>
      * @since 4.0.0
      */
     public static function envConfig(string $class, ?string $envPrefix = null): array
@@ -247,14 +247,14 @@ class App
 
             // the value could itself reference an alias (e.g. `@root/storage/rebrand`)
             if (str_starts_with($result, '@')) {
-                $result = Craft::getAlias($result, false) ?: $result;
+                return Craft::getAlias($result, false) ?: $result;
             }
 
             return $result;
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function($m) {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function(array $m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -277,7 +277,7 @@ class App
         $value = str_replace('__EMPTY__', '', $value);
 
         if (str_starts_with($value, '@')) {
-            $value = Craft::getAlias($value, false) ?: $value;
+            return Craft::getAlias($value, false) ?: $value;
         }
 
         return $value;
@@ -540,8 +540,8 @@ class App
 
         // Return the highest version
         preg_match_all("/$versionPattern/i", $version, $matches, PREG_SET_ORDER);
-        $versions = array_map(fn(array $match) => $match[0], $matches);
-        usort($versions, fn($a, $b) => match (true) {
+        $versions = array_map(fn(array $match): string => $match[0], $matches);
+        usort($versions, fn($a, $b): int => match (true) {
             version_compare($a, $b, '<') => 1,
             version_compare($a, $b, '>') => -1,
             default => 0,
@@ -637,7 +637,7 @@ class App
 
             // Parse ${ENV_VAR}s
             try {
-                $path = preg_replace_callback('/\$\{(.*?)\}/', function($match) {
+                $path = preg_replace_callback('/\$\{(.*?)\}/', function(array $match) {
                     $env = App::env($match[1]);
                     if ($env === false) {
                         throw new InvalidValueException();
@@ -745,13 +745,7 @@ class App
 
         // ini_set can return false or an empty string depending on your php version / FastCGI.
         // If ini_set has been disabled in php.ini, the value will be null because of our muted error handler
-        return (
-            /** @phpstan-ignore-next-line */
-            $result !== null &&
-            $result !== false &&
-            $result !== '' &&
-            $result !== $newValue
-        );
+        return !in_array($result, [null, false, '', $newValue], true);
     }
 
     /**
@@ -815,9 +809,7 @@ class App
     public static function silence(Closure|string $callable, ?int $mask = null): mixed
     {
         // loosely based on Composer\Util\Silencer
-        if (!isset($mask)) {
-            $mask = E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED | E_STRICT;
-        }
+        $mask ??= E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED | E_STRICT;
 
         $old = error_reporting();
         error_reporting($old & ~$mask);
@@ -827,9 +819,8 @@ class App
             if ($returnType instanceof ReflectionNamedType && $returnType->getName() === 'void') {
                 $callable();
                 return null;
-            } else {
-                return $callable();
             }
+            return $callable();
         } finally {
             error_reporting($old);
         }
@@ -1045,9 +1036,7 @@ class App
      */
     public static function dbConfig(?DbConfig $dbConfig = null): array
     {
-        if ($dbConfig === null) {
-            $dbConfig = Craft::$app->getConfig()->getDb();
-        }
+        $dbConfig ??= Craft::$app->getConfig()->getDb();
 
         $driver = $dbConfig->dsn ? Db::parseDsn($dbConfig->dsn, 'driver') : Connection::DRIVER_MYSQL;
 
@@ -1108,14 +1097,12 @@ class App
      * Returns the `mailer` component config.
      *
      * @param MailSettings|null $settings The system mail settings
-     * @phpstan-return array{class:class-string<Mailer>}
+     * @return array{class:class-string<Mailer>}
      * @since 3.0.18
      */
     public static function mailerConfig(?MailSettings $settings = null): array
     {
-        if ($settings === null) {
-            $settings = static::mailSettings();
-        }
+        $settings ??= static::mailSettings();
 
         try {
             $adapter = MailerHelper::createTransportAdapter($settings->transportType, $settings->transportSettings);
@@ -1428,7 +1415,7 @@ class App
             $isCraft = $handle === 'craft';
             if ($isCraft) {
                 $name = 'Craft';
-                $editions = array_map(fn(CmsEdition $edition) => $edition->handle(), CmsEdition::cases());
+                $editions = array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
                 $currentEdition = Craft::$app->edition->handle();
                 $currentEditionName = Craft::$app->edition->name;
                 $licensedEdition = isset($licenseInfo['edition']) ? CmsEdition::fromHandle($licenseInfo['edition']) : CmsEdition::Solo;
@@ -1598,10 +1585,11 @@ class App
      * Returns a hash of the given licensing issues.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public static function licensingIssuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn($issue) => Json::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn(array $issue) => Json::encode($issue[2]), $issues);
         sort($resolveItems);
         return md5(implode('', $resolveItems));
     }

@@ -195,14 +195,14 @@ class UsersController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['send-password-reset-email'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn() => IpRateLimitIdentity::createDefault('reset-password'),
+                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
             ],
             'loginRateLimiter' => [
                 'class' => RateLimiter::class,
                 'only' => ['login'],
                 'enableRateLimitHeaders' => false,
                 // only count login attempts, not login page requests
-                'user' => fn() => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
+                'user' => fn(): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
             ],
         ];
     }
@@ -497,7 +497,7 @@ class UsersController extends Controller
         $url = $user->can('accessCp') ? UrlHelper::cpUrl() : UrlHelper::siteUrl();
         $url = UrlHelper::urlWithToken($url, $token);
 
-        return $this->asJson(compact('url'));
+        return $this->asJson(['url' => $url]);
     }
 
     /**
@@ -732,7 +732,7 @@ class UsersController extends Controller
             $this->_randomlyDelayResponse();
 
             if (!empty($errors)) {
-                $list = implode("\n", array_map(fn(string $error) => sprintf('- %s', $error), $errors));
+                $list = implode("\n", array_map(fn(string $error): string => sprintf('- %s', $error), $errors));
                 Craft::warning(sprintf("Password reset email not sent:\n%s", $list), __METHOD__);
                 $errors = [];
             }
@@ -1215,7 +1215,7 @@ class UsersController extends Controller
          */
         $response = $this->asEditUserScreen($user, self::SCREEN_ADDRESSES);
 
-        $response->contentHtml(function() use ($user) {
+        $response->contentHtml(function() use ($user): string {
             $canEditUsers = Craft::$app->getUser()->checkPermission('editUsers');
             $config = [
                 'showInGrid' => true,
@@ -1254,7 +1254,7 @@ class UsersController extends Controller
         $response->action('users/save-permissions');
         $response->contentTemplate('users/_permissions', [
             'user' => $user,
-            'currentGroupIds' => array_map(fn(UserGroup $group) => $group->id, $user->getGroups()),
+            'currentGroupIds' => array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups()),
         ]);
 
         if (!$user->getIsCredentialed() && $user->username && static::currentUser()->can('moderateUsers')) {
@@ -1384,11 +1384,11 @@ class UsersController extends Controller
         $timeZoneAbbr = $timeZone ? DateTimeHelper::timeZoneAbbreviation(App::parseEnv($timeZone)) : 'UTC';
 
         $response->action('users/save-preferences');
-        $response->contentTemplate('users/_preferences', compact(
-            'userLanguage',
-            'userLocale',
-            'timeZoneAbbr',
-        ));
+        $response->contentTemplate('users/_preferences', [
+            'userLanguage' => $userLanguage,
+            'userLocale' => $userLocale,
+            'timeZoneAbbr' => $timeZoneAbbr,
+        ]);
 
         return $response;
     }
@@ -1459,7 +1459,7 @@ class UsersController extends Controller
         $this->getView()->registerAssetBundle(AuthMethodSetupAsset::class);
 
         $response->action('users/save-password');
-        $response->contentTemplate('users/_password', compact('user'));
+        $response->contentTemplate('users/_password', ['user' => $user]);
 
         return $response;
     }
@@ -1644,10 +1644,10 @@ JS, ['users/token-modal']);
         if ($error = $this->tokenNameError($name)) {
             $errors['name'][] = $error;
         }
-        if (!$scopes) {
+        if ($scopes === []) {
             $errors['scopes'][] = Craft::t('app', 'Choose at least one scope.');
         }
-        if ($errors) {
+        if ($errors !== []) {
             return $this->asFailure(Craft::t('app', 'Couldn’t create the token.'), ['errors' => $errors]);
         }
 
@@ -2804,7 +2804,7 @@ JS, ['users/token-modal']);
             ]);
         }
 
-        return $this->renderTemplate('login.twig', compact('authFormData'), View::TEMPLATE_MODE_CP);
+        return $this->renderTemplate('login.twig', ['authFormData' => $authFormData], View::TEMPLATE_MODE_CP);
     }
 
     /**
@@ -3076,7 +3076,7 @@ JS, ['users/token-modal']);
         $allGroups = ArrayHelper::index(Craft::$app->getUserGroups()->getAllGroups(), 'id');
 
         // See if there are any new groups in here
-        $oldGroupIds = array_map(fn(UserGroup $group) => $group->id, $user->getGroups());
+        $oldGroupIds = array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups());
         $hasNewGroups = false;
         $newGroups = [];
 

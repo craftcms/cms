@@ -58,7 +58,7 @@ abstract class BaseTextLinkType extends BaseLinkType
             $value = StringHelper::removeLeft($value, $prefix);
         }
         if (preg_match('/^[^\/]+\/$/', $value)) {
-            $value = rtrim($value, '/');
+            return rtrim($value, '/');
         }
         return $value;
     }
@@ -146,7 +146,7 @@ JS, [
      */
     protected function pattern(): string
     {
-        $prefixes = array_map(fn(string $prefix) => preg_quote($prefix, '/'), (array)$this->urlPrefix());
+        $prefixes = array_map(fn(string $prefix): string => preg_quote($prefix, '/'), (array)$this->urlPrefix());
         return sprintf('^(%s)', implode('|', $prefixes));
     }
 }

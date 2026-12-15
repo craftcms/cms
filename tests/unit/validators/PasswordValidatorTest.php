@@ -30,11 +30,8 @@ class PasswordValidatorTest extends TestCase
 
     protected ExampleModel $model;
 
-    /**
-     * @param string|null $currentPass
-     */
     #[DataProvider('passwordValidationDataProvider')]
-    public function testValidation(string $inputValue, bool $mustValidate, string $currentPass = null): void
+    public function testValidation(string $inputValue, bool $mustValidate, ?string $currentPass = null): void
     {
         $this->model->exampleParam = $inputValue;
 

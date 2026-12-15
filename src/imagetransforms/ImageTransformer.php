@@ -290,7 +290,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
 
         // Delete any invalid indexes
-        if (!empty($invalidIndexIds)) {
+        if ($invalidIndexIds !== []) {
             Db::delete(Table::IMAGETRANSFORMINDEX, [
                 'id' => $invalidIndexIds,
             ], [], Craft::$app->getImageTransforms()->db);
@@ -566,6 +566,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
      *
      * @param array|Asset $asset The asset object or a raw database result
      * @return bool Whether the index result is still valid
+     * @param array<string, mixed> $result
      */
     protected function validateTransformIndexResult(array $result, ImageTransform $transform, array|Asset $asset): bool
     {
@@ -586,11 +587,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
 
         // If the named transform's dimensions have changed since the time the index was created, it's no longer valid
-        if ($result['dateIndexed'] < Db::prepareDateForDb($transform->parameterChangeTime)) {
-            return false;
-        }
-
-        return true;
+        return $result['dateIndexed'] >= Db::prepareDateForDb($transform->parameterChangeTime);
     }
 
     /**

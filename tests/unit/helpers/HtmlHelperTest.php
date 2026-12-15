@@ -52,6 +52,9 @@ class HtmlHelperTest extends TestCase
         }
     }
 
+    /**
+     * @param array<string, mixed> $info
+     */
     private function _normalizeParseTagInfo(array $info): array
     {
         if ($info['type'] === 'text') {
@@ -121,7 +124,7 @@ class HtmlHelperTest extends TestCase
         if ($expected) {
             self::assertSame($expected, Html::id($id));
         } else {
-            self::assertEquals(10, strlen(Html::id($id)));
+            self::assertSame(10, strlen(Html::id($id)));
         }
     }
 
@@ -424,7 +427,7 @@ class HtmlHelperTest extends TestCase
             ],
             [
                 null,
-                fn() => null,
+                fn(): null => null,
             ],
             [
                 '',

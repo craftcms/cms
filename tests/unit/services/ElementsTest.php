@@ -12,6 +12,7 @@ namespace crafttests\unit\services;
 
 use Closure;
 use Codeception\Attribute\DataProvider;
+use Codeception\Stub;
 use Craft;
 use craft\base\Element;
 use craft\base\Field;
@@ -19,6 +20,7 @@ use craft\base\Model;
 use craft\db\Query;
 use craft\db\Table;
 use craft\elements\Asset;
+use craft\elements\db\EntryQuery;
 use craft\elements\Entry;
 use craft\elements\GlobalSet;
 use craft\elements\User;
@@ -52,6 +54,8 @@ use ReflectionMethod;
 use RuntimeException;
 use yii\base\Behavior;
 use yii\base\Event;
+use yii\base\Exception;
+use yii\log\Logger;
 
 /**
  * Unit tests for the config service
@@ -309,7 +313,7 @@ class ElementsTest extends TestCase
         $tab->setLayout($fieldLayout);
         $tab->setElements([
             ...$leadingElements,
-            ...array_map(fn($field): CustomField => new CustomField($field), $fields),
+            ...array_map(fn(\craft\base\FieldInterface $field): CustomField => new CustomField($field), $fields),
         ]);
         $fieldLayout->setTabs([$tab]);
         return $fieldLayout;
@@ -340,7 +344,7 @@ class ElementsTest extends TestCase
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e) => $e->getFieldValue('blockText'), $nested));
+        self::assertSame(['First', 'Second', 'Third'], array_map(fn(Entry $e): mixed => $e->getFieldValue('blockText'), $nested));
 
         // Move "Third" to the front
         $this->elements->reorderNestedElements($owner, $owner->getFieldValue('reorderTestMatrix'), [$nested[2]->id], 0);
@@ -351,7 +355,7 @@ class ElementsTest extends TestCase
             ->status(null)
             ->orderBy(['elements_owners.sortOrder' => SORT_ASC])
             ->all();
-        self::assertSame(['Third', 'First', 'Second'], array_map(fn(Entry $e) => $e->getFieldValue('blockText'), $reordered));
+        self::assertSame(['Third', 'First', 'Second'], array_map(fn(Entry $e): mixed => $e->getFieldValue('blockText'), $reordered));
     }
 
     public function testEntrySidebarSitesPane(): void
@@ -381,7 +385,7 @@ class ElementsTest extends TestCase
 
             // The Status pane should still be available
             $statusFieldHtml = new ReflectionMethod(Entry::class, 'statusFieldHtml');
-            self::assertStringContainsString('expand-status-btn', $statusFieldHtml->invoke($entry));
+            self::assertStringContainsString('expand-status-btn', (string) $statusFieldHtml->invoke($entry));
 
             // Element types that customize the Status pane should keep it
             $customEntry = new class() extends Entry {
@@ -521,7 +525,7 @@ class ElementsTest extends TestCase
             $siteSettingsIds = $siteRowQuery->column();
 
             $entry = $leaveEntry($entry);
-            $query = fn() => Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null);
+            $query = fn(): EntryQuery => Entry::find()->id($entry->id)->status(null)->archived($entry->archived)->trashed(null);
             $this->elements->propagateElements($query(), 1000);
             $job = new PropagateElements(['elementType' => Entry::class, 'siteId' => 1000]);
             (new ReflectionMethod($job, 'processItem'))->invoke($job, $query()->one());
@@ -759,6 +763,148 @@ class ElementsTest extends TestCase
                 'pages/child',
                 'pages/child/grandchild',
             ], $uris());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testDeleteRemembersParentAfterDescendantsAreDeleted(): void
+    {
+        $section = new Section([
+            'name' => 'Delete Parent Test Pages',
+            'handle' => 'deleteParentTestPages',
+            'type' => Section::TYPE_STRUCTURE,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => Craft::$app->getSites()->getPrimarySite()->id,
+                'enabledByDefault' => true,
+                'hasUrls' => false,
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $ids = [];
+            $parentId = null;
+            foreach (['parent', 'child', 'grandchild'] as $slug) {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = $slug;
+                $entry->setParentId($parentId);
+                self::assertTrue($this->elements->saveElement($entry));
+                $ids[$slug] = $parentId = $entry->id;
+            }
+
+            // Archived entries can be deleted too, and must still remember their parent
+            $child = Entry::find()->id($ids['child'])->status(null)->one();
+            $child->archived = true;
+            self::assertTrue($this->elements->saveElement($child));
+
+            // Load the entries before deleting any of them, as the Delete action does
+            $entries = Entry::find()->id($ids)->status(null)->indexBy('id')->all() +
+                Entry::find()->id($ids['child'])->status(null)->archived()->indexBy('id')->all();
+
+            self::assertTrue($this->elements->deleteElement($entries[$ids['grandchild']]));
+            self::assertTrue($this->elements->deleteElement($entries[$ids['child']]));
+
+            self::assertSame($ids['parent'], (int)(new Query())
+                ->select(['parentId'])
+                ->from(Table::ENTRIES)
+                ->where(['id' => $ids['child']])
+                ->scalar());
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
+    public function testRestoreThrowsAndRollsBackWhenAnotherSiteFailsEssentialValidation(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Restore Validation Test',
+            'handle' => 'restoreValidationTest',
+            'type' => Section::TYPE_CHANNEL,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings([
+                'siteId' => $primarySiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => 'valid/{slug}',
+            ]),
+            new Section_SiteSettings([
+                'siteId' => $otherSiteId,
+                'enabledByDefault' => true,
+                'hasUrls' => true,
+                'uriFormat' => 'valid/{slug}',
+            ]),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $validEntry = new Entry();
+            $validEntry->sectionId = $this->section->id;
+            $validEntry->typeId = $this->ownerEntryType->id;
+            $validEntry->title = 'Valid';
+            self::assertTrue($this->elements->saveElement($validEntry));
+
+            $entry = new Entry();
+            $entry->sectionId = $section->id;
+            $entry->typeId = $this->ownerEntryType->id;
+            $entry->title = 'Invalid';
+            self::assertTrue($this->elements->saveElement($entry));
+
+            self::assertTrue($this->elements->deleteElement($validEntry));
+            self::assertTrue($this->elements->deleteElement($entry));
+
+            Db::update(Table::SECTIONS_SITES, ['uriFormat' => 'invalid uri/{slug}'], [
+                'sectionId' => $section->id,
+                'siteId' => $otherSiteId,
+            ]);
+            Craft::$app->getEntries()->reset();
+
+            $warnings = [];
+            $logger = Craft::getLogger();
+            Craft::setLogger(Stub::make(Logger::class, [
+                'log' => function($message) use (&$warnings): void {
+                    if (is_string($message) && str_starts_with($message, 'Unable to restore element')) {
+                        $warnings[] = $message;
+                    }
+                },
+            ]));
+
+            try {
+                $this->elements->restoreElements([
+                    Entry::find()->id($validEntry->id)->trashed()->status(null)->one(),
+                    Entry::find()->id($entry->id)->siteId($primarySiteId)->trashed()->status(null)->one(),
+                ]);
+                self::fail('Restoring the entry should have thrown.');
+            } catch (Exception $e) {
+                self::assertSame("Element $entry->id doesn't pass essential validation for site $otherSiteId.", $e->getMessage());
+            } finally {
+                Craft::setLogger($logger);
+            }
+
+            self::assertCount(1, $warnings);
+            self::assertStringStartsWith("Unable to restore element $entry->id: doesn't pass essential validation for site $otherSiteId:", $warnings[0]);
+            self::assertStringContainsString('is not a valid URI', $warnings[0]);
+
+            $dateDeleted = (new Query())
+                ->select(['dateDeleted'])
+                ->from(Table::ELEMENTS)
+                ->where(['id' => [$validEntry->id, $entry->id]])
+                ->column();
+            self::assertCount(2, $dateDeleted);
+            self::assertNotContains(null, $dateDeleted);
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
         }
@@ -1093,7 +1239,7 @@ class ElementsTest extends TestCase
                 'propagationMethod' => PropagationMethod::All,
             ]);
             $section->setEntryTypes([$this->ownerEntryType]);
-            $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+            $section->setSiteSettings(array_map(fn(int $siteId): Section_SiteSettings => new Section_SiteSettings([
                 'siteId' => $siteId,
                 'enabledByDefault' => true,
                 'hasUrls' => true,

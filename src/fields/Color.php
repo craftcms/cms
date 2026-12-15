@@ -74,8 +74,7 @@ class Color extends Field implements
     }
 
     /**
-     * @var array Color palette
-     * @phpstan-var array{color:string,label:string|null,default:bool|null}[]
+     * @var array{color:string,label:string|null,default:bool|null}[] Color palette
      * @since 5.6.0
      */
     public array $palette = [];
@@ -115,7 +114,7 @@ class Color extends Field implements
 
         if (isset($config['palette'])) {
             $config['palette'] = array_map(
-                fn(array $color) => [
+                fn(array $color): array => [
                     'color' => $color['color'] ? ColorValidator::normalizeColor($color['color']) : null,
                 ] + $color,
                 $config['palette']
@@ -166,7 +165,7 @@ class Color extends Field implements
      */
     public function setDefaultValue(?string $defaultColor): void
     {
-        $this->palette = Arr::map($this->palette, fn(array $color) => ['default' => false] + $color);
+        $this->palette = Arr::map($this->palette, fn(array $color): array => ['default' => false] + $color);
 
         if ($defaultColor) {
             $defaultColor = ColorValidator::normalizeColor($defaultColor);
@@ -188,7 +187,7 @@ class Color extends Field implements
      */
     public function getPresets(): array
     {
-        return array_values(array_filter(array_map(fn(array $color) => $color['color'], $this->palette)));
+        return array_values(array_filter(array_map(fn(array $color): string => $color['color'], $this->palette)));
     }
 
     /**
@@ -400,7 +399,7 @@ class Color extends Field implements
     {
         $id = $this->getInputId();
 
-        if (empty($this->palette)) {
+        if ($this->palette === []) {
             return Cp::colorHtml([
                 'id' => $id,
                 'describedBy' => $this->describedBy,
@@ -562,7 +561,7 @@ class Color extends Field implements
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
-            if (empty($this->palette)) {
+            if ($this->palette === []) {
                 $value = new ColorData(sprintf('#%06X', mt_rand(0, 0xFFFFFF)));
             } else {
                 $example = $this->palette[array_rand($this->palette)];

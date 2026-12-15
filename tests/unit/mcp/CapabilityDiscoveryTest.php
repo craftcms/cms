@@ -87,7 +87,8 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertSame(['plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
 
         $this->app->identity->admin = true;
-        self::assertSame(['plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
+        $toolNames = $this->toolNames($this->discovery->discover(__DIR__, []));
+        self::assertSame(['plugin_edit', 'plugin_read'], $toolNames);
 
         $this->config->allowAdminChanges = true;
         self::assertSame(['plugin_configure', 'plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
@@ -204,7 +205,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     private function toolNames(DiscoveryState $state): array
     {
-        $names = array_map(static fn($reference) => $reference->tool->name, array_values($state->getTools()));
+        $names = array_map(static fn($reference): string => $reference->tool->name, array_values($state->getTools()));
         sort($names);
         return $names;
     }
@@ -228,7 +229,7 @@ class DiscoveryTestApplication extends Application
     public function getUser(): object
     {
         return new class($this->identity) {
-            public function __construct(private User $identity)
+            public function __construct(private readonly User $identity)
             {
             }
             public function getIdentity(): User

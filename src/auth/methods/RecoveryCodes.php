@@ -204,7 +204,7 @@ JS, [$containerId]);
         [$codes] = $this->getRecoveryCodes();
 
         if (!empty($codes)) {
-            $codes = array_map(fn(string|false $c) => $c === $code ? false : $c, $codes);
+            $codes = array_map(fn(string|false $c): string|false => $c === $code ? false : $c, $codes);
             $this->storeRecoveryCodes($codes);
         }
     }

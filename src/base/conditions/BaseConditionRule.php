@@ -90,9 +90,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     {
         parent::init();
 
-        if (!isset($this->uid)) {
-            $this->uid = StringHelper::UUID();
-        }
+        $this->uid ??= StringHelper::UUID();
     }
 
     /**
@@ -125,7 +123,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
     public function getConfig(): array
     {
         $config = [
-            'class' => $this::class,
+            'class' => static::class,
             'uid' => $this->uid,
         ];
 
@@ -217,7 +215,7 @@ abstract class BaseConditionRule extends Component implements ConditionRuleInter
             [['uid', 'condition'], 'safe'],
             [
                 ['operator'],
-                fn() => in_array($this->operator, $this->operators(), true),
+                fn(): bool => in_array($this->operator, $this->operators(), true),
             ],
         ];
     }

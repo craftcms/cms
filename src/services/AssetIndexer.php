@@ -89,6 +89,7 @@ class AssetIndexer extends Component
      * Return a list of currently active indexing sessions.
      *
      * @since 4.0.0
+     * @return \craft\models\AssetIndexingSession[]
      */
     public function getExistingIndexingSessions(): array
     {
@@ -139,6 +140,7 @@ class AssetIndexer extends Component
      * Start an indexing session for an array of volumes. If first element of array is "all", all volumes wil be indexed.
      *
      * @since 4.0.0
+     * @param array<int, mixed> $volumes
      */
     public function startIndexingSession(array $volumes, bool $cacheRemoteImages = true, bool $listEmptyFolders = false): AssetIndexingSession
     {
@@ -380,8 +382,7 @@ class AssetIndexer extends Component
     /**
      * Get missing entries after an indexing session.
      *
-     * @return array with `files` and `folders` keys, containing missing entries.
-     * @phpstan-return array{folders:array<int,string>,files:array<int,string>}
+     * @return array{folders:array<int,string>,files:array<int,string>} with `files` and `folders` keys, containing missing entries.
      * @throws AssetException
      * @since 4.0.0
      */
@@ -469,7 +470,7 @@ class AssetIndexer extends Component
             if ($session->listEmptyFolders && $hasAssets > 0) {
                 // if the folder contains as many assets as are listed in the $missingFiles
                 // allow this folder to be offered for deletion (with the assets in it)
-                if ($hasAssets == count(array_filter($missingFiles, fn($file): bool => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
+                if ($hasAssets == count(array_filter($missingFiles, fn(array $file): bool => $file['volumeId'] == $volumeId && StringHelper::startsWith($file['path'], $path)))) {
                     $missing['folders'][$folderId] = $volumeName . '/' . $path;
                 }
             }

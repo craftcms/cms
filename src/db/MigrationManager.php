@@ -119,7 +119,7 @@ class MigrationManager extends Component
 
         $migrationNames = $this->getNewMigrations();
 
-        if (empty($migrationNames)) {
+        if ($migrationNames === []) {
             Craft::info('No new migration found. Your system is up to date.', __METHOD__);
             return;
         }
@@ -170,7 +170,7 @@ class MigrationManager extends Component
 
         $migrationNames = array_keys($this->getMigrationHistory($limit));
 
-        if (empty($migrationNames)) {
+        if ($migrationNames === []) {
             Craft::info('No migration has been done before.', __METHOD__);
             return;
         }
@@ -230,7 +230,7 @@ class MigrationManager extends Component
         $start = microtime(true);
         try {
             if ($migration instanceof Migration) {
-                $success = ($migration->up(true) !== false);
+                $success = ($migration->up(true));
             } else {
                 $success = ($migration->up() !== false);
             }
@@ -291,7 +291,7 @@ class MigrationManager extends Component
         $start = microtime(true);
         try {
             if ($migration instanceof Migration) {
-                $success = ($migration->down(true) !== false);
+                $success = ($migration->down(true));
             } else {
                 $success = ($migration->down() !== false);
             }

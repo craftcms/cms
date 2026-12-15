@@ -107,10 +107,8 @@ class ConfigHelper
             return null;
         }
 
-        if ($siteHandle === null) {
-            /** @noinspection PhpUnhandledExceptionInspection */
-            $siteHandle = Craft::$app->getSites()->getCurrentSite()->handle;
-        }
+        /** @noinspection PhpUnhandledExceptionInspection */
+        $siteHandle ??= Craft::$app->getSites()->getCurrentSite()->handle;
 
         if (is_callable($value, true)) {
             return $value($siteHandle);

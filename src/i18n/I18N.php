@@ -98,7 +98,7 @@ class I18N extends \yii\i18n\I18N
             }
 
             // Merge in any custom aliases
-            if (!empty($this->_localeAliases)) {
+            if ($this->_localeAliases !== []) {
                 $allLocaleIds = array_merge($allLocaleIds, array_flip(array_keys($this->_localeAliases)));
                 ksort($allLocaleIds);
             }
@@ -374,9 +374,7 @@ class I18N extends \yii\i18n\I18N
      */
     private function _shouldAddTranslationDebugOutput(): bool
     {
-        if (!isset($this->_translationDebugOutput)) {
-            $this->_translationDebugOutput = Craft::$app->getConfig()->getGeneral()->translationDebugOutput;
-        }
+        $this->_translationDebugOutput ??= Craft::$app->getConfig()->getGeneral()->translationDebugOutput;
 
         return $this->_translationDebugOutput;
     }

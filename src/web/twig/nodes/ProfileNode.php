@@ -30,7 +30,7 @@ class ProfileNode extends Node
      */
     public function __construct(string $stage, string $type, string $name)
     {
-        parent::__construct([], compact('stage', 'type', 'name'));
+        parent::__construct([], ['stage' => $stage, 'type' => $type, 'name' => $name]);
     }
 
     /**

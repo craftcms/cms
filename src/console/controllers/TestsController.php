@@ -32,9 +32,7 @@ class TestsController extends Controller
      */
     public function actionSetup(?string $dst = null): int
     {
-        if ($dst === null) {
-            $dst = getcwd();
-        }
+        $dst ??= getcwd();
 
         $src = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'test' . DIRECTORY_SEPARATOR . 'internal' . DIRECTORY_SEPARATOR . 'example-test-suite';
 
@@ -62,7 +60,7 @@ class TestsController extends Controller
         closedir($handle);
 
         // Warn about conflicts
-        if (!empty($conflicts)) {
+        if ($conflicts !== []) {
             $this->stdout('The following files/folders will be overwritten:' . PHP_EOL . PHP_EOL, Console::FG_YELLOW);
 
             foreach ($conflicts as $file) {

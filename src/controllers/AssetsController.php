@@ -98,7 +98,7 @@ class AssetsController extends Controller
      * @return Response
      * @since 4.4.0
      */
-    public function actionIndex(string $defaultSource = null)
+    public function actionIndex(?string $defaultSource = null)
     {
         $this->requireCpRequest();
 
@@ -113,7 +113,7 @@ class AssetsController extends Controller
                 $assetsService = Craft::$app->getAssets();
                 $variables['defaultSource'] = "volume:$volume->uid";
 
-                if (!empty($defaultSourcePath)) {
+                if ($defaultSourcePath !== []) {
                     $subfolder = $assetsService->findFolder([
                         'volumeId' => $volume->id,
                         'path' => sprintf('%s/', implode('/', $defaultSourcePath)),

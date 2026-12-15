@@ -160,9 +160,7 @@ class SystemMessages extends Component
      */
     public function getAllMessages(?string $language = null): array
     {
-        if ($language === null) {
-            $language = Craft::$app->getSites()->getPrimarySite()->language;
-        }
+        $language ??= Craft::$app->getSites()->getPrimarySite()->language;
 
         // Start with the defaults
         $defaults = $this->getAllDefaultMessages();
@@ -203,9 +201,7 @@ class SystemMessages extends Component
 
         $message = clone $default;
 
-        if ($language === null) {
-            $language = Craft::$app->getSites()->getPrimarySite()->language;
-        }
+        $language ??= Craft::$app->getSites()->getPrimarySite()->language;
 
         if (($pos = strpos($language, '-')) !== false) {
             $languageId = substr($language, 0, $pos);

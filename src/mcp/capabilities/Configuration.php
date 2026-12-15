@@ -59,13 +59,13 @@ class Configuration
     private const RevisionNote = 'Pass the revision you last read or wrote as expectedRevision. If the record has changed since, nothing is changed; read it again and redo your change. Without expectedRevision, newer changes can be overwritten.';
 
     public function __construct(
-        private McpActor $actor,
-        private GeneralConfig $config,
-        private ConfigurationSchema $schemas,
-        private SchemaValidator $validator,
-        private CapabilityContainer $container,
-        private ConfigurationTypeRegistry $types,
-        private ChangeWarnings $warnings,
+        private readonly McpActor $actor,
+        private readonly GeneralConfig $config,
+        private readonly ConfigurationSchema $schemas,
+        private readonly SchemaValidator $validator,
+        private readonly CapabilityContainer $container,
+        private readonly ConfigurationTypeRegistry $types,
+        private readonly ChangeWarnings $warnings,
     ) {
     }
 

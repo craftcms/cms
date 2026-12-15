@@ -1197,11 +1197,28 @@ class Request extends \yii\web\Request
     {
         if (!isset($this->_ipAddress)) {
             foreach ($this->ipHeaders as $ipHeader) {
-                if ($this->headers->has($ipHeader)) {
-                    foreach (explode(',', $this->headers->get($ipHeader)) as $ip) {
-                        if ($ip = $this->_validateIp($ip, $filterOptions)) {
-                            return $this->_ipAddress = $ip;
-                        }
+                // Only read IP headers if the connection comes from a host that's trusted for them
+                if (!$this->_trustsHeader(parent::getRemoteIP(), $ipHeader) || !$this->headers->has($ipHeader)) {
+                    continue;
+                }
+
+                // Work backwards through the list, past any proxies trusted for this header, and ignore
+                // anything before the first untrusted or invalid entry, since the client could have set that
+                $ips = [];
+                foreach (array_reverse(explode(',', $this->headers->get($ipHeader))) as $ip) {
+                    $ip = $this->_validateIp($ip, 0);
+                    if ($ip === null) {
+                        break;
+                    }
+                    $ips[] = $ip;
+                    if (!$this->_trustsHeader($ip, $ipHeader)) {
+                        break;
+                    }
+                }
+
+                foreach (array_reverse($ips) as $ip) {
+                    if ($ip = $this->_validateIp($ip, $filterOptions)) {
+                        return $this->_ipAddress = $ip;
                     }
                 }
             }
@@ -1313,7 +1330,7 @@ class Request extends \yii\web\Request
         if (isset($_SERVER['REQUEST_URI'])) {
             $requestUri = $_SERVER['REQUEST_URI'];
             if ($requestUri !== '' && $requestUri[0] !== '/') {
-                $requestUri = preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
+                return preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
             }
             return $requestUri;
         }
@@ -1493,7 +1510,7 @@ class Request extends \yii\web\Request
 
         if (str_contains($contentType, '*')) {
             $parts = explode('*', $contentType);
-            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn(string $part) => preg_quote($part, '/'), $parts)));
+            $pattern = sprintf('/^%s$/', implode('.*', array_map(fn(string $part): string => preg_quote($part, '/'), $parts)));
             foreach ($acceptableContentTypes as $mime) {
                 if (preg_match($pattern, $mime)) {
                     return true;
@@ -1706,7 +1723,7 @@ class Request extends \yii\web\Request
 
         $sites = $this->sites->getAllSites(false);
 
-        if (empty($sites)) {
+        if ($sites === []) {
             throw new SiteNotFoundException('No sites exist');
         }
 
@@ -1982,5 +1999,29 @@ class Request extends \yii\web\Request
     {
         $ip = trim($ip);
         return filter_var($ip, FILTER_VALIDATE_IP, $filterOptions) !== false ? $ip : null;
+    }
+
+    /**
+     * Returns whether [[trustedHosts]] trusts the given header from the given IP.
+     */
+    private function _trustsHeader(?string $ip, string $header): bool
+    {
+        if ($ip === null || $this->trustedHosts === []) {
+            return false;
+        }
+
+        $validator = $this->getIpValidator();
+        foreach ($this->trustedHosts as $cidr => $headers) {
+            if (!is_array($headers)) {
+                $cidr = $headers;
+                $headers = null;
+            }
+            $validator->setRanges($cidr);
+            if ($validator->validate($ip)) {
+                return $headers === null || in_array(strtolower($header), array_map('strtolower', $headers), true);
+            }
+        }
+
+        return false;
     }
 }

@@ -111,11 +111,11 @@ abstract class BaseContentFixture extends DbFixture
     /**
      * Finds an element with the given criteria.
      *
+     * @param array<string, mixed> $data
      */
     protected function findElement(array $data): ?ElementInterface
     {
-        $class = $this->elementType;
-        $query = $class::find();
+        $query = $this->elementType::find();
         if (isset($data['criteria'])) {
             Craft::configure($query, $data['criteria']);
         }
@@ -124,6 +124,7 @@ abstract class BaseContentFixture extends DbFixture
 
     /**
      * Populates an element with the given attributes/custom field values.
+     * @param array<string, mixed> $data
      */
     protected function populateElement(ElementInterface $element, array $data): void
     {

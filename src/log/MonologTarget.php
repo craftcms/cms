@@ -39,6 +39,16 @@ class MonologTarget extends PsrTarget
     ];
 
     /**
+     * @inheritdoc
+     */
+    public $maskVars = [
+        '_SERVER.HTTP_AUTHORIZATION',
+        '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
+        '_SERVER.PHP_AUTH_USER',
+        '_SERVER.PHP_AUTH_PW',
+    ];
+
+    /**
      * @var bool Whether to log request context
      */
     public bool $logContext = true;
@@ -51,8 +61,7 @@ class MonologTarget extends PsrTarget
     protected string $name;
 
     /**
-     * @var string The PSR-3 log level to use.
-     * @phpstan-var LogLevel::*
+     * @var LogLevel::* The PSR-3 log level to use.
      */
     protected string $level = LogLevel::WARNING;
 
@@ -127,13 +136,14 @@ class MonologTarget extends PsrTarget
 
         parent::export();
 
-        if (!$this->logContext || empty($this->messages)) {
+        if (!$this->logContext || $this->messages === []) {
             return;
         }
 
         $logger->pushProcessor(new ContextProcessor(
             vars: $this->logVars,
             dumpVars: $this->allowLineBreaks,
+            maskVars: $this->maskVars,
         ));
 
         // Log at default level, so it doesn't get filtered
@@ -151,7 +161,7 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @phpstan-param LogLevel::* $level
+     * @param LogLevel::* $level
      */
     private function _filterMessagesByPsrLevel(array $messages, string $level): array
     {

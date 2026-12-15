@@ -88,8 +88,7 @@ class Fs extends Component
     /**
      * Returns all registered filesystem types.
      *
-     * @return string[]
-     * @phpstan-return class-string<FsInterface>[]
+     * @return class-string<FsInterface>[]
      */
     public function getAllFilesystemTypes(): array
     {
@@ -126,12 +125,12 @@ class Fs extends Component
     {
         if (!isset($this->_filesystems)) {
             $configs = Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_FS) ?? [];
-            $configs = array_map(function(string $handle, array $config) {
+            $configs = array_map(function(string $handle, array $config): array {
                 $config['handle'] = $handle;
                 $config['settings'] = ProjectConfigHelper::unpackAssociativeArrays($config['settings'] ?? []);
                 return $config;
             }, array_keys($configs), $configs);
-            $this->_filesystems = new MemoizableArray($configs, fn(array $config) => $this->createFilesystem($config));
+            $this->_filesystems = new MemoizableArray($configs, fn(array $config): FsInterface => $this->createFilesystem($config));
         }
 
         return $this->_filesystems;
@@ -225,8 +224,7 @@ class Fs extends Component
      * Creates a filesystem from a given config.
      *
      * @template T as FsInterface
-     * @param class-string<T>|array $config The filesystem’s class name, or its config, with a `type` value and optionally a `settings` value
-     * @phpstan-param class-string<T>|array{type:class-string<T>} $config
+     * @param class-string<T>|array{type:class-string<T>} $config The filesystem’s class name, or its config, with a `type` value and optionally a `settings` value
      * @return T The filesystem
      */
     public function createFilesystem(mixed $config): FsInterface

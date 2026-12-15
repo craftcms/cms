@@ -65,7 +65,7 @@ class Revisions extends Component
      * @param ElementInterface $canonical The element to create a revision for
      * @param int|null $creatorId The user ID that the revision should be attributed to
      * @param string|null $notes The revision notes
-     * @param array $newAttributes any attributes to apply to the draft
+     * @param array<string, mixed> $newAttributes any attributes to apply to the draft
      * @param bool $force Whether to force a new revision even if the element doesn't appear to have changed since the last revision
      * @return int The revision ID
      * @throws Throwable
@@ -123,10 +123,8 @@ class Revisions extends Component
                 }
             }
 
-            if ($creatorId === null) {
-                // Default to the logged-in user ID if there is one
-                $creatorId = Craft::$app->getUser()->getId();
-            }
+            // Default to the logged-in user ID if there is one
+            $creatorId ??= Craft::$app->getUser()->getId();
 
             // Fire a 'beforeCreateRevision' event
             if ($this->hasEventHandlers(self::EVENT_BEFORE_CREATE_REVISION)) {
@@ -176,9 +174,7 @@ class Revisions extends Component
                     'revisionNotes' => $notes,
                 ];
 
-                if (!isset($newAttributes['dateCreated'])) {
-                    $newAttributes['dateCreated'] = $canonical->dateUpdated;
-                }
+                $newAttributes['dateCreated'] ??= $canonical->dateUpdated;
 
                 $revision = $elementsService->duplicateElement(
                     $canonical,

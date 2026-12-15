@@ -13,6 +13,7 @@ use DateTime;
 use IntlDateFormatter;
 use NumberFormatter;
 use ResourceBundle;
+use Stringable;
 use yii\base\BaseObject;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
@@ -24,7 +25,7 @@ use yii\base\InvalidArgumentException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class Locale extends BaseObject
+class Locale extends BaseObject implements Stringable
 {
     /**
      * Returns a locale’s language ID.
@@ -365,9 +366,6 @@ class Locale extends BaseObject
      *
      * If a custom display name has been set via [[setDisplayName()]],
      * that will be returned regardless of `$inLocale`.
-     *
-     * @param string|null $inLocale
-     * @return string
      */
     #[AllowedInSandbox]
     public function getDisplayName(?string $inLocale = null): string
@@ -377,9 +375,7 @@ class Locale extends BaseObject
         }
 
         // If no target locale is specified, default to this locale
-        if ($inLocale === null) {
-            $inLocale = $this->id;
-        }
+        $inLocale ??= $this->id;
 
         return \Locale::getDisplayName($this->id, $inLocale);
     }
@@ -507,24 +503,15 @@ class Locale extends BaseObject
      */
     public function getMonthName(int $month, ?string $length = null, bool $standAlone = true): string
     {
-        if ($length === null) {
-            $length = self::LENGTH_FULL;
-        }
+        $length ??= self::LENGTH_FULL;
 
         $formatter = new IntlDateFormatter($this->aliasOf ?? $this->id, IntlDateFormatter::NONE, IntlDateFormatter::NONE);
 
-        switch ($length) {
-            case self::LENGTH_ABBREVIATED:
-                $formatter->setPattern($standAlone ? 'LLLLL' : 'MMMMM');
-                break; // S
-            case self::LENGTH_SHORT:
-            case self::LENGTH_MEDIUM:
-                $formatter->setPattern($standAlone ? 'LLL' : 'MMM');
-                break; // Sep
-            default:
-                $formatter->setPattern($standAlone ? 'LLLL' : 'MMMM');
-                break; // September
-        }
+        match ($length) {
+            self::LENGTH_ABBREVIATED => $formatter->setPattern($standAlone ? 'LLLLL' : 'MMMMM'),
+            self::LENGTH_SHORT, self::LENGTH_MEDIUM => $formatter->setPattern($standAlone ? 'LLL' : 'MMM'),
+            default => $formatter->setPattern($standAlone ? 'LLLL' : 'MMMM'),
+        };
 
         return $formatter->format(new DateTime('1970-' . sprintf('%02d', $month) . '-01'));
     }
@@ -557,30 +544,20 @@ class Locale extends BaseObject
      */
     public function getWeekDayName(int $day, ?string $length = null, bool $standAlone = true): string
     {
-        if ($length === null) {
-            $length = self::LENGTH_FULL;
-        }
+        $length ??= self::LENGTH_FULL;
 
         $formatter = new IntlDateFormatter($this->aliasOf ?? $this->id, IntlDateFormatter::NONE, IntlDateFormatter::NONE);
 
-        switch ($length) {
-            case self::LENGTH_ABBREVIATED:
-                // T
-                $formatter->setPattern($standAlone ? 'ccccc' : 'eeeee');
-                break;
-            case self::LENGTH_SHORT:
-                // Tu
-                $formatter->setPattern($standAlone ? 'cccccc' : 'eeeeee');
-                break;
-            case self::LENGTH_MEDIUM:
-                // Tue
-                $formatter->setPattern($standAlone ? 'ccc' : 'eee');
-                break;
-            default:
-                // Tuesday
-                $formatter->setPattern($standAlone ? 'cccc' : 'eeee');
-                break;
-        }
+        match ($length) {
+            // T
+            self::LENGTH_ABBREVIATED => $formatter->setPattern($standAlone ? 'ccccc' : 'eeeee'),
+            // Tu
+            self::LENGTH_SHORT => $formatter->setPattern($standAlone ? 'cccccc' : 'eeeeee'),
+            // Tue
+            self::LENGTH_MEDIUM => $formatter->setPattern($standAlone ? 'ccc' : 'eee'),
+            // Tuesday
+            default => $formatter->setPattern($standAlone ? 'cccc' : 'eeee'),
+        };
 
         // 1970-01-04 => Sunday (0 + 4)
         // 1970-01-05 => Monday (1 + 4)

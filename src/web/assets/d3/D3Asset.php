@@ -25,7 +25,7 @@ class D3Asset extends AssetBundle
     public $sourcePath = __DIR__ . '/dist';
 
     /**
-     * @var array The default language format files to use
+     * @var array<string, string> The default language format files to use
      */
     private array $_defaultLanguages = [
         'ar' => 'ar-SA',

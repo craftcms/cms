@@ -123,6 +123,9 @@ class SystemReport extends Utility
         return $info;
     }
 
+    /**
+     * @param array<string, mixed> $info
+     */
     private static function _addVersion(array &$info, string $label, string $packageName): void
     {
         try {

@@ -238,6 +238,9 @@ class OAuthConsentCest
         ]);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function register(FunctionalTester $I, string $name): array
     {
         $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;

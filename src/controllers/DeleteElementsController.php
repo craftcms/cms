@@ -147,7 +147,7 @@ class DeleteElementsController extends Controller
             // filter out elements that primarily belong to a different element,
             // as they won't actually be getting deleted
             /** @phpstan-ignore-next-line */
-            $elements = $elements->filter(fn(NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element));
+            $elements = $elements->filter(fn(NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element));
         }
 
         $deletionBlockers = Craft::$app->getDeletionBlockers();
@@ -181,7 +181,10 @@ class DeleteElementsController extends Controller
 
         $elementsToDelete = 0;
         $failureCount = 0;
-        foreach ($this->elements as $element) {
+
+        // Delete descendants before their ancestors. Otherwise each descendant moves up a level
+        // when its parent is deleted, and remembers the wrong parent for when it’s restored.
+        foreach ($this->elements->sortByDesc('lft') as $element) {
             if (
                 $element instanceof NestedElementInterface &&
                 !$this->elementOwnedByPrimaryOwner($element)
@@ -208,12 +211,12 @@ class DeleteElementsController extends Controller
         $showAsFailure = false;
         if ($failureCount !== 0 && $failureCount === $elementsToDelete) {
             $message = Craft::t('app', 'Couldn’t delete {type}.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
             ]);
             $showAsFailure = true;
         } else {
             $message = Craft::t('app', '{type} deleted.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
             ]);
         }
 

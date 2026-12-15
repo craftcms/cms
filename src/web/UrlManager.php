@@ -120,12 +120,15 @@ class UrlManager extends \yii\web\UrlManager
         }
 
         // Make sure there's a params array
-        if (!isset($route[1])) {
-            $route[1] = [];
-        }
+        $route[1] ??= [];
 
         // Merge in any additional route params
         $route[1] = $this->_routeParams = ArrayHelper::merge($route[1], $this->_routeParams);
+
+        // Template variables can only come from the route, never the query string
+        if ($route[0] === 'templates/render' && !isset($route[1]['variables'])) {
+            $route[1]['variables'] = [];
+        }
 
         return $route;
     }
@@ -518,6 +521,7 @@ class UrlManager extends \yii\web\UrlManager
     /**
      * Returns the route for `.well-known/passkey-endpoints` requests, per
      * https://www.w3.org/TR/passkey-endpoints/.
+     * @return array<int, string>
      */
     private function _passkeyEndpointsRoute(): array
     {

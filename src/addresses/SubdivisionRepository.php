@@ -29,8 +29,8 @@ class SubdivisionRepository extends BaseSubdivisionRepository
         // get the list of subdivisions from commerceguys/addressing
         $options = parent::getList($parents, Craft::$app->language);
 
-        // if the list is empty, get the extra options from our files
-        if (empty($options)) {
+        // if the list is empty (like in case of GB), get the extra options from our files
+        if ($options === []) {
             $options = $this->_getExtraOptions($parents, Craft::$app->language);
         }
 
@@ -40,10 +40,8 @@ class SubdivisionRepository extends BaseSubdivisionRepository
 
     /**
      * Get a list of extra subdivision options
-     *
-     * @param string|null $lang
      */
-    private function _getExtraOptions(array $parents, string $lang = null): array
+    private function _getExtraOptions(array $parents, ?string $lang = null): array
     {
         $list = [];
         $fileName = implode('-', $parents);

@@ -7,6 +7,7 @@
 
 namespace craft\behaviors;
 
+use Closure;
 use yii\base\Behavior;
 use yii\base\Event;
 
@@ -39,7 +40,7 @@ class EventBehavior extends Behavior
     public function events(): array
     {
         return array_map(
-            fn(callable $handler) => fn(Event $event) => $this->handleEvent($event, $handler),
+            fn(callable $handler): Closure => fn(Event $event) => $this->handleEvent($event, $handler),
             $this->events,
         );
     }

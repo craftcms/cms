@@ -56,6 +56,7 @@ use craft\web\View;
 use DateInterval;
 use DateTime;
 use DateTimeZone;
+use Twig\Markup;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use yii\base\Exception;
 use yii\base\InvalidArgumentException;
@@ -400,34 +401,11 @@ class User extends Element implements IdentityInterface
     protected static function defineSortOptions(): array
     {
         if (Craft::$app->getConfig()->getGeneral()->useEmailAsUsername) {
-            $attributes = [
+            return [
                 'email' => Craft::t('app', 'Email'),
                 'fullName' => Craft::t('app', 'Full Name'),
                 'firstName' => Craft::t('app', 'First Name'),
                 'lastName' => Craft::t('app', 'Last Name'),
-                [
-                    'label' => Craft::t('app', 'Last Login'),
-                    'orderBy' => 'lastLoginDate',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Created'),
-                    'orderBy' => 'dateCreated',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Updated'),
-                    'orderBy' => 'dateUpdated',
-                    'defaultDir' => 'desc',
-                ],
-            ];
-        } else {
-            $attributes = [
-                'username' => Craft::t('app', 'Username'),
-                'fullName' => Craft::t('app', 'Full Name'),
-                'firstName' => Craft::t('app', 'First Name'),
-                'lastName' => Craft::t('app', 'Last Name'),
-                'email' => Craft::t('app', 'Email'),
                 [
                     'label' => Craft::t('app', 'Last Login'),
                     'orderBy' => 'lastLoginDate',
@@ -446,7 +424,28 @@ class User extends Element implements IdentityInterface
             ];
         }
 
-        return $attributes;
+        return [
+            'username' => Craft::t('app', 'Username'),
+            'fullName' => Craft::t('app', 'Full Name'),
+            'firstName' => Craft::t('app', 'First Name'),
+            'lastName' => Craft::t('app', 'Last Name'),
+            'email' => Craft::t('app', 'Email'),
+            [
+                'label' => Craft::t('app', 'Last Login'),
+                'orderBy' => 'lastLoginDate',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Created'),
+                'orderBy' => 'dateCreated',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Updated'),
+                'orderBy' => 'dateUpdated',
+                'defaultDir' => 'desc',
+            ],
+        ];
     }
 
     /**
@@ -543,7 +542,7 @@ class User extends Element implements IdentityInterface
             ],
             'isCredentialed' => [
                 'label' => Craft::t('app', 'Credentialed'),
-                'placeholder' => fn() => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Credentialed'),
                     'icon' => 'check',
@@ -551,11 +550,11 @@ class User extends Element implements IdentityInterface
             ],
             'lastLoginDate' => [
                 'label' => Craft::t('app', 'Last Login'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'is2faEnabled' => [
                 'label' => Craft::t('app', 'Two-Step Verification'),
-                'placeholder' => fn() => Template::raw(Cp::statusLabelHtml([
+                'placeholder' => fn(): Markup => Template::raw(Cp::statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => Craft::t('app', 'Two-Step Verification'),
                     'icon' => 'check',
@@ -566,13 +565,14 @@ class User extends Element implements IdentityInterface
 
     /**
      * @inheritdoc
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
-        if ($handle == 'addresses') {
+        if ($handle === 'addresses') {
             $map = (new Query())
                 ->select([
                     'source' => 'primaryOwnerId',
@@ -585,7 +585,7 @@ class User extends Element implements IdentityInterface
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn(AddressQuery $query, array $result, self $source) =>
+                'createElement' => fn(AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                     $query->createElement(['owner' => $source] + $result),
@@ -997,7 +997,7 @@ class User extends Element implements IdentityInterface
             $generalConfig->showFirstAndLastNameFields ? ['firstName', 'lastName'] : ['fullName'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
+            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
         ];
 
         if (Craft::$app->getIsInstalled()) {
@@ -1134,7 +1134,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns whether the user account can be logged into.
      *
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1146,7 +1145,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns whether the user has a password.
      *
-     * @return bool
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -1166,7 +1164,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns whether the user has an associated SSO identity.
      *
-     * @return bool
      * @since 5.7.8
      */
     #[AllowedInSandbox]
@@ -1263,7 +1260,7 @@ class User extends Element implements IdentityInterface
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn() => $this->createAddressQuery(),
+                fn(): AddressQuery => $this->createAddressQuery(),
                 [
                     'attribute' => 'addresses',
                     'propagationMethod' => PropagationMethod::None,
@@ -1497,7 +1494,6 @@ class User extends Element implements IdentityInterface
      * Returns whether the user is in a specific group.
      *
      * @param int|string|UserGroup $group The user group model, its handle, or ID.
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isInGroup(UserGroup|int|string $group): bool
@@ -1525,7 +1521,6 @@ class User extends Element implements IdentityInterface
      *
      * @param array<int|string|UserGroup> $groups The user groups, handles, or IDs
      * @param bool $all Whether to only return `true` if the user is in *all* of the provided groups
-     * @return bool
      * @since 5.9.0
      */
     #[AllowedInSandbox]
@@ -1551,7 +1546,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns the user’s full name.
      *
-     * @return string|null
      * @deprecated in 4.0.0. [[fullName]] should be used instead.
      */
     #[AllowedInSandbox]
@@ -1562,15 +1556,11 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the user’s full name or username.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getName(): string
     {
-        if (!isset($this->_name)) {
-            $this->_name = $this->_defineName();
-        }
+        $this->_name ??= $this->_defineName();
 
         return $this->_name;
     }
@@ -1601,15 +1591,11 @@ class User extends Element implements IdentityInterface
 
     /**
      * Returns the user’s first name or username.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getFriendlyName(): ?string
     {
-        if (!isset($this->_friendlyName)) {
-            $this->_friendlyName = $this->_defineFriendlyName() ?? false;
-        }
+        $this->_friendlyName ??= $this->_defineFriendlyName() ?? false;
 
         return $this->_friendlyName ?: null;
     }
@@ -1641,7 +1627,6 @@ class User extends Element implements IdentityInterface
     /**
      * Returns the user’s affiliated site, if they have one.
      *
-     * @return Site|null
      * @since 5.6.0
      */
     #[AllowedInSandbox]
@@ -1708,7 +1693,7 @@ class User extends Element implements IdentityInterface
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn($name) => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         // Choose a color based on the UUID
         $uid = strtolower($this->uid ?? '00ff');
@@ -1823,8 +1808,6 @@ XML;
 
     /**
      * Returns whether this is the current logged-in user.
-     *
-     * @return bool
      */
     #[AllowedInSandbox]
     public function getIsCurrent(): bool
@@ -1839,9 +1822,6 @@ XML;
 
     /**
      * Returns whether the user has permission to perform a given action.
-     *
-     * @param string $permission
-     * @return bool
      */
     #[AllowedInSandbox]
     public function can(string $permission): bool
@@ -1912,8 +1892,6 @@ XML;
 
     /**
      * Returns the time when the user will be over their cooldown period.
-     *
-     * @return DateTime|null
      */
     #[AllowedInSandbox]
     public function getCooldownEndTime(): ?DateTime
@@ -1935,8 +1913,6 @@ XML;
 
     /**
      * Returns the remaining cooldown time for this user, if they’ve entered their password incorrectly too many times.
-     *
-     * @return DateInterval|null
      */
     #[AllowedInSandbox]
     public function getRemainingCooldownTime(): ?DateInterval
@@ -2025,7 +2001,7 @@ XML;
                         if ($canAdministrateUsers && (!$this->admin || $currentUser->admin)) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
                             if (!$this->password) {
-                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy activation URL…'), $view);
+                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy activation URL…'), Craft::t('app', 'Copy the activation URL'), $view);
                             }
                             $statusItems[] = [
                                 'icon' => 'enabled',
@@ -2081,7 +2057,7 @@ XML;
                             ],
                         ];
                         if ($canAdministrateUsers && (!$this->admin || $currentUser->admin)) {
-                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy password reset URL…'), $view);
+                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(Craft::t('app', 'Copy password reset URL…'), Craft::t('app', 'Copy the password reset URL'), $view);
                         }
                     }
                     break;
@@ -2222,7 +2198,7 @@ JS, [
         ];
     }
 
-    private function _copyPasswordResetUrlActionItem(string $label, View $view): array
+    private function _copyPasswordResetUrlActionItem(string $label, string $prompt, View $view): array
     {
         $id = sprintf('action-copy-password-reset-url-%s', mt_rand());
 
@@ -2244,7 +2220,7 @@ $('#' + $id).on('activate', () => {
 JS, [
             $view->namespaceInputId($id),
             $this->id,
-            Craft::t('app', 'Copy the activation URL'),
+            $prompt,
         ]);
 
         return [
@@ -2355,8 +2331,6 @@ JS, [
 
     /**
      * Returns the user’s photo.
-     *
-     * @return Asset|null
      */
     #[AllowedInSandbox]
     public function getPhoto(): ?Asset
@@ -2412,22 +2386,20 @@ JS, [
                         'label' => Craft::t('app', 'Two-Step Verification'),
                         'icon' => $enabled ? 'check' : 'xmark',
                     ]);
-                } else {
-                    if (!$enabled) {
-                        return '';
-                    }
-
-                    return Html::tag('span', '', [
-                        'class' => 'checkbox-icon',
-                        'role' => 'img',
-                        'title' => Craft::t('app', 'Enabled'),
-                        'aria' => [
-                            'label' => Craft::t('app', 'Enabled'),
-                        ],
-                    ]);
+                }
+                if (!$enabled) {
+                    return '';
                 }
 
-                // no break
+                return Html::tag('span', '', [
+                    'class' => 'checkbox-icon',
+                    'role' => 'img',
+                    'title' => Craft::t('app', 'Enabled'),
+                    'aria' => [
+                        'label' => Craft::t('app', 'Enabled'),
+                    ],
+                ]);
+
             case 'isCredentialed':
                 $value = $this->getIsCredentialed();
                 if ($this->viewMode === 'cards') {

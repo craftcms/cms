@@ -135,15 +135,13 @@ class ImageTransforms extends Component
      */
     private function _transforms(): MemoizableArray
     {
-        if (!isset($this->_transforms)) {
-            $this->_transforms = new MemoizableArray(
-                $this->_createTransformQuery()->all(),
-                fn(array $result) => Craft::createObject([
-                    'class' => ImageTransform::class,
-                    ...$result,
-                ]),
-            );
-        }
+        $this->_transforms ??= new MemoizableArray(
+            $this->_createTransformQuery()->all(),
+            fn(array $result) => Craft::createObject([
+                'class' => ImageTransform::class,
+                ...$result,
+            ]),
+        );
 
         return $this->_transforms;
     }
@@ -390,7 +388,7 @@ class ImageTransforms extends Component
      */
     public function eagerLoadTransforms(array $assets, array $transforms): void
     {
-        if (empty($assets) || empty($transforms)) {
+        if ($assets === [] || $transforms === []) {
             return;
         }
 
@@ -537,8 +535,7 @@ class ImageTransforms extends Component
     /**
      * Return all available image transformers.
      *
-     * @return string[]
-     * @phpstan-return class-string<ImageTransformerInterface>[]
+     * @return class-string<ImageTransformerInterface>[]
      */
     public function getAllImageTransformers(): array
     {

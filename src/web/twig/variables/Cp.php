@@ -390,23 +390,15 @@ class Cp extends Component
                 $item['sel'] = false;
             }
 
-            if (!isset($item['subnav'])) {
-                $item['subnav'] = false;
-            }
+            $item['subnav'] ??= false;
 
-            if (!isset($item['id'])) {
-                $item['id'] = 'nav-' . preg_replace('/[^\w\-_]/', '', StringHelper::toAscii(str_replace('/', '-', $item['url'])));
-            }
+            $item['id'] ??= 'nav-' . preg_replace('/[^\w\-_]/', '', StringHelper::toAscii(str_replace('/', '-', $item['url'])));
 
             $item['url'] = UrlHelper::url($item['url']);
 
-            if (!isset($item['external'])) {
-                $item['external'] = false;
-            }
+            $item['external'] ??= false;
 
-            if (!isset($item['badgeCount'])) {
-                $item['badgeCount'] = 0;
-            }
+            $item['badgeCount'] ??= 0;
         }
 
         return $navItems;
@@ -556,11 +548,11 @@ class Cp extends Component
             return null;
         }
 
-        $cmsIssues = $issues->filter(fn($issue) => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
+        $cmsIssues = $issues->filter(fn($issue): bool => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
         $pluginEditionIssues = $issues->filter(fn($issue): bool => $issue[2]['type'] === 'plugin-edition');
         $pluginRenewalIssues = $issues->filter(fn($issue): bool => $issue[2]['type'] === 'plugin-renewal');
 
-        $names = $cmsIssues->map(fn($issue) => $issue[0])->all();
+        $names = $cmsIssues->map(fn($issue): string => $issue[0])->all();
         foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {
             /** @var Collection $group */
             $count = $group->count();
@@ -590,7 +582,7 @@ class Cp extends Component
 
         $consoleUrl = rtrim(Craft::$app->getPluginStore()->craftIdEndpoint, '/');
         $cartUrl = UrlHelper::urlWithParams("$consoleUrl/cart/new", [
-            'items' => $issues->map(fn($issue) => $issue[2])->all(),
+            'items' => $issues->map(fn($issue): ?array => $issue[2])->all(),
         ]);
 
         return [
@@ -605,10 +597,8 @@ class Cp extends Component
      *
      * @param bool $includeAliases Whether aliases should be included in the list
      * (only enable this if the setting defines a URL or file path)
-     * @param callable|null $filter A function that returns whether a given value should be included
-     * @phpstan-param callable(scalar):bool|null $filter
-     * @return array[]
-     * @phpstan-return array{label:string,data:array}[]
+     * @param callable(scalar):bool|null $filter A function that returns whether a given value should be included
+     * @return array{label:string,data:array}[]
      * @since 3.1.0
      */
     public function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null): array
@@ -679,7 +669,7 @@ class Cp extends Component
     public function getEnvOptions(?array $allowedValues = null): array
     {
         if ($allowedValues !== null) {
-            if (empty($allowedValues)) {
+            if ($allowedValues === []) {
                 return [];
             }
 
@@ -754,9 +744,9 @@ class Cp extends Component
     {
         $options = [];
         if ($appOnly) {
-            $allLanguages = array_map(fn(Locale $locale) => $locale->id, Craft::$app->getI18n()->getAppLocales());
+            $allLanguages = array_map(fn(Locale $locale): ?string => $locale->id, Craft::$app->getI18n()->getAppLocales());
         } else {
-            $allLanguages = array_map(fn(Locale $locale) => $locale->id, Craft::$app->getI18n()->getAllLocales());
+            $allLanguages = array_map(fn(Locale $locale): ?string => $locale->id, Craft::$app->getI18n()->getAllLocales());
         }
 
         foreach (array_keys($_SERVER) as $var) {
@@ -789,7 +779,7 @@ class Cp extends Component
 
     private function _envOptions(array $options): array
     {
-        if (!empty($options)) {
+        if ($options !== []) {
             ArrayHelper::multisort($options, 'value');
             array_unshift($options, [
                 'optgroup' => Craft::t('app', 'Environment Variables'),
@@ -879,7 +869,7 @@ class Cp extends Component
             $allLocales = Craft::$app->getI18n()->getAllLocales();
         }
 
-        ArrayHelper::multisort($allLocales, fn(Locale $locale) => $locale->getDisplayName());
+        ArrayHelper::multisort($allLocales, fn(Locale $locale): string => $locale->getDisplayName());
 
         foreach ($allLocales as $locale) {
             $name = $locale->getLanguageID() !== $languageId ? $locale->getDisplayName() : '';
@@ -901,7 +891,7 @@ class Cp extends Component
                 $hints[] = $name;
                 $option['data']['data']['hintLang'] = $locale->id;
             }
-            if (!empty($hints)) {
+            if ($hints !== []) {
                 $option['data']['data']['hint'] = implode(', ', $hints);
             }
 
@@ -924,7 +914,7 @@ class Cp extends Component
                 'label' => Craft::t('site', $fs->name),
                 'value' => $fs->handle,
             ])
-            ->sortBy(fn(array $option) => $option['label'])
+            ->sortBy(fn(array $option): string => $option['label'])
             ->all();
     }
 
@@ -962,8 +952,7 @@ class Cp extends Component
     /**
      * Returns the available template path suggestions for template inputs.
      *
-     * @return array[]
-     * @phpstan-return array{label:string,data:array}[]
+     * @return array{label:string,data:array}[]
      * @since 3.1.0
      */
     public function getTemplateSuggestions(): array
@@ -989,13 +978,11 @@ class Cp extends Component
 
                 $directory = new RecursiveDirectoryIterator($basePath);
 
-                $filter = new RecursiveCallbackFilterIterator($directory, function($current): bool {
+                $filter = new RecursiveCallbackFilterIterator(
+                    $directory,
                     // Skip hidden files and directories, as well as node_modules/ folders
-                    if ($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules') {
-                        return false;
-                    }
-                    return true;
-                });
+                    fn($current): bool => $current->getFilename()[0] !== '.' && $current->getFilename() !== 'node_modules',
+                );
 
                 $iterator = new RecursiveIteratorIterator($filter);
                 /** @var SplFileInfo[] $files */

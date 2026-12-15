@@ -50,7 +50,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     protected function options(): array
     {
         return $this->nestedEntryFields()
-            ->keyBy(fn(ElementContainerFieldInterface $field) => $field->uid)
+            ->keyBy(fn(ElementContainerFieldInterface $field): ?string => $field->uid)
             ->map(
                 fn(ElementContainerFieldInterface $field): string =>
                     $field->getUiLabel() . ($this->showLabelHint() ? " ($field->handle)" : '')

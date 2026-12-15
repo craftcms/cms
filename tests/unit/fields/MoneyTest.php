@@ -51,7 +51,7 @@ class MoneyTest extends TestCase
         $normalized = $this->field->normalizeValue($money, $element);
 
         self::assertInstanceOf(\Money\Money::class, $normalized);
-        self::assertEquals($value, $normalized->getAmount());
+        self::assertSame($value, $normalized->getAmount());
     }
 
     #[DataProvider('getTableAttributeHtmlDataProvider')]
@@ -64,7 +64,7 @@ class MoneyTest extends TestCase
 
         $html = $this->field->getPreviewHtml($value, new Entry());
 
-        self::assertEquals($expected, $html);
+        self::assertSame($expected, $html);
 
         if ($locale) {
             Craft::$app->getFormattingLocale()->id = $oldLocaleId;

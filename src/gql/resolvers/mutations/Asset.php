@@ -11,7 +11,6 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\db\Table;
 use craft\elements\Asset as AssetElement;
-use craft\errors\AssetDisallowedExtensionException;
 use craft\events\ReplaceAssetEvent;
 use craft\gql\base\ElementMutationResolver;
 use craft\helpers\Assets as AssetsHelper;
@@ -53,6 +52,7 @@ class Asset extends ElementMutationResolver
      * Save an asset using the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): AssetElement
     {
@@ -147,6 +147,7 @@ class Asset extends ElementMutationResolver
      * Delete an asset identified by the arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteAsset(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
@@ -204,6 +205,7 @@ class Asset extends ElementMutationResolver
      * Handle file upload.
      *
      * @throws Exception
+     * @param array<string, mixed> $fileInformation
      */
     protected function handleUpload(AssetElement $asset, array $fileInformation): bool
     {
@@ -242,7 +244,7 @@ class Asset extends ElementMutationResolver
 
                 // @phpstan-ignore function.alreadyNarrowedType (Call to function is_array() with array will always evaluate to true.)
                 if (is_array($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
-                    throw new AssetDisallowedExtensionException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                    throw new UserError(Craft::t('app', '“{extension}” is not an allowed file extension.', [
                         'extension' => $extension,
                     ]));
                 }
@@ -264,7 +266,7 @@ class Asset extends ElementMutationResolver
             $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
             // @phpstan-ignore function.alreadyNarrowedType (Call to function is_array() with array will always evaluate to true.)
             if (is_array($allowedExtensions) && !in_array($extension, $allowedExtensions, true)) {
-                throw new AssetDisallowedExtensionException(Craft::t('app', '“{extension}” is not an allowed file extension.', [
+                throw new UserError(Craft::t('app', '“{extension}” is not an allowed file extension.', [
                     'extension' => $extension,
                 ]));
             }

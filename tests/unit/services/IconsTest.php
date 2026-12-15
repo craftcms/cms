@@ -78,10 +78,10 @@ class IconsTest extends TestCase
         ], Craft::$app->getIcons()->getIconSetNames());
 
         $svg = Cp::iconSvg('custom:Arrow Thing');
-        self::assertStringContainsString('d="M0 0h10v10z"', $svg);
-        self::assertStringNotContainsString('<title>', $svg);
+        self::assertStringContainsString('d="M0 0h10v10z"', (string) $svg);
+        self::assertStringNotContainsString('<title>', (string) $svg);
         // IDs get namespaced, so they don't conflict when several custom icons are shown at once
-        self::assertStringNotContainsString('id="arrow-path"', $svg);
+        self::assertStringNotContainsString('id="arrow-path"', (string) $svg);
 
         self::assertSame('', Cp::iconSvg('custom:missing'));
         self::assertSame('', Cp::iconSvg('unknown-set:Arrow Thing'));
@@ -108,7 +108,7 @@ class IconsTest extends TestCase
     public function testIconDataSvgAndKeywords(): void
     {
         $value = new IconData('Arrow Thing', [], 'custom');
-        self::assertStringContainsString('d="M0 0h10v10z"', $value->getSvg());
+        self::assertStringContainsString('d="M0 0h10v10z"', (string) $value->getSvg());
         self::assertSame([], $value->getKeywords());
 
         self::assertNull((new IconData('missing', [], 'custom'))->getSvg());

@@ -316,7 +316,7 @@ class MigrateController extends BaseMigrateController
             }
         }
 
-        if (empty($migrationsByTrack)) {
+        if ($migrationsByTrack === []) {
             $this->stdout('No new migrations found. Your system is up to date.' . PHP_EOL, Console::FG_GREEN);
             return ExitCode::OK;
         }
@@ -460,9 +460,7 @@ class MigrateController extends BaseMigrateController
      */
     public function getMigrator(?string $track = null): MigrationManager
     {
-        if ($track === null) {
-            $track = $this->track;
-        }
+        $track ??= $this->track;
 
         if (!isset($this->_migrators[$track])) {
             if (preg_match('/^plugin:([\w\-]+)$/', $track, $match)) {
@@ -554,7 +552,7 @@ class MigrateController extends BaseMigrateController
      */
     protected function truncateDatabase(): void
     {
-        throw new NotSupportedException('This command is not implemented in ' . $this::class);
+        throw new NotSupportedException('This command is not implemented in ' . static::class);
     }
 
     /**

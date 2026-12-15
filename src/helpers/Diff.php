@@ -73,7 +73,6 @@ class Diff
     }
 
     /**
-     * @param mixed$from
      * @return array[]
      */
     private static function _diff(mixed $from, mixed $to, int $indent, int $level): array
@@ -85,12 +84,11 @@ class Diff
         ) {
             if (static::compare($from, $to)) {
                 return self::_buildLinesForValue($from, $indent, $level);
-            } else {
-                $lines = [];
-                array_push($lines, ...self::_buildLinesForValue($from, $indent, $level, '-'));
-                array_push($lines, ...self::_buildLinesForValue($to, $indent, $level, '+'));
-                return $lines;
             }
+            $lines = [];
+            array_push($lines, ...self::_buildLinesForValue($from, $indent, $level, '-'));
+            array_push($lines, ...self::_buildLinesForValue($to, $indent, $level, '+'));
+            return $lines;
         }
 
         $lines = [];
@@ -118,7 +116,7 @@ class Diff
 
         // Output any remaining $to keys
         $newKeys = array_slice($toKeys, $toCursor);
-        if (!empty($newKeys)) {
+        if ($newKeys !== []) {
             array_push($lines, ...self::_buildLinesForValue(ArrayHelper::filter($to, $newKeys), $indent, $level, '+'));
         }
 

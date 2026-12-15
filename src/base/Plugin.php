@@ -193,9 +193,7 @@ class Plugin extends Module implements PluginInterface
      */
     public function getSettings(): ?Model
     {
-        if (!isset($this->_settings)) {
-            $this->_settings = $this->createSettingsModel() ?: false;
-        }
+        $this->_settings ??= $this->createSettingsModel() ?: false;
 
         return $this->_settings ?: null;
     }
@@ -235,7 +233,7 @@ class Plugin extends Module implements PluginInterface
         $settingsHtml = $view->namespaceInputs(function() use ($readOnly): string {
             if ($readOnly) {
                 // Just return the settings HTML with disabled inputs by default
-                return (string)Html::disableInputs(fn() => $this->settingsHtml());
+                return (string)Html::disableInputs(fn(): ?string => $this->settingsHtml());
             }
 
             return (string)$this->settingsHtml();

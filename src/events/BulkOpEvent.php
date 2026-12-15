@@ -85,7 +85,7 @@ class BulkOpEvent extends ElementQueryEvent
 
             Craft::$app->on(Application::EVENT_AFTER_REQUEST, function(): void {
                 // keep track of any event triggers that haven’t been handled yet
-                if (!empty(self::$triggers)) {
+                if (self::$triggers !== []) {
                     $timestamp = Db::prepareDateForDb(DateTimeHelper::now());
                     $db = Craft::$app->getElements()->bulkOpDb;
                     foreach (self::$triggers as $key => $triggers) {

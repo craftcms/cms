@@ -24,8 +24,7 @@ use yii\test\Fixture;
 class TestCase extends Unit
 {
     /**
-     * @return array[]
-     * @phpstan-return array{class:class-string<Fixture>}[]
+     * @return array{class:class-string<Fixture>}[]
      */
     public function _fixtures(): array
     {
@@ -40,7 +39,7 @@ class TestCase extends Unit
     public function assertObjectIsInstanceOfClassCallback(string $class): callable
     {
         return function($object) use ($class): void {
-            $this->assertSame($class, $object::class);
+            $this->assertSame($object::class, $class);
         };
     }
 
@@ -60,12 +59,7 @@ class TestCase extends Unit
         }
 
         $property = $class->getProperty($propertyName);
-        $property->setAccessible(true);
         $property->setValue($object, $value);
-
-        if ($revoke) {
-            $property->setAccessible(false);
-        }
     }
 
     /**
@@ -84,12 +78,7 @@ class TestCase extends Unit
         }
 
         $property = $class->getProperty($propertyName);
-        $property->setAccessible(true);
         $result = $property->getValue($object);
-
-        if ($revoke) {
-            $property->setAccessible(false);
-        }
 
         return $result;
     }
@@ -104,7 +93,7 @@ class TestCase extends Unit
     protected function invokeMethod(object|string $object, string $method, array $args = [], bool $revoke = true): mixed
     {
         $method = (new ReflectionObject($object))->getMethod($method);
-        return $this->_invokeMethodInternal($method, $object, $args, $revoke);
+        return $this->_invokeMethodInternal($method, $object, $args);
     }
 
     /**
@@ -117,20 +106,15 @@ class TestCase extends Unit
     protected function invokeStaticMethod(object|string $className, string $method, array $args = [], bool $revoke = true): mixed
     {
         $method = (new ReflectionClass($className))->getMethod($method);
-        return $this->_invokeMethodInternal($method, null, $args, $revoke);
+        return $this->_invokeMethodInternal($method, null, $args);
     }
 
     /**
      * @throws ReflectionException
      */
-    private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = [], bool $revoke = true): mixed
+    private function _invokeMethodInternal(ReflectionMethod $method, ?object $object = null, array $args = []): mixed
     {
-        $method->setAccessible(true);
         $result = $method->invokeArgs($object, $args);
-
-        if ($revoke) {
-            $method->setAccessible(false);
-        }
         return $result;
     }
 }

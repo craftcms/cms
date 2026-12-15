@@ -310,7 +310,7 @@ class AssetQuery extends ElementQuery
      */
     public function volume(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getVolumes()->getVolumeByHandle($item);
             }
@@ -1075,10 +1075,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $fullyAuthorizedVolumeIds
+                $fullyAuthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $fullyAuthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'assets.volumeId' => $partiallyAuthorizedVolumeIds,
                         'assets.uploaderId' => $user->id,
@@ -1092,10 +1092,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $unauthorizedVolumeIds
+                $unauthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $unauthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'and',
                         ['assets.volumeId' => $partiallyAuthorizedVolumeIds],
@@ -1147,6 +1147,7 @@ class AssetQuery extends ElementQuery
     /**
      * @inheritdoc
      * @since 3.5.0
+     * @return string[]
      */
     protected function cacheTags(): array
     {
@@ -1195,7 +1196,7 @@ class AssetQuery extends ElementQuery
             $operator = strtolower(trim(array_shift($value)));
         }
 
-        $conditions = array_values(array_filter(array_map(fn($v) => $this->_sizeCondition($v), $value)));
+        $conditions = array_values(array_filter(array_map(fn($v): ?array => $this->_sizeCondition($v), $value)));
 
         if ($operator === 'not') {
             return ['not', ['or', ...$conditions]];

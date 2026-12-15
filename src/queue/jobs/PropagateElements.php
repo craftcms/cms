@@ -88,7 +88,7 @@ class PropagateElements extends BaseBatchedElementJob
         $item->setScenario(Element::SCENARIO_ESSENTIALS);
         $item->newSiteIds = [];
         $item->isNewSite = $this->isNewSite;
-        $supportedSiteIds = array_map(fn($siteInfo) => $siteInfo['siteId'], ElementHelper::supportedSitesForElement($item));
+        $supportedSiteIds = array_map(fn(array $siteInfo) => $siteInfo['siteId'], ElementHelper::supportedSitesForElement($item));
         $elementSiteIds = $this->siteId !== null ? array_intersect($this->siteId, $supportedSiteIds) : $supportedSiteIds;
         $elementsService = Craft::$app->getElements();
 
@@ -116,7 +116,7 @@ class PropagateElements extends BaseBatchedElementJob
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Propagating {type}', [
-            'type' => $this->totalItems() == 1
+            'type' => $this->totalItems() === 1
                 ? $this->elementType::lowerDisplayName()
                 : $this->elementType::pluralLowerDisplayName(),
         ]);

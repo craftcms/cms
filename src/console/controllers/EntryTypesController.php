@@ -102,7 +102,7 @@ MD) . "\n\n");
 
         /** @var Collection<string,FieldInterface> $persistingFields */
         $persistingFields = Collection::make($persistingEntryType->getFieldLayout()->getCustomFields())
-            ->keyBy(fn(FieldInterface $field) => $field->handle);
+            ->keyBy(fn(FieldInterface $field): ?string => $field->handle);
 
         // Track field instances that need to be added to the layout,
         // including the new field handles we're going to need to assign them.
@@ -161,7 +161,7 @@ MD) . "\n\n");
             }
         });
 
-        if (!empty($handleMap)) {
+        if ($handleMap !== []) {
             $this->stdout("\n");
             $this->stdout($this->markdownToAnsi(<<<MD
 **These fields will be renamed for existing $outgoingEntryType->name entries:**
@@ -177,7 +177,7 @@ MD));
             $this->stdout("\n");
         }
 
-        if (!empty($addFields)) {
+        if ($addFields !== []) {
             $this->do("Updating {$persistingEntryType->name}’s field layout", function() use (
                 $persistingEntryType,
                 &$handleMap,
@@ -187,7 +187,7 @@ MD));
                 $fieldLayout = $persistingEntryType->getFieldLayout();
                 /** @var array<string,true> $uidIdx */
                 $uidIdx = Collection::make($fieldLayout->getAllElements())
-                    ->keyBy(fn(FieldLayoutElement $layoutElement) => $layoutElement->uid)
+                    ->keyBy(fn(FieldLayoutElement $layoutElement): ?string => $layoutElement->uid)
                     ->map(fn(): bool => true)
                     ->all();
                 $tabs = $fieldLayout->getTabs();

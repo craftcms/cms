@@ -73,10 +73,10 @@ class AssetIndexesController extends Controller
 
         // Typecast volume IDs and filter out any disallowed volumes
         $volumeIds = array_map(fn($volumeId): int => (int)$volumeId, $volumeIds);
-        $allowedVolumeIds = array_map(fn(Volume $volume) => $volume->id, AssetIndexes::volumes());
+        $allowedVolumeIds = array_map(fn(Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
         $volumeIds = array_intersect($volumeIds, $allowedVolumeIds);
 
-        if (empty($volumeIds)) {
+        if ($volumeIds === []) {
             return $this->asFailure(Craft::t('app', 'No volumes specified.'));
         }
 

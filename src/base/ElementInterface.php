@@ -354,8 +354,7 @@ interface ElementInterface extends
      * :::
      *
      * @param string $source The selected source’s key.
-     * @return array The available bulk element actions.
-     * @phpstan-return array<ElementActionInterface|class-string<ElementActionInterface>|array{type:class-string<ElementActionInterface>}>
+     * @return array<ElementActionInterface|class-string<ElementActionInterface>|array{type:class-string<ElementActionInterface>}> The available bulk element actions.
      */
     public static function actions(string $source): array;
 
@@ -648,7 +647,6 @@ interface ElementInterface extends
     /**
      * Returns whether this is a draft.
      *
-     * @return bool
      * @since 3.2.0
      */
     #[AllowedInSandbox]
@@ -657,7 +655,6 @@ interface ElementInterface extends
     /**
      * Returns whether this is a revision.
      *
-     * @return bool
      * @since 3.2.0
      */
     #[AllowedInSandbox]
@@ -666,7 +663,6 @@ interface ElementInterface extends
     /**
      * Returns whether this is the canonical element.
      *
-     * @return bool
      * @since 3.7.0
      */
     #[AllowedInSandbox]
@@ -675,7 +671,6 @@ interface ElementInterface extends
     /**
      * Returns whether this is a derivative element, such as a draft or revision.
      *
-     * @return bool
      * @since 3.7.0
      */
     #[AllowedInSandbox]
@@ -687,7 +682,6 @@ interface ElementInterface extends
      * If this is a draft or revision, the canonical element will be returned.
      *
      * @param bool $anySite Whether the canonical element can be retrieved in any site
-     * @return self
      * @since 3.7.0
      */
     #[AllowedInSandbox]
@@ -705,7 +699,6 @@ interface ElementInterface extends
      *
      * If this is a draft or revision, the canonical element’s ID will be returned.
      *
-     * @return int|null
      * @since 3.7.0
      */
     #[AllowedInSandbox]
@@ -723,7 +716,6 @@ interface ElementInterface extends
      *
      * If this is a draft or revision, the canonical element’s UUID will be returned.
      *
-     * @return string|null
      * @since 3.7.11
      */
     #[AllowedInSandbox]
@@ -732,7 +724,6 @@ interface ElementInterface extends
     /**
      * Returns whether the element is an unpublished draft.
      *
-     * @return bool
      * @since 3.6.0
      */
     #[AllowedInSandbox]
@@ -753,8 +744,6 @@ interface ElementInterface extends
 
     /**
      * Returns the site the element is associated with.
-     *
-     * @return Site
      */
     #[AllowedInSandbox]
     public function getSite(): Site;
@@ -762,7 +751,6 @@ interface ElementInterface extends
     /**
      * Returns the language of the element.
      *
-     * @return string
      * @since 3.5.0
      */
     #[AllowedInSandbox]
@@ -812,7 +800,6 @@ interface ElementInterface extends
     /**
      * Returns whether this element represents the site homepage.
      *
-     * @return bool
      * @since 3.3.6
      */
     #[AllowedInSandbox]
@@ -820,16 +807,12 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s full URL.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getUrl(): ?string;
 
     /**
      * Returns an anchor pre-filled with this element’s URL and title.
-     *
-     * @return Markup|null
      */
     #[AllowedInSandbox]
     public function getLink(): ?Markup;
@@ -894,8 +877,6 @@ interface ElementInterface extends
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getRef(): ?string;
@@ -915,8 +896,6 @@ interface ElementInterface extends
      * If they can view but not [[canSave()|save]], the edit form will either render statically,
      * or be restricted to only saving changes as a draft, depending on [[canCreateDrafts()]].
      *
-     * @param User $user
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -927,8 +906,6 @@ interface ElementInterface extends
      *
      * This will only be called if the element can be [[canView()|viewed]].
      *
-     * @param User $user
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -939,8 +916,6 @@ interface ElementInterface extends
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
      *
-     * @param User $user
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -949,8 +924,6 @@ interface ElementInterface extends
     /**
      * Returns whether the given user is authorized to duplicate this element as an unpublished draft.
      *
-     * @param User $user
-     * @return bool
      * @since 5.0.0
      */
     #[AllowedInSandbox]
@@ -959,8 +932,6 @@ interface ElementInterface extends
     /**
      * Returns whether the given user is authorized to copy this element, to be duplicated elsewhere.
      *
-     * @param User $user
-     * @return bool
      * @since 5.7.0
      */
     #[AllowedInSandbox]
@@ -971,8 +942,6 @@ interface ElementInterface extends
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
      *
-     * @param User $user
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -983,8 +952,6 @@ interface ElementInterface extends
      *
      * This will only be called if the element can be [[canView()|viewed]] and/or [[canSave()|saved]].
      *
-     * @param User $user
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1000,8 +967,6 @@ interface ElementInterface extends
      * so drafts can be automatically updated with upstream content changes.
      * :::
      *
-     * @param User $user
-     * @return bool
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1097,7 +1062,6 @@ interface ElementInterface extends
     /**
      * Returns the root owner element.
      *
-     * @return self
      * @since 5.4.0
      */
     #[AllowedInSandbox]
@@ -1105,26 +1069,18 @@ interface ElementInterface extends
 
     /**
      * Returns the same element in other locales.
-     *
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getLocalized(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the next element relative to this one, from a given set of criteria.
-     *
-     * @param mixed $criteria
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNext(mixed $criteria = false): ?self;
 
     /**
      * Returns the previous element relative to this one, from a given set of criteria.
-     *
-     * @param mixed $criteria
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrev(mixed $criteria = false): ?self;
@@ -1141,8 +1097,6 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s parent.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getParent(): ?self;
@@ -1151,8 +1105,6 @@ interface ElementInterface extends
      * Returns the parent element’s URI, if there is one.
      *
      * If the parent’s URI is `__home__` (the homepage URI), then `null` will be returned.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getParentUri(): ?string;
@@ -1164,129 +1116,90 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s ancestors.
-     *
-     * @param int|null $dist
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getAncestors(?int $dist = null): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s descendants.
-     *
-     * @param int|null $dist
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getDescendants(?int $dist = null): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s children.
-     *
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getChildren(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns all of the element’s siblings.
-     *
-     * @return ElementQueryInterface|ElementCollection
      */
     #[AllowedInSandbox]
     public function getSiblings(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s previous sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getPrevSibling(): ?self;
 
     /**
      * Returns the element’s next sibling.
-     *
-     * @return self|null
      */
     #[AllowedInSandbox]
     public function getNextSibling(): ?self;
 
     /**
      * Returns whether the element has descendants.
-     *
-     * @return bool
      */
     #[AllowedInSandbox]
     public function getHasDescendants(): bool;
 
     /**
      * Returns the total number of descendants that the element has.
-     *
-     * @return int
      */
     #[AllowedInSandbox]
     public function getTotalDescendants(): int;
 
     /**
      * Returns whether this element is an ancestor of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isAncestorOf(self $element): bool;
 
     /**
      * Returns whether this element is a descendant of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isDescendantOf(self $element): bool;
 
     /**
      * Returns whether this element is a direct parent of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isParentOf(self $element): bool;
 
     /**
      * Returns whether this element is a direct child of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isChildOf(self $element): bool;
 
     /**
      * Returns whether this element is a sibling of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isSiblingOf(self $element): bool;
 
     /**
      * Returns whether this element is the direct previous sibling of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isPrevSiblingOf(self $element): bool;
 
     /**
      * Returns whether this element is the direct next sibling of another one.
-     *
-     * @param self $element
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isNextSiblingOf(self $element): bool;
@@ -1432,9 +1345,6 @@ interface ElementInterface extends
 
     /**
      * Returns whether a field is empty.
-     *
-     * @param string $handle
-     * @return bool
      */
     #[AllowedInSandbox]
     public function isFieldEmpty(string $handle): bool;

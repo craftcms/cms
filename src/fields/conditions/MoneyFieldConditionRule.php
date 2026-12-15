@@ -59,16 +59,12 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         }
 
         if (isset($value) && isset($this->_fieldUid)) {
-            if (!isset($value['currency'])) {
-                $value['currency'] = $field->currency;
-            }
+            $value['currency'] ??= $field->currency;
             $this->value = MoneyHelper::toDecimal(MoneyHelper::toMoney($value));
         }
 
         if (isset($maxValue) && isset($this->_fieldUid)) {
-            if (!isset($maxValue['currency'])) {
-                $maxValue['currency'] = $field->currency;
-            }
+            $maxValue['currency'] ??= $field->currency;
             $this->maxValue = MoneyHelper::toDecimal(MoneyHelper::toMoney($maxValue));
         }
     }

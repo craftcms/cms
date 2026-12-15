@@ -55,7 +55,8 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         ];
 
         if ($this->includeEmptyOperators) {
-            array_push($operators, self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY);
+            $operators[] = self::OPERATOR_NOT_EMPTY;
+            $operators[] = self::OPERATOR_EMPTY;
         }
 
         return $operators;
@@ -96,8 +97,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      *
      * Options can be expressed as value/label pairs, or as arrays with `value` and `label` keys.
      *
-     * @return string[]|array[]
-     * @phpstan-return string[]|array{value:string,label:string}[]
+     * @return string[]|array{value:string,label:string}[]
      */
     abstract protected function options(): array;
 
@@ -159,7 +159,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             $values[] = Db::escapeParam($value);
         }
 
-        if (!$values) {
+        if ($values === []) {
             return null;
         }
 

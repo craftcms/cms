@@ -381,9 +381,7 @@ trait ApplicationTrait
 
         $this->_gettingLanguage = true;
 
-        if ($useUserLanguage === null) {
-            $useUserLanguage = $this->getRequest()->getIsCpRequest();
-        }
+        $useUserLanguage ??= $this->getRequest()->getIsCpRequest();
 
         $this->language = $this->getTargetLanguage($useUserLanguage);
         setlocale(
@@ -550,7 +548,7 @@ trait ApplicationTrait
     /**
      * @inheritdoc
      */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         // call the onAfterRequest() callbacks directly
         if ($name === self::EVENT_AFTER_REQUEST && !empty($this->afterRequestCallbacks)) {
@@ -885,9 +883,7 @@ trait ApplicationTrait
      */
     public function saveInfo(Info $info, ?array $attributeNames = null): bool
     {
-        if ($attributeNames === null) {
-            $attributeNames = ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
-        }
+        $attributeNames ??= ['version', 'schemaVersion', 'maintenance', 'configVersion', 'fieldVersion'];
 
         if (!$info->validate($attributeNames)) {
             return false;
@@ -1591,7 +1587,7 @@ trait ApplicationTrait
         ColumnSchemaBuilder::$typeCategoryMap[Schema::TYPE_ENUM] = ColumnSchemaBuilder::CATEGORY_STRING;
 
         // Register Collection::set() as an alias of put() - with support for bulk-setting values
-        Collection::macro('set', function(mixed $values) {
+        Collection::macro('set', function(mixed $values): Collection {
             assert($this instanceof Collection);
             if (is_array($values)) {
                 foreach ($values as $key => $value) {

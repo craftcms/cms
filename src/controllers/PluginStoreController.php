@@ -66,7 +66,7 @@ class PluginStoreController extends Controller
                 'edition' => Craft::$app->edition->handle(),
             ],
             'cmsLicenseKey' => App::licenseKey(),
-            'cmsEditions' => array_map(fn(CmsEdition $edition) => $edition->handle(), CmsEdition::cases()),
+            'cmsEditions' => array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases()),
             'craftIdAccessToken' => $this->getCraftIdAccessToken(),
             'phpVersion' => App::phpVersion(),
             'composerPhpVersion' => Craft::$app->getComposer()->getConfig()['config']['platform']['php'] ?? null,
@@ -149,14 +149,13 @@ class PluginStoreController extends Controller
      */
     private function getCraftIdAccessToken(): ?string
     {
-        $craftIdAccessToken = null;
         $pluginStoreService = Craft::$app->getPluginStore();
         $craftIdToken = $pluginStoreService->getToken();
 
         if ($craftIdToken && $craftIdToken->accessToken !== null) {
-            $craftIdAccessToken = $craftIdToken->accessToken;
+            return $craftIdToken->accessToken;
         }
 
-        return $craftIdAccessToken;
+        return null;
     }
 }

@@ -16,7 +16,7 @@ class UrlTest extends TestCase
 
         $result = $urlField->validateValue($value, $error);
 
-        self::assertEquals($expected, $result);
+        self::assertSame($expected, $result);
     }
 
     public static function validateValueDataProvider(): array

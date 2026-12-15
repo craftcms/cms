@@ -35,9 +35,9 @@ class DateRangeHelperTest extends TestCase
     protected DateTimeZone $asiaTokyoTimezone;
 
     /**
-     * @phpstan-param DateRange::TYPE_* $rangeType
-     * @phpstan-param callable():DateTime $expectedStartDate
-     * @phpstan-param callable():DateTime $expectedEndDate
+     * @param DateRange::TYPE_* $rangeType
+     * @param callable():DateTime $expectedStartDate
+     * @param callable():DateTime $expectedEndDate
      */
     #[DataProvider('dateRangeByTypeDataProvider')]
     public function testDateRangeByType(string $rangeType, callable $expectedStartDate, callable $expectedEndDate): void
@@ -45,8 +45,8 @@ class DateRangeHelperTest extends TestCase
         [$startDate, $endDate] = DateRange::dateRangeByType($rangeType);
 
         // Simplify the comparison to avoid any micro differences due to slow tests
-        self::assertEquals($expectedStartDate()->getTimestamp(), $startDate->getTimestamp());
-        self::assertEquals($expectedEndDate()->getTimestamp(), $endDate->getTimestamp());
+        self::assertSame($expectedStartDate()->getTimestamp(), $startDate->getTimestamp());
+        self::assertSame($expectedEndDate()->getTimestamp(), $endDate->getTimestamp());
     }
 
     /**
@@ -57,38 +57,38 @@ class DateRangeHelperTest extends TestCase
         return [
             'today' => [
                 DateRange::TYPE_TODAY,
-                fn() => DateTimeHelper::today(),
-                fn() => DateTimeHelper::tomorrow(),
+                fn(): DateTime => DateTimeHelper::today(),
+                fn(): DateTime => DateTimeHelper::tomorrow(),
             ],
             'thisMonth' => [
                 DateRange::TYPE_THIS_MONTH,
-                fn() => DateTimeHelper::thisMonth(),
-                fn() => DateTimeHelper::nextMonth(),
+                fn(): DateTime => DateTimeHelper::thisMonth(),
+                fn(): DateTime => DateTimeHelper::nextMonth(),
             ],
             'thisYear' => [
                 DateRange::TYPE_THIS_YEAR,
-                fn() => DateTimeHelper::thisYear(),
-                fn() => DateTimeHelper::nextYear(),
+                fn(): DateTime => DateTimeHelper::thisYear(),
+                fn(): DateTime => DateTimeHelper::nextYear(),
             ],
             'past7Days' => [
                 DateRange::TYPE_PAST_7_DAYS,
-                fn() => DateTimeHelper::today()->modify('-7 days'),
-                fn() => DateTimeHelper::now(),
+                fn(): DateTime => DateTimeHelper::today()->modify('-7 days'),
+                fn(): DateTime => DateTimeHelper::now(),
             ],
             'past30Days' => [
                 DateRange::TYPE_PAST_30_DAYS,
-                fn() => DateTimeHelper::today()->modify('-30 days'),
-                fn() => DateTimeHelper::now(),
+                fn(): DateTime => DateTimeHelper::today()->modify('-30 days'),
+                fn(): DateTime => DateTimeHelper::now(),
             ],
             'past90Days' => [
                 DateRange::TYPE_PAST_90_DAYS,
-                fn() => DateTimeHelper::today()->modify('-90 days'),
-                fn() => DateTimeHelper::now(),
+                fn(): DateTime => DateTimeHelper::today()->modify('-90 days'),
+                fn(): DateTime => DateTimeHelper::now(),
             ],
             'pastYear' => [
                 DateRange::TYPE_PAST_YEAR,
-                fn() => DateTimeHelper::today()->modify('-1 year'),
-                fn() => DateTimeHelper::now(),
+                fn(): DateTime => DateTimeHelper::today()->modify('-1 year'),
+                fn(): DateTime => DateTimeHelper::now(),
             ],
         ];
     }
@@ -98,7 +98,7 @@ class DateRangeHelperTest extends TestCase
     {
         $now = DateTimeHelper::now();
         $dateInterval = DateRange::dateIntervalByTimePeriod($length, $periodType);
-        self::assertEquals((clone $now)->add($expected)->getTimestamp(), (clone $now)->add($dateInterval)->getTimestamp());
+        self::assertSame((clone $now)->add($expected)->getTimestamp(), (clone $now)->add($dateInterval)->getTimestamp());
     }
 
     /**

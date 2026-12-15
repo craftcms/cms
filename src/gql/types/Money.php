@@ -58,7 +58,7 @@ class Money extends ScalarType implements SingularTypeInterface
         }
 
         if ($value instanceof \Money\Money) {
-            $value = MoneyHelper::toString($value);
+            return MoneyHelper::toString($value);
         }
 
         return $value;

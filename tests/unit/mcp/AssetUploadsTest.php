@@ -8,6 +8,7 @@ use craft\mcp\AssetUploads;
 use CraftCms\UrlValidator\UrlValidator;
 use Mcp\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use yii\console\Application;
 use yii\web\NotFoundHttpException;
 
@@ -78,7 +79,7 @@ class AssetUploadsTestApplication extends Application
     public function getConfig(): object
     {
         return new class() {
-            public function getGeneral(): object
+            public function getGeneral(): stdClass
             {
                 return (object)['allowedFileExtensions' => ['jpg'], 'maxUploadFileSize' => 1024];
             }

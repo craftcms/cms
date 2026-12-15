@@ -196,9 +196,9 @@ class TemplateCaches extends Component
 
         if ($withResources) {
             // Parse the JS/CSS code and tag attributes out of the <script> and <style> tags
-            $bufferedScripts = array_map(fn(array $tags) => $this->_parseInlineResourceTags($tags), $bufferedScripts);
+            $bufferedScripts = array_map(fn(array $tags): array => $this->_parseInlineResourceTags($tags), $bufferedScripts);
             $bufferedCss = $this->_parseInlineResourceTags($bufferedCss);
-            $bufferedJsFiles = array_map(fn(array $tags) => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
+            $bufferedJsFiles = array_map(fn(array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
             $bufferedCssFiles = $this->_parseExternalResourceTags($bufferedCssFiles, 'href');
             $bufferedMetaTags = $this->_parseSelfClosingTags($bufferedMetaTags);
 
@@ -208,18 +208,15 @@ class TemplateCaches extends Component
                 ->all();
 
             if ($saveCache) {
-                array_push(
-                    $cacheValue,
-                    $bufferedJs,
-                    $bufferedScripts,
-                    $bufferedCss,
-                    $bufferedJsFiles,
-                    $bufferedCssFiles,
-                    $bufferedHtml,
-                    $bufferedMetaTags,
-                    $bufferedAssetBundles,
-                    $bufferedJsImports
-                );
+                $cacheValue[] = $bufferedJs;
+                $cacheValue[] = $bufferedScripts;
+                $cacheValue[] = $bufferedCss;
+                $cacheValue[] = $bufferedJsFiles;
+                $cacheValue[] = $bufferedCssFiles;
+                $cacheValue[] = $bufferedHtml;
+                $cacheValue[] = $bufferedMetaTags;
+                $cacheValue[] = $bufferedAssetBundles;
+                $cacheValue[] = $bufferedJsImports;
             }
 
             // Re-register the JS and CSS
@@ -258,7 +255,6 @@ class TemplateCaches extends Component
             $duration = $duration ? min($duration, $maxDuration) : $maxDuration;
         }
 
-        /** @phpstan-ignore-next-line */
         Craft::$app->getCache()->set($cacheKey, $cacheValue, $duration, $dep);
     }
 
@@ -277,7 +273,7 @@ class TemplateCaches extends Component
      */
     private function _parseSelfClosingTags(array $tags): array
     {
-        return array_map(fn($tag) => Html::parseTagAttributes($tag), $tags);
+        return array_map(fn($tag): array => Html::parseTagAttributes($tag), $tags);
     }
 
     private function _parseExternalResourceTags(array $tags, string $urlAttribute): array

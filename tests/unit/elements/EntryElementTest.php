@@ -87,13 +87,13 @@ class EntryElementTest extends TestCase
                 null,
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 null,
                 null,
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
+                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', siteId: $siteId),
                 'foo/bar',
                 function(DefineUrlEvent $event): void {
                     $event->url = null;
@@ -131,7 +131,7 @@ class EntryElementTest extends TestCase
                 },
             ],
             [
-                fn(int $siteId) => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
+                fn(int $siteId): string => UrlHelper::siteUrl('foo/bar', ['baz' => 'qux'], siteId: $siteId),
                 'foo/bar',
                 null,
                 function(DefineUrlEvent $event): void {
