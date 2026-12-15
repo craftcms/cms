@@ -33,7 +33,7 @@ readonly class CheckForUpdates
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $this->ensureSchemaVersionIsCompatible($request);
+        $this->ensureDatabaseIsCompatible($request);
 
         if (! Cms::isInstalled()) {
             return $next($request);
@@ -60,9 +60,9 @@ readonly class CheckForUpdates
         return $next($request);
     }
 
-    private function ensureSchemaVersionIsCompatible(Request $request): void
+    private function ensureDatabaseIsCompatible(Request $request): void
     {
-        if ($this->updates->isCraftSchemaVersionCompatible()) {
+        if ($this->updates->isCraftDatabaseCompatible()) {
             return;
         }
 

@@ -48,7 +48,7 @@ it('runs migrations', function () {
 });
 
 it('only prints the SQL when pretending', function () {
-    Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
+    Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
     // Other parallel test processes would see a migration in the shared migrations folder
@@ -113,12 +113,12 @@ it('only prints the SQL when pretending', function () {
         ->and(Schema::hasTable('pretend_test'))->toBeFalse()
         ->and($projectConfig->get('pretendTest'))->toBeNull()
         ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
-        ->and(DB::table(Table::INFO)->value('schemaVersion'))->toBe('6.0.0.0')
+        ->and(DB::table(Table::INFO)->value('migrationsHash'))->toBeNull()
         ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
 });
 
 it('keeps a site that is already down in maintenance mode when pretending', function () {
-    Info::fetch()->update(['schemaVersion' => '6.0.0.0']);
+    Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
     app()->maintenanceMode()->activate([]);
 

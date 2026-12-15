@@ -230,17 +230,23 @@ class Plugins
                     ]));
             }
 
-            // If we're not updating, check if the plugin’s version number changed, but not its schema version.
-            if (! app()->isDownForMaintenance() && $hasVersionChanged && ! $this->isPluginUpdatePending($plugin)) {
-                // Update our record of the plugin’s version number
+            // The column doesn’t exist until Craft’s migrations have run
+            $migrationsHash = array_key_exists('migrationsHash', $row) ? $plugin->getMigrator()->getMigrationsHash() : null;
+            $hasMigrationsHashChanged = $migrationsHash !== null && $migrationsHash !== $row['migrationsHash'];
+
+            // If we're not updating, check if the plugin’s version number or migration files changed, without anything to migrate
+            if (! app()->isDownForMaintenance() && ($hasVersionChanged || $hasMigrationsHashChanged) && ! $this->isPluginUpdatePending($plugin)) {
+                // Update our record of the plugin’s version number and migrations
                 DB::table(Table::PLUGINS)
                     ->where('id', $row['id'])
-                    ->update([
+                    ->update(array_filter([
                         'version' => $plugin->version,
+                        'migrationsHash' => $migrationsHash,
                         'dateUpdated' => Query::prepareDateForDb(now()),
-                    ]);
+                    ], fn ($value) => $value !== null));
 
-                $anyVersionsChanged = true;
+                $this->storedPluginInfo[$handle]['migrationsHash'] = $migrationsHash;
+                $anyVersionsChanged = $anyVersionsChanged || $hasVersionChanged;
             }
 
             $plugins[$handle] = $plugin;
@@ -548,6 +554,7 @@ class Plugins
                     'handle' => $handle,
                     'version' => $plugin->version,
                     'schemaVersion' => $plugin->schemaVersion,
+                    'migrationsHash' => $plugin->getMigrator()->getMigrationsHash(),
                     'installDate' => $now = Query::prepareDateForDb(now()),
                     'dateCreated' => $now,
                     'dateUpdated' => $now,
@@ -579,6 +586,7 @@ class Plugins
                     'edition' => $edition,
                     'enabled' => true,
                     'schemaVersion' => $plugin->schemaVersion,
+                    'migrationsHash' => $plugin->getMigrator()->getMigrationsHash(),
                 ],
                 message: "Install plugin “{$handle}”",
             );
@@ -800,10 +808,12 @@ class Plugins
     }
 
     /**
-     * Returns whether the given plugin’s local schema version is greater than the record we have in the database.
+     * Returns whether the given plugin has migrations to run, or its schema version is greater than the record we have
+     * in the database.
+     *
+     * The migration table is only checked when the plugin’s migration files changed since they last ran.
      *
      * @param  PluginInterface  $plugin  The plugin
-     * @return bool Whether the plugin’s local schema version is greater than the record we have in the database
      */
     public function isPluginUpdatePending(PluginInterface $plugin): bool
     {
@@ -813,7 +823,20 @@ class Plugins
             return false;
         }
 
-        return version_compare($plugin->schemaVersion, $info['schemaVersion'], '>');
+        if (version_compare($plugin->schemaVersion, $info['schemaVersion'], '>')) {
+            return true;
+        }
+
+        // The column doesn’t exist until Craft’s own migrations have run, which can include converting a Craft 5
+        // migrations table to the format the migrator reads
+        if (! array_key_exists('migrationsHash', $info)) {
+            return false;
+        }
+
+        $migrator = $plugin->getMigrator();
+
+        return ($info['migrationsHash'] ?? null) !== $migrator->getMigrationsHash()
+            && $migrator->getPendingMigrations() !== [];
     }
 
     /**
@@ -864,15 +887,18 @@ class Plugins
     }
 
     /**
-     * Updates a plugin’s stored version & schema version to match what’s Composer-installed.
+     * Updates a plugin’s stored version, schema version, and migrations hash to match what’s Composer-installed.
      */
     public function updatePluginVersionInfo(PluginInterface $plugin): void
     {
+        $migrationsHash = $plugin->getMigrator()->getMigrationsHash();
+
         DB::table(Table::PLUGINS)
             ->where('handle', $plugin->handle)
             ->update([
                 'version' => $plugin->version,
                 'schemaVersion' => $plugin->schemaVersion,
+                'migrationsHash' => $migrationsHash,
                 'dateUpdated' => Query::prepareDateForDb(now()),
             ]);
 
@@ -881,12 +907,20 @@ class Plugins
         if (isset($this->storedPluginInfo[$plugin->handle])) {
             $this->storedPluginInfo[$plugin->handle]['version'] = $plugin->version;
             $this->storedPluginInfo[$plugin->handle]['schemaVersion'] = $plugin->schemaVersion;
+            $this->storedPluginInfo[$plugin->handle]['migrationsHash'] = $migrationsHash;
         }
 
-        app(ProjectConfig::class)->set(
-            path: sprintf('%s.%s.schemaVersion', ProjectConfig::PATH_PLUGINS, $plugin->handle),
+        $projectConfig = app(ProjectConfig::class);
+        $path = ProjectConfig::PATH_PLUGINS.".$plugin->handle";
+        $projectConfig->set(
+            path: "$path.schemaVersion",
             value: $plugin->schemaVersion,
             message: "Update plugin schema version for “{$plugin->handle}”",
+        );
+        $projectConfig->set(
+            path: "$path.migrationsHash",
+            value: $migrationsHash,
+            message: "Update plugin migrations hash for “{$plugin->handle}”",
         );
 
         // Clear the license info cache, and report the new version to the Craft API

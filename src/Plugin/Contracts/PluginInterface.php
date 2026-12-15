@@ -38,7 +38,10 @@ interface PluginInterface
     public ?string $name { get; set; }
 
     /**
-     * @var string The plugin’s schema version number
+     * @var string The plugin’s schema version number.
+     *
+     * Craft detects the plugin’s pending migrations from its migration files, so plugins don’t need to change this.
+     * Raising it still makes Craft run the plugin’s update.
      */
     public string $schemaVersion { get; set; }
 

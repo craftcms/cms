@@ -716,7 +716,8 @@ class Install extends Migration
         Schema::create(Table::INFO, function (Blueprint $table) {
             $table->integer('id', true);
             $table->string('version', 50);
-            $table->string('schemaVersion', 15);
+            $table->string('migrationsHash', 40)->nullable();
+            $table->string('newestMigration')->nullable();
             $table->char('configVersion', 12)->default('000000000000');
             $table->dateTime('schedulerLastRanAt')->nullable();
             $table->dateTime('dateCreated');
@@ -740,6 +741,7 @@ class Install extends Migration
             $table->string('handle');
             $table->string('version');
             $table->string('schemaVersion');
+            $table->string('migrationsHash', 40)->nullable();
             $table->dateTime('installDate');
             $table->dateTime('dateCreated');
             $table->dateTime('dateUpdated');
@@ -1391,7 +1393,8 @@ class Install extends Migration
             Info::create([
                 'id' => 1,
                 'version' => Cms::VERSION,
-                'schemaVersion' => Cms::SCHEMA_VERSION,
+                'migrationsHash' => $this->craftMigrator()->getMigrationsHash(),
+                'newestMigration' => $this->craftMigrator()->getNewestMigration(),
                 'configVersion' => Str::random(12),
             ]);
             $logger?->success('Info table populated.');
@@ -1477,11 +1480,8 @@ class Install extends Migration
             return true;
         }
 
-        $expectedSchemaVersion = (string) app(ProjectConfig::class)->get(ProjectConfig::PATH_SCHEMA_VERSION, true);
-        $craftSchemaVersion = Cms::SCHEMA_VERSION;
-
-        if (! version_compare($craftSchemaVersion, $expectedSchemaVersion, '=')) {
-            $error = "Craft CMS is Composer-installed with schema version $craftSchemaVersion, but project.yaml expects $expectedSchemaVersion.";
+        if (app(ProjectConfig::class)->get(ProjectConfig::PATH_MIGRATIONS_HASH, true) !== $this->craftMigrator()->getMigrationsHash()) {
+            $error = 'Craft CMS is Composer-installed with different migrations than project.yaml expects.';
 
             return false;
         }
@@ -1560,7 +1560,7 @@ class Install extends Migration
             'system' => [
                 'edition' => Edition::Solo->handle(),
                 'name' => $this->site->getName(),
-                'schemaVersion' => Cms::SCHEMA_VERSION,
+                'migrationsHash' => $this->craftMigrator()->getMigrationsHash(),
                 'timeZone' => $this->timezone ?? 'America/Los_Angeles',
             ],
             'users' => [
@@ -1577,5 +1577,10 @@ class Install extends Migration
     public function down(): void
     {
         warning('Install migration cannot be reverted.');
+    }
+
+    private function craftMigrator(): Migrator
+    {
+        return app(Migrator::class)->track('craft');
     }
 }

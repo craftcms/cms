@@ -184,9 +184,9 @@ class ConfigSyncController extends BaseUpdaterController
         $missingPlugins = [];
         $error = null;
 
-        // Make sure schema required by config files aligns with what we have.
+        // Make sure the migrations and schema versions the config files expect align with what we have.
         $compatibilityIssues = [];
-        if (! $this->projectConfig->getAreConfigSchemaVersionsCompatible($compatibilityIssues)) {
+        if (! $this->projectConfig->getIsConfigCompatible($compatibilityIssues)) {
             foreach ($compatibilityIssues as $issue) {
                 $incompatibilities[] = $issue['cause'];
             }
@@ -194,7 +194,7 @@ class ConfigSyncController extends BaseUpdaterController
 
         if (! empty($this->data['installPlugins'])) {
             // Make sure that all to-be-installed plugins actually exist,
-            // and that they have the same schema as project.yaml
+            // and that they have the same migrations and schema version as project.yaml
             foreach ($this->data['installPlugins'] as $handle) {
                 try {
                     $plugin = $this->plugins->createPlugin($handle);
@@ -204,7 +204,10 @@ class ConfigSyncController extends BaseUpdaterController
 
                 if (! $plugin) {
                     $missingPlugins[] = "`$handle`";
-                } elseif ($plugin->schemaVersion != $this->projectConfig->get(ProjectConfig::PATH_PLUGINS.'.'.$handle.'.schemaVersion', true)) {
+                } elseif (
+                    $plugin->schemaVersion != $this->projectConfig->get(ProjectConfig::PATH_PLUGINS.'.'.$handle.'.schemaVersion', true) ||
+                    ! in_array($this->projectConfig->get(ProjectConfig::PATH_PLUGINS.'.'.$handle.'.migrationsHash', true), [null, $plugin->getMigrator()->getMigrationsHash()], true)
+                ) {
                     $incompatibilities[] = $plugin->name;
                 }
             }

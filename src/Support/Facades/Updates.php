@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static bool isPluginUpdatePending()
  * @method static bool hasCraftVersionChanged()
  * @method static bool wasCraftBreakpointSkipped()
- * @method static bool isCraftSchemaVersionCompatible()
+ * @method static bool isCraftDatabaseCompatible()
  * @method static bool isCraftUpdatePending()
  * @method static bool updateCraftVersionInfo()
  *

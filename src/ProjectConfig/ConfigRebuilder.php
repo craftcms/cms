@@ -57,7 +57,7 @@ class ConfigRebuilder
     {
         unset($config[ProjectConfig::PATH_META]);
         $config[ProjectConfig::PATH_DATE_MODIFIED] = now()->getTimestamp();
-        $config[ProjectConfig::PATH_SYSTEM]['schemaVersion'] = Info::fetch()->schemaVersion;
+        $config[ProjectConfig::PATH_SYSTEM]['migrationsHash'] = Info::fetch()->migrationsHash;
         $config[ProjectConfig::PATH_ADDRESSES] = $this->fieldLayout(Address::class);
         $config[ProjectConfig::PATH_ENTRY_TYPES] = $this->components($this->entryTypes->getAllEntryTypes());
         $config[ProjectConfig::PATH_FIELDS] = collect($this->fields->getAllFields('global'))
@@ -86,8 +86,14 @@ class ConfigRebuilder
         $plugins = $config[ProjectConfig::PATH_PLUGINS] ?? [];
         $config[ProjectConfig::PATH_PLUGINS] = [];
 
-        foreach ($this->database->table(Table::PLUGINS)->get(['handle', 'schemaVersion']) as $plugin) {
-            $config[ProjectConfig::PATH_PLUGINS][$plugin->handle] = array_replace($plugins[$plugin->handle] ?? [], ['schemaVersion' => $plugin->schemaVersion]);
+        foreach ($this->database->table(Table::PLUGINS)->get(['handle', 'schemaVersion', 'migrationsHash']) as $plugin) {
+            $config[ProjectConfig::PATH_PLUGINS][$plugin->handle] = array_filter(
+                array_replace($plugins[$plugin->handle] ?? [], [
+                    'schemaVersion' => $plugin->schemaVersion,
+                    'migrationsHash' => $plugin->migrationsHash,
+                ]),
+                fn ($value) => $value !== null,
+            );
         }
 
         $config[ProjectConfig::PATH_ELEMENT_SOURCES] ??= [];

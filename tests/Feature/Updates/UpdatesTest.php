@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\AboutCraft;
+use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Shared\Models\Info;
@@ -17,6 +19,7 @@ use CraftCms\Cms\Update\Updates;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
@@ -144,19 +147,42 @@ it('leaves out when it fetched updates that it couldn’t fetch', function () {
     expect(app(Updates::class)->getUpdates(true)->dateFetched)->toBeNull();
 });
 
-it('can return if a craft update is pending', function () {
+it('reports a Craft update when a migration file hasn’t run', function () {
     expect($this->updates->isCraftUpdatePending())->toBe(false);
 
-    Info::fetch()->update([
-        'schemaVersion' => '0.0.0.0',
-    ]);
-
-    app()->forgetInstance(Updates::class);
-    $this->updates = app(Updates::class);
+    unrunNewestCraftMigration();
 
     expect($this->updates->isCraftUpdatePending())->toBe(true);
     expect($this->updates->isUpdatePending())->toBe(true);
 });
+
+it('reports no Craft update when the migration files changed but have all run', function () {
+    Info::fetch()->update(['migrationsHash' => sha1('other migrations')]);
+    app()->forgetInstance(Updates::class);
+
+    expect(app(Updates::class)->isCraftUpdatePending())->toBe(false);
+});
+
+it('reports a Craft update for a database that never stored a migrations hash', function () {
+    Info::fetch()->update(['migrationsHash' => null]);
+    app()->forgetInstance(Updates::class);
+
+    expect(app(Updates::class)->isCraftUpdatePending())->toBe(true);
+});
+
+it('reports a database that ran newer Craft migrations than the codebase has as incompatible', function (string $newestMigration, bool $compatible) {
+    expect($this->updates->isCraftDatabaseCompatible())->toBe(true);
+
+    Info::fetch()->update([
+        'migrationsHash' => sha1('other migrations'),
+        'newestMigration' => $newestMigration,
+    ]);
+
+    expect($this->updates->isCraftDatabaseCompatible())->toBe($compatible);
+})->with([
+    'newer migration' => ['2099_01_01_000000_from_the_future', false],
+    'older migration' => ['2023_06_17_070415_entrify_matrix_blocks', true],
+]);
 
 it('reports a new Craft version to the Craft API once, after the response', function () {
     Info::fetch()->update(['version' => '5.0.0']);
@@ -173,15 +199,7 @@ it('reports a new Craft version to the Craft API once, after the response', func
 it('can return if migrations are pending', function () {
     expect($this->updates->areMigrationsPending())->toBe(false);
 
-    /**
-     * If a Craft update is pending, migrations are automatically pending
-     */
-    Info::fetch()->update([
-        'schemaVersion' => '0.0.0.0',
-    ]);
-
-    app()->forgetInstance(Updates::class);
-    $this->updates = app(Updates::class);
+    unrunNewestCraftMigration();
 
     expect($this->updates->areMigrationsPending())->toBe(true);
 
@@ -229,3 +247,18 @@ it('formats CLI updates with the original package and selected version', functio
         Process::assertRan(fn ($process) => in_array('craft:update:info', (array) $process->command, true));
     }
 })->with([[null, true], ['1.5.0', true], [null, false], [null, true, true], [null, true, false, true]]);
+
+/**
+ * Removes the newest Craft migration’s row and forgets the stored migrations hash, as if the migration file had just
+ * been added.
+ */
+function unrunNewestCraftMigration(): void
+{
+    DB::table(Table::MIGRATIONS)
+        ->where('track', 'craft')
+        ->where('migration', app(Migrator::class)->track('craft')->getNewestMigration())
+        ->delete();
+    Info::fetch()->update(['migrationsHash' => sha1('other migrations')]);
+    app()->forgetInstance(Updates::class);
+    test()->updates = app(Updates::class);
+}
