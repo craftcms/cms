@@ -723,7 +723,7 @@ class Search
 
             if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 $pgsqlPhrase = $this->isPgsql && $term->phrase;
-                if ($pgsqlPhrase && $term->exact) {
+                if ($pgsqlPhrase && $term->exact && ! $term->subLeft && ! $term->subRight) {
                     $sql = $this->sqlPhraseExactMatch($keywords);
                 } elseif (! $pgsqlPhrase && $this->doFullTextSearch($keywords, $term)) {
                     if ($term->subRight) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Events\DraftApplied;
 use CraftCms\Cms\Element\Events\DraftApplying;
 use CraftCms\Cms\Element\Events\DraftCreated;
@@ -22,9 +23,13 @@ use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Sleep;
 
 use function Pest\Laravel\actingAs;
 
@@ -125,6 +130,130 @@ it('can apply a draft', function () {
 
     Event::assertDispatchedOnce(DraftApplying::class);
     Event::assertDispatchedOnce(DraftApplied::class);
+});
+
+it('doesn’t apply a draft while another process holds the canonical element’s lock', function () {
+    actingAs(User::findOne());
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->title = 'Draft title';
+    Elements::saveElement($draft);
+
+    $lock = Cache::lock("element:$element->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+
+    try {
+        expect(fn () => $this->drafts->applyDraft($draft))->toThrow(LockTimeoutException::class);
+    } finally {
+        $lock->release();
+    }
+
+    expect(EntryElement::find()->id($element->id)->one()->title)->toBe('Canonical title')
+        ->and(DB::table(Table::DRAFTS)->count())->toBe(1);
+});
+
+it('applies a draft while the same process holds the canonical element’s lock', function () {
+    actingAs(User::findOne());
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->title = 'Draft title';
+    Elements::saveElement($draft);
+
+    $canonical = app(ElementLocks::class)->withLock($element, fn () => $this->drafts->applyDraft($draft));
+
+    expect($canonical->title)->toBe('Draft title')
+        ->and(Cache::lock("element:$element->id", 15)->get())->toBeTrue();
+});
+
+it('holds the canonical element’s lock until the enclosing transaction commits', function () {
+    actingAs(User::findOne());
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->title = 'Draft title';
+    Elements::saveElement($draft);
+
+    DB::transaction(function () use ($draft, $element) {
+        $this->drafts->applyDraft($draft);
+
+        expect(Cache::lock("element:$element->id", 15, 'other-process')->get())->toBeFalse();
+    });
+
+    expect(Cache::lock("element:$element->id", 15, 'other-process')->get())->toBeTrue();
+});
+
+it('merges canonical changes saved after the draft loaded its canonical element', function () {
+    Date::setTestNow('2026-12-01 12:00:00');
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->getCanonical();
+    $draft->getOutdatedAttributes();
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $element->title = 'Newer canonical title';
+    Elements::saveElement($element);
+
+    Elements::mergeCanonicalChanges($draft);
+
+    expect($draft->title)->toBe('Newer canonical title');
+});
+
+it('keeps canonical changes saved after the draft loaded its canonical element when applying the draft', function () {
+    actingAs(User::findOne());
+    Date::setTestNow('2026-12-01 12:00:00');
+    Entry::factory()->createElement(['title' => 'Canonical title', 'slug' => 'canonical-slug']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+    $draft->slug = 'draft-slug';
+    Elements::saveElement($draft);
+    $draft->getCanonical(true);
+    $draft->getCanonical();
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $element->title = 'Newer canonical title';
+    Elements::saveElement($element);
+
+    $this->drafts->applyDraft($draft);
+
+    $canonical = EntryElement::find()->id($element->id)->one();
+    expect($canonical->title)->toBe('Newer canonical title')
+        ->and($canonical->slug)->toBe('draft-slug');
+});
+
+it('merges canonical changes into a draft of an archived element', function () {
+    Date::setTestNow('2026-12-01 12:00:00');
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $element->archived = true;
+    Elements::saveElement($element);
+    $draft = $this->drafts->createDraft($element);
+
+    Date::setTestNow('2026-12-01 12:05:00');
+    $element->title = 'Newer canonical title';
+    Elements::saveElement($element);
+
+    Elements::mergeCanonicalChanges($draft);
+
+    expect($draft->title)->toBe('Newer canonical title');
+});
+
+it('waits for the canonical element’s lock before merging its changes into a draft', function () {
+    Sleep::fake(syncWithCarbon: true);
+    Entry::factory()->createElement(['title' => 'Canonical title']);
+    $element = EntryElement::findOne();
+    $draft = $this->drafts->createDraft($element);
+
+    $lock = Cache::lock("element:$element->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+
+    try {
+        expect(fn () => Elements::mergeCanonicalChanges($draft))->toThrow(LockTimeoutException::class);
+    } finally {
+        $lock->release();
+    }
 });
 
 it('can remove draft data from an element', function () {

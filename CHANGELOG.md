@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
@@ -15,8 +16,21 @@
 - The `assets.maxUploadFileSize` config setting now throws an exception for values that aren’t a number of bytes or a whole number followed by `K`, `M`, or `G`, rather than reading them incorrectly. ([#21707](https://github.com/craftcms/cms/pull/21707))
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Added `CraftCms\Cms\Element\ElementLocks`. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Added `CraftCms\Cms\Asset\Events\AssetUrlsBySizeResolving`. ([#21734](https://github.com/craftcms/cms/pull/21734))
+- Plugins’ pending migrations are now detected from their migration files, so plugins no longer need to raise their schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- The `project_config_status` MCP tool now returns `configCompatible` and `compatibilityIssues` instead of `schemaVersionsCompatible` and `schemaIssues`. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Added `CraftCms\Cms\Database\Migration::changeProjectConfig()`. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Renamed `CraftCms\Cms\ProjectConfig\ProjectConfig::getAreConfigSchemaVersionsCompatible()` to `getIsConfigCompatible()`. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Removed `CraftCms\Cms\Cms::SCHEMA_VERSION`, `CraftCms\Cms\Cms::schemaVersion()`, and `CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SCHEMA_VERSION`. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Removed `craft\base\ApplicationTrait::$schemaVersion`, `craft\base\ApplicationTrait::getInstalledSchemaVersion()`, `craft\models\Info::$schemaVersion`, and `craft\services\ProjectConfig::PATH_SCHEMA_VERSION`. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Deprecated `CraftCms\Cms\Plugin\Plugin::$schemaVersion` and `CraftCms\Cms\Plugin\Contracts\PluginInterface::$schemaVersion`. Craft detects plugins’ pending migrations from their migration files. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Deprecated `craft\services\ProjectConfig::getAreConfigSchemaVersionsCompatible()`. `CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()` should be used instead. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
+- Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
+- Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))
+- Fixed a bug where rolling back a nested database transaction could release a structure’s lock before the outer transaction ended. ([#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where applying a draft could delete Matrix entries and addresses added to the live element in the same second the draft was created or last updated with live changes. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where saving a draft with the original Matrix entry IDs could delete entries edited in the draft. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
@@ -89,6 +103,11 @@
 - Fixed a bug where applying the project config could invalidate pending and approved workflow runs on MySQL and PostgreSQL, even if their workflow hadn’t changed. ([#21741](https://github.com/craftcms/cms/issues/21741), [#21745](https://github.com/craftcms/cms/pull/21745))
 - Fixed a bug where applying the project config could regenerate image transforms with custom parameters on MySQL and PostgreSQL, even if the transforms hadn’t changed. ([#21745](https://github.com/craftcms/cms/pull/21745))
 - Fixed a bug where `srcset` URLs for assets with a transform set by `setTransform()` were sized from the original image. ([#21734](https://github.com/craftcms/cms/pull/21734))
+- Fixed a bug where quoted wildcards in exact-match search terms, such as `title::"*"`, didn’t match anything on PostgreSQL. ([#21679](https://github.com/craftcms/cms/pull/21679))
+- Fixed a bug where querying a relation field that was used more than once in a field layout could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
+- Fixed a bug where `isset()` and `is defined` checks on `craft\db\Query` offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))
+- Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
+- Fixed a bug where request context logs written by `craft\log\MonologTarget` included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

@@ -100,7 +100,7 @@ trait HasCanonical
                 ->preferSites([$this->siteId])
                 ->structureId($this->structureId)
                 ->unique()
-                ->status(null)
+                ->status([static::STATUS_ENABLED, static::STATUS_DISABLED, static::STATUS_ARCHIVED])
                 ->trashed(null)
                 ->ignorePlaceholders();
 

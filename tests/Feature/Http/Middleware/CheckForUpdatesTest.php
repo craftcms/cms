@@ -15,19 +15,19 @@ use function CraftCms\Cms\cp_url;
 
 beforeEach(function () {
     $this->updates = $this->mock(Updates::class);
-    $this->updates->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(true)->byDefault();
+    $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(true)->byDefault();
 
     TemplateMode::set(TemplateMode::Cp);
 });
 
-it('aborts 503 for site requests when the schema version is incompatible', function () {
-    $this->updates->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(false);
+it('aborts 503 for site requests when the database ran newer migrations', function () {
+    $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
     app(CheckForUpdates::class)->handle(Request::create('/site-page'), fn () => 'passed');
 })->throws(HttpException::class);
 
-it('throws for CP requests when the schema version is incompatible', function () {
-    $this->updates->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(false);
+it('throws for CP requests when the database ran newer migrations', function () {
+    $this->updates->shouldReceive('isCraftDatabaseCompatible')->andReturn(false);
 
     app(CheckForUpdates::class)->handle(
         Request::create('/'.Cms::config()->routing->cpTrigger.'/dashboard'),
