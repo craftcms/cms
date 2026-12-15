@@ -2347,7 +2347,7 @@ class Elements extends Component
      */
     private function _updateNestedSlugsAndUris(ElementInterface $owner): void
     {
-        if (!$owner->getIsCanonical()) {
+        if (!$owner->getIsCanonical() || ElementHelper::isDraftOrRevision($owner)) {
             return;
         }
 
