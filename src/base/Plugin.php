@@ -204,7 +204,7 @@ class Plugin extends Module implements PluginInterface
     public function setSettings(array $settings): void
     {
         if (($model = $this->getSettings()) === null) {
-            Craft::warning('Attempting to set settings on a plugin that doesn\'t have settings: ' . $this->id);
+            Craft::warning("Attempting to set settings on a plugin that doesn't have settings: " . $this->id);
             return;
         }
 

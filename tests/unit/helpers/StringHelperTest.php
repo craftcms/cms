@@ -2033,7 +2033,7 @@ class StringHelperTest extends TestCase
             ['řàbôòf&lt;foo&lt;lall&gt;&gt;&gt;', 'řàbôòf<foo<lall>>>'],
             ['řàb &lt;ô&gt;òf', 'řàb <ô>òf'],
             ['&lt;∂∆ onerro=&quot;alert(xss)&quot;&gt; ˚åß', '<∂∆ onerro="alert(xss)"> ˚åß'],
-            ['&#039;œ … &#039;’)', '\'œ … \'’)'],
+            ['&#039;œ … &#039;’)', "'œ … '’)"],
         ];
     }
 
@@ -2519,7 +2519,7 @@ class StringHelperTest extends TestCase
                 '<br><br/>',
             ],
             ['<∂∆ onerror="alert(xss)">˚åß', '<∂∆ onerror="alert(xss)">' . "\n" . '˚åß'],
-            ['\'œ … \'’)', '\'œ … \'’)'],
+            ["'œ … '’)", "'œ … '’)"],
         ];
     }
 
@@ -2529,9 +2529,9 @@ class StringHelperTest extends TestCase
             ['', ''],
             ['raboof ', 'raboof <3', '<3>'],
             ['řàbôòf>', 'řàbôòf<foo<lall>>>', '<lall><lall/>'],
-            ['řàb òf\', ô<br/>foo lall', 'řàb <ô>òf\', ô<br/>foo <a href="#">lall</a>', '<br><br/>'],
+            ["řàb òf', ô<br/>foo lall", 'řàb <ô>òf\', ô<br/>foo <a href="#">lall</a>', '<br><br/>'],
             [' ˚åß', '<∂∆ onerror="alert(xss)"> ˚åß'],
-            ['\'œ … \'’)', '\'œ … \'’)'],
+            ["'œ … '’)", "'œ … '’)"],
         ];
     }
 
@@ -2577,7 +2577,7 @@ class StringHelperTest extends TestCase
             ['', ''],
             [
                 'Hello, i try to  your site',
-                'Hello, i try to <script>alert(\'Hack\');</script> your site',
+                "Hello, i try to <script>alert('Hack');</script> your site",
             ],
             [
                 '<IMG >',

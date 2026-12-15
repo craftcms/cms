@@ -9,6 +9,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\User;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\User as UserResolver;
 
 /**
  * Class RelatedUsers
@@ -27,5 +28,13 @@ class RelatedUsers extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(User::class, $argumentValue);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return UserResolver::class;
     }
 }
