@@ -254,7 +254,7 @@ class App
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function($m): string {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function(array $m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -637,7 +637,7 @@ class App
 
             // Parse ${ENV_VAR}s
             try {
-                $path = preg_replace_callback('/\$\{(.*?)\}/', function($match) {
+                $path = preg_replace_callback('/\$\{(.*?)\}/', function(array $match) {
                     $env = App::env($match[1]);
                     if ($env === false) {
                         throw new InvalidValueException();

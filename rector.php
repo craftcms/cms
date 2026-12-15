@@ -33,14 +33,27 @@ use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
+use Rector\TypeDeclaration\Rector\BooleanAnd\BinaryOpNullableToInstanceofRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ArrayParamTypeByMethodCallTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstReturnsRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ParamTypeByMethodCallTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ParamTypeByParentCallTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictParamRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCallRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ScalarParamTypeByMethodCallTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictStringReturnsRector;
+use Rector\TypeDeclaration\Rector\Empty_\EmptyOnNullableObjectToInstanceOfRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
+use Rector\TypeDeclaration\Rector\While_\WhileNullableToInstanceofRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
@@ -182,8 +195,43 @@ return RectorConfig::configure()
             __DIR__ . '/src',
         ],
         ReturnTypeFromStrictNativeCallRector::class => [
-            __DIR__ . '/src/console/controllers/HelpController.php',
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
         ],
+        ReturnTypeFromStrictParamRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictTypedCallRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        BoolReturnTypeFromBooleanConstReturnsRector::class => [
+            __DIR__ . '/src/fieldlayoutelements/Heading.php',
+            __DIR__ . '/src/fieldlayoutelements/Markdown.php',
+            __DIR__ . '/src/fieldlayoutelements/Template.php',
+            __DIR__ . '/src/fieldlayoutelements/Tip.php',
+            __DIR__ . '/src/models/FieldLayoutTab.php',
+        ],
+
+        // param types on protected methods would break plugin classes that override them without one
+        StrictArrayParamDimFetchRector::class => [
+            __DIR__ . '/lib/ar-softdelete/src/SoftDeleteQueryBehavior.php',
+            __DIR__ . '/src/markdown/SafeLinkTrait.php',
+        ],
+
+        // param types are guessed from docblocks and inner calls, callers pass other types too
+        AddArrayFunctionClosureParamTypeRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
+        ArrayParamTypeByMethodCallTypeRector::class,
+        ParamTypeByMethodCallTypeRector::class,
+        ParamTypeByParentCallTypeRector::class,
+        ScalarParamTypeByMethodCallTypeRector::class,
+
+        // turn null checks into instanceof in many places, better handled separately
+        BinaryOpNullableToInstanceofRector::class,
+        EmptyOnNullableObjectToInstanceOfRector::class,
+        WhileNullableToInstanceofRector::class,
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
