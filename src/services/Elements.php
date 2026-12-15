@@ -5117,7 +5117,7 @@ SQL;
      * Unlike [[canSaveCanonical()]], this checks the given element itself, rather than its canonical element,
      * so it should be used when the given element (which may be a derivative) is what gets saved.
      *
-     * @since 5.12.6
+     * @since 5.12.7
      */
     public function canSaveWithOwners(ElementInterface $element, ?User $user = null): bool
     {
