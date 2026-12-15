@@ -25,7 +25,7 @@ use Twig\Node\PrintNode;
 class EventTagFinder extends BaseEventTagVisitor
 {
     public function __construct(
-        private EventTagAdder $eventTagAdder,
+        private readonly EventTagAdder $eventTagAdder,
     ) {
     }
 
@@ -84,7 +84,7 @@ class EventTagFinder extends BaseEventTagVisitor
 
         if ($node instanceof PrintNode) {
             // Switch it to a {% do %} tag, since the functions do their own `echo`ing
-            $node = new DoNode($expression, $expression->getTemplateLine());
+            return new DoNode($expression, $expression->getTemplateLine());
         }
 
         return $node;

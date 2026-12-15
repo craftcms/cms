@@ -56,7 +56,6 @@ abstract class IconSet extends BaseObject
      * Returns an icon’s SVG markup, or `null` if the icon doesn’t exist.
      *
      * @param string $icon The icon name
-     * @return string|null
      */
     abstract public function getSvg(string $icon): ?string;
 }

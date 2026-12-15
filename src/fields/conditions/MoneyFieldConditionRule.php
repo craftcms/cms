@@ -31,7 +31,7 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         return array_filter(
             parent::operators(),
             // Remove IN/NOT IN operators as they don't fit with the implementation of money inputs
-            fn(string $operator) => !in_array($operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])
+            fn(string $operator): bool => !in_array($operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])
         );
     }
 
@@ -59,16 +59,12 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
         }
 
         if (isset($value) && isset($this->_fieldUid)) {
-            if (!isset($value['currency'])) {
-                $value['currency'] = $field->currency;
-            }
+            $value['currency'] ??= $field->currency;
             $this->value = MoneyHelper::toDecimal(MoneyHelper::toMoney($value));
         }
 
         if (isset($maxValue) && isset($this->_fieldUid)) {
-            if (!isset($maxValue['currency'])) {
-                $maxValue['currency'] = $field->currency;
-            }
+            $maxValue['currency'] ??= $field->currency;
             $this->maxValue = MoneyHelper::toDecimal(MoneyHelper::toMoney($maxValue));
         }
     }

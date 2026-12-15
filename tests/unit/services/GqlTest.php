@@ -41,17 +41,18 @@ use craft\services\Volumes;
 use craft\test\mockclasses\gql\MockDirective;
 use craft\test\mockclasses\gql\MockType;
 use craft\test\TestCase;
+use GraphQL\Type\Definition\Directive;
 use GraphQL\Type\Definition\ObjectType;
+use GraphQL\Type\Definition\ScalarType;
+use GraphQL\Type\Schema;
 use UnitTester;
 use yii\base\Event;
 use yii\base\Exception;
+use yii\caching\CacheInterface;
 use yii\caching\TagDependency;
 
 class GqlTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     protected function _before(): void
@@ -87,7 +88,7 @@ class GqlTest extends TestCase
     public function testCreatingSchemaSuccess(): void
     {
         $schema = Craft::$app->getGql()->getSchemaDef();
-        self::assertInstanceOf(\GraphQL\Type\Schema::class, $schema);
+        self::assertInstanceOf(Schema::class, $schema);
     }
 
     /**
@@ -95,7 +96,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringQuery(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
             $event->queries['mockQuery'] = [
                 'type' => [],
                 'args' => [],
@@ -112,7 +113,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringMutation(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_MUTATIONS, function(RegisterGqlMutationsEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_MUTATIONS, function(RegisterGqlMutationsEvent $event): void {
             $event->mutations['mockMutation'] = [
                 'type' => [],
                 'args' => [],
@@ -129,13 +130,13 @@ class GqlTest extends TestCase
      */
     public function testValidatingSchema(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_QUERIES, function(RegisterGqlQueriesEvent $event): void {
             $event->queries['mockQuery'] = [
                 'type' => 'no bueno',
             ];
         });
 
-        $this->expectException('craft\errors\GqlException');
+        $this->expectException(GqlException::class);
         Craft::$app->getGql()->getSchemaDef(null, true);
     }
 
@@ -160,14 +161,14 @@ class GqlTest extends TestCase
         $gql = Craft::$app->getGql();
         $schema = $gql->getPublicSchema();
 
-        Event::on(Gql::class, Gql::EVENT_BEFORE_EXECUTE_GQL_QUERY, function(ExecuteGqlQueryEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_BEFORE_EXECUTE_GQL_QUERY, function(ExecuteGqlQueryEvent $event): void {
             $event->result = ['data' => 'override'];
         });
 
         $result = $gql->executeQuery($schema, '{ping}');
         self::assertEquals(['data' => 'override'], $result);
 
-        Event::on(Gql::class, Gql::EVENT_AFTER_EXECUTE_GQL_QUERY, function(ExecuteGqlQueryEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_AFTER_EXECUTE_GQL_QUERY, function(ExecuteGqlQueryEvent $event): void {
             $event->result = ['data' => 'different override'];
         });
 
@@ -186,7 +187,7 @@ class GqlTest extends TestCase
         $cacheKey = 'testKey';
 
         $gql = $this->make(Craft::$app->getGql(), [
-            'setCachedResult' => function($key, $value) use (&$cache, $cacheKey) {
+            'setCachedResult' => function($key, $value) use (&$cache, $cacheKey): void {
                 $cache[$cacheKey] = $value;
             },
         ]);
@@ -205,12 +206,12 @@ class GqlTest extends TestCase
      */
     public function testRegisteringDirective(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_DIRECTIVES, function(RegisterGqlDirectivesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_DIRECTIVES, function(RegisterGqlDirectivesEvent $event): void {
             $event->directives[] = MockDirective::class;
         });
 
         $directive = Craft::$app->getGql()->getSchemaDef()->getDirective(MockDirective::name());
-        self::assertInstanceOf(\GraphQL\Type\Definition\Directive::class, $directive);
+        self::assertInstanceOf(Directive::class, $directive);
     }
 
     /**
@@ -218,7 +219,7 @@ class GqlTest extends TestCase
      */
     public function testRegisteringType(): void
     {
-        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_TYPES, function(RegisterGqlTypesEvent $event) {
+        Event::on(Gql::class, Gql::EVENT_REGISTER_GQL_TYPES, function(RegisterGqlTypesEvent $event): void {
             $event->types[] = MockType::class;
         });
 
@@ -226,7 +227,7 @@ class GqlTest extends TestCase
         MockType::getType();
 
         $mockType = Craft::$app->getGql()->getSchemaDef()->getType(MockType::getName());
-        self::assertInstanceOf(\GraphQL\Type\Definition\ScalarType::class, $mockType);
+        self::assertInstanceOf(ScalarType::class, $mockType);
     }
 
     /**
@@ -244,7 +245,7 @@ class GqlTest extends TestCase
         Craft::$app->getGql()->flushCaches();
 
         self::assertFalse(GqlEntityRegistry::getEntity($typeName));
-        $this->tester->expectThrowable(GqlException::class, function() use ($typeName) {
+        $this->tester->expectThrowable(GqlException::class, function() use ($typeName): void {
             TypeLoader::loadType($typeName);
         });
     }
@@ -424,6 +425,7 @@ class GqlTest extends TestCase
         $cache = Craft::$app->getCache();
         $cacheKey = 'testCachedResultCollectsCacheInfo';
         $cacheValue = ['testValue'];
+        $this->assertInstanceOf(CacheInterface::class, $cache);
 
         $cache->set($cacheKey, $cacheValue);
         self::assertNull($gql->getCachedResult($cacheKey));
@@ -482,7 +484,7 @@ class GqlTest extends TestCase
 
         // Test fetching public schema creates public token
         $publicToken = $gql->getPublicToken();
-        self::assertEquals($publicToken->accessToken, GqlToken::PUBLIC_TOKEN);
+        self::assertEquals(GqlToken::PUBLIC_TOKEN, $publicToken->accessToken);
 
         // Test deleting
         $gql->deleteTokenById($token->id);

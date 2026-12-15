@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\enums\CmsEdition;
@@ -64,14 +65,7 @@ class AppHelperTest extends TestCase
         self::assertNull(App::env('TEST_NONEXISTENT_ENV'));
     }
 
-    /**
-     * @dataProvider envConfigDataProvider
-     *
-     * @param mixed $expected
-     * @param string $paramName
-     * @param string $overrideName
-     * @param mixed $overrideValue
-     */
+    #[DataProvider('envConfigDataProvider')]
     public function testEnvConfig(mixed $expected, string $paramName, string $overrideName, mixed $overrideValue): void
     {
         $envString = $overrideName;
@@ -120,8 +114,8 @@ class AppHelperTest extends TestCase
         self::assertSame('footesting1bar', App::parseEnv('$TEST_2'));
         self::assertSame('footesting1bar', App::parseEnv('${TEST_2}'));
         self::assertSame('foo/footesting1bar/bar', App::parseEnv('foo/$TEST_2/bar'));
-        self::assertSame(true, App::parseEnv('$TEST_3'));
-        self::assertSame(false, App::parseEnv('$TEST_4'));
+        self::assertTrue(App::parseEnv('$TEST_3'));
+        self::assertFalse(App::parseEnv('$TEST_4'));
         self::assertSame(Craft::getAlias('@vendor/foo/bar'), App::parseEnv('$TEST_ALIAS'));
         self::assertSame('defaultSite', App::parseEnv('$CRAFT_SITE'));
         self::assertSame('DEFAULT_SITE', App::parseEnv('$CRAFT_SITE_UPPER'));
@@ -131,7 +125,7 @@ class AppHelperTest extends TestCase
         self::assertSame('CRAFT_TESTS_PATH', App::parseEnv('CRAFT_TESTS_PATH'));
         self::assertSame(Craft::getAlias('@vendor/foo/bar'), App::parseEnv('@vendor/foo/bar'));
         // todo: this should be assertNull() in v6
-        self::assertSame(null, App::parseEnv('$TEST_EMPTY'));
+        self::assertNull(App::parseEnv('$TEST_EMPTY'));
         self::assertNull(App::parseEnv('$TEST_MISSING'));
         self::assertNull(App::parseEnv(null));
 
@@ -148,11 +142,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider parseBooleanEnvDataProvider
-     * @param bool|null $expected
-     * @param mixed $value
-     */
+    #[DataProvider('parseBooleanEnvDataProvider')]
     public function testParseBooleanEnv(?bool $expected, mixed $value, array $values = []): void
     {
         foreach ($values as $name => $v) {
@@ -162,11 +152,7 @@ class AppHelperTest extends TestCase
         self::assertSame($expected, App::parseBooleanEnv($value));
     }
 
-    /**
-     * @dataProvider normalizeBooleanValueDataProvider
-     * @param bool|null $expected
-     * @param mixed $value
-     */
+    #[DataProvider('normalizeBooleanValueDataProvider')]
     public function testNormalizeBooleanEnv(?bool $expected, mixed $value): void
     {
         self::assertSame($expected, App::normalizeBooleanValue($value));
@@ -192,13 +178,13 @@ class AppHelperTest extends TestCase
 
         self::assertSame('foo.sql', App::cliOption('--file-path'));
         self::assertSame('bar.sql', App::cliOption('-f', true));
-        self::assertSame(true, App::cliOption('--zip'));
-        self::assertSame(false, App::cliOption('--falsy'));
+        self::assertTrue(App::cliOption('--zip'));
+        self::assertFalse(App::cliOption('--falsy'));
         self::assertSame('', App::cliOption('--empty'));
-        self::assertSame(null, App::cliOption('--nully'));
+        self::assertNull(App::cliOption('--nully'));
 
         // `-f` and `bar.sql` should have been removed
-        self::assertSame($length - 2, count($_SERVER['argv']));
+        self::assertCount($length - 2, $_SERVER['argv']);
 
         if ($argv !== null) {
             $_SERVER['argv'] = $argv;
@@ -223,11 +209,7 @@ class AppHelperTest extends TestCase
         ], App::editions());
     }
 
-    /**
-     * @dataProvider editionHandleDataProvider
-     * @param string|false $expected
-     * @param int $edition
-     */
+    #[DataProvider('editionHandleDataProvider')]
     public function testEditionHandle(string|false $expected, int $edition): void
     {
         if ($expected === false) {
@@ -238,11 +220,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider editionNameDataProvider
-     * @param string|false $expected
-     * @param int $edition
-     */
+    #[DataProvider('editionNameDataProvider')]
     public function testEditionName(string|false $expected, int $edition): void
     {
         if ($expected === false) {
@@ -253,11 +231,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider editionIdByHandleDataProvider
-     * @param int|false $expected
-     * @param string $handle
-     */
+    #[DataProvider('editionIdByHandleDataProvider')]
     public function testEditionIdByHandle(int|false $expected, string $handle): void
     {
         if ($expected === false) {
@@ -268,29 +242,19 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider validEditionsDataProvider
-     * @param bool $expected
-     * @param mixed $edition
-     */
+    #[DataProvider('validEditionsDataProvider')]
     public function testIsValidEdition(bool $expected, mixed $edition): void
     {
         self::assertSame($expected, App::isValidEdition($edition));
     }
 
-    /**
-     * @dataProvider normalizeValueDataProvider
-     */
+    #[DataProvider('normalizeValueDataProvider')]
     public function testNormalizeValue(mixed $expected, mixed $value): void
     {
         self::assertSame($expected, App::normalizeValue($value));
     }
 
-    /**
-     * @dataProvider normalizeVersionDataProvider
-     * @param string $expected
-     * @param string $version
-     */
+    #[DataProvider('normalizeVersionDataProvider')]
     public function testNormalizeVersion(string $expected, string $version): void
     {
         self::assertSame($expected, App::normalizeVersion($version));
@@ -331,22 +295,16 @@ class AppHelperTest extends TestCase
         putenv('TEST_CONST');
     }
 
-    /**
-     * @dataProvider phpSizeToBytesDataProvider
-     * @param int|float $expected
-     * @param string $value
-     */
+    #[DataProvider('phpSizeToBytesDataProvider')]
     public function testPhpSizeToBytes(int|float $expected, string $value): void
     {
         self::assertSame($expected, App::phpSizeToBytes($value));
     }
 
     /**
-     * @dataProvider humanizeClassDataProvider
-     * @param string $expected
-     * @param string $class
-     * @phpstan-param class-string $class
+     * @param class-string $class
      */
+    #[DataProvider('humanizeClassDataProvider')]
     public function testHumanizeClass(string $expected, string $class): void
     {
         self::assertSame($expected, App::humanizeClass($class));
@@ -381,9 +339,8 @@ class AppHelperTest extends TestCase
      */
     public function testSilence(): void
     {
-        self::assertSame('foo', App::silence(fn() => 'foo'));
-        self::assertNull(App::silence(function() {
-        }));
+        self::assertSame('foo', App::silence(fn(): string => 'foo'));
+        self::assertNull(App::silence(fn(): null => null));
         self::assertNull(App::silence(function(): void {
         }));
     }
@@ -437,11 +394,7 @@ class AppHelperTest extends TestCase
         }
     }
 
-    /**
-     * @dataProvider configsDataProvider
-     * @param string $method
-     * @param array $desiredConfig
-     */
+    #[DataProvider('configsDataProvider')]
     public function testConfigIndexes(string $method, array $desiredConfig): void
     {
         $config = App::$method();
@@ -470,9 +423,6 @@ class AppHelperTest extends TestCase
         self::assertTrue(class_exists($result['class']));
     }
 
-    /**
-     * @return array
-     */
     public static function envConfigDataProvider(): array
     {
         return [
@@ -521,9 +471,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function parseBooleanEnvDataProvider(): array
     {
         return [
@@ -571,9 +518,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeBooleanValueDataProvider(): array
     {
         return [
@@ -602,9 +546,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function editionHandleDataProvider(): array
     {
         return [
@@ -616,9 +557,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function editionNameDataProvider(): array
     {
         return [
@@ -630,9 +568,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function editionIdByHandleDataProvider(): array
     {
         return [
@@ -645,9 +580,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function validEditionsDataProvider(): array
     {
         return [
@@ -666,9 +598,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function configsDataProvider(): array
     {
         return [
@@ -682,9 +611,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function phpSizeToBytesDataProvider(): array
     {
         return [
@@ -695,9 +621,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function humanizeClassDataProvider(): array
     {
         return [
@@ -707,9 +630,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeValueDataProvider(): array
     {
         return [
@@ -727,9 +647,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeVersionDataProvider(): array
     {
         return [
@@ -753,11 +670,6 @@ class AppHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @param array $configArray
-     * @param array $desiredSchemaArray
-     * @return bool
-     */
     private function _areKeysMissing(array $configArray, array $desiredSchemaArray): bool
     {
         foreach ($desiredSchemaArray as $desiredSchemaItem) {

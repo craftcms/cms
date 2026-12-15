@@ -26,34 +26,16 @@ use UnitTester;
  */
 class UserQueryTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @var Users
-     */
     protected Users $users;
 
-    /**
-     * @var User
-     */
     protected User $pendingUser;
 
-    /**
-     * @var User
-     */
     protected User $lockedUser;
 
-    /**
-     * @var User
-     */
     protected User $activeUser;
 
-    /**
-     * @var User
-     */
     protected User $suspendedUser;
 
     public function _fixtures(): array
@@ -184,11 +166,7 @@ class UserQueryTest extends TestCase
 //        self::assertCount(2, $results);
     }
 
-    /**
-     * @param array $methodCalls
-     * @param array $validationParams
-     */
-    protected function userQueryFindTest(array $methodCalls, array $validationParams)
+    protected function userQueryFindTest(array $methodCalls, array $validationParams): void
     {
         $result = User::find();
         foreach ($methodCalls as $methodCall => $value) {

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use craft\helpers\HtmlPurifier;
 use craft\test\TestCase;
 use HTMLPurifier_Config;
@@ -21,11 +22,7 @@ use HTMLPurifier_Config;
  */
 class HtmlPurifierTest extends TestCase
 {
-    /**
-     * @dataProvider cleanUtf8DataProvider
-     * @param string $expected
-     * @param string $string
-     */
+    #[DataProvider('cleanUtf8DataProvider')]
     public function testCleanUtf8(string $expected, string $string): void
     {
         self::assertSame($expected, HtmlPurifier::cleanUtf8($string));
@@ -43,9 +40,6 @@ class HtmlPurifierTest extends TestCase
         self::assertSame('', $config->get('Attr.DefaultInvalidImageAlt'));
     }
 
-    /**
-     * @return array
-     */
     public static function cleanUtf8DataProvider(): array
     {
         // https://github.com/ezyang/htmlpurifier/blob/master/tests/HTMLPurifier/EncoderTest.php#L21

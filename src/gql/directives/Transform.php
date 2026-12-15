@@ -45,7 +45,7 @@ class Transform extends Directive
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate(static::name(), fn() => new self([
+        return GqlEntityRegistry::getOrCreate(static::name(), fn(): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,
@@ -68,7 +68,7 @@ class Transform extends Directive
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
-        if (empty($arguments)) {
+        if ($arguments === []) {
             return $value;
         }
 

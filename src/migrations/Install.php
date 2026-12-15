@@ -104,9 +104,6 @@ class Install extends Migration
         return false;
     }
 
-    /**
-     * Creates the tables.
-     */
     public function createTables(): void
     {
         $this->createTable(Table::ADDRESSES, [
@@ -869,9 +866,6 @@ class Install extends Migration
         ]);
     }
 
-    /**
-     * Creates the indexes.
-     */
     public function createIndexes(): void
     {
         $this->createIndex(null, Table::ANNOUNCEMENTS, ['userId', 'unread', 'dateRead', 'dateCreated'], false);
@@ -1048,9 +1042,6 @@ class Install extends Migration
         }
     }
 
-    /**
-     * Adds the foreign keys.
-     */
     public function addForeignKeys(): void
     {
         $this->addForeignKey(null, Table::ADDRESSES, ['id'], Table::ELEMENTS, ['id'], 'CASCADE', null);
@@ -1223,7 +1214,7 @@ class Install extends Migration
     /**
      * Validates the existing project config data, if present.
      */
-    private function _validateProjectConfig(string &$error = null): bool
+    private function _validateProjectConfig(?string &$error = null): bool
     {
         if (!$this->applyProjectConfigYaml) {
             return true;
@@ -1303,8 +1294,6 @@ class Install extends Migration
 
     /**
      * Generates the initial project config.
-     *
-     * @return array
      */
     private function _generateInitialConfig(): array
     {

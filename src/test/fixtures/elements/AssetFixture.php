@@ -23,14 +23,8 @@ use craft\records\VolumeFolder;
  */
 abstract class AssetFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     protected array $volumeIds = [];
 
-    /**
-     * @var array
-     */
     protected array $folderIds = [];
 
     /**
@@ -38,14 +32,8 @@ abstract class AssetFixture extends BaseElementFixture
      */
     protected array $files = [];
 
-    /**
-     * @var string
-     */
     protected string $sourceAssetPath;
 
-    /**
-     * @var string
-     */
     protected string $destinationAssetPath;
 
     /**

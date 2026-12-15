@@ -46,8 +46,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -57,7 +55,8 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         ];
 
         if ($this->includeEmptyOperators) {
-            array_push($operators, self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY);
+            $operators[] = self::OPERATOR_NOT_EMPTY;
+            $operators[] = self::OPERATOR_EMPTY;
         }
 
         return $operators;
@@ -98,8 +97,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      *
      * Options can be expressed as value/label pairs, or as arrays with `value` and `label` keys.
      *
-     * @return string[]|array[]
-     * @phpstan-return string[]|array{value:string,label:string}[]
+     * @return string[]|array{value:string,label:string}[]
      */
     abstract protected function options(): array;
 
@@ -140,7 +138,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      * Returns the rule’s value, prepped for [[Db::parseParam()]] based on the selected operator.
      *
      * @param callable|null $normalizeValue Method for normalizing a given selected value.
-     * @return string|array|null
      */
     protected function paramValue(?callable $normalizeValue = null): string|array|null
     {
@@ -162,7 +159,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             $values[] = Db::escapeParam($value);
         }
 
-        if (!$values) {
+        if ($values === []) {
             return null;
         }
 
@@ -177,7 +174,6 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
      * Returns whether the condition rule matches the given value.
      *
      * @param string|string[]|null $value
-     * @return bool
      */
     protected function matchValue(array|string|null $value): bool
     {

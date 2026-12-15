@@ -58,7 +58,7 @@ class Sections
         'additionalProperties' => false,
     ];
 
-    public function __construct(private SectionService $sections)
+    public function __construct(private readonly SectionService $sections)
     {
     }
 

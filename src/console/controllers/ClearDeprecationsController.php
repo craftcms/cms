@@ -22,8 +22,6 @@ class ClearDeprecationsController extends Controller
 {
     /**
      * Clears all deprecation warnings.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

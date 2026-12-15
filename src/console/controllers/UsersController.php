@@ -140,14 +140,12 @@ class UsersController extends Controller
     {
         return parent::defineActions() + [
             // Fix sluggification of the action ID
-            'remove-2fa' => [$this, 'remove2fa'],
+            'remove-2fa' => $this->remove2fa(...),
         ];
     }
 
     /**
      * Lists admin users.
-     *
-     * @return int
      */
     public function actionListAdmins(): int
     {
@@ -189,7 +187,6 @@ class UsersController extends Controller
     /**
      * Creates a user.
      *
-     * @return int
      * @since 3.7.0
      */
     public function actionCreate(): int
@@ -209,7 +206,7 @@ class UsersController extends Controller
 
         $user = new User($attributesFromArgs);
 
-        if (!empty($attributesFromArgs) && !$user->validate(array_keys($attributesFromArgs))) {
+        if ($attributesFromArgs !== [] && !$user->validate(array_keys($attributesFromArgs))) {
             $this->stderr('Invalid arguments:' . PHP_EOL . '    - ' . implode(PHP_EOL . '    - ', $user->getErrorSummary(true)) . PHP_EOL, Console::FG_RED);
             return ExitCode::USAGE;
         }
@@ -261,7 +258,7 @@ class UsersController extends Controller
 
         $groupIds = array_merge($this->groupIds, array_map(fn($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
 
-        if ($groupIds) {
+        if ($groupIds !== []) {
             $this->stdout('Assigning user to groups ... ');
 
             // Most likely an invalid group ID will throw…
@@ -299,7 +296,6 @@ class UsersController extends Controller
      * Generates an activation URL for a pending user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionActivationUrl(string $user): int
     {
@@ -327,7 +323,6 @@ class UsersController extends Controller
      * Generates a password reset URL for a user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionPasswordResetUrl(string $user): int
     {
@@ -350,7 +345,6 @@ class UsersController extends Controller
      * Deletes a user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionDelete(string $user): int
     {
@@ -415,7 +409,6 @@ class UsersController extends Controller
      * Changes a user’s password.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      */
     public function actionSetPassword(string $user): int
     {
@@ -451,7 +444,6 @@ class UsersController extends Controller
      * Generates a URL to impersonate a user.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      * @since 3.7.15
      */
     public function actionImpersonate(string $user): int
@@ -488,7 +480,6 @@ class UsersController extends Controller
     /**
      * Logs all users out of the system.
      *
-     * @return int
      * @since 3.7.33
      */
     public function actionLogoutAll(): int
@@ -503,7 +494,6 @@ class UsersController extends Controller
      * Unlocks a user's account.
      *
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      * @since 4.4.0
      */
     public function actionUnlock(string $user): int
@@ -511,7 +501,7 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -535,7 +525,6 @@ class UsersController extends Controller
     /**
      * Removes user's two-step verification method(s)
      * @param string $user The ID, username, or email address of the user account.
-     * @return int
      * @since 5.5.0
      */
     public function remove2fa(string $user): int
@@ -543,13 +532,13 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
         $authService = Craft::$app->getAuth();
         $activeMethods = Collection::make($authService->getActiveMethods($user))
-            ->keyBy(fn(AuthMethodInterface $method) => $method::displayName())
+            ->keyBy(fn(AuthMethodInterface $method): string => $method::displayName())
             ->all();
 
         // if user doesn't have any, say so, and we're done
@@ -597,7 +586,6 @@ class UsersController extends Controller
      * Resolves a `user` argument.
      *
      * @param string $value The `user` argument value
-     * @return User
      * @throws InvalidArgumentException if the user could not be found
      */
     private function _user(string $value): User
@@ -620,9 +608,6 @@ class UsersController extends Controller
     /**
      * Removes auth method for a specific user.
      *
-     * @param AuthMethodInterface $method
-     * @param User $user
-     * @return void
      */
     private function _remove2faMethod(AuthMethodInterface $method, User $user): void
     {

@@ -27,8 +27,8 @@ class AdminInstructions extends Component
     public const EVENT_COLLECT_SERVER_INSTRUCTIONS = 'collectServerInstructions';
 
     public function __construct(
-        private ElementQueryFactory $elementQueries,
-        private EditionFeatures $editionFeatures,
+        private readonly ElementQueryFactory $elementQueries,
+        private readonly EditionFeatures $editionFeatures,
         array $config = [],
     ) {
         parent::__construct($config);
