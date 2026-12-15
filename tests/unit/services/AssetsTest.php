@@ -134,7 +134,7 @@ class AssetsTest extends TestCase
         $asset->newFolderId = 1000;
         $asset->setVolumeId(1000);
         $asset->setScenario(Asset::SCENARIO_CREATE);
-        $fail = fn() => throw new Exception('Nope');
+        $fail = fn(): never => throw new Exception('Nope');
 
         try {
             self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));
