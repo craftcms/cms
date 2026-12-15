@@ -223,10 +223,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     'handle' => 'blocks',
                     'context' => 'global',
                     'getEagerLoadingGqlConditions' => [],
-                    'getGqlFragmentEntityByName' => function(string $fragmentName) use ($entryTypes) {
-                        return $entryTypes[preg_replace('/_Entry$/', '', $fragmentName)]
-                            ?? throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
-                    },
+                    'getGqlFragmentEntityByName' => fn(string $fragmentName) => $entryTypes[preg_replace('/_Entry$/', '', $fragmentName)]
+                        ?? throw new InvalidArgumentException("Invalid fragment name: $fragmentName"),
                 ]),
             ],
         ]);

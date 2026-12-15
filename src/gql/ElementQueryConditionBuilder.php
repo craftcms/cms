@@ -763,9 +763,6 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Returns the entry type for a GraphQL type name (e.g. `news_Entry`), if there is one.
-     *
-     * @param string|null $name
-     * @return EntryType|null
      */
     private function _entryTypeByGqlTypeName(?string $name): ?EntryType
     {
