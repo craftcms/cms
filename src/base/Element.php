@@ -7187,12 +7187,10 @@ JS,
         }
 
         if ($one) {
-            $result = $query->one();
-        } else {
-            $result = $query->all();
+            return $query->one();
         }
 
-        return $result;
+        return $query->all();
     }
 
     /**

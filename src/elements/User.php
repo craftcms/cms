@@ -401,34 +401,11 @@ class User extends Element implements IdentityInterface
     protected static function defineSortOptions(): array
     {
         if (Craft::$app->getConfig()->getGeneral()->useEmailAsUsername) {
-            $attributes = [
+            return [
                 'email' => Craft::t('app', 'Email'),
                 'fullName' => Craft::t('app', 'Full Name'),
                 'firstName' => Craft::t('app', 'First Name'),
                 'lastName' => Craft::t('app', 'Last Name'),
-                [
-                    'label' => Craft::t('app', 'Last Login'),
-                    'orderBy' => 'lastLoginDate',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Created'),
-                    'orderBy' => 'dateCreated',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Updated'),
-                    'orderBy' => 'dateUpdated',
-                    'defaultDir' => 'desc',
-                ],
-            ];
-        } else {
-            $attributes = [
-                'username' => Craft::t('app', 'Username'),
-                'fullName' => Craft::t('app', 'Full Name'),
-                'firstName' => Craft::t('app', 'First Name'),
-                'lastName' => Craft::t('app', 'Last Name'),
-                'email' => Craft::t('app', 'Email'),
                 [
                     'label' => Craft::t('app', 'Last Login'),
                     'orderBy' => 'lastLoginDate',
@@ -447,7 +424,28 @@ class User extends Element implements IdentityInterface
             ];
         }
 
-        return $attributes;
+        return [
+            'username' => Craft::t('app', 'Username'),
+            'fullName' => Craft::t('app', 'Full Name'),
+            'firstName' => Craft::t('app', 'First Name'),
+            'lastName' => Craft::t('app', 'Last Name'),
+            'email' => Craft::t('app', 'Email'),
+            [
+                'label' => Craft::t('app', 'Last Login'),
+                'orderBy' => 'lastLoginDate',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Created'),
+                'orderBy' => 'dateCreated',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Updated'),
+                'orderBy' => 'dateUpdated',
+                'defaultDir' => 'desc',
+            ],
+        ];
     }
 
     /**
