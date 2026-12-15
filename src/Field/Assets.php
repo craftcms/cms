@@ -455,7 +455,7 @@ class Assets extends BaseRelationField
     {
         $allowedExtensions = $this->_getAllowedExtensions();
 
-        return array_any($files, fn (UploadedFileData $file): bool => $this->isTooLarge($file) ||
+        return array_any($files, fn (array $file): bool => $this->isTooLarge($file) ||
         (! empty($allowedExtensions) && ! $this->isAllowedFilename($file['filename'], $allowedExtensions)));
     }
 
