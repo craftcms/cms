@@ -442,7 +442,12 @@ class Yii2ServiceProvider extends ServiceProvider
 
         $this->app->booted(function() {
             // The checks would stop the commands that fix these tables from running when allowAdminChanges is disabled.
-            if ($this->app->runningConsoleCommand('craft:migrate:migration-table', 'craft:migrate:sessions-table')) {
+            if ($this->app->runningConsoleCommand(
+                'craft:migrate:migration-table',
+                'craft:migrate:sessions-table',
+                'migrate:migration-table',
+                'migrate:sessions-table',
+            )) {
                 return;
             }
 

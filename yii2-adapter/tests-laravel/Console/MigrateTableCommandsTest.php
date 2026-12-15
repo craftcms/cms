@@ -17,7 +17,7 @@ afterEach(function() {
     File::delete($this->database);
 });
 
-it('runs the table migration commands when admin changes are disallowed', function(string $command, string $migrationsTable, string $table, string $column) {
+it('runs the table migration commands through `php craft` when admin changes are disallowed', function(string $command, string $migrationsTable, string $table, string $column, string $prefix) {
     $pdo = new PDO("sqlite:{$this->database}");
     $pdo->exec($migrationsTable);
     $pdo->exec('CREATE TABLE sessions (id integer PRIMARY KEY, userId integer NOT NULL, token char(100) NOT NULL)');
@@ -29,7 +29,7 @@ it('runs the table migration commands when admin changes are disallowed', functi
             'DB_CONNECTION' => 'sqlite',
             'DB_DATABASE' => $this->database,
         ])
-        ->run([PHP_BINARY, 'vendor/bin/testbench', $command, '--force', '--no-interaction']);
+        ->run([PHP_BINARY, 'tests-laravel/Console/craft', $prefix . $command, '--force', '--no-interaction']);
 
     $columns = array_column($pdo->query("PRAGMA table_info($table)")->fetchAll(), 'name');
 
@@ -37,15 +37,15 @@ it('runs the table migration commands when admin changes are disallowed', functi
         ->and($columns)->toContain($column);
 })->with([
     'migration table' => [
-        'craft:migrate:migration-table',
+        'migrate:migration-table',
         'CREATE TABLE migrations (id integer PRIMARY KEY, track varchar(255) NOT NULL, name varchar(255) NOT NULL)',
         'migrations',
         'migration',
     ],
     'sessions table' => [
-        'craft:migrate:sessions-table',
+        'migrate:sessions-table',
         'CREATE TABLE migrations (id integer PRIMARY KEY, migration varchar(255) NOT NULL, batch integer NOT NULL, track varchar(255))',
         'sessions',
         'payload',
     ],
-]);
+])->with(['craft:', '']);
