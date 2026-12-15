@@ -442,13 +442,15 @@ class ElementsTest extends TestCase
                 throw new RuntimeException('Could not save draft: ' . implode(', ', $draft->getFirstErrors()));
             }
             // (the draft also gets its own copy of the shared entry, so find the new one by its text)
-            $draftOnly = Entry::find()
-                ->ownerId($draft->id)
-                ->primaryOwnerId($draft->id)
-                ->blockText('Draft only')
-                ->siteId($owner->siteId)
-                ->status(null)
-                ->one();
+            $draftOnly = array_values(array_filter(
+                Entry::find()
+                    ->ownerId($draft->id)
+                    ->primaryOwnerId($draft->id)
+                    ->siteId($owner->siteId)
+                    ->status(null)
+                    ->all(),
+                fn(Entry $e): bool => $e->getFieldValue('blockText') === 'Draft only',
+            ))[0] ?? null;
             self::assertNotNull($draftOnly);
             self::assertTrue($this->elements->canSaveCanonical($draftOnly, $viewer));
             self::assertTrue($this->elements->canSaveWithOwners($draftOnly, $viewer));
