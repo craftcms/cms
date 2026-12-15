@@ -102,8 +102,8 @@ class LanguageConditionRuleTest extends TestCase
     public static function unusedLanguageDataProvider(): array
     {
         return [
-            'unused language' => ['in', fn() => ['xx-XX']],
-            'excluding every site language' => ['ni', fn() => array_values(array_unique(array_map(
+            'unused language' => ['in', fn(): array => ['xx-XX']],
+            'excluding every site language' => ['ni', fn(): array => array_values(array_unique(array_map(
                 fn(Site $site) => $site->language,
                 Craft::$app->getSites()->getAllSites(),
             )))],

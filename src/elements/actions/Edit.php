@@ -28,9 +28,7 @@ class Edit extends ElementAction
      */
     public function init(): void
     {
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Edit');
-        }
+        $this->label ??= Craft::t('app', 'Edit');
     }
 
     /**

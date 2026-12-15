@@ -74,9 +74,7 @@ class TagsController extends Controller
 
             $title = trim($tagGroup->name) ?: Craft::t('app', 'Edit Tag Group');
         } else {
-            if ($tagGroup === null) {
-                $tagGroup = new TagGroup();
-            }
+            $tagGroup ??= new TagGroup();
 
             $title = Craft::t('app', 'Create a new tag group');
         }
@@ -215,7 +213,7 @@ class TagsController extends Controller
                 $title = Search::normalizeKeywords($tag->title);
             }
 
-            if ($title == $search) {
+            if ($title === $search) {
                 $exactMatches[] = 1;
                 $exactMatch = true;
             } else {

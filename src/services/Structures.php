@@ -178,7 +178,7 @@ class Structures extends Component
             if (
                 $element->level != 1 &&
                 (
-                    $i == 0 ||
+                    $i === 0 ||
                     (!$element->isSiblingOf($prevElement) && !$element->isChildOf($prevElement))
                 )
             ) {

@@ -104,7 +104,7 @@ abstract class BaseOptionsField extends Field implements
         if (static::$multi) {
             $param = QueryParam::parse($value);
 
-            if (empty($param->values)) {
+            if ($param->values === []) {
                 return null;
             }
 
@@ -276,7 +276,7 @@ abstract class BaseOptionsField extends Field implements
      */
     public function getSettingsHtml(): ?string
     {
-        if (empty($this->options)) {
+        if ($this->options === []) {
             // Give it a default row
             $this->options = [['label' => '', 'value' => '']];
         }
@@ -427,7 +427,7 @@ abstract class BaseOptionsField extends Field implements
                 $selectedOptions[] = new OptionData($label, $selectedValue, true, $valid, $icon, $color);
             }
             $value = new MultiOptionsFieldData($selectedOptions);
-        } elseif (!empty($selectedValues)) {
+        } elseif ($selectedValues !== []) {
             // Convert the value to a SingleOptionFieldData object
             $selectedValue = reset($selectedValues);
             $index = array_search($selectedValue, $optionValues, true);
@@ -448,6 +448,7 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Check if given option should be marked as selected.
      *
+     * @param array<string, mixed> $option
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {
@@ -606,9 +607,9 @@ abstract class BaseOptionsField extends Field implements
      */
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
-        $options = array_values(array_filter($this->options, fn($option): bool => !empty($option['value'])));
+        $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));
 
-        if (empty($options)) {
+        if ($options === []) {
             return Craft::t('app', 'Option Label');
         }
 
@@ -771,7 +772,7 @@ abstract class BaseOptionsField extends Field implements
         if ($value instanceof MultiOptionsFieldData) {
             /** @var OptionData[] $options */
             $options = (array)$value;
-            return array_map(fn(OptionData $value) => $this->encodeValue($value), $options);
+            return array_map(fn(OptionData $value): string|array|null => $this->encodeValue($value), $options);
         }
 
         if ($value instanceof OptionData) {

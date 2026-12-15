@@ -12,6 +12,7 @@ use craft\elements\User;
 use craft\helpers\StringHelper;
 use craft\records\GqlSchema as GqlSchemaRecord;
 use craft\validators\UniqueValidator;
+use Stringable;
 
 /**
  * GraphQL schema class
@@ -19,7 +20,7 @@ use craft\validators\UniqueValidator;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.3.0
  */
-class GqlSchema extends Model
+class GqlSchema extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -80,7 +81,7 @@ class GqlSchema extends Model
      */
     public function __toString(): string
     {
-        return $this->name;
+        return (string) $this->name;
     }
 
     /**
@@ -99,7 +100,7 @@ class GqlSchema extends Model
      */
     public function getAllScopePairs(): array
     {
-        if (!empty($this->_cachedPairs)) {
+        if ($this->_cachedPairs !== []) {
             return $this->_cachedPairs;
         }
         foreach ($this->scope as $permission) {
@@ -137,7 +138,7 @@ class GqlSchema extends Model
     {
         $config = [
             'name' => $this->name,
-            'isPublic' => (bool)$this->isPublic,
+            'isPublic' => $this->isPublic,
         ];
 
         if ($this->scope) {

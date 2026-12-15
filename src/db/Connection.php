@@ -101,9 +101,7 @@ class Connection extends \yii\db\Connection
      */
     public function getIsMaria(): bool
     {
-        if (!isset($this->_isMaria)) {
-            $this->_isMaria = $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
-        }
+        $this->_isMaria ??= $this->getIsMysql() && str_contains(strtolower($this->getSchema()->getServerVersion()), 'mariadb');
         return $this->_isMaria;
     }
 
@@ -288,7 +286,8 @@ class Connection extends \yii\db\Connection
 
         if ($backupCommand === false) {
             throw new Exception('Database not backed up because the backup command is false.');
-        } elseif ($backupCommand === null || $backupCommand instanceof \Closure) {
+        }
+        if ($backupCommand === null || $backupCommand instanceof \Closure) {
             $backupCommand = $this->getSchema()->getDefaultBackupCommand($ignoreTables);
         }
 
@@ -351,7 +350,8 @@ class Connection extends \yii\db\Connection
 
         if ($restoreCommand === false) {
             throw new Exception('Database not restored because the restore command is false.');
-        } elseif ($restoreCommand === null || $restoreCommand instanceof \Closure) {
+        }
+        if ($restoreCommand === null || $restoreCommand instanceof \Closure) {
             $restoreCommand = $this->getSchema()->getDefaultRestoreCommand();
         }
 
@@ -469,7 +469,7 @@ class Connection extends \yii\db\Connection
     /**
      * @inheritdoc
      */
-    public function trigger($name, Event $event = null)
+    public function trigger($name, ?Event $event = null)
     {
         if (
             in_array($name, [self::EVENT_COMMIT_TRANSACTION, self::EVENT_ROLLBACK_TRANSACTION]) &&

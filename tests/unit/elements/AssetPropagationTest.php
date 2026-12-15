@@ -267,32 +267,32 @@ class AssetPropagationTest extends TestCase
         // Assets in volumes that propagate to all sites should list all of the sites
         $allAsset = Craft::$app->getAssets()->getAssetById($this->createAsset(1000)->id, 1000);
         $html = $sitesFieldHtml->invoke($allAsset);
-        self::assertStringContainsString('element-sites-pane', $html);
-        self::assertStringContainsString('site-1001-field', $html);
-        self::assertStringNotContainsString('lightswitch', $html);
+        self::assertStringContainsString('element-sites-pane', (string) $html);
+        self::assertStringContainsString('site-1001-field', (string) $html);
+        self::assertStringNotContainsString('lightswitch', (string) $html);
 
         // Assets that can be added to other sites should list the sites they're saved in
         $this->volume->propagationMethod = PropagationMethod::Custom;
         $asset = Craft::$app->getAssets()->getAssetById($this->createAsset(1000)->id, 1000);
         $html = $sitesFieldHtml->invoke($asset);
-        self::assertStringContainsString('element-sites-pane', $html);
-        self::assertStringContainsString('site-1000-field', $html);
-        self::assertStringNotContainsString('site-1001-field', $html);
-        self::assertStringContainsString('site-1000-field sel', $html);
-        self::assertStringNotContainsString('element-sites-toggle', $html);
-        self::assertStringNotContainsString('class="status', $html);
+        self::assertStringContainsString('element-sites-pane', (string) $html);
+        self::assertStringContainsString('site-1000-field', (string) $html);
+        self::assertStringNotContainsString('site-1001-field', (string) $html);
+        self::assertStringContainsString('site-1000-field sel', (string) $html);
+        self::assertStringNotContainsString('element-sites-toggle', (string) $html);
+        self::assertStringNotContainsString('class="status', (string) $html);
 
         // Sites other than the current one should link to the asset in that site
         $asset->setEnabledForSite([1000 => true, 1001 => true]);
         self::assertTrue(Craft::$app->getElements()->saveElement($asset), json_encode($asset->getErrors()));
         $html = $sitesFieldHtml->invoke(Craft::$app->getAssets()->getAssetById($asset->id, 1000));
-        self::assertStringContainsString('site-1001-field', $html);
-        self::assertStringContainsString('site=testSite2', $html);
-        self::assertStringNotContainsString('site=testSite1', $html);
+        self::assertStringContainsString('site-1001-field', (string) $html);
+        self::assertStringContainsString('site=testSite2', (string) $html);
+        self::assertStringNotContainsString('site=testSite1', (string) $html);
 
         // A single other site shouldn't be within a disclosure
-        self::assertStringNotContainsString('element-sites-toggle', $html);
-        self::assertStringNotContainsString('field hidden"', $html);
+        self::assertStringNotContainsString('element-sites-toggle', (string) $html);
+        self::assertStringNotContainsString('field hidden"', (string) $html);
 
         // The pane should still be shown once the asset has been saved to all sites
         $asset = Craft::$app->getAssets()->getAssetById($asset->id, 1000);
@@ -300,12 +300,12 @@ class AssetPropagationTest extends TestCase
         self::assertTrue(Craft::$app->getElements()->saveElement($asset), json_encode($asset->getErrors()));
         self::assertEqualsCanonicalizing(Craft::$app->getSites()->getAllSiteIds(), $this->siteIdsForAsset($asset));
         $html = $sitesFieldHtml->invoke(Craft::$app->getAssets()->getAssetById($asset->id, 1000));
-        self::assertStringContainsString('element-sites-pane', $html);
-        self::assertStringContainsString('site=testSite3', $html);
+        self::assertStringContainsString('element-sites-pane', (string) $html);
+        self::assertStringContainsString('site=testSite3', (string) $html);
 
         // 10 or fewer sites shouldn't be within a disclosure
-        self::assertStringNotContainsString('element-sites-toggle', $html);
-        self::assertStringNotContainsString('field hidden"', $html);
+        self::assertStringNotContainsString('element-sites-toggle', (string) $html);
+        self::assertStringNotContainsString('field hidden"', (string) $html);
     }
 
     public function testSitesFieldCollapsesOtherSitesWhenThereAreMoreThanTen(): void
@@ -332,19 +332,19 @@ class AssetPropagationTest extends TestCase
         $saveToAllSites();
         $html = $sitesFieldHtml->invoke($asset);
         foreach ($sitesService->getAllSiteIds() as $siteId) {
-            self::assertStringContainsString("site-$siteId-field", $html);
+            self::assertStringContainsString("site-$siteId-field", (string) $html);
         }
-        self::assertStringNotContainsString('element-sites-toggle', $html);
-        self::assertStringNotContainsString('field hidden"', $html);
+        self::assertStringNotContainsString('element-sites-toggle', (string) $html);
+        self::assertStringNotContainsString('field hidden"', (string) $html);
 
         // 11 sites should list the other 10 within a disclosure, after the current site
         $newSiteIds[] = $this->createSite(count($newSiteIds) + 1)->id;
         $saveToAllSites();
         $html = $sitesFieldHtml->invoke($asset);
-        self::assertStringContainsString('>10 other sites</button>', $html);
-        self::assertStringNotContainsString('site-1000-field sel hidden', $html);
+        self::assertStringContainsString('>10 other sites</button>', (string) $html);
+        self::assertStringNotContainsString('site-1000-field sel hidden', (string) $html);
         foreach (ArrayHelper::withoutValue($sitesService->getAllSiteIds(), 1000) as $siteId) {
-            self::assertStringContainsString("site-$siteId-field hidden", $html);
+            self::assertStringContainsString("site-$siteId-field hidden", (string) $html);
         }
         self::assertLessThan(strpos($html, 'element-sites-toggle'), strpos($html, 'site-1000-field sel'));
     }

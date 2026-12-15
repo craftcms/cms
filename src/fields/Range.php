@@ -77,6 +77,16 @@ class Range extends Field implements
     }
 
     /**
+     * Fractional min, max, or step settings save fractional values, which an integer cast would round or reject.
+     *
+     * @inheritdoc
+     */
+    protected function dbTypeForValueSql(): string
+    {
+        return Schema::TYPE_DECIMAL;
+    }
+
+    /**
      * @var int|float The minimum allowed number
      */
     public int|float $min = 0;
@@ -261,7 +271,7 @@ class Range extends Field implements
         $formatted = Craft::$app->getFormatter()->asDecimal($value);
 
         if ($this->suffix) {
-            $formatted = $formatted . $this->suffix;
+            return $formatted . $this->suffix;
         }
 
         return $formatted;

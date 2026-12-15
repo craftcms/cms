@@ -18,6 +18,7 @@ use craft\records\UserGroup as UserGroupRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
  * UserGroup model class.
@@ -25,7 +26,7 @@ use craft\web\twig\AllowedInSandbox;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class UserGroup extends Model implements Chippable, Grippable, Describable, CpEditable, Actionable
+class UserGroup extends Model implements Chippable, Grippable, Describable, CpEditable, Actionable, Stringable
 {
     /**
      * @inheritdoc

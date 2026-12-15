@@ -95,7 +95,7 @@ class m230524_220029_global_entry_types extends Migration
                 // find the section that was using it
                 $sectionConfig = ArrayHelper::firstWhere(
                     $sectionConfigs,
-                    fn(array $config) => ArrayHelper::contains(
+                    fn(array $config): bool => ArrayHelper::contains(
                         $config['entryTypes'] ?? [],
                         fn(array $entryType): bool => $entryType['uid'] === $entryTypeUid,
                     ),
@@ -128,7 +128,7 @@ class m230524_220029_global_entry_types extends Migration
                     $sectionUidsByEntryTypeUid[$entryTypeUid],
                 );
                 $projectConfig->set($sectionEntryTypesPath, array_map(
-                    function(array $config) use ($entryTypeUid, $originalHandle) {
+                    function(array $config) use ($entryTypeUid, $originalHandle): array {
                         if ($config['uid'] === $entryTypeUid) {
                             $config['handle'] = $originalHandle;
                         }

@@ -61,6 +61,7 @@ abstract class ElementResolver extends Resolver
     /**
      * Prepare an element query for given resolution argument set.
      *
+     * @param array<string, mixed> $arguments
      */
     protected static function prepareElementQuery(mixed $source, array $arguments, ?array $context, ResolveInfo $resolveInfo): ElementQuery|ElementCollection
     {

@@ -66,7 +66,7 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
 
         if ($messages === null && !App::devMode()) {
             // avoid logs about missing translation files
-            $messages = [];
+            return [];
         }
 
         return $messages;

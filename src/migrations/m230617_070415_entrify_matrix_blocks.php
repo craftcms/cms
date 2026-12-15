@@ -79,7 +79,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
 
         // find all the Matrix field configs
         $fieldConfigs = $projectConfig->find(
-            fn(array $config): bool => ($config['type'] ?? null) === 'craft\fields\Matrix',
+            fn(array $config): bool => ($config['type'] ?? null) === Matrix::class,
         );
 
         $newEntryTypes = [];
@@ -197,7 +197,7 @@ class m230617_070415_entrify_matrix_blocks extends Migration
             }
         }
 
-        if (!empty($typeIdMap)) {
+        if ($typeIdMap !== []) {
             // disable FK checks for all of this
             try {
                 $this->db->transaction(function(): void {
@@ -289,6 +289,9 @@ SQL,
         return true;
     }
 
+    /**
+     * @param bool[] $handles
+     */
     private function uniqueHandle(string $handle, array &$handles): string
     {
         $i = 1;

@@ -175,7 +175,7 @@ class Controller extends YiiController
      */
     public function actions(): array
     {
-        return array_map(fn(array $action) => $action['action'], $this->_actions);
+        return array_map(fn(array $action): string|array => $action['action'], $this->_actions);
     }
 
     /**
@@ -186,7 +186,7 @@ class Controller extends YiiController
         $options = $this->traitOptions($actionID);
 
         if (isset($this->_actions[$actionID]['options'])) {
-            $options = array_merge($options, array_keys($this->_actions[$actionID]['options']));
+            return array_merge($options, array_keys($this->_actions[$actionID]['options']));
         }
 
         return $options;
@@ -226,7 +226,7 @@ class Controller extends YiiController
      * @return int|false The number of bytes printed or false on error
      * @since 5.5.0
      */
-    public function output(string $string = null): int|false
+    public function output(?string $string = null): int|false
     {
         if ($string !== null && $this->isColorEnabled()) {
             $args = func_get_args();
@@ -377,7 +377,7 @@ class Controller extends YiiController
     /**
      * Prompts the user for a password and validates it.
      *
-     * @param array $options options to customize the behavior of the prompt:
+     * @param array<string, mixed> $options options to customize the behavior of the prompt:
      *
      * - `label`: the prompt label
      * - `required`: whether it is required or not (true by default)

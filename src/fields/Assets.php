@@ -182,8 +182,7 @@ class Assets extends BaseRelationField
     public bool $showUnpermittedFiles = false;
 
     /**
-     * @var string How related assets should be presented within element index views.
-     * @phpstan-var self::PREVIEW_MODE_FULL|self::PREVIEW_MODE_THUMBS
+     * @var self::PREVIEW_MODE_FULL|self::PREVIEW_MODE_THUMBS How related assets should be presented within element index views.
      * @since 3.5.11
      */
     public string $previewMode = self::PREVIEW_MODE_FULL;
@@ -246,7 +245,7 @@ class Assets extends BaseRelationField
         $rules = parent::defineRules();
 
         $rules[] = [
-            ['allowedKinds'], 'required', 'when' => fn(self $field): bool => (bool)$field->restrictFiles,
+            ['allowedKinds'], 'required', 'when' => fn(self $field): bool => $field->restrictFiles,
         ];
 
         $rules[] = [['previewMode'], 'in', 'range' => [self::PREVIEW_MODE_FULL, self::PREVIEW_MODE_THUMBS], 'skipOnEmpty' => false];
@@ -525,7 +524,7 @@ class Assets extends BaseRelationField
                 // Were there any uploaded files?
                 $uploadedFiles = $this->_getUploadedFiles($element);
 
-                if (!empty($uploadedFiles)) {
+                if ($uploadedFiles !== []) {
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
@@ -563,7 +562,7 @@ class Assets extends BaseRelationField
                         }
                     }
 
-                    if (!empty($assetIds)) {
+                    if ($assetIds !== []) {
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);
@@ -634,7 +633,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = $assetsService->createTempAssetQuery()
-                            ->id(array_map(fn(Asset $asset) => $asset->id, $assets))
+                            ->id(array_map(fn(Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -734,7 +733,7 @@ class Assets extends BaseRelationField
         }
 
         // Now enforce the showUnpermittedVolumes setting
-        if (!$this->showUnpermittedVolumes && !empty($sources)) {
+        if (!$this->showUnpermittedVolumes && $sources !== []) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
             return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {
@@ -758,7 +757,7 @@ class Assets extends BaseRelationField
     /**
      * @inheritdoc
      */
-    protected function inputTemplateVariables(array|ElementQueryInterface $value = null, ?ElementInterface $element = null): array
+    protected function inputTemplateVariables(array|ElementQueryInterface|null $value = null, ?ElementInterface $element = null): array
     {
         $variables = parent::inputTemplateVariables($value, $element);
 
@@ -785,7 +784,7 @@ class Assets extends BaseRelationField
                 $baseUploadFolder = $this->restrictLocation ? $this->_uploadFolder($element, false, false) : null;
                 $folders = $this->_folderWithAncestors($uploadFolder, $baseUploadFolder);
                 $variables['defaultSource'] = $this->_sourceKeyByFolder($folders[0]);
-                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder) => $folder->getSourcePathInfo(), $folders);
+                $variables['defaultSourcePath'] = array_map(fn(VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders);
             }
         }
 
@@ -983,7 +982,7 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment) => trim($segment, '/'), [
+                $subpath = implode('/', ArrayHelper::filterEmptyStringsFromArray(array_map(fn($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));
@@ -1072,7 +1071,7 @@ class Assets extends BaseRelationField
             return "temp";
         }
 
-        $segments = array_map(function(VolumeFolder $folder) {
+        $segments = array_map(function(VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }

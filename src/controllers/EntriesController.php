@@ -392,7 +392,7 @@ class EntriesController extends BaseEntriesController
             ->where(['in', 'e.id', $entryIds])
             ->distinct()
             ->all();
-        $entryTypes = array_map(fn($item) => $item['id'], $entryTypes);
+        $entryTypes = array_map(fn(array $item): mixed => $item['id'], $entryTypes);
 
         $user = Craft::$app->getUser()->getIdentity();
 
@@ -419,11 +419,11 @@ class EntriesController extends BaseEntriesController
                     return false;
                 }
 
-                $sectionEntryTypes = array_map(fn($et) => $et->id, $section->entryTypes);
+                $sectionEntryTypes = array_map(fn($et): ?int => $et->id, $section->entryTypes);
 
-                return !empty($entryTypes) && empty(array_diff($entryTypes, $sectionEntryTypes));
+                return $entryTypes !== [] && empty(array_diff($entryTypes, $sectionEntryTypes));
             })
-            ->sortBy(fn(Section $section) => $section->getUiLabel())
+            ->sortBy(fn(Section $section): string => $section->getUiLabel())
             ->all();
 
         if (empty($compatibleSections)) {
@@ -504,7 +504,7 @@ class EntriesController extends BaseEntriesController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             if (count($errors) === count($entries)) {
                 return $this->asFailure(Craft::t(
                     'app',

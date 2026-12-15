@@ -116,6 +116,7 @@ class ArgumentManager extends Component
      *
      * @throws GqlException
      * @throws InvalidConfigException
+     * @param array<string, mixed> $arguments
      */
     public function prepareArguments(array $arguments): array
     {
@@ -161,7 +162,6 @@ class ArgumentManager extends Component
     protected function createHandler(string $handler): ArgumentHandlerInterface|string
     {
         if (is_a($handler, ArgumentHandlerInterface::class, true)) {
-            /** @var ArgumentHandlerInterface $handler */
             $handler = new $handler();
             $handler->setArgumentManager($this);
         }

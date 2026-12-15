@@ -19,8 +19,8 @@ use Mcp\Schema\ToolAnnotations;
 class ProjectConfig
 {
     public function __construct(
-        private ProjectConfigService $projectConfig,
-        private SensitiveValues $sensitiveValues,
+        private readonly ProjectConfigService $projectConfig,
+        private readonly SensitiveValues $sensitiveValues,
     ) {
     }
 

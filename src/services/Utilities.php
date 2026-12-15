@@ -61,8 +61,7 @@ class Utilities extends Component
     /**
      * Returns all available utility type classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<UtilityInterface>[]
+     * @return class-string<UtilityInterface>[]
      */
     public function getAllUtilityTypes(): array
     {
@@ -114,8 +113,7 @@ class Utilities extends Component
     /**
      * Returns all utility type classes that the user has permission to use.
      *
-     * @return string[]
-     * @phpstan-return class-string<UtilityInterface>[]
+     * @return class-string<UtilityInterface>[]
      */
     public function getAuthorizedUtilityTypes(): array
     {
@@ -149,11 +147,7 @@ class Utilities extends Component
         }
 
         // Make sure the utility isn't disabled
-        if (in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities)) {
-            return false;
-        }
-
-        return true;
+        return !in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities);
     }
 
     /**

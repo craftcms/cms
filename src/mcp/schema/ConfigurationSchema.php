@@ -30,7 +30,7 @@ class ConfigurationSchema
         'description' => 'The acknowledgement from a delete that returned its blockers instead of deleting. Pass it only once the user has seen the blockers and still wants to delete. If the blockers have changed since, nothing is deleted and the current blockers are returned.',
     ];
 
-    public function __construct(private SchemaGenerator $generator)
+    public function __construct(private readonly SchemaGenerator $generator)
     {
     }
 

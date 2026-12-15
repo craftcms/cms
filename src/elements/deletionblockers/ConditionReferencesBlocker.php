@@ -336,9 +336,6 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     /**
      * Returns the values a rule will still have once the subject is deleted, leaving out UIDs of configuration that
      * was deleted before.
-     *
-     * @param array $values
-     * @return array
      */
     private function remainingValues(array $values): array
     {
@@ -366,7 +363,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         // Values that aren’t UIDs, such as dropdown options, aren’t configuration that can be deleted
         return array_values(array_filter(
             $values,
-            fn($value) => !is_string($value) || !StringHelper::isUUID($value) || isset($this->existingUids[$value]),
+            fn($value): bool => !is_string($value) || !StringHelper::isUUID($value) || isset($this->existingUids[$value]),
         ));
     }
 
@@ -410,6 +407,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
 
     /**
      * Returns a button that edits what a condition belongs to in a slideout, and refreshes the blockers once it’s saved.
+     * @param array<string, mixed> $owner
      */
     private function editAction(array $owner): ?array
     {
@@ -431,7 +429,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         return [
             'icon' => 'pencil',
             'label' => Craft::t('app', 'Edit {name}', ['name' => $name]),
-            'callback' => Html::jsWithVars(fn($action, $params) => <<<JS
+            'callback' => Html::jsWithVars(fn($action, $params): string => <<<JS
 const slideout = new Craft.CpScreenSlideout($action, {params: $params});
 slideout.on('submit', () => blocker.manager.refresh());
 slideout.on('close', () => reject());

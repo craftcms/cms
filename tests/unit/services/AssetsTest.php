@@ -84,7 +84,7 @@ class AssetsTest extends TestCase
                 'recordOnly' => 'Renamed/record-only/',
                 'unicodeMoved' => 'Unicode/moved/',
                 'foldedMoved' => 'Folded/moved/',
-            ], array_map(fn(int $id) => array_search($id, $paths), $folderIds));
+            ], array_map(fn(int $id): int|string|false => array_search($id, $paths), $folderIds));
         } finally {
             FileHelper::removeDirectory($fsPath);
         }
@@ -134,7 +134,7 @@ class AssetsTest extends TestCase
         $asset->newFolderId = 1000;
         $asset->setVolumeId(1000);
         $asset->setScenario(Asset::SCENARIO_CREATE);
-        $fail = fn() => throw new Exception('Nope');
+        $fail = fn(): never => throw new Exception('Nope');
 
         try {
             self::assertTrue($elements->saveElement($asset), implode(', ', $asset->getFirstErrors()));

@@ -51,7 +51,9 @@ class StagedUpload
             }
         } finally {
             fclose($source);
-            is_resource($target) && fclose($target);
+            if (is_resource($target)) {
+                fclose($target);
+            }
         }
     }
 }

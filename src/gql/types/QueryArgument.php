@@ -33,11 +33,6 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
      */
     public $description = 'The `QueryArgument` scalar type represents a value to be using in Craft element queries. It can be an integer, a string, or a boolean value.';
 
-    public function __construct(array $config = [])
-    {
-        parent::__construct($config);
-    }
-
     /**
      * Returns a singleton instance to ensure one type per schema.
      */
@@ -58,7 +53,7 @@ class QueryArgument extends ScalarType implements SingularTypeInterface
     {
         // If it's neither int or string, attempt to make it a string.
         if (!is_int($value) && !is_string($value) && !is_bool($value)) {
-            $value = (string)$value;
+            return (string)$value;
         }
 
         return $value;

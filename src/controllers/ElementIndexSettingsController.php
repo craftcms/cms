@@ -136,7 +136,7 @@ class ElementIndexSettingsController extends BaseElementsController
             // Selected table attributes
             $tableAttributes = $sourcesService->getTableAttributes($elementType, $source['key']);
             array_shift($tableAttributes);
-            $source['tableAttributes'] = array_map(fn($a): array => [$a[0], $a[1]['label']], $tableAttributes);
+            $source['tableAttributes'] = array_map(fn(array $a): array => [$a[0], $a[1]['label']], $tableAttributes);
 
             if ($source['type'] === ElementSources::TYPE_CUSTOM) {
                 if (isset($source['condition'])) {
@@ -151,7 +151,7 @@ class ElementIndexSettingsController extends BaseElementsController
                     $view->startJsBuffer();
                     $conditionBuilderHtml = $condition->getBuilderHtml();
                     $conditionBuilderJs = $view->clearJsBuffer();
-                    $source += compact('conditionBuilderHtml', 'conditionBuilderJs');
+                    $source += ['conditionBuilderHtml' => $conditionBuilderHtml, 'conditionBuilderJs' => $conditionBuilderJs];
                 }
 
                 if (isset($source['sites'])) {
@@ -172,7 +172,7 @@ class ElementIndexSettingsController extends BaseElementsController
         }
         unset($source);
 
-        $viewModes = array_map(fn(array $viewMode) => array_merge($viewMode, [
+        $viewModes = array_map(fn(array $viewMode): array => array_merge($viewMode, [
             'iconSvg' => Cp::iconSvg($viewMode['icon'] ?? 'table'),
         ]), $elementType::indexViewModes());
 
@@ -354,7 +354,7 @@ class ElementIndexSettingsController extends BaseElementsController
         $sourcesService->saveSources($elementType, $newSourceConfigs);
         if ($multiPage) {
             $sourcesService->savePageSettings($elementType, array_map(
-                fn(array $settings) => array_filter($settings, fn($setting): bool => $setting !== null && $setting !== ''),
+                fn(array $settings): array => array_filter($settings, fn($setting): bool => $setting !== null && $setting !== ''),
                 $pageSettings,
             ));
         }

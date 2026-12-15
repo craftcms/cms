@@ -16,7 +16,7 @@ use yii\di\Container;
 /** Resolves MCP capabilities without rebinding Craft's application service container. */
 class CapabilityContainer implements ContainerInterface
 {
-    private Container $container;
+    private readonly Container $container;
 
     public function __construct()
     {
@@ -44,7 +44,7 @@ class CapabilityContainer implements ContainerInterface
         $this->container->set(ElementAdapterRegistry::class, static fn() => Craft::$app->get('mcp')->getElementAdapterRegistry());
         $this->container->set(ConfigurationTypeRegistry::class, static fn() => Craft::$app->get('mcp')->getConfigurationTypeRegistry());
         $this->container->set(CheckRegistry::class, static fn() => Craft::$app->get('mcp')->getCheckRegistry());
-        $this->container->set(CapabilityContainer::class, fn() => $this);
+        $this->container->set(CapabilityContainer::class, fn(): static => $this);
     }
 
     public function get(string $id): mixed

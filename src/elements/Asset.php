@@ -308,12 +308,13 @@ class Asset extends Element
     /**
      * @inheritdoc
      * @since 3.4.0
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn(ElementInterface $element) => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = (new Query())
                 ->select(['id as source', 'uploaderId as target'])
@@ -474,7 +475,7 @@ class Asset extends Element
             $volumes = Craft::$app->getVolumes()->getAllVolumes();
         }
 
-        return array_map(fn(Volume $volume) => $volume->getFieldLayout(), $volumes);
+        return array_map(fn(Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
     /**
@@ -722,15 +723,15 @@ class Asset extends Element
             ],
             'link' => [
                 'label' => Craft::t('app', 'Link'),
-                'placeholder' => fn() => ElementHelper::linkAttributeHtml(null),
+                'placeholder' => fn(): string => ElementHelper::linkAttributeHtml(null),
             ],
             'dateModified' => [
                 'label' => Craft::t('app', 'File Modified Date'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P14D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P14D')),
             ],
             'uploader' => [
                 'label' => Craft::t('app', 'Uploaded By'),
-                'placeholder' => fn() => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
+                'placeholder' => fn(): string => ($uploader = Craft::$app->getUser()->getIdentity()) ? Cp::elementChipHtml($uploader) : '',
             ],
         ]);
 
@@ -783,7 +784,7 @@ class Asset extends Element
 
                 $folders = array_map(fn(array $result): VolumeFolder => new VolumeFolder($result), $folderQuery->all());
 
-                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder) => rtrim($folder->path, '/'));
+                $foldersByPath = ArrayHelper::index($folders, fn(VolumeFolder $folder): string => rtrim($folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -1306,8 +1307,6 @@ class Asset extends Element
 
     /**
      * Returns the volume’s ID.
-     *
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getVolumeId(): ?int
@@ -1346,7 +1345,7 @@ class Asset extends Element
             ['alt'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
+            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
         ];
 
         // Validate the extension unless all we're doing is moving the file
@@ -1649,7 +1648,7 @@ class Asset extends Element
         $currentSites = [];
         $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
 
-        if (!empty($sourceIds)) {
+        if ($sourceIds !== []) {
             $currentSites = array_flip(self::find()
                 ->status(null)
                 ->id($sourceIds)
@@ -1783,7 +1782,7 @@ JS, [
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn(array $item) => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn(array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -2024,7 +2023,6 @@ JS, [
      * @param ImageTransform|string|array|null $transform The transform to use when generating the html.
      * @param string[]|null $sizes The widths/x-descriptors that should be used for the `srcset` attribute
      * (see [[getSrcset()]] for example syntaxes)
-     * @return Markup|null
      * @throws InvalidArgumentException
      */
     #[AllowedInSandbox]
@@ -2089,7 +2087,7 @@ JS, [
     {
         $urls = array_filter($this->getUrlsBySize($sizes, $transform));
 
-        if (empty($urls)) {
+        if ($urls === []) {
             return false;
         }
 
@@ -2130,7 +2128,6 @@ JS, [
      *
      * @param string[] $sizes
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return array
      * @since 3.7.16
      */
     #[AllowedInSandbox]
@@ -2245,7 +2242,6 @@ JS, [
     /**
      * Returns the asset’s volume folder.
      *
-     * @return VolumeFolder
      * @throws InvalidConfigException if [[folderId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -2265,7 +2261,6 @@ JS, [
     /**
      * Returns the asset’s volume.
      *
-     * @return Volume
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -2291,7 +2286,6 @@ JS, [
     /**
      * Returns the user that uploaded the asset, if known.
      *
-     * @return User|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2419,9 +2413,7 @@ JS, [
 
             $transform = ImageTransforms::normalizeTransform($transform);
 
-            if ($immediately === null) {
-                $immediately = Craft::$app->getConfig()->getGeneral()->generateTransformsBeforePageLoad;
-            }
+            $immediately ??= Craft::$app->getConfig()->getGeneral()->generateTransformsBeforePageLoad;
 
             // Fire a 'beforeGenerateTransform' event
             if ($this->hasEventHandlers(self::EVENT_BEFORE_GENERATE_TRANSFORM)) {
@@ -2571,8 +2563,6 @@ JS, [
     /**
      * Returns the filename, with or without the extension.
      *
-     * @param bool $withExtension
-     * @return string
      * @throws InvalidConfigException if the filename isn’t set yet
      */
     #[AllowedInSandbox]
@@ -2605,8 +2595,6 @@ JS, [
 
     /**
      * Returns the file extension.
-     *
-     * @return string
      */
     #[AllowedInSandbox]
     public function getExtension(): string
@@ -2629,7 +2617,6 @@ JS, [
      * the MIME type will be based on the transform’s format.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the mime type
-     * @return string|null
      * @throws ImageTransformException if $transform is an invalid transform handle
      */
     #[AllowedInSandbox]
@@ -2680,7 +2667,6 @@ JS, [
      * Returns the image height.
      *
      * @param ImageTransform|string|array|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getHeight(mixed $transform = null): ?int
@@ -2702,10 +2688,9 @@ JS, [
      * Returns the image width.
      *
      * @param array|string|ImageTransform|null $transform A transform handle or configuration that should be applied to the image
-     * @return int|null
      */
     #[AllowedInSandbox]
-    public function getWidth(array|string|ImageTransform $transform = null): ?int
+    public function getWidth(array|string|ImageTransform|null $transform = null): ?int
     {
         return $this->_dimensions($transform)[0];
     }
@@ -2725,7 +2710,6 @@ JS, [
      *
      * @param int|null $decimals the number of digits after the decimal point
      * @param bool $short whether the size should be returned in short form (“kB” instead of “kilobytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2744,7 +2728,6 @@ JS, [
      * Returns the formatted file size in bytes, if known.
      *
      * @param bool $short whether the size should be returned in short form (“B” instead of “bytes”)
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2766,7 +2749,6 @@ JS, [
     /**
      * Returns the image dimensions.
      *
-     * @return string|null
      * @since 3.4.0
      */
     #[AllowedInSandbox]
@@ -2784,7 +2766,6 @@ JS, [
      * Returns the asset's path in the volume.
      *
      * @param string|null $filename Filename to use. If not specified, the asset's filename will be used.
-     * @return string
      */
     #[AllowedInSandbox]
     public function getPath(?string $filename = null): string
@@ -2838,7 +2819,6 @@ JS, [
     /**
      * Returns the file’s contents.
      *
-     * @return string
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      * @throws AssetException if a stream could not be created
      * @since 3.0.6
@@ -2852,7 +2832,6 @@ JS, [
     /**
      * Generates a base64-encoded [data URL](https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs) for the asset.
      *
-     * @return string
      * @throws InvalidConfigException if [[volumeId]] is missing or invalid
      * @throws AssetException if a stream could not be created
      * @since 3.5.13
@@ -2874,8 +2853,6 @@ JS, [
 
     /**
      * Returns whether a user-defined focal point is set on the asset.
-     *
-     * @return bool
      */
     #[AllowedInSandbox]
     public function getHasFocalPoint(): bool
@@ -2887,7 +2864,6 @@ JS, [
      * Returns the focal point represented as an array with `x` and `y` keys, or null if it’s not an image.
      *
      * @param bool $asCss whether the value should be returned in CSS syntax ("50% 25%") instead
-     * @return array|string|null
      */
     #[AllowedInSandbox]
     public function getFocalPoint(bool $asCss = false): array|string|null
@@ -3016,15 +2992,13 @@ JS, [
      */
     protected function inlineAttributeInputHtml(string $attribute): string
     {
-        switch ($attribute) {
-            case 'alt':
-                return Cp::textareaHtml([
-                    'name' => 'alt',
-                    'value' => $this->alt,
-                ]);
-            default:
-                return parent::inlineAttributeInputHtml($attribute);
-        }
+        return match ($attribute) {
+            'alt' => Cp::textareaHtml([
+                'name' => 'alt',
+                'value' => $this->alt,
+            ]),
+            default => parent::inlineAttributeInputHtml($attribute),
+        };
     }
 
     /**
@@ -3069,34 +3043,26 @@ JS;
                 ($userSession->getId() == $this->uploaderId || $userSession->checkPermission("editPeerImages:$volume->uid"))
             );
 
-            switch ($this->kind) {
-                case Asset::KIND_VIDEO:
-                    $previewInner =
-                        Html::tag('video', Html::tag('source', '', [
-                            'type' => $this->getMimeType(),
-                            'src' => $this->url,
-                        ]), [
-                            'class' => 'preview-thumb',
-                            'controls' => true,
-                            'preload' => 'metadata',
-                        ]);
-                    break;
-                case Asset::KIND_AUDIO:
-                    $previewInner =
-                        Html::tag('audio', Html::tag('source', '', [
-                            'src' => $this->url,
-                            'type' => $this->getMimeType(),
-                        ]), [
-                            'controls' => true,
-                            'preload' => 'metadata',
-                        ]);
-                    break;
-                default:
-                    $previewInner =
-                        Html::tag('div', $this->getPreviewThumbImg(350, 190), [
-                            'class' => 'preview-thumb',
-                        ]);
-            }
+            $previewInner = match ($this->kind) {
+                Asset::KIND_VIDEO => Html::tag('video', Html::tag('source', '', [
+                    'type' => $this->getMimeType(),
+                    'src' => $this->url,
+                ]), [
+                    'class' => 'preview-thumb',
+                    'controls' => true,
+                    'preload' => 'metadata',
+                ]),
+                Asset::KIND_AUDIO => Html::tag('audio', Html::tag('source', '', [
+                    'src' => $this->url,
+                    'type' => $this->getMimeType(),
+                ]), [
+                    'controls' => true,
+                    'preload' => 'metadata',
+                ]),
+                default => Html::tag('div', $this->getPreviewThumbImg(350, 190), [
+                    'class' => 'preview-thumb',
+                ]),
+            };
 
             $previewThumbHtml =
                 Html::beginTag('div', [
@@ -3250,7 +3216,7 @@ JS;
     protected function metadata(): array
     {
         return [
-            Craft::t('app', 'Location') => fn() => $this->locationHtml(),
+            Craft::t('app', 'Location') => fn(): string => $this->locationHtml(),
             Craft::t('app', 'File size') => function() {
                 $size = $this->getFormattedSize(0);
                 if (!$size) {
@@ -3262,7 +3228,7 @@ JS;
                     'title' => $inBytes,
                 ]);
             },
-            Craft::t('app', 'Uploaded by') => function() {
+            Craft::t('app', 'Uploaded by') => function(): string|false {
                 $uploader = $this->getUploader();
                 return $uploader ? Cp::elementChipHtml($uploader) : false;
             },
@@ -3502,10 +3468,10 @@ JS;
                 if (in_array($this->getScenario(), [self::SCENARIO_REPLACE, self::SCENARIO_CREATE], true)) {
                     $imageSize = getimagesize($this->tempFilePath);
                     if (isset($imageSize[0])) {
-                        $fallbackWidth = (int)$imageSize[0];
+                        $fallbackWidth = $imageSize[0];
                     }
                     if (isset($imageSize[1])) {
-                        $fallbackHeight = (int)$imageSize[1];
+                        $fallbackHeight = $imageSize[1];
                     }
                 }
             }
@@ -3576,7 +3542,7 @@ JS;
             }
         }
 
-        if ($upsert or $this->propagateAll) {
+        if ($upsert || $this->propagateAll) {
             Db::upsert(Table::ASSETS_SITES, [
                 'assetId' => $this->id,
                 'siteId' => $this->siteId,

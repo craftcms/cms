@@ -41,8 +41,8 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     {
         return ArrayHelper::map(
             Craft::$app->getI18n()->getSiteLocales(),
-            fn(Locale $locale) => $locale->id,
-            fn(Locale $locale) => $locale->getDisplayName(Craft::$app->language),
+            fn(Locale $locale): ?string => $locale->id,
+            fn(Locale $locale): string => $locale->getDisplayName(Craft::$app->language),
         );
     }
 

@@ -59,13 +59,13 @@ class Configuration
     private const RevisionNote = 'Pass the revision you last read or wrote as expectedRevision. If the record has changed since, nothing is changed; read it again and redo your change. Without expectedRevision, newer changes can be overwritten.';
 
     public function __construct(
-        private McpActor $actor,
-        private GeneralConfig $config,
-        private ConfigurationSchema $schemas,
-        private SchemaValidator $validator,
-        private CapabilityContainer $container,
-        private ConfigurationTypeRegistry $types,
-        private ChangeWarnings $warnings,
+        private readonly McpActor $actor,
+        private readonly GeneralConfig $config,
+        private readonly ConfigurationSchema $schemas,
+        private readonly SchemaValidator $validator,
+        private readonly CapabilityContainer $container,
+        private readonly ConfigurationTypeRegistry $types,
+        private readonly ChangeWarnings $warnings,
     ) {
     }
 
@@ -294,22 +294,20 @@ class Configuration
 
         if ($expectedRevision === null) {
             return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement);
-        } else {
-            // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
-            $type->acquireLock();
+        }
+        // Hold the type's lock from this check until the change is saved, so nothing can change the record in between.
+        $type->acquireLock();
+        try {
+            $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
 
-            try {
-                $current = $this->call($context, $type, ConfigurationOperation::Get, $this->schemas->arguments($type, ConfigurationOperation::Get, $identifier, [], [], $scope))[$type->itemKey()];
-
-                if ($this->revision($type, $current) !== $expectedRevision) {
-                    throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
-                }
-
-                // Compute the response's revision before another writer can change the record.
-                return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement, $current);
-            } finally {
-                $type->releaseLock();
+            if ($this->revision($type, $current) !== $expectedRevision) {
+                throw new ToolCallException("The $handle record has changed since revision $expectedRevision was read, so nothing was changed. Read it again with configuration_get, redo your change on the current values, and pass the new revision.");
             }
+
+            // Compute the response's revision before another writer can change the record.
+            return $this->change($context, $type, $operation, $identifier, $attributes, $options, $scope, $acknowledgement, $current);
+        } finally {
+            $type->releaseLock();
         }
     }
 

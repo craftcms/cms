@@ -75,7 +75,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
             'tabs' => $behavior->tabs,
         ], View::TEMPLATE_MODE_CP), $namespace) : null;
 
-        $content = $view->namespaceInputs(function() use ($behavior) {
+        $content = $view->namespaceInputs(function() use ($behavior): string {
             $components = [];
             if ($behavior->contentHtml) {
                 $components[] = is_callable($behavior->contentHtml) ? call_user_func($behavior->contentHtml) : $behavior->contentHtml;
@@ -239,7 +239,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         if ($withDestructive) {
             $itemsFactory = $behavior->actionMenuItems;
         } else {
-            $itemsFactory = fn() => array_filter(
+            $itemsFactory = fn(): array => array_filter(
                 call_user_func($behavior->actionMenuItems),
                 fn(array $item): bool => !($item['destructive'] ?? false),
             );
@@ -259,7 +259,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         $render = function() use ($itemsFactory, $config): ?string {
             $items = Cp::normalizeMenuItems($itemsFactory() ?? []);
 
-            if (empty($items)) {
+            if ($items === []) {
                 return null;
             }
 

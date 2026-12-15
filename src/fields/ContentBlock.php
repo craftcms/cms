@@ -101,8 +101,7 @@ class ContentBlock extends Field implements
     }
 
     /**
-     * @var string The field’s view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The field’s view mode
      */
     public string $viewMode = self::VIEW_MODE_GROUPED;
 
@@ -118,7 +117,7 @@ class ContentBlock extends Field implements
         if (!isset($this->_contentBlockManager)) {
             $this->_contentBlockManager = new NestedElementManager(
                 ContentBlockElement::class,
-                fn(ElementInterface $owner) => $this->createContentBlockQuery($owner),
+                fn(ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -685,7 +684,7 @@ class ContentBlock extends Field implements
         $form = $this->getFieldLayout()->createForm($value, $static);
         $view->setNamespace($originalNamespace);
 
-        $formHtml = $view->namespaceInputs(fn() => $form->render(), $this->handle);
+        $formHtml = $view->namespaceInputs(fn(): string => $form->render(), $this->handle);
 
         $settings = [
             'baseInputName' => $namespace,
@@ -857,7 +856,7 @@ JS, [
     /**
      * Creates an array of entries based on the given serialized data.
      *
-     * @param array $value The raw field value
+     * @param array<string, mixed> $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
      */

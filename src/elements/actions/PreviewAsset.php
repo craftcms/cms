@@ -28,9 +28,7 @@ class PreviewAsset extends ElementAction
      */
     public function init(): void
     {
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Preview file');
-        }
+        $this->label ??= Craft::t('app', 'Preview file');
     }
 
     /**

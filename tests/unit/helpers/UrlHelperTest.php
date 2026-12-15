@@ -13,6 +13,7 @@ use Craft;
 use craft\helpers\UrlHelper;
 use craft\test\TestCase;
 use craft\test\TestSetup;
+use crafttests\fixtures\SitesFixture;
 use UnitTester;
 use yii\base\Exception;
 
@@ -229,7 +230,7 @@ class UrlHelperTest extends TestCase
         $this->tester->mockCraftMethods('request', [
             'getToken' => 't0k3n',
             'getIsPreview' => true,
-            'getQueryParam' => fn(string $name) => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
+            'getQueryParam' => fn(string $name): ?string => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
         ]);
         $this->tester->mockCraftMethods('tokens', [
             'getRemainingTokenUsages' => 1,
@@ -246,6 +247,31 @@ class UrlHelperTest extends TestCase
 
         $expected = Craft::getAlias('@web/actions/endpoint');
         self::assertSame($expected, UrlHelper::actionUrl('endpoint', null, null, false));
+    }
+
+    public function testConsoleUrlsWithScriptName(): void
+    {
+        $this->tester->haveFixtures([
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ]);
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $omitScriptNameInUrls = $generalConfig->omitScriptNameInUrls;
+        $baseCpUrl = $generalConfig->baseCpUrl;
+        $generalConfig->omitScriptNameInUrls = false;
+        $generalConfig->baseCpUrl = 'https://cms.craftcms.test/';
+
+        try {
+            // testSite2’s base URL is https://craftcms.com/nl
+            self::assertSame('https://craftcms.com/index.php?p=nl/endpoint', UrlHelper::siteUrl('endpoint', siteId: 1001));
+            // cpUrl() may add a site param
+            self::assertStringStartsWith("https://cms.craftcms.test/index.php?p=$this->cpTrigger/endpoint", UrlHelper::cpUrl('endpoint'));
+        } finally {
+            $generalConfig->omitScriptNameInUrls = $omitScriptNameInUrls;
+            $generalConfig->baseCpUrl = $baseCpUrl;
+        }
     }
 
     /**
@@ -610,7 +636,6 @@ class UrlHelperTest extends TestCase
      */
     public static function urlWithTokenDataProvider(): array
     {
-        $https = true;
         $baseUrl = self::ABSOLUTE_URL_HTTPS;
 
         return [

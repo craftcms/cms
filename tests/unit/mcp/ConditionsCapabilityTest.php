@@ -55,7 +55,7 @@ class ConditionsCapabilityTest extends TestCase
 
     public function testRulesDependOnWhereTheConditionIsUsed(): void
     {
-        $classes = fn(array $arguments) => array_column($this->structured('condition_schema', $arguments)['rules'], 'class');
+        $classes = fn(array $arguments): array => array_column($this->structured('condition_schema', $arguments)['rules'], 'class');
 
         // Customize Sources leaves status to the index’s own status menu
         $sources = $classes(['context' => 'element-sources', 'elementType' => 'entries']);
@@ -78,10 +78,10 @@ class ConditionsCapabilityTest extends TestCase
 
     public function testFieldLayoutConditionsAreValidatedAndSaved(): void
     {
-        $element = fn(array $condition) => ['fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => [
+        $element = fn(array $condition): array => ['fieldLayout' => ['tabs' => [['name' => 'Content', 'elements' => [
             ['type' => CustomField::class, 'fieldUid' => $this->inLayout->uid, 'elementCondition' => ['conditionRules' => [$condition]]],
         ]]]]];
-        $update = fn(array $attributes) => $this->callTool('configuration_update', [
+        $update = fn(array $attributes): array => $this->callTool('configuration_update', [
             'type' => 'entry-types',
             'identifier' => ['handle' => 'mcpConditional'],
             'attributes' => $attributes,
@@ -94,7 +94,7 @@ class ConditionsCapabilityTest extends TestCase
         ] as $case => [$rule, $message]) {
             $result = $update($element($rule));
             self::assertTrue($result['isError'] ?? false, "$case was accepted.");
-            self::assertStringContainsString($message, $result['content'][0]['text'], $case);
+            self::assertStringContainsString($message, (string) $result['content'][0]['text'], $case);
         }
 
         $saved = $update($element(['class' => TextFieldConditionRule::class, 'fieldUid' => $this->inLayout->uid, 'operator' => '=', 'value' => 'x']));
@@ -110,7 +110,7 @@ class ConditionsCapabilityTest extends TestCase
 
     public function testRelationSelectionConditionsAreValidatedAndSaved(): void
     {
-        $create = fn(array $rule) => $this->callTool('configuration_create', ['type' => 'fields', 'attributes' => [
+        $create = fn(array $rule): array => $this->callTool('configuration_create', ['type' => 'fields', 'attributes' => [
             'type' => Entries::class,
             'name' => 'MCP Related',
             'handle' => 'mcpRelated',
@@ -119,7 +119,7 @@ class ConditionsCapabilityTest extends TestCase
 
         $rejected = $create(['class' => SectionConditionRule::class, 'operator' => 'in', 'values' => []]);
         self::assertTrue($rejected['isError'] ?? false, 'A section rule was accepted.');
-        self::assertStringContainsString('settings.selectionCondition.conditionRules[0]', $rejected['content'][0]['text']);
+        self::assertStringContainsString('settings.selectionCondition.conditionRules[0]', (string) $rejected['content'][0]['text']);
 
         $saved = $create(['class' => TitleConditionRule::class, 'operator' => '**', 'value' => 'news']);
         self::assertFalse($saved['isError'] ?? false, json_encode($saved));

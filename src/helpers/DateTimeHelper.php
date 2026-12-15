@@ -242,7 +242,7 @@ class DateTimeHelper
      */
     public static function timeZoneAbbreviation(
         string|DateTimeZone $timeZone,
-        ?DateTime $date = null,
+        ?DateTimeInterface $date = null,
     ): string {
         if (is_string($timeZone)) {
             $normalized = static::normalizeTimeZone($timeZone);
@@ -252,9 +252,7 @@ class DateTimeHelper
             $timeZone = new DateTimeZone($normalized);
         }
 
-        $utc = new DateTimeZone('UTC');
-        $date = $date ? (clone $date)->setTimezone($utc) : static::now($utc);
-        $timestamp = $date->getTimestamp();
+        $timestamp = ($date ?? static::now())->getTimestamp();
         $transition = $timeZone->getTransitions($timestamp, $timestamp);
 
         if ($transition === false) {
@@ -354,7 +352,7 @@ class DateTimeHelper
     public static function now(?DateTimeZone $timeZone = null): DateTime
     {
         // Is time paused?
-        if (!empty(self::$_now)) {
+        if (self::$_now !== []) {
             $date = clone self::$_now[0];
             $date->setTimezone($timeZone ?? new DateTimeZone(Craft::$app->getTimeZone()));
             return $date;
@@ -563,7 +561,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('Y-m-d') == $now->format('Y-m-d');
+        return $date->format('Y-m-d') === $now->format('Y-m-d');
     }
 
     /**
@@ -577,7 +575,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $yesterday = static::now()->modify('-1 day');
 
-        return $date->format('Y-m-d') == $yesterday->format('Y-m-d');
+        return $date->format('Y-m-d') === $yesterday->format('Y-m-d');
     }
 
     /**
@@ -591,7 +589,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('Y') == $now->format('Y');
+        return $date->format('Y') === $now->format('Y');
     }
 
     /**
@@ -605,7 +603,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('W Y') == $now->format('W Y');
+        return $date->format('W Y') === $now->format('W Y');
     }
 
     /**
@@ -619,7 +617,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('m Y') == $now->format('m Y');
+        return $date->format('m Y') === $now->format('m Y');
     }
 
     /**
@@ -778,9 +776,7 @@ class DateTimeHelper
         $dateInterval = static::toDateInterval($dateInterval) ?: new DateInterval('PT0S');
         $secondsOnly = !$dateInterval->y && !$dateInterval->m && !$dateInterval->d && !$dateInterval->h && !$dateInterval->i;
 
-        if ($showSeconds === null) {
-            $showSeconds = $secondsOnly;
-        }
+        $showSeconds ??= $secondsOnly;
 
         $timeComponents = [];
 
@@ -839,7 +835,7 @@ class DateTimeHelper
         }
 
         $last = array_pop($timeComponents);
-        if (!empty($timeComponents)) {
+        if ($timeComponents !== []) {
             $string = implode(', ', $timeComponents);
             if (count($timeComponents) > 1) {
                 $string .= ',';
@@ -873,7 +869,7 @@ class DateTimeHelper
     {
         // PHP doesn't support "+1 week"
         if ($unit === 'week') {
-            if ($number == 1) {
+            if ($number === 1) {
                 $number = 7;
                 $unit = 'days';
             } else {
@@ -975,7 +971,7 @@ class DateTimeHelper
             $m[] = $pmAlt;
         }
 
-        $quoted = implode('|', array_map(fn($v) => preg_quote($v, '/'), $m));
+        $quoted = implode('|', array_map(fn($v): string => preg_quote($v, '/'), $m));
 
         if (preg_match("/(.*)($quoted)(.*)/iu", $value, $matches)) {
             $value = $matches[1] . $matches[3];

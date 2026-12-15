@@ -83,8 +83,7 @@ class Image
      * @param string $mode The transform mode (`crop`, `fit`, `letterbox` or `stretch`)
      * @param bool|null $upscale Whether to upscale the image to fill the transform dimensions.
      * Defaults to the `upscaleImages` config setting.
-     * @return int[]
-     * @phpstan-return array{int,int}
+     * @return array{int,int}
      * @since 3.7.55
      */
     public static function targetDimensions(
@@ -264,8 +263,7 @@ class Image
      * Returns the size of an image based on its file path.
      *
      * @param string $filePath The path to the image
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function imageSize(string $filePath): array
     {
@@ -430,7 +428,6 @@ class Image
      * the same as for uploaded images. Other formats return `null`, since their metadata can follow the image data.
      *
      * @param resource $stream
-     * @return string|null
      * @internal
      */
     public static function altTextByStream($stream): ?string
@@ -497,8 +494,6 @@ class Image
     /**
      * Returns alt text from an XMP packet: `Iptc4xmpCore:AltTextAccessibility`, then `dc:description`.
      *
-     * @param string $xmp
-     * @return string|null
      * @internal
      */
     public static function altTextFromXmp(string $xmp): ?string
@@ -547,8 +542,6 @@ class Image
     /**
      * Returns the Caption/Abstract (field 2:120) from IPTC data, such as a JPEG’s APP13 segment.
      *
-     * @param string $iptc
-     * @return string|null
      * @internal
      */
     public static function altTextFromIptc(string $iptc): ?string
@@ -704,7 +697,7 @@ class Image
         } elseif ($dibHeaderSize >= 40 && strlen($buffer) >= 24) {
             // BITMAPINFOHEADER and later: signed 32-bit dimensions, where a negative height means top-down
             [$width, $height] = array_map(
-                fn(int $value) => $value >= 0x80000000 ? $value - 0x100000000 : $value,
+                fn(int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
                 array_values(unpack('V2', substr($buffer, 16, 8))),
             );
             $height = abs($height);
@@ -816,7 +809,7 @@ class Image
             }
             return $value;
         };
-        $readSize = fn() => $read([9, 13, 18, 30][$read(2)]) + 1;
+        $readSize = fn(): int => $read([9, 13, 18, 30][$read(2)]) + 1;
 
         $div8 = $read(1) === 1;
         $height = $div8 ? ($read(5) + 1) * 8 : $readSize();
@@ -1032,8 +1025,7 @@ class Image
      * Parses SVG data and determines its size (normalized to pixels).
      *
      * @param string $svg The SVG data
-     * @return array [width, height]
-     * @phpstan-return array{int,int}
+     * @return array{int,int} [width, height]
      */
     public static function parseSvgSize(string $svg): array
     {

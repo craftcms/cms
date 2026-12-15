@@ -4,6 +4,7 @@ namespace crafttests\unit\mcp;
 
 use Craft;
 use craft\elements\User;
+use craft\mcp\capabilities\AssetFolders;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
 use craft\models\VolumeFolder;
@@ -47,6 +48,14 @@ class AssetFoldersCapabilityTest extends TestCase
 
         self::assertFalse($result['isError'] ?? true, json_encode($result));
         self::assertEqualsCanonicalizing([1000, 1001], array_column($result['structuredContent']['folders'], 'id'));
+    }
+
+    public function testListIgnoresCriteriaNotInSchema(): void
+    {
+        $assetFolders = Craft::$app->get('mcp')->getCapabilityContainer()->get(AssetFolders::class);
+        $result = $assetFolders->list(['parentId' => 1000, 'order' => ['not valid SQL (']]);
+
+        self::assertSame(0, $result['count']);
     }
 
     private function callTool(string $name, array $arguments): array

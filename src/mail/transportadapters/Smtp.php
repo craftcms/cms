@@ -110,7 +110,7 @@ class Smtp extends BaseTransportAdapter
         $rules[] = [
             ['username', 'password'],
             'required',
-            'when' => fn($model) =>
+            'when' => fn($model): bool =>
                 /** @var self $model */
                 App::parseBooleanEnv($model->useAuthentication) ?? false,
         ];

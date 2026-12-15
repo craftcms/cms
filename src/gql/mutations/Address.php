@@ -72,7 +72,6 @@ class Address extends Mutation
      * Only schemas authenticated as a user can. Which addresses they can change is up to the addresses’ owners.
      *
      * @param string $action `save` or `delete`
-     * @return bool
      * @internal
      */
     public static function canSchema(string $action): bool
@@ -86,7 +85,6 @@ class Address extends Mutation
      * They’re the same as the ones for addresses within a user’s `addresses` input, plus the owner.
      *
      * @param string[] $customFieldHandles
-     * @return array
      */
     private static function attributeArguments(array $customFieldHandles): array
     {

@@ -7,6 +7,7 @@
 
 namespace craft\elements\db;
 
+use Closure;
 use Craft;
 use craft\base\Element;
 use craft\base\ElementInterface;
@@ -119,14 +120,6 @@ class ElementQuery extends Query implements ElementQueryInterface
      * @since 5.10.0
      */
     public static ?self $activeQuery = null;
-
-    // Base config attributes
-    // -------------------------------------------------------------------------
-
-    /**
-     * @var class-string<TElement> The name of the [[ElementInterface]] class.
-     */
-    public string $elementType;
 
     /**
      * @var Query|null The query object created by [[prepare()]]
@@ -626,10 +619,8 @@ class ElementQuery extends Query implements ElementQueryInterface
      * @param class-string<TElement> $elementType The element type class associated with this query
      * @param array $config Configurations to be applied to the newly created query object
      */
-    public function __construct(string $elementType, array $config = [])
+    public function __construct(public string $elementType, array $config = [])
     {
-        $this->elementType = $elementType;
-
         // Use ** as a placeholder for "all the default columns"
         $config['select'] ??= ['**' => '**'];
 
@@ -646,19 +637,16 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function __set($name, $value)
     {
-        switch ($name) {
-            case 'site':
-                $this->site($value);
-                break;
-            default:
-                parent::__set($name, $value);
-        }
+        match ($name) {
+            'site' => $this->site($value),
+            default => parent::__set($name, $value),
+        };
     }
 
     /**
      * @inheritdoc
      */
-    public function __toString()
+    public function __toString(): string
     {
         return self::class;
     }
@@ -779,7 +767,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         ) {
             $this->draftOf = $value;
             $valid = true;
-        } elseif (is_array($value) && !empty($value)) {
+        } elseif (is_array($value) && $value !== []) {
             $c = Collection::make($value);
             if ($c->every(fn($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
@@ -1102,16 +1090,20 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * @inheritdoc
      * @uses $siteId
-     * @return static
      */
     public function language($value): self
     {
+        // Eager-loading criteria can pass `null` when a custom field has the handle `language`
+        if ($value === null) {
+            return $this;
+        }
+
         if (is_string($value)) {
             $sites = Craft::$app->getSites()->getSitesByLanguage($value);
             if (empty($sites)) {
                 throw new InvalidArgumentException("Invalid language: $value");
             }
-            $this->siteId = array_map(fn(Site $site) => $site->id, $sites);
+            $this->siteId = array_map(fn(Site $site): ?int => $site->id, $sites);
         } else {
             if ($not = (strtolower(reset($value)) === 'not')) {
                 array_shift($value);
@@ -1558,9 +1550,7 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function cache($duration = true, $dependency = null): \yii\db\Query|ElementQuery
     {
-        if ($dependency === null) {
-            $dependency = new ElementQueryTagDependency($this);
-        }
+        $dependency ??= new ElementQueryTagDependency($this);
 
         return parent::cache($duration, $dependency);
     }
@@ -2016,7 +2006,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $cachedResult = $this->getCachedResult();
         if ($cachedResult !== null) {
-            return !empty($cachedResult);
+            return $cachedResult !== [];
         }
 
         if (
@@ -2097,8 +2087,6 @@ class ElementQuery extends Query implements ElementQueryInterface
      *
      * If no partial template exists for an element, its string representation will be output instead.
      *
-     * @param array $variables
-     * @return Markup
      * @throws InvalidConfigException
      * @throws NotSupportedException
      * @see Template::render()
@@ -2213,9 +2201,7 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function prepareSubquery(?QueryBuilder $builder = null): Query
     {
-        if ($builder === null) {
-            $builder = Craft::$app->getDb()->getQueryBuilder();
-        }
+        $builder ??= Craft::$app->getDb()->getQueryBuilder();
 
         /** @var Query */
         return $this->prepare($builder)->from['subquery'];
@@ -2334,7 +2320,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         // if using an array_merge here, reverse the order so that the $behaviorVars go before $vars;
         // the properties ($var) have to take priority over custom fields ($behaviorVars);
         $fields = array_combine($vars, $vars) +
-            array_combine($behaviorVars, array_map(fn(string $var) => fn() => $behavior->$var, $behaviorVars));
+            array_combine($behaviorVars, array_map(fn(string $var): Closure => fn() => $behavior->$var, $behaviorVars));
         unset($fields['query'], $fields['subQuery'], $fields['owner']);
         return $fields;
     }
@@ -2692,9 +2678,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         // Add element table cols to the column map
         foreach (Craft::$app->getDb()->getTableSchema($table)->columns as $column) {
-            if (!isset($this->_columnMap[$column->name])) {
-                $this->_columnMap[$column->name] = "$alias.$column->name";
-            }
+            $this->_columnMap[$column->name] ??= "$alias.$column->name";
         }
     }
 
@@ -2733,7 +2717,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 }
             }
 
-            if (!empty($placeholderSourceIds)) {
+            if ($placeholderSourceIds !== []) {
                 $this->_placeholderCondition = ['elements.id' => $placeholderSourceIds];
             } else {
                 $this->_placeholderCondition = false;
@@ -2894,7 +2878,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                         }
                     }
 
-                    if (!empty($conditions)) {
+                    if ($conditions !== []) {
                         if (count($conditions) === 1) {
                             $this->subQuery->andWhere(reset($conditions), $params);
                         } else {
@@ -2909,7 +2893,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         if (!empty($this->generatedFields)) {
             $conditions = $this->_conditionsForGeneratedFields($generatedFieldsByHandle, $fieldAttributes, $fieldsByHandle);
-            if (!empty($conditions)) {
+            if ($conditions !== []) {
                 if (count($conditions) === 1) {
                     $this->subQuery->andWhere(reset($conditions));
                 } else {
@@ -2975,7 +2959,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         if (in_array($firstVal, ['not', 'or'])) {
             $glue = $firstVal;
             array_shift($statuses);
-            if (!$statuses) {
+            if ($statuses === []) {
                 return;
             }
         } else {
@@ -3022,7 +3006,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
-                fn(FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                fn(FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
         $condition = $parser->parse($this->relatedTo, $this->siteId !== '*' ? $this->siteId : null);
@@ -3045,15 +3029,13 @@ class ElementQuery extends Query implements ElementQueryInterface
             return;
         }
 
-        $notRelatedToParam = $this->notRelatedTo;
-
         $parser = new ElementRelationParamParser([
             'fields' => $this->customFields ? ArrayHelper::index(
                 $this->customFields,
-                fn(FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                fn(FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
             ) : [],
         ]);
-        $condition = $parser->parse($notRelatedToParam, $this->siteId !== '*' ? $this->siteId : null);
+        $condition = $parser->parse($this->notRelatedTo, $this->siteId !== '*' ? $this->siteId : null);
 
         if ($condition === false) {
             // just don't modify the query
@@ -3570,7 +3552,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 $orderBy = ['num' => SORT_DESC];
             } elseif ($this->_shouldJoinStructureData()) {
                 $orderBy = ['structureelements.lft' => SORT_ASC] + $this->defaultOrderBy;
-            } elseif (!empty($this->defaultOrderBy)) {
+            } elseif ($this->defaultOrderBy !== []) {
                 $orderBy = $this->defaultOrderBy;
             } else {
                 return;
@@ -3611,17 +3593,16 @@ class ElementQuery extends Query implements ElementQueryInterface
                     throw new InvalidValueException("Invalid element search score key: \"$key\". Search scores should be indexed by element ID and site ID (e.g. \"100-1\").");
                 }
                 $keyParamSuffix = sprintf('%s_%s', $paramSuffix, $i);
+                // Positions are inlined as integer literals, so PostgreSQL sorts them numerically.
+                // Bound params would be resolved as text there (0, 1, 10, 11, 2, …).
                 $scoreSql .= sprintf(
-                    ' WHEN [[elements.id]] = :elementId_%s AND [[elements_sites.siteId]] = :siteId_%s THEN :value_%s',
-                    $keyParamSuffix, $keyParamSuffix, $keyParamSuffix
+                    ' WHEN [[elements.id]] = :elementId_%s AND [[elements_sites.siteId]] = :siteId_%s THEN %d',
+                    $keyParamSuffix, $keyParamSuffix, $i
                 );
                 $scoreParams[":elementId_$keyParamSuffix"] = $elementId;
                 $scoreParams[":siteId_$keyParamSuffix"] = $siteId;
-                $scoreParams[":value_$keyParamSuffix"] = $i;
             }
-            $defaultParam = sprintf(':value_%s_%s', $paramSuffix, $i + 1);
-            $scoreSql .= sprintf(' ELSE %s END', $defaultParam);
-            $scoreParams[$defaultParam] = $i + 1;
+            $scoreSql .= sprintf(' ELSE %d END', $i + 1);
             $orderBy['score'] = new Expression($scoreSql, $scoreParams);
         } else {
             unset($orderBy['score']);
@@ -3835,7 +3816,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             return $this->_columnMappingSql($str) ?? $str;
         }
 
-        return preg_replace_callback('/(?<!\.)\[\[(\w+(?:\.\w+)?)]]/', function(array $match) {
+        return preg_replace_callback('/(?<!\.)\[\[(\w+(?:\.\w+)?)]]/', function(array $match): string {
             $mapping = $this->_columnMappingSql($match[1]);
             if ($mapping === null) {
                 return $match[0];
@@ -3901,7 +3882,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $elements = [];
 
-        if ($this->asArray === true) {
+        if ($this->asArray) {
             if (!isset($this->indexBy)) {
                 return $rows;
             }

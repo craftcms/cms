@@ -52,9 +52,6 @@ class m261209_120000_searchindex_keywords_trigram_index extends Migration
 
     /**
      * Returns whether searchindex.keywords is a key column of a valid, full-table trigram GIN index.
-     *
-     * @param Schema $schema
-     * @return bool
      */
     private function hasTrigramIndex(Schema $schema): bool
     {

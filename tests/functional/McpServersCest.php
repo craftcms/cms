@@ -204,7 +204,7 @@ class McpServersCest
         $this->settings(['enabled' => true, 'route' => '/mcp']);
 
         // Users without the permission can't authorize clients
-        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($this->user([], false)));
+        $I->expectThrowable(OAuthServerException::class, fn(): string => $this->token($this->user([], false)));
 
         // Admins don't need it
         $I->haveHttpHeader('Authorization', 'Bearer ' . $this->token(User::find()->admin()->one()));

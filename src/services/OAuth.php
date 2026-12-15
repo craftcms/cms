@@ -210,7 +210,7 @@ class OAuth extends Component
         $scopeIds = $definition->narrowScopes($this->scopeIds($request->getScopes()), $level);
         $request->setScopes(array_values(array_filter(
             $request->getScopes(),
-            fn(ScopeEntityInterface $scope) => in_array($scope->getIdentifier(), $scopeIds, true),
+            fn(ScopeEntityInterface $scope): bool => in_array($scope->getIdentifier(), $scopeIds, true),
         )));
     }
 
@@ -220,7 +220,7 @@ class OAuth extends Component
      */
     private function scopeIds(array $scopes): array
     {
-        return array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $scopes);
+        return array_map(fn(ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes);
     }
 
     public function authorizedUser(string $id, string $resource): User
@@ -256,7 +256,7 @@ class OAuth extends Component
     public function createPersonalAccessToken(User $user, string $name, array $scopes, DateInterval $expiresIn): string
     {
         $scopes = array_values(array_unique($scopes));
-        if (!$scopes) {
+        if ($scopes === []) {
             throw new InvalidArgumentException('Invalid scopes.');
         }
         $resources = [];
@@ -277,7 +277,7 @@ class OAuth extends Component
 
         // The personal access client has no `scopes`, so any resource’s repository can issue the token.
         $repository = new Repositories(reset($resources));
-        $token = $repository->getNewToken($repository->getClientEntity($this->personalAccessClientId()), array_map(function(string $id) {
+        $token = $repository->getNewToken($repository->getClientEntity($this->personalAccessClientId()), array_map(function(string $id): Scope {
             $scope = new Scope();
             $scope->setIdentifier($id);
             return $scope;

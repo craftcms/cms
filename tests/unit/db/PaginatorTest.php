@@ -178,7 +178,7 @@ class PaginatorTest extends TestCase
     /**
      * @throws Exception
      */
-    protected function resetPaginator()
+    protected function resetPaginator(): void
     {
         Craft::$app->getDb()->createCommand()
             ->truncateTable(Table::SESSIONS)

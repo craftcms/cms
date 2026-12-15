@@ -294,13 +294,13 @@ class DeletionBlockers extends Component
     public function getBlockerData(array $blockers): array
     {
         return array_values(array_map(
-            fn(DeletionBlockerInterface $blocker) => [
+            fn(DeletionBlockerInterface $blocker): array => [
                 'summary' => $blocker->getSummary(),
                 'details' => $blocker->getDetails(),
                 'actions' => $blocker->getActions(),
                 'expanded' => property_exists($blocker, 'expandDetails') && $blocker->expandDetails,
             ],
-            array_filter($blockers, fn(DeletionBlockerInterface $blocker) => $blocker->isActive()),
+            array_filter($blockers, fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive()),
         ));
     }
 
@@ -347,7 +347,7 @@ class DeletionBlockers extends Component
                 'elements.dateDeleted' => null,
             ])
             ->column());
-        if (empty($typeIds)) {
+        if ($typeIds === []) {
             return [];
         }
 
@@ -376,7 +376,7 @@ class DeletionBlockers extends Component
             [
                 'icon' => 'arrow-right',
                 'label' => Craft::t('app', 'Move entries'),
-                'callback' => Html::jsWithVars(fn($sectionId, $siteId, $sectionUid) => <<<JS
+                'callback' => Html::jsWithVars(fn($sectionId, $siteId, $sectionUid): string => <<<JS
 Craft.sendActionRequest('POST', 'deletion-blockers/section-entry-ids', {
   data: {sectionId: $sectionId},
 })
@@ -424,7 +424,7 @@ JS, [$section->id, $siteIds[0], $section->uid]),
             'image-transform' => ['find' => fn($id) => Craft::$app->getImageTransforms()->getTransformById((int)$id)],
             'route' => [
                 'find' => fn($id) => Craft::$app->getProjectConfig()->get(ProjectConfig::PATH_ROUTES . '.' . $id),
-                'label' => fn(array $route) => (string)($route['uriPattern'] ?? ''),
+                'label' => fn(array $route): string => (string)($route['uriPattern'] ?? ''),
             ],
             'section' => ['find' => fn($id) => Craft::$app->getEntries()->getSectionById((int)$id)],
             'site' => ['find' => fn($id) => Craft::$app->getSites()->getSiteById((int)$id, true)],

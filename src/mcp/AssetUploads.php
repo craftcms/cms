@@ -34,7 +34,7 @@ class AssetUploads
 {
     private const MaxRedirects = 3;
 
-    private UrlValidator $urlValidator;
+    private readonly UrlValidator $urlValidator;
 
     public function __construct(?UrlValidator $urlValidator = null)
     {
@@ -283,8 +283,12 @@ class AssetUploads
                 throw new ToolCallException('The file could not be read.');
             }
         } finally {
-            is_resource($in) && fclose($in);
-            is_resource($out) && fclose($out);
+            if (is_resource($in)) {
+                fclose($in);
+            }
+            if (is_resource($out)) {
+                fclose($out);
+            }
         }
 
         $this->assertSize($path, $maxSize);

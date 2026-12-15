@@ -182,7 +182,7 @@ class DirectiveTest extends TestCase
     /**
      * Build the JSON string to be used as a directive object
      *
-     * @phpstan-param class-string<Directive> $className
+     * @param class-string<Directive> $className
      */
     private static function _buildDirective(string $className, array $arguments = []): string
     {
@@ -200,7 +200,7 @@ class DirectiveTest extends TestCase
     /**
      * Register a directive by class name.
      *
-     * @phpstan-param class-string<Directive> $className
+     * @param class-string<Directive> $className
      */
     private function _registerDirective(string $className): void
     {

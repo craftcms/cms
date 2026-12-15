@@ -31,7 +31,7 @@ class FieldLayoutConfig
         'description' => 'Native Craft field layout config: {tabs: [{name, elements: [...]}], ...}, or the fieldLayout object configuration_get returns. Pass null to clear the layout. New tabs and elements can omit uid; keep an existing element’s uid when moving it. Tabs and layout elements take userCondition and elementCondition visibility conditions, which are null when unset; condition_schema with context field-layout lists their rules.',
     ];
 
-    public function __construct(private Fields $fields, private ConditionSchema $conditions)
+    public function __construct(private readonly Fields $fields, private readonly ConditionSchema $conditions)
     {
     }
 
@@ -150,7 +150,7 @@ class FieldLayoutConfig
             }
         }
 
-        if ($errors) {
+        if ($errors !== []) {
             throw new ToolCallException(implode("\n", $errors));
         }
     }

@@ -362,8 +362,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = static::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn($site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn($site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn(array $site): mixed => $site['propagate']));
+        $propagatedSiteIds = array_map(fn(array $site) => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_intersect($propagatedSiteIds, Craft::$app->getSites()->getEditableSiteIds());
@@ -372,7 +372,7 @@ class ElementHelper
         if (!$element->enabled || !$element->id) {
             // If the element isn't saved yet, assume other sites will share its current status
             $defaultStatus = !$element->id && $element->enabled && $element->getEnabledForSite();
-            return array_combine($propagatedSiteIds, array_map(fn() => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn(): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         $siteStatusesQuery = $element::find()
@@ -701,7 +701,7 @@ class ElementHelper
             }
 
             // Is that the end of the path?
-            if (empty($path)) {
+            if ($path === []) {
                 // Is this a nested source?
                 if (isset($rootSource)) {
                     $source['type'] = $rootSource['type'];
@@ -712,9 +712,7 @@ class ElementHelper
             }
 
             // Prepare for searching nested sources
-            if ($rootSource === null) {
-                $rootSource = $source;
-            }
+            $rootSource ??= $source;
             $sources = $source['nested'] ?? [];
         }
 
@@ -1057,7 +1055,7 @@ class ElementHelper
     {
         $drafts = self::provisionalDrafts($elements);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
@@ -1098,7 +1096,7 @@ class ElementHelper
             fn(ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 
@@ -1130,7 +1128,7 @@ class ElementHelper
             return false;
         }
 
-        $propSites = array_filter($supportedSites, fn($site) => $site['propagate']);
+        $propSites = array_filter($supportedSites, fn(array $site): mixed => $site['propagate']);
         if (count($propSites) <= 1) {
             return false;
         }
@@ -1140,7 +1138,7 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn($site) => $site['siteId'], $propSites),
+            array_map(fn(array $site) => $site['siteId'], $propSites),
             fn(int $siteId): bool => $siteId !== $element->siteId,
         ));
 
@@ -1166,7 +1164,6 @@ class ElementHelper
     /**
      * Returns the user set by [[setProvisionalDraftUser()]], if any.
      *
-     * @return UserElement|null
      * @since 5.13.0
      */
     public static function getProvisionalDraftUser(): ?UserElement
@@ -1178,6 +1175,7 @@ class ElementHelper
      * Removes values from a posted element query criteria, which would typically not be user-editable.
      *
      * @since 5.9.9
+     * @param array<string, mixed> $criteria
      */
     public static function cleanseQueryCriteria(array $criteria): array
     {
@@ -1222,7 +1220,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn(FieldInterface $field) => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn(FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field
@@ -1237,7 +1235,7 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && !empty($values));
+        } while ($processedAnyFields && $values !== []);
 
         return array_map('strval', array_keys($values));
     }

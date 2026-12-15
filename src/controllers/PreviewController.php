@@ -113,7 +113,7 @@ class PreviewController extends Controller
             return $this->redirect($redirect);
         }
 
-        return $this->asJson(compact('token'));
+        return $this->asJson(['token' => $token]);
     }
 
     /**
@@ -158,11 +158,9 @@ class PreviewController extends Controller
                     ->one();
             }
 
-            if (!isset($element)) {
-                $element = $query
-                    ->id($canonicalId)
-                    ->one();
-            }
+            $element ??= $query
+                ->id($canonicalId)
+                ->one();
         }
 
         if ($element) {

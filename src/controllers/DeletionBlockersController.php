@@ -26,7 +26,6 @@ class DeletionBlockersController extends Controller
     /**
      * Returns the active blockers for a subject.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionGet(): Response
@@ -63,7 +62,6 @@ class DeletionBlockersController extends Controller
     /**
      * Returns the IDs of a section’s entries, for the section blocker’s “Move entries” action.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionSectionEntryIds(): Response

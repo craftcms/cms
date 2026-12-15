@@ -98,7 +98,7 @@ TXT;
     public function testReadingALinkLoadsTheLinkedElementsOfTheOtherQueriedElements(callable $read): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
         $owners = Entry::find()->id($ids)->fixedOrder()->all();
 
         $read($this->link($owners[0]));
@@ -110,24 +110,24 @@ TXT;
     public static function linkReadersProvider(): array
     {
         return [
-            'getElement()' => [fn(LinkData $link) => $link->getElement()],
-            'getUrl()' => [fn(LinkData $link) => $link->getUrl()],
-            'getValue()' => [fn(LinkData $link) => $link->getValue()],
-            'getLabel()' => [fn(LinkData $link) => $link->getLabel()],
-            'getFilename(false)' => [fn(LinkData $link) => $link->getFilename(false)],
+            'getElement()' => [fn(LinkData $link): ?\craft\base\ElementInterface => $link->getElement()],
+            'getUrl()' => [fn(LinkData $link): string => $link->getUrl()],
+            'getValue()' => [fn(LinkData $link): string => $link->getValue()],
+            'getLabel()' => [fn(LinkData $link): ?string => $link->getLabel()],
+            'getFilename(false)' => [fn(LinkData $link): ?string => $link->getFilename(false)],
         ];
     }
 
     public function testLinkedElementsAndTheirNestedElementsCanBeEagerLoaded(): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
         $owners = Entry::find()->id($ids)->fixedOrder()->with(['linkField.matrixFirst'])->all();
 
         self::assertInstanceOf(LinkData::class, $owners[0]->getFieldValue('linkField'));
         self::assertSame(
-            array_map(fn(Entry $target) => $target->id, $targets),
-            array_map(fn(Entry $owner) => $this->link($owner)->getElement()->id, $owners),
+            array_map(fn(Entry $target): ?int => $target->id, $targets),
+            array_map(fn(Entry $owner): ?int => $this->link($owner)->getElement()->id, $owners),
         );
         self::assertTrue($this->link($owners[1])->getElement()->hasEagerLoadedElements('matrixFirst'));
     }
@@ -141,11 +141,11 @@ TXT;
         ]);
         $owners = Entry::find()->id($ids)->fixedOrder()->with(['linkField'])->all();
 
-        Db::delete(Table::ELEMENTS, ['id' => array_map(fn(Entry $target) => $target->id, $targets)]);
+        Db::delete(Table::ELEMENTS, ['id' => array_map(fn(Entry $target): ?int => $target->id, $targets)]);
 
         self::assertSame(
-            array_map(fn(Entry $target) => $target->id, $targets),
-            array_map(fn(Entry $owner) => $this->link($owner)->getElement()?->id, $owners),
+            array_map(fn(Entry $target): ?int => $target->id, $targets),
+            array_map(fn(Entry $owner): ?int => $this->link($owner)->getElement()?->id, $owners),
         );
     }
 
@@ -178,7 +178,7 @@ TXT;
                 $this->forgetFetchedElements();
                 $owners = Entry::find()->id($ids)->siteId($primarySiteId)->fixedOrder()->with($with)->all();
 
-                self::assertSame($expected, array_map(function(Entry $owner) {
+                self::assertSame($expected, array_map(function(Entry $owner): array {
                     $element = $this->link($owner)->getElement();
                     return [$element?->id, $element?->siteId];
                 }, $owners));
@@ -197,7 +197,7 @@ TXT;
         $plans = [
             [['linkField', ['slug' => 'not-a-target']]],
             [new EagerLoadPlan(['handle' => 'linkField', 'alias' => 'linkField', 'siteIds' => [$target->siteId]])],
-            [new EagerLoadPlan(['handle' => 'linkField', 'alias' => 'linkField', 'configureQuery' => fn(ElementQueryInterface $query) => $query->slug('not-a-target')])],
+            [new EagerLoadPlan(['handle' => 'linkField', 'alias' => 'linkField', 'configureQuery' => fn(ElementQueryInterface $query): \craft\elements\db\ElementQueryInterface => $query->slug('not-a-target')])],
         ];
 
         foreach ($plans as $with) {
@@ -227,7 +227,7 @@ TXT;
         $ids = $this->createLinkOwners([$this->entryLink($this->createEntry()), ['type' => 'url', 'value' => 'https://example.com']]);
         $owners = Entry::find()->id($ids)->fixedOrder()->with([['linkField', ['count' => true]]])->all();
 
-        self::assertSame([1, 0], array_map(fn(Entry $owner) => $owner->getEagerLoadedElementCount('linkField'), $owners));
+        self::assertSame([1, 0], array_map(fn(Entry $owner): ?int => $owner->getEagerLoadedElementCount('linkField'), $owners));
         self::assertInstanceOf(LinkData::class, $owners[0]->getFieldValue('linkField'));
     }
 
@@ -272,7 +272,7 @@ TXT;
     {
         $targets = [$this->createEntry(), $this->createEntry()];
         $deleted = $this->createEntry();
-        $ids = $this->createLinkOwners([...array_map(fn(Entry $target) => $this->entryLink($target), $targets), $this->entryLink($deleted)]);
+        $ids = $this->createLinkOwners([...array_map(fn(Entry $target): array => $this->entryLink($target), $targets), $this->entryLink($deleted)]);
         Craft::$app->getElements()->deleteElement($deleted, true);
         $owners = Entry::find()->id($ids)->fixedOrder()->with(['linkField.matrixFirst'])->all();
 
@@ -284,7 +284,7 @@ TXT;
     {
         $elementsService = Craft::$app->getElements();
         $targets = [$this->createEntry(), $this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
 
         foreach ([[], ['linkField']] as $with) {
             $this->forgetFetchedElements();
@@ -292,7 +292,7 @@ TXT;
             $collected = [];
 
             foreach ($owners as $i => $owner) {
-                foreach ([fn(LinkData $link) => $link->getUrl(), fn(LinkData $link) => $link->getElement()] as $read) {
+                foreach ([fn(LinkData $link): string => $link->getUrl(), fn(LinkData $link): ?\craft\base\ElementInterface => $link->getElement()] as $read) {
                     $elementsService->startCollectingCacheInfo();
                     $read($this->link($owner));
                     [$dependency] = $elementsService->stopCollectingCacheInfo();
@@ -307,7 +307,7 @@ TXT;
     public function testSourceElementsCanBeFreedAfterTheirLinksAreRead(): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target) => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
 
         foreach ([[], ['linkField']] as $with) {
             $owners = Entry::find()->id($ids)->with($with)->all();
@@ -509,7 +509,7 @@ TXT;
 
             self::assertSame(
                 [$target->id],
-                array_map(fn(ElementInterface $element) => $element->id, $owners[1]->getEagerLoadedElements('linkField')?->all() ?? []),
+                array_map(fn(ElementInterface $element): ?int => $element->id, $owners[1]->getEagerLoadedElements('linkField')?->all() ?? []),
             );
         } finally {
             Craft::$app->getEntries()->deleteSection($section);
@@ -597,7 +597,7 @@ TXT;
         $ids = $this->createLinkOwners([$this->entryLink($target), ['type' => 'url', 'value' => 'https://example.com']]);
         $handles = [];
         $collectHandles = function(EagerLoadElementsEvent $event) use (&$handles): void {
-            array_push($handles, ...array_map(fn(EagerLoadPlan $plan) => $plan->handle, $event->with));
+            array_push($handles, ...array_map(fn(EagerLoadPlan $plan): ?string => $plan->handle, $event->with));
         };
         Craft::$app->getElements()->on(Elements::EVENT_BEFORE_EAGER_LOAD_ELEMENTS, $collectHandles);
 
@@ -664,7 +664,7 @@ TXT;
             'type' => Section::TYPE_CHANNEL,
         ]);
         $section->setEntryTypes($entryTypes);
-        $section->setSiteSettings(array_map(fn(int $siteId) => new Section_SiteSettings([
+        $section->setSiteSettings(array_map(fn(int $siteId): \craft\models\Section_SiteSettings => new Section_SiteSettings([
             'siteId' => $siteId,
             'hasUrls' => false,
         ]), $siteIds ?? [Craft::$app->getSites()->getPrimarySite()->id]));
@@ -705,7 +705,7 @@ TXT;
      */
     private function createLinkOwners(array $values): array
     {
-        $ids = array_map(function(array $value) {
+        $ids = array_map(function(array $value): ?int {
             $owner = new Entry([
                 'sectionId' => 1000,
                 'typeId' => 1000,

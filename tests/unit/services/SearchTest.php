@@ -50,7 +50,7 @@ class SearchTest extends TestCase
     {
         // Repackage the dataProvider data into something that can be used by the filter function
         $result = $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForResult);
-        $elementIds = array_map(fn(string $key) => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
+        $elementIds = array_map(fn(string $key): string => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
         $elementQuery = User::find()
             ->id($elementIds ?: null)
             ->search($searchQuery);
@@ -96,7 +96,7 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(2);
 
         $inserts = array_filter(
-            $this->_recordStatements(fn() => $this->search->indexElementAttributes($user)),
+            $this->_recordStatements(fn(): bool => $this->search->indexElementAttributes($user)),
             fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
         self::assertCount(1, $inserts);
@@ -150,7 +150,7 @@ class SearchTest extends TestCase
         $this->search->indexElementAttributes($user);
         self::assertNotEmpty($this->_searchIndexRows($user->id));
 
-        $handler = fn(IndexKeywordsEvent $event) => $event->isValid = false;
+        $handler = fn(IndexKeywordsEvent $event): false => $event->isValid = false;
         $this->search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $handler);
         try {
             $this->search->indexElementAttributes($user);
@@ -178,11 +178,11 @@ class SearchTest extends TestCase
             ];
         }
         if (Craft::$app->getDb()->getIsPgsql()) {
-            $rows = array_map(fn(array $row) => $row + ['keywords_vector' => $keywords], $rows);
+            $rows = array_map(fn(array $row): array => $row + ['keywords_vector' => $keywords], $rows);
         }
 
         $inserts = array_filter(
-            $this->_recordStatements(fn() => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
+            $this->_recordStatements(fn(): mixed => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
             fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
 
@@ -225,6 +225,13 @@ class SearchTest extends TestCase
                 ['user1', 'user2', 'user3', 'user4'],
                 ['query' => 'username:*', 'subLeft' => true],
             ],
+
+            'exact attribute phrase' => [['user1'], ['user1', 'user2', 'user3', 'user4'], 'email::"user1 crafttest com"'],
+            'partial exact attribute phrase' => [[], ['user1', 'user2', 'user3', 'user4'], 'email::"user1"'],
+            'exact attribute wildcard' => [['user1', 'user2', 'user3', 'user4'], ['user1', 'user2', 'user3', 'user4'], 'email::*'],
+            'quoted exact attribute wildcard' => [['user1', 'user2', 'user3', 'user4'], ['user1', 'user2', 'user3', 'user4'], 'email::"*"'],
+            'quoted exact attribute prefix wildcard' => [['user1'], ['user1', 'user2', 'user3', 'user4'], 'email::"user1*"'],
+            'quoted exact attribute suffix wildcard' => [['user1', 'user2', 'user3'], ['user1', 'user2', 'user3', 'user4'], 'email::"*crafttest com"'],
         ];
     }
 

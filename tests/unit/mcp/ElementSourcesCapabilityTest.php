@@ -130,8 +130,8 @@ class ElementSourcesCapabilityTest extends TestCase
     public function testInvalidSidebarsAreRefusedWithoutChanges(): void
     {
         $revision = $this->callTool('element_sources_get', ['elementType' => 'entries'])['structuredContent']['revision'];
-        $page = fn(array ...$sources) => ['pages' => [['name' => 'Entries', 'sources' => [['type' => 'native', 'key' => '*'], ...$sources]]]];
-        $customSource = fn(array $rule) => ['type' => 'custom', 'label' => 'Probe', 'condition' => ['conditionRules' => [$rule]]];
+        $page = fn(array ...$sources): array => ['pages' => [['name' => 'Entries', 'sources' => [['type' => 'native', 'key' => '*'], ...$sources]]]];
+        $customSource = fn(array $rule): array => ['type' => 'custom', 'label' => 'Probe', 'condition' => ['conditionRules' => [$rule]]];
 
         foreach ([
             'unknown column' => [$page(['type' => 'native', 'key' => 'singles', 'columns' => ['status', 'nope']]), 'nope'],
@@ -151,7 +151,7 @@ class ElementSourcesCapabilityTest extends TestCase
         ] as $case => [$arguments, $message]) {
             $result = $this->callTool('element_sources_save', ['elementType' => 'entries', ...$arguments]);
             self::assertTrue($result['isError'] ?? false, "$case was accepted.");
-            self::assertStringContainsString($message, $result['content'][0]['text'], $case);
+            self::assertStringContainsString($message, (string) $result['content'][0]['text'], $case);
         }
 
         self::assertSame($revision, $this->callTool('element_sources_get', ['elementType' => 'entries'])['structuredContent']['revision']);

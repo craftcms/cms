@@ -21,6 +21,7 @@ use craft\services\Composer;
 use craft\services\Updates;
 use craft\test\TestCase;
 use crafttests\fixtures\EntryTypeFixture;
+use yii\caching\CacheInterface;
 use yii\web\BadRequestHttpException;
 
 /**
@@ -79,7 +80,10 @@ class AppControllerTest extends TestCase
 
     public static function composerAvailabilityDataProvider(): array
     {
-        return [[true], [false]];
+        return [
+            [true],
+            [false],
+        ];
     }
 
     #[DataProvider('processApiResponseHeadersDataProvider')]
@@ -123,8 +127,8 @@ class AppControllerTest extends TestCase
             'icon' => $iconPath,
         ])['components'][EntryType::class][1000][0];
 
-        self::assertStringContainsString('Overridden Name', $html);
-        self::assertStringNotContainsString('<svg', $html);
+        self::assertStringContainsString('Overridden Name', (string) $html);
+        self::assertStringNotContainsString('<svg', (string) $html);
     }
 
     #[DataProvider('renderComponentsInvalidTypeDataProvider')]
@@ -159,6 +163,9 @@ class AppControllerTest extends TestCase
         return $controller->actionRenderComponents()->data;
     }
 
+    /**
+     * @param array<string, string> $headers
+     */
     private function processApiResponseHeaders(array $headers): void
     {
         $_SERVER['REQUEST_METHOD'] = 'POST';
@@ -178,6 +185,7 @@ class AppControllerTest extends TestCase
     private function clearCache(): void
     {
         $cache = Craft::$app->getCache();
+        $this->assertInstanceOf(CacheInterface::class, $cache);
         $cache->delete($this->allowTrialsCacheKey());
         $cache->delete('licensedDomain');
     }

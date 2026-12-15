@@ -104,9 +104,7 @@ class FieldsController extends Controller
             }
         }
 
-        if ($field === null) {
-            $field = $fieldsService->createField($type ?? PlainText::class);
-        }
+        $field ??= $fieldsService->createField($type ?? PlainText::class);
 
         // Supported translation methods
         // ---------------------------------------------------------------------
@@ -259,8 +257,8 @@ JS, [
 
                     /** @var FieldLayout[][] $layoutsByType */
                     $layoutsByType = ArrayHelper::index($layouts,
-                        fn(FieldLayout $layout) => $layout->uid,
-                        [fn(FieldLayout $layout) => $layout->type ?? '__UNKNOWN__'],
+                        fn(FieldLayout $layout): string => $layout->uid,
+                        [fn(FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__'],
                     );
                     /** @var FieldLayout[] $unknownLayouts */
                     $unknownLayouts = ArrayHelper::remove($layoutsByType, '__UNKNOWN__');
@@ -282,7 +280,7 @@ JS, [
                     unset($typeLayouts);
 
                     $labels = [];
-                    $items = array_map(function(FieldLayout $layout) use (&$labels) {
+                    $items = array_map(function(FieldLayout $layout) use (&$labels): string {
                         /** @var FieldLayoutProviderInterface&Chippable $provider */
                         $provider = $layout->provider;
                         $label = $labels[] = $provider->getUiLabel();
@@ -494,7 +492,7 @@ JS, [
         $element = $this->_fldComponent();
         $namespace = StringHelper::randomString(10);
         $view = Craft::$app->getView();
-        $html = $view->namespaceInputs(fn() => $element->getSettingsHtml(), $namespace);
+        $html = $view->namespaceInputs(fn(): string => $element->getSettingsHtml(), $namespace);
 
         return $this->asJson([
             'settingsHtml' => $html,

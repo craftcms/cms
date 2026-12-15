@@ -139,7 +139,7 @@ class SecurityPolicyTest extends TestCase
     private function stringable(string $value): Stringable
     {
         return new class($value) implements Stringable {
-            public function __construct(private string $value)
+            public function __construct(private readonly string $value)
             {
             }
 
@@ -167,7 +167,7 @@ class SecurityPolicyTest extends TestCase
     {
         return new class($name) implements Renderable {
             public function __construct(
-                private string $name,
+                private readonly string $name,
             ) {
             }
 

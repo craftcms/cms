@@ -98,7 +98,7 @@ class AssetsController extends Controller
      * @return Response
      * @since 4.4.0
      */
-    public function actionIndex(string $defaultSource = null)
+    public function actionIndex(?string $defaultSource = null)
     {
         $this->requireCpRequest();
 
@@ -113,7 +113,7 @@ class AssetsController extends Controller
                 $assetsService = Craft::$app->getAssets();
                 $variables['defaultSource'] = "volume:$volume->uid";
 
-                if (!empty($defaultSourcePath)) {
+                if ($defaultSourcePath !== []) {
                     $subfolder = $assetsService->findFolder([
                         'volumeId' => $volume->id,
                         'path' => sprintf('%s/', implode('/', $defaultSourcePath)),
@@ -1145,9 +1145,6 @@ class AssetsController extends Controller
      * Sends an asset’s file for a single-use token, such as one from MCP’s `assets_download_url` tool. The token routes
      * the request, and the user it was created for must still be able to view the asset.
      *
-     * @param int $assetId
-     * @param int $userId
-     * @return Response
      * @throws NotFoundHttpException if the asset doesn’t exist or the user can’t view it
      * @since 5.13.0
      */

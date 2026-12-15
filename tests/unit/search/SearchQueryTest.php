@@ -43,11 +43,12 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
-        if (!isset($config['term'])) {
-            $config['term'] = $term;
-        }
+        $config['term'] ??= $term;
 
         return new SearchQueryTerm($config);
     }
@@ -55,7 +56,7 @@ class SearchQueryTest extends TestCase
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
         self::assertSame(ArrayHelper::toArray($one, $properties), ArrayHelper::toArray($two, $properties));
@@ -138,11 +139,8 @@ class SearchQueryTest extends TestCase
         $this->ensureIdenticalSearchTermObjects($searchDefaults, $tokens);
     }
 
-    /**
-     * @param int|null $sizeOfArray
-     */
     #[DataProvider('searchQueryDataProviders')]
-    public function testSearchQuery(string $query, ?array $configOptions = null, int $sizeOfArray = null): void
+    public function testSearchQuery(string $query, ?array $configOptions = null, ?int $sizeOfArray = null): void
     {
         $search = new SearchQuery($query);
 
@@ -159,11 +157,8 @@ class SearchQueryTest extends TestCase
         }
     }
 
-    /**
-     * @param array|null $configOptions
-     */
     #[DataProvider('searchQueryDataProviders')]
-    public function testSearchQuerySortOrder(string $query, array $configOptions = null): void
+    public function testSearchQuerySortOrder(string $query, ?array $configOptions = null): void
     {
         $exploded = explode(' ', $query);
         foreach ((new SearchQuery($query))->getTokens() as $index => $token) {

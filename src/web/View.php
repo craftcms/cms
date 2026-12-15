@@ -536,9 +536,7 @@ class View extends \yii\web\View
      */
     public function renderTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderTemplate($template, $variables, $templateMode)) {
             return '';
@@ -580,7 +578,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        return $this->sandbox(fn() => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderTemplate($template, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -621,9 +619,7 @@ class View extends \yii\web\View
      */
     public function renderPageTemplate(string $template, array $variables = [], ?string $templateMode = null): string
     {
-        if ($templateMode === null) {
-            $templateMode = $this->getTemplateMode();
-        }
+        $templateMode ??= $this->getTemplateMode();
 
         if (!$this->beforeRenderPageTemplate($template, $variables, $templateMode)) {
             return '';
@@ -708,7 +704,7 @@ class View extends \yii\web\View
      */
     public function renderSandboxedString(string $template, array $variables = [], string $templateMode = self::TEMPLATE_MODE_SITE, bool $escapeHtml = false): string
     {
-        return $this->sandbox(fn() => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderString($template, $variables, $templateMode, $escapeHtml), $templateMode);
     }
 
     /**
@@ -722,7 +718,7 @@ class View extends \yii\web\View
      *
      * @param string $template the source template string
      * @param mixed $object the object that should be passed into the template
-     * @param array $variables any additional variables that should be available to the template
+     * @param array<string, mixed> $variables any additional variables that should be available to the template
      * @param string $templateMode The template mode to use.
      * @param string|false $escaperStrategy The escaper strategy to use (`false` by default)
      * @return string The rendered template.
@@ -759,7 +755,8 @@ class View extends \yii\web\View
 
         try {
             // Is this the first time we've parsed this template?
-            $cacheKey = md5($template);
+            // (Escaping is compiled into the template, so each escaper strategy needs its own cache key.)
+            $cacheKey = md5($template) . ':' . ($escaperStrategy ?: 'none');
             if (!isset($this->_objectTemplates[$cacheKey])) {
                 // Replace shortcut "{var}"s with "{{object.var}}"s, without affecting normal Twig tags
                 $template = $this->normalizeObjectTemplate($template);
@@ -849,7 +846,7 @@ class View extends \yii\web\View
         array $variables = [],
         string $templateMode = self::TEMPLATE_MODE_SITE,
     ): string {
-        return $this->sandbox(fn() => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
+        return $this->sandbox(fn(): string => $this->renderObjectTemplate($template, $object, $variables, $templateMode), $templateMode);
     }
 
     /**
@@ -862,7 +859,7 @@ class View extends \yii\web\View
 
         // Tokenize {% verbatim %} ... {% endverbatim %} tags in their entirety
         $template = preg_replace_callback('/\{%-?\s*verbatim\s*-?%\}.*?{%-?\s*endverbatim\s*-?%\}/s',
-            function(array $matches) use (&$tokens) {
+            function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -872,7 +869,7 @@ class View extends \yii\web\View
 
         // Tokenize any remaining Twig tags (including print tags)
         $template = preg_replace_callback('/\{%-?\s*\w+.*?%\}|(?<!\{)\{\{(?!\{).+?(?<!\})\}\}(?!\})/s',
-            function(array $matches) use (&$tokens) {
+            function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -881,7 +878,7 @@ class View extends \yii\web\View
         );
 
         // Tokenize inline code and code blocks
-        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens) {
+        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens): string {
             $token = 'tok_' . StringHelper::randomString(10);
             $tokens[$token] = '{% verbatim %}' . $matches[0] . '{% endverbatim %}';
             return $token;
@@ -889,7 +886,7 @@ class View extends \yii\web\View
 
         // Tokenize objects (call preg_replace_callback() multiple times in case there are nested objects)
         while (true) {
-            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens) {
+            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -1080,16 +1077,14 @@ class View extends \yii\web\View
             $roots = $this->getSiteTemplateRoots();
         }
 
-        if (!empty($roots)) {
-            foreach ($roots as $templateRoot => $basePaths) {
-                /** @var string[] $basePaths */
-                $templateRootLen = strlen($templateRoot);
-                if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
-                    $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
-                    foreach ($basePaths as $basePath) {
-                        if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
-                            return $this->_templatePaths[$key] = $path;
-                        }
+        foreach ($roots as $templateRoot => $basePaths) {
+            /** @var string[] $basePaths */
+            $templateRootLen = strlen($templateRoot);
+            if ($templateRoot === '' || strncasecmp($templateRoot . '/', $name . '/', $templateRootLen + 1) === 0) {
+                $subName = $templateRoot === '' ? $name : (strlen($name) === $templateRootLen ? '' : substr($name, $templateRootLen + 1));
+                foreach ($basePaths as $basePath) {
+                    if (($path = $this->_resolveTemplate($basePath, $subName, $publicOnly)) !== null) {
+                        return $this->_templatePaths[$key] = $path;
                     }
                 }
             }
@@ -1175,7 +1170,7 @@ class View extends \yii\web\View
      */
     public function clearJsBuffer(bool $scriptTag = true, bool $combine = true): string|array|false
     {
-        if (empty($this->_jsBuffers)) {
+        if ($this->_jsBuffers === []) {
             return false;
         }
 
@@ -1233,7 +1228,7 @@ class View extends \yii\web\View
      */
     public function clearScriptBuffer(): array|false
     {
-        if (empty($this->_scriptBuffers)) {
+        if ($this->_scriptBuffers === []) {
             return false;
         }
 
@@ -1266,7 +1261,7 @@ class View extends \yii\web\View
      */
     public function clearCssBuffer(): array|false
     {
-        if (empty($this->_cssBuffers)) {
+        if ($this->_cssBuffers === []) {
             return false;
         }
 
@@ -1299,7 +1294,7 @@ class View extends \yii\web\View
      */
     public function clearCssFileBuffer(): array|false
     {
-        if (empty($this->_cssFileBuffers)) {
+        if ($this->_cssFileBuffers === []) {
             return false;
         }
 
@@ -1332,7 +1327,7 @@ class View extends \yii\web\View
      */
     public function clearJsFileBuffer(): array|false
     {
-        if (empty($this->_jsFileBuffers)) {
+        if ($this->_jsFileBuffers === []) {
             return false;
         }
 
@@ -1369,7 +1364,7 @@ class View extends \yii\web\View
      */
     public function clearHtmlBuffer(): array|false
     {
-        if (empty($this->_htmlBuffers)) {
+        if ($this->_htmlBuffers === []) {
             return false;
         }
 
@@ -1402,7 +1397,7 @@ class View extends \yii\web\View
      */
     public function clearMetaTagBuffer(): array|false
     {
-        if (empty($this->_metaTagBuffers)) {
+        if ($this->_metaTagBuffers === []) {
             return false;
         }
 
@@ -1435,7 +1430,7 @@ class View extends \yii\web\View
      */
     public function clearAssetBundleBuffer(): array|false
     {
-        if (empty($this->_assetBundleBuffers)) {
+        if ($this->_assetBundleBuffers === []) {
             return false;
         }
 
@@ -1468,7 +1463,7 @@ class View extends \yii\web\View
      */
     public function clearJsImportBuffer(): array|false
     {
-        if (empty($this->_jsImportBuffers)) {
+        if ($this->_jsImportBuffers === []) {
             return false;
         }
 
@@ -1552,9 +1547,7 @@ class View extends \yii\web\View
      */
     public function registerHtml(string $html, int $position = self::POS_END, ?string $key = null): void
     {
-        if ($key === null) {
-            $key = md5($html);
-        }
+        $key ??= md5($html);
         $this->_html[$position][$key] = $html;
     }
 
@@ -1600,7 +1593,7 @@ class View extends \yii\web\View
 
         $html = $this->renderHeadHtml();
 
-        if ($clear === true) {
+        if ($clear) {
             $this->metaTags = [];
             $this->linkTags = [];
             $this->css = [];
@@ -1631,7 +1624,7 @@ class View extends \yii\web\View
             $this->renderBodyEndHtml(true);
 
         // Clear out the queued up files
-        if ($clear === true) {
+        if ($clear) {
             unset(
                 $this->jsFiles[self::POS_BEGIN],
                 $this->jsFiles[self::POS_END],
@@ -1862,7 +1855,7 @@ JS;
         $this->_templateMode = $templateMode;
 
         // Update everything
-        if ($templateMode == self::TEMPLATE_MODE_CP) {
+        if ($templateMode === self::TEMPLATE_MODE_CP) {
             $this->setTemplatesPath(Craft::$app->getPath()->getCpTemplatesPath());
             $this->_defaultTemplateExtensions = ['twig', 'html'];
             $this->_indexTemplateFilenames = ['index'];
@@ -2309,7 +2302,7 @@ JS;
             $lines[] = '<title>' . Html::encode($this->title) . '</title>';
         }
 
-        if (!empty($this->_jsImports)) {
+        if ($this->_jsImports !== []) {
             $lines[] = '<script type="importmap">{"imports": ' . Json::encode($this->_jsImports) . '}</script>';
         }
         if (!empty($this->_scripts[self::POS_HEAD])) {
@@ -2321,7 +2314,7 @@ JS;
 
         $html = parent::renderHeadHtml();
 
-        return empty($lines) ? $html : implode("\n", $lines) . $html;
+        return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
     /**
@@ -2339,7 +2332,7 @@ JS;
 
         $html = parent::renderBodyBeginHtml();
 
-        return empty($lines) ? $html : implode("\n", $lines) . $html;
+        return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
     /**
@@ -2355,7 +2348,7 @@ JS;
             $lines[] = implode("\n", $this->_html[self::POS_END]);
         }
 
-        if (!empty($this->_icons)) {
+        if ($this->_icons !== []) {
             $icons = [];
             foreach (array_keys($this->_icons) as $icon) {
                 $icons[$icon] = Cp::iconSvg($icon);
@@ -2369,7 +2362,7 @@ JS;
 
         $html = parent::renderBodyEndHtml($ajaxMode);
 
-        return empty($lines) ? $html : implode("\n", $lines) . $html;
+        return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
     /**
@@ -2567,9 +2560,7 @@ JS;
 
             foreach ($event->roots as $templatePath => $dir) {
                 $templatePath = strtolower(trim($templatePath, '/'));
-                if (!isset($this->_templateRoots[$which][$templatePath])) {
-                    $this->_templateRoots[$which][$templatePath] = [];
-                }
+                $this->_templateRoots[$which][$templatePath] ??= [];
                 array_push($this->_templateRoots[$which][$templatePath], ...(array)$dir);
             }
 
@@ -2590,7 +2581,7 @@ JS;
      */
     private function _setJsProperty(string $property, array $names): void
     {
-        if (empty($names)) {
+        if ($names === []) {
             return;
         }
 
@@ -2607,6 +2598,9 @@ JS;
         $this->registerJs($js, self::POS_HEAD);
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementIndexVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2641,6 +2635,9 @@ JS;
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementToolbarVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2671,6 +2668,9 @@ JS;
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementSourcesVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2699,6 +2699,7 @@ JS;
     /**
      * Renders an element’s chip HTML.
      *
+     * @param array<string, mixed> $context
      */
     private function _elementChipHtml(array $context): ?string
     {

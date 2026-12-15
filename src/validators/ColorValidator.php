@@ -44,7 +44,7 @@ class ColorValidator extends RegularExpressionValidator
 
         // #aabbccff => #aabbcc
         if (strlen($color) === 9 && str_ends_with($color, 'ff')) {
-            $color = substr($color, 0, 7);
+            return substr($color, 0, 7);
         }
 
         return $color;

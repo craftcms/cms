@@ -56,7 +56,7 @@ class Composer extends Component
         // Cache an array so an unavailable result isn't mistaken for a cache miss.
         $result = Craft::$app->getCache()->getOrSet(
             [__METHOD__, self::MIN_VERSION, PHP_BINARY, getenv('PATH')],
-            fn() => [$this->getIsAvailable()],
+            fn(): array => [$this->getIsAvailable()],
             60,
         );
 
@@ -380,7 +380,7 @@ class Composer extends Component
     public function sortPackages(&$packages): void
     {
         // Adapted from JsonManipulator::sortPackages()
-        uksort($packages, fn($a, $b) => strnatcmp($this->prefixPackage($a), $this->prefixPackage($b)));
+        uksort($packages, fn($a, $b): int => strnatcmp($this->prefixPackage($a), $this->prefixPackage($b)));
     }
 
     private function prefixPackage(string $package): string
@@ -405,6 +405,7 @@ class Composer extends Component
 
     /**
      * @return int|string|false The key in `$config['repositories']` referencing composer.craftcms.com
+     * @param array<string, mixed> $config
      */
     private function _findCraftRepo(array $config): int|string|false
     {

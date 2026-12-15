@@ -376,7 +376,7 @@ class CpScreenResponseBehavior extends Behavior
     /**
      * @param string|string[]|null $class
      */
-    public function addTab(string $id, string $label, string $url, array|string $class = null, bool $visible = true): Response
+    public function addTab(string $id, string $label, string $url, array|string|null $class = null, bool $visible = true): Response
     {
         $this->tabs[$id] = [
             'label' => $label,

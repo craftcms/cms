@@ -35,11 +35,9 @@ class NewSiblingAfter extends ElementAction
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Create a new {type} after', [
-                'type' => $elementType::lowerDisplayName(),
-            ]);
-        }
+        $this->label ??= Craft::t('app', 'Create a new {type} after', [
+            'type' => $elementType::lowerDisplayName(),
+        ]);
     }
 
     /**

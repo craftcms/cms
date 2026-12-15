@@ -20,14 +20,11 @@ use Twig\Source;
  */
 class TemplateLoader implements LoaderInterface
 {
-    protected ?View $view = null;
-
     /**
      * Constructor
      */
-    public function __construct(View $view)
+    public function __construct(protected ?View $view)
     {
-        $this->view = $view;
     }
 
     /**

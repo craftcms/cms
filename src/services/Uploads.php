@@ -133,7 +133,7 @@ class Uploads extends Component
             $upload = $fs->temporaryUploadUrl($path, $urlExpiresAt, array_filter([
                 'ContentType' => $mimeType,
                 'ContentLength' => $size,
-            ], fn($value) => $value !== null));
+            ], fn($value): bool => $value !== null));
         }
 
         $uploader = $upload !== null ? self::UPLOADER_DIRECT : self::UPLOADER_CRAFT;
@@ -249,7 +249,6 @@ class Uploads extends Component
      *
      * @param string $id The upload’s ID
      * @param User|null $user The uploader. Defaults to the current user, or a guest.
-     * @return array
      * @throws HttpException if the upload can’t be completed
      */
     public function complete(string $id, ?User $user = null): array
@@ -502,12 +501,18 @@ class Uploads extends Component
         Db::update(Table::UPLOADSESSIONS, $values, ['id' => $id]);
     }
 
+    /**
+     * @param array<string, mixed> $session
+     */
     private function deleteSession(array $session): void
     {
         $this->deleteStagedFile($session);
         Db::delete(Table::UPLOADSESSIONS, ['id' => $session['id']]);
     }
 
+    /**
+     * @param array<string, mixed> $session
+     */
     private function deleteStagedFile(array $session): void
     {
         try {
@@ -521,6 +526,9 @@ class Uploads extends Component
         }
     }
 
+    /**
+     * @param array<string, mixed> $session
+     */
     private function forgetReceivedFile(string $id, array $session): void
     {
         if (isset($session['state']['received'])) {

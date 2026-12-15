@@ -172,7 +172,7 @@ class GraphqlOAuthCest
         // Plugins can offer their own scopes, as long as an OAuth resource defines them
         $tokens = new PersonalAccessTokens();
         $tokens->registerScopeGroup('custom', fn(): ScopeGroup => new ScopeGroup('custom', 'Custom', ['custom:read' => 'Read']));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn(): string => $tokens->create($user, 'Custom', ['custom:read'], new DateInterval('P7D')));
 
         // Without GraphQL, nothing offers personal access tokens
         Craft::$app->getConfig()->getGeneral()->enableGql = false;
@@ -199,7 +199,7 @@ class GraphqlOAuthCest
 
         // MCP tokens come from MCP clients, not the Tokens screen
         $I->assertArrayNotHasKey('mcp', $tokens->scopeGroupsFor(User::find()->admin()->one()));
-        $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'MCP', [Mcp::SCOPE_READ], new DateInterval('P7D')));
+        $I->expectThrowable(InvalidArgumentException::class, fn(): string => $tokens->create($user, 'MCP', [Mcp::SCOPE_READ], new DateInterval('P7D')));
 
         // But MCP clients the user has authorized are listed, and can be revoked
         $clientToken = $this->token($user, Mcp::SCOPE_WRITE, 'mcp', 'test-mcp');
@@ -379,7 +379,7 @@ class GraphqlOAuthCest
         $tokens = Craft::$app->getPersonalAccessTokens();
         $I->assertSame([], $tokens->scopeGroupsFor($user));
         $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Script', [Gql::SCOPE_READ], new DateInterval('P7D')));
-        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($user));
+        $I->expectThrowable(OAuthServerException::class, fn(): string => $this->token($user));
 
         // Admins don't need it
         $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token(User::find()->admin()->one()))['data']);
@@ -404,6 +404,9 @@ class GraphqlOAuthCest
         );
     }
 
+    /**
+     * @param string[] $permissions
+     */
     private function user(array $permissions, bool $accessGraphql = true): User
     {
         if ($accessGraphql) {

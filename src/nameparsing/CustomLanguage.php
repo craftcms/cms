@@ -17,9 +17,9 @@ use TheIconic\NameParser\LanguageInterface;
  */
 class CustomLanguage implements LanguageInterface
 {
-    private array $suffixes;
-    private array $salutations;
-    private array $lastNamePrefixes;
+    private readonly array $suffixes;
+    private readonly array $salutations;
+    private readonly array $lastNamePrefixes;
 
     /**
      * Constructor
@@ -35,6 +35,9 @@ class CustomLanguage implements LanguageInterface
         $this->lastNamePrefixes = $this->normalizeKeys($lastNamePrefixes);
     }
 
+    /**
+     * @param string[] $strings
+     */
     private function normalizeKeys(array $strings): array
     {
         $normalized = [];

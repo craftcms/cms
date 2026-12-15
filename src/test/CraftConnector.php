@@ -127,7 +127,7 @@ class CraftConnector extends Yii2
      *
      * @inheritDoc
      */
-    public function startApp(\yii\log\Logger $logger = null): void
+    public function startApp(?\yii\log\Logger $logger = null): void
     {
         parent::startApp($logger);
 

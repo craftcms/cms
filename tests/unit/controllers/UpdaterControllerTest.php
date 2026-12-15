@@ -51,7 +51,7 @@ class UpdaterControllerTest extends TestCase
             $js = implode("\n", array_merge(...array_values(Craft::$app->getView()->js)));
             self::assertSame(1, preg_match('/\.setState\((.+)\);/', $js, $matches));
             $state = Json::decode($matches[1]);
-            self::assertStringContainsString('Composer 2.2.0 or later', $state['error']);
+            self::assertStringContainsString('Composer 2.2.0 or later', (string) $state['error']);
             self::assertArrayNotHasKey('nextAction', $state);
             self::assertSame('recheck-composer', $state['options'][0]['nextAction']);
         } finally {
@@ -67,7 +67,7 @@ class UpdaterControllerTest extends TestCase
         // Deliberately no package data. The unavailable response must precede any attempted changes.
         $response = $this->runUpdaterAction($actionId, Craft::$app->getSecurity()->hashData(Json::encode([])));
 
-        self::assertStringContainsString('Composer 2.2.0 or later', $response->data['error']);
+        self::assertStringContainsString('Composer 2.2.0 or later', (string) $response->data['error']);
         self::assertArrayNotHasKey('nextAction', $response->data);
         self::assertSame($actionId, $response->data['options'][0]['nextAction']);
     }

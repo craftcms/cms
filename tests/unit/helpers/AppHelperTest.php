@@ -328,7 +328,7 @@ class AppHelperTest extends TestCase
     }
 
     /**
-     * @phpstan-param class-string $class
+     * @param class-string $class
      */
     #[DataProvider('humanizeClassDataProvider')]
     public function testHumanizeClass(string $expected, string $class): void
@@ -366,7 +366,7 @@ class AppHelperTest extends TestCase
     public function testSilence(): void
     {
         self::assertSame('foo', App::silence(fn(): string => 'foo'));
-        self::assertNull(App::silence(fn() => null));
+        self::assertNull(App::silence(fn(): null => null));
         self::assertNull(App::silence(function(): void {
         }));
     }

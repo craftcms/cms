@@ -38,7 +38,7 @@ class MockElementQuery extends ElementQuery
      */
     public function __construct()
     {
-        parent::__construct(ExampleElement::class, []);
+        parent::__construct(ExampleElement::class);
     }
 
     /**
@@ -135,6 +135,6 @@ class MockElementQuery extends ElementQuery
      */
     public function one($db = null): mixed
     {
-        return !empty($this->returnValues) ? reset($this->returnValues) : null;
+        return $this->returnValues !== [] ? reset($this->returnValues) : null;
     }
 }

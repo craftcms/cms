@@ -155,7 +155,7 @@ class GcTest extends TestCase
     public function testRunDeletesStaleOAuthData(): void
     {
         $userId = (int)(new Query())->select('id')->from(Table::USERS)->scalar();
-        $date = fn(string $time) => Db::prepareDateForDb(new DateTime($time));
+        $date = fn(string $time): ?string => Db::prepareDateForDb(new DateTime($time));
 
         // id => [provider, revoked, created, last authorized]
         $clients = [
@@ -229,7 +229,7 @@ class GcTest extends TestCase
         $this->gc->run(true);
 
         // PostgreSQL pads fixed-length IDs with spaces
-        $remaining = fn(string $table, array $ids) => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+        $remaining = fn(string $table, array $ids): array => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
 
         self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
         self::assertSame(
@@ -375,6 +375,7 @@ class GcTest extends TestCase
      * Helper method to check entries are removed. You can pass $expectedRemove
      * to indicate how many entries should be deleted and a $notAllowedTitles to
      * indicate what titles are not allowed to be present.
+     * @param string[] $notAllowedTitles
      */
     private function _doEntryTest(int $expectedRemoval, array $notAllowedTitles = []): void
     {
@@ -391,7 +392,7 @@ class GcTest extends TestCase
         // Check any non allowed titles. Fail if an entry exists with a title that isn't allowed.
         foreach ($notAllowedTitles as $notAllowedTitle) {
             $doesEntryExistWithThisTitle = ArrayHelper::where($entries, 'title', $notAllowedTitle);
-            if ($doesEntryExistWithThisTitle) {
+            if ($doesEntryExistWithThisTitle !== []) {
                 self::fail("Entries were deleted but an entry with title ($notAllowedTitle) still exists");
             }
         }

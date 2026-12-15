@@ -29,6 +29,10 @@ class ToolSchemaTest extends TestCase
         $this->assertSame([], $missing);
     }
 
+    /**
+     * @param string[] $missing
+     * @param array<string, mixed> $schema
+     */
     private function collectArraysWithoutItems(array $schema, string $path, array &$missing): void
     {
         $type = $schema['type'] ?? null;

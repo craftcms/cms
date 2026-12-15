@@ -361,11 +361,15 @@ class UsersControllerTest extends TestCase
 
         // No passkey request options in the session, so it fails before looking up a user
         $response = (new UsersController('users', Craft::$app))->actionLoginWithPasskey();
+        $this->assertInstanceOf(\yii\web\Response::class, $response);
 
         self::assertSame(400, $response->getStatusCode());
         self::assertGreaterThanOrEqual(1.0, microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
     }
 
+    /**
+     * @param array<string, bool> $attributes
+     */
     private function createInactiveUser(array $attributes = []): User
     {
         $user = new User(array_merge([
@@ -379,6 +383,9 @@ class UsersControllerTest extends TestCase
         return $user;
     }
 
+    /**
+     * @param string[] $permissions
+     */
     private function createGroup(string $handle, array $permissions): UserGroup
     {
         $group = new UserGroup([
@@ -393,7 +400,7 @@ class UsersControllerTest extends TestCase
 
     private function getGroupIds(int $userId): array
     {
-        return array_map(fn(UserGroup $group) => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
+        return array_map(fn(UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
     private function setUserSettings(array $settings): void

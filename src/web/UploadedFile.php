@@ -69,7 +69,7 @@ class UploadedFile extends \yii\web\UploadedFile
         }
 
         if ($ensureTempFilesExist) {
-            $instances = array_values(array_filter($instances, fn(UploadedFile $instance): bool => is_uploaded_file($instance->tempName)));
+            return array_values(array_filter($instances, fn(UploadedFile $instance): bool => is_uploaded_file($instance->tempName)));
         }
 
         return $instances;
@@ -144,7 +144,7 @@ class UploadedFile extends \yii\web\UploadedFile
     {
         if (($pos = strpos($name, '.')) !== false) {
             // Convert dot notation to the normal format ex: fields.assetsField => fields[assetsField]
-            $name = substr($name, 0, $pos) . '[' . str_replace('.', '][', substr($name, $pos + 1)) . ']';
+            return substr($name, 0, $pos) . '[' . str_replace('.', '][', substr($name, $pos + 1)) . ']';
         }
 
         return $name;

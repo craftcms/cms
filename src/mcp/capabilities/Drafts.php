@@ -220,7 +220,11 @@ readonly class Drafts
     ): array {
         $draft = $this->findDraft($type, $id, $uid, $siteId);
 
-        if (!$draft || !Authorization::allows($this->actor->user(), 'delete', $draft)) {
+        if (
+            !$draft ||
+            !Authorization::allows($this->actor->user(), 'view', $draft) ||
+            !Authorization::allows($this->actor->user(), 'delete', $draft)
+        ) {
             throw new ToolCallException('Draft not found.');
         }
 

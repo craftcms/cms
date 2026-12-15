@@ -24,6 +24,7 @@ use craft\helpers\UrlHelper;
 use craft\records\Section as SectionRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
+use Stringable;
 use yii\db\Schema;
 
 /**
@@ -35,7 +36,7 @@ use yii\db\Schema;
  * @property EntryType[] $entryTypes Entry types
  * @property bool $hasMultiSiteEntries Whether entries in this section support multiple sites
  */
-class Section extends Model implements Chippable, CpEditable, Iconic
+class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
 {
     public const TYPE_SINGLE = 'single';
     public const TYPE_CHANNEL = 'channel';
@@ -125,8 +126,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     public PropagationMethod $propagationMethod = PropagationMethod::All;
 
     /**
-     * @var string Default placement
-     * @phpstan-var self::DEFAULT_PLACEMENT_*
+     * @var self::DEFAULT_PLACEMENT_* Default placement
      * @since 3.7.0
      */
     public string $defaultPlacement = self::DEFAULT_PLACEMENT_END;
@@ -161,16 +161,14 @@ class Section extends Model implements Chippable, CpEditable, Iconic
      */
     public function init(): void
     {
-        if (!isset($this->previewTargets)) {
-            $this->previewTargets = [
-                [
-                    'label' => Craft::t('app', 'Primary {type} page', [
-                        'type' => Entry::lowerDisplayName(),
-                    ]),
-                    'urlFormat' => '{url}',
-                ],
-            ];
-        }
+        $this->previewTargets ??= [
+            [
+                'label' => Craft::t('app', 'Primary {type} page', [
+                    'type' => Entry::lowerDisplayName(),
+                ]),
+                'urlFormat' => '{url}',
+            ],
+        ];
 
         parent::init();
     }
@@ -326,7 +324,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(Section_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -467,7 +465,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type,
-            'entryTypes' => array_map(fn(EntryType $entryType) => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn(EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,
             'maxAuthors' => $this->maxAuthors,

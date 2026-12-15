@@ -133,13 +133,13 @@ class ViewTest extends TestCase
 
         $result = $this->view->renderTemplate('withvar.twig', ['name' => 'Giel Tettelaar']);
 
-        self::assertSame($result, 'Hello iam Giel Tettelaar');
+        self::assertSame('Hello iam Giel Tettelaar', $result);
         self::assertNull($this->getInaccessibleProperty($this->view, '_renderingTemplate'));
 
         // Test that templates can work without variables.
         $result = $this->view->renderTemplate('novar.twig');
 
-        self::assertSame($result, 'I have no vars');
+        self::assertSame('I have no vars', $result);
     }
 
     /**
@@ -160,6 +160,27 @@ class ViewTest extends TestCase
     public function testRenderObjectTemplate(string $expected, string $template, mixed $object, array $variables = [], string|false $escaperStrategy = false): void
     {
         self::assertSame($expected, $this->view->renderObjectTemplate($template, $object, $variables, escaperStrategy: $escaperStrategy));
+    }
+
+    /**
+     * Rendering the same object template with different escaper strategies (e.g. an entry type’s title format and a
+     * generated field) must not reuse the template compiled for the other strategy.
+     *
+     * @throws Exception
+     * @throws Throwable
+     */
+    public function testRenderObjectTemplateEscapesPerStrategy(): void
+    {
+        $model = new ExampleModel();
+        $model->exampleParam = '<b>&</b>';
+
+        // Unescaped first, then escaped
+        self::assertSame('<b>&</b>@3', $this->view->renderObjectTemplate('{exampleParam}@3', $model));
+        self::assertSame('&lt;b&gt;&amp;&lt;/b&gt;@3', $this->view->renderObjectTemplate('{exampleParam}@3', $model, escaperStrategy: 'html'));
+
+        // Escaped first, then unescaped
+        self::assertSame('&lt;b&gt;&amp;&lt;/b&gt;@4', $this->view->renderObjectTemplate('{exampleParam}@4', $model, escaperStrategy: 'html'));
+        self::assertSame('<b>&</b>@4', $this->view->renderObjectTemplate('{exampleParam}@4', $model));
     }
 
     /**
@@ -555,6 +576,9 @@ TWIG;
         $this->view->setTemplateMode(View::TEMPLATE_MODE_SITE);
     }
 
+    /**
+     * @param array<string, string> $messages
+     */
     private function _generateTranslationJs(mixed $category, array $messages): string
     {
         $category = Json::encode($category);
@@ -600,7 +624,7 @@ TWIG;
     {
         $path = $this->invokeMethod($this->view, '_resolveTemplate', [$basePath, $name, $publicOnly]);
         if ($path !== null) {
-            $path = CraftTest::normalizePathSeparators($path);
+            return CraftTest::normalizePathSeparators($path);
         }
         return $path;
     }

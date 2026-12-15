@@ -20,6 +20,9 @@ class Client implements ClientEntityInterface
     /** The hash of a confidential client’s secret, as Passport stores it. */
     private ?string $secret;
 
+    /**
+     * @param array<string, mixed> $row
+     */
     public function __construct(array $row)
     {
         $this->identifier = $row['id'];

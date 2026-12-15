@@ -172,9 +172,7 @@ class Html extends \yii\helpers\Html
      */
     public static function beginForm($action = '', $method = 'post', $options = []): string
     {
-        if (!isset($options['accept-charset'])) {
-            $options['accept-charset'] = 'UTF-8';
-        }
+        $options['accept-charset'] ??= 'UTF-8';
 
         return parent::beginForm($action, $method, $options);
     }
@@ -372,14 +370,22 @@ class Html extends \yii\helpers\Html
             }
         }
 
-        return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+        return [
+            'type' => $type,
+            'attributes' => $attributes,
+            'children' => $children,
+            'start' => $start,
+            'htmlStart' => $htmlStart,
+            'htmlEnd' => $htmlEnd,
+            'end' => $end,
+        ];
     }
 
     /**
      * Modifies a HTML tag’s attributes, supporting the same attribute definitions as [[renderTagAttributes()]].
      *
      * @param string $tag The HTML tag whose attributes should be modified.
-     * @param array $attributes The attributes to be added to the tag.
+     * @param array<string, mixed> $attributes The attributes to be added to the tag.
      * @return string The modified HTML tag.
      * @throws InvalidArgumentException if `$tag` doesn't contain a valid HTML tag
      * @since 3.3.0
@@ -501,7 +507,7 @@ class Html extends \yii\helpers\Html
             }
         }
 
-        $start = (int) $match[1][1];
+        $start = $match[1][1];
         $end = $offset;
 
         return [$match[1][0], $value];
@@ -588,7 +594,7 @@ class Html extends \yii\helpers\Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function(array $match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
                 return $marker;
@@ -675,8 +681,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and the condition (if there is one).
-     * @phpstan-return array{string,string|null}
+     * @return array{string,string|null} An array containing the HTML content, and the condition (if there is one).
      * @see wrapIntoCondition()
      * @since 4.0.0
      */
@@ -695,8 +700,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
-     * @phpstan-return array{string,bool}
+     * @return array{string,bool} An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @since 4.0.0
      */
     public static function unwrapNoscript(string $content): array
@@ -862,7 +866,7 @@ class Html extends \yii\helpers\Html
 
         // Namespace & capture the ID attributes
         $ids = [];
-        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function($match) use ($namespace, &$ids): string {
+        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function(array $match) use ($namespace, &$ids): string {
             $ids[] = $match[2];
             return $match[1] . $namespace . '-' . $match[2] . $match[1];
         }, $html) ?? '';
@@ -913,7 +917,7 @@ class Html extends \yii\helpers\Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function($match) use ($namespace): string {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function(array $match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -990,7 +994,7 @@ class Html extends \yii\helpers\Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 
@@ -1100,6 +1104,7 @@ class Html extends \yii\helpers\Html
      * Returns a visually-hidden input label.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $options
      */
     public static function hiddenLabel(string $content, ?string $for = null, array $options = []): string
     {

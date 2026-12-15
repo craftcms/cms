@@ -137,7 +137,6 @@ class Schema extends \yii\db\pgsql\Schema
     /**
      * Returns the schema that the `pg_trgm` extension is installed in, if it’s installed.
      *
-     * @return string|null
      * @since 5.13.0
      */
     public function getTrigramExtensionSchema(): ?string
