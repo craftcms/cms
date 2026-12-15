@@ -23,6 +23,7 @@ use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\View\TemplateMode;
 use CraftCms\Cms\View\TemplateRoots;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Routing\Router;
 use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\TaskReceived;
 use Laravel\Octane\Events\TickReceived;
@@ -50,6 +51,14 @@ class PrepareCraftForNextOperation
     public function handle(RequestReceived|TaskReceived|TickReceived $event): void
     {
         $this->prepare($event->sandbox);
+
+        // The router outlives the sandbox, but rebuilt routes are only bound in the sandbox, so the next operation's
+        // sandbox, cloned from the root app, would match the new routes and generate URLs from the old ones.
+        $routes = $event->sandbox->make(Router::class)->getRoutes();
+
+        if ($event->app->bound('routes') && $event->app->make('routes') !== $routes) {
+            $event->app->instance('routes', $routes);
+        }
 
         // Set by Sites::setCurrentSite(), and $_SERVER outlives the request in the worker, unlike the scoped Sites service.
         unset($_SERVER['CRAFT_SITE'], $_SERVER['CRAFT_SITE_UPPER']);

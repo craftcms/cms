@@ -6,8 +6,12 @@ use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Route as LaravelRoute;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
+use Laravel\Octane\Events\TickReceived;
 
 it('follows the project config’s servers and endpoints between operations', function () {
     enableMcp();
@@ -46,27 +50,42 @@ it('follows the project config’s servers and endpoints between operations', fu
         ->and(Route::getRoutes()->getByName('craft.mcp.stdio.uploads.status'))->not->toBeNull();
 });
 
-it('moves the OAuth routes with the authorization endpoint in an Octane sandbox', function () {
+it('moves the endpoints and OAuth routes for every later Octane operation', function () {
     enableMcp();
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->saveModifiedConfigData();
     $worker = app();
+    $router = $worker->make(Router::class);
 
-    $projectConfig->set('mcp.authorizationRoute', '/mcp/oauth-server');
+    // Like Octane, each operation runs in a clone of the worker's app, with its own URL generator, while the router
+    // and the service providers stay the worker's
+    $operation = function () use ($worker, $router): array {
+        $sandbox = clone $worker;
+        $sandbox->instance('url', clone $sandbox->make(UrlGenerator::class));
+        $router->setContainer($sandbox);
+        Container::setInstance($sandbox);
+
+        try {
+            app(PrepareCraftForNextOperation::class)->handle(new TickReceived($worker, $sandbox));
+
+            return [
+                $router->getRoutes()->match(Request::create('/api/mcp', 'POST'))->getName(),
+                route('craft.mcp.server', absolute: false),
+                route('craft.mcp.oauth.register', absolute: false),
+            ];
+        } finally {
+            Container::setInstance($worker);
+            $router->setContainer($worker);
+        }
+    };
+
+    $projectConfig->set('mcp.route', '/api/mcp');
+    $projectConfig->set('mcp.authorizationRoute', '/api/mcp/auth');
     $projectConfig->saveModifiedConfigData();
 
-    // Octane handles each request in a clone of the worker's application, while service providers keep the worker's
-    $sandbox = clone $worker;
-    Container::setInstance($sandbox);
-
-    try {
-        app(PrepareCraftForNextOperation::class)->prepare($sandbox);
-    } finally {
-        Container::setInstance($worker);
-    }
-
-    expect(route('craft.mcp.authorization', absolute: false))->toBe('/mcp/oauth-server')
-        ->and(route('craft.mcp.oauth.register', absolute: false))->toBe('/mcp/oauth-server/oauth/register');
+    $expected = ['craft.mcp.server', '/api/mcp', '/api/mcp/auth/oauth/register'];
+    expect($operation())->toBe($expected)
+        ->and($operation())->toBe($expected);
 });
 
 it('only re-registers its routes when the endpoints change', function () {
