@@ -20,12 +20,8 @@ use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
-use Rector\Php80\Rector\FuncCall\ClassOnObjectRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
-use Rector\Php81\Rector\MethodCall\RemoveReflectionSetAccessibleCallsRector;
-use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
-use Rector\Php82\Rector\Class_\ReadOnlyClassRector;
 use Rector\Php84\Rector\Param\ExplicitNullableParamTypeRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
@@ -258,7 +254,7 @@ return RectorConfig::configure()
         \Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector::class,
         \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class,
     ])
-    ->withPhpSets(php80: true)
+    ->withPhpSets(php82: true)
     ->withRules([
         \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,
         \Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector::class,
@@ -293,15 +289,10 @@ return RectorConfig::configure()
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
         AddParamArrayDocblockFromDimFetchAccessRector::class,
-        ClassOnObjectRector::class,
-        ArrayToFirstClassCallableRector::class,
         ExplicitNullableParamTypeRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
-        ReadOnlyClassRector::class,
-        ReadOnlyPropertyRector::class,
         RemoveDeadConditionAboveReturnRector::class,
         RemoveDeadIfBlockRector::class,
-        RemoveReflectionSetAccessibleCallsRector::class,
         RemoveUnusedPrivateMethodParameterRector::class,
         RemoveUnusedPromotedPropertyRector::class,
         RemoveUnusedVariableAssignRector::class,
