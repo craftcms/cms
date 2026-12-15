@@ -42,7 +42,7 @@ readonly class AssetIndexesController
             'analyzeImages' => ['nullable', 'boolean'],
         ]);
 
-        $volumeIds = array_map(fn ($volumeId) => (int) $volumeId, $validated['volumes']);
+        $volumeIds = array_map(fn ($volumeId): int => (int) $volumeId, $validated['volumes']);
         $listEmptyFolders = (bool) ($validated['listEmptyFolders'] ?? false);
         $analyzeImages = (bool) ($validated['analyzeImages'] ?? false);
 

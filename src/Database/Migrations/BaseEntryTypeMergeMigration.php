@@ -68,7 +68,7 @@ class BaseEntryTypeMergeMigration extends Migration
             $this->updateContentAndRestore($query, $persistingEntryTypeRecord);
         }
 
-        $this->components->task('Reassigning entries', function () use ($persistingEntryTypeRecord, $outgoingEntryTypeRecord) {
+        $this->components->task('Reassigning entries', function () use ($persistingEntryTypeRecord, $outgoingEntryTypeRecord): void {
             DB::table(Table::ELEMENTS, 'elements')
                 ->join(Table::ENTRIES.' as entries', 'entries.id', '=', 'elements.id')
                 ->where('entries.typeId', $outgoingEntryTypeRecord->id)
@@ -94,7 +94,7 @@ class BaseEntryTypeMergeMigration extends Migration
             $progress = progress('Updating content', $total);
 
             $query->lazyById(column: 'es.id')
-                ->each(function (object $row) use ($progress) {
+                ->each(function (object $row) use ($progress): void {
                     $progress->hint(Table::ELEMENTS_SITES."#{$row->id}");
                     $progress->render();
 
@@ -124,7 +124,7 @@ class BaseEntryTypeMergeMigration extends Migration
             $this->components->task('Updating content');
         }
 
-        $this->components->task('Restoring entries', function () use ($entryTypeRecord) {
+        $this->components->task('Restoring entries', function () use ($entryTypeRecord): void {
             DB::table(Table::ELEMENTS, 'elements')
                 ->join(Table::ENTRIES.' as entries', 'entries.id', '=', 'elements.id')
                 ->where('entries.typeId', $entryTypeRecord->id)

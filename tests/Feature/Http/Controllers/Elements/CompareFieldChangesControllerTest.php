@@ -25,6 +25,8 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Tests\Support\Fields\HtmlText;
 use CraftCms\Cms\Ui\Nodes\ActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field as FieldNode;
@@ -36,6 +38,7 @@ use Illuminate\Support\Str;
 
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
@@ -508,6 +511,97 @@ it('previews Matrix fields in Content Blocks as cards, and doesn’t call them u
         ->and($matrixModes('proposed'))->toContain(Matrix::VIEW_MODE_CARDS)->not->toContain(Matrix::VIEW_MODE_INDEX);
 });
 
+it('compares Matrix revisions from the nested entry’s Versions panel', function (bool $versioned) {
+    $enableVersioning = function (): void {
+        $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'enableVersioning' => true]]);
+        Fields::refreshFields();
+    };
+
+    if ($versioned) {
+        $enableVersioning();
+    }
+
+    $entry = comparisonEntry();
+    travel(1)->minutes();
+    $entry->setFieldValue('blocks', [
+        'new1' => ['type' => 'block', 'title' => 'Intro', 'fields' => ['heading' => 'Original']],
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $block = $entry->getFieldValue('blocks')->status(null)->one();
+
+    if (! $versioned) {
+        travel(1)->minutes();
+        $entry->setFieldValue('blocks', [
+            'sortOrder' => [$block->id],
+            'entries' => [$block->id => ['type' => 'block', 'title' => 'Intro', 'fields' => ['heading' => 'March']]],
+        ]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+        $enableVersioning();
+        EntryTypes::refreshEntryTypes();
+        app()->forgetScopedInstances();
+        $block = Entry::find()->id($block->id)->status(null)->one();
+        expect($block->hasRevisions())->toBeTrue();
+    }
+
+    foreach ($versioned ? ['March', 'April', 'May'] : ['April', 'May'] as $heading) {
+        travel(1)->minutes();
+        $block->setFieldValue('heading', $heading);
+        expect(Elements::saveElement($block))->toBeTrue();
+    }
+
+    $items = get($block->getCpEditUrl())->assertOk()->inertiaProps('contextMenu.items');
+    $links = collect($items)->pluck('compareHref', 'label');
+    expect($links['Revision 1'])->toBeNull();
+
+    foreach ([
+        'Revision 2' => ['Revision 1', 'Original', 'March'],
+        'Revision 3' => ['Revision 2', 'March', 'April'],
+        'Current' => ['Revision 3', 'April', 'May'],
+    ] as $label => [$fromLabel, $from, $to]) {
+        app()->forgetScopedInstances();
+        $props = get($links[$label])->assertOk()->inertiaProps();
+        expect(data_get($props, 'from.ui.values.*.fields.heading'))->toBe([$from])
+            ->and(data_get($props, 'to.ui.values.*.fields.heading'))->toBe([$to])
+            ->and($props['from']['label'])->toBe($fromLabel)
+            ->and($props['to']['label'])->toBe($label);
+    }
+})->with(['versioned from the start' => true, 'versioned after owner revisions' => false]);
+
+it('uses the enclosing Matrix revision for a nested entry’s comparison link and label', function () {
+    $innerField = Field::factory()->create([
+        'name' => 'Items',
+        'handle' => 'items',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$this->blockType->id], 'enableVersioning' => true],
+    ]);
+    $groupType = EntryType::factory()->withField($innerField)->create(['handle' => 'group', 'hasTitleField' => true]);
+    $this->blocksField->update(['settings' => ['entryTypes' => [$groupType->id], 'enableVersioning' => true]]);
+    Fields::refreshFields();
+    EntryTypes::refreshEntryTypes();
+
+    $entry = comparisonEntry();
+    $entry->setFieldValue('blocks', [
+        'new1' => ['type' => 'group', 'title' => 'Group', 'fields' => ['items' => [
+            'new1' => ['type' => 'block', 'title' => 'Intro'],
+        ]]],
+    ]);
+    expect(Elements::saveElement($entry))->toBeTrue();
+    $group = $entry->getFieldValue('blocks')->status(null)->one();
+    travel(1)->minutes();
+    $group->title = 'Renamed group';
+    expect(Elements::saveElement($group))->toBeTrue();
+    $revision = latestRevision($group);
+    $item = Entry::find()->ownerId($revision->id)->fieldId($innerField->id)->revisions(null)->status(null)->one();
+
+    $comparisons = app(FieldChangeComparisons::class);
+    expect($comparisons->label($item))->toBe($revision->getRevisionLabel())
+        ->and($comparisons->compareUrl($item))->toBe(route('craft.cp.elements.compare', [
+            'id' => $group->id,
+            'revisionId' => $revision->revisionId,
+            'siteId' => $group->siteId,
+        ]));
+});
+
 it('compares a field in a nested entry with the owner’s previous revision', function () {
     $entry = comparisonEntry();
     travel(1)->minutes();
@@ -718,4 +812,52 @@ it('doesn’t offer to compare outdated fields', function () {
 
     expect($draft->isFieldOutdated('summary'))->toBeTrue()
         ->and(comparisonActionLabels($draft, 'summary'))->not->toContain(t('Compare changes'));
+});
+
+it('compares a nested entry removed since the owner revision, from the field action the revision offers', function () {
+    $this->blocksField->update(['settings' => [...$this->blocksField->settings, 'viewMode' => Matrix::VIEW_MODE_BLOCKS, 'enableVersioning' => true]]);
+    Fields::refreshFields();
+
+    $entry = comparisonEntry();
+    $saveBlocks = function (array $headings) use ($entry): void {
+        travel(1)->minutes();
+        $blocks = collect($entry->getFieldValue('blocks')->status(null)->all())->keyBy('title');
+        $entry->setFieldValue('blocks', [
+            'sortOrder' => array_map(fn (string $title) => $blocks[$title]->id ?? $title, array_keys($headings)),
+            'entries' => collect($headings)->mapWithKeys(fn (string $heading, string $title) => [
+                $blocks[$title]->id ?? $title => ['type' => 'block', 'title' => $title, 'fields' => ['heading' => $heading]],
+            ])->all(),
+        ]);
+        expect(Elements::saveElement($entry))->toBeTrue();
+    };
+    $saveBlocks(['First' => 'First old', 'Second' => 'Second old']);
+    $saveBlocks(['First' => 'First new', 'Second' => 'Second new']);
+    $saveBlocks(['Second' => 'Second new']);
+
+    $revision = Entry::find()->revisionOf($entry)->status(null)->orderByDesc('revisions.num')->offset(1)->one();
+    $previous = Entry::find()->revisionOf($entry)->status(null)->orderByDesc('revisions.num')->offset(2)->one();
+    $removed = Entry::find()
+        ->ownerId($revision->id)
+        ->fieldId($this->blocksField->id)
+        ->title('First')
+        ->revisions(null)
+        ->trashed(null)
+        ->status(null)
+        ->one();
+    expect($removed->trashed)->toBeTrue();
+
+    $props = get(Url::urlWithParams($entry->getCpEditUrl(), ['revisionId' => $revision->revisionId]))->assertOk()->inertiaProps();
+    preg_match_all('/"name":"craft:compare-field-changes","detail":(\{[^}]*\})/', Json::encode($props), $matches);
+    $detail = collect($matches[1])->map(fn (string $detail) => Json::decode($detail))->firstWhere('elementId', $removed->id);
+    expect($detail)->not->toBeNull();
+    app()->forgetScopedInstances();
+
+    postJson(action(CompareFieldChangesController::class), $detail)
+        ->assertOk()
+        ->assertJson([
+            'fromLabel' => $previous->getRevisionLabel(),
+            'toLabel' => $revision->getRevisionLabel(),
+            'hasBase' => true,
+            'diff' => ['current' => 'First old', 'proposed' => 'First new'],
+        ]);
 });

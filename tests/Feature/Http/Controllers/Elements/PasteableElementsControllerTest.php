@@ -75,6 +75,23 @@ it('leaves out saved drafts', function () {
     expect(collect($elements)->pluck('id')->all())->toBe([$entry->id]);
 });
 
+it('holds copied elements to the field’s criteria', function () {
+    $section = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
+    Sections::refreshSections();
+    EntryTypes::refreshEntryTypes();
+
+    $excluded = ($this->entryIn)($section, $entryType, 'Excluded');
+    $kept = ($this->entryIn)($section, $entryType, 'Kept');
+
+    $elements = ($this->pasteable)([
+        'elementType' => Entry::class,
+        'criteria' => ['id' => ['not', $excluded->id]],
+        'elementIds' => [$excluded->id, $kept->id],
+    ]);
+
+    expect(collect($elements)->pluck('id')->all())->toBe([$kept->id]);
+});
+
 it('shows the user’s unsaved changes', function () {
     $section = Section::factory()->withEntryTypes($entryType = EntryType::factory()->create())->create();
     Sections::refreshSections();

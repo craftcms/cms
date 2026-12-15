@@ -186,7 +186,8 @@ class AssetsConfig extends BaseConfig
     public int $uploadSessionDuration = 24 * 60 * 60;
 
     /**
-     * The maximum upload file size, in bytes. It can be set to any value [[PHP::sizeToBytes()]] supports, such as `'25M'`.
+     * The maximum upload file size, in bytes. It can also be set to a whole number followed by `K`, `M`, or `G`, such as
+     * `'25M'`.
      */
     public string|int $maxUploadFileSize = 16777216;
 
@@ -315,6 +316,10 @@ class AssetsConfig extends BaseConfig
 
     public function maxUploadFileSize(string|int $value): self
     {
+        if (is_string($value) && ! is_numeric($value) && ! preg_match('/^\s*\d+[KMG]\s*$/i', $value)) {
+            throw new InvalidArgumentException("The maximum upload file size must be a number of bytes or a size such as `25M`; got [$value].");
+        }
+
         $this->maxUploadFileSize = PHP::sizeToBytes($value);
 
         return $this;

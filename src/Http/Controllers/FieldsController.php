@@ -128,7 +128,7 @@ class FieldsController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No fields exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New field'), route('craft.cp.settings.fields.create'))
                 ->createActionInPageHeader()
                 ->deletable()
@@ -617,7 +617,7 @@ class FieldsController
             return $settings;
         }
 
-        return array_filter($settings, function ($attribute) use ($type, $oldType) {
+        return array_filter($settings, function ($attribute) use ($type, $oldType): bool {
             try {
                 $newProperty = new ReflectionProperty($type, $attribute);
                 $oldProperty = new ReflectionProperty($oldType, $attribute);
@@ -780,7 +780,9 @@ class FieldsController
 
         abort_if(! isset($layoutConfig['tabs']), 400, 'Layout config doesn’t have any tabs.');
 
-        $layoutConfig['type'] = $elementType;
+        // Set the type first, so setTabs() can add any missing mandatory fields
+        unset($layoutConfig['type']);
+        $layoutConfig = ['type' => $elementType, ...$layoutConfig];
 
         $componentConfig = $request->input('config', []);
         $componentConfig['elementType'] = $elementType;

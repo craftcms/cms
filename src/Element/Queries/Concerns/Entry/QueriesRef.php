@@ -27,7 +27,7 @@ trait QueriesRef
 
     protected function initQueriesRef(): void
     {
-        $this->beforeQuery(static function (EntryQuery $query) {
+        $this->beforeQuery(static function (EntryQuery $query): void {
             static::applyRef($query, $query->ref);
         });
     }
@@ -44,9 +44,9 @@ trait QueriesRef
         }
 
         $joinSections = false;
-        $query->where(function (Builder $q) use (&$joinSections, $refs) {
+        $query->where(function (Builder $q) use (&$joinSections, $refs): void {
             foreach ($refs as $ref) {
-                $parts = array_filter(explode('/', (string) $ref), static fn (string $part) => $part !== '');
+                $parts = array_filter(explode('/', (string) $ref), static fn (string $part): bool => $part !== '');
 
                 if (empty($parts)) {
                     continue;
@@ -58,7 +58,7 @@ trait QueriesRef
                     continue;
                 }
 
-                $q->orWhere(function (Builder $q) use ($parts) {
+                $q->orWhere(function (Builder $q) use ($parts): void {
                     $q->whereParam('sections.handle', $parts[0])
                         ->whereParam('elements_sites.slug', $parts[1]);
                 });

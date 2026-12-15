@@ -100,7 +100,7 @@ trait HasCanonical
                 ->preferSites([$this->siteId])
                 ->structureId($this->structureId)
                 ->unique()
-                ->status(null)
+                ->status([static::STATUS_ENABLED, static::STATUS_DISABLED, static::STATUS_ARCHIVED])
                 ->trashed(null)
                 ->ignorePlaceholders();
 
@@ -174,9 +174,10 @@ trait HasCanonical
             return;
         }
 
-        // Update any attributes that were modified upstream
+        // Update any attributes that were modified upstream.
+        // Older entry revisions can have `id` recorded as changed, but the derivative must keep its own ID.
         foreach ($this->getOutdatedAttributes() as $attribute) {
-            if (! $this->isAttributeModified($attribute)) {
+            if ($attribute !== 'id' && ! $this->isAttributeModified($attribute)) {
                 $this->$attribute = $canonical->$attribute;
             }
         }

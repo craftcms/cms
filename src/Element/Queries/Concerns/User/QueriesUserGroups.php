@@ -66,7 +66,7 @@ trait QueriesUserGroups
 
     protected function initQueriesUserGroups(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             if ($userQuery->groupId === []) {
                 throw new QueryAbortedException;
             }
@@ -183,7 +183,7 @@ trait QueriesUserGroups
         }
 
         if (Query::normalizeParam($value,
-            fn ($item) => $item instanceof UserGroup ? $item->id : null)) {
+            fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->groupId = $value;
         } else {
             $values = QueryParam::toArray($value);

@@ -1,64 +1,15 @@
-import type {Meta, StoryObj} from '@storybook/web-components-vite';
-import {html, nothing} from 'lit';
-import {ref} from 'lit/directives/ref.js';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import type {
+  Args as StorybookArgs,
+  Meta,
+  StoryContext,
+  StoryObj,
+} from '@storybook/web-components-vite';
+import {render as renderStory} from '@storybook/web-components/entry-preview';
+import {html} from 'lit';
+import {fn} from 'storybook/test';
 import './slide-picker-button.js';
+import type CraftSlidePickerButton from './slide-picker-button.js';
 import {withAccessibilityTree} from '../../../test/slide-picker-button-accessibility-tree';
-
-const {
-  events,
-  args: helperArgs,
-  argTypes: helperArgTypes,
-} = getStorybookHelpers('craft-slide-picker-button');
-
-// The helpers add a property arg for each attribute with a different name,
-// such as `valueUnit` for `value-unit`, which would show each one twice in
-// the controls. Leave them out.
-const kebab = (name: string) =>
-  name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-const isDuplicate = (name: string) =>
-  kebab(name) !== name && kebab(name) in helperArgs;
-const args = Object.fromEntries(
-  Object.entries(helperArgs).filter(([name]) => !isDuplicate(name))
-) as typeof helperArgs;
-// Storybook also adds controls from the manifest, so hide them rather than
-// leaving them out.
-const argTypes = Object.fromEntries(
-  Object.entries(helperArgTypes).map(([name, argType]) => [
-    name,
-    isDuplicate(name) ? {...argType, table: {disable: true}} : argType,
-  ])
-) as typeof helperArgTypes;
-
-/** The args the manifest lists as the button's attributes. */
-const attributeNames = Object.entries(helperArgTypes)
-  .filter(([, argType]) => argType.table?.category === 'attributes')
-  .map(([name]) => name);
-
-/**
- * Sets each attribute arg on the button, leaving out empty ones, so a new
- * attribute needs no change here.
- */
-function attributesFrom(values: Record<string, unknown>) {
-  return ref((element) => {
-    if (!element) {
-      return;
-    }
-    for (const name of attributeNames) {
-      const value = values[name];
-      if (
-        value === undefined ||
-        value === null ||
-        value === false ||
-        value === ''
-      ) {
-        element.removeAttribute(name);
-      } else {
-        element.setAttribute(name, value === true ? '' : String(value));
-      }
-    }
-  });
-}
 
 const columns = (value: number) =>
   `${value} ${value === 1 ? 'column' : 'columns'}`;
@@ -69,17 +20,30 @@ interface StoryArgs {
   otherItems: string;
 }
 
-type Args = typeof args & StoryArgs;
+type Args = StorybookArgs &
+  Partial<CraftSlidePickerButton> &
+  Partial<Record<'slider-label' | 'item-label' | 'value-unit', string>> &
+  Record<`${string}-event`, unknown> &
+  StoryArgs;
 
 const meta: Meta<Args> = {
   title: 'Form Controls/Slide Picker Button',
   component: 'craft-slide-picker-button',
-  args: {...args, otherItems: ''},
+  args: {
+    otherItems: '',
+    // Log the value events in the Actions panel.
+    'input-event': fn(),
+    'change-event': fn(),
+  },
   argTypes: {
-    ...argTypes,
+    // Storybook adds a property row for each attribute with a different name,
+    // such as `valueUnit` for `value-unit`, which would show each one twice in
+    // the controls. Hide them.
+    sliderLabel: {table: {disable: true}},
+    itemLabel: {table: {disable: true}},
+    valueUnit: {table: {disable: true}},
     // A function can't be typed into a control, so pick one by name.
     valueLabel: {
-      ...argTypes.valueLabel,
       control: 'select',
       options: ['None', '1 column / 2 columns'],
       mapping: {None: undefined, '1 column / 2 columns': columns},
@@ -92,12 +56,7 @@ const meta: Meta<Args> = {
       table: {category: 'Story'},
     },
   },
-  render: (storyArgs) => items(storyArgs),
-  parameters: {
-    actions: {
-      handles: events,
-    },
-  },
+  render: (storyArgs, context) => items(storyArgs, context),
 };
 
 export default meta;
@@ -108,12 +67,10 @@ type Story = StoryObj<Args>;
  * Settings does, then each button's name, role, state and description. The output is
  * hidden from screen readers, which hear the buttons themselves.
  *
- * Each button is rendered here rather than with the helpers' `template()`,
- * which uses Storybook hooks and so can't be called once per item.
+ * Each button is rendered with Storybook's default render, once per item.
  */
-function items(storyArgs: Args) {
-  const {otherItems, valueLabel, ...buttonArgs} = storyArgs as Args &
-    Record<string, unknown>;
+function items(storyArgs: Args, context: StoryContext) {
+  const {otherItems, ...buttonArgs} = storyArgs;
   const names = [
     buttonArgs['item-label'],
     ...otherItems
@@ -132,10 +89,7 @@ function items(storyArgs: Args) {
             style="display: flex; align-items: center; gap: var(--c-spacing-sm);"
           >
             <span style="flex: 1;">${name}</span>
-            <craft-slide-picker-button
-              ${attributesFrom({...buttonArgs, 'item-label': name})}
-              .valueLabel=${valueLabel ?? nothing}
-            ></craft-slide-picker-button>
+            ${renderStory({...buttonArgs, 'item-label': name}, context)}
           </li>
         `
       )}

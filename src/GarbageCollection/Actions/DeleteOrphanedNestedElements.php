@@ -33,7 +33,7 @@ class DeleteOrphanedNestedElements extends GarbageCollectionAction
     {
         $this->components->task(
             sprintf('deleting orphaned nested %s', $this->elementType::pluralLowerDisplayName()),
-            function () {
+            function (): void {
                 // IDs of nested elements where the owner no longer exists
                 $ids1 = DB::table(Table::ELEMENTS, 'el')
                     ->join($this->table.' as t', 't.id', 'el.id')

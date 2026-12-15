@@ -73,7 +73,7 @@ class ElementActions
         $actions = array_values($actions);
 
         if ($elementQuery->trashed) {
-            usort($actions, fn (ElementActionInterface|ClientAction $a, ElementActionInterface|ClientAction $b) => match (true) {
+            usort($actions, fn (ElementActionInterface|ClientAction $a, ElementActionInterface|ClientAction $b): int => match (true) {
                 $a instanceof Restore => -1,
                 $b instanceof Restore => 1,
                 default => 0,
@@ -200,6 +200,12 @@ class ElementActions
 
             if ($destructive) {
                 $item['variant'] = 'danger';
+            }
+
+            // The index shows the selected elements' deletion blockers first,
+            // as the edit page's Delete action does
+            if ($action instanceof Delete) {
+                $item['deletionBlockers'] = true;
             }
 
             if (! $action::supportsBulk()) {

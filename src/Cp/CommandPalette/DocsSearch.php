@@ -85,7 +85,7 @@ readonly class DocsSearch
      */
     private function fetch(string $query, array $versions, string $cacheKey): array
     {
-        $responses = Http::pool(fn (Pool $pool) => array_map(
+        $responses = Http::pool(fn (Pool $pool): array => array_map(
             fn (string $product, int $version) => $pool
                 ->as($product)
                 ->acceptJson()

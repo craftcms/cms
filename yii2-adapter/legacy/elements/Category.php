@@ -28,6 +28,7 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
@@ -973,6 +974,18 @@ class Category extends Element
         ];
 
         if ($this->structureId) {
+            // Use the category’s current position, which changes if its descendants were deleted first
+            $node = StructureElementModel::query()
+                ->where('structureId', $this->structureId)
+                ->where('elementId', $this->id)
+                ->first();
+
+            if ($node) {
+                $this->lft = $node->lft;
+                $this->rgt = $node->rgt;
+                $this->level = $node->level;
+            }
+
             // Remember the parent ID, in case the category needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)

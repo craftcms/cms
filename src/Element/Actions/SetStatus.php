@@ -47,7 +47,7 @@ class SetStatus extends ElementAction
 
     public function getTriggerHtml(): ?string
     {
-        HtmlStack::jsWithVars(fn ($type) => <<<JS
+        HtmlStack::jsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

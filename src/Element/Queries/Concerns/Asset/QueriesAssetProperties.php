@@ -86,7 +86,7 @@ trait QueriesAssetProperties
 
     protected function initQueriesAssetProperties(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             static::applyUploaderId($assetQuery, $assetQuery->uploaderId);
             static::applyFilename($assetQuery, $assetQuery->filename);
             static::applyKind($assetQuery, $assetQuery->kind);
@@ -119,7 +119,7 @@ trait QueriesAssetProperties
 
         // Files with a kind’s extensions count as that kind too, so excluding the kind excludes them as well.
         if ($param->operator === QueryParam::NOT) {
-            $query->where(function (Builder $query) use ($value, $param, $kinds) {
+            $query->where(function (Builder $query) use ($value, $param, $kinds): void {
                 $query->whereParam('assets.kind', $value);
 
                 foreach ($param->values as $kind) {
@@ -132,9 +132,9 @@ trait QueriesAssetProperties
             return;
         }
 
-        $query->where(function (Builder $query) use ($param, $kinds) {
+        $query->where(function (Builder $query) use ($param, $kinds): void {
             foreach ($param->values as $kind) {
-                $query->where(function (Builder $query) use ($kind, $kinds) {
+                $query->where(function (Builder $query) use ($kind, $kinds): void {
                     // The kind is already parsed, so keep whereParam() from splitting its commas or reading it as an operator.
                     $query->whereParam('assets.kind', [QueryParam::OR, $kind]);
 

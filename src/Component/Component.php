@@ -207,7 +207,7 @@ abstract class Component implements Arrayable, ArrayableInterface, ArrayAccess, 
     {
         static::$macrosByClass = array_filter(
             static::$macrosByClass,
-            fn (string $class) => ! is_a($class, static::class, true),
+            fn (string $class): bool => ! is_a($class, static::class, true),
             ARRAY_FILTER_USE_KEY,
         );
 

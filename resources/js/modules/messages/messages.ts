@@ -14,14 +14,17 @@
 
 import {t} from '@craftcms/ui/utilities/translate';
 import {Notification} from './notification';
+import {MESSAGE_ICONS, type MessageType} from './message-types';
 
-export type MessageType = 'notice' | 'success' | 'error';
+export type {MessageType};
 
 export interface MessageSettings {
   icon?: string;
   iconLabel?: string;
   details?: string | HTMLElement;
   persist?: boolean;
+  /** Whether it's announced when it appears. Defaults to `true`. */
+  announce?: boolean;
   /** The server-assigned id. JSON responses pass it here so the legacy `displaySuccess(message, settings)` idiom dedupes too. */
   id?: string;
   [key: string]: unknown;
@@ -47,6 +50,14 @@ export interface CpNotification {
   closeButton: HTMLElement | null;
   close(): void;
   on(event: string, handler: () => void): void;
+  /** Replaces the message shown as its title, where it can, announcing it unless told not to. */
+  updateMessage?(message: string, options?: {announce?: boolean}): void;
+  /** Announces `text` to screen readers, where it can, saying where to act with `action`. */
+  announce?(text: string, options?: {action?: boolean}): void;
+  /** Stops counting it as waiting for a choice, where it can. */
+  doneWaiting?(): void;
+  /** Makes it another type, where it can, such as a failed upload an error. */
+  setType?(type: MessageType): Promise<void>;
 }
 
 type DisplayNotification = (
@@ -61,12 +72,6 @@ const CARRY_STORAGE_KEY = 'Craft-messages.carry';
 const SEEN_TTL = 24 * 60 * 60 * 1000;
 const SEEN_LIMIT = 200;
 const CARRY_WINDOW = 3000;
-
-const DEFAULT_ICONS: Record<MessageType, [string, string]> = {
-  notice: ['info', 'Notice'],
-  success: ['circle-check', 'Success'],
-  error: ['alert', 'Error'],
-};
 
 const outlets = new Map<string, MessageOutlet[]>();
 const visible = new Set<{
@@ -156,7 +161,7 @@ function renderDefault(message: CpMessage): CpNotification | null {
     return duplicate;
   }
 
-  const [icon, iconLabel] = DEFAULT_ICONS[message.type] ?? DEFAULT_ICONS.notice;
+  const [icon, iconLabel] = MESSAGE_ICONS[message.type] ?? MESSAGE_ICONS.notice;
   const instance = new Notification(message.type, message.message, {
     icon,
     iconLabel: t(iconLabel),

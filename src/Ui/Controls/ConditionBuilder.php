@@ -102,8 +102,8 @@ class ConditionBuilder extends Control
         return $this->conditionClass;
     }
 
-    /** @param class-string<ElementInterface> $elementType */
-    public function elementType(string $elementType): static
+    /** @param class-string<ElementInterface>|null $elementType */
+    public function elementType(?string $elementType): static
     {
         $this->elementType = $elementType;
 

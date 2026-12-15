@@ -20,7 +20,7 @@ class AssetServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        Event::listen(function (TransformGenerated $event) {
+        Event::listen(function (TransformGenerated $event): void {
             // Wildcard listeners don’t count, so tools that listen to every event don’t trigger the deprecation
             if (isset(Event::getRawListeners()[AfterGenerateTransform::class])) {
                 Deprecator::log(AfterGenerateTransform::class, '`'.AfterGenerateTransform::class.'` is deprecated. Listen to `'.TransformGenerated::class.'` instead.');

@@ -6,6 +6,8 @@ namespace CraftCms\Cms\Auth\OAuthServer\Http\Controllers;
 
 use CraftCms\Cms\Auth\OAuthServer\Http\Responses\AuthorizationView;
 use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
+use CraftCms\Cms\Support\Arr;
+use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
@@ -13,9 +15,11 @@ use Illuminate\Support\Facades\Date;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
+use Laravel\Passport\Exceptions\OAuthServerException;
 use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthorizationController;
 use Laravel\Passport\Http\Responses\SimpleViewResponse;
 use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequestInterface;
 use LogicException;
 use Override;
@@ -58,6 +62,32 @@ class AuthorizationController extends PassportAuthorizationController
             psrResponse: $psrResponse,
             viewResponse: new SimpleViewResponse($view(...)),
         );
+    }
+
+    /**
+     * Denies the request when the user doesn’t have the resource’s permissions. Passport parses the requested scopes
+     * once the user has signed in, before it shows the consent screen or reuses an earlier approval.
+     */
+    #[Override]
+    protected function parseScopes(AuthorizationRequestInterface $authRequest): array
+    {
+        $resource = $this->resources->forRequest(request());
+        $user = $this->guard->user();
+
+        if ($resource && $user instanceof CraftUser && ! $resource->allows($user)) {
+            $exception = LeagueException::accessDenied(
+                'This user is not permitted to access this resource.',
+                $authRequest->getRedirectUri() ?? Arr::wrap($authRequest->getClient()->getRedirectUri())[0],
+            );
+            $exception->setPayload([
+                'state' => $authRequest->getState(),
+                ...$exception->getPayload(),
+            ]);
+
+            throw new OAuthServerException($exception, $authRequest->getGrantTypeId() === 'implicit');
+        }
+
+        return parent::parseScopes($authRequest);
     }
 
     /**

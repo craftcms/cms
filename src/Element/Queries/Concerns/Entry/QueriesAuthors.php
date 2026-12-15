@@ -52,7 +52,7 @@ trait QueriesAuthors
 
     protected function initQueriesAuthors(): void
     {
-        $this->beforeQuery(static function (EntryQuery $query) {
+        $this->beforeQuery(static function (EntryQuery $query): void {
             if ($query->authorGroupId === []) {
                 throw new QueryAbortedException;
             }
@@ -226,7 +226,7 @@ trait QueriesAuthors
             $value = $group;
         }
 
-        if (Query::normalizeParam($value, fn ($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Query::normalizeParam($value, fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $values = QueryParam::toArray($value);

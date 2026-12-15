@@ -637,6 +637,10 @@ class Gql
 
         if ($includeMutations) {
             array_map($collect, $components['mutations']);
+
+            // Users can change their own addresses, and those of users they can edit
+            $scope[] = 'addresses.all:save';
+            $scope[] = 'addresses.all:delete';
         }
 
         $scope[] = 'directive:parseRefs';
@@ -981,7 +985,7 @@ class Gql
     {
         return $this->_createSchemaQuery()
             ->get()
-            ->map(fn (object $result) => new GqlSchema((array) $result))
+            ->map(fn (object $result): GqlSchema => new GqlSchema((array) $result))
             ->all();
     }
 
@@ -1212,7 +1216,7 @@ class Gql
                 $cacheKey .= "::$user->id::".$this->userPermissionsHash($user);
 
                 // Field layout user conditions are commonly based on the user’s groups as well
-                $groupIds = array_map(fn (UserGroup $group) => $group->id, $user->getGroups());
+                $groupIds = array_map(fn (UserGroup $group): ?int => $group->id, $user->getGroups());
                 sort($groupIds);
                 $cacheKey .= '::'.implode(',', $groupIds);
             }
@@ -1262,14 +1266,14 @@ class Gql
     {
         $queries = $this->queryDefinitions();
 
-        TypeLoader::registerType('Query', fn () => call_user_func(Query::class.'::getType', $queries));
+        TypeLoader::registerType('Query', fn (): \GraphQL\Type\Definition\ObjectType => call_user_func(Query::class.'::getType', $queries));
     }
 
     private function _registerGqlMutations(): void
     {
         $mutations = $this->mutationDefinitions();
 
-        TypeLoader::registerType('Mutation', fn () => call_user_func(Mutation::class.'::getType', $mutations));
+        TypeLoader::registerType('Mutation', fn (): \GraphQL\Type\Definition\ObjectType => call_user_func(Mutation::class.'::getType', $mutations));
     }
 
     /**
@@ -1462,7 +1466,7 @@ class Gql
         usort($fields, fn (
             ElementContainerFieldInterface $a,
             ElementContainerFieldInterface $b,
-        ) => $a::displayName() <=> $b::displayName());
+        ): int => $a::displayName() <=> $b::displayName());
 
         foreach ($fields as $field) {
             $name = t($field->name, category: 'site');

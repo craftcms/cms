@@ -35,7 +35,7 @@ class TableRow extends ObjectType
 
         /** @var array<string, TableColumn> $columns */
         $columns = $this->config['columns'] ?? [];
-        $column = $columns[$fieldName] ?? Arr::first($columns, fn (array $column) => ($column['handle'] ?? null) === $fieldName);
+        $column = $columns[$fieldName] ?? Arr::first($columns, fn (array $column): bool => ($column['handle'] ?? null) === $fieldName);
         $cell = $column !== null ? app(TableCellTypes::class)->create($column) : null;
 
         // Relation cells return only the elements the schema allows

@@ -13,6 +13,7 @@ use Mcp\Capability\Registry;
 use Mcp\Capability\Registry\ReferenceHandler;
 use Mcp\Capability\Registry\ToolReference;
 use Mcp\Schema\JsonRpc\Error;
+use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Handler\Request\CallToolHandler;
@@ -87,7 +88,7 @@ class McpTools
         }
 
         $response = Context::scope(
-            fn () => $this->handler()->handle(
+            fn (): Response|Error => $this->handler()->handle(
                 new CallToolRequest($reference->tool->name, $arguments)->withId(1),
                 new Session(new InMemorySessionStore),
             ),

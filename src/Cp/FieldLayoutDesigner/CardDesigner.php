@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Singleton;
 use Throwable;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\currentUserElement;
 use function CraftCms\Cms\t;
@@ -70,7 +71,7 @@ class CardDesigner
         }
 
         // sort the remaining attributes alphabetically, by label
-        usort($remainingOptions, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($remainingOptions, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         // js is initiated via Craft.FieldLayoutDesigner
         $showThumb = $fieldLayout->type::hasThumbs() || $fieldLayout->hasThumbField();
@@ -151,7 +152,7 @@ class CardDesigner
 
         if (! empty(array_filter($labels))) {
             $bodyHtml .= Html::ul()
-                ->items(...array_map(fn ($label) => Html::li($label)->encode(false), $labels))
+                ->items(...array_map(fn ($label): Li => Html::li($label)->encode(false), $labels))
                 ->class('flex', 'gap-xs')
                 // Hidden in the browser while the owner's Show the Status field setting is off.
                 ->attribute('data-cvd-status', true)
@@ -336,14 +337,14 @@ class CardDesigner
 
         $options = array_values($this->thumbOptions($fieldLayout));
         $iconSources = array_column(array_filter($options, fn (array $option) => $option['icon'] ?? false), 'value');
-        $options = array_map(fn (array $option) => ['label' => $option['label'], 'value' => $option['value']], $options);
+        $options = array_map(fn (array $option): array => ['label' => $option['label'], 'value' => $option['value']], $options);
 
         // Entries can show their entry type’s icon. The card view designer only keeps the option while an icon is selected.
         $iconOption = $fieldLayout->type === Entry::class
             ? ['label' => t('Entry type icon'), 'value' => FieldLayout::ENTRY_TYPE_ICON_THUMB_SOURCE]
             : null;
         $options = array_filter([...$options, $iconOption]);
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         // radio button switch that lets you choose whether the thumb alignment should be start or end
         $orientation = I18N::getLocale()->getOrientation();

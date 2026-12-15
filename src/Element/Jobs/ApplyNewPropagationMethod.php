@@ -87,7 +87,7 @@ class ApplyNewPropagationMethod extends BatchedJob
         // See what sites the element should exist in going forward
         /** @var ElementInterface $item */
         $newSiteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($item),
         );
 
@@ -125,7 +125,7 @@ class ApplyNewPropagationMethod extends BatchedJob
 
         // Remove their URIs so the duplicated elements can retain them w/out needing to increment them
         DB::table(Table::ELEMENTS_SITES)
-            ->whereIn('id', array_map(fn (ElementInterface $element) => $element->siteSettingsId, $otherSiteElements))
+            ->whereIn('id', array_map(fn (ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements))
             ->update(['uri' => null]);
 
         // Duplicate those elements so their content can live on
@@ -186,7 +186,7 @@ class ApplyNewPropagationMethod extends BatchedJob
 
             // This may support more than just the site it was saved in
             $newElementSiteIds = array_map(
-                fn (array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo): int => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($newElement),
             );
 
