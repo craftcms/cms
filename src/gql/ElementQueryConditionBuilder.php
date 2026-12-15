@@ -691,7 +691,8 @@ class ElementQueryConditionBuilder extends Component
 
             // Check if we can just flag an existing plan to load the count as well
             foreach ($plans as $plan) {
-                if ($plan->handle === $countedHandle) {
+                // Plans from entry type fragments have the entry type's prefix
+                if ($plan->handle === $countedHandle || str_ends_with((string)$plan->handle, ":$countedHandle")) {
                     $plan->count = true;
                     $foundPlan = true;
                 }
@@ -724,8 +725,9 @@ class ElementQueryConditionBuilder extends Component
     /**
      * Prefixes the custom field plans built within a fragment with the fragment entity's eager-loading prefix.
      *
-     * Element attributes such as `drafts` and plans that are already prefixed don't take the prefix. Plans for attributes that the entity's field layout
-     * overrides with a field that can't be eager-loaded are dropped.
+     * If the entity has a field layout, only plans for its eager-loadable fields take the prefix, so element attributes
+     * such as `drafts` and other built-in handles such as `authors` don't. Plans for handles that the layout gives to a
+     * field that can't be eager-loaded are dropped. Plans that are already prefixed are left alone.
      *
      * @param EagerLoadPlan[] $plans
      * @return EagerLoadPlan[]
@@ -738,10 +740,8 @@ class ElementQueryConditionBuilder extends Component
                 continue;
             }
 
-            if ($this->_isAdditionalEagerLoadableNode((string)$plan->handle, $parentField)) {
-                $layoutField = $fragmentEntity instanceof FieldLayoutProviderInterface
-                    ? $fragmentEntity->getFieldLayout()->getFieldByHandle((string)$plan->handle)
-                    : null;
+            if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
+                $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle((string)$plan->handle);
 
                 if (!$layoutField) {
                     continue;
@@ -751,6 +751,8 @@ class ElementQueryConditionBuilder extends Component
                     unset($plans[$i]);
                     continue;
                 }
+            } elseif ($this->_isAdditionalEagerLoadableNode((string)$plan->handle, $parentField)) {
+                continue;
             }
 
             $newHandle = StringHelper::removeLeft($fragmentEntity->getEagerLoadingPrefix() . ':' . $plan->handle, ':');

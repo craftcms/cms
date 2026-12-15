@@ -433,6 +433,25 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     ]),
                 ],
             ],
+            'count of a field selected in a root fragment' => [
+                '{ entry { _count(field: "drafts") ... on custom_Entry { drafts { id } }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count of a built-in handle in a root fragment' => [
+                '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
+                [],
+                [new EagerLoadPlan(['handle' => 'authors', 'alias' => 'authors', 'count' => true, 'siteIds' => []])],
+            ],
+            'count of a built-in handle in a Matrix fragment' => [
+                '{ entry { blocks { ... on plain_Entry { _count(field: "owner") }}}}',
+                [new EagerLoadPlan(['handle' => 'owner', 'alias' => 'owner', 'count' => true, 'siteIds' => []])],
+            ],
             'field with a layout handle that matches another field’s global handle in a root fragment' => [
                 '{ entry { ... on collision_Entry { blocks }}}',
                 [],
