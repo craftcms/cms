@@ -74,7 +74,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
             return;
         }
 
-        $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid) => Fields::getFieldByUid($uid)->id ?? null);
+        $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid): int|string|null => Fields::getFieldByUid($uid)->id ?? null);
 
         if ($fieldIds === null) {
             return;

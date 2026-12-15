@@ -53,7 +53,7 @@ class RepairSectionStructureCommand extends RepairCommand implements PromptsForM
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'handle' => fn () => select(
+            'handle' => fn (): int|string => select(
                 label: 'Select a section',
                 options: app(Sections::class)->getAllSections()
                     ->filter(fn (Section $section): bool => $section->type === SectionType::Structure)

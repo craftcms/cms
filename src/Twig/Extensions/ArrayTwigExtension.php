@@ -412,7 +412,7 @@ class ArrayTwigExtension extends AbstractExtension
                 if ($prop instanceof Closure) {
                     $comparison[0] = fn (array $a, array $b) => $prop($a['item'], $b['item']);
                 } else {
-                    $readers[$i] = self::checkToString($env, self::sandboxKey($env, true, $prop, 'multisort') ?? fn (mixed $item) => $item);
+                    $readers[$i] = self::checkToString($env, self::sandboxKey($env, true, $prop, 'multisort') ?? fn (mixed $item): mixed => $item);
                     $comparison[0] = "values.$i";
                 }
 
@@ -422,7 +422,7 @@ class ArrayTwigExtension extends AbstractExtension
             return collect($array)
                 ->map(fn (mixed $item): array => ['item' => $item, 'values' => array_map(fn (Closure $read) => $read($item), $readers)])
                 ->sortBy($comparisons, collect($sortFlag)->sum())
-                ->map(fn (array $row) => $row['item'])
+                ->map(fn (array $row): mixed => $row['item'])
                 ->all();
         }
 

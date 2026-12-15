@@ -421,7 +421,7 @@ trait Eagerloadable
     private static function _mapCurrentRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::ELEMENTS, 're')
             ->join(Table::REVISIONS.' as r', 'r.id', '=', 're.revisionId')
@@ -451,7 +451,7 @@ trait Eagerloadable
     private static function _mapDrafts(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::DRAFTS, 'd')
             ->join(Table::ELEMENTS.' as e', 'e.draftId', '=', 'd.id')
@@ -479,7 +479,7 @@ trait Eagerloadable
     private static function _mapRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::REVISIONS, 'r')
             ->join(Table::ELEMENTS.' as e', 'e.revisionId', '=', 'r.id')
@@ -507,7 +507,7 @@ trait Eagerloadable
     private static function _mapDraftCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::ELEMENTS, 'e')
             ->join(Table::DRAFTS.' as d', 'd.id', '=', 'e.draftId')
@@ -535,7 +535,7 @@ trait Eagerloadable
     private static function _mapRevisionCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::ELEMENTS, 'e')
             ->join(Table::REVISIONS.' as r', 'r.id', '=', 'e.revisionId')

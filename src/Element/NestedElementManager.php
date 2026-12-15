@@ -248,7 +248,7 @@ class NestedElementManager extends Component
         /** @var Site[] $allSites */
         $allSites = Sites::getAllSites()->keyBy('id')->all();
         $ownerSiteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($owner),
         );
         $siteIds = [];
@@ -1004,7 +1004,7 @@ class NestedElementManager extends Component
                 )
             ) {
                 $ownerSiteIds = array_map(
-                    fn (array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo): int => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($owner),
                 );
                 $fieldSiteIds = $this->getSupportedSiteIds($owner);
@@ -1297,7 +1297,7 @@ class NestedElementManager extends Component
 
         if ($checkOtherSites && $this->propagationMethod !== PropagationMethod::All) {
             $targetSiteIds = array_map(
-                fn (array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo): int => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($target),
             );
             $fieldSiteIds = $this->getSupportedSiteIds($target);
@@ -1384,7 +1384,7 @@ class NestedElementManager extends Component
     private function createRevisions(ElementInterface $canonical, ElementInterface $revision): void
     {
         $siteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($canonical),
         );
 

@@ -140,11 +140,11 @@ abstract class RepairCommand extends Command
                         // Make sure that the element has at least one site in common with the parent
                         $parentElement = $ancestors[$newLevel - 2];
                         $elementSites = array_map(
-                            fn (array $siteInfo) => $siteInfo['siteId'],
+                            fn (array $siteInfo): int => $siteInfo['siteId'],
                             ElementHelper::supportedSitesForElement($element),
                         );
                         $parentSites = array_map(
-                            fn (array $siteInfo) => $siteInfo['siteId'],
+                            fn (array $siteInfo): int => $siteInfo['siteId'],
                             ElementHelper::supportedSitesForElement($parentElement),
                         );
 

@@ -175,7 +175,7 @@ class UserPermissions
                 ->join(Table::USERPERMISSIONS_USERGROUPS.' as p_g', 'p_g.permissionId', 'p.id')
                 ->where('p_g.groupId', $groupId)
                 ->pluck('p.name')
-                ->pipe(fn (Collection $permissions) => collect($this->canonicalPermissionNames($permissions->all()))),
+                ->pipe(fn (Collection $permissions): Collection => collect($this->canonicalPermissionNames($permissions->all()))),
         );
     }
 
@@ -318,7 +318,7 @@ class UserPermissions
         return $this->permissionsByUserId->getOrPut(
             $userId,
             // Canonicalized together, so the list of all permissions is only built once
-            fn () => collect($this->canonicalPermissionNames($this->storedPermissionsByUserId($userId))),
+            fn (): Collection => collect($this->canonicalPermissionNames($this->storedPermissionsByUserId($userId))),
         );
     }
 

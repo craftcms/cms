@@ -52,7 +52,7 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        $siteIds = Collection::make($this->paramIds(Table::SITEGROUPS, fn (string $uid) => SiteGroups::getGroupByUid($uid)->id ?? null) ?? [])
+        $siteIds = Collection::make($this->paramIds(Table::SITEGROUPS, fn (string $uid): ?int => SiteGroups::getGroupByUid($uid)->id ?? null) ?? [])
             ->map(fn (int $groupId) => Sites::getEditableSitesByGroupId($groupId))
             ->flatten(1)
             ->map(fn (Site $site): ?int => $site->id)

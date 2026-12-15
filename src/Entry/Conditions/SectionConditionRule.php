@@ -97,7 +97,7 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
     /** @return int[]|null */
     private function sectionIds(): ?array
     {
-        return $this->paramIds(Table::SECTIONS, fn ($uid) => Sections::getSectionByUid($uid)->id ?? null);
+        return $this->paramIds(Table::SECTIONS, fn ($uid): ?int => Sections::getSectionByUid($uid)->id ?? null);
     }
 
     public function matchElement(ElementInterface $element): bool

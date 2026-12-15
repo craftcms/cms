@@ -80,7 +80,7 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     /** @return int[]|null */
     private function typeIds(): ?array
     {
-        return $this->paramIds(Table::ENTRYTYPES, fn ($uid) => EntryTypes::getEntryTypeByUid($uid)->id ?? null);
+        return $this->paramIds(Table::ENTRYTYPES, fn ($uid): ?int => EntryTypes::getEntryTypeByUid($uid)->id ?? null);
     }
 
     public function matchElement(ElementInterface $element): bool

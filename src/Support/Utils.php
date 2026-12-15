@@ -48,7 +48,7 @@ class Utils
     public static function getPublicAttributes(object|string $target, ?Closure $filter = null): array
     {
         return self::getPublicReflectionProperties($target, $filter)
-            ->map(fn (ReflectionProperty $property) => $property->getName())
+            ->map(fn (ReflectionProperty $property): string => $property->getName())
             ->all();
     }
 }

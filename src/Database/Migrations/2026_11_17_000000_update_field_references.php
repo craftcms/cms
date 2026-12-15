@@ -8,6 +8,7 @@ use CraftCms\Cms\Field\Contracts\TracksReferencesFieldInterface;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use Illuminate\Database\Migrations\Migration;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Support\Collection;
 
 /**
@@ -20,12 +21,12 @@ return new class extends Migration
     {
         app(Fields::class)->getAllLayouts()
             ->filter(fn (FieldLayout $layout): bool => $layout->type && is_subclass_of($layout->type, ElementInterface::class))
-            ->filter(fn (FieldLayout $layout) => array_any(
+            ->filter(fn (FieldLayout $layout): bool => array_any(
                 $layout->getCustomFields(),
                 fn ($field): bool => $field instanceof TracksReferencesFieldInterface,
             ))
             ->groupBy('type')
-            ->each(fn (Collection $layouts, string $type) => dispatch(new UpdateFieldReferences(
+            ->each(fn (Collection $layouts, string $type): PendingDispatch => dispatch(new UpdateFieldReferences(
                 $type,
                 $layouts->pluck('id')->all(),
             )));

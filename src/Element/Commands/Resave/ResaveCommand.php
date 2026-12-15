@@ -280,7 +280,7 @@ abstract class ResaveCommand extends Command
             dispatch(new ResaveElementsJob(
                 elementType: $elementType,
                 criteria: $criteria,
-                withFields: array_map(fn (FieldInterface $field) => $field->handle, $this->resolvedWithFields),
+                withFields: array_map(fn (FieldInterface $field): ?string => $field->handle, $this->resolvedWithFields),
                 updateSearchIndex: (bool) $this->option('update-search-index'),
                 set: $this->option('set'),
                 to: $this->option('to'),

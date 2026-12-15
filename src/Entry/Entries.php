@@ -125,7 +125,7 @@ class Entries
                 ->all();
 
             /** @var array<string,Entry> $fetchedEntries */
-            $fetchedEntries = Arr::keyBy($fetchedEntries, fn (Entry $entry) => $entry->getSection()->handle);
+            $fetchedEntries = Arr::keyBy($fetchedEntries, fn (Entry $entry): ?string => $entry->getSection()->handle);
 
             foreach ($fetchSectionHandles as $handle) {
                 if (isset($fetchedEntries[$handle])) {

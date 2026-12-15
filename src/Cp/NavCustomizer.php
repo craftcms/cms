@@ -144,7 +144,7 @@ class NavCustomizer
     public function summarize(array $customization): string
     {
         $counts = collect($customization['items'] ?? [])
-            ->map(fn (array $item) => match (true) {
+            ->map(fn (array $item): ?string => match (true) {
                 isset($item['type']) => 'added',
                 ! empty($item['hidden']) => 'hidden',
                 isset($item['hidden']) => 'shown',

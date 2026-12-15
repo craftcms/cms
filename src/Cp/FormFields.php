@@ -462,7 +462,7 @@ readonly class FormFields
         $rawOptions = is_iterable($rawOptions) ? $rawOptions : [$rawOptions];
 
         $options = collect($rawOptions)
-            ->map(fn ($option, $key) => is_array($option) ? $option : [
+            ->map(fn ($option, $key): array => is_array($option) ? $option : [
                 'label' => $option,
                 'value' => $key,
             ])

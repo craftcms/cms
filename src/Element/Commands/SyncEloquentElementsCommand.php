@@ -72,7 +72,7 @@ class SyncEloquentElementsCommand extends Command
                             continue;
                         }
 
-                        if (EloquentElement::syncing($model, fn () => $elements->saveElement($elementType::fromModel($model), runValidation: false))) {
+                        if (EloquentElement::syncing($model, fn (): bool => $elements->saveElement($elementType::fromModel($model), runValidation: false))) {
                             $created++;
                         } else {
                             $failed++;
@@ -87,14 +87,14 @@ class SyncEloquentElementsCommand extends Command
                     // A model soft-deleted or restored without events, by a query builder. Kept models stay live
                     // while their element is in the trash, so only elements that soft-delete their model are restored.
                     if ($modelTrashed && ! $elementTrashed) {
-                        if (EloquentElement::syncing($model, fn () => $elements->deleteElement($elementType::fromModel($model)))) {
+                        if (EloquentElement::syncing($model, fn (): bool => $elements->deleteElement($elementType::fromModel($model)))) {
                             $trashed++;
                         } else {
                             $failed++;
                             $this->components->warn(sprintf('Couldn’t trash %s %d, whose model was soft-deleted.', $elementType::lowerDisplayName(), $elementId));
                         }
                     } elseif (! $modelTrashed && $elementTrashed && $elementType::trashBehavior() === ModelTrashBehavior::SoftDelete) {
-                        if (EloquentElement::syncing($model, fn () => $elements->restoreElement($elementType::fromModel($model)))) {
+                        if (EloquentElement::syncing($model, fn (): bool => $elements->restoreElement($elementType::fromModel($model)))) {
                             $restored++;
                         } else {
                             $failed++;

@@ -10,6 +10,7 @@ use CraftCms\Cms\Dashboard\Contracts\WidgetInterface;
 use CraftCms\Cms\Dashboard\CustomWidgets;
 use CraftCms\Cms\Dashboard\Dashboard;
 use CraftCms\Cms\Dashboard\Data\CustomWidgetDefinition;
+use CraftCms\Cms\Dashboard\Data\WidgetData;
 use CraftCms\Cms\Dashboard\Data\WidgetTypeData;
 use CraftCms\Cms\Dashboard\Widgets\Custom;
 use CraftCms\Cms\Dashboard\WidgetTypes;
@@ -88,7 +89,7 @@ readonly class DashboardController
             }
         }
 
-        $widgetTypeInfo = $widgetTypeInfo->sortBy(fn (array $info) => $info['name']);
+        $widgetTypeInfo = $widgetTypeInfo->sortBy(fn (array $info): mixed => $info['name']);
 
         return Inertia::render('Dashboard', [
             'title' => t('Dashboard'),
@@ -97,8 +98,8 @@ readonly class DashboardController
             ],
             // Skip widgets the user is no longer allowed to use
             'widgets' => fn () => $widgets
-                ->filter(fn (WidgetInterface $widget) => $this->canUseWidget($widget))
-                ->map(fn (WidgetInterface $widget) => $this->getWidgetData($widget))
+                ->filter(fn (WidgetInterface $widget): bool => $this->canUseWidget($widget))
+                ->map(fn (WidgetInterface $widget): WidgetData|false => $this->getWidgetData($widget))
                 ->filter()
                 ->values(),
             'widgetTypes' => $widgetTypeInfo->map(fn (array $info): WidgetTypeData => new WidgetTypeData(...$info)),

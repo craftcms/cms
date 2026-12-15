@@ -601,7 +601,7 @@ class CpScreenResponse implements Responsable
     public function toolbarTemplate(string $template, array $variables = []): self
     {
         return $this->toolbarHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -660,7 +660,7 @@ class CpScreenResponse implements Responsable
     public function additionalButtonsTemplate(string $template, array $variables = []): self
     {
         return $this->additionalButtonsHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -681,7 +681,7 @@ class CpScreenResponse implements Responsable
     public function contentTemplate(string $template, array $variables = []): self
     {
         return $this->contentHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -732,7 +732,7 @@ class CpScreenResponse implements Responsable
     public function metaSidebarTemplate(string $template, array $variables = []): self
     {
         return $this->metaSidebarHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -753,7 +753,7 @@ class CpScreenResponse implements Responsable
     public function pageSidebarTemplate(string $template, array $variables = []): self
     {
         return $this->pageSidebarHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -774,7 +774,7 @@ class CpScreenResponse implements Responsable
     public function noticeTemplate(string $template, array $variables = []): self
     {
         return $this->noticeHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -795,7 +795,7 @@ class CpScreenResponse implements Responsable
     public function errorSummaryTemplate(string $template, array $variables = []): self
     {
         return $this->errorSummary(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp),
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp),
         );
     }
 
@@ -868,7 +868,7 @@ class CpScreenResponse implements Responsable
         $extraToolbarItems = ! is_string($this->toolbarHtml) && is_callable($this->toolbarHtml) ? call_user_func($this->toolbarHtml) : $this->toolbarHtml;
         $notice = $this->noticeHtml ? InputNamespace::namespaceInputs($this->noticeHtml, $namespace) : null;
 
-        $tabs = count($this->tabs) > 1 ? InputNamespace::namespaceInputs(fn () => template('_includes/tabs', [
+        $tabs = count($this->tabs) > 1 ? InputNamespace::namespaceInputs(fn (): string => template('_includes/tabs', [
             'tabs' => $this->tabs,
         ], templateMode: TemplateMode::Cp), $namespace) : null;
 

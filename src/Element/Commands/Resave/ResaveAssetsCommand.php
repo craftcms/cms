@@ -43,7 +43,7 @@ class ResaveAssetsCommand extends ResaveCommand
 
         if (! empty($withFields)) {
             $handles = $volumes->getAllVolumes()
-                ->filter(fn (Volume $volume) => $this->hasTheFields($volume->getFieldLayout()))
+                ->filter(fn (Volume $volume): bool => $this->hasTheFields($volume->getFieldLayout()))
                 ->map(fn (Volume $volume): ?string => $volume->handle)
                 ->all();
 

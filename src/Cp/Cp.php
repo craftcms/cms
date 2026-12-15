@@ -89,7 +89,7 @@ readonly class Cp
         $fingerprint = self::stableDataFingerprint();
 
         return collect(self::stableData())
-            ->map(fn (Closure $resolve, string $key) => Inertia::once(fn () => self::stableValues()[$key])
+            ->map(fn (Closure $resolve, string $key) => Inertia::once(fn (): mixed => self::stableValues()[$key])
                 ->as("craft.general.$key.$fingerprint"))
             ->merge(self::requestData())
             ->all();

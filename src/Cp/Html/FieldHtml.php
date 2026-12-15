@@ -54,7 +54,7 @@ readonly class FieldHtml
         /** @var FieldLayout[][] $layoutsByType */
         $layoutsByType = $layouts
             ->keyBy('uid')
-            ->groupBy(fn (FieldLayout $layout) => $layout->type ?? '__UNKNOWN__', preserveKeys: true)
+            ->groupBy(fn (FieldLayout $layout): string => $layout->type ?? '__UNKNOWN__', preserveKeys: true)
             ->map->all()
             ->all();
 
@@ -129,7 +129,7 @@ readonly class FieldHtml
             ]);
         }
 
-        $items = array_map(fn ($item) => Html::li($item)->encode(false), $items);
+        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->render();
     }

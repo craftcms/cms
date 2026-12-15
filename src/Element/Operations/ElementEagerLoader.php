@@ -185,7 +185,7 @@ readonly class ElementEagerLoader
         }
 
         $elementsBySite = $elements
-            ->groupBy(fn (ElementInterface $element) => $element->siteId)
+            ->groupBy(fn (ElementInterface $element): ?int => $element->siteId)
             ->map(fn (Collection $elements) => $elements->all())
             ->all();
 
@@ -497,7 +497,7 @@ readonly class ElementEagerLoader
                         // Put the combined elements back in the order they were mapped in
                         asort($loadedPositions[$i]);
                         $combinedElements = $loadedElements[$i];
-                        $loadedElements[$i] = array_map(fn (int $key) => $combinedElements[$key], array_keys($loadedPositions[$i]));
+                        $loadedElements[$i] = array_map(fn (int $key): ElementInterface => $combinedElements[$key], array_keys($loadedPositions[$i]));
 
                         if ($combinedReverse) {
                             $loadedElements[$i] = array_reverse($loadedElements[$i]);

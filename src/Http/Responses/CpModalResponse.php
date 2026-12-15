@@ -152,7 +152,7 @@ class CpModalResponse implements Responsable
     public function contentTemplate(string $template, array $variables = []): self
     {
         return $this->contentHtml(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 
@@ -173,7 +173,7 @@ class CpModalResponse implements Responsable
     public function errorSummaryTemplate(string $template, array $variables = []): self
     {
         return $this->errorSummary(
-            fn () => template($template, $variables, templateMode: TemplateMode::Cp)
+            fn (): string => template($template, $variables, templateMode: TemplateMode::Cp)
         );
     }
 

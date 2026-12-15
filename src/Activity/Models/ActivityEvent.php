@@ -61,7 +61,7 @@ class ActivityEvent extends BaseModel
     /** @return Attribute<array<string, array<string, int|string>>, never> */
     protected function snapshots(): Attribute
     {
-        return Attribute::get(fn () => $this->payload['snapshots']);
+        return Attribute::get(fn (): array => $this->payload['snapshots']);
     }
 
     /** @return Attribute<list<ActivityChange>, never> */
@@ -76,7 +76,7 @@ class ActivityEvent extends BaseModel
     /** @return Attribute<array<string, mixed>, never> */
     protected function data(): Attribute
     {
-        return Attribute::get(fn () => $this->payload['data']);
+        return Attribute::get(fn (): array => $this->payload['data']);
     }
 
     /**

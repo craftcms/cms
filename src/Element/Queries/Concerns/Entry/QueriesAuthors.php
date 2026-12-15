@@ -226,7 +226,7 @@ trait QueriesAuthors
             $value = $group;
         }
 
-        if (Query::normalizeParam($value, fn ($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Query::normalizeParam($value, fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $values = QueryParam::toArray($value);

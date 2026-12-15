@@ -60,7 +60,7 @@ readonly class EnforceLicenses
 
         $consoleUrl = rtrim(Api::craftIdEndpoint(), '/');
         $cartUrl = Uri::of("$consoleUrl/cart/new")
-            ->withQuery(['items' => array_map(fn (array $issue) => $issue[2], $licenseIssues)])
+            ->withQuery(['items' => array_map(fn (array $issue): ?array => $issue[2], $licenseIssues)])
             ->value();
 
         $duration = match ($data['count'] ?? 0) {
@@ -77,7 +77,7 @@ readonly class EnforceLicenses
         };
 
         $response = Inertia::render('licensing/Issues', [
-            'issues' => array_map(fn (array $issue) => $issue[1], $licenseIssues),
+            'issues' => array_map(fn (array $issue): string => $issue[1], $licenseIssues),
             'hash' => $hash,
             'cartUrl' => $cartUrl,
             'duration' => $duration,

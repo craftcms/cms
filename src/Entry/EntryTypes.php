@@ -629,7 +629,7 @@ class EntryTypes
         );
 
         /** @var Collection<int, EntryType> $entryTypes */
-        $entryTypes = $results->map(fn (object $result) => $this->entryTypes()->firstWhere('id',
+        $entryTypes = $results->map(fn (object $result): mixed => $this->entryTypes()->firstWhere('id',
             $result->id))->filter()->values();
 
         $tableData = [];

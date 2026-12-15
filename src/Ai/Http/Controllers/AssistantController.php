@@ -36,6 +36,7 @@ use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Translation\Locale;
 use CraftCms\Cms\Ui\Controls\ElementSelect;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -161,7 +162,7 @@ readonly class AssistantController
 
         if ($firstMessage !== null) {
             // Named by a queued job, so the title model’s request doesn’t hold the reply’s stream open.
-            $response->then(fn () => dispatch(new NameConversation($threadId, $firstMessage)));
+            $response->then(fn (): PendingDispatch => dispatch(new NameConversation($threadId, $firstMessage)));
         }
 
         return $response

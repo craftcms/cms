@@ -60,7 +60,7 @@ class User extends ElementResolver
                 $pairs['usergroups'] = array_filter($pairs['usergroups'] ?? [], fn ($uid): bool => in_array($uid, $availableGroupUids));
             }
 
-            $allowedGroupIds = array_filter(array_map(fn (string $uid) => UserGroups::getGroupByUid($uid)->id ?? null, $pairs['usergroups'] ?? []));
+            $allowedGroupIds = array_filter(array_map(fn (string $uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null, $pairs['usergroups'] ?? []));
 
             $query->groupId = $query->groupId ? array_intersect($allowedGroupIds, (array) $query->groupId) : $allowedGroupIds;
         }

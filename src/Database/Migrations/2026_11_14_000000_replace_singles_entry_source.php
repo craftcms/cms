@@ -62,7 +62,7 @@ return new class extends Migration
             $sources = array_map(fn (array $source): array => [...$source, 'page' => $source['page'] ?? self::DEFAULT_PAGE], $sources);
         }
 
-        $index = array_find_key($sources, fn (array $source) => $this->isSinglesSource($source));
+        $index = array_find_key($sources, fn (array $source): bool => $this->isSinglesSource($source));
 
         if ($index !== null) {
             $singlesSource = $sources[$index];
@@ -279,7 +279,7 @@ return new class extends Migration
 
             foreach ($updated['order'] ?? [] as $parentId => $childIds) {
                 if (is_array($childIds)) {
-                    $updated['order'][$parentId] = array_map(fn (mixed $id) => $id === $oldId ? $newId : $id, $childIds);
+                    $updated['order'][$parentId] = array_map(fn (mixed $id): mixed => $id === $oldId ? $newId : $id, $childIds);
                 }
             }
 

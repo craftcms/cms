@@ -12,6 +12,7 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Enums\PropagationMethod;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Settings\SectionsController;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\DefaultPlacement;
@@ -310,7 +311,7 @@ class SectionEditViewModel extends ViewModel
     {
         return SelectOptions::getObjectTemplateTextExpanderTriggers(
             EntryElement::class,
-            array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $this->section->getEntryTypes()),
+            array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $this->section->getEntryTypes()),
         );
     }
 }

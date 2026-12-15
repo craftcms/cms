@@ -76,7 +76,7 @@ class DatabaseServiceProvider extends ServiceProvider
 
             $this->commit();
         });
-        Connection::macro('driverLabel', fn () => match (true) {
+        Connection::macro('driverLabel', fn (): string => match (true) {
             $this->isMaria() => 'MariaDB',
             $this->isMysql() => 'MySQL',
             $this->isSqlite() => 'SQLite',

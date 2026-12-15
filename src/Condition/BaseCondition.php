@@ -118,7 +118,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     final public function getSelectableConditionRules(): array
     {
         $this->_selectableConditionRules ??= Collection::make($this->selectableConditionRuleTypes())
-            ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
+            ->keyBy(fn ($type): string|false => is_string($type) ? $type : Json::encode($type))
             ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
             ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
             ->all();

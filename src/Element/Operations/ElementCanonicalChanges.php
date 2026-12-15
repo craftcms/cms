@@ -162,7 +162,7 @@ readonly class ElementCanonicalChanges
 
         if ($element->getIsRevision()) {
             $newAttributes['dirtyFields'] = array_map(
-                fn (FieldInterface $field) => $field->handle,
+                fn (FieldInterface $field): ?string => $field->handle,
                 $element->getFieldLayout()?->getCustomFields() ?? [],
             );
         }

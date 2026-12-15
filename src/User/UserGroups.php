@@ -215,7 +215,7 @@ readonly class UserGroups
 
         $assignments = DB::table(Table::USERGROUPS_USERS)
             ->select(['groupId', 'userId'])
-            ->whereIn('userId', array_unique(array_map(fn (User $user) => $user->id, $users)))
+            ->whereIn('userId', array_unique(array_map(fn (User $user): ?int => $user->id, $users)))
             ->get();
 
         $groupsByUserId = [];

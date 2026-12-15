@@ -615,7 +615,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function first($columns = ['*']): ElementInterface|array|null
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->first($columns));
+            return $this->executeOnCopy(fn (self $query): ElementInterface|array|null => $query->first($columns));
         }
 
         // Eagerly?
@@ -640,7 +640,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function get($columns = ['*']): ElementCollection|Collection
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->get($columns));
+            return $this->executeOnCopy(fn (self $query): Collection => $query->get($columns));
         }
 
         $models = $this->getModels($columns);
@@ -672,7 +672,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function getModels(array|string $columns = ['*']): array
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->getModels($columns));
+            return $this->executeOnCopy(fn (self $query): array => $query->getModels($columns));
         }
 
         if (! is_null($result = $this->resolveResultOverride())) {
@@ -749,7 +749,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function pluck(string|Expression $column, string|Expression|null $key = null): Collection
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->pluck($column, $key));
+            return $this->executeOnCopy(fn (self $query): Collection => $query->pluck($column, $key));
         }
 
         if (! is_null($result = $this->resolveResultOverride())) {
@@ -871,7 +871,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function paginate($perPage = 15, $columns = ['*'], $pageName = 'page', $page = null, $total = null): LengthAwarePaginator
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->paginate($perPage, $columns, $pageName, $page, $total));
+            return $this->executeOnCopy(fn (self $query): LengthAwarePaginator => $query->paginate($perPage, $columns, $pageName, $page, $total));
         }
 
         $page = $page ?: Paginator::resolveCurrentPage($pageName);
@@ -932,7 +932,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function cursorPaginate($perPage = 15, $columns = ['*'], $cursorName = 'cursor', $cursor = null): CursorPaginator
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->cursorPaginate($perPage, $columns, $cursorName, $cursor));
+            return $this->executeOnCopy(fn (self $query): CursorPaginator => $query->cursorPaginate($perPage, $columns, $cursorName, $cursor));
         }
 
         $this->selectColumns($columns);
@@ -1081,9 +1081,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     private function toBaseSubqueries(array $parameters): array
     {
-        return array_map(fn (mixed $parameter) => match (true) {
+        return array_map(fn (mixed $parameter): mixed => match (true) {
             $parameter instanceof self => $parameter->toBase(),
-            is_array($parameter) => array_map(fn (mixed $value) => $value instanceof self ? $value->toBase() : $value, $parameter),
+            is_array($parameter) => array_map(fn (mixed $value): mixed => $value instanceof self ? $value->toBase() : $value, $parameter),
             default => $parameter,
         }, $parameters);
     }
@@ -1092,7 +1092,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function count($columns = '*'): int
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->count($columns));
+            return $this->executeOnCopy(fn (self $query): int => $query->count($columns));
         }
 
         if (! $this->getOffset() && ! $this->getLimit() && ! is_null($result = $this->resolveResultOverride())) {
@@ -1155,7 +1155,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function exists(): bool
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->exists());
+            return $this->executeOnCopy(fn (self $query): bool => $query->exists());
         }
 
         try {
@@ -1233,7 +1233,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function cursor(): LazyCollection
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->cursor());
+            return $this->executeOnCopy(fn (self $query): LazyCollection => $query->cursor());
         }
 
         try {
@@ -1574,7 +1574,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         $columns = $parameters[$index];
         $parameters[$index] = is_array($columns)
-            ? array_map(fn ($column) => is_string($column) || $column instanceof Expression ? $this->resolveColumn($column) : $column, $columns)
+            ? array_map(fn ($column): mixed => is_string($column) || $column instanceof Expression ? $this->resolveColumn($column) : $column, $columns)
             : (is_string($columns) || $columns instanceof Expression ? $this->resolveColumn($columns) : $columns);
 
         return $parameters;
@@ -1618,7 +1618,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         if (in_array(strtolower($method), $this->passthru)) {
             if (! $this->isExecutionCopy) {
-                return $this->executeOnCopy(fn (self $query) => $query->__call($method, $parameters));
+                return $this->executeOnCopy(fn (self $query): mixed => $query->__call($method, $parameters));
             }
 
             try {

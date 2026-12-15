@@ -88,26 +88,26 @@ class InstallCommand extends Command
         $defaultSiteLanguage = $this->defaultSiteLanguage();
 
         $responses = form()
-            ->addIf(! $generalConfig->users->useEmailAsUsername && ! $this->option('username'), fn ($form) => text(
+            ->addIf(! $generalConfig->users->useEmailAsUsername && ! $this->option('username'), fn ($form): string => text(
                 label: 'What is the username?',
                 required: true,
                 validate: ['alpha_dash']
             ), 'username')
-            ->addIf(! $this->option('email'), fn () => text(
+            ->addIf(! $this->option('email'), fn (): string => text(
                 label: 'What is the email address?',
                 required: true,
                 validate: [
                     'email:strict',
                 ]
             ), 'email')
-            ->addIf(! $this->option('password'), fn () => password(
+            ->addIf(! $this->option('password'), fn (): string => password(
                 label: 'What is the password?',
                 required: true,
                 validate: [
                     Password::required(),
                 ]
             ), 'password')
-            ->addIf(! $this->option('siteName'), fn () => text(
+            ->addIf(! $this->option('siteName'), fn (): string => text(
                 label: 'What is the site name?',
                 default: $defaultSiteName ?? '',
                 required: true,
@@ -115,7 +115,7 @@ class InstallCommand extends Command
                     'max:255',
                 ]
             ), 'siteName')
-            ->addIf(! $this->option('siteUrl'), fn () => text(
+            ->addIf(! $this->option('siteUrl'), fn (): string => text(
                 label: 'What is the site url?',
                 default: $defaultSiteUrl ?? '',
                 required: true,
@@ -123,7 +123,7 @@ class InstallCommand extends Command
                     'max:255',
                 ]
             ), 'siteUrl')
-            ->addIf(! $this->option('language'), fn () => suggest(
+            ->addIf(! $this->option('language'), fn (): string => suggest(
                 label: 'What is the site language?',
                 options: fn (string $value) => $i18n->getAllLocaleIds()
                     ->filter(fn (string $locale): bool => str_contains($locale, $value))

@@ -419,7 +419,7 @@ class SelectOptions
                 'label' => $diskName,
                 'value' => $diskName,
             ])
-            ->sortBy(fn (array $option) => $option['label'])
+            ->sortBy(fn (array $option): string => $option['label'])
             ->values()
             ->all();
     }

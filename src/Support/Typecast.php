@@ -443,7 +443,7 @@ class Typecast
     /** @return array{string, bool}|false */
     private static function resolveUnionType(ReflectionUnionType $type): array|false
     {
-        $names = array_map(fn (ReflectionNamedType $t) => $t->getName(), $type->getTypes());
+        $names = array_map(fn (ReflectionNamedType $t): string => $t->getName(), $type->getTypes());
 
         sort($names);
 

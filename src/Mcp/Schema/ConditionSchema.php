@@ -241,7 +241,7 @@ readonly class ConditionSchema
                 throw new ToolCallException("$itemPath ($class) is invalid: {$e->getMessage()}");
             }
 
-            if (in_array($rule->uid, array_map(fn (ConditionRuleInterface $rule) => $rule->uid, $rules), true)) {
+            if (in_array($rule->uid, array_map(fn (ConditionRuleInterface $rule): ?string => $rule->uid, $rules), true)) {
                 throw new ToolCallException("$itemPath ($class) has the same uid as another rule.");
             }
 

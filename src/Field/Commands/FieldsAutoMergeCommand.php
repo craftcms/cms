@@ -94,9 +94,9 @@ class FieldsAutoMergeCommand extends Command
                 ->each(function (FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
-                ->sortBy(fn (FieldInterface $field) => $field->handle)
+                ->sortBy(fn (FieldInterface $field): ?string => $field->handle)
                 ->sortBy(fn (FieldInterface $field): int => count($usagesByField[$field->id]), SORT_NUMERIC, true)
-                ->keyBy(fn (FieldInterface $field) => $field->handle);
+                ->keyBy(fn (FieldInterface $field): ?string => $field->handle);
 
             $this->components->bulletList($group->map(function (FieldInterface $field) use (&$usagesByField): string {
                 return sprintf(
@@ -113,7 +113,7 @@ class FieldsAutoMergeCommand extends Command
             $mergingRelationFields = $group->first() instanceof BaseRelationField;
 
             if ($mergingRelationFields) {
-                $handles = $group->map(fn (FieldInterface $field) => $field->handle)->values()->all();
+                $handles = $group->map(fn (FieldInterface $field): ?string => $field->handle)->values()->all();
                 array_push($relationFieldHandles, ...$handles);
                 $this->components->warn('Merging relation fields should only be done after all elements using them have been resaved.');
 
@@ -129,7 +129,7 @@ class FieldsAutoMergeCommand extends Command
             $choice = select(
                 'Which one should persist?',
                 $group
-                    ->keyBy(fn (FieldInterface $field) => $field->handle)
+                    ->keyBy(fn (FieldInterface $field): ?string => $field->handle)
                     ->mapWithKeys(fn (FieldInterface $field): array => [$field->handle => $field->getUiLabel()])
                     ->all(),
             );

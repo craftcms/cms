@@ -103,7 +103,7 @@ class Asset extends BaseElementLinkType
 
         if (! $this->showUnpermittedVolumes) {
             $sourceKeys = $this->sources ?? Collection::make($this->availableSources())
-                ->map(fn (array $source) => $source['key'])
+                ->map(fn (array $source): string => $source['key'])
                 ->all();
             $config['sources'] = Collection::make($sourceKeys)
                 ->filter(function (string $source) {

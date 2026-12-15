@@ -86,7 +86,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                     $fields['element'] = [
                         'name' => 'element',
                         'type' => Element::getType(),
-                        'resolve' => fn (mixed $value) => $value instanceof LinkFieldData ? $value->getElement() : null,
+                        'resolve' => fn (mixed $value): ?ElementInterface => $value instanceof LinkFieldData ? $value->getElement() : null,
                     ];
                 }
 

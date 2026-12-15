@@ -20,7 +20,7 @@ trait PromptsForMissingUser
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'user' => fn () => search(
+            'user' => fn (): int|string => search(
                 label: 'Search for a user:',
                 options: fn ($value) => strlen($value) > 0
                     ? User::query()
@@ -36,7 +36,7 @@ trait PromptsForMissingUser
                         ->all()
                     : []
             ),
-            'password' => fn () => password('Password:', validate: [Password::required()]),
+            'password' => fn (): string => password('Password:', validate: [Password::required()]),
         ];
     }
 

@@ -495,7 +495,7 @@ readonly class ElementSourceUi
 
         if ($key === 'sites') {
             $values = array_filter(array_map(
-                fn (mixed $site) => is_int($site) ? $this->sites->getSiteById($site)?->uid : (string) $site,
+                fn (mixed $site): ?string => is_int($site) ? $this->sites->getSiteById($site)?->uid : (string) $site,
                 $values,
             ));
         }

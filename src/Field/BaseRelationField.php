@@ -202,7 +202,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 'field' => $field->handle,
             ];
 
-            $query->orWhere(fn (Builder $query) => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
+            $query->orWhere(fn (Builder $query): bool => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
         }
     }
 
@@ -1285,7 +1285,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             // Enforce the “Maintain hierarchy” and “Branch Limit” settings
             $value = $this->normalizeValueForInput($value, $element);
 
-            return array_map(fn (ElementInterface $element) => $element->id, $value);
+            return array_map(fn (ElementInterface $element): ?int => $element->id, $value);
         }
 
         /** @var ElementQueryInterface|ElementCollection<int, ElementInterface> $value */
@@ -1390,7 +1390,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         if ($this->maintainHierarchy) {
-            $initialValue = array_map(fn (ElementInterface $element) => $element->id, $value);
+            $initialValue = array_map(fn (ElementInterface $element): ?int => $element->id, $value);
             // Fill in any gaps
             app(Structures::class)->fillGapsInElements($value);
             // Enforce the branch limit
@@ -1616,7 +1616,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         // $value will be an element query and its $id will be set if we're saving new relations
         if ($value instanceof ElementCollection) {
-            $targetIds = $value->map(fn (ElementInterface $element) => $element->id)->all();
+            $targetIds = $value->map(fn (ElementInterface $element): ?int => $element->id)->all();
         } elseif (
             is_array($value->id) &&
             Arr::isNumeric($value->id)
@@ -1659,7 +1659,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 app(Structures::class)->applyBranchLimitToElements($structureElements, $this->branchLimit);
             }
 
-            $targetIds = array_map(fn (ElementInterface $element) => $element->id, $structureElements);
+            $targetIds = array_map(fn (ElementInterface $element): ?int => $element->id, $structureElements);
         }
 
         return $targetIds;
@@ -1677,7 +1677,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 // Mark the field as dirty across all of the element’s sites
                 // (this is a little hacky but there’s not really a non-hacky alternative unfortunately.)
                 $siteIds = array_map(
-                    fn (array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo): int => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($element),
                 );
                 $siteIds = Arr::where($siteIds, fn ($siteId): bool => $siteId !== $element->siteId);

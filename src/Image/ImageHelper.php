@@ -576,7 +576,7 @@ class ImageHelper
 
             return $value;
         };
-        $readSize = fn () => $read([9, 13, 18, 30][$read(2)]) + 1;
+        $readSize = fn (): int => $read([9, 13, 18, 30][$read(2)]) + 1;
 
         $div8 = $read(1) === 1;
         $height = $div8 ? ($read(5) + 1) * 8 : $readSize();

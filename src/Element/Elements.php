@@ -828,7 +828,7 @@ class Elements
                 ->all();
         } else {
             $oldSortOrders = $nestedElements
-                ->keyBy(fn (ElementInterface $element) => $element->id)
+                ->keyBy(fn (ElementInterface $element): ?int => $element->id)
                 /** @phpstan-ignore-next-line */
                 ->map(fn (NestedElementInterface $element): ?int => $element->getSortOrder())
                 ->all();

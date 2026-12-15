@@ -273,8 +273,8 @@ class ElementHelper
     public static function siteStatusesForElement(ElementInterface $element, bool $editableOnly = false): array
     {
         $supportedSites = self::supportedSitesForElement($element, true);
-        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site) => $site['propagate']));
-        $propagatedSiteIds = array_map(fn (array $site) => $site['siteId'], $propagatedSites);
+        $propagatedSites = array_values(array_filter($supportedSites, fn (array $site): bool => $site['propagate']));
+        $propagatedSiteIds = array_map(fn (array $site): int => $site['siteId'], $propagatedSites);
 
         if ($editableOnly) {
             $propagatedSiteIds = array_values(array_intersect($propagatedSiteIds, app(Sites::class)->getEditableSiteIds()->all()));
@@ -283,7 +283,7 @@ class ElementHelper
         if (! $element->enabled || ! $element->id) {
             $defaultStatus = ! $element->id && $element->enabled && $element->getEnabledForSite();
 
-            return array_combine($propagatedSiteIds, array_map(fn () => $defaultStatus, $propagatedSiteIds));
+            return array_combine($propagatedSiteIds, array_map(fn (): bool => $defaultStatus, $propagatedSiteIds));
         }
 
         return $element::find()
@@ -943,7 +943,7 @@ class ElementHelper
             return false;
         }
 
-        $propagatedSites = array_filter($supportedSites, fn (array $site) => $site['propagate']);
+        $propagatedSites = array_filter($supportedSites, fn (array $site): bool => $site['propagate']);
 
         if (count($propagatedSites) <= 1) {
             return false;
@@ -954,7 +954,7 @@ class ElementHelper
         }
 
         $otherSiteIds = array_values(array_filter(
-            array_map(fn (array $site) => $site['siteId'], $propagatedSites),
+            array_map(fn (array $site): int => $site['siteId'], $propagatedSites),
             fn (int $siteId): bool => $siteId !== $element->siteId,
         ));
 
@@ -1103,7 +1103,7 @@ class ElementHelper
             return [];
         }
 
-        $layoutHandles = array_map(fn (FieldInterface $field) => $field->handle, $fieldLayout->getCustomFields());
+        $layoutHandles = array_map(fn (FieldInterface $field): ?string => $field->handle, $fieldLayout->getCustomFields());
         $values = array_intersect_key($values, array_flip($layoutHandles));
 
         // Run through this multiple times, in case any fields become visible or editable as a result of other field

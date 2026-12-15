@@ -52,8 +52,8 @@ class FieldsMergeCommand extends Command
                 $pattern = preg_quote(substr($handle, 0, -1), '/');
 
                 return $fieldsService->getAllFields()
-                    ->filter(fn (FieldInterface $field) => preg_match("/^$pattern\d*$/", (string) $field->handle))
-                    ->map(fn (FieldInterface $field) => $field->handle)
+                    ->filter(fn (FieldInterface $field): int|false => preg_match("/^$pattern\d*$/", (string) $field->handle))
+                    ->map(fn (FieldInterface $field): ?string => $field->handle)
                     ->all();
             })
             ->flatten(1)
@@ -77,7 +77,7 @@ class FieldsMergeCommand extends Command
 
                 return $field;
             })
-            ->keyBy(fn (FieldInterface $field) => $field->handle);
+            ->keyBy(fn (FieldInterface $field): ?string => $field->handle);
 
         /** @var Collection<string, Collection<int, FieldLayout>> $layoutsByField */
         $layoutsByField = $fields->map(fn (FieldInterface $field): Collection => $fieldsService->findFieldUsages($field));

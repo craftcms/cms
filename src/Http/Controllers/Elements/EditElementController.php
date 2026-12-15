@@ -119,7 +119,7 @@ class EditElementController
         // Site info
         $supportedSites = ElementHelper::supportedSitesForElement($element, true);
         $allEditableSiteIds = $this->sites->getEditableSiteIds()->all();
-        $propSites = array_values(array_filter($supportedSites, fn (array $site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn (array $site): bool => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter($supportedSites, fn (array $site): bool => ! $site['propagate'] && in_array($site['siteId'], $allEditableSiteIds)));

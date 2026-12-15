@@ -444,7 +444,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     protected static function valueSql(array $instances, ?string $key = null): string|Expression|null
     {
         $valuesSql = array_filter(
-            array_map(fn (self $field) => $field->getValueSql($key), $instances),
+            array_map(fn (self $field): string|Expression|null => $field->getValueSql($key), $instances),
             fn (string|Expression|null $valueSql): bool => $valueSql !== null,
         );
 

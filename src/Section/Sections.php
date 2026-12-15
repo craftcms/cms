@@ -1232,7 +1232,7 @@ class Sections
 
         /** @var Collection<int, Section> $sections */
         $sections = $results
-            ->map(fn (object $result) => $this->_sections()->firstWhere('id', $result->id))
+            ->map(fn (object $result): mixed => $this->_sections()->firstWhere('id', $result->id))
             ->filter()
             ->values();
 

@@ -116,7 +116,7 @@ readonly class ElementDeletions
                                 if (in_array($prevailingElement->id, $fieldValue)) {
                                     $value = array_values(array_filter($fieldValue, fn ($value): bool => $value !== $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn ($value) => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
+                                    $value = array_map(fn ($value): mixed => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
                                 }
 
                                 $element->setFieldValue($field->handle, $value);

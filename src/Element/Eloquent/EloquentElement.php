@@ -268,7 +268,7 @@ abstract class EloquentElement extends Element
         return self::$modelAttributes[static::class] ??= (function (): array {
             $model = static::newModel();
             $elementProperties = array_map(
-                fn (ReflectionProperty $property) => $property->getName(),
+                fn (ReflectionProperty $property): string => $property->getName(),
                 array_filter(
                     new ReflectionClass(static::class)->getProperties(ReflectionProperty::IS_PUBLIC),
                     fn (ReflectionProperty $property): bool => ! $property->isStatic(),

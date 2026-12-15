@@ -284,7 +284,7 @@ readonly class MenuHtml
         // Normalize and index the sites
         /** @var array<int,array{site:Site,status?:string}> $sites */
         $sites = collect($sites)
-            ->map(fn (Site|array $site) => $site instanceof Site ? ['site' => $site] : $site)
+            ->map(fn (Site|array $site): array => $site instanceof Site ? ['site' => $site] : $site)
             ->keyBy(fn (array $site): int => $site['site']->id)
             ->all();
 

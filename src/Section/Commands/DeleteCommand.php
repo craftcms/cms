@@ -93,7 +93,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'sectionHandle' => fn () => select(
+            'sectionHandle' => fn (): int|string => select(
                 label: 'Which section should be deleted?',
                 options: SectionsFacade::getAllSections()
                     ->mapWithKeys(fn (Section $section): array => [$section->handle => $section->name])

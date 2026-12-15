@@ -246,7 +246,7 @@ class UpCommand extends Command implements Isolatable
         }
 
         $this->components->error('The following licensing issues were detected:');
-        $this->components->bulletList(array_map(fn (array $issue) => $issue[1], $issues));
+        $this->components->bulletList(array_map(fn (array $issue): string => $issue[1], $issues));
 
         return confirm('Continue anyway?');
     }

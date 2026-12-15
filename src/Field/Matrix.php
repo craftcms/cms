@@ -36,6 +36,7 @@ use CraftCms\Cms\Field\Contracts\MergeableFieldInterface;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Events\EntryTypesForFieldResolving;
 use CraftCms\Cms\Field\Exceptions\InvalidFieldException;
+use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutCompiler;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\Gql\Arguments\Elements\Entry as EntryArguments;
@@ -183,7 +184,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 $ids = is_string($ids) ? str($ids)->explode(',')->all() : [$ids];
             }
 
-            $ids = array_map(fn ($id) => $id instanceof Entry ? $id->id : (int) $id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Entry ? $id->id : (int) $id, $ids);
 
             $exists->whereIn("entries_$ns.id", $ids);
         }
@@ -199,7 +200,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
      */
     public static function defaultTableColumnOptions(array $entryTypes): array
     {
-        $fieldLayouts = array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes);
+        $fieldLayouts = array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
         $tableColumns = array_merge(
             ElementSources::getAvailableTableAttributes(Entry::class)->all(),
             ElementSources::getTableAttributesForFieldLayouts(collect($fieldLayouts))->all(),
@@ -424,7 +425,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $ownerTemplateTriggers = SelectOptions::getObjectTemplateTextExpanderTriggers();
         $entryTemplateTriggers = SelectOptions::getObjectTemplateTextExpanderTriggers(
             Entry::class,
-            array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $this->_entryTypes),
+            array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $this->_entryTypes),
         );
         $ui = Ui::make([
             UiField::make(t('Entry Types'))
@@ -1621,7 +1622,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
             'defaultTableColumns' => array_map(fn (string $attribute): array => [$attribute], $this->defaultTableColumns),
             // field layouts are needed in the read-only (static) mode
             // so that you can choose to show columns representing the custom fields when using index view mode with table view
-            'fieldLayouts' => array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes),
+            'fieldLayouts' => array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes),
         ];
     }
 
@@ -1816,7 +1817,7 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
                 'revisions' => Collection::make($sourceElements)
                     ->contains(fn ($sourceElement) => $sourceElement->getIsRevision()),
             ],
-            'createElement' => fn (EntryQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn (EntryQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];
@@ -2049,8 +2050,8 @@ class Matrix extends Field implements EagerLoadingFieldInterface, ElementContain
         $derivativeIdentityMap = [];
         $canonicalIdentityMap = [];
         $derivatives = Collection::make($oldEntriesById)
-            ->filter(fn (Entry $entry) => $entry->getIsDerivative())
-            ->keyBy(fn (Entry $entry) => $entry->getCanonicalId());
+            ->filter(fn (Entry $entry): bool => $entry->getIsDerivative())
+            ->keyBy(fn (Entry $entry): ?int => $entry->getCanonicalId());
 
         if ($derivatives->isNotEmpty()) {
             $canonicalIdentities = $uids

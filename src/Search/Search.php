@@ -831,9 +831,9 @@ class Search
     private function sqlFieldInstances(array $fields): array
     {
         $layoutElementUids = array_values(array_unique(array_filter(
-            array_map(fn (FieldInterface $field) => $field->layoutElement?->uid, $fields),
+            array_map(fn (FieldInterface $field): ?string => $field->layoutElement?->uid, $fields),
         )));
-        $fieldIds = array_values(array_unique(array_map(fn (FieldInterface $field) => $field->id, $fields)));
+        $fieldIds = array_values(array_unique(array_map(fn (FieldInterface $field): int|string|null => $field->id, $fields)));
 
         $conditions = array_map(fn (string $uid): array => $this->sqlWhere('layoutElementUid', '=', $uid), $layoutElementUids);
 

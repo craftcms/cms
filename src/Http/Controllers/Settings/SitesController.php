@@ -125,7 +125,7 @@ readonly class SitesController
             'group' => $group ?? null,
             'subnav' => [
                 new NavItem()->label(t('All sites'))->href(Url::cpUrl('settings/sites'))->selected(! isset($group)),
-                ...$groups->map(fn ($siteGroup) => new NavItem()
+                ...$groups->map(fn ($siteGroup): NavItem => new NavItem()
                     ->label($siteGroup->name)
                     ->href(Url::cpUrl('settings/sites', ['groupId' => $siteGroup->id]))
                     ->selected(isset($group) && $siteGroup->id === $group->id)

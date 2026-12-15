@@ -555,7 +555,7 @@ trait DisplayedInIndex
                 ],
                 'slug' => [
                     'label' => t('Slug'),
-                    'placeholder' => fn () => t('Slug'),
+                    'placeholder' => fn (): string => t('Slug'),
                 ],
                 'uri' => [
                     'label' => t('URI'),

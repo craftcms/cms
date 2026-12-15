@@ -145,7 +145,7 @@ trait QueriesSites
             $handles = str($value)->explode(',')->map(fn ($handle): string => trim($handle))->all();
 
             $this->siteId = array_map(
-                fn (string $handle) => Sites::getSiteByHandle($handle)->id ?? throw new InvalidArgumentException('Invalid site handle: '.$value),
+                fn (string $handle): int => Sites::getSiteByHandle($handle)->id ?? throw new InvalidArgumentException('Invalid site handle: '.$value),
                 $handles,
             );
         } else {

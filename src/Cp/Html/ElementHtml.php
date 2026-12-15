@@ -58,6 +58,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -775,7 +776,7 @@ readonly class ElementHtml
     {
         $attributes = $this->cardAttributes($element, $config);
 
-        $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn () => Html::encode($element->getUiLabel()));
+        $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn (): string => Html::encode($element->getUiLabel()));
         $bodyContent = $element->getCardBodyHtml() ?? '';
 
         $labels = array_filter([
@@ -785,7 +786,7 @@ readonly class ElementHtml
 
         if (! empty($labels)) {
             $bodyContent .= Html::ul()
-                ->items(...array_map(fn ($label) => Html::li($label)->encode(false), $labels))
+                ->items(...array_map(fn ($label): Li => Html::li($label)->encode(false), $labels))
                 ->class('flex gap-xs')
                 ->render();
         }

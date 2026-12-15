@@ -22,6 +22,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Container\Attributes\Singleton;
 use Throwable;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\currentUserElement;
 use function CraftCms\Cms\t;
@@ -151,7 +152,7 @@ class CardDesigner
 
         if (! empty(array_filter($labels))) {
             $bodyHtml .= Html::ul()
-                ->items(...array_map(fn ($label) => Html::li($label)->encode(false), $labels))
+                ->items(...array_map(fn ($label): Li => Html::li($label)->encode(false), $labels))
                 ->class('flex', 'gap-xs')
                 // Hidden in the browser while the owner's Show the Status field setting is off.
                 ->attribute('data-cvd-status', true)

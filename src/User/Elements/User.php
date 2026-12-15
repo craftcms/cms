@@ -797,15 +797,15 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'username' => [
                 'label' => t('Username'),
-                'placeholder' => fn () => t('Username'),
+                'placeholder' => fn (): string => t('Username'),
             ],
             'firstName' => [
                 'label' => t('First Name'),
-                'placeholder' => fn () => t('First Name'),
+                'placeholder' => fn (): string => t('First Name'),
             ],
             'lastName' => [
                 'label' => t('Last Name'),
-                'placeholder' => fn () => t('Last Name'),
+                'placeholder' => fn (): string => t('Last Name'),
             ],
             'fullName' => [
                 'label' => t('Full Name'),
@@ -813,11 +813,11 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'groups' => [
                 'label' => t('Groups'),
-                'placeholder' => fn () => t('Group Name'),
+                'placeholder' => fn (): string => t('Group Name'),
             ],
             'affiliatedSite' => [
                 'label' => t('Affiliated Site'),
-                'placeholder' => fn () => t('Site Name'),
+                'placeholder' => fn (): string => t('Site Name'),
             ],
             'preferredLanguage' => [
                 'label' => t('Preferred Language'),
@@ -855,7 +855,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         if ($handle === 'addresses') {
             $map = DbFacade::table(Table::ADDRESSES)
@@ -872,7 +872,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn (AddressQuery $query, array $result, self $source) =>
+                'createElement' => fn (AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                 $query->createElement(['owner' => $source] + $result),
@@ -1381,7 +1381,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn ($name) => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         [$color1, $color2] = $this->photoColors();
 
@@ -2119,7 +2119,7 @@ XML;
                 return $this->email ? Html::mailto(Html::encode($this->email)) : '';
 
             case 'groups':
-                return implode(', ', array_map(fn (UserGroup $group) => Html::encode(t($group->name, category: 'site')), $this->getGroups()));
+                return implode(', ', array_map(fn (UserGroup $group): string => Html::encode(t($group->name, category: 'site')), $this->getGroups()));
 
             case 'preferredLanguage':
                 $language = $this->getPreferredLanguage();

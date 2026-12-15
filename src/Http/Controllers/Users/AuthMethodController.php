@@ -49,7 +49,7 @@ readonly class AuthMethodController
             fn (): string => Html::tag('h1', t('{name} Setup', [
                 'name' => $displayName,
             ])).InputNamespace::namespaceInputs(
-                fn () => $method->getSetupHtml($containerId),
+                fn (): string => $method->getSetupHtml($containerId),
                 $containerId,
             )
         );

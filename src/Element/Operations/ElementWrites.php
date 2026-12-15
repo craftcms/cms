@@ -122,7 +122,7 @@ readonly class ElementWrites
 
             foreach ($generatedFields as $field) {
                 $template = $field['template'] ?? '';
-                $value = I18N::withLocale($language, $language, fn () => renderObjectTemplate(
+                $value = I18N::withLocale($language, $language, fn (): string => renderObjectTemplate(
                     $template,
                     $siteElement,
                     ElementHelper::objectTemplateDateVariables($siteElement, $template),
@@ -792,7 +792,7 @@ readonly class ElementWrites
                 if ($resolvedUpdateSearchIndex && ! $element->getIsRevision() && ! ElementHelper::isRevision($element)) {
                     $searchableDirtyFields = array_filter(
                         $dirtyFields,
-                        fn (string $handle) => $fieldLayout?->getFieldByHandle($handle)?->searchable,
+                        fn (string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
                     );
 
                     if (

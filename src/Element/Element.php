@@ -594,7 +594,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn () => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn (): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }

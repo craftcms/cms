@@ -471,8 +471,8 @@ readonly class Navigation
                     $entryPages->map(fn (string $page) => new NavItem()
                         ->when(
                             $page === 'Entries',
-                            fn (NavItem $item) => $item->label(t('Entries')),
-                            fn (NavItem $item) => $item->label(t($page, category: 'site')),
+                            fn (NavItem $item): NavItem => $item->label(t('Entries')),
+                            fn (NavItem $item): NavItem => $item->label(t($page, category: 'site')),
                         )
                         ->href(sprintf('content/%s', ElementSources::pageSlug($page)))
                         ->icon($entryPageSettings[$page]['icon'] ?? 'newspaper')
@@ -923,7 +923,7 @@ readonly class Navigation
     {
         return $utilities
             ->map(
-                fn (string $class) => new NavItem()
+                fn (string $class): NavItem => new NavItem()
                     ->label($class::displayName())
                     ->href('utilities/'.$class::id())
                     ->icon($class::icon()),

@@ -134,6 +134,7 @@ use RuntimeException;
 use Stringable;
 use Throwable;
 use Twig\Markup;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUser;
@@ -602,7 +603,7 @@ class Asset extends Element
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = DB::table(Table::ASSETS)
                 ->select(['id as source', 'uploaderId as target'])
@@ -789,7 +790,7 @@ class Asset extends Element
             $volumes = Volumes::getAllVolumes()->all();
         }
 
-        return array_map(fn (Volume $volume) => $volume->getFieldLayout(), $volumes);
+        return array_map(fn (Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
     /** @return list<class-string|array{type: class-string, restorableElementsOnly?: bool}|ClientAction> */
@@ -1070,7 +1071,7 @@ class Asset extends Element
             ],
             'kind' => [
                 'label' => t('File Kind'),
-                'placeholder' => fn () => t('Image'),
+                'placeholder' => fn (): string => t('Image'),
 
             ],
             'imageSize' => [
@@ -1087,7 +1088,7 @@ class Asset extends Element
             ],
             'location' => [
                 'label' => t('Folder'),
-                'placeholder' => fn () => t('Volume'),
+                'placeholder' => fn (): string => t('Volume'),
             ],
             'link' => [
                 'label' => t('Link'),
@@ -1103,7 +1104,7 @@ class Asset extends Element
             ],
             'imageType' => [
                 'label' => t('Image Type'),
-                'placeholder' => fn () => ImageType::Photo->label(),
+                'placeholder' => fn (): string => ImageType::Photo->label(),
             ],
             'colors' => [
                 'label' => t('Colors'),
@@ -1111,11 +1112,11 @@ class Asset extends Element
             ],
             'creator' => [
                 'label' => t('Creator'),
-                'placeholder' => fn () => t('Creator'),
+                'placeholder' => fn (): string => t('Creator'),
             ],
             'credit' => [
                 'label' => t('Credit'),
-                'placeholder' => fn () => t('Credit'),
+                'placeholder' => fn (): string => t('Credit'),
             ],
             'copyright' => [
                 'label' => t('Copyright'),
@@ -1127,11 +1128,11 @@ class Asset extends Element
             ],
             'camera' => [
                 'label' => t('Camera'),
-                'placeholder' => fn () => t('Camera'),
+                'placeholder' => fn (): string => t('Camera'),
             ],
             'embeddedKeywords' => [
                 'label' => t('Embedded Keywords'),
-                'placeholder' => fn () => t('Embedded Keywords'),
+                'placeholder' => fn (): string => t('Embedded Keywords'),
             ],
         ]);
 
@@ -1558,7 +1559,7 @@ class Asset extends Element
                 'selected' => $v->id === $volume->id,
             ]);
 
-            $current = $volumeOptions->first(fn (array $o) => $o['selected'])
+            $current = $volumeOptions->first(fn (array $o): bool => $o['selected'])
                 ?? $volumeOptions->first();
 
             // A crumb is an action item like the options are, so the current
@@ -3307,16 +3308,16 @@ CSS,
     private function analysisMetadata(): array
     {
         return [
-            t('Image type') => fn () => $this->imageTypeHtml() ?: false,
-            t('Colors') => fn () => $this->colorsHtml() ?: false,
+            t('Image type') => fn (): string|false => $this->imageTypeHtml() ?: false,
+            t('Colors') => fn (): string|false => $this->colorsHtml() ?: false,
             // What the file’s own metadata says, where the asset doesn’t say the same already
-            t('Embedded title') => fn () => $this->embeddedMetadataHtml('title') ?: false,
-            t('Embedded alt text') => fn () => $this->embeddedMetadataHtml('altText') ?: false,
-            t('Creator') => fn () => $this->embeddedMetadataHtml('creator') ?: false,
-            t('Credit') => fn () => $this->embeddedMetadataHtml('credit') ?: false,
-            t('Copyright') => fn () => $this->embeddedMetadataHtml('copyright') ?: false,
-            t('Date taken') => fn () => $this->embeddedMetadataHtml('dateTaken') ?: false,
-            t('Camera') => fn () => $this->embeddedMetadataHtml('camera') ?: false,
+            t('Embedded title') => fn (): string|false => $this->embeddedMetadataHtml('title') ?: false,
+            t('Embedded alt text') => fn (): string|false => $this->embeddedMetadataHtml('altText') ?: false,
+            t('Creator') => fn (): string|false => $this->embeddedMetadataHtml('creator') ?: false,
+            t('Credit') => fn (): string|false => $this->embeddedMetadataHtml('credit') ?: false,
+            t('Copyright') => fn (): string|false => $this->embeddedMetadataHtml('copyright') ?: false,
+            t('Date taken') => fn (): string|false => $this->embeddedMetadataHtml('dateTaken') ?: false,
+            t('Camera') => fn (): string|false => $this->embeddedMetadataHtml('camera') ?: false,
             t('Location') => fn () => $this->photoLocationHtml() ?: false,
         ];
     }
@@ -3551,7 +3552,7 @@ CSS,
             }
         }
 
-        $items = array_map(fn ($item) => Html::li($item)->encode(false), $items);
+        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->class('path')->render();
     }

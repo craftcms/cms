@@ -156,7 +156,7 @@ return new class extends Migration
             'class' => $conditionClass,
             'conditionRules' => [
                 'operator' => 'and',
-                'rules' => array_map(fn (ConditionRuleInterface $rule) => $rule->getConfig(), $rules),
+                'rules' => array_map(fn (ConditionRuleInterface $rule): array => $rule->getConfig(), $rules),
             ],
         ];
 

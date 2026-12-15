@@ -219,7 +219,7 @@ class TemplateResolver
             if ($publicOnly
                 && preg_quote($options['privateTrigger'], '/')
                     |> (fn ($x): string => sprintf('/(^|\/)%s/', $x))
-                    |> (fn ($x) => preg_match($x, $name))
+                    |> (fn ($x): int|false => preg_match($x, $name))
             ) {
                 return null;
             }

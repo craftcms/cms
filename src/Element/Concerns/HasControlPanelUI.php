@@ -1118,7 +1118,7 @@ JS, [
     {
         $supportedSites = ElementHelper::supportedSitesForElement($this, true);
         $allEditableSiteIds = Sites::getEditableSiteIds()->all();
-        $propSites = array_values(array_filter($supportedSites, fn (array $site) => $site['propagate']));
+        $propSites = array_values(array_filter($supportedSites, fn (array $site): bool => $site['propagate']));
         $propSiteIds = array_column($propSites, 'siteId');
         $propEditableSiteIds = array_intersect($propSiteIds, $allEditableSiteIds);
         $addlEditableSites = array_values(array_filter(
@@ -1495,7 +1495,7 @@ JS, [
         $formatter = I18N::getFormatter();
 
         return array_merge([
-            t('ID') => fn () => $this->id ?? false,
+            t('ID') => fn (): int|false => $this->id ?? false,
             t('Status') => fn () => static::hasStatuses() || $this->getStatus() === static::STATUS_DRAFT
                 ? app(StatusHtml::class)->componentStatusLabelHtml($this)
                 : false,

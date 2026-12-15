@@ -104,7 +104,7 @@ class CreateCommand extends Command
                 validate: ['name' => $rules['name']],
                 name: 'name'
             )
-            ->add(fn ($responses) => text(
+            ->add(fn ($responses): string => text(
                 label: 'Section handle',
                 default: $this->option('handle') ?? Str::toHandle($responses['name']),
                 required: true,
@@ -123,12 +123,12 @@ class CreateCommand extends Command
                 default: ! $this->option('noVersioning'),
                 name: 'enableVersioning',
             )
-            ->addIf(empty($entryTypes) && $allEntryTypes->isNotEmpty(), fn () => confirm(
+            ->addIf(empty($entryTypes) && $allEntryTypes->isNotEmpty(), fn (): bool => confirm(
                 label: 'Have you already created an entry type for this section?'
             ), 'createdEntryType')
             ->addIf(
                 condition: fn ($responses): bool => isset($responses['createdEntryType']) && $responses['createdEntryType'],
-                step: fn () => select(
+                step: fn (): int|string => select(
                     label: 'Which entry type should be used?',
                     options: $allEntryTypes->map(
                         fn (EntryType $entryType): ?string => $entryType->name,
@@ -138,7 +138,7 @@ class CreateCommand extends Command
             )
             ->addIf(
                 condition: fn ($responses): bool => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
-                step: fn ($responses) => text(
+                step: fn ($responses): string => text(
                     label: 'Entry type name',
                     default: Str::singular($responses['name']),
                     required: true,
@@ -148,7 +148,7 @@ class CreateCommand extends Command
             )
             ->addIf(
                 condition: fn ($responses): bool => empty($entryTypes) && ! isset($responses['chosenEntryTypeHandle']),
-                step: fn ($responses) => text(
+                step: fn ($responses): string => text(
                     label: 'Entry type handle',
                     default: Str::toHandle($responses['entryTypeName']),
                     required: true,

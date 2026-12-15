@@ -150,7 +150,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 $ids = is_string($ids) ? str($ids)->explode(',')->all() : [$ids];
             }
 
-            $ids = array_map(fn ($id) => $id instanceof Address ? $id->id : (int) $id, $ids);
+            $ids = array_map(fn ($id): ?int => $id instanceof Address ? $id->id : (int) $id, $ids);
 
             $exists->whereIn("addresses_$ns.id", $ids);
         }
@@ -927,7 +927,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn (AddressQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn (AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];

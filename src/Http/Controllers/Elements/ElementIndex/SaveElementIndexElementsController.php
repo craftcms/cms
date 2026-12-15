@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Http\Controllers\Elements\ElementIndex;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\NestedElementManager;
@@ -75,7 +76,7 @@ class SaveElementIndexElementsController
                     ->mapWithKeys(fn ($element): array => [
                         $element->id => NestedElementManager::prepareElementForOwner($element, $owner),
                     ]);
-                $elements = collect($originalIds)->map(fn (int $id) => $preparedByOriginalId[$id]);
+                $elements = collect($originalIds)->map(fn (int $id): NestedElementInterface => $preparedByOriginalId[$id]);
             } elseif ($embeddedScope !== null) {
                 // Clearing the status and drafts params only drops the listing's filters; the index's own criteria still apply
                 $elements = EmbeddedIndexViewModel::editableQuery($request)

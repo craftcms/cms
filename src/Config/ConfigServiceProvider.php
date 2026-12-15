@@ -35,7 +35,7 @@ class ConfigServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        Env::extend(fn () => ConstAdapter::class, 'CraftConstAdapter');
+        Env::extend(fn (): string => ConstAdapter::class, 'CraftConstAdapter');
 
         $this->loadEnvironmentVariablesWhenConfigIsCached();
 

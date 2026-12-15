@@ -667,7 +667,7 @@ readonly class ElementSources
         }
 
         return array_values(array_filter(array_map(
-            fn (mixed $value) => $setting === 'sites' && is_numeric($value) ? $this->sites->getSiteById((int) $value)?->uid : (string) $value,
+            fn (mixed $value): ?string => $setting === 'sites' && is_numeric($value) ? $this->sites->getSiteById((int) $value)?->uid : (string) $value,
             $source[$setting],
         )));
     }

@@ -632,7 +632,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             $entryTypes = EntryTypes::getAllEntryTypes()->all();
         }
 
-        return array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes);
+        return array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
     }
 
     /** @return array<int, class-string|array<string, scalar|null>|object> */
@@ -926,11 +926,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $attributes = array_merge(parent::defineCardAttributes(), [
             'section' => [
                 'label' => t('Section'),
-                'placeholder' => fn () => t('Section'),
+                'placeholder' => fn (): string => t('Section'),
             ],
             'type' => [
                 'label' => t('Entry Type'),
-                'placeholder' => fn () => t('Entry Type'),
+                'placeholder' => fn (): string => t('Entry Type'),
             ],
             'authors' => [
                 'label' => t('Authors'),
@@ -954,7 +954,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ],
             'revisionNotes' => [
                 'label' => t('Revision Notes'),
-                'placeholder' => fn () => t('Revision Notes'),
+                'placeholder' => fn (): string => t('Revision Notes'),
             ],
             'revisionCreator' => [
                 'label' => t('Last Edited By'),
@@ -995,7 +995,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         switch ($handle) {
             case 'author':
             case 'authors':
-                $entryIds = array_map(fn (ElementInterface $entry) => $entry->id, $sourceElements);
+                $entryIds = array_map(fn (ElementInterface $entry): ?int => $entry->id, $sourceElements);
 
                 $map = DB::table(Table::ENTRIES_AUTHORS)
                     ->select([
@@ -1388,7 +1388,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                     'selected' => $s->id === $section->id,
                 ]);
 
-            $current = $sectionOptions->first(fn (array $o) => $o['selected'])
+            $current = $sectionOptions->first(fn (array $o): bool => $o['selected'])
                 ?? $sectionOptions->first();
 
             // A crumb is an action item like the options are, so the current
@@ -1900,7 +1900,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[AllowedInSandbox]
     public function getAuthorIds(): array
     {
-        return $this->_authorIds ??= array_map(fn (User $author) => $author->id, $this->getAuthors());
+        return $this->_authorIds ??= array_map(fn (User $author): ?int => $author->id, $this->getAuthors());
     }
 
     /** @return int[]|null */
@@ -2043,7 +2043,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     public function setAuthors(array $authors): void
     {
         $this->_authors = $authors;
-        $this->_authorIds = array_map(fn (User $author) => $author->id, $authors);
+        $this->_authorIds = array_map(fn (User $author): ?int => $author->id, $authors);
     }
 
     #[Override]
@@ -2892,7 +2892,7 @@ JS;
         $title = I18N::withLocale(
             $site->getLanguage(),
             $site->getLanguage(),
-            fn () => renderObjectTemplate(
+            fn (): string => renderObjectTemplate(
                 $entryType->titleFormat,
                 $this,
                 ElementHelper::objectTemplateDateVariables($this, $entryType->titleFormat),
@@ -3288,7 +3288,7 @@ JS;
         }
 
         $newFields = $this->getType()->getFieldLayout()->getCustomFields();
-        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field) => $field->handle);
+        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
         $fieldsService = app(Fields::class);
         $carriedOverFields = [];
 

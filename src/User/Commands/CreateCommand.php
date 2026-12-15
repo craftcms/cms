@@ -146,7 +146,7 @@ class CreateCommand extends Command
         $groupIds = array_merge(
             $this->option('groupIds'),
             array_map(
-                fn ($handle) => UserGroups::getGroupByHandle($handle)->id ?? null,
+                fn ($handle): ?int => UserGroups::getGroupByHandle($handle)->id ?? null,
                 $this->option('groups')
             ),
         );

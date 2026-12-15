@@ -168,7 +168,7 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
         foreach (Fields::getAllFields(false) as $field) {
             if ($field instanceof BaseRelationField && $field->uid !== $this->uid && $this->checks($field::elementType())) {
                 $this->addItem($items, $field->getUiLabel(), $this->describe(
-                    $this->conditionConfig(fn () => $field->getSelectionCondition()),
+                    $this->conditionConfig(fn (): ?ElementConditionInterface => $field->getSelectionCondition()),
                     'selection',
                     $this->stopsLimiting('selection', $field::elementType()),
                 ), ['type' => 'field', 'uid' => $field->uid]);

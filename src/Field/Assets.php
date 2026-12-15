@@ -707,7 +707,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = AssetsService::createTempAssetQuery()
-                            ->id(array_map(fn (Asset $asset) => $asset->id, $assets))
+                            ->id(array_map(fn (Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -1231,14 +1231,14 @@ class Assets extends BaseRelationField
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));
-                $settingName = fn () => t('Default Upload Location');
+                $settingName = fn (): string => t('Default Upload Location');
             } else {
-                $settingName = fn () => t('Asset Location');
+                $settingName = fn (): string => t('Asset Location');
             }
         } else {
             $uploadVolume = $this->defaultUploadLocationSource;
             $subpath = $this->defaultUploadLocationSubpath;
-            $settingName = fn () => t('Default Upload Location');
+            $settingName = fn (): string => t('Default Upload Location');
         }
 
         try {

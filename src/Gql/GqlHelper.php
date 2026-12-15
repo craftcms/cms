@@ -633,12 +633,12 @@ class GqlHelper
 
     public static function eagerLoadComplexity(): callable
     {
-        return static fn ($childComplexity) => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_EAGER_LOAD;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_EAGER_LOAD;
     }
 
     public static function singleQueryComplexity(): callable
     {
-        return static fn ($childComplexity) => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_QUERY;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_QUERY;
     }
 
     /**
@@ -661,7 +661,7 @@ class GqlHelper
 
     public static function nPlus1Complexity(): callable
     {
-        return static fn ($childComplexity) => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1;
+        return static fn ($childComplexity): int|float => $childComplexity + GqlService::GRAPHQL_COMPLEXITY_NPLUS1;
     }
 
     /**

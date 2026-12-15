@@ -40,7 +40,7 @@ class HtmlSanitizerManager extends Manager
     {
         $creator = $definition instanceof Closure
             ? $definition
-            : static fn () => $definition;
+            : static fn (): HtmlSanitizerInterface|array => $definition;
 
         parent::extend($driver, $creator);
 

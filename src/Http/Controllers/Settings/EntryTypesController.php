@@ -355,7 +355,7 @@ class EntryTypesController
         $namespace = Str::random(10, extendedChars: false);
 
         $html = InputNamespace::namespaceInputs(
-            fn () => template('settings/entry-types/_selection-settings', [
+            fn (): string => template('settings/entry-types/_selection-settings', [
                 'entryType' => $entryType,
             ]),
             $namespace,

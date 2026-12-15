@@ -57,7 +57,7 @@ trait QueriesRelatedElements
             fields: $elementQuery->customFields
                 ? Arr::keyBy(
                     $elementQuery->customFields,
-                    fn (FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                    fn (FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
                 )
                 : []
         )->apply(
@@ -85,7 +85,7 @@ trait QueriesRelatedElements
                 fields: $elementQuery->customFields
                     ? Arr::keyBy(
                         $elementQuery->customFields,
-                        fn (FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                        fn (FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
                     )
                     : []
             )->apply(

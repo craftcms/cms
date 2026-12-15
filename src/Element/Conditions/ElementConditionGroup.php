@@ -41,6 +41,6 @@ class ElementConditionGroup extends BaseConditionGroup
     {
         $method = $this->operator === GroupOperator::And ? 'array_all' : 'array_any';
 
-        return $method($this->getRules(), fn (self|ElementConditionRuleInterface $rule) => $rule->matchElement($element));
+        return $method($this->getRules(), fn (self|ElementConditionRuleInterface $rule): bool => $rule->matchElement($element));
     }
 }

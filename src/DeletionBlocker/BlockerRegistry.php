@@ -65,7 +65,7 @@ class BlockerRegistry
             new TrashedElementsBlocker(
                 Entry::class,
                 ['typeId' => $entryType->id],
-                fn (int $num) => t('{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
+                fn (int $num): string => t('{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
             ),
             $this->conditionReferences('entry-type', $entryType, $entryType->getFieldLayout()->id),
         ]);
@@ -77,7 +77,7 @@ class BlockerRegistry
             new TrashedElementsBlocker(
                 Entry::class,
                 ['sectionId' => $section->id],
-                fn (int $num) => t('The section contains {num, number} {num, plural, =1{entry} other{entries}}.', ['num' => $num]),
+                fn (int $num): string => t('The section contains {num, number} {num, plural, =1{entry} other{entries}}.', ['num' => $num]),
                 ['additionalActions' => $this->moveEntriesActions($section)],
             ),
             new SourceUsageBlocker(
@@ -86,7 +86,7 @@ class BlockerRegistry
                 $section->name,
                 Table::ENTRIES,
                 ['sectionId' => $section->id],
-                fn (int $num) => t('The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
+                fn (int $num): string => t('The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
             ),
             $this->conditionReferences('section', $section),
         ]);
@@ -105,7 +105,7 @@ class BlockerRegistry
             new TrashedElementsBlocker(
                 Asset::class,
                 ['volumeId' => $volume->id],
-                fn (int $num) => t('The volume contains {num, number} {num, plural, =1{asset} other{assets}}.', ['num' => $num]),
+                fn (int $num): string => t('The volume contains {num, number} {num, plural, =1{asset} other{assets}}.', ['num' => $num]),
             ),
             new SourceUsageBlocker(
                 AssetsField::class,
@@ -113,7 +113,7 @@ class BlockerRegistry
                 (string) $volume->name,
                 Table::ASSETS,
                 ['volumeId' => $volume->id],
-                fn (int $num) => t('The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
+                fn (int $num): string => t('The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
             ),
             new UserPhotoVolumeBlocker($volume),
             $this->conditionReferences('volume', $volume, $volume->fieldLayoutId),

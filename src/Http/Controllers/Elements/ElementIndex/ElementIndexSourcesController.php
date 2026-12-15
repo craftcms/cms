@@ -82,7 +82,7 @@ class ElementIndexSourcesController
             sourceKey: $sourceKey,
             fieldLayouts: $fieldLayouts,
         )
-            ->map(fn (array $attribute) => $attribute[0])
+            ->map(fn (array $attribute): mixed => $attribute[0])
             ->filter(fn (string $attribute): bool => $attribute !== 'title')
             ->values()
             ->all();

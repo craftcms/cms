@@ -220,7 +220,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Deprecated(message: 'in 5.6.0')]
     public function getPresets(): array
     {
-        return array_values(array_filter(array_map(fn (array $color) => $color['color'], $this->palette)));
+        return array_values(array_filter(array_map(fn (array $color): ?string => $color['color'], $this->palette)));
     }
 
     /**

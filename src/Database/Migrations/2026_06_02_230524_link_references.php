@@ -12,7 +12,7 @@ return new class extends Migration
     {
         $linkFieldIds = app(Fields::class)->getAllFields()
             ->filter(fn ($f): bool => $f instanceof Link)
-            ->map(fn (Link $f) => $f->id);
+            ->map(fn (Link $f): int|string|null => $f->id);
 
         DB::table(Table::RELATIONS)
             ->whereIn('fieldId', $linkFieldIds)

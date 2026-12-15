@@ -799,7 +799,7 @@ class ElementSources
         }
 
         return collect($rules)
-            ->flatMap(fn (ConditionComponentInterface $rule) => match (true) {
+            ->flatMap(fn (ConditionComponentInterface $rule): array => match (true) {
                 $rule instanceof ConditionGroupInterface => $this->fieldLayoutRules($rule),
                 $rule instanceof FieldLayoutConditionRuleInterface => [$rule],
                 default => [],
@@ -1005,7 +1005,7 @@ class ElementSources
 
         foreach ($groupedFieldElements as $fieldElements) {
             $field = $fieldElements[0]->getField();
-            $labels = array_unique(array_map(fn (CustomField $layoutElement) => $layoutElement->label(), $fieldElements));
+            $labels = array_unique(array_map(fn (CustomField $layoutElement): CustomField|string|null => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
                 'label' => count($labels) === 1 ? $labels[0] : t($field->name, category: 'site'),
                 'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',

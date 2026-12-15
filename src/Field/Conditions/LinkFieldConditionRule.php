@@ -11,6 +11,7 @@ use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Nodes\Field;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Query\Builder;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
@@ -90,7 +91,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
         }
 
         /** @phpstan-ignore-next-line */
-        $valueSql = array_map(fn (Link $field) => $field->getValueSql('type'), $this->fieldInstances());
+        $valueSql = array_map(fn (Link $field): string|Expression|null => $field->getValueSql('type'), $this->fieldInstances());
 
         $query->where(new Coalesce($valueSql), $this->linkType);
     }

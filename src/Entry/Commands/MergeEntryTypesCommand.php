@@ -104,7 +104,7 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
 
         /** @var Collection<string,FieldInterface> $persistingFields */
         $persistingFields = collect($persistingEntryType->getFieldLayout()->getCustomFields())
-            ->keyBy(fn (FieldInterface $field) => $field->handle);
+            ->keyBy(fn (FieldInterface $field): ?string => $field->handle);
 
         // Track field instances that need to be added to the layout,
         // including the new field handles we're going to need to assign them.
@@ -340,11 +340,11 @@ class MergeEntryTypesCommand extends Command implements PromptsForMissingInput
             );
 
         return [
-            'handleA' => fn () => select(
+            'handleA' => fn (): int|string => select(
                 'Select the first entry type to merge',
                 $options->all(),
             ),
-            'handleB' => fn () => select(
+            'handleB' => fn (): int|string => select(
                 'Select the second entry type to merge',
                 $options->filter(fn ($name, $handle): bool => $handle !== $this->argument('handleA'))->all(),
             ),

@@ -1266,14 +1266,14 @@ class Gql
     {
         $queries = $this->queryDefinitions();
 
-        TypeLoader::registerType('Query', fn () => call_user_func(Query::class.'::getType', $queries));
+        TypeLoader::registerType('Query', fn (): \GraphQL\Type\Definition\ObjectType => call_user_func(Query::class.'::getType', $queries));
     }
 
     private function _registerGqlMutations(): void
     {
         $mutations = $this->mutationDefinitions();
 
-        TypeLoader::registerType('Mutation', fn () => call_user_func(Mutation::class.'::getType', $mutations));
+        TypeLoader::registerType('Mutation', fn (): \GraphQL\Type\Definition\ObjectType => call_user_func(Mutation::class.'::getType', $mutations));
     }
 
     /**

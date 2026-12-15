@@ -84,7 +84,7 @@ class FieldLayout extends Component
      */
     public array $thumbSources = [] {
         set(array $value) {
-            $this->thumbSources = array_values(array_unique(array_filter($value, fn (mixed $key) => is_string($key) && $key !== '')));
+            $this->thumbSources = array_values(array_unique(array_filter($value, fn (mixed $key): bool => is_string($key) && $key !== '')));
         }
     }
 
@@ -1451,7 +1451,7 @@ class FieldLayout extends Component
 
     public function getFieldByHandle(string $handle): ?FieldInterface
     {
-        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn (FieldInterface $field) => $field->handle);
+        $this->_indexedCustomFields ??= Arr::keyBy($this->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
 
         return $this->_indexedCustomFields[$handle] ?? null;
     }
