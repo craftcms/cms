@@ -105,6 +105,7 @@
 - Fixed a bug where querying a relation field that was used more than once in a field layout could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where `isset()` and `is defined` checks on `craft\db\Query` offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))
 - Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
+- Fixed a bug where request context logs written by `craft\log\MonologTarget` included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
