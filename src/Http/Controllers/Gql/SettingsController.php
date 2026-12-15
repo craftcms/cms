@@ -238,21 +238,19 @@ readonly class SettingsController
                 ['key' => 'name', 'label' => t('Name')],
                 ['key' => 'permissions', 'label' => t('Permissions')],
             ])
-            ->rows(array_map(function (GqlSchema $schema) use ($editable): array {
-                return [
-                    'id' => $schema->id,
-                    'name' => [
-                        'label' => $schema->name,
-                        'url' => route('craft.cp.settings.graphql.schemas.edit', ['schemaId' => $schema->id]),
-                    ],
-                    'permissions' => $this->summarizeScope($schema->scope),
-                    '_deletable' => $editable,
-                    ...($editable ? [
-                        '_deleteUrl' => route('craft.cp.settings.graphql.schemas.destroy', ['schemaId' => $schema->id]),
-                        '_deleteConfirmMessage' => t('Are you sure you want to delete the “{name}” schema?', ['name' => $schema->name]),
-                    ] : []),
-                ];
-            }, $schemas))
+            ->rows(array_map(fn (GqlSchema $schema): array => [
+                'id' => $schema->id,
+                'name' => [
+                    'label' => $schema->name,
+                    'url' => route('craft.cp.settings.graphql.schemas.edit', ['schemaId' => $schema->id]),
+                ],
+                'permissions' => $this->summarizeScope($schema->scope),
+                '_deletable' => $editable,
+                ...($editable ? [
+                    '_deleteUrl' => route('craft.cp.settings.graphql.schemas.destroy', ['schemaId' => $schema->id]),
+                    '_deleteConfirmMessage' => t('Are you sure you want to delete the “{name}” schema?', ['name' => $schema->name]),
+                ] : []),
+            ], $schemas))
             ->emptyMessage(t('No schemas exist yet.'))
             ->when($editable, fn (Table $table): Table => $table
                 ->createAction(t('New schema'), route('craft.cp.settings.graphql.schemas.create'))
