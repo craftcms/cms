@@ -451,7 +451,7 @@ class ElementQueryConditionBuilder extends Component
             // If this is a root asset query that has transform directive defined
             // We should eager-load transforms using the directive's arguments
             $transformArguments = $this->_prepareTransformArguments($this->_extractTransformDirectiveArguments($parentNode));
-            if ($transformArguments) {
+            if ($transformArguments !== []) {
                 $parentPlan->criteria['withTransforms'] = $transformArguments;
             }
         }

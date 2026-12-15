@@ -236,7 +236,7 @@ class Gc extends Component
 
         $this->_stdout('    > deleting trashed elements ... ');
 
-        if ($normalElementTypes) {
+        if ($normalElementTypes !== []) {
             Db::delete(Table::ELEMENTS, [
                 'and',
                 $this->_hardDeleteCondition(),
