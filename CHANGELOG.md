@@ -16,6 +16,7 @@
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
+- Deprecated `getTriggerHtml()` and `getTriggerId()` in `CraftCms\Cms\Element\Contracts\ElementActionInterface` and `CraftCms\Cms\Element\Actions\ElementAction`. ([#20592](https://github.com/craftcms/cms/pull/20592))
 - Fixed a bug where applying a draft could delete Matrix entries and addresses added to the live element in the same second the draft was created or last updated with live changes. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where saving a draft with the original Matrix entry IDs could delete entries edited in the draft. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
