@@ -92,6 +92,11 @@ return RectorConfig::configure()
             __DIR__ . '/tests/unit/web/UserTest.php',
         ],
 
+        // the parent method has no return type
+        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class => [
+            __DIR__ . '/src/controllers/GraphqlController.php',
+        ],
+
         // keeps explicit null args
         RemoveNullArgOnNullDefaultParamRector::class,
         RemoveNullNamedArgOnNullDefaultParamRector::class,
@@ -155,6 +160,19 @@ return RectorConfig::configure()
     ->withPhpSets(php80: true)
     ->withTypeCoverageLevel(6)
     ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
+    ->withRules([
+        \Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector::class,
+        \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\InlineIsAInstanceOfRector::class,
+        \Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector::class,
+        \Rector\CodeQuality\Rector\BooleanNot\NegatedAndsToPositiveOrsRector::class,
+        \Rector\CodeQuality\Rector\BooleanAnd\RemoveUselessIsObjectCheckRector::class,
+        \Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector::class,
+        \Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector::class,
+        \Rector\CodeQuality\Rector\BooleanNot\SimplifyDeMorganBinaryRector::class,
+        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class,
+        \Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector::class,
+    ])
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
         AddParamArrayDocblockFromDimFetchAccessRector::class,
