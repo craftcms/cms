@@ -94,7 +94,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         // What other sites are there?
         $otherSiteIds = array_diff($allSiteIds, $newSiteIds);
 
-        if (empty($otherSiteIds)) {
+        if ($otherSiteIds === []) {
             $this->resaveItem($item);
             return;
         }

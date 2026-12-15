@@ -1247,7 +1247,7 @@ JS, [
                 }
             }
 
-            if (!empty($errorsList)) {
+            if ($errorsList !== []) {
                 $heading = Craft::t('app', 'Found {num, number} {num, plural, =1{error} other{errors}}', [
                     'num' => count($errorsList),
                 ]);
@@ -1312,7 +1312,7 @@ JS, [
             return [];
         }
 
-        $hideViewAction = !empty($previewTargets) && !$this->_isSlideout();
+        $hideViewAction = $previewTargets !== [] && !$this->_isSlideout();
 
         return array_filter(
             $element->getActionMenuItems(),
@@ -1325,11 +1325,7 @@ JS, [
                 // and "View in a new tab" item, if we have at least one preview target, and it's not a slideout
                 // as that action is already covered by the "View" button;
                 // (https://github.com/craftcms/cms/issues/16556)
-                if ($hideViewAction && str_starts_with($item['id'] ?? '', 'action-view-')) {
-                    return false;
-                }
-
-                return true;
+                return !$hideViewAction || !str_starts_with($item['id'] ?? '', 'action-view-');
             },
         );
     }
@@ -1735,7 +1731,7 @@ JS, [
 
         $result = Craft::$app->getDb()->transaction(function() use ($elementInfo, $newAttributes, &$newElementInfo) {
             $elementsService = Craft::$app->getElements();
-            return $elementsService->ensureBulkOp(function() use ($elementInfo, $newAttributes, &$newElementInfo, $elementsService) {
+            return $elementsService->ensureBulkOp(function() use ($elementInfo, $newAttributes, &$newElementInfo, $elementsService): ?Response {
                 foreach ($elementInfo as $info) {
                     $element = $this->_element($info);
 

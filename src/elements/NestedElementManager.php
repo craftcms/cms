@@ -322,9 +322,7 @@ class NestedElementManager extends Component
 
         if ($this->propagationMethod === PropagationMethod::Custom && $this->propagationKeyFormat !== null) {
             $cacheKey = sprintf('%s-%s-%s', md5($this->propagationKeyFormat), $owner->id, $owner->siteId);
-            if (!isset(self::$renderedPropagationFormats[$cacheKey])) {
-                self::$renderedPropagationFormats[$cacheKey] = $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
-            }
+            self::$renderedPropagationFormats[$cacheKey] ??= $view->renderObjectTemplate($this->propagationKeyFormat, $owner);
             $propagationKey = self::$renderedPropagationFormats[$cacheKey];
         }
 
@@ -382,7 +380,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_CARDS,
-            function(string $id, array $config, $attribute, &$settings) use ($owner) {
+            function(string $id, array $config, $attribute, &$settings) use ($owner): string {
                 $settings += [
                     'deleteLabel' => StringHelper::upperCaseFirst(Craft::t('app', 'Delete {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -468,6 +466,7 @@ class NestedElementManager extends Component
     /**
      * Returns the HTML for managing nested elements via an element index.
      *
+     * @param array<string, mixed> $config
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -563,6 +562,9 @@ class NestedElementManager extends Component
         );
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function createView(?ElementInterface $owner, array $config, string $mode, callable $renderHtml): string
     {
         if (!$owner?->id) {
@@ -638,7 +640,7 @@ class NestedElementManager extends Component
                     if (count($settings['createAttributes']) === 1) {
                         $settings['createAttributes'] = ArrayHelper::firstValue($settings['createAttributes'])['attributes'];
                     } else {
-                        $settings['createAttributes'] = array_map(function(array $attributes) {
+                        $settings['createAttributes'] = array_map(function(array $attributes): array {
                             if (isset($attributes['icon'])) {
                                 $attributes['icon'] = Cp::iconSvg($attributes['icon']);
                             }
@@ -929,7 +931,7 @@ JS, [
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     // Get the owner element across each of those sites
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
@@ -973,7 +975,7 @@ JS, [
 
                         // Do elements in this target happen to share supported sites with a preexisting site?
                         if (
-                            !empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             !empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -1046,7 +1048,7 @@ JS, [
             }
         }
 
-        if ($deleteOwnership) {
+        if ($deleteOwnership !== []) {
             Db::delete(Table::ELEMENTS_OWNERS, [
                 'elementId' => $deleteOwnership,
                 'ownerId' => $owner->id,
@@ -1236,7 +1238,7 @@ JS, [
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (!empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 // Get the original element and duplicated element for each of those sites
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())
@@ -1349,7 +1351,7 @@ JS, [
         Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], $ownershipData);
 
         // Fire a 'afterDuplicateNestedElements' event
-        if (!empty($map) && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
+        if ($map !== [] && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
             $this->trigger(self::EVENT_AFTER_CREATE_REVISIONS, new DuplicateNestedElementsEvent([
                 'source' => $canonical,
                 'target' => $revision,

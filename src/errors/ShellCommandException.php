@@ -22,7 +22,6 @@ final class ShellCommandException extends Exception
      * Creates a ShellCommandException from a [[Command]] object
      *
      * @param Command $command The failed Command object
-     * @return static|false
      */
     public static function createFromCommand(Command $command): self|false
     {

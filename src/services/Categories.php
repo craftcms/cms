@@ -424,14 +424,14 @@ class Categories extends Component
                 // Are there any sites left?
                 if (!empty($siteData)) {
                     // Drop the old category URIs for any site settings that don't have URLs
-                    if (!empty($sitesNowWithoutUrls)) {
+                    if ($sitesNowWithoutUrls !== []) {
                         Db::update(Table::ELEMENTS_SITES, [
                             'uri' => null,
                         ], [
                             'elementId' => $categoryIds,
                             'siteId' => $sitesNowWithoutUrls,
                         ]);
-                    } elseif (!empty($sitesWithNewUriFormats)) {
+                    } elseif ($sitesWithNewUriFormats !== []) {
                         foreach ($categoryIds as $categoryId) {
                             App::maxPowerCaptain();
 
@@ -664,11 +664,11 @@ SQL)->execute();
 
     // Categories
     // -------------------------------------------------------------------------
-
     /**
      * Returns a category by its ID.
      *
      * @param int|int[]|string|null $siteId
+     * @param array<string, mixed> $criteria
      */
     public function getCategoryById(int $categoryId, mixed $siteId = null, array $criteria = []): ?Category
     {

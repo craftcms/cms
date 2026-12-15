@@ -43,6 +43,9 @@ class SearchQueryTest extends TestCase
         return $this->createDefaultSearchQueryTermFromString($token->term, $config);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     public function createDefaultSearchQueryTermFromString(string $term, array $config): SearchQueryTerm
     {
         $config['term'] ??= $term;
@@ -53,7 +56,7 @@ class SearchQueryTest extends TestCase
     /**
      * Compare two searchQueryTerm objects to make sure they are the same.
      */
-    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two)
+    public function ensureIdenticalSearchTermObjects(SearchQueryTerm $one, SearchQueryTerm $two): void
     {
         $properties = ['subLeft', 'subRight', 'exclude', 'exact', 'attribute', 'term', 'phrase'];
         self::assertSame(ArrayHelper::toArray($one, $properties), ArrayHelper::toArray($two, $properties));

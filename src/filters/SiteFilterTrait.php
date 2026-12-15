@@ -55,13 +55,12 @@ trait SiteFilterTrait
     {
         if (is_string($value)) {
             $site = Craft::$app->getSites()->getSiteByHandle($value);
-
             if ($site === null) {
                 throw new InvalidArgumentException("Invalid site handle: $value");
             }
-
             return $site->id;
-        } elseif ($value instanceof Site) {
+        }
+        if ($value instanceof Site) {
             return $value->id;
         }
 

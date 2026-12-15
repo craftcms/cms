@@ -127,7 +127,7 @@ class CustomFieldSchemaTest extends TestCase
         };
         $conditional->uid = 'conditional';
         $tab = new class([new CustomField(new PlainText(['name' => 'Always', 'handle' => 'always'])), $conditional]) extends FieldLayoutTab {
-            public function __construct(private array $layoutElements)
+            public function __construct(private readonly array $layoutElements)
             {
             }
 
@@ -137,7 +137,7 @@ class CustomFieldSchemaTest extends TestCase
             }
         };
         $layout = new class($tab) extends FieldLayout {
-            public function __construct(private FieldLayoutTab $tab)
+            public function __construct(private readonly FieldLayoutTab $tab)
             {
             }
 
@@ -162,7 +162,7 @@ class CustomFieldSchemaTest extends TestCase
     private function element(array $layoutFields): Entry
     {
         $layout = new class($layoutFields) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 
@@ -189,7 +189,7 @@ class CustomFieldSchemaTest extends TestCase
     private function entry(FieldLayout $layout): Entry
     {
         return new class($layout) extends Entry {
-            public function __construct(private FieldLayout $layout)
+            public function __construct(private readonly FieldLayout $layout)
             {
             }
 

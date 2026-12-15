@@ -45,7 +45,7 @@ class AssetUploads
     private const StaleUploadAge = 86400;
     private const UploadIdPattern = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
 
-    private UrlValidator $urlValidator;
+    private readonly UrlValidator $urlValidator;
 
     public function __construct(?UrlValidator $urlValidator = null)
     {
@@ -382,8 +382,12 @@ class AssetUploads
                 throw new ToolCallException('The file could not be read.');
             }
         } finally {
-            is_resource($in) && fclose($in);
-            is_resource($out) && fclose($out);
+            if (is_resource($in)) {
+                fclose($in);
+            }
+            if (is_resource($out)) {
+                fclose($out);
+            }
         }
 
         $this->assertSize($path, $maxSize);
@@ -424,7 +428,9 @@ class AssetUploads
             }
         } finally {
             fclose($source);
-            is_resource($target) && fclose($target);
+            if (is_resource($target)) {
+                fclose($target);
+            }
         }
 
         $fs->deleteFile($this->uploadPath($id));

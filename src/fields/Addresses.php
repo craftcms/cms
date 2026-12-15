@@ -162,8 +162,7 @@ class Addresses extends Field implements
     public ?int $maxAddresses = null;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      */
     public string $viewMode = self::VIEW_MODE_CARDS;
 
@@ -300,11 +299,7 @@ class Addresses extends Field implements
         }
 
         // If this is a new address, make sure we aren't hitting the Max Addresses limit
-        if (!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner)) {
-            return false;
-        }
-
-        return true;
+        return !(!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner));
     }
 
     /**
@@ -681,7 +676,7 @@ class Addresses extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -838,7 +833,7 @@ JS, [
                 }
             }
 
-            if (!empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setCachedResult($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);

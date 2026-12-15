@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Güncellemeler',
     'Updating Composer dependencies (this may take a minute)…' => 'Düzenleyici bağımlılıkları güncelleniyor (bu işlem bir dakika sürebilir)…',
     'Updating database…' => 'Veritabanı güncelleniyor...',
+    'Updating license info…' => 'Lisans bilgileri güncelleniyor…',
     'Updating element references' => 'Elaman referansları güncelleniyor',
     'Updating element slugs and URIs' => 'Eleman URI ve ekleri güncelleniyor',
     'Updating search indexes' => 'Arama dizinleri güncelleniyor',

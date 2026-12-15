@@ -56,7 +56,7 @@ class ImageTransformsTest extends Unit
         }
     }
 
-    public function createTransformsFromStringProvider(): array
+    public static function createTransformsFromStringProvider(): array
     {
         return [
             'happy path' => [
@@ -117,7 +117,7 @@ class ImageTransformsTest extends Unit
     /**
      * @dataProvider normalizeTransformProvider
      */
-    public function testNormalizeTransform($expected, $input): void
+    public function testNormalizeTransform(?array $expected, bool|string|stdClass|array $input): void
     {
         $transform = ImageTransforms::normalizeTransform($input);
 
@@ -271,7 +271,7 @@ class ImageTransformsTest extends Unit
         });
     }
 
-    public function normalizeTransformInvalidClassProvider(): array
+    public static function normalizeTransformInvalidClassProvider(): array
     {
         return [
             'class' => [['class' => stdClass::class, 'width' => 100]],
@@ -299,7 +299,7 @@ class ImageTransformsTest extends Unit
         });
     }
 
-    public function generateTransformInvalidFormatProvider(): array
+    public static function generateTransformInvalidFormatProvider(): array
     {
         return [
             'php' => ['php'],
@@ -329,7 +329,7 @@ class ImageTransformsTest extends Unit
     /**
      * @dataProvider getTransformStringProvider
      */
-    public function testGetTransformString($expected, $input): void
+    public function testGetTransformString(string $expected, array $input): void
     {
         $transform = new ImageTransform($input);
         self::assertSame($expected, ImageTransforms::getTransformString($transform));

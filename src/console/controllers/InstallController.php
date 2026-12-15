@@ -171,7 +171,7 @@ class InstallController extends Controller
             $errors[] = ['language', $currentError];
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             $errorSummary = implode('', array_map(function($error): string {
                 [$option, $error] = $error;
                 return "    --$option: $error\n";

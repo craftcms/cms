@@ -185,7 +185,7 @@ class SoftDeleteQueryBehavior extends Behavior
      */
     public function filterDeleted($deleted)
     {
-        if ($deleted === '' || $deleted === null || $deleted === []) {
+        if (in_array($deleted, ['', null, []], true)) {
             return $this->notDeleted();
         }
 

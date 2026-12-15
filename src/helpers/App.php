@@ -135,7 +135,7 @@ class App
             $value = static::normalizeValue($env);
             if (is_string($value)) {
                 // parse nested variables
-                $value = self::parseNestedEnv($value);
+                return self::parseNestedEnv($value);
             }
             return $value;
         }
@@ -164,7 +164,7 @@ class App
      *
      * @param class-string $class The class name
      * @param string|null $envPrefix The environment variable name prefix
-     * @phpstan-return array<string, mixed>
+     * @return array<string, mixed>
      * @since 4.0.0
      */
     public static function envConfig(string $class, ?string $envPrefix = null): array
@@ -247,14 +247,14 @@ class App
 
             // the value could itself reference an alias (e.g. `@root/storage/rebrand`)
             if (str_starts_with($result, '@')) {
-                $result = Craft::getAlias($result, false) ?: $result;
+                return Craft::getAlias($result, false) ?: $result;
             }
 
             return $result;
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function($m) {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function(array $m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -277,7 +277,7 @@ class App
         $value = str_replace('__EMPTY__', '', $value);
 
         if (str_starts_with($value, '@')) {
-            $value = Craft::getAlias($value, false) ?: $value;
+            return Craft::getAlias($value, false) ?: $value;
         }
 
         return $value;
@@ -637,7 +637,7 @@ class App
 
             // Parse ${ENV_VAR}s
             try {
-                $path = preg_replace_callback('/\$\{(.*?)\}/', function($match) {
+                $path = preg_replace_callback('/\$\{(.*?)\}/', function(array $match) {
                     $env = App::env($match[1]);
                     if ($env === false) {
                         throw new InvalidValueException();
@@ -745,13 +745,7 @@ class App
 
         // ini_set can return false or an empty string depending on your php version / FastCGI.
         // If ini_set has been disabled in php.ini, the value will be null because of our muted error handler
-        return (
-            /** @phpstan-ignore-next-line */
-            $result !== null &&
-            $result !== false &&
-            $result !== '' &&
-            $result !== $newValue
-        );
+        return !in_array($result, [null, false, '', $newValue], true);
     }
 
     /**
@@ -825,9 +819,8 @@ class App
             if ($returnType instanceof ReflectionNamedType && $returnType->getName() === 'void') {
                 $callable();
                 return null;
-            } else {
-                return $callable();
             }
+            return $callable();
         } finally {
             error_reporting($old);
         }
@@ -1061,7 +1054,7 @@ class App
      * Returns the `mailer` component config.
      *
      * @param MailSettings|null $settings The system mail settings
-     * @phpstan-return array{class:class-string<Mailer>}
+     * @return array{class:class-string<Mailer>}
      * @since 3.0.18
      */
     public static function mailerConfig(?MailSettings $settings = null): array
@@ -1549,6 +1542,7 @@ class App
      * Returns a hash of the given licensing issues.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public static function licensingIssuesHash(array $issues): string
     {

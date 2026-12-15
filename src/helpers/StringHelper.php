@@ -391,7 +391,7 @@ class StringHelper extends \yii\helpers\StringHelper
      */
     public static function containsAll(string $haystack, array $needles, bool $caseSensitive = true): bool
     {
-        if (empty($needles)) {
+        if ($needles === []) {
             return false;
         }
 
@@ -512,7 +512,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         if (str_starts_with($str, 'crypt:')) {
-            $str = Craft::$app->getSecurity()->decryptByKey(substr($str, 6));
+            return Craft::$app->getSecurity()->decryptByKey(substr($str, 6));
         }
 
         return $str;
@@ -559,7 +559,7 @@ class StringHelper extends \yii\helpers\StringHelper
         // UTF-32's hex encoding is the same as HTML's hex encoding.
         // So, by converting from UTF-8 to UTF-32, we magically
         // get the correct hex encoding.
-        return static::replaceMb4($str, static function($char) {
+        return static::replaceMb4($str, static function($char): string {
             $unpacked = unpack('H*', mb_convert_encoding($char, 'UTF-32', self::UTF8));
             return isset($unpacked[1]) ? '&#x' . ltrim($unpacked[1], '0') . ';' : '';
         });
@@ -1037,11 +1037,7 @@ class StringHelper extends \yii\helpers\StringHelper
             return false;
         }
 
-        if ($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded)) {
-            return false;
-        }
-
-        return true;
+        return !($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded));
     }
 
     /**
@@ -2312,10 +2308,7 @@ class StringHelper extends \yii\helpers\StringHelper
     public static function toPascalCase(string $str): string
     {
         $words = self::toWords($str, true, true);
-        return implode('', array_map([
-            static::class,
-            'upperCaseFirst',
-        ], $words));
+        return implode('', array_map(static::upperCaseFirst(...), $words));
     }
 
     /**

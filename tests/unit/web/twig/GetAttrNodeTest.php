@@ -29,6 +29,7 @@ class GetAttrNodeTest extends TestCase
     /**
      * Array keys should be normalized the same way as CoreExtension::getAttribute() within the optimized array call
      * path, which is only used when strict variables are disabled.
+     * @param array<string, mixed> $variables
      */
     #[DataProvider('optimizedArrayKeyDataProvider')]
     public function testOptimizedArrayKey(string $expected, string $template, array $variables = []): void

@@ -444,7 +444,7 @@ interface FieldInterface extends SavableComponentInterface, Chippable, Grippable
      *
      * The rule class must be an instance of [[\craft\fields\conditions\FieldConditionRuleInterface]].
      *
-     * @phpstan-return string|array{class:string}|null
+     * @return string|array{class:string}|null
      */
     public function getElementConditionRuleType(): array|string|null;
 

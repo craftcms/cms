@@ -321,7 +321,7 @@ class Auth extends Component
                 'user' => $user,
             ], AuthMethodInterface::class), $methods);
 
-            usort($this->_methods[$user->id], function(AuthMethodInterface $a, AuthMethodInterface $b) {
+            usort($this->_methods[$user->id], function(AuthMethodInterface $a, AuthMethodInterface $b): int {
                 // place Recovery Codes at the end
                 if ($a instanceof RecoveryCodes) {
                     return 1;
@@ -471,7 +471,7 @@ class Auth extends Component
             ->asArray()
             ->all();
 
-        return array_map(function(array $passkey) {
+        return array_map(function(array $passkey): array {
             if ($passkey['dateLastUsed']) {
                 $passkey['dateLastUsed'] = DateTimeHelper::toDateTime($passkey['dateLastUsed']);
             }

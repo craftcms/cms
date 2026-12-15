@@ -59,7 +59,7 @@ class PersonalAccessTokens extends Component
     {
         parent::init();
 
-        $this->registerScopeGroup('graphql', function() {
+        $this->registerScopeGroup('graphql', function(): ?ScopeGroup {
             if (!Craft::$app->getConfig()->getGeneral()->enableGql) {
                 return null;
             }
@@ -75,7 +75,7 @@ class PersonalAccessTokens extends Component
 
         // MCP clients the user has authorized are listed, but MCP tokens come from MCP clients, so users can’t grant
         // MCP scopes to personal access tokens.
-        $this->registerScopeGroup('mcp', function() {
+        $this->registerScopeGroup('mcp', function(): ?ScopeGroup {
             if (!Craft::$app->get('mcp')->getSettings()->enabled) {
                 return null;
             }
@@ -273,7 +273,7 @@ class PersonalAccessTokens extends Component
         $rows = (new Query())->select(['id', 'scopes'])->from(Table::OAUTH_ACCESS_TOKENS)->where($condition)->pairs();
         $ids = array_keys(array_filter($rows, fn(?string $scopes): bool => $this->groupScopes($groups, json_decode($scopes ?? '', true) ?: []) !== []));
 
-        if (!$ids) {
+        if ($ids === []) {
             return;
         }
 
@@ -298,7 +298,7 @@ class PersonalAccessTokens extends Component
         foreach ($groups as $handle => $group) {
             $groupScopes = array_values(array_intersect($scopes, array_keys($group->scopes)));
 
-            if ($groupScopes) {
+            if ($groupScopes !== []) {
                 $grouped[$handle] = $groupScopes;
             }
         }

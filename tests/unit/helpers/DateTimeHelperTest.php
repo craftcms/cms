@@ -53,13 +53,13 @@ class DateTimeHelperTest extends TestCase
         $now = (new DateTime('now'))->modify('-1 minute');
         $timestamp = $now->getTimestamp();
         DateTimeHelper::pause($now);
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::pause();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertSame($timestamp, DateTimeHelper::currentTimeStamp());
         DateTimeHelper::resume();
-        self::assertNotEquals($timestamp, DateTimeHelper::currentTimeStamp());
+        self::assertNotSame($timestamp, DateTimeHelper::currentTimeStamp());
     }
 
     /**
@@ -660,7 +660,7 @@ class DateTimeHelperTest extends TestCase
 
     public static function formatsWithTimezoneDataProvider(): array
     {
-        $dt = function() {
+        $dt = function(): DateTime {
             $dt = new DateTime('2018-08-09 20:00:00', new DateTimeZone('Asia/Tokyo'));
             $dt->setTimezone(new DateTimeZone(Craft::$app->getTimeZone()));
 
@@ -708,7 +708,7 @@ class DateTimeHelperTest extends TestCase
     public static function toDateTimeFormatsDataProvider(): array
     {
         // Because we dont have access to Craft::$app here we smuggle this in via callback and call it in the test function. Which does have access to Craft::$app.
-        $dt = function($dateParam = '2018-08-09 20:00:00') {
+        $dt = function($dateParam = '2018-08-09 20:00:00'): DateTime {
             $systemTimezone = new DateTimezone(Craft::$app->getTimeZone());
             $utcTz = new DateTimeZone('UTC');
 

@@ -128,7 +128,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => !$info['isInstalled']);
 
             // if all plugins are already installed, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 $this->stdout('There aren’t any uninstalled plugins present.' . PHP_EOL);
                 return ExitCode::OK;
             }
@@ -202,7 +202,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => $info['isInstalled'] && ($info['isEnabled'] || $this->force));
 
             // if all plugins are already uninstalled/disabled, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 if ($this->force) {
                     $this->stdout('There aren’t any installed plugins present.' . PHP_EOL);
                 } else {
@@ -244,7 +244,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => $info['isInstalled'] && !$info['isEnabled']);
 
             // if all plugins are already uninstalled/enabled, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 $this->stdout('There aren’t any installed and disabled plugins present.' . PHP_EOL);
                 return ExitCode::OK;
             }
@@ -276,7 +276,7 @@ class PluginController extends Controller
             $pluginInfo = array_filter($pluginInfo, fn(array $info): bool => $info['isInstalled'] && $info['isEnabled']);
 
             // if all plugins are already uninstalled/enabled, we're done here
-            if (empty($pluginInfo)) {
+            if ($pluginInfo === []) {
                 $this->stdout('There aren’t any installed and enabled plugins present.' . PHP_EOL);
                 return ExitCode::OK;
             }

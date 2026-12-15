@@ -218,12 +218,12 @@ class DeleteElementsController extends Controller
         $showAsFailure = false;
         if ($failureCount !== 0 && $failureCount === $elementsToDelete) {
             $message = Craft::t('app', 'Couldn’t delete {type}.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::lowerDisplayName() : $this->elementType::pluralLowerDisplayName(),
             ]);
             $showAsFailure = true;
         } else {
             $message = Craft::t('app', '{type} deleted.', [
-                'type' => $elementsToDelete == 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
+                'type' => $elementsToDelete === 1 ? $this->elementType::displayName() : $this->elementType::pluralDisplayName(),
             ]);
         }
 

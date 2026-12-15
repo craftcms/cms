@@ -142,8 +142,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
      *
      * Rules should be defined as either the class name or an array with a `class` key set to the class name.
      *
-     * @return string[]|array[]
-     * @phpstan-return string[]|array{class:string}[]
+     * @return string[]|array{class:string}[]
      */
     abstract protected function selectableConditionRules(): array;
 
@@ -158,11 +157,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return false;
         }
 
-        if ($this->forProjectConfig && !$rule::supportsProjectConfig()) {
-            return false;
-        }
-
-        return true;
+        return !$this->forProjectConfig || $rule::supportsProjectConfig();
     }
 
     /**
@@ -266,7 +261,7 @@ JS, [$view->namespaceInputId($this->id)]);
         $view->registerAssetBundle(ConditionBuilderAsset::class);
         $namespacedId = $view->namespaceInputId($this->id);
 
-        return $view->namespaceInputs(function() use ($view, $namespacedId, $autofocusAddButton) {
+        return $view->namespaceInputs(function() use ($view, $namespacedId, $autofocusAddButton): string {
             $isHtmxRequest = Craft::$app->getRequest()->getHeaders()->has('HX-Request');
             $selectableRules = $this->getSelectableConditionRules();
             $allRulesHtml = '';
@@ -388,7 +383,7 @@ JS, [$view->namespaceInputId($this->id)]);
                     'class' => array_filter([
                         'add',
                         'icon',
-                        empty($selectableRules) ? 'disabled' : null,
+                        $selectableRules === [] ? 'disabled' : null,
                     ]),
                     'aria' => [
                         'label' => $this->addRuleLabel,
@@ -506,7 +501,7 @@ JS,
             ArrayHelper::multisort($groupRuleTypeOptions, ['label', 'hint']);
             $optionsHtml .=
                 Html::beginTag('ul', ['class' => 'padded']) .
-                implode("\n", array_map(function(array $option) use ($ruleValue) {
+                implode("\n", array_map(function(array $option) use ($ruleValue): string {
                     $html = Html::beginTag('li');
 
                     $label = Html::encode($option['label']);
@@ -599,7 +594,7 @@ JS,
         return array_merge($this->config(), [
             'class' => static::class,
             'conditionRules' => $this->_conditionRules
-                ->map(function(ConditionRuleInterface $rule) {
+                ->map(function(ConditionRuleInterface $rule): ?array {
                     try {
                         return $rule->getConfig();
                     } catch (InvalidConfigException) {

@@ -49,6 +49,9 @@ class FixFieldLayoutUidsController extends Controller
         return ExitCode::OK;
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function _fixUids(array $config, int &$count, string $path = '', array &$uids = []): void
     {
         if (is_array($config['fieldLayouts'] ?? null)) {
@@ -97,6 +100,9 @@ class FixFieldLayoutUidsController extends Controller
         }
     }
 
+    /**
+     * @param array<string, mixed> $fieldLayoutConfig
+     */
     private function _fixUidsInLayout(
         array &$fieldLayoutConfig,
         int &$count,
@@ -121,6 +127,7 @@ class FixFieldLayoutUidsController extends Controller
 
     /**
      * @param bool[] $uids
+     * @param array<string, mixed> $config
      */
     private function _checkUid(array &$config, int &$count, array &$uids, bool &$modified, string $path): void
     {
@@ -147,7 +154,7 @@ class FixFieldLayoutUidsController extends Controller
     private function fixFieldLayoutUids(int &$count): void
     {
         foreach ($this->topLevelUids as $fieldLayoutUid => $paths) {
-            if (count($paths) == 1) {
+            if (count($paths) === 1) {
                 unset($this->topLevelUids[$fieldLayoutUid]);
             }
         }

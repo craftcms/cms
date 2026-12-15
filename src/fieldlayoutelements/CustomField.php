@@ -80,16 +80,14 @@ class CustomField extends BaseField
     private ?string $_originalWarning = null;
 
     /**
-     * @var UserCondition|class-string<UserCondition>|array|null
-     * @phpstan-var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
+     * @var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
      * @see getEditCondition()
      * @see setEditCondition()
      */
     private mixed $_editCondition = null;
 
     /**
-     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array|null
-     * @phpstan-var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
+     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
      * @see getElementEditCondition()
      * @see setElementEditCondition()
      */
@@ -467,8 +465,7 @@ class CustomField extends BaseField
     /**
      * Sets the edit condition for this layout element.
      *
-     * @param UserCondition|class-string<UserCondition>|array|null $editCondition
-     * @phpstan-param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $editCondition
+     * @param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $editCondition
      * @since 5.7.0
      */
     public function setEditCondition(mixed $editCondition): void
@@ -500,8 +497,7 @@ class CustomField extends BaseField
     /**
      * Sets the element edit condition for this layout element.
      *
-     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array|null $elementEditCondition
-     * @phpstan-param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementEditCondition
+     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementEditCondition
      * @since 5.9.0
      */
     public function setElementEditCondition(mixed $elementEditCondition): void
@@ -587,7 +583,7 @@ class CustomField extends BaseField
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
-        if ($this->_originalName !== '' && $this->_originalName !== null && $this->_originalName !== '__blank__') {
+        if (!in_array($this->_originalName, ['', null, '__blank__'], true)) {
             return Craft::t('site', $this->_originalName);
         }
         return null;
@@ -795,12 +791,7 @@ class CustomField extends BaseField
         }
 
         $elementEditCondition = $this->getElementEditCondition();
-
-        if ($elementEditCondition && $element && !$elementEditCondition->matchElement($element)) {
-            return false;
-        }
-
-        return true;
+        return !($elementEditCondition && $element && !$elementEditCondition->matchElement($element));
     }
 
     /**

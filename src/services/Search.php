@@ -151,7 +151,7 @@ class Search extends Component
         $updateFieldIds = [];
         $ignoreFieldIds = [];
 
-        if (!empty($customFields)) {
+        if ($customFields !== []) {
             if ($fieldHandles !== null) {
                 $fieldHandles = array_flip($fieldHandles);
             }
@@ -174,7 +174,7 @@ class Search extends Component
             'elementId' => $element->id,
             'siteId' => $element->siteId,
         ];
-        if (!empty($ignoreFieldIds)) {
+        if ($ignoreFieldIds !== []) {
             $ignoreFieldIds = array_map(fn(int $fieldId): string => (string)$fieldId, array_keys($ignoreFieldIds));
             $deleteCondition = [
                 'and',
@@ -250,7 +250,7 @@ class Search extends Component
         $jobId = $this->pendingIndexJobId($element->id, $element->siteId);
 
         if ($jobId) {
-            if (empty($fieldHandles)) {
+            if ($fieldHandles === []) {
                 // nothing more to do
                 return;
             }
@@ -707,7 +707,7 @@ SQL;
             $batchSize += $rowSize;
         }
 
-        if ($batch) {
+        if ($batch !== []) {
             $this->_insertKeywordsBatch($batch);
         }
     }
@@ -770,7 +770,7 @@ SQL;
      * Calculate score for a row/term combination.
      *
      * @param SearchQueryTerm $term The SearchQueryTerm to score.
-     * @param array $row The result row to score against.
+     * @param array<string, mixed> $row The result row to score against.
      * @param float|int $weight Optional weight for this term.
      * @return float The total score for this term/row combination.
      */
@@ -893,12 +893,12 @@ SQL;
         }
 
         // If we collected full-text words, combine them into one
-        if (!empty($words)) {
+        if ($words !== []) {
             $where[] = $this->_sqlFullText($words, true, $glue);
         }
 
         // If we have valid where clauses now, stringify them
-        if (!empty($where)) {
+        if ($where !== []) {
             // Implode WHERE clause to a string
             $where = implode($glue, $where);
 
@@ -966,7 +966,7 @@ SQL;
             if ($keywords !== '' || ($term->term === '' && $term->subLeft)) {
                 // If we're on PostgreSQL and this is a phrase or exact match, we have to special case it.
                 $pgsqlPhrase = !$isMysql && $term->phrase;
-                if ($pgsqlPhrase && $term->exact) {
+                if ($pgsqlPhrase && $term->exact && !$term->subLeft && !$term->subRight) {
                     $sql = $this->_sqlPhraseExactMatch($keywords);
                 } elseif (!$pgsqlPhrase && $this->_doFullTextSearch($keywords, $term)) {
                     if ($term->subRight) {

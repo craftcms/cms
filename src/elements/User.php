@@ -401,34 +401,11 @@ class User extends Element implements IdentityInterface
     protected static function defineSortOptions(): array
     {
         if (Craft::$app->getConfig()->getGeneral()->useEmailAsUsername) {
-            $attributes = [
+            return [
                 'email' => Craft::t('app', 'Email'),
                 'fullName' => Craft::t('app', 'Full Name'),
                 'firstName' => Craft::t('app', 'First Name'),
                 'lastName' => Craft::t('app', 'Last Name'),
-                [
-                    'label' => Craft::t('app', 'Last Login'),
-                    'orderBy' => 'lastLoginDate',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Created'),
-                    'orderBy' => 'dateCreated',
-                    'defaultDir' => 'desc',
-                ],
-                [
-                    'label' => Craft::t('app', 'Date Updated'),
-                    'orderBy' => 'dateUpdated',
-                    'defaultDir' => 'desc',
-                ],
-            ];
-        } else {
-            $attributes = [
-                'username' => Craft::t('app', 'Username'),
-                'fullName' => Craft::t('app', 'Full Name'),
-                'firstName' => Craft::t('app', 'First Name'),
-                'lastName' => Craft::t('app', 'Last Name'),
-                'email' => Craft::t('app', 'Email'),
                 [
                     'label' => Craft::t('app', 'Last Login'),
                     'orderBy' => 'lastLoginDate',
@@ -447,7 +424,28 @@ class User extends Element implements IdentityInterface
             ];
         }
 
-        return $attributes;
+        return [
+            'username' => Craft::t('app', 'Username'),
+            'fullName' => Craft::t('app', 'Full Name'),
+            'firstName' => Craft::t('app', 'First Name'),
+            'lastName' => Craft::t('app', 'Last Name'),
+            'email' => Craft::t('app', 'Email'),
+            [
+                'label' => Craft::t('app', 'Last Login'),
+                'orderBy' => 'lastLoginDate',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Created'),
+                'orderBy' => 'dateCreated',
+                'defaultDir' => 'desc',
+            ],
+            [
+                'label' => Craft::t('app', 'Date Updated'),
+                'orderBy' => 'dateUpdated',
+                'defaultDir' => 'desc',
+            ],
+        ];
     }
 
     /**
@@ -574,7 +572,7 @@ class User extends Element implements IdentityInterface
         // Get the source element IDs
         $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
-        if ($handle == 'addresses') {
+        if ($handle === 'addresses') {
             $map = (new Query())
                 ->select([
                     'source' => 'primaryOwnerId',
@@ -999,7 +997,7 @@ class User extends Element implements IdentityInterface
             $generalConfig->showFirstAndLastNameFields ? ['firstName', 'lastName'] : ['fullName'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
+            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
         ];
 
         if (Craft::$app->getIsInstalled()) {
@@ -1597,9 +1595,7 @@ class User extends Element implements IdentityInterface
     #[AllowedInSandbox]
     public function getFriendlyName(): ?string
     {
-        if (!isset($this->_friendlyName)) {
-            $this->_friendlyName = $this->_defineFriendlyName() ?? false;
-        }
+        $this->_friendlyName ??= $this->_defineFriendlyName() ?? false;
 
         return $this->_friendlyName ?: null;
     }
@@ -1697,7 +1693,7 @@ class User extends Element implements IdentityInterface
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn($name) => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         // Choose a color based on the UUID
         $uid = strtolower($this->uid ?? '00ff');
@@ -2390,22 +2386,20 @@ JS, [
                         'label' => Craft::t('app', 'Two-Step Verification'),
                         'icon' => $enabled ? 'check' : 'xmark',
                     ]);
-                } else {
-                    if (!$enabled) {
-                        return '';
-                    }
-
-                    return Html::tag('span', '', [
-                        'class' => 'checkbox-icon',
-                        'role' => 'img',
-                        'title' => Craft::t('app', 'Enabled'),
-                        'aria' => [
-                            'label' => Craft::t('app', 'Enabled'),
-                        ],
-                    ]);
+                }
+                if (!$enabled) {
+                    return '';
                 }
 
-                // no break
+                return Html::tag('span', '', [
+                    'class' => 'checkbox-icon',
+                    'role' => 'img',
+                    'title' => Craft::t('app', 'Enabled'),
+                    'aria' => [
+                        'label' => Craft::t('app', 'Enabled'),
+                    ],
+                ]);
+
             case 'isCredentialed':
                 $value = $this->getIsCredentialed();
                 if ($this->viewMode === 'cards') {

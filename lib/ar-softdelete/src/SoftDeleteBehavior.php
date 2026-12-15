@@ -449,7 +449,7 @@ class SoftDeleteBehavior extends Behavior
      * @return bool whether the specified operation is transactional in the current owner scenario.
      * @since 1.0.2
      */
-    private function isTransactional($operation)
+    private function isTransactional(int $operation)
     {
         if (!$this->owner->hasMethod('isTransactional')) {
             return false;
@@ -473,7 +473,7 @@ class SoftDeleteBehavior extends Behavior
 
     /**
      * Updates owner attributes taking {@see BaseActiveRecord::optimisticLock()} into account.
-     * @param array $attributes the owner attributes (names or name-value pairs) to be updated
+     * @param array<string, mixed> $attributes the owner attributes (names or name-value pairs) to be updated
      * @return int the number of rows affected.
      * @throws StaleObjectException if optimistic locking is enabled and the data being updated is outdated.
      * @since 1.0.2

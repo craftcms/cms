@@ -29,7 +29,7 @@ class EditUserCest
 
     public ?User $currentUser = null;
 
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $this->currentUser = User::find()
             ->admin()

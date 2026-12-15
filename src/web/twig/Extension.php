@@ -244,7 +244,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFilter('filter', $this->filterFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
             new TwigFilter('filterByValue', $this->filterByValueFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true, 'deprecation_info' => new DeprecatedCallableInfo('craftcms/cms', '3.5.0', 'where')]),
             new TwigFilter('firstWhere', $this->firstWhereFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
-            new TwigFilter('flatten', [Arr::class, 'flatten']),
+            new TwigFilter('flatten', Arr::flatten(...)),
             new TwigFilter('group', $this->groupFilter(...), ['needs_environment' => true, 'needs_is_sandboxed' => true]),
             new TwigFilter('hash', $this->hashFilter(...)),
             new TwigFilter('httpdate', $this->httpdateFilter(...), ['needs_environment' => true]),
@@ -255,7 +255,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFilter('intersect', 'array_intersect'),
             new TwigFilter('float', 'floatval'),
             new TwigFilter('json_encode', $this->jsonEncodeFilter(...)),
-            new TwigFilter('json_decode', [Json::class, 'decode']),
+            new TwigFilter('json_decode', Json::decode(...)),
             new TwigFilter('kebab', $this->kebabFilter(...)),
             new TwigFilter('length', $this->lengthFilter(...), ['needs_environment' => true]),
             new TwigFilter('lcfirst', $this->lcfirstFilter(...)),
@@ -1026,8 +1026,8 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
-            if (!empty($newClasses)) {
-                $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
+            if ($newClasses !== []) {
+                return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
         } catch (InvalidArgumentException) {
@@ -1086,11 +1086,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         // make sure there's no unescaped slashes within it
-        if (preg_match('/(?<!\\\)\//', $match[1])) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/(?<!\\\)\//', $match[1]);
     }
 
     /**
@@ -1415,7 +1411,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $index = strpos($haystack, (string) $needle);
         } elseif (is_array($haystack)) {
             $index = array_search($needle, $haystack, false);
-        } elseif (is_object($haystack) && $haystack instanceof IteratorAggregate) {
+        } elseif ($haystack instanceof IteratorAggregate) {
             $index = false;
 
             foreach ($haystack as $i => $item) {
@@ -1593,7 +1589,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('clone', $this->cloneFunction(...)),
             new TwigFunction('collect', $this->collectFunction(...), ['needs_is_sandboxed' => true]),
             new TwigFunction('combine', 'array_combine'),
-            new TwigFunction('configure', [Craft::class, 'configure']),
+            new TwigFunction('configure', Craft::configure(...)),
             new TwigFunction('cpUrl', UrlHelper::cpUrl(...)),
             new TwigFunction('create', $this->createFunction(...)),
             new TwigFunction('dataUrl', $this->dataUrlFunction(...)),
@@ -1628,7 +1624,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
             // HTML generation functions
             new TwigFunction('actionInput', Html::actionInput(...), ['is_safe' => ['html']]),
-            new TwigFunction('attr', [Html::class, 'renderTagAttributes'], ['is_safe' => ['html']]),
+            new TwigFunction('attr', Html::renderTagAttributes(...), ['is_safe' => ['html']]),
             new TwigFunction('csrfInput', Html::csrfInput(...), ['is_safe' => ['html']]),
             new TwigFunction('failMessageInput', Html::failMessageInput(...), ['is_safe' => ['html']]),
             new TwigFunction('h', $this->headingFunction(...), ['is_safe' => ['html']]),
@@ -1639,14 +1635,14 @@ class Extension extends AbstractExtension implements GlobalsInterface
             new TwigFunction('h5', fn(array|string $attributes = ''): string => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('h6', fn(array|string $attributes = ''): string => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('hiddenInput', [Html::class, 'hiddenInput'], ['is_safe' => ['html']]),
-            new TwigFunction('input', [Html::class, 'input'], ['is_safe' => ['html']]),
-            new TwigFunction('ol', [Html::class, 'ol'], ['is_safe' => ['html']]),
+            new TwigFunction('hiddenInput', Html::hiddenInput(...), ['is_safe' => ['html']]),
+            new TwigFunction('input', Html::input(...), ['is_safe' => ['html']]),
+            new TwigFunction('ol', Html::ol(...), ['is_safe' => ['html']]),
             new TwigFunction('redirectInput', Html::redirectInput(...), ['is_safe' => ['html']]),
             new TwigFunction('successMessageInput', Html::successMessageInput(...), ['is_safe' => ['html']]),
             new TwigFunction('svg', $this->svgFunction(...), ['is_safe' => ['html']]),
             new TwigFunction('tag', $this->tagFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('ul', [Html::class, 'ul'], ['is_safe' => ['html']]),
+            new TwigFunction('ul', Html::ul(...), ['is_safe' => ['html']]),
 
             // DOM event functions
             new TwigFunction('head', [$this->view, 'head']),
@@ -1791,7 +1787,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function dumpFunction(array $context, ...$vars): string
     {
-        if (!$vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 

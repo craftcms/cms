@@ -10,11 +10,11 @@ use Mcp\Server\Builder;
 class ServerFactory
 {
     public function __construct(
-        private CapabilityDiscovery $capabilities,
-        private CapabilityContainer $container,
-        private PublicCapabilityDiscovery $publicCapabilities,
-        private StdioCapabilityDiscovery $stdioCapabilities,
-        private AdminInstructions $instructions,
+        private readonly CapabilityDiscovery $capabilities,
+        private readonly CapabilityContainer $container,
+        private readonly PublicCapabilityDiscovery $publicCapabilities,
+        private readonly StdioCapabilityDiscovery $stdioCapabilities,
+        private readonly AdminInstructions $instructions,
     ) {
     }
 

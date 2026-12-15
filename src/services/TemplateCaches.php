@@ -208,18 +208,15 @@ class TemplateCaches extends Component
                 ->all();
 
             if ($saveCache) {
-                array_push(
-                    $cacheValue,
-                    $bufferedJs,
-                    $bufferedScripts,
-                    $bufferedCss,
-                    $bufferedJsFiles,
-                    $bufferedCssFiles,
-                    $bufferedHtml,
-                    $bufferedMetaTags,
-                    $bufferedAssetBundles,
-                    $bufferedJsImports
-                );
+                $cacheValue[] = $bufferedJs;
+                $cacheValue[] = $bufferedScripts;
+                $cacheValue[] = $bufferedCss;
+                $cacheValue[] = $bufferedJsFiles;
+                $cacheValue[] = $bufferedCssFiles;
+                $cacheValue[] = $bufferedHtml;
+                $cacheValue[] = $bufferedMetaTags;
+                $cacheValue[] = $bufferedAssetBundles;
+                $cacheValue[] = $bufferedJsImports;
             }
 
             // Re-register the JS and CSS
@@ -258,7 +255,6 @@ class TemplateCaches extends Component
             $duration = $duration ? min($duration, $maxDuration) : $maxDuration;
         }
 
-        /** @phpstan-ignore-next-line */
         Craft::$app->getCache()->set($cacheKey, $cacheValue, $duration, $dep);
     }
 

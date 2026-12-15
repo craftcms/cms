@@ -128,7 +128,7 @@ class SitesController extends Controller
         ]), 'name' . StringHelper::randomString(10));
         $js = $view->clearJsBuffer();
 
-        return $this->asJson(compact('html', 'js'));
+        return $this->asJson(['html' => $html, 'js' => $js]);
     }
 
     /**

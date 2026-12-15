@@ -175,7 +175,7 @@ class UpdateController extends Controller
     {
         $handles = array_filter(func_get_args());
 
-        if (empty($handles)) {
+        if ($handles === []) {
             return $this->runAction('info');
         }
 
@@ -191,7 +191,7 @@ class UpdateController extends Controller
 
         // Figure out the new requirements
         $requirements = $this->_getRequirements(...$handles);
-        if (empty($requirements)) {
+        if ($requirements === []) {
             return ExitCode::OK;
         }
 
@@ -421,6 +421,7 @@ class UpdateController extends Controller
 
     /**
      * Updates the requirements.
+     * @param array<string, mixed> $requirements
      */
     private function _updateRequirements(array &$requirements, array &$info, string $handle, string $from, ?string $to, string $oldPackageName, Update $update): void
     {

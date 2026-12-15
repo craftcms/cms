@@ -225,8 +225,7 @@ class Matrix extends Field implements
     public bool $enableVersioning = false;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      * @since 5.0.0
      */
     public string $viewMode = self::VIEW_MODE_CARDS;
@@ -492,7 +491,7 @@ class Matrix extends Field implements
             $entryTypes = $event->entryTypes;
         }
 
-        if (empty($entryTypes)) {
+        if ($entryTypes === []) {
             throw new InvalidConfigException('At least one entry type is required.');
         }
 
@@ -623,12 +622,7 @@ class Matrix extends Field implements
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
-
-        if (!$owner || !Craft::$app->getElements()->canSave($element->getOwner(), $user)) {
-            return false;
-        }
-
-        return true;
+        return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
     /**
@@ -908,7 +902,7 @@ class Matrix extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -983,15 +977,12 @@ JS, [
 
     private function cardViewActionMenuItems(): array
     {
-        $items = [];
-
-        // Copy
-        $items[] = $this->copyAction(
-            Entry::pluralLowerDisplayName(),
-            ' > .nested-element-cards > .elements > li > .element',
-        );
-
-        return $items;
+        return [
+            $this->copyAction(
+                Entry::pluralLowerDisplayName(),
+                ' > .nested-element-cards > .elements > li > .element',
+            ),
+        ];
     }
 
     private function copyAction(string $type, string $entrySelector): array
@@ -1369,7 +1360,7 @@ JS,
                 }
             }
 
-            if (!empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
                 $value->setCachedResult($entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
@@ -1480,7 +1471,7 @@ JS,
         $outgoingEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
         $persistentEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $this->getEntryTypes());
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (!empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
             return false;
         }
@@ -1592,7 +1583,7 @@ JS,
                     }
                 }
 
-                if (!empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     Queue::push(new ResaveElements([
                         'description' => Translation::prep('app', 'Resaving {name} entries', [
                             'name' => $this->name,
@@ -1702,7 +1693,7 @@ JS,
     /**
      * Creates an array of entries based on the given serialized data.
      *
-     * @param array $value The raw field value
+     * @param array<string, mixed> $value The raw field value
      * @param ElementInterface $element The element the field is associated with
      * @param bool $fromRequest Whether the data came from the request post data
      * @return Entry[]

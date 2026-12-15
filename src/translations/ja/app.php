@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'アップデート',
     'Updating Composer dependencies (this may take a minute)…' => 'Composer の依存関係をアップデートしています (1 分ほどかかる場合があります)…',
     'Updating database…' => 'データーベースアップデート中…',
+    'Updating license info…' => 'ライセンス情報を更新中…',
     'Updating element references' => 'エレメントリファレンスを更新しています。',
     'Updating element slugs and URIs' => 'エレメントスラッグとURLを更新',
     'Updating search indexes' => '検索インデックスを更新中',

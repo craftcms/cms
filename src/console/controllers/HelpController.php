@@ -53,10 +53,8 @@ class HelpController extends BaseHelpController
     {
         $options = parent::options($actionID);
 
-        switch ($actionID) {
-            case 'index':
-                $options[] = 'asJson';
-                break;
+        if ($actionID == 'index') {
+            $options[] = 'asJson';
         }
 
         return $options;
@@ -109,7 +107,7 @@ class HelpController extends BaseHelpController
      */
     protected function getDefaultHelpHeader()
     {
-        return join("\n", [
+        return implode("\n", [
             '', // Blank line
             Console::ansiFormat('╭───╮', [Console::FG_RED]),
             Console::ansiFormat('│ ', [Console::FG_RED]) . Console::ansiFormat('C', [Console::ITALIC]) . Console::ansiFormat(' │ ', [Console::FG_RED]) . Console::ansiFormat('Craft CMS', [Console::ITALIC, Console::FG_RED]),
@@ -225,7 +223,7 @@ class HelpController extends BaseHelpController
         $commandsInfo = [];
         foreach ($commandNames as $commandName) {
             $commandInfo = $this->commandInfo($commandName);
-            if (!empty($commandInfo)) {
+            if ($commandInfo !== []) {
                 $commandsInfo[] = $commandInfo;
             }
         }

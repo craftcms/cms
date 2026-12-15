@@ -195,11 +195,11 @@ class ElementIndexesController extends BaseElementsController
             $defaultTableColumns = [];
         }
 
-        return $this->asJson(compact(
-            'sortOptions',
-            'tableColumns',
-            'defaultTableColumns',
-        ));
+        return $this->asJson([
+            'sortOptions' => $sortOptions,
+            'tableColumns' => $tableColumns,
+            'defaultTableColumns' => $defaultTableColumns,
+        ]);
     }
 
     /**
@@ -579,7 +579,7 @@ class ElementIndexesController extends BaseElementsController
         $errors = [];
         foreach ($elements as $element) {
             $attributes = ArrayHelper::without($data["element-$element->id"], 'fields');
-            if (!empty($attributes)) {
+            if ($attributes !== []) {
                 $scenario = $element->getScenario();
                 $element->setScenario(Element::SCENARIO_LIVE);
                 $element->setAttributesFromRequest($attributes);
@@ -608,7 +608,7 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             return $this->asJson([
                 'errors' => $errors,
             ]);
@@ -724,7 +724,7 @@ class ElementIndexesController extends BaseElementsController
         }
 
         $applyCriteria = function(array $criteria) use ($query): bool {
-            if (!$criteria) {
+            if ($criteria === []) {
                 return false;
             }
 
@@ -815,7 +815,7 @@ class ElementIndexesController extends BaseElementsController
                     $descendantIds = array_merge($descendantIds, $elementDescendantIds);
                 }
 
-                if (!empty($descendantIds)) {
+                if ($descendantIds !== []) {
                     /** @phpstan-ignore-next-line */
                     $query->andWhere(new ExcludeDescendantIdsExpression($descendantIds));
                     $hasFilters = true;

@@ -75,9 +75,7 @@ class CategoryQuery extends ElementQuery
      */
     public function init(): void
     {
-        if (!isset($this->withStructure)) {
-            $this->withStructure = true;
-        }
+        $this->withStructure ??= true;
 
         parent::init();
     }
@@ -134,7 +132,7 @@ class CategoryQuery extends ElementQuery
             // Special case for a single category group, since we also want to capture the structure ID
             $this->structureId = ($value->structureId ?: false);
             $this->groupId = [$value->id];
-        } elseif (Db::normalizeParam($value, function($item) {
+        } elseif (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getCategories()->getGroupByHandle($item);
             }
@@ -292,8 +290,8 @@ class CategoryQuery extends ElementQuery
         foreach ($refs as $ref) {
             $parts = array_filter(explode('/', $ref));
 
-            if (!empty($parts)) {
-                if (count($parts) == 1) {
+            if ($parts !== []) {
+                if (count($parts) === 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {
                     $condition[] = [

@@ -206,7 +206,7 @@ class UsersController extends Controller
 
         $user = new User($attributesFromArgs);
 
-        if (!empty($attributesFromArgs) && !$user->validate(array_keys($attributesFromArgs))) {
+        if ($attributesFromArgs !== [] && !$user->validate(array_keys($attributesFromArgs))) {
             $this->stderr('Invalid arguments:' . PHP_EOL . '    - ' . implode(PHP_EOL . '    - ', $user->getErrorSummary(true)) . PHP_EOL, Console::FG_RED);
             return ExitCode::USAGE;
         }
@@ -258,7 +258,7 @@ class UsersController extends Controller
 
         $groupIds = array_merge($this->groupIds, array_map(fn($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
 
-        if ($groupIds) {
+        if ($groupIds !== []) {
             $this->stdout('Assigning user to groups ... ');
 
             // Most likely an invalid group ID will throw…
@@ -501,7 +501,7 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -532,7 +532,7 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 

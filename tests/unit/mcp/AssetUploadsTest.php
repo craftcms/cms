@@ -9,6 +9,7 @@ use craft\mutex\NullMutex;
 use CraftCms\UrlValidator\UrlValidator;
 use Mcp\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use yii\console\Application;
 
 /** Exercises file-reference admission before any file is handed to asset persistence. */
@@ -78,7 +79,7 @@ class AssetUploadsTestApplication extends Application
     public function getConfig(): object
     {
         return new class() {
-            public function getGeneral(): object
+            public function getGeneral(): stdClass
             {
                 return (object)['allowedFileExtensions' => ['jpg'], 'maxUploadFileSize' => 1024];
             }

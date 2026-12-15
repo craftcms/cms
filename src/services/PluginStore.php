@@ -65,6 +65,7 @@ class PluginStore extends Component
 
     /**
      * Saves the OAuth token.
+     * @param array<string, mixed> $tokenArray
      */
     public function saveToken(array $tokenArray): void
     {

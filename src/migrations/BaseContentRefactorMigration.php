@@ -48,7 +48,7 @@ class BaseContentRefactorMigration extends Migration
         string $contentTable = '{{%content}}',
         string $fieldColumnPrefix = 'field_',
     ): void {
-        if (is_array($ids) && empty($ids)) {
+        if (is_array($ids) && $ids === []) {
             return;
         }
 
@@ -170,7 +170,7 @@ class BaseContentRefactorMigration extends Migration
             ], ['in', 'id', $ids], updateTimestamp: false);
         }
 
-        if (!empty($fieldsByUid)) {
+        if ($fieldsByUid !== []) {
             $caseSql = 'CASE ';
             $params = [];
             $i = 0;
@@ -205,6 +205,9 @@ class BaseContentRefactorMigration extends Migration
         }
     }
 
+    /**
+     * @param array<string, mixed> $element
+     */
     private function elementLabel(array $element): string
     {
         $elementType = $element['type'];

@@ -29,7 +29,7 @@ use Webauthn\PublicKeyCredentialParameters;
  */
 class WebauthnServer
 {
-    private CeremonyStepManagerFactory $csmFactory;
+    private readonly CeremonyStepManagerFactory $csmFactory;
     private ?SerializerInterface $serializer = null;
     private ?CredentialRepository $credentialRepository = null;
 

@@ -767,7 +767,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         ) {
             $this->draftOf = $value;
             $valid = true;
-        } elseif (is_array($value) && !empty($value)) {
+        } elseif (is_array($value) && $value !== []) {
             $c = Collection::make($value);
             if ($c->every(fn($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
@@ -1090,10 +1090,14 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * @inheritdoc
      * @uses $siteId
-     * @return static
      */
     public function language($value): self
     {
+        // Eager-loading criteria can pass `null` when a custom field has the handle `language`
+        if ($value === null) {
+            return $this;
+        }
+
         if (is_string($value)) {
             $sites = Craft::$app->getSites()->getSitesByLanguage($value);
             if (empty($sites)) {
@@ -2002,7 +2006,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $cachedResult = $this->getCachedResult();
         if ($cachedResult !== null) {
-            return !empty($cachedResult);
+            return $cachedResult !== [];
         }
 
         if (
@@ -2713,7 +2717,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 }
             }
 
-            if (!empty($placeholderSourceIds)) {
+            if ($placeholderSourceIds !== []) {
                 $this->_placeholderCondition = ['elements.id' => $placeholderSourceIds];
             } else {
                 $this->_placeholderCondition = false;
@@ -2874,7 +2878,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                         }
                     }
 
-                    if (!empty($conditions)) {
+                    if ($conditions !== []) {
                         if (count($conditions) === 1) {
                             $this->subQuery->andWhere(reset($conditions), $params);
                         } else {
@@ -2889,7 +2893,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         if (!empty($this->generatedFields)) {
             $conditions = $this->_conditionsForGeneratedFields($generatedFieldsByHandle, $fieldAttributes, $fieldsByHandle);
-            if (!empty($conditions)) {
+            if ($conditions !== []) {
                 if (count($conditions) === 1) {
                     $this->subQuery->andWhere(reset($conditions));
                 } else {
@@ -2955,7 +2959,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         if (in_array($firstVal, ['not', 'or'])) {
             $glue = $firstVal;
             array_shift($statuses);
-            if (!$statuses) {
+            if ($statuses === []) {
                 return;
             }
         } else {
@@ -3548,7 +3552,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 $orderBy = ['num' => SORT_DESC];
             } elseif ($this->_shouldJoinStructureData()) {
                 $orderBy = ['structureelements.lft' => SORT_ASC] + $this->defaultOrderBy;
-            } elseif (!empty($this->defaultOrderBy)) {
+            } elseif ($this->defaultOrderBy !== []) {
                 $orderBy = $this->defaultOrderBy;
             } else {
                 return;
@@ -3589,17 +3593,16 @@ class ElementQuery extends Query implements ElementQueryInterface
                     throw new InvalidValueException("Invalid element search score key: \"$key\". Search scores should be indexed by element ID and site ID (e.g. \"100-1\").");
                 }
                 $keyParamSuffix = sprintf('%s_%s', $paramSuffix, $i);
+                // Positions are inlined as integer literals, so PostgreSQL sorts them numerically.
+                // Bound params would be resolved as text there (0, 1, 10, 11, 2, …).
                 $scoreSql .= sprintf(
-                    ' WHEN [[elements.id]] = :elementId_%s AND [[elements_sites.siteId]] = :siteId_%s THEN :value_%s',
-                    $keyParamSuffix, $keyParamSuffix, $keyParamSuffix
+                    ' WHEN [[elements.id]] = :elementId_%s AND [[elements_sites.siteId]] = :siteId_%s THEN %d',
+                    $keyParamSuffix, $keyParamSuffix, $i
                 );
                 $scoreParams[":elementId_$keyParamSuffix"] = $elementId;
                 $scoreParams[":siteId_$keyParamSuffix"] = $siteId;
-                $scoreParams[":value_$keyParamSuffix"] = $i;
             }
-            $defaultParam = sprintf(':value_%s_%s', $paramSuffix, $i + 1);
-            $scoreSql .= sprintf(' ELSE %s END', $defaultParam);
-            $scoreParams[$defaultParam] = $i + 1;
+            $scoreSql .= sprintf(' ELSE %d END', $i + 1);
             $orderBy['score'] = new Expression($scoreSql, $scoreParams);
         } else {
             unset($orderBy['score']);
@@ -3791,7 +3794,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             return $this->_columnMappingSql($str) ?? $str;
         }
 
-        return preg_replace_callback('/(?<!\.)\[\[(\w+(?:\.\w+)?)]]/', function(array $match) {
+        return preg_replace_callback('/(?<!\.)\[\[(\w+(?:\.\w+)?)]]/', function(array $match): string {
             $mapping = $this->_columnMappingSql($match[1]);
             if ($mapping === null) {
                 return $match[0];
@@ -3857,7 +3860,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $elements = [];
 
-        if ($this->asArray === true) {
+        if ($this->asArray) {
             if (!isset($this->indexBy)) {
                 return $rows;
             }

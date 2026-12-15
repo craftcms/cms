@@ -65,7 +65,7 @@ class CommandTest extends TestCase
     /**
      * @throws Exception
      */
-    public function clearSession()
+    public function clearSession(): void
     {
         Craft::$app->getDb()->createCommand()
             ->truncateTable(Table::SESSIONS)
@@ -76,6 +76,7 @@ class CommandTest extends TestCase
      * Updates a session row.
      *
      * @throws Exception
+     * @param array<string, mixed> $values
      */
     public function updateSession(array $values): array
     {

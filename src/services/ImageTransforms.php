@@ -388,7 +388,7 @@ class ImageTransforms extends Component
      */
     public function eagerLoadTransforms(array $assets, array $transforms): void
     {
-        if (empty($assets) || empty($transforms)) {
+        if ($assets === [] || $transforms === []) {
             return;
         }
 
@@ -535,8 +535,7 @@ class ImageTransforms extends Component
     /**
      * Return all available image transformers.
      *
-     * @return string[]
-     * @phpstan-return class-string<ImageTransformerInterface>[]
+     * @return class-string<ImageTransformerInterface>[]
      */
     public function getAllImageTransformers(): array
     {

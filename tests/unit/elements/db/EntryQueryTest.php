@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements\db;
 
+use Craft;
 use craft\elements\Entry;
 use craft\models\UserGroup;
 use craft\test\TestCase;
@@ -44,5 +45,16 @@ class EntryQueryTest extends TestCase
 
         $query->authorGroup([$group1, $group2, $group3]);
         self::assertSame([1, 2, 3], $query->authorGroupId);
+    }
+
+    /**
+     * @see https://github.com/craftcms/cms/issues/21742
+     */
+    public function testNullLanguageIsIgnored(): void
+    {
+        $query = Entry::find()->siteId(2);
+
+        Craft::configure($query, ['language' => null]);
+        self::assertSame(2, $query->siteId);
     }
 }

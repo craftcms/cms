@@ -68,7 +68,7 @@ class FieldsController extends Controller
         try {
             /** @var Collection<string,FieldInterface> $fields */
             $fields = Collection::make($handles)
-                ->map(function(string $handle) use ($fieldsService) {
+                ->map(function(string $handle) use ($fieldsService): MergeableFieldInterface {
                     $field = $fieldsService->getFieldByHandle($handle);
                     if (!$field instanceof MergeableFieldInterface) {
                         $message = $field ? sprintf("%s fields don’t support merging.\n", $field::displayName()) : null;
@@ -152,7 +152,7 @@ EOD,
         if ($mergeableFields->isEmpty()) {
             $this->stderr(sprintf(
                 "Not all of those fields support merging into/from the other ones%s\n",
-                !empty($reasons)
+                $reasons !== []
                     ? sprintf(":\n\n%s\n", implode("\n", array_map(fn(string $reason): string => " - $reason", $reasons)))
                     : '.',
             ), Console::FG_RED);
@@ -339,13 +339,13 @@ MD, $fields->keys()->join(',')));
             $projectConfig->flush();
         }
 
-        if (!empty($migrationPaths)) {
+        if ($migrationPaths !== []) {
             $this->success(<<<EOD
 Fields merged. Commit the new content migrations and your project config changes,
 and run `craft up` on other environments for the changes to take effect.
 EOD);
 
-            if (!empty($relationFieldHandles)) {
+            if ($relationFieldHandles !== []) {
                 $this->warning(sprintf(<<<MD
 Be sure to run this command on other environments **before** deploying these changes:
 

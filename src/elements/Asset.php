@@ -1345,7 +1345,7 @@ class Asset extends Element
             ['alt'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
+            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
         ];
 
         // Validate the extension unless all we're doing is moving the file
@@ -1648,7 +1648,7 @@ class Asset extends Element
         $currentSites = [];
         $sourceIds = array_filter([$this->id, $this->duplicateOf->id ?? null]);
 
-        if (!empty($sourceIds)) {
+        if ($sourceIds !== []) {
             $currentSites = array_flip(self::find()
                 ->status(null)
                 ->id($sourceIds)
@@ -2088,7 +2088,7 @@ JS, [
     {
         $urls = array_filter($this->getUrlsBySize($sizes, $transform));
 
-        if (empty($urls)) {
+        if ($urls === []) {
             return false;
         }
 
@@ -3229,7 +3229,7 @@ JS;
                     'title' => $inBytes,
                 ]);
             },
-            Craft::t('app', 'Uploaded by') => function() {
+            Craft::t('app', 'Uploaded by') => function(): string|false {
                 $uploader = $this->getUploader();
                 return $uploader ? Cp::elementChipHtml($uploader) : false;
             },
@@ -3543,7 +3543,7 @@ JS;
             }
         }
 
-        if ($upsert or $this->propagateAll) {
+        if ($upsert || $this->propagateAll) {
             Db::upsert(Table::ASSETS_SITES, [
                 'assetId' => $this->id,
                 'siteId' => $this->siteId,

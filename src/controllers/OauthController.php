@@ -63,7 +63,7 @@ class OauthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['register'],
                 'enableRateLimitHeaders' => false,
-                'user' => function() {
+                'user' => function(): ?IpRateLimitIdentity {
                     $config = Craft::$app->getConfig()->getOAuth();
                     if ($config->registrationRateLimit === false) {
                         return null;

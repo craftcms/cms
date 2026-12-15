@@ -280,7 +280,7 @@ class ProjectConfig
             $value = self::_cleanupConfigValue($value);
 
             // Ignore empty arrays
-            if (!is_array($value) || !empty($value)) {
+            if (!is_array($value) || $value !== []) {
                 $cleanConfig[$key] = $value;
             }
         }
@@ -323,7 +323,7 @@ class ProjectConfig
                     }
                 }
 
-                if (!empty($cleanPackedArray)) {
+                if ($cleanPackedArray !== []) {
                     ksort($cleanPackedArray, SORT_NATURAL);
                     $value[ProjectConfigService::ASSOC_KEY] = $cleanPackedArray;
                 } else {
@@ -380,6 +380,7 @@ class ProjectConfig
      *
      * @param bool $recursive Whether to process nested associative arrays as well
      * @since 3.4.0
+     * @param array<string, mixed> $array
      */
     public static function packAssociativeArray(array $array, bool $recursive = true): array
     {
@@ -433,6 +434,7 @@ class ProjectConfig
      *
      * @param bool $recursive Whether to process nested associative arrays as well
      * @since 3.4.0
+     * @param array<string, mixed> $array
      */
     public static function unpackAssociativeArray(array $array, bool $recursive = true): array
     {
@@ -465,6 +467,7 @@ class ProjectConfig
      * Flatten a config array to a dot.based.key array.
      *
      * @since 3.4.0
+     * @param array<string, mixed> $result
      */
     public static function flattenConfigArray(array $array, string $path, array &$result): void
     {
@@ -551,6 +554,7 @@ class ProjectConfig
      * Recursively looks for an array of component configs (sub-arrays indexed by UUIDs), within the given config array.
      *
      * @return bool whether the config was split
+     * @param array<string, mixed> $splitConfig
      */
     private static function splitConfigIntoComponentsInternal(array &$config, array &$splitConfig, ?string $path = null): bool
     {
@@ -577,7 +581,7 @@ class ProjectConfig
                     if (self::splitConfigIntoComponentsInternal($configData, $splitConfig, $subpath)) {
                         $split = true;
                         // Store whatever's left in the same folder
-                        if (!empty($configData)) {
+                        if ($configData !== []) {
                             $splitConfig["$subpath/$key.yaml"] = $configData;
                         }
                         unset($config[$key]);
@@ -595,7 +599,7 @@ class ProjectConfig
      */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 
@@ -804,7 +808,7 @@ class ProjectConfig
     {
         $segments = static::pathSegments($path);
         array_pop($segments);
-        if (empty($segments)) {
+        if ($segments === []) {
             return null;
         }
         $segments = array_map(fn(string $segment): string => str_replace('.', '\.', $segment), $segments);

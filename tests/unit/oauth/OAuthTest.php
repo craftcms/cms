@@ -296,7 +296,7 @@ class OAuthTest extends TestCase
     public function testChosenAccessLevelIsGranted(bool $admin, ?string $level, array $expected): void
     {
         $this->app->identity->admin = $admin;
-        $tokens = $this->grant('mcp', null, fn($authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, $level));
+        $tokens = $this->grant('mcp', null, fn(AuthorizationRequestInterface $authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, $level));
 
         self::assertSame($expected, $this->tokenScopes($tokens['access_token'], 'mcp'));
     }
@@ -315,7 +315,7 @@ class OAuthTest extends TestCase
     public function testRefreshDropsAdminAccessAfterLosingAdminStatus(): void
     {
         $this->app->identity->admin = true;
-        $tokens = $this->grant('mcp', null, fn($authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:admin'));
+        $tokens = $this->grant('mcp', null, fn(AuthorizationRequestInterface $authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:admin'));
 
         $this->app->identity->admin = false;
         $fresh = $this->exchange(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token']]);
@@ -325,12 +325,12 @@ class OAuthTest extends TestCase
     public function testReauthorizationReusesTheEarlierAccessLevel(): void
     {
         $this->app->identity->admin = true;
-        $this->grant('mcp', null, fn($authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:write'));
+        $this->grant('mcp', null, fn(AuthorizationRequestInterface $authorization) => $this->oauth->approveScopes($authorization, 'mcp', $this->app->identity, 'mcp:write'));
 
-        $tokens = $this->grant('mcp', null, fn($authorization) => self::assertTrue($this->oauth->reuseConsent($authorization, 'mcp')));
+        $tokens = $this->grant('mcp', null, fn(AuthorizationRequestInterface $authorization) => self::assertTrue($this->oauth->reuseConsent($authorization, 'mcp')));
         self::assertSame(['mcp:read', 'mcp:write'], $this->tokenScopes($tokens['access_token'], 'mcp'));
 
-        $this->grant('mcp', 'mcp:admin', fn($authorization) => self::assertFalse($this->oauth->reuseConsent($authorization, 'mcp')));
+        $this->grant('mcp', 'mcp:admin', fn(AuthorizationRequestInterface $authorization) => self::assertFalse($this->oauth->reuseConsent($authorization, 'mcp')));
     }
 
     public function testDiscoveryUrlsRetainCpBasePathAndPort(): void
@@ -494,7 +494,7 @@ class OAuthTestApplication extends Application
     public function getConfig(): object
     {
         return new class($this->oauthConfig, $this->generalConfig) {
-            public function __construct(private object $oauthConfig, private object $generalConfig)
+            public function __construct(private readonly object $oauthConfig, private readonly object $generalConfig)
             {
             }
 
@@ -513,7 +513,7 @@ class OAuthTestApplication extends Application
     public function getSites(): object
     {
         return new class($this->siteBaseUrl) {
-            public function __construct(private string $baseUrl)
+            public function __construct(private readonly string $baseUrl)
             {
             }
 
@@ -532,7 +532,7 @@ class OAuthTestApplication extends Application
     public function getUsers(): object
     {
         return new class($this->identity) {
-            public function __construct(private User $user)
+            public function __construct(private readonly User $user)
             {
             }
 

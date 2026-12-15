@@ -71,7 +71,7 @@ class Api extends Component
     {
         // Older Craft versions can't handle securityAdvisories, so the API only includes them on request
         $query = ['includeSecurityAdvisories' => 1];
-        if ($maxVersions) {
+        if ($maxVersions !== []) {
             $maxVersionsStr = [];
             foreach ($maxVersions as $name => $version) {
                 $maxVersionsStr[] = "$name:$version";

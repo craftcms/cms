@@ -244,7 +244,7 @@ class Assets
         $title = StringHelper::upperCaseFirst(implode(' ', StringHelper::toWords($filename, false, true)));
 
         if (mb_strlen($title) > 255) {
-            $title = rtrim(mb_substr($title, 0, 255), ' ');
+            return rtrim(mb_substr($title, 0, 255), ' ');
         }
 
         return $title;
@@ -255,7 +255,7 @@ class Assets
      *
      * @param VolumeFolder $sourceParentFolder Folder whose nested folder structure should be mirrored.
      * @param VolumeFolder $destinationFolder The destination folder
-     * @param array $targetTreeMap map of relative path => existing folder ID
+     * @param array<string, mixed> $targetTreeMap map of relative path => existing folder ID
      * @return array map of original folder ID => new folder ID
      */
     public static function mirrorFolderStructure(VolumeFolder $sourceParentFolder, VolumeFolder $destinationFolder, array $targetTreeMap = []): array
@@ -270,7 +270,7 @@ class Assets
             $relativePath = substr($sourceFolder->path, $sourcePrefixLength);
 
             // If we have a target tree map, try to see if we should just point to an existing folder.
-            if (!empty($targetTreeMap) && isset($targetTreeMap[$relativePath])) {
+            if ($targetTreeMap !== [] && isset($targetTreeMap[$relativePath])) {
                 $folderIdChanges[$sourceFolder->id] = $targetTreeMap[$relativePath];
             } else {
                 $folder = new VolumeFolder();
@@ -779,7 +779,7 @@ class Assets
         $configLimit = Craft::$app->getConfig()->getGeneral()->maxUploadFileSize;
 
         if ($configLimit) {
-            $uploadInBytes = min($uploadInBytes, $configLimit);
+            return min($uploadInBytes, $configLimit);
         }
 
         return $uploadInBytes;
@@ -822,7 +822,7 @@ class Assets
     public static function parseSrcsetSize(mixed $size): array
     {
         if (is_numeric($size)) {
-            $size = $size . 'w';
+            $size .= 'w';
         }
         if (!is_string($size)) {
             throw new InvalidArgumentException('Invalid srcset size');

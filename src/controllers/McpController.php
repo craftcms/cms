@@ -170,7 +170,7 @@ class McpController extends Controller
             ];
         }
 
-        if (!$entries) {
+        if ($entries === []) {
             throw new NotFoundHttpException();
         }
 

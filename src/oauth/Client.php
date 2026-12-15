@@ -17,6 +17,9 @@ class Client implements ClientEntityInterface
     /** @var string[]|null The scopes the client may request, or `null` for any scope, as in Passport. */
     public readonly ?array $scopes;
 
+    /**
+     * @param array<string, mixed> $row
+     */
     public function __construct(array $row)
     {
         $this->identifier = $row['id'];

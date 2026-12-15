@@ -182,8 +182,7 @@ class Assets extends BaseRelationField
     public bool $showUnpermittedFiles = false;
 
     /**
-     * @var string How related assets should be presented within element index views.
-     * @phpstan-var self::PREVIEW_MODE_FULL|self::PREVIEW_MODE_THUMBS
+     * @var self::PREVIEW_MODE_FULL|self::PREVIEW_MODE_THUMBS How related assets should be presented within element index views.
      * @since 3.5.11
      */
     public string $previewMode = self::PREVIEW_MODE_FULL;
@@ -525,7 +524,7 @@ class Assets extends BaseRelationField
                 // Were there any uploaded files?
                 $uploadedFiles = $this->_getUploadedFiles($element);
 
-                if (!empty($uploadedFiles)) {
+                if ($uploadedFiles !== []) {
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
@@ -563,7 +562,7 @@ class Assets extends BaseRelationField
                         }
                     }
 
-                    if (!empty($assetIds)) {
+                    if ($assetIds !== []) {
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);
@@ -734,7 +733,7 @@ class Assets extends BaseRelationField
         }
 
         // Now enforce the showUnpermittedVolumes setting
-        if (!$this->showUnpermittedVolumes && !empty($sources)) {
+        if (!$this->showUnpermittedVolumes && $sources !== []) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
             return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {
@@ -1072,7 +1071,7 @@ class Assets extends BaseRelationField
             return "temp";
         }
 
-        $segments = array_map(function(VolumeFolder $folder) {
+        $segments = array_map(function(VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }

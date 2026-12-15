@@ -116,7 +116,7 @@ class FieldLayoutForm extends Model
                         $elementUids[] = $layoutElement->uid;
                     }
                 }
-                if ($elementUids) {
+                if ($elementUids !== []) {
                     $response[$tab->getUid()] = $elementUids;
                 }
             }
@@ -146,7 +146,7 @@ class FieldLayoutForm extends Model
                         $elementUids[] = $layoutElement->uid;
                     }
                 }
-                if ($elementUids) {
+                if ($elementUids !== []) {
                     $response[$tab->getUid()] = $elementUids;
                 }
             }

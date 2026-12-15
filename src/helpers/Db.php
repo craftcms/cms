@@ -587,7 +587,7 @@ class Db
     ): ?array {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -710,13 +710,13 @@ class Db
             }
 
             // ['or', 1, 2, 3] => IN (1, 2, 3)
-            if ($param->operator == QueryParam::OR && $operator === '=') {
+            if ($param->operator === QueryParam::OR && $operator === '=') {
                 $inVals[] = $val;
                 continue;
             }
 
             // ['and', '!=1', '!=2', '!=3'] => NOT IN (1, 2, 3)
-            if ($param->operator == QueryParam::AND && $operator === '!=') {
+            if ($param->operator === QueryParam::AND && $operator === '!=') {
                 $notInVals[] = $val;
                 continue;
             }
@@ -724,11 +724,11 @@ class Db
             $condition[] = [$operator, $caseColumn, $val];
         }
 
-        if (!empty($inVals)) {
+        if ($inVals !== []) {
             $condition[] = self::_inCondition($caseColumn, $inVals);
         }
 
-        if (!empty($notInVals)) {
+        if ($notInVals !== []) {
             $c = ['not', self::_inCondition($caseColumn, $notInVals)];
 
             if ($columnType === Schema::TYPE_JSON) {
@@ -763,7 +763,7 @@ class Db
     {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -810,7 +810,7 @@ class Db
     ): ?array {
         $param = QueryParam::parse($value);
 
-        if (empty($param->values)) {
+        if ($param->values === []) {
             return null;
         }
 
@@ -899,7 +899,7 @@ class Db
 
         $condition = [$column => $value];
         if ($defaultValue === $value && $value !== null) {
-            $condition = ['or', $condition, [$column => null]];
+            return ['or', $condition, [$column => null]];
         }
 
         return $condition;
@@ -989,7 +989,7 @@ class Db
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {
@@ -1474,8 +1474,6 @@ class Db
         }
 
         if ($key === null) {
-            // todo: remove comment when phpstan#5401 is fixed
-            /** @phpstan-ignore-next-line */
             return $parsed;
         }
 

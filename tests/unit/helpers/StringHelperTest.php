@@ -486,7 +486,7 @@ class StringHelperTest extends TestCase
 
         foreach ($testArray as $testString => $testResult) {
             $result = StringHelper::isHtml($testString);
-            static::assertSame($result, $testResult);
+            self::assertSame($result, $testResult);
         }
     }
 
@@ -571,7 +571,7 @@ class StringHelperTest extends TestCase
 
         foreach ($testArray as $testString => $testResult) {
             $actual = StringHelper::lineWrapAfterWord($testString, 10);
-            static::assertSame($testResult, $actual);
+            self::assertSame($testResult, $actual);
         }
     }
 
@@ -1809,7 +1809,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function(array $array) {
+            static function(array $array): array {
                 $array[2] = [$array[2]];
                 return $array;
             },
@@ -1849,7 +1849,7 @@ class StringHelperTest extends TestCase
     {
         // One needle
         $singleNeedle = array_map(
-            static function(array $array) {
+            static function(array $array): array {
                 $array[2] = [$array[2]];
 
                 return $array;

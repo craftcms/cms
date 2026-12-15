@@ -256,7 +256,7 @@ class ImagesTest extends TestCase
     {
         parent::_before();
         $this->path = dirname(__DIR__, 3) . '/_data/assets/files/';
-        $this->sandboxPath = dirname(__DIR__) . '/images/sandbox/';
+        $this->sandboxPath = __DIR__ . '/../images/sandbox/';
 
         $this->images = Craft::$app->getImages();
 

@@ -597,10 +597,8 @@ class Cp extends Component
      *
      * @param bool $includeAliases Whether aliases should be included in the list
      * (only enable this if the setting defines a URL or file path)
-     * @param callable|null $filter A function that returns whether a given value should be included
-     * @phpstan-param callable(scalar):bool|null $filter
-     * @return array[]
-     * @phpstan-return array{label:string,data:array}[]
+     * @param callable(scalar):bool|null $filter A function that returns whether a given value should be included
+     * @return array{label:string,data:array}[]
      * @since 3.1.0
      */
     public function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null): array
@@ -671,7 +669,7 @@ class Cp extends Component
     public function getEnvOptions(?array $allowedValues = null): array
     {
         if ($allowedValues !== null) {
-            if (empty($allowedValues)) {
+            if ($allowedValues === []) {
                 return [];
             }
 
@@ -781,7 +779,7 @@ class Cp extends Component
 
     private function _envOptions(array $options): array
     {
-        if (!empty($options)) {
+        if ($options !== []) {
             ArrayHelper::multisort($options, 'value');
             array_unshift($options, [
                 'optgroup' => Craft::t('app', 'Environment Variables'),
@@ -893,7 +891,7 @@ class Cp extends Component
                 $hints[] = $name;
                 $option['data']['data']['hintLang'] = $locale->id;
             }
-            if (!empty($hints)) {
+            if ($hints !== []) {
                 $option['data']['data']['hint'] = implode(', ', $hints);
             }
 
@@ -954,8 +952,7 @@ class Cp extends Component
     /**
      * Returns the available template path suggestions for template inputs.
      *
-     * @return array[]
-     * @phpstan-return array{label:string,data:array}[]
+     * @return array{label:string,data:array}[]
      * @since 3.1.0
      */
     public function getTemplateSuggestions(): array
@@ -981,13 +978,11 @@ class Cp extends Component
 
                 $directory = new RecursiveDirectoryIterator($basePath);
 
-                $filter = new RecursiveCallbackFilterIterator($directory, function($current): bool {
+                $filter = new RecursiveCallbackFilterIterator(
+                    $directory,
                     // Skip hidden files and directories, as well as node_modules/ folders
-                    if ($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules') {
-                        return false;
-                    }
-                    return true;
-                });
+                    fn($current): bool => $current->getFilename()[0] !== '.' && $current->getFilename() !== 'node_modules',
+                );
 
                 $iterator = new RecursiveIteratorIterator($filter);
                 /** @var SplFileInfo[] $files */

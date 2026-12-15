@@ -420,6 +420,7 @@ class AppController extends Controller
      * Displays a licensing issues takeover page.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public function actionLicensingIssues(array $issues, string $hash): Response
     {
@@ -750,7 +751,7 @@ class AppController extends Controller
             $siteId = $criterion['siteId'];
             $instances = $criterion['instances'];
 
-            if (!$id || (!is_numeric($id) && !(is_array($id) && ArrayHelper::isNumeric($id)))) {
+            if (!$id || (!is_numeric($id) && (!is_array($id) || !ArrayHelper::isNumeric($id)))) {
                 throw new BadRequestHttpException('Invalid element ID');
             }
 
@@ -863,7 +864,7 @@ class AppController extends Controller
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
                         fn($value): bool => is_string($value),
                     ) : [];
-                    if (!empty($overrides)) {
+                    if ($overrides !== []) {
                         $component = clone $component;
                         Craft::configure($component, $overrides);
                     }

@@ -109,7 +109,7 @@ class Drafts extends Component
      * @param int|null $creatorId The user ID that the draft should be attributed to
      * @param string|null $name The draft name
      * @param string|null $notes The draft notes
-     * @param array $newAttributes any attributes to apply to the draft
+     * @param array<string, mixed> $newAttributes any attributes to apply to the draft
      * @param bool $provisional Whether to create a provisional draft
      * @return T The new draft
      * @throws Throwable
@@ -358,7 +358,7 @@ SQL,
         // if we were on another site when the applyDraft was triggered,
         // ensure we return the canonical element for the site we were on
         if ($newCanonical->siteId !== $originalDraft->siteId) {
-            $newCanonical = $originalDraft->getCanonical();
+            return $originalDraft->getCanonical();
         }
 
         return $newCanonical;

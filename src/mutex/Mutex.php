@@ -24,8 +24,7 @@ class Mutex extends YiiMutex
     }
 
     /**
-     * @var YiiMutex|array|class-string<YiiMutex> The internal mutex driver to use.
-     * @phpstan-var YiiMutex|array{class:class-string<YiiMutex>}|class-string<YiiMutex>
+     * @var YiiMutex|array{class:class-string<YiiMutex>}|class-string<YiiMutex> The internal mutex driver to use.
      *
      * This can be set from `config/app.php` like so:
      *

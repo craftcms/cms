@@ -255,7 +255,7 @@ class Entries extends Component
             $results = $this->_createSectionQuery()->all();
             $siteSettingsBySection = [];
 
-            if (!empty($results) && Craft::$app->getRequest()->getIsCpRequest()) {
+            if ($results !== [] && Craft::$app->getRequest()->getIsCpRequest()) {
                 // Eager load the site settings
                 $sectionIds = array_map(fn(array $result) => $result['id'], $results);
                 $siteSettingsBySection = ArrayHelper::index(
@@ -265,7 +265,7 @@ class Entries extends Component
                 );
             }
 
-            $this->_sections = new MemoizableArray($results, function(array $result) use (&$siteSettingsBySection) {
+            $this->_sections = new MemoizableArray($results, function(array $result) use (&$siteSettingsBySection): Section {
                 if (!empty($result['previewTargets']) && is_string($result['previewTargets'])) {
                     $result['previewTargets'] = Json::decode($result['previewTargets']);
                 } else {
@@ -971,7 +971,7 @@ class Entries extends Component
         ));
 
         // There should always be at least one entry type by the time this is called
-        if (empty($entryTypeIds)) {
+        if ($entryTypeIds === []) {
             throw new Exception('No entry types exist for section ' . $section->id);
         }
 
@@ -1328,7 +1328,7 @@ SQL)->execute();
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (!empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->andWhere(['or', ...$searchParams]);
             }
         }
@@ -2049,7 +2049,6 @@ SQL)->execute();
 
     // Entries
     // -------------------------------------------------------------------------
-
     /**
      * Returns an entry by its ID.
      *
@@ -2061,6 +2060,7 @@ SQL)->execute();
      * @param int|string|int[]|null $siteId The site(s) to fetch the entry in.
      * Defaults to the current site.
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
+     * @param array<string, mixed> $criteria
      */
     public function getEntryById(int $entryId, array|int|string|null $siteId = null, array $criteria = []): ?Entry
     {
@@ -2104,7 +2104,7 @@ SQL)->execute();
             }
         }
 
-        if (!empty($missingEntries)) {
+        if ($missingEntries !== []) {
             /** @var array<string,Section> $singleSections */
             $singleSections = ArrayHelper::index(
                 $this->getSectionsByType(Section::TYPE_SINGLE),
@@ -2120,13 +2120,13 @@ SQL)->execute();
                     $this->_singleEntries[$siteId][$handle] = false;
                 }
             }
-            if (!empty($fetchSectionIds)) {
+            if ($fetchSectionIds !== []) {
                 $fetchedEntries = Entry::find()
                     ->sectionId($fetchSectionIds)
                     ->siteId($siteId)
                     ->all();
                 /** @var array<string,Entry> $fetchedEntries */
-                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry) => $entry->getSection()->handle);
+                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry): ?string => $entry->getSection()->handle);
                 foreach ($fetchSectionHandles as $handle) {
                     if (isset($fetchedEntries[$handle])) {
                         $this->_singleEntries[$siteId][$handle] = $fetchedEntries[$handle];
@@ -2170,7 +2170,7 @@ SQL)->execute();
             throw new Exception('Attempting to move a nested element.');
         }
 
-        $sectionEntryTypeIds = array_map(fn($entryType) => $entryType->id, $section->getEntryTypes());
+        $sectionEntryTypeIds = array_map(fn($entryType): ?int => $entryType->id, $section->getEntryTypes());
 
         if (!in_array($entry->typeId, $sectionEntryTypeIds, true)) {
             throw new Exception('Entry type is not supported by the target section.');
@@ -2261,7 +2261,7 @@ SQL)->execute();
                                     ->status(null)
                                     ->ids();
 
-                                if (!empty($childIds)) {
+                                if ($childIds !== []) {
                                     $childIdsBySite[$siteId] = $childIds;
                                 }
                             }
@@ -2330,7 +2330,7 @@ SQL)->execute();
 
                 // now assign drafts & revisions to the new section too
                 $ids = array_merge($draftsQuery->ids(), $revisionsQuery->ids());
-                if (!empty($ids)) {
+                if ($ids !== []) {
                     Db::update(Table::ENTRIES, [
                         'sectionId' => $section->id,
                     ], [

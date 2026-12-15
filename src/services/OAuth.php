@@ -256,7 +256,7 @@ class OAuth extends Component
     public function createPersonalAccessToken(User $user, string $name, array $scopes, DateInterval $expiresIn): string
     {
         $scopes = array_values(array_unique($scopes));
-        if (!$scopes) {
+        if ($scopes === []) {
             throw new InvalidArgumentException('Invalid scopes.');
         }
         $resources = [];
@@ -277,7 +277,7 @@ class OAuth extends Component
 
         // The personal access client has no `scopes`, so any resource’s repository can issue the token.
         $repository = new Repositories(reset($resources));
-        $token = $repository->getNewToken($repository->getClientEntity($this->personalAccessClientId()), array_map(function(string $id) {
+        $token = $repository->getNewToken($repository->getClientEntity($this->personalAccessClientId()), array_map(function(string $id): Scope {
             $scope = new Scope();
             $scope->setIdentifier($id);
             return $scope;

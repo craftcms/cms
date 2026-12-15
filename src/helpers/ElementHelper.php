@@ -701,7 +701,7 @@ class ElementHelper
             }
 
             // Is that the end of the path?
-            if (empty($path)) {
+            if ($path === []) {
                 // Is this a nested source?
                 if (isset($rootSource)) {
                     $source['type'] = $rootSource['type'];
@@ -1055,7 +1055,7 @@ class ElementHelper
     {
         $drafts = self::provisionalDrafts($elements);
 
-        if (empty($drafts)) {
+        if ($drafts === []) {
             return;
         }
 
@@ -1096,7 +1096,7 @@ class ElementHelper
             fn(ElementInterface $element): bool => !$element->getIsDraft() && !$element->getIsRevision(),
         );
 
-        if (empty($canonicalElements)) {
+        if ($canonicalElements === []) {
             return [];
         }
 
@@ -1225,7 +1225,7 @@ class ElementHelper
                     $processedAnyFields = true;
                 }
             }
-        } while ($processedAnyFields && !empty($values));
+        } while ($processedAnyFields && $values !== []);
 
         return array_map('strval', array_keys($values));
     }

@@ -107,7 +107,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
         $relatedTo = $this->prepareRelatedTo($argumentList['relatedTo'] ?? []);
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             $relatedTo = ['and'];
         }
 
@@ -144,12 +144,13 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     /**
      * Prepare the `relatedTo` argument.
      *
+     * @param array<int, mixed> $relatedTo
      */
     protected function prepareRelatedTo(array $relatedTo): array
     {
         // Convert numeric arrays to ['and', ['element' => [...]]]
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             return [];
         }
 

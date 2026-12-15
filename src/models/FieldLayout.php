@@ -351,7 +351,7 @@ class FieldLayout extends Model
 
         $generatedFields = $this->getGeneratedFields();
 
-        if (!empty($generatedFields)) {
+        if ($generatedFields !== []) {
             $validator = new HandleValidator([
                 'reservedWords' => [
                     ...Field::RESERVED_HANDLES,
@@ -410,8 +410,7 @@ class FieldLayout extends Model
     /**
      * Sets the layout’s tabs.
      *
-     * @param array $tabs An array of the layout’s tabs, which can either be FieldLayoutTab objects or arrays defining the tab’s attributes.
-     * @phpstan-param array<array|FieldLayoutTab> $tabs
+     * @param array<array|FieldLayoutTab> $tabs An array of the layout’s tabs, which can either be FieldLayoutTab objects or arrays defining the tab’s attributes.
      */
     public function setTabs(array $tabs): void
     {
@@ -455,7 +454,7 @@ class FieldLayout extends Model
             }
         }
 
-        if (!empty($missingFields)) {
+        if ($missingFields !== []) {
             $this->prependElements($missingFields);
         }
 
@@ -701,12 +700,7 @@ class FieldLayout extends Model
             $layoutElement instanceof BaseUiElement &&
             $filter($layoutElement)
         ));
-
-        if (!$element) {
-            return false;
-        }
-
-        return true;
+        return (bool)$element;
     }
 
     /**
@@ -766,7 +760,7 @@ class FieldLayout extends Model
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && $tabConfigs === [] && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }

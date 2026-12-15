@@ -26,8 +26,7 @@ class Update extends Model
     public const STATUS_EXPIRED = 'expired';
 
     /**
-     * @var string The status of the update (eligible, breakpoint, or expired)
-     * @phpstan-var self::STATUS_ELIGIBLE|self::STATUS_BREAKPOINT|self::STATUS_EXPIRED
+     * @var self::STATUS_ELIGIBLE|self::STATUS_BREAKPOINT|self::STATUS_EXPIRED The status of the update (eligible, breakpoint, or expired)
      */
     public string $status = self::STATUS_ELIGIBLE;
 
@@ -106,7 +105,7 @@ class Update extends Model
      */
     public function getHasReleases(): bool
     {
-        return !empty($this->releases);
+        return $this->releases !== [];
     }
 
     /**

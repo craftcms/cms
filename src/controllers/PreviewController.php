@@ -98,7 +98,7 @@ class PreviewController extends Controller
             return $this->redirect($redirect);
         }
 
-        return $this->asJson(compact('token'));
+        return $this->asJson(['token' => $token]);
     }
 
     /**

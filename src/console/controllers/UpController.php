@@ -127,7 +127,7 @@ class UpController extends Controller
 
         $issues = App::licensingIssues([LicenseKeyStatus::Astray->value]);
 
-        if (empty($issues)) {
+        if ($issues === []) {
             return true;
         }
 

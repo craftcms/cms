@@ -270,7 +270,7 @@ class Gql
             }
 
             // Fall back to the parent type’s resolver, so directives are still applied
-            $resolve ??= $resolveInfo->parentType->resolveFieldFn ?? [Executor::class, 'defaultFieldResolver'];
+            $resolve ??= $resolveInfo->parentType->resolveFieldFn ?? Executor::defaultFieldResolver(...);
             return call_user_func($resolve, $source, $arguments, $context, $resolveInfo);
         };
 
@@ -290,7 +290,7 @@ class Gql
     {
         $lockedHandles = ElementHelper::setEditableFieldValuesFromRequest($element, $values);
 
-        if (!empty($lockedHandles)) {
+        if ($lockedHandles !== []) {
             throw new Error(sprintf(
                 'You don’t have permission to edit the following fields: %s',
                 implode(', ', $lockedHandles),
@@ -638,17 +638,14 @@ class Gql
      * Prepare arguments intended for asset transforms.
      *
      * @since 3.5.3
+     * @param array<string, mixed> $arguments
      */
     public static function prepareTransformArguments(array $arguments): array|string
     {
         unset($arguments['immediately']);
 
         // Remap handle to transform to work with image transform normalization
-        if (isset($arguments['handle'])) {
-            $arguments = $arguments['handle'];
-        }
-
-        return $arguments;
+        return $arguments['handle'] ?? $arguments;
     }
 
     /**
@@ -703,6 +700,9 @@ class Gql
         return array_filter($sites, static fn(Site $site): bool => in_array($site->uid, $allowedSiteUids, true));
     }
 
+    /**
+     * @param array<string, mixed> $variableValues
+     */
     private static function _convertArgumentValue(mixed $value, array $variableValues = []): mixed
     {
         if ($value instanceof VariableNode) {
@@ -768,7 +768,7 @@ class Gql
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
     {
-        return static function($childComplexity, $args) use ($baseComplexity) {
+        return static function($childComplexity, array $args) use ($baseComplexity): float|int {
             $complexityScore = $childComplexity + $baseComplexity;
             $relatedArguments = ['relatedToAssets', 'relatedToEntries', 'relatedToUsers', 'relatedToCategories', 'relatedToTags'];
 
