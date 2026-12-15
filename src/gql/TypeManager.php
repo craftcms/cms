@@ -7,7 +7,7 @@
 
 namespace craft\gql;
 
-use Craft as Craft;
+use Craft;
 use craft\base\Component;
 use craft\events\DefineGqlTypeFieldsEvent;
 

@@ -1333,7 +1333,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     $variables['structure'] = Craft::$app->getStructures()->getStructureById($source['structureId']);
 
                     // Are they allowed to make changes to this structure?
-                    if (in_array($context, ['index', 'embedded-index']) && $variables['structure'] && !empty($source['structureEditable'])) {
+                    if (in_array($context, ['index', 'embedded-index'], true) && $variables['structure'] && !empty($source['structureEditable'])) {
                         $variables['structureEditable'] = true;
 
                         // Let StructuresController know that this user can make changes to the structure
@@ -5779,7 +5779,7 @@ JS,
         if (!isset($this->_eagerLoadedElementCounts[$handle])) {
             // See if we have it stored with the field layout provider’s handle
             $providerHandle = $this->providerHandle();
-            if ($providerHandle !== null && isset($this->_eagerLoadedElements["$providerHandle:$handle"])) {
+            if ($providerHandle !== null && isset($this->_eagerLoadedElementCounts["$providerHandle:$handle"])) {
                 $handle = "$providerHandle:$handle";
             }
         }

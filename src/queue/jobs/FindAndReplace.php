@@ -43,7 +43,7 @@ class FindAndReplace extends BaseBatchedJob
         ];
 
         if (Craft::$app->getDb()->getIsPgsql()) {
-            $where[] = ['like', "CAST(\"content\" AS TEXT)", $this->find];
+            $where[] = ['like', 'CAST("content" AS TEXT)', $this->find];
         } else {
             $where[] = ['like', "content", $this->find];
         }

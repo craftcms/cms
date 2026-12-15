@@ -237,7 +237,8 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         $transformsByFingerprint = [];
 
         foreach ($transforms as $transform) {
-            $transformString = $fingerprint = TransformHelper::getTransformString($transform);
+            $transformString = TransformHelper::getTransformString($transform);
+            $fingerprint = $transformString;
 
             if ($transform->format !== null) {
                 $fingerprint .= ':' . $transform->format;

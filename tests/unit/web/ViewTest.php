@@ -332,8 +332,8 @@ class ViewTest extends TestCase
         $view->registerJs('var foo = true;', View::POS_END);
         $view->registerJs('var bar = true', View::POS_BEGIN);
         self::assertSame([
-            View::POS_END => "<script type=\"text/javascript\">var foo = true;</script>",
-            View::POS_BEGIN => "<script type=\"text/javascript\">var bar = true;</script>",
+            View::POS_END => '<script type="text/javascript">var foo = true;</script>',
+            View::POS_BEGIN => '<script type="text/javascript">var bar = true;</script>',
         ], $view->clearJsBuffer(true, false));
 
         $view->startJsBuffer();
@@ -402,16 +402,16 @@ TWIG;
     public static function normalizeObjectTemplateDataProvider(): array
     {
         return [
-            ['{{ object.titleWithHyphens|replace({\'-\': \'!\'}) }}', '{{ object.titleWithHyphens|replace({\'-\': \'!\'}) }}'],
+            ["{{ object.titleWithHyphens|replace({'-': '!'}) }}", "{{ object.titleWithHyphens|replace({'-': '!'}) }}"],
             ['{{ (_variables.foo ?? object.foo) }}', '{foo}'],
             ['{{ (_variables.foo ?? object.foo).bar }}', '{foo.bar}'],
-            ['{foo : \'bar\'}', '{foo : \'bar\'}'],
+            ["{foo : 'bar'}", "{foo : 'bar'}"],
             ['{{foo}}', '{{foo}}'],
             ['{% foo %}', '{% foo %}'],
             ['{{ (_variables.foo ?? object.foo).fn({bar: baz}) }}', '{foo.fn({bar: baz})}'],
             ['{{ (_variables.foo ?? object.foo).fn({bar: {baz: 1}}) }}', '{foo.fn({bar: {baz: 1}})}'],
-            ['{{ (_variables.foo ?? object.foo).fn(\'bar:baz\') }}', '{foo.fn(\'bar:baz\')}'],
-            ['{{ (_variables.foo ?? object.foo).fn({\'bar\': baz}) }}', '{foo.fn({\'bar\': baz})}'],
+            ["{{ (_variables.foo ?? object.foo).fn('bar:baz') }}", "{foo.fn('bar:baz')}"],
+            ["{{ (_variables.foo ?? object.foo).fn({'bar': baz}) }}", "{foo.fn({'bar': baz})}"],
             ['{% verbatim %}`{foo}`{% endverbatim %}', '`{foo}`'],
             ["{% verbatim %}`{foo}\n{bar}`{% endverbatim %}", "`{foo}\n{bar}`"],
             ["{% verbatim %}```\n{% exit %}\n```{% endverbatim %}", "```\n{% exit %}\n```"],

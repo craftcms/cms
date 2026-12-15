@@ -1258,7 +1258,7 @@ JS,
             }
         }
 
-        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID])) {
+        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID], true)) {
             return $this->entryManager()->getCardsHtml($owner, $config);
         }
 
