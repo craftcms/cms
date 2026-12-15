@@ -38,7 +38,7 @@ class MockElementQuery extends ElementQuery
      */
     public function __construct()
     {
-        parent::__construct(ExampleElement::class, []);
+        parent::__construct(ExampleElement::class);
     }
 
     /**

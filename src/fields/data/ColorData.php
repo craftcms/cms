@@ -45,7 +45,7 @@ class ColorData extends Model implements Serializable, Stringable
     /**
      * @var string The color’s hex value
      */
-    private string $_hex;
+    private readonly string $_hex;
 
     /**
      * @see _hsl()
@@ -356,7 +356,7 @@ class ColorData extends Model implements Serializable, Stringable
      */
     private function _linearRgb(): array
     {
-        return array_map(function(int $channel) {
+        return array_map(function(int $channel): float {
             $channel /= 255;
             return $channel <= 0.04045 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
         }, [$this->getRed(), $this->getGreen(), $this->getBlue()]);

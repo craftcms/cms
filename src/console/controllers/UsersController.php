@@ -501,7 +501,7 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 
@@ -532,7 +532,7 @@ class UsersController extends Controller
         try {
             $user = $this->_user($user);
         } catch (InvalidArgumentException $e) {
-            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED) . PHP_EOL;
+            $this->stderr($e->getMessage() . PHP_EOL, Console::FG_RED);
             return ExitCode::UNSPECIFIED_ERROR;
         }
 

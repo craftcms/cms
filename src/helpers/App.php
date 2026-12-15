@@ -164,7 +164,7 @@ class App
      *
      * @param class-string $class The class name
      * @param string|null $envPrefix The environment variable name prefix
-     * @phpstan-return array<string, mixed>
+     * @return array<string, mixed>
      * @since 4.0.0
      */
     public static function envConfig(string $class, ?string $envPrefix = null): array
@@ -254,7 +254,7 @@ class App
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function($m) {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function($m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -1061,7 +1061,7 @@ class App
      * Returns the `mailer` component config.
      *
      * @param MailSettings|null $settings The system mail settings
-     * @phpstan-return array{class:class-string<Mailer>}
+     * @return array{class:class-string<Mailer>}
      * @since 3.0.18
      */
     public static function mailerConfig(?MailSettings $settings = null): array
@@ -1549,6 +1549,7 @@ class App
      * Returns a hash of the given licensing issues.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public static function licensingIssuesHash(array $issues): string
     {

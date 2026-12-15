@@ -20,6 +20,9 @@ use GraphQL\Error\Error;
  */
 trait StructureMutationTrait
 {
+    /**
+     * @param array<string, mixed> $arguments
+     */
     protected function performStructureOperations(ElementInterface $element, array $arguments): void
     {
         /** @var Element $element */

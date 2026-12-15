@@ -448,6 +448,7 @@ abstract class BaseOptionsField extends Field implements
     /**
      * Check if given option should be marked as selected.
      *
+     * @param array<string, mixed> $option
      */
     protected function isOptionSelected(array $option, mixed $value, array &$selectedValues, bool &$selectedBlankOption): bool
     {

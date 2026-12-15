@@ -123,7 +123,7 @@ class Asset extends Element
                 'args' => Transform::getArguments(),
                 'type' => Type::int(),
                 'description' => 'The height in pixels or null if it’s not an image.',
-                'complexity' => function($childrenComplexity, $args) {
+                'complexity' => function($childrenComplexity, $args): int|float {
                     if (empty($args)) {
                         return $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_SIMPLE_FIELD;
                     }
@@ -141,7 +141,7 @@ class Asset extends Element
                 'args' => Transform::getArguments(),
                 'type' => Type::int(),
                 'description' => 'The width in pixels or null if it’s not an image.',
-                'complexity' => function($childrenComplexity, $args) {
+                'complexity' => function($childrenComplexity, $args): int|float {
                     if (empty($args)) {
                         return $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_SIMPLE_FIELD;
                     }
@@ -176,7 +176,7 @@ class Asset extends Element
                 'args' => Transform::getArguments(),
                 'type' => Type::string(),
                 'description' => 'The full URL of the asset. This field accepts the same fields as the `transform` directive.',
-                'complexity' => function($childrenComplexity, $args) {
+                'complexity' => function($childrenComplexity, $args): int|float {
                     if (empty($args)) {
                         return $childrenComplexity + GqlService::GRAPHQL_COMPLEXITY_SIMPLE_FIELD;
                     }

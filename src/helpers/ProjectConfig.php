@@ -380,6 +380,7 @@ class ProjectConfig
      *
      * @param bool $recursive Whether to process nested associative arrays as well
      * @since 3.4.0
+     * @param array<string, mixed> $array
      */
     public static function packAssociativeArray(array $array, bool $recursive = true): array
     {
@@ -433,6 +434,7 @@ class ProjectConfig
      *
      * @param bool $recursive Whether to process nested associative arrays as well
      * @since 3.4.0
+     * @param array<string, mixed> $array
      */
     public static function unpackAssociativeArray(array $array, bool $recursive = true): array
     {
@@ -465,6 +467,7 @@ class ProjectConfig
      * Flatten a config array to a dot.based.key array.
      *
      * @since 3.4.0
+     * @param array<string, mixed> $result
      */
     public static function flattenConfigArray(array $array, string $path, array &$result): void
     {
@@ -551,6 +554,7 @@ class ProjectConfig
      * Recursively looks for an array of component configs (sub-arrays indexed by UUIDs), within the given config array.
      *
      * @return bool whether the config was split
+     * @param array<string, mixed> $splitConfig
      */
     private static function splitConfigIntoComponentsInternal(array &$config, array &$splitConfig, ?string $path = null): bool
     {

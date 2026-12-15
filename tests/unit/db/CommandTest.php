@@ -76,6 +76,7 @@ class CommandTest extends TestCase
      * Updates a session row.
      *
      * @throws Exception
+     * @param array<string, mixed> $values
      */
     public function updateSession(array $values): array
     {

@@ -258,7 +258,7 @@ class Deprecator extends Component
     /**
      * Returns the file and line number that should be associated with the error.
      *
-     * @param array $traces debug_backtrace() results leading up to [[log()]]
+     * @param array<int, mixed> $traces debug_backtrace() results leading up to [[log()]]
      * @return array [file, line]
      */
     private function _findOrigin(array $traces): array
@@ -329,7 +329,7 @@ class Deprecator extends Component
     /**
      * Returns whether the given trace is a call to [[\craft\heplers\Template::attribute()]]
      *
-     * @param array $traces debug_backtrace() results leading up to [[log()]]
+     * @param array<int, mixed> $traces debug_backtrace() results leading up to [[log()]]
      * @param int $index The trace index to check
      */
     private function _isTemplateAttributeCall(array $traces, int $index): bool

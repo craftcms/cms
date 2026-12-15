@@ -107,6 +107,7 @@ class ActiveFixture extends YiiActiveFixture
 
     /**
      * @return array $row
+     * @param array<string, mixed> $row
      */
     public function ensureColumnIntegrity(TableSchema $table, array $row, string $column): array
     {

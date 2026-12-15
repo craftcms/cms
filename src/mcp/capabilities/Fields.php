@@ -29,8 +29,8 @@ use Mcp\Server\RequestContext;
 class Fields
 {
     public function __construct(
-        private FieldService $fields,
-        private SensitiveValues $sensitiveValues,
+        private readonly FieldService $fields,
+        private readonly SensitiveValues $sensitiveValues,
     ) {
     }
 

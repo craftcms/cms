@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'Atualizações',
     'Updating Composer dependencies (this may take a minute)…' => 'A atualizar dependências do compositor (isto pode demorar um minuto)…',
     'Updating database…' => 'Atualizando banco de dados...',
+    'Updating license info…' => 'A atualizar as informações da licença…',
     'Updating element references' => 'Atualizando referências do elemento',
     'Updating element slugs and URIs' => 'Atualizando elementos slugs e URIs',
     'Updating search indexes' => 'A atualizar índices de pesquisa',

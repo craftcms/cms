@@ -597,10 +597,8 @@ class Cp extends Component
      *
      * @param bool $includeAliases Whether aliases should be included in the list
      * (only enable this if the setting defines a URL or file path)
-     * @param callable|null $filter A function that returns whether a given value should be included
-     * @phpstan-param callable(scalar):bool|null $filter
-     * @return array[]
-     * @phpstan-return array{label:string,data:array}[]
+     * @param callable(scalar):bool|null $filter A function that returns whether a given value should be included
+     * @return array{label:string,data:array}[]
      * @since 3.1.0
      */
     public function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null): array
@@ -954,8 +952,7 @@ class Cp extends Component
     /**
      * Returns the available template path suggestions for template inputs.
      *
-     * @return array[]
-     * @phpstan-return array{label:string,data:array}[]
+     * @return array{label:string,data:array}[]
      * @since 3.1.0
      */
     public function getTemplateSuggestions(): array

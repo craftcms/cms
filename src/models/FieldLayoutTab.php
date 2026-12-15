@@ -66,6 +66,7 @@ class FieldLayoutTab extends FieldLayoutComponent
      * Updates a field layout tab’s config to the new format.
      *
      * @since 3.5.0
+     * @param array<string, mixed> $config
      */
     public static function updateConfig(array &$config): void
     {
@@ -258,7 +259,7 @@ class FieldLayoutTab extends FieldLayoutComponent
     /**
      * Sets the tab’s layout elements.
      *
-     * @phpstan-param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
+     * @param array<FieldLayoutElement|array{type:class-string<FieldLayoutElement>}> $elements
      * @since 4.0.0
      */
     public function setElements(array $elements): void

@@ -70,7 +70,7 @@ class ArgumentHandlerTest extends TestCase
                     'result' => Type::int(),
                     'wipeInitial' => Type::boolean(),
                 ],
-                'resolve' => function($source, array $arguments, array $context, ResolveInfo $resolveInfo) {
+                'resolve' => function($source, array $arguments, array $context, ResolveInfo $resolveInfo): string|false {
                     if (!empty($context['argumentManager'])) {
                         $arguments = $context['argumentManager']->prepareArguments($arguments);
                     }
@@ -106,6 +106,7 @@ class ArgumentHandlerTest extends TestCase
      * Test whether relation argument handlers return the right element query and format the `relatedTo` argument correctly.
      *
      * @throws InvalidConfigException
+     * @param array<string, mixed> $arguments
      */
     #[DataProvider('relationArgumentHandlerProvider')]
     public function testRelationArgumentHandlers(array $handlers, array $arguments, array $expectedRelatedTo): void

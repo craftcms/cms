@@ -28,7 +28,6 @@ class UserAttributesMapper extends BaseObject implements UserMapInterface
     public string $defaultAttributeClass = IdpAttributeUserMapper::class;
 
     /**
-     * @return $this
      * @throws InvalidConfigException
      */
     public function setAttributes(array $attributes): static

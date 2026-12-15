@@ -377,7 +377,7 @@ class Controller extends YiiController
     /**
      * Prompts the user for a password and validates it.
      *
-     * @param array $options options to customize the behavior of the prompt:
+     * @param array<string, mixed> $options options to customize the behavior of the prompt:
      *
      * - `label`: the prompt label
      * - `required`: whether it is required or not (true by default)

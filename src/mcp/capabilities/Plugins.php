@@ -21,10 +21,10 @@ use Mcp\Schema\ToolAnnotations;
 class Plugins
 {
     public function __construct(
-        private Composer $composer,
-        private GeneralConfig $generalConfig,
-        private PluginService $plugins,
-        private Updates $updates,
+        private readonly Composer $composer,
+        private readonly GeneralConfig $generalConfig,
+        private readonly PluginService $plugins,
+        private readonly Updates $updates,
     ) {
     }
 

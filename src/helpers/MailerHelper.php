@@ -51,8 +51,7 @@ class MailerHelper
     /**
      * Returns all available mailer transport adapter classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<TransportAdapterInterface>[]
+     * @return class-string<TransportAdapterInterface>[]
      */
     public static function allMailerTransportTypes(): array
     {

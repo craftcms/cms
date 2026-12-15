@@ -27,10 +27,10 @@ use Mcp\Schema\ToolAnnotations;
 class UserPermissions
 {
     public function __construct(
-        private McpActor $actor,
-        private UserPermissionService $permissions,
-        private Users $users,
-        private UserGroups $userGroups,
+        private readonly McpActor $actor,
+        private readonly UserPermissionService $permissions,
+        private readonly Users $users,
+        private readonly UserGroups $userGroups,
     ) {
     }
 

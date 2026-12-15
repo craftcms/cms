@@ -125,6 +125,7 @@ class Settings extends Query
      *
      * @param Model[] $models
      * @return Model[]
+     * @param array<string, mixed> $arguments
      */
     private static function filter(array $models, array $arguments): array
     {

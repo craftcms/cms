@@ -119,8 +119,7 @@ class InterfaceAndGeneratorTest extends TestCase
     /**
      * Test interfaces running type generators.
      *
-     * @param string $gqlInterfaceClass The interface class being tested
-     * @phpstan-param class-string<SingularTypeInterface> $gqlInterfaceClass
+     * @param class-string<SingularTypeInterface> $gqlInterfaceClass The interface class being tested
      * @param callable $getAllContexts The callback that provides an array of all contexts for generated types
      * @param callable $getTypeNameByContext The callback to generate the GQL type name by context
      * @param callable|null $generator The type generator that should be called

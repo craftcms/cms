@@ -2071,6 +2071,7 @@ return [
     'Updates' => 'التحديثات',
     'Updating Composer dependencies (this may take a minute)…' => 'جاري تحديث تبعيات أداة Composer (قد يستغرق هذا دقيقة)...',
     'Updating database…' => 'يتم تحديث قاعدة البيانات…',
+    'Updating license info…' => 'جارٍ تحديث معلومات الترخيص…',
     'Updating element references' => 'تحديث مراجع العنصر',
     'Updating element slugs and URIs' => 'تحديث الأجزاء المعرفة ومعرفات URI للعناصر',
     'Updating search indexes' => 'جاري تحديث فهارس البحث',

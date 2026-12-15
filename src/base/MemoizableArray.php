@@ -37,7 +37,7 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * @var array Array elements
      */
-    private array $_elements;
+    private readonly array $_elements;
 
     /**
      * @var callable|null Normalizer method
@@ -94,7 +94,7 @@ class MemoizableArray implements IteratorAggregate, Countable
     /**
      * Returns all items.
      *
-     * @phpstan-return array<T>
+     * @return array<T>
      */
     public function all(): array
     {

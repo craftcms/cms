@@ -371,7 +371,7 @@ class Html extends \yii\helpers\Html
      * Modifies a HTML tag’s attributes, supporting the same attribute definitions as [[renderTagAttributes()]].
      *
      * @param string $tag The HTML tag whose attributes should be modified.
-     * @param array $attributes The attributes to be added to the tag.
+     * @param array<string, mixed> $attributes The attributes to be added to the tag.
      * @return string The modified HTML tag.
      * @throws InvalidArgumentException if `$tag` doesn't contain a valid HTML tag
      * @since 3.3.0
@@ -580,7 +580,7 @@ class Html extends \yii\helpers\Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
                 return $marker;
@@ -667,8 +667,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps an IE conditional comment from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and the condition (if there is one).
-     * @phpstan-return array{string,string|null}
+     * @return array{string,string|null} An array containing the HTML content, and the condition (if there is one).
      * @see wrapIntoCondition()
      * @since 4.0.0
      */
@@ -687,8 +686,7 @@ class Html extends \yii\helpers\Html
     /**
      * Unwraps a `<noscript>` tag from the given HTML.
      *
-     * @return array[] An array containing the HTML content, and whether a `<noscript>` tag was found.
-     * @phpstan-return array{string,bool}
+     * @return array{string,bool} An array containing the HTML content, and whether a `<noscript>` tag was found.
      * @since 4.0.0
      */
     public static function unwrapNoscript(string $content): array
@@ -1092,6 +1090,7 @@ class Html extends \yii\helpers\Html
      * Returns a visually-hidden input label.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $options
      */
     public static function hiddenLabel(string $content, ?string $for = null, array $options = []): string
     {

@@ -34,7 +34,7 @@ class Sites
         'sortOrder' => ['type' => 'integer', 'description' => 'Site sort order.'],
     ];
 
-    public function __construct(private SiteService $sites)
+    public function __construct(private readonly SiteService $sites)
     {
     }
 

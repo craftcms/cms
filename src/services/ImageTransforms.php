@@ -535,8 +535,7 @@ class ImageTransforms extends Component
     /**
      * Return all available image transformers.
      *
-     * @return string[]
-     * @phpstan-return class-string<ImageTransformerInterface>[]
+     * @return class-string<ImageTransformerInterface>[]
      */
     public function getAllImageTransformers(): array
     {

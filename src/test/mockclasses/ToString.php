@@ -18,7 +18,7 @@ use Stringable;
  */
 class ToString implements Stringable
 {
-    private string $_string;
+    private readonly string $_string;
 
     /**
      * ToString constructor.

@@ -203,6 +203,9 @@ class FieldsCapabilityTest extends TestCase
         return $section;
     }
 
+    /**
+     * @param array<string, mixed> $result
+     */
     private function assertToolError(array $result, string $message): void
     {
         self::assertTrue($result['isError'] ?? false, json_encode($result));

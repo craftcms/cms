@@ -380,7 +380,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_CARDS,
-            function(string $id, array $config, $attribute, &$settings) use ($owner) {
+            function(string $id, array $config, $attribute, &$settings) use ($owner): string {
                 $settings += [
                     'deleteLabel' => StringHelper::upperCaseFirst(Craft::t('app', 'Delete {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -466,6 +466,7 @@ class NestedElementManager extends Component
     /**
      * Returns the HTML for managing nested elements via an element index.
      *
+     * @param array<string, mixed> $config
      */
     public function getIndexHtml(?ElementInterface $owner, array $config = []): string
     {
@@ -561,6 +562,9 @@ class NestedElementManager extends Component
         );
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private function createView(?ElementInterface $owner, array $config, string $mode, callable $renderHtml): string
     {
         if (!$owner?->id) {
@@ -636,7 +640,7 @@ class NestedElementManager extends Component
                     if (count($settings['createAttributes']) === 1) {
                         $settings['createAttributes'] = ArrayHelper::firstValue($settings['createAttributes'])['attributes'];
                     } else {
-                        $settings['createAttributes'] = array_map(function(array $attributes) {
+                        $settings['createAttributes'] = array_map(function(array $attributes): array {
                             if (isset($attributes['icon'])) {
                                 $attributes['icon'] = Cp::iconSvg($attributes['icon']);
                             }

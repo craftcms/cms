@@ -330,6 +330,7 @@ class ElementSources extends Component
     /**
      * Returns whether the given custom source should be available for the current user.
      *
+     * @param array<string, mixed> $source
      */
     private function _showCustomSource(array $source): bool
     {
@@ -366,6 +367,7 @@ class ElementSources extends Component
      *
      * @param class-string<ElementInterface> $elementType
      * @since 5.9.0
+     * @param mixed[][] $sources
      */
     public function saveSources(string $elementType, array $sources): void
     {
@@ -748,6 +750,9 @@ class ElementSources extends Component
         return $normalized;
     }
 
+    /**
+     * @param array<string, mixed> $source
+     */
     private function normalizeNativeSource(array &$source): void
     {
         if (isset($source['defaultFilter']) && $source['defaultFilter'] instanceof ConditionInterface) {

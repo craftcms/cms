@@ -12,10 +12,8 @@ use craft\elements\Entry;
 use craft\elements\User;
 use craft\helpers\DateTimeHelper;
 use craft\mcp\Authorization;
-use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\elements\BaseElementAdapter;
-use craft\mcp\serializers\ElementSerializer;
 use craft\models\ElementActivity;
 use Illuminate\Support\Arr;
 use Mcp\Exception\ToolCallException;
@@ -27,13 +25,6 @@ use yii\base\InvalidConfigException;
 class EntryAdapter extends BaseElementAdapter
 {
     private const DuplicateModes = ['unpublished', 'canonical'];
-
-    public function __construct(
-        ElementSerializer $elementSerializer,
-        ElementLifecycle $lifecycle,
-    ) {
-        parent::__construct($elementSerializer, $lifecycle);
-    }
 
     public static function handle(): string
     {

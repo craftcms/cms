@@ -24,7 +24,6 @@ class Paginate extends BaseObject
     /**
      * Creates a new instance based on a Paginator object
      *
-     * @return static
      * @since 3.1.19
      */
     public static function create(Paginator $paginator): self

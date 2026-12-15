@@ -190,7 +190,7 @@ class FileHelper extends \yii\helpers\FileHelper
 
     /**
      * @param string $filename the filename to sanitize
-     * @param array $options options for sanitization. Valid options are:
+     * @param array<string, mixed> $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.
      * - `separator`: string|null, the separator character to use in place of whitespace. defaults to '-'. If set to null, whitespace will be preserved.
      * @return string The cleansed filename
@@ -560,7 +560,7 @@ class FileHelper extends \yii\helpers\FileHelper
      * Removes all of a directory’s contents recursively.
      *
      * @param string $dir the directory to be deleted recursively.
-     * @param array $options options for directory remove. Valid options are:
+     * @param array<string, mixed> $options options for directory remove. Valid options are:
      * - `traverseSymlinks`: bool, whether symlinks to the directories should be traversed too.
      *   Defaults to `false`, meaning the content of the symlinked directory would not be deleted.
      *   Only symlink would be removed in that default case.
@@ -614,7 +614,7 @@ class FileHelper extends \yii\helpers\FileHelper
      * Traverses up the filesystem looking for the closest file to the given directory.
      *
      * @param string $dir the directory at or above which the file will be looked for
-     * @param array $options options for file searching. See [[findFiles()]].
+     * @param array<string, mixed> $options options for file searching. See [[findFiles()]].
      * @return string|null the closest matching file
      * @throws InvalidArgumentException if the directory is invalid
      * @since 4.3.5
