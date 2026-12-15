@@ -274,10 +274,11 @@ class SectionsController extends Controller
                 }
                 $entryTypes[] = $entryType;
             }
-        } elseif ($this->interactive) {
+        } else {
             /** @var EntryType[] $allEntryTypes */
             $allEntryTypes = ArrayHelper::index($entriesService->getAllEntryTypes(), 'handle');
             if (
+                $this->interactive &&
                 !$this->fromCategoryGroup &&
                 !$this->fromTagGroup &&
                 !$this->fromGlobalSet &&
@@ -306,14 +307,21 @@ class SectionsController extends Controller
                     $entryType->showStatusField = false;
                 }
 
-                $this->do('Saving the entry type', function() use ($entryType, $sourceFieldLayout, $entriesService): void {
-                    if ($sourceFieldLayout) {
-                        $fieldLayout = FieldLayout::createFromConfig($sourceFieldLayout->getConfig() ?? []);
-                        $entryType->setFieldLayout($fieldLayout);
-                    }
+                try {
+                    $this->do('Saving the entry type', function() use ($entryType, $sourceFieldLayout, $entriesService): void {
+                        if ($sourceFieldLayout) {
+                            $fieldLayout = FieldLayout::createFromConfig($sourceFieldLayout->getConfig() ?? []);
+                            $entryType->setFieldLayout($fieldLayout);
+                        }
 
-                    $entriesService->saveEntryType($entryType);
-                });
+                        if (!$entriesService->saveEntryType($entryType)) {
+                            $message = ArrayHelper::firstValue($entryType->getFirstErrors()) ?? 'Unable to save the entry type';
+                            throw new InvalidConfigException($message);
+                        }
+                    });
+                } catch (InvalidConfigException) {
+                    return ExitCode::UNSPECIFIED_ERROR;
+                }
             }
 
             $entryTypes[] = $entryType;

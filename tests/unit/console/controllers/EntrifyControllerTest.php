@@ -45,8 +45,7 @@ class EntrifyControllerTest extends ConsoleTest
         ]);
         self::assertTrue(Craft::$app->getEntries()->saveEntryType($this->entryType));
 
-        // `sections/create` only adds an entry type to the new section when it's run interactively,
-        // so give it one up front
+        // Have `sections/create` reuse this entry type rather than create one
         Craft::$app->controllerMap['sections'] = [
             'class' => SectionsController::class,
             'entryTypes' => $this->entryType->handle,
