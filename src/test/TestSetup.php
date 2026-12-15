@@ -407,7 +407,7 @@ class TestSetup
      */
     public static function getSeedProjectConfigData(): array
     {
-        if (!empty(self::$_parsedProjectConfig)) {
+        if (self::$_parsedProjectConfig !== []) {
             return self::$_parsedProjectConfig;
         }
 

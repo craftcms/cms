@@ -100,7 +100,7 @@ class UrlHelper
      */
     public static function buildQuery(array $params): string
     {
-        if (empty($params)) {
+        if ($params === []) {
             return '';
         }
         // build the query string
@@ -202,7 +202,7 @@ class UrlHelper
         [$url, $params, $fragment] = self::_extractParams($url);
 
         // Remove the params
-        if (!empty($except)) {
+        if ($except !== []) {
             foreach (array_keys($params) as $param) {
                 if (!in_array($param, $except)) {
                     unset($params[$param]);

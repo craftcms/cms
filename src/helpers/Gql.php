@@ -290,7 +290,7 @@ class Gql
     {
         $lockedHandles = ElementHelper::setEditableFieldValuesFromRequest($element, $values);
 
-        if (!empty($lockedHandles)) {
+        if ($lockedHandles !== []) {
             throw new Error(sprintf(
                 'You don’t have permission to edit the following fields: %s',
                 implode(', ', $lockedHandles),

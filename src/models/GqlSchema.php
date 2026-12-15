@@ -100,7 +100,7 @@ class GqlSchema extends Model implements Stringable
      */
     public function getAllScopePairs(): array
     {
-        if (!empty($this->_cachedPairs)) {
+        if ($this->_cachedPairs !== []) {
             return $this->_cachedPairs;
         }
         foreach ($this->scope as $permission) {

@@ -718,7 +718,7 @@ JS;
                 Html::endTag('div');
         }
 
-        $pane = $this->showLabelField || !empty($this->advancedFields);
+        $pane = $this->showLabelField || $this->advancedFields !== [];
         $html =
             Html::beginTag('div', [
                 'id' => $id,
@@ -747,7 +747,7 @@ JS;
             ]);
         }
 
-        if (!empty($this->advancedFields)) {
+        if ($this->advancedFields !== []) {
             $html .=
                 Html::button(Craft::t('app', 'Advanced'), options: [
                     'class' => ['fieldtoggle', 'mb-0'],

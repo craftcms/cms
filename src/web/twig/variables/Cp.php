@@ -669,7 +669,7 @@ class Cp extends Component
     public function getEnvOptions(?array $allowedValues = null): array
     {
         if ($allowedValues !== null) {
-            if (empty($allowedValues)) {
+            if ($allowedValues === []) {
                 return [];
             }
 
@@ -779,7 +779,7 @@ class Cp extends Component
 
     private function _envOptions(array $options): array
     {
-        if (!empty($options)) {
+        if ($options !== []) {
             ArrayHelper::multisort($options, 'value');
             array_unshift($options, [
                 'optgroup' => Craft::t('app', 'Environment Variables'),
@@ -891,7 +891,7 @@ class Cp extends Component
                 $hints[] = $name;
                 $option['data']['data']['hintLang'] = $locale->id;
             }
-            if (!empty($hints)) {
+            if ($hints !== []) {
                 $option['data']['data']['hint'] = implode(', ', $hints);
             }
 

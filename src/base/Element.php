@@ -1401,7 +1401,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         $elements = static::indexElements($elementQuery, $sourceKey);
 
-        if (empty($elements) && !$includeContainer) {
+        if ($elements === [] && !$includeContainer) {
             // load-more request
             return '';
         }
@@ -1826,7 +1826,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         // If there were any matching fields, find the first one that's actually included in
         // at least one of the source elements’ field layouts
-        if (!empty($fields)) {
+        if ($fields !== []) {
             foreach ($fields as $field) {
                 if (!$field instanceof EagerLoadingFieldInterface) {
                     continue;
@@ -1841,7 +1841,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     })
                 );
 
-                if (!empty($fieldSourceElements)) {
+                if ($fieldSourceElements !== []) {
                     return $field->getEagerLoadingMap($fieldSourceElements);
                 }
             }
@@ -1881,7 +1881,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $children);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -1953,7 +1953,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $parents);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -2041,7 +2041,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             }
         }
 
-        if (!empty($fetchDataForIds)) {
+        if ($fetchDataForIds !== []) {
             // Get the structure data for these elements
             $selectColumns = ['structureId', 'elementId', 'lft', 'rgt'];
 
@@ -2077,7 +2077,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         // Map the source elements to themselves
         $map = [];
-        if (!empty($otherSiteIds)) {
+        if ($otherSiteIds !== []) {
             foreach ($sourceElements as $element) {
                 $map[] = [
                     'source' => $element->id,
@@ -3987,7 +3987,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     : Craft::t('app', 'Save and continue editing'),
                 'redirect' => '{cpEditUrl}',
                 'params' => array_filter([
-                    'redirectParams' => !empty($redirectParams) ? Json::encode($redirectParams) : null,
+                    'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                 ]),
                 'shortcut' => true,
                 'retainScroll' => true,
@@ -4033,7 +4033,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     'params' => [
                         'asUnpublishedDraft' => true,
                         'deleteProvisionalDraft' => true,
-                        'redirectParams' => !empty($redirectParams) ? Json::encode($redirectParams) : null,
+                        'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                     ],
                 ];
             }
@@ -5211,7 +5211,7 @@ JS,
      */
     public function setDirtyAttributes(array $names, bool $merge = true): void
     {
-        if ($merge && !empty($this->_dirtyAttributes)) {
+        if ($merge && $this->_dirtyAttributes !== []) {
             $this->_dirtyAttributes = array_merge($this->_dirtyAttributes, array_flip($names));
         } else {
             $this->_dirtyAttributes = array_flip($names);
@@ -5515,7 +5515,7 @@ JS,
      */
     public function setDirtyFields(array $fieldHandles, bool $merge = true): void
     {
-        if ($merge && !empty($this->_dirtyFields)) {
+        if ($merge && $this->_dirtyFields !== []) {
             $this->_dirtyFields = array_merge($this->_dirtyFields, array_flip($fieldHandles));
         } else {
             $this->_dirtyFields = array_flip($fieldHandles);
@@ -5534,7 +5534,7 @@ JS,
         $uids = array_flip($uids);
         $handles = [];
 
-        if (!empty($uids)) {
+        if ($uids !== []) {
             foreach ($this->getFieldLayout()->getCustomFieldElements() as $layoutElement) {
                 if (isset($uids[$layoutElement->uid])) {
                     $handles[$layoutElement->attribute()] = true;
@@ -6928,7 +6928,7 @@ JS,
             }
         }
 
-        if (empty($updateCommands) && empty($deleteIds) && empty($relationData)) {
+        if ($updateCommands === [] && $deleteIds === [] && $relationData === []) {
             // Nothing to do here
             return;
         }
@@ -6955,7 +6955,7 @@ JS,
                 Db::batchInsert(Table::RELATIONS, ['fieldId', 'sourceId', 'sourceSiteId', 'targetId', 'sortOrder'], $values, $db);
             }
 
-            if (!empty($deleteIds)) {
+            if ($deleteIds !== []) {
                 Db::delete(Table::RELATIONS, [
                     'id' => $deleteIds,
                 ], [], $db);
@@ -7342,7 +7342,7 @@ JS,
             $variables = $event->variables;
         }
 
-        if (!empty($templates)) {
+        if ($templates !== []) {
             $view = Craft::$app->getView();
             foreach (Arr::sort($templates, 'priority') as $template) {
                 if ($view->doesTemplateExist($template['template'], View::TEMPLATE_MODE_SITE)) {

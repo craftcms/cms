@@ -421,7 +421,7 @@ class EntriesController extends BaseEntriesController
 
                 $sectionEntryTypes = array_map(fn($et) => $et->id, $section->entryTypes);
 
-                return !empty($entryTypes) && empty(array_diff($entryTypes, $sectionEntryTypes));
+                return $entryTypes !== [] && empty(array_diff($entryTypes, $sectionEntryTypes));
             })
             ->sortBy(fn(Section $section): string => $section->getUiLabel())
             ->all();
@@ -504,7 +504,7 @@ class EntriesController extends BaseEntriesController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             if (count($errors) === count($entries)) {
                 return $this->asFailure(Craft::t(
                     'app',

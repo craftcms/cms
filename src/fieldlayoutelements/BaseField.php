@@ -452,7 +452,7 @@ abstract class BaseField extends FieldLayoutElement
                         ],
                     ],
                 ],
-                !empty($actionMenuItems) ? ['type' => 'hr'] : null,
+                $actionMenuItems !== [] ? ['type' => 'hr'] : null,
                 ...$actionMenuItems,
             ]);
         }
@@ -622,7 +622,7 @@ abstract class BaseField extends FieldLayoutElement
             $this->warning($element, $static) ? $this->warningId() : null,
         ]);
 
-        return $ids ? implode(' ', $ids) : null;
+        return $ids !== [] ? implode(' ', $ids) : null;
     }
 
     /**

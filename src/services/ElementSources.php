@@ -177,7 +177,7 @@ class ElementSources extends Component
                 !isset($nativeSourceKeys[$s['key']])
             ));
 
-            if (!empty($missingSources)) {
+            if ($missingSources !== []) {
                 // If there are any headings, add a blank heading
                 if (ArrayHelper::contains($sources, fn(array $source): bool => $source['type'] === self::TYPE_HEADING)) {
                     $sources[] = [

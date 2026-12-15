@@ -107,7 +107,7 @@ class Entry extends Query
                 }
             }
 
-            if (empty($entryTypesInSection)) {
+            if ($entryTypesInSection === []) {
                 continue;
             }
 
@@ -185,7 +185,7 @@ class Entry extends Query
                     }
                 }
 
-                if (empty($entryTypeGqlTypesInField)) {
+                if ($entryTypeGqlTypesInField === []) {
                     continue;
                 }
 

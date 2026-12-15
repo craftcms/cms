@@ -988,7 +988,7 @@ class Html extends \yii\helpers\Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 

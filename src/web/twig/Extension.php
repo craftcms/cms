@@ -1026,7 +1026,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
-            if (!empty($newClasses)) {
+            if ($newClasses !== []) {
                 return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
@@ -1787,7 +1787,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function dumpFunction(array $context, ...$vars): string
     {
-        if (!$vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 

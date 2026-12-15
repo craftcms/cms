@@ -159,7 +159,7 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
             $values[] = Db::escapeParam($value);
         }
 
-        if (!$values) {
+        if ($values === []) {
             return null;
         }
 

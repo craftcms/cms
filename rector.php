@@ -162,6 +162,14 @@ return RectorConfig::configure()
             __DIR__ . '/src/test/mockclasses/ToString.php',
         ],
 
+        // the typed properties can be uninitialized, empty() covers that
+        \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class => [
+            __DIR__ . '/src/elements/Entry.php',
+            __DIR__ . '/src/services/Search.php',
+            __DIR__ . '/src/web/BaseSpreadsheetResponseFormatter.php',
+            __DIR__ . '/src/web/CsvResponseFormatter.php',
+        ],
+
         // the overrides document the supported statuses
         RemoveParentDelegatingClassMethodRector::class => [
             __DIR__ . '/src/elements/db/EntryQuery.php',
@@ -179,6 +187,10 @@ return RectorConfig::configure()
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
+    ->withRules([
+        \Rector\CodeQuality\Rector\If_\ArrayExplicitBoolCompareRector::class,
+        \Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector::class,
+    ])
     ->withPhpSets(php80: true)
     ->withRules([
         \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,

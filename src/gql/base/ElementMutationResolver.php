@@ -149,7 +149,7 @@ abstract class ElementMutationResolver extends MutationResolver
             }
         }
 
-        if (!empty($fieldValues)) {
+        if ($fieldValues !== []) {
             Gql::populateFieldValues($element, $fieldValues);
         }
 

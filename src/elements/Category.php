@@ -1073,7 +1073,7 @@ class Category extends Element
                 }
             }
 
-            if (!empty($newRelationValues)) {
+            if ($newRelationValues !== []) {
                 Db::batchInsert(Table::RELATIONS, ['fieldId', 'sourceId', 'sourceSiteId', 'targetId'], $newRelationValues);
             }
         }

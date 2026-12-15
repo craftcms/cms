@@ -399,7 +399,7 @@ class Color extends Field implements
     {
         $id = $this->getInputId();
 
-        if (empty($this->palette)) {
+        if ($this->palette === []) {
             return Cp::colorHtml([
                 'id' => $id,
                 'describedBy' => $this->describedBy,
@@ -561,7 +561,7 @@ class Color extends Field implements
     public function previewPlaceholderHtml(mixed $value, ?ElementInterface $element): string
     {
         if (!$value) {
-            if (empty($this->palette)) {
+            if ($this->palette === []) {
                 $value = new ColorData(sprintf('#%06X', mt_rand(0, 0xFFFFFF)));
             } else {
                 $example = $this->palette[array_rand($this->palette)];

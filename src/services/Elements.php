@@ -783,7 +783,7 @@ class Elements extends Component
         $duration = $this->_cacheDuration;
 
         // Was there another active collection?
-        if (!empty($this->_cacheTagBuffers)) {
+        if ($this->_cacheTagBuffers !== []) {
             $this->_cacheTags = array_merge(array_pop($this->_cacheTagBuffers), $tags);
 
             // Override the parent duration if ours is shorter
@@ -796,7 +796,7 @@ class Elements extends Component
             $this->_cacheDuration = null;
         }
 
-        if (empty($tags)) {
+        if ($tags === []) {
             return [null, null];
         }
 
@@ -1291,7 +1291,7 @@ class Elements extends Component
      */
     public function trackElementInBulkOps(ElementInterface $element): void
     {
-        if (empty($this->bulkKeys) || $this->isMigrationRequest()) {
+        if ($this->bulkKeys === [] || $this->isMigrationRequest()) {
             return;
         }
 
@@ -1326,7 +1326,7 @@ class Elements extends Component
      */
     public function ensureBulkOp(callable $callback): mixed
     {
-        if (empty($this->bulkKeys)) {
+        if ($this->bulkKeys === []) {
             $bulkKey = $this->beginBulkOp();
         }
 
@@ -1486,7 +1486,7 @@ class Elements extends Component
             Craft::$app->getDb()->transaction(function() use ($element, $supportedSites): void {
                 // Start with the other sites (if any), so we don't update dateLastMerged until the end
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $siteElements = $this->_localizedElementQuery($element)
                         ->siteId($otherSiteIds)
                         ->status(null)
@@ -2041,7 +2041,7 @@ class Elements extends Component
 
                 // Propagate it
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $mainClone->siteId);
-                if ($element->id && !empty($otherSiteIds)) {
+                if ($element->id && $otherSiteIds !== []) {
                     $siteElements = $this->_otherSiteElements($element)
                         ->siteId($otherSiteIds)
                         ->all();
@@ -2188,7 +2188,7 @@ class Elements extends Component
         $timestamp = Db::prepareDateForDb($to->dateUpdated);
         $userId = Craft::$app->getUser()->getId();
 
-        if (!empty($modifiedAttributes)) {
+        if ($modifiedAttributes !== []) {
             $data = [];
 
             foreach ($modifiedAttributes as $attribute) {
@@ -2212,7 +2212,7 @@ class Elements extends Component
             ], $data);
         }
 
-        if (!empty($modifiedFields)) {
+        if ($modifiedFields !== []) {
             $data = [];
             $fieldLayout = $to->getFieldLayout();
 
@@ -2344,7 +2344,7 @@ class Elements extends Component
         if ($queue) {
             $childIds = $query->ids();
 
-            if (!empty($childIds)) {
+            if ($childIds !== []) {
                 Queue::push(new UpdateElementSlugsAndUris([
                     'elementId' => $childIds,
                     'elementType' => $element::class,
@@ -2530,7 +2530,7 @@ class Elements extends Component
                 }
             }
 
-            if (!empty($childIds)) {
+            if ($childIds !== []) {
                 // Update each site separately, so a URI change in any site reaches the children's descendants
                 foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
                     Queue::push(new UpdateElementSlugsAndUris([
@@ -2671,7 +2671,7 @@ class Elements extends Component
                 // The children moved up a level, so their URIs (and their descendants’) may have changed.
                 // Update each site on its own, since the children may not exist in this element’s site,
                 // and their URIs may only depend on their parent in some sites.
-                if (!empty($movedChildIds)) {
+                if ($movedChildIds !== []) {
                     $movedChildIds = array_values(array_unique($movedChildIds));
                     foreach (Craft::$app->getSites()->getAllSiteIds(true) as $siteId) {
                         Queue::push(new UpdateElementSlugsAndUris([
@@ -2757,7 +2757,7 @@ class Elements extends Component
      */
     public function deleteElementsForSite(array $elements): void
     {
-        if (empty($elements)) {
+        if ($elements === []) {
             return;
         }
 
@@ -2799,7 +2799,7 @@ class Elements extends Component
             }
         }
 
-        if (!empty($multiSiteElements)) {
+        if ($multiSiteElements !== []) {
             // Fire 'beforeDeleteForSite' events
             if ($this->hasEventHandlers(self::EVENT_BEFORE_DELETE_FOR_SITE)) {
                 foreach ($multiSiteElements as $element) {
@@ -2912,7 +2912,7 @@ class Elements extends Component
                 // Get the element in each supported site
                 $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
 
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     $siteElements = $this->_localizedElementQuery($element)
                         ->siteId($otherSiteIds)
                         ->status(null)
@@ -3544,7 +3544,7 @@ class Elements extends Component
     public function eagerLoadElements(string $elementType, array $elements, array|string $with): void
     {
         // Bail if there aren't even any elements
-        if (empty($elements)) {
+        if ($elements === []) {
             return;
         }
 
@@ -3580,7 +3580,7 @@ class Elements extends Component
                 // Filter out any elements that the plan doesn't like
                 if ($plan->when !== null) {
                     $filteredElements = array_values(array_filter($elements, $plan->when));
-                    if (empty($filteredElements)) {
+                    if ($filteredElements === []) {
                         continue;
                     }
                 } else {
@@ -3707,7 +3707,7 @@ class Elements extends Component
 
                         // Loop through the source elements and count up their targets
                         foreach ($filteredElements as $sourceElement) {
-                            if (!empty($targetElementIdCounts) && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
+                            if ($targetElementIdCounts !== [] && isset($targetElementIdsBySourceIds[$sourceElement->id])) {
                                 $count = 0;
                                 foreach (array_keys($targetElementIdsBySourceIds[$sourceElement->id]) as $targetElementId) {
                                     if (isset($targetElementIdCounts[$targetElementId])) {
@@ -3788,7 +3788,7 @@ class Elements extends Component
                             }
                         }
 
-                        if (!empty($targetElementsForSource)) {
+                        if ($targetElementsForSource !== []) {
                             if (!empty($criteria['withProvisionalDrafts'])) {
                                 ElementHelper::swapInProvisionalDrafts($targetElementsForSource);
                             }
@@ -3801,7 +3801,7 @@ class Elements extends Component
                         }
                     }
 
-                    if (!empty($targetElements)) {
+                    if ($targetElements !== []) {
                         /** @var ElementInterface[] $flatTargetElements */
                         $flatTargetElements = array_merge(...array_values($targetElements));
 
@@ -3818,7 +3818,7 @@ class Elements extends Component
                     }
 
                     // Now eager-load any sub paths
-                    if (!empty($map['map']) && !empty($plan->nested)) {
+                    if (!empty($map['map']) && $plan->nested !== []) {
                         $this->_eagerLoadElementsInternal(
                             $map['elementType'],
                             array_map('array_values', $targetElements),
@@ -3871,7 +3871,7 @@ class Elements extends Component
      */
     private function groupMapsByElementType(array $map): array
     {
-        if (empty($map)) {
+        if ($map === []) {
             return [];
         }
 
@@ -3890,7 +3890,7 @@ class Elements extends Component
             }
         }
 
-        if (!empty($untypedMaps)) {
+        if ($untypedMaps !== []) {
             $elementTypesById = [];
 
             foreach (array_chunk($untypedTargetIds, 100) as $ids) {
@@ -4129,7 +4129,7 @@ class Elements extends Component
                 $names = null;
             }
 
-            if (($names === null || !empty($names)) && !$element->validate($names)) {
+            if (($names === null || $names !== []) && !$element->validate($names)) {
                 Craft::info('Element not saved due to validation error: ' . print_r($element->errors, true), __METHOD__);
                 $element->firstSave = $originalFirstSave;
                 $element->isNewForSite = $originalIsNewForSite;
@@ -4290,7 +4290,7 @@ class Elements extends Component
                 $saveContent = $saveContent || $element->isNewForSite;
                 $generatedFields = $fieldLayout?->getGeneratedFields() ?? [];
 
-                if ($saveContent || !empty($dirtyFields) || !empty($generatedFields)) {
+                if ($saveContent || $dirtyFields !== [] || $generatedFields !== []) {
                     $oldContent = $siteSettingsRecord->content ?? []; // we'll need that if we're not saving all the content
                     if (is_string($oldContent)) {
                         $oldContent = $oldContent !== '' ? Json::decode($oldContent) : [];
@@ -4375,7 +4375,7 @@ class Elements extends Component
                 if ($propagate) {
                     $otherSiteIds = ArrayHelper::withoutValue(array_keys($supportedSites), $element->siteId);
 
-                    if (!empty($otherSiteIds)) {
+                    if ($otherSiteIds !== []) {
                         if (!$isNewElement) {
                             $siteElements = $this->_otherSiteElements($element)
                                 ->siteId($otherSiteIds)
@@ -4408,7 +4408,7 @@ class Elements extends Component
                 // Save the generated fields after the element has been fully propagated,
                 // so Matrix/CB/etc. have had a chance to save their data via afterElementPropagate()
                 // (see https://github.com/craftcms/cms/issues/17938)
-                if (!$element->propagating && !empty($generatedFields)) {
+                if (!$element->propagating && $generatedFields !== []) {
                     $siteElements[$element->siteId] = $element;
                     $siteSettingsRecords[$element->siteId] = $siteSettingsRecord;
 
@@ -4506,7 +4506,7 @@ class Elements extends Component
 
                 if (
                     !$trackChanges ||
-                    !empty($searchableDirtyFields) ||
+                    $searchableDirtyFields !== [] ||
                     !empty(array_intersect($dirtyAttributes, ElementHelper::searchableAttributes($element)))
                 ) {
                     // Fire a 'beforeUpdateSearchIndex' event

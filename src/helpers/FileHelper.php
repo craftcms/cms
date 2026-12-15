@@ -908,7 +908,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        if (empty(self::$_filesToBeDeleted)) {
+        if (self::$_filesToBeDeleted === []) {
             register_shutdown_function([static::class, 'deleteQueuedFiles']);
         }
 
