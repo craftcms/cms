@@ -557,7 +557,8 @@ class Gql extends Component
             $context = $event->context;
             $result = $event->result;
         } else {
-            $result = $rootValue = null;
+            $result = null;
+            $rootValue = null;
         }
 
         if ($result === null) {

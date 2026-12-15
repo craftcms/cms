@@ -1260,7 +1260,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     );
                     break;
                 default:
-                    $include = $propagate = true;
+                    $include = true;
+                    $propagate = true;
                     break;
             }
 

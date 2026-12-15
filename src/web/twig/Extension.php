@@ -1981,7 +1981,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $siteUrl = $currentSite->getBaseUrl();
             $systemName = Craft::$app->getSystemName();
         } else {
-            $currentSite = $primarySite = $currentUser = $siteName = $siteUrl = $systemName = null;
+            $currentSite = null;
+            $primarySite = null;
+            $currentUser = null;
+            $siteName = null;
+            $siteUrl = null;
+            $systemName = null;
         }
 
         return [

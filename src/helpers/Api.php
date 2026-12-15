@@ -266,7 +266,9 @@ abstract class Api
                 if ($combinedValues === LicenseKeyStatus::Invalid->value) {
                     // invalid license
                     $licenseStatus = LicenseKeyStatus::Invalid->value;
-                    $licenseId = $licenseEdition = $timestamp = null;
+                    $licenseId = null;
+                    $licenseEdition = null;
+                    $timestamp = null;
                 } else {
                     $values = explode(';', $combinedValues, 3);
                     if (count($values) !== 3) {

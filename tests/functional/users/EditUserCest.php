@@ -122,7 +122,8 @@ class EditUserCest
         $I->see('Tokens can’t be created until Craft has OAuth signing keys.');
         $I->dontSeeElement('#new-token-btn');
 
-        $config->privateKey = $config->publicKey = null;
+        $config->privateKey = null;
+        $config->publicKey = null;
     }
 
     public function testTokensPageExplainsInvalidOAuthKeys(FunctionalTester $I): void
@@ -136,7 +137,8 @@ class EditUserCest
         $I->seeResponseCodeIs(200);
         $I->see('Tokens can’t be created until Craft has OAuth signing keys.');
 
-        $config->privateKey = $config->publicKey = null;
+        $config->privateKey = null;
+        $config->publicKey = null;
         unlink($path);
     }
 
@@ -146,7 +148,8 @@ class EditUserCest
         $elevatedSessionDuration = $general->elevatedSessionDuration;
         $general->elevatedSessionDuration = 0;
         $config = Craft::$app->getConfig()->getOAuth();
-        $config->privateKey = $config->publicKey = '@storage/missing-oauth.key';
+        $config->privateKey = '@storage/missing-oauth.key';
+        $config->publicKey = '@storage/missing-oauth.key';
 
         $I->amOnPage('/' . $this->cpTrigger . '/myaccount');
         $csrfToken = $I->grabValueFrom(sprintf('#main-form input[name="%s"]', $general->csrfTokenName));
@@ -165,14 +168,16 @@ class EditUserCest
         $I->seeResponseCodeIs(400);
         $I->see('Tokens can’t be created until Craft has OAuth signing keys.');
 
-        $config->privateKey = $config->publicKey = null;
+        $config->privateKey = null;
+        $config->publicKey = null;
         $general->elevatedSessionDuration = $elevatedSessionDuration;
     }
 
     public function testTokensPageIsHiddenFromNonAdminsWithoutOAuthKeys(FunctionalTester $I): void
     {
         $config = Craft::$app->getConfig()->getOAuth();
-        $config->privateKey = $config->publicKey = '@storage/missing-oauth.key';
+        $config->privateKey = '@storage/missing-oauth.key';
+        $config->publicKey = '@storage/missing-oauth.key';
 
         $user = new User([
             'username' => 'tokens-' . StringHelper::randomString(6),
@@ -190,7 +195,8 @@ class EditUserCest
         $I->amOnPage('/' . $this->cpTrigger . '/myaccount/tokens');
         $I->seeResponseCodeIs(403);
 
-        $config->privateKey = $config->publicKey = null;
+        $config->privateKey = null;
+        $config->publicKey = null;
         Craft::$app->getElements()->deleteElement($user, true);
     }
 
@@ -205,6 +211,7 @@ class EditUserCest
         $I->dontSee('Tokens can’t be created until Craft has OAuth signing keys.');
         $I->seeElement('#new-token-btn');
 
-        $config->privateKey = $config->publicKey = null;
+        $config->privateKey = null;
+        $config->publicKey = null;
     }
 }

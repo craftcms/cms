@@ -110,7 +110,8 @@ class DateRange
         }
 
         if (in_array($periodType, [DateRange::PERIOD_SECONDS_AGO, DateRange::PERIOD_SECONDS_FROM_NOW])) {
-            $length = $intLength = round($length);
+            $length = round($length);
+            $intLength = $length;
         } else {
             $intLength = floor($length);
         }

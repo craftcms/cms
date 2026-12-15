@@ -2143,7 +2143,8 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function clearCachedResult(): void
     {
-        $this->_result = $this->_resultCriteria = null;
+        $this->_result = null;
+        $this->_resultCriteria = null;
     }
 
     /**

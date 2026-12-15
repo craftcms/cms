@@ -137,7 +137,8 @@ EOD,
 
         foreach ($fields as $fieldA) {
             foreach ($fields as $fieldB) {
-                $reason1 = $reason2 = null;
+                $reason1 = null;
+                $reason2 = null;
                 $canMerge = $fieldB->canMergeInto($fieldA, $reason1) && $fieldA->canMergeFrom($fieldB, $reason2);
                 $canMergeByField[$fieldA->handle] = $canMergeByField[$fieldA->handle] && $canMerge;
                 if (!$canMerge) {

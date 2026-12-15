@@ -894,7 +894,8 @@ class Asset extends Element
         }
 
         if ($assetQuery->search) {
-            $assetQuery->search = $searchQuery = Craft::$app->getSearch()->normalizeSearchQuery($assetQuery->search);
+            $assetQuery->search = Craft::$app->getSearch()->normalizeSearchQuery($assetQuery->search);
+            $searchQuery = $assetQuery->search;
             $tokens = $searchQuery->getTokens();
             if (count($tokens) !== 1 || !self::_validateSearchTermForIndex(reset($tokens))) {
                 return false;
@@ -3378,7 +3379,8 @@ JS;
             $folderId = $this->newFolderId ?: $this->folderId;
             $filename = $this->newFilename ?? $this->_filename;
             $this->newLocation = "{folder:$folderId}$filename";
-            $this->newFolderId = $this->newFilename = null;
+            $this->newFolderId = null;
+            $this->newFilename = null;
         }
 
         // Get the (new?) folder ID
@@ -3684,7 +3686,8 @@ JS;
 
         if (Assets::isTempUploadFs($volume->getFs()) || $userSession->getId() == $this->uploaderId) {
             $attributes['data']['own-file'] = true;
-            $movable = $replaceable = true;
+            $movable = true;
+            $replaceable = true;
         } else {
             $attributes['data']['peer-file'] = true;
             $movable = (

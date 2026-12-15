@@ -537,7 +537,8 @@ abstract class BaseUpdaterController extends Controller
                 $error = $migration::class . ' migration failed' . ($previous ? ': ' . $previous->getMessage() : '.');
                 $e = $previous ?? $e;
             } else {
-                $migration = $output = null;
+                $migration = null;
+                $output = null;
                 $error = 'Migration failed: ' . $e->getMessage();
             }
 
@@ -597,7 +598,8 @@ abstract class BaseUpdaterController extends Controller
             $success = false;
             Craft::$app->set('response', $response);
             $this->response = $response;
-            $migration = $output = null;
+            $migration = null;
+            $output = null;
 
             if ($e instanceof MigrateException) {
                 /** @var Throwable $e */

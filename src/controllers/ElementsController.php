@@ -2655,7 +2655,8 @@ JS, [
                 $preferSites = [$site->id];
             }
         } else {
-            $siteId = $preferSites = null;
+            $siteId = null;
+            $preferSites = null;
         }
 
         // Loading an existing element?
@@ -2848,7 +2849,8 @@ JS, [
         $this->_validateElementType($this->_elementType);
 
         /** @var ElementInterface $element */
-        $element = $this->element = Craft::createObject($this->_elementType);
+        $element = Craft::createObject($this->_elementType);
+        $this->element = $element;
         if (isset($this->_siteId) && $element::isLocalized()) {
             $element->siteId = $this->_siteId;
         }

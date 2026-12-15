@@ -493,7 +493,8 @@ class FileHelper extends \yii\helpers\FileHelper
                 throw new ErrorException("Unable to acquire a lock for file \"$file\".");
             }
         } else {
-            $lockName = $mutex = null;
+            $lockName = null;
+            $mutex = null;
         }
 
         $flags = 0;
