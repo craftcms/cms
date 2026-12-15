@@ -98,6 +98,7 @@
 - Fixed a bug where applying the project config could invalidate pending and approved workflow runs on MySQL and PostgreSQL, even if their workflow hadn’t changed. ([#21741](https://github.com/craftcms/cms/issues/21741), [#21745](https://github.com/craftcms/cms/pull/21745))
 - Fixed a bug where applying the project config could regenerate image transforms with custom parameters on MySQL and PostgreSQL, even if the transforms hadn’t changed. ([#21745](https://github.com/craftcms/cms/pull/21745))
 - Fixed a bug where quoted wildcards in exact-match search terms, such as `title::"*"`, didn’t match anything on PostgreSQL. ([#21679](https://github.com/craftcms/cms/pull/21679))
+- Fixed a bug where querying a relation field that was used more than once in a field layout could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where `isset()` and `is defined` checks on `craft\db\Query` offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))
 - Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
 
