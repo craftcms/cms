@@ -379,11 +379,11 @@ it('won’t migrate a database that ran newer migrations than the codebase has',
     ]);
     app()->forgetInstance(Updates::class);
 
-    expect(fn () => artisan('craft:migrate:all', [
+    artisan('craft:migrate:all', [
         '--force' => true,
         '--no-backup' => true,
         '--noContent' => true,
-    ])->run())->toThrow(RuntimeException::class, 'does not support backtracking');
+    ])->expectsOutputToContain('does not support backtracking')->assertFailed();
 
     expect(Info::fetch()->migrationsHash)->toBe($staleHash)
         ->and(Info::fetch()->newestMigration)->toBe('2099_01_01_000000_from_the_future')

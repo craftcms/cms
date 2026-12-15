@@ -112,18 +112,20 @@ class MigrateCommand extends Command implements Isolatable
         try {
             if ($this->option('pretend')) {
                 // Previews leave the project config as it was
-                $projectConfig->withoutSaving(function () use ($projectConfig): void {
+                $succeeded = $projectConfig->withoutSaving(function () use ($projectConfig): bool {
                     $this->prepareProjectConfig($projectConfig);
                     // Load the config now, as reads on a pretending connection return nothing
                     $projectConfig->get();
-                    $this->runMigrations();
+
+                    return $this->runMigrations();
                 });
             } else {
                 $this->prepareProjectConfig($projectConfig);
+                $succeeded = $this->runMigrations();
+            }
 
-                if (! $this->runMigrations()) {
-                    return $this->option('graceful') ? self::SUCCESS : self::FAILURE;
-                }
+            if (! $succeeded) {
+                return $this->option('graceful') ? self::SUCCESS : self::FAILURE;
             }
         } catch (Throwable $e) {
             if ($this->option('graceful')) {
@@ -167,7 +169,8 @@ class MigrateCommand extends Command implements Isolatable
     }
 
     /**
-     * Returns `false` if the database backup failed, after bringing the application back up.
+     * Returns `false` if the database is newer than the codebase, or if the database backup failed, after bringing the
+     * application back up.
      */
     private function runMigrations(): bool
     {
@@ -175,9 +178,11 @@ class MigrateCommand extends Command implements Isolatable
 
         // Running the older codebase’s migrations would record its migration info, making the database look compatible
         if (! $this->updates->isCraftDatabaseCompatible()) {
-            throw new RuntimeException(t('Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.', [
+            $this->components->error(t('Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.', [
                 'version' => Info::fetch()->version,
             ]));
+
+            return false;
         }
 
         $migrationsByTrack = [];
