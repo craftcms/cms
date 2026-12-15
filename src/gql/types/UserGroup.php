@@ -34,7 +34,7 @@ class UserGroup extends ObjectType implements SingularTypeInterface
      */
     public static function getType(): Type
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self([
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self([
             'name' => self::getName(),
             'fields' => self::class . '::getFieldDefinitions',
             'description' => 'This is the type for user groups.',
@@ -43,8 +43,6 @@ class UserGroup extends ObjectType implements SingularTypeInterface
 
     /**
      * Returns the type’s field definitions.
-     *
-     * @return array
      */
     public static function getFieldDefinitions(): array
     {

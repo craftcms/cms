@@ -56,7 +56,7 @@ class TagType extends Generator implements GeneratorInterface, SingleGeneratorIn
     {
         $typeName = TagElement::gqlTypeName($context);
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new Tag([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): Tag => new Tag([
             'name' => $typeName,
             'fields' => function() use ($context, $typeName) {
                 $contentFieldGqlTypes = self::getContentFields($context);

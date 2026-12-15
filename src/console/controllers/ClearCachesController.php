@@ -27,13 +27,12 @@ class ClearCachesController extends Controller
      * Lists the caches that can be cleared.
      *
      * @param string|null $which The cache(s) to clear
-     * @return int
      */
     public function actionIndex(?string $which = null): int
     {
         $which = array_filter(func_get_args());
 
-        if (!empty($which)) {
+        if ($which !== []) {
             foreach ($which as $id) {
                 $this->run($id);
             }
@@ -65,7 +64,6 @@ class ClearCachesController extends Controller
     /**
      * Clear all caches.
      *
-     * @return int
      * @throws InvalidRouteException
      * @throws Exception
      */

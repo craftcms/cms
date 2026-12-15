@@ -28,11 +28,11 @@ class Structures
     private const Operations = ['start', 'end', 'before', 'after'];
 
     public function __construct(
-        private Elements $elements,
-        private ElementQueryFactory $elementQueries,
-        private ElementSerializer $elementSerializer,
-        private McpActor $actor,
-        private StructureService $structures,
+        private readonly Elements $elements,
+        private readonly ElementQueryFactory $elementQueries,
+        private readonly ElementSerializer $elementSerializer,
+        private readonly McpActor $actor,
+        private readonly StructureService $structures,
     ) {
     }
 

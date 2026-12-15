@@ -94,7 +94,7 @@ class AddressField extends BaseField
     /**
      * @inheritdoc
      */
-    public function formHtml(ElementInterface $element = null, bool $static = false): ?string
+    public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
         if (!$element instanceof Address) {
             throw new InvalidArgumentException(sprintf('%s can only be used in address field layouts.', self::class));
@@ -103,7 +103,7 @@ class AddressField extends BaseField
         $view = Craft::$app->getView();
 
         if (!$static) {
-            $view->registerJsWithVars(fn($namespace) => <<<JS
+            $view->registerJsWithVars(fn($namespace): string => <<<JS
     (() => {
         const initFields = (values) => {
             const fields = {};
@@ -219,17 +219,16 @@ class AddressField extends BaseField
     {
         if ($element instanceof Address) {
             return $this->previewHtml($element);
-        } else {
-            $address = new Address([
-                'countryCode' => 'US',
-                'administrativeArea' => 'AK',
-                'addressLine1' => 'Address Line 1',
-                'locality' => 'Some City',
-                'postalCode' => '12345',
-            ]);
-            return Html::tag('div', Craft::$app->getAddresses()->formatAddress($address), [
-                'class' => 'no-truncate',
-            ]);
         }
+        $address = new Address([
+            'countryCode' => 'US',
+            'administrativeArea' => 'AK',
+            'addressLine1' => 'Address Line 1',
+            'locality' => 'Some City',
+            'postalCode' => '12345',
+        ]);
+        return Html::tag('div', Craft::$app->getAddresses()->formatAddress($address), [
+            'class' => 'no-truncate',
+        ]);
     }
 }

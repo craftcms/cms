@@ -39,9 +39,6 @@ use yii\base\InvalidConfigException;
  */
 class CustomField extends BaseField
 {
-    /**
-     * @var UserCondition
-     */
     private static UserCondition $defaultEditCondition;
 
     /**
@@ -49,9 +46,6 @@ class CustomField extends BaseField
      */
     private static array $defaultElementEditConditions = [];
 
-    /**
-     * @return UserCondition
-     */
     private static function defaultEditCondition(): UserCondition
     {
         return self::$defaultEditCondition ??= User::createCondition();
@@ -59,7 +53,6 @@ class CustomField extends BaseField
 
     /**
      * @param class-string<ElementInterface> $elementType
-     * @return ElementConditionInterface
      */
     private static function defaultElementEditCondition(string $elementType): ElementConditionInterface
     {
@@ -87,16 +80,14 @@ class CustomField extends BaseField
     private ?string $_originalWarning = null;
 
     /**
-     * @var UserCondition|class-string<UserCondition>|array|null
-     * @phpstan-var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
+     * @var UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null
      * @see getEditCondition()
      * @see setEditCondition()
      */
     private mixed $_editCondition = null;
 
     /**
-     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array|null
-     * @phpstan-var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
+     * @var ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null
      * @see getElementEditCondition()
      * @see setElementEditCondition()
      */
@@ -104,7 +95,6 @@ class CustomField extends BaseField
 
     /**
      * @inheritdoc
-     * @param FieldInterface|null $field
      */
     public function __construct(?FieldInterface $field = null, $config = [])
     {
@@ -356,7 +346,7 @@ class CustomField extends BaseField
             $field = $this->getField();
             // include field type display name in the field layout designer's keywords
             $fieldTypeKeyword = [$field->displayName()];
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // fail silently
         }
 
@@ -368,7 +358,6 @@ class CustomField extends BaseField
     /**
      * Returns the custom field this layout field is based on.
      *
-     * @return FieldInterface
      * @throws InvalidConfigException
      * @throws FieldNotFoundException
      */
@@ -389,8 +378,6 @@ class CustomField extends BaseField
 
     /**
      * Sets the custom field this layout field is based on.
-     *
-     * @param FieldInterface $field
      */
     public function setField(FieldInterface $field): void
     {
@@ -414,8 +401,6 @@ class CustomField extends BaseField
 
     /**
      * Returns the UID of the field this layout field is based on.
-     *
-     * @return string
      */
     public function getFieldUid(): string
     {
@@ -424,8 +409,6 @@ class CustomField extends BaseField
 
     /**
      * Sets the UID of the field this layout field is based on.
-     *
-     * @param string $uid
      */
     public function setFieldUid(string $uid): void
     {
@@ -436,7 +419,6 @@ class CustomField extends BaseField
     /**
      * Sets the ID of the field this layout field is based on.
      *
-     * @param int $id
      * @since 5.10.0
      */
     public function setFieldId(int $id): void
@@ -451,7 +433,6 @@ class CustomField extends BaseField
     /**
      * Returns the field’s original handle.
      *
-     * @return string
      * @since 5.0.0
      */
     public function getOriginalHandle(): string
@@ -470,7 +451,6 @@ class CustomField extends BaseField
     /**
      * Returns the edit condition for this layout element.
      *
-     * @return UserCondition|null
      * @since 5.7.0
      */
     public function getEditCondition(): ?UserCondition
@@ -485,8 +465,7 @@ class CustomField extends BaseField
     /**
      * Sets the edit condition for this layout element.
      *
-     * @param UserCondition|class-string<UserCondition>|array|null $editCondition
-     * @phpstan-param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $editCondition
+     * @param UserCondition|class-string<UserCondition>|array{class:class-string<UserCondition>}|null $editCondition
      * @since 5.7.0
      */
     public function setEditCondition(mixed $editCondition): void
@@ -497,7 +476,6 @@ class CustomField extends BaseField
     /**
      * Returns the element edit condition for this layout element.
      *
-     * @return ElementConditionInterface|null
      * @since 5.9.0
      */
     public function getElementEditCondition(): ?ElementConditionInterface
@@ -519,8 +497,7 @@ class CustomField extends BaseField
     /**
      * Sets the element edit condition for this layout element.
      *
-     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array|null $elementEditCondition
-     * @phpstan-param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementEditCondition
+     * @param ElementConditionInterface|class-string<ElementConditionInterface>|array{class:class-string<ElementConditionInterface>}|null $elementEditCondition
      * @since 5.9.0
      */
     public function setElementEditCondition(mixed $elementEditCondition): void
@@ -536,8 +513,8 @@ class CustomField extends BaseField
         return [
             ...parent::fields(),
             'fieldUid' => 'fieldUid',
-            'editCondition' => fn() => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn() => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn(): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn(): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 
@@ -596,7 +573,7 @@ class CustomField extends BaseField
         return ArrayHelper::merge($attributes, [
             'id' => "{$field->handle}-field",
             'data' => [
-                'type' => get_class($field),
+                'type' => $field::class,
             ],
         ]);
     }
@@ -606,7 +583,7 @@ class CustomField extends BaseField
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
-        if ($this->_originalName !== '' && $this->_originalName !== null && $this->_originalName !== '__blank__') {
+        if (!in_array($this->_originalName, ['', null, '__blank__'], true)) {
             return Craft::t('site', $this->_originalName);
         }
         return null;
@@ -800,8 +777,6 @@ class CustomField extends BaseField
     /**
      * Returns whether the field can be edited by the current user.
      *
-     * @param ElementInterface|null $element
-     * @return bool
      * @since 5.7.0
      */
     public function editable(?ElementInterface $element): bool
@@ -816,12 +791,7 @@ class CustomField extends BaseField
         }
 
         $elementEditCondition = $this->getElementEditCondition();
-
-        if ($elementEditCondition && $element && !$elementEditCondition->matchElement($element)) {
-            return false;
-        }
-
-        return true;
+        return !($elementEditCondition && $element && !$elementEditCondition->matchElement($element));
     }
 
     /**
@@ -836,7 +806,7 @@ class CustomField extends BaseField
             ($element->id ?? false) &&
             !$static
         );
-        $html = $view->namespaceInputs(fn() => (string)parent::formHtml($element, $static), 'fields');
+        $html = $view->namespaceInputs(fn(): string => (string)parent::formHtml($element, $static), 'fields');
         $view->setIsDeltaRegistrationActive($isDeltaRegistrationActive);
 
         return $html;

@@ -43,7 +43,7 @@ class Address extends ElementResolver
                     fn(string $uid) => $userGroupsService->getGroupByUid($uid)?->id,
                     $pairs['usergroups'],
                 ));
-                if (!empty($groupIds)) {
+                if ($groupIds !== []) {
                     $condition[] = ['exists', (new Query())
                         ->from(['ugu' => Table::USERGROUPS_USERS])
                         ->where('[[ugu.userId]] = [[addresses.primaryOwnerId]]')

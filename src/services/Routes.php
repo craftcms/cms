@@ -51,8 +51,6 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in `config/routes.php`
-     *
-     * @return array
      */
     public function getConfigFileRoutes(): array
     {
@@ -92,8 +90,6 @@ class Routes extends Component
 
     /**
      * Returns the routes defined in the project config.
-     *
-     * @return array
      */
     public function getProjectConfigRoutes(): array
     {
@@ -217,8 +213,6 @@ class Routes extends Component
     /**
      * Deletes a route by its ID.
      *
-     * @param string $routeUid
-     * @return bool
      * @since 3.1.0
      */
     public function deleteRouteByUid(string $routeUid): bool
@@ -252,8 +246,6 @@ class Routes extends Component
 
     /**
      * Handle a deleted site when it affects existing routes
-     *
-     * @param DeleteSiteEvent $event
      */
     public function handleDeletedSite(DeleteSiteEvent $event): void
     {
@@ -268,8 +260,6 @@ class Routes extends Component
     }
 
     /**
-     * Updates the route order.
-     *
      * @param array $routeUids An array of each of the route UIDs, in their new order.
      */
     public function updateRouteOrder(array $routeUids): void
@@ -281,8 +271,6 @@ class Routes extends Component
 
     /**
      * Return the current max sort order for routes.
-     *
-     * @return int
      */
     private function _getMaxSortOrder(): int
     {

@@ -162,8 +162,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     public bool $showLabelField = false;
 
     /**
-     * @var string[] Attribute fields to show.
-     * @phpstan-var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'>
+     * @var array<'urlSuffix'|'target'|'title'|'class'|'id'|'rel'|'ariaLabel'|'download'> Attribute fields to show.
      * @since 5.6.0
      */
     public array $advancedFields = [];
@@ -269,7 +268,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
 
     /**
      * @deprecated in 5.6.0
-     * @return bool
      */
     public function getShowTargetField(): bool
     {
@@ -371,9 +369,9 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         $remainingTypes = Collection::make();
         if ($selectedTypes->count() < count(self::types())) {
             $remainingTypes = Collection::make(self::types())
-                ->filter(fn($value, $key) => !isset($selectedTypes[$key]))
+                ->filter(fn($value, $key): bool => !isset($selectedTypes[$key]))
                 // and sort them by label, with URL at the top
-                ->sort(function(string $a, string $b) {
+                ->sort(function(string $a, string $b): int {
                     /** @var class-string<BaseLinkType> $a */
                     /** @var class-string<BaseLinkType> $b */
                     if ($a === UrlType::class) {
@@ -389,7 +387,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         // combine both array of types
         $types = $selectedTypes->merge($remainingTypes);
 
-        $linkTypeOptions = $types->map(fn(string $type) => [
+        $linkTypeOptions = $types->map(fn(string $type): array => [
             'label' => $type::displayName(),
             'value' => $type::id(),
         ])->all();
@@ -546,11 +544,11 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
                 'target' => (!empty($value['target']) && in_array('target', $this->advancedFields)) ? $value['target'] : null,
                 'title' => (!empty($value['title']) && in_array('title', $this->advancedFields)) ? $value['title'] : null,
                 'class' => (!empty($value['class']) && in_array('class', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $class) => Html::id($class), explode(' ', $value['class']))))
+                    ? (implode(' ', array_map(fn(string $class): string => Html::id($class), explode(' ', $value['class']))))
                     : null,
                 'id' => (!empty($value['id']) && in_array('id', $this->advancedFields)) ? Html::id($value['id']) : null,
                 'rel' => (!empty($value['rel']) && in_array('rel', $this->advancedFields))
-                    ? (implode(' ', array_map(fn(string $rel) => Html::id($rel), explode(' ', $value['rel']))))
+                    ? (implode(' ', array_map(fn(string $rel): string => Html::id($rel), explode(' ', $value['rel']))))
                     : null,
                 'ariaLabel' => (!empty($value['ariaLabel']) && in_array('ariaLabel', $this->advancedFields)) ? $value['ariaLabel'] : null,
                 'download' => (!empty($value['download']) && in_array('download', $this->advancedFields)) ? (bool)$value['download'] : null,
@@ -598,9 +596,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
     /**
      * Localize the value of the link field when linking to an element.
      *
-     * @param LinkData $value
-     * @param ElementInterface $element
-     * @return LinkData|array
      */
     private function localizeLinkValue(LinkData $value, ElementInterface $element): LinkData|array
     {
@@ -659,7 +654,7 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
         $id = $this->getInputId();
         $view = Craft::$app->getView();
 
-        $view->registerJsWithVars(fn($id) => <<<JS
+        $view->registerJsWithVars(fn($id): string => <<<JS
 new Craft.LinkField($('#' + $id));
 JS, [
             $view->namespaceInputId($id),
@@ -685,7 +680,7 @@ JS;
                 'id' => "$id-type",
                 'describedBy' => $this->describedBy,
                 'name' => $typeInputName,
-                'options' => array_map(fn(BaseLinkType $linkType) => [
+                'options' => array_map(fn(BaseLinkType $linkType): array => [
                     'label' => $linkType::displayName(),
                     'value' => $linkType::id(),
                 ], $linkTypes),
@@ -723,7 +718,7 @@ JS;
                 Html::endTag('div');
         }
 
-        $pane = $this->showLabelField || !empty($this->advancedFields);
+        $pane = $this->showLabelField || $this->advancedFields !== [];
         $html =
             Html::beginTag('div', [
                 'id' => $id,
@@ -752,7 +747,7 @@ JS;
             ]);
         }
 
-        if (!empty($this->advancedFields)) {
+        if ($this->advancedFields !== []) {
             $html .=
                 Html::button(Craft::t('app', 'Advanced'), options: [
                     'class' => ['fieldtoggle', 'mb-0'],
@@ -857,7 +852,7 @@ JS;
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var LinkData $value */
                     $value = $element->getFieldValue($this->handle);
                     $linkTypes = $this->getLinkTypes();
@@ -959,7 +954,7 @@ JS;
         }
 
         $typeName = 'LinkDataInput';
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => [
                 'type' => Type::string(),

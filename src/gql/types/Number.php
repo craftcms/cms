@@ -36,17 +36,12 @@ class Number extends ScalarType implements SingularTypeInterface
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return Number
      */
     public static function getType(): Number
     {
-        return GqlEntityRegistry::getOrCreate(static::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(static::getName(), fn(): self => new self());
     }
 
-    /**
-     * @return string
-     */
     public static function getName(): string
     {
         return 'Number';

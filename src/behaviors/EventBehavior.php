@@ -7,6 +7,7 @@
 
 namespace craft\behaviors;
 
+use Closure;
 use yii\base\Behavior;
 use yii\base\Event;
 
@@ -23,7 +24,6 @@ class EventBehavior extends Behavior
     /**
      * @param array<string,callable> $events Event name/handler pairs
      * @param bool $once Whether the events should only be handled once for the owner object
-     * @param array $config
      */
     public function __construct(
         private readonly array $events,
@@ -40,7 +40,7 @@ class EventBehavior extends Behavior
     public function events(): array
     {
         return array_map(
-            fn(callable $handler) => fn(Event $event) => $this->handleEvent($event, $handler),
+            fn(callable $handler): Closure => fn(Event $event) => $this->handleEvent($event, $handler),
             $this->events,
         );
     }

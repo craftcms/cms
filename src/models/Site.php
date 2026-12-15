@@ -19,6 +19,7 @@ use craft\validators\UniqueValidator;
 use craft\validators\UrlValidator;
 use craft\web\twig\AllowedInSandbox;
 use DateTime;
+use Stringable;
 use yii\base\InvalidConfigException;
 
 /**
@@ -31,7 +32,7 @@ use yii\base\InvalidConfigException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class Site extends Model implements Chippable
+class Site extends Model implements Chippable, Stringable
 {
     public static function get(int|string $id): ?static
     {
@@ -136,7 +137,6 @@ class Site extends Model implements Chippable
      * Returns the site’s name.
      *
      * @param bool $parse Whether to parse the name for an environment variable
-     * @return string
      * @since 3.6.0
      */
     #[AllowedInSandbox]
@@ -148,7 +148,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s name.
      *
-     * @param string $name
      * @since 3.6.0
      */
     public function setName(string $name): void
@@ -160,7 +159,6 @@ class Site extends Model implements Chippable
      * Returns the site’s base URL.
      *
      * @param bool $parse Whether to parse the name for an alias or environment variable
-     * @return string|null
      * @since 3.1.0
      */
     #[AllowedInSandbox]
@@ -181,7 +179,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s base URL.
      *
-     * @param string|null $baseUrl
      * @since 3.6.0
      */
     public function setBaseUrl(?string $baseUrl): void
@@ -193,7 +190,6 @@ class Site extends Model implements Chippable
      * Returns whether the site is enabled.
      *
      * @param bool $parse Whether to parse the name for an environment variable
-     * @return bool|string
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -212,7 +208,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s name.
      *
-     * @param bool|string $name
      * @since 4.0.0
      */
     public function setEnabled(bool|string $name): void
@@ -224,7 +219,6 @@ class Site extends Model implements Chippable
      * Returns the site’s language.
      *
      * @param bool $parse Whether to parse the language for an environment variable
-     * @return string
      * @since 5.0.0
      */
     #[AllowedInSandbox]
@@ -236,7 +230,6 @@ class Site extends Model implements Chippable
     /**
      * Sets the site’s language.
      *
-     * @param string $language
      * @since 5.0.0
      */
     public function setLanguage(string $language): void
@@ -308,8 +301,6 @@ class Site extends Model implements Chippable
 
     /**
      * Use the translated group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -319,7 +310,6 @@ class Site extends Model implements Chippable
     /**
      * Returns the site's group
      *
-     * @return SiteGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     public function getGroup(): SiteGroup
@@ -338,7 +328,6 @@ class Site extends Model implements Chippable
     /**
      * Returns the locale for this site’s language.
      *
-     * @return Locale
      * @since 3.5.8
      */
     #[AllowedInSandbox]
@@ -354,7 +343,6 @@ class Site extends Model implements Chippable
     /**
      * Returns the site’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

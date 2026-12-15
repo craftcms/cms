@@ -19,8 +19,7 @@ use craft\gql\base\SingularTypeInterface;
 class RegisterGqlTypesEvent extends Event
 {
     /**
-     * @var string[] List of GraphQL Type definition classes
-     * @phpstan-var class-string<SingularTypeInterface>[]
+     * @var class-string<SingularTypeInterface>[] List of GraphQL Type definition classes
      */
     public array $types = [];
 }

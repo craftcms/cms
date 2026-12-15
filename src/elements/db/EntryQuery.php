@@ -219,11 +219,9 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     public function __construct($elementType, array $config = [])
     {
         // Default status
-        if (!isset($config['status'])) {
-            $config['status'] = [
-                Entry::STATUS_LIVE,
-            ];
-        }
+        $config['status'] ??= [
+            Entry::STATUS_LIVE,
+        ];
 
         parent::__construct($elementType, $config);
     }
@@ -233,19 +231,12 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function __set($name, $value)
     {
-        switch ($name) {
-            case 'section':
-                $this->section($value);
-                break;
-            case 'type':
-                $this->type($value);
-                break;
-            case 'authorGroup':
-                $this->authorGroup($value);
-                break;
-            default:
-                $this->nestedTraitSet($name, $value);
-        }
+        match ($name) {
+            'section' => $this->section($value),
+            'type' => $this->type($value),
+            'authorGroup' => $this->authorGroup($value),
+            default => $this->nestedTraitSet($name, $value),
+        };
     }
 
     /**
@@ -253,9 +244,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function init(): void
     {
-        if (!isset($this->withStructure)) {
-            $this->withStructure = true;
-        }
+        $this->withStructure ??= true;
 
         parent::init();
     }
@@ -338,7 +327,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         } elseif ($value === '*') {
             $this->sectionId = Craft::$app->getEntries()->getAllSectionIds();
-        } elseif (Db::normalizeParam($value, function($item) {
+        } elseif (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getSectionByHandle($item);
             }
@@ -431,7 +420,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function type(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getEntryTypeByHandle($item);
             }
@@ -567,7 +556,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $operator = QueryParam::extractOperator($value);
@@ -899,7 +888,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     $authorIdChecks = [$this->authorId];
                 }
 
-                foreach ($authorIdChecks as $i => $authorIdCheck) {
+                foreach ($authorIdChecks as $authorIdCheck) {
                     if (
                         is_array($authorIdCheck) &&
                         is_string(reset($authorIdCheck)) &&
@@ -907,7 +896,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     ) {
                         $authorIdOperator = 'not exists';
                         array_shift($authorIdCheck);
-                        if (empty($authorIdCheck)) {
+                        if ($authorIdCheck === []) {
                             continue;
                         }
                     } else {
@@ -943,7 +932,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     ) {
                         $groupIdOperator = 'not exists';
                         array_shift($groupIdCheck);
-                        if (empty($groupIdCheck)) {
+                        if ($groupIdCheck === []) {
                             continue;
                         }
                     } else {
@@ -1037,10 +1026,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @param bool|null $value
-     * @param string $permissionPrefix
-     * @param string $peerPermissionPrefix
-     * @param string $peerDraftPermissionPrefix
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(
@@ -1102,7 +1087,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         }
 
-        if (!empty($fullyAuthorizedSectionIds)) {
+        if ($fullyAuthorizedSectionIds !== []) {
             if (count($fullyAuthorizedSectionIds) === count($sections)) {
                 // They have access to everything
                 if (!$value) {
@@ -1114,7 +1099,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $sectionConditions[] = ['entries.sectionId' => $fullyAuthorizedSectionIds];
         }
 
-        if (empty($sectionConditions)) {
+        if ($sectionConditions === []) {
             // They don't have access to anything
             if ($value) {
                 throw new QueryAbortedException();
@@ -1213,8 +1198,8 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         foreach ($refs as $ref) {
             $parts = array_filter(explode('/', $ref));
 
-            if (!empty($parts)) {
-                if (count($parts) == 1) {
+            if ($parts !== []) {
+                if (count($parts) === 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {
                     $condition[] = [

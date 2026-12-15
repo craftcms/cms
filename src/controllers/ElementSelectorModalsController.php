@@ -22,8 +22,6 @@ class ElementSelectorModalsController extends BaseElementsController
 {
     /**
      * Renders and returns the body of an ElementSelectorModal.
-     *
-     * @return Response
      */
     public function actionBody(): Response
     {
@@ -39,12 +37,12 @@ class ElementSelectorModalsController extends BaseElementsController
             if ($condition) {
                 /** @var StatusConditionRule|null $statusRule */
                 $statusRule = Collection::make($condition->getConditionRules())
-                    ->firstWhere(fn($rule) => $rule instanceof StatusConditionRule);
+                    ->firstWhere(fn($rule): bool => $rule instanceof StatusConditionRule);
 
                 if ($statusRule) {
                     $statusValues = $statusRule->getValues();
                     $statuses = Collection::make($statuses)
-                        ->filter(function($info, string $status) use ($statusRule, $statusValues) {
+                        ->filter(function($info, string $status) use ($statusRule, $statusValues): bool {
                             $inValues = in_array($status, $statusValues);
                             return $statusRule->operator === 'in' ? $inValues : !$inValues;
                         });

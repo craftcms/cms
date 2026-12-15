@@ -20,16 +20,13 @@ use GraphQL\Type\Definition\InputObjectType;
  */
 class AssetRelation extends InputObjectType
 {
-    /**
-     * @return mixed
-     */
     public static function getType(): mixed
     {
         $typeName = 'AssetRelationCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => AssetArguments::getArguments() + RelationCriteria::getArguments(),
+            'fields' => fn(): array => AssetArguments::getArguments() + RelationCriteria::getArguments(),
         ]));
     }
 }

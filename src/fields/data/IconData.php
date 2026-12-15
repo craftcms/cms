@@ -11,6 +11,7 @@ use Craft;
 use craft\base\Serializable;
 use craft\helpers\Cp;
 use craft\web\twig\AllowedInSandbox;
+use Stringable;
 
 /**
  * Class IconData
@@ -18,7 +19,7 @@ use craft\web\twig\AllowedInSandbox;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
  */
-class IconData implements Serializable
+class IconData implements Serializable, Stringable
 {
     /**
      * @var array Info about the Font Awesome icons
@@ -43,9 +44,6 @@ class IconData implements Serializable
     ) {
     }
 
-    /**
-     * @return string
-     */
     public function __toString(): string
     {
         return $this->name;
@@ -89,6 +87,6 @@ class IconData implements Serializable
         }
 
         $terms = self::$_fontAwesomeIcons[$this->name]['terms'] ?? '';
-        return array_values(array_filter(explode(' ', $terms), fn(string $term) => $term !== ''));
+        return array_values(array_filter(explode(' ', $terms), fn(string $term): bool => $term !== ''));
     }
 }

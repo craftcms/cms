@@ -94,7 +94,7 @@ class Delete extends ElementAction implements DeleteActionInterface
             $withDescendants,
             $hardDelete,
             $confirmationMessage,
-        ) => <<<JS
+        ): string => <<<JS
 (() => {
   new Craft.ElementActionTrigger({
     triggerId: $triggerId,
@@ -257,6 +257,9 @@ JS, [
         return true;
     }
 
+    /**
+     * @param array<int, mixed> $deleteOwnership
+     */
     private function deleteElement(
         ElementInterface $element,
         Elements $elementsService,

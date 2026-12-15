@@ -30,7 +30,6 @@ interface Actionable
      * 'showInChips' => false,
      * ```
      *
-     * @return array
      * @see Cp::disclosureMenu()
      */
     public function getActionMenuItems(): array;

@@ -40,11 +40,9 @@ class NewChild extends ElementAction
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->label)) {
-            $this->label = Craft::t('app', 'Create a new child {type}', [
-                'type' => $elementType::lowerDisplayName(),
-            ]);
-        }
+        $this->label ??= Craft::t('app', 'Create a new child {type}', [
+            'type' => $elementType::lowerDisplayName(),
+        ]);
     }
 
     /**
@@ -60,7 +58,7 @@ class NewChild extends ElementAction
      */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $maxLevels, $newChildUrl) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type, $maxLevels, $newChildUrl): string => <<<JS
 (() => {
     let trigger = new Craft.ElementActionTrigger({
         type: $type,

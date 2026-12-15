@@ -101,7 +101,6 @@ class GraphqlController extends Controller
     /**
      * Performs a GraphQL query.
      *
-     * @return YiiResponse
      * @throws BadRequestHttpException
      * @throws GqlException
      * @throws ForbiddenHttpException
@@ -185,7 +184,7 @@ class GraphqlController extends Controller
                 }
             }
 
-            if (empty($queries)) {
+            if ($queries === []) {
                 $singleQuery = true;
                 $queries[] = [null, null, null];
             }
@@ -266,8 +265,6 @@ class GraphqlController extends Controller
     /**
      * Returns the requested GraphQL schema
      *
-     * @param GqlService $gqlService
-     * @return GqlSchema
      * @throws ForbiddenHttpException
      * @throws BadRequestHttpException
      */
@@ -370,8 +367,6 @@ class GraphqlController extends Controller
     /**
      * Returns the public token, if it exists and is valid.
      *
-     * @param GqlService $gqlService
-     * @return GqlToken|null
      */
     private function _publicToken(GqlService $gqlService): ?GqlToken
     {
@@ -389,8 +384,6 @@ class GraphqlController extends Controller
     /**
      * Enforce site access based on used schema.
      *
-     * @param GqlSchema $schema
-     * @return void
      * @throws ForbiddenHttpException
      * @throws \craft\errors\SiteNotFoundException
      */
@@ -398,7 +391,7 @@ class GraphqlController extends Controller
     {
         $sitesService = Craft::$app->getSites();
         $allowedSites = GqlHelper::getAllowedSites($schema);
-        $allowedSiteIds = array_flip(array_map(fn(Site $site) => $site->id, $allowedSites));
+        $allowedSiteIds = array_flip(array_map(fn(Site $site): ?int => $site->id, $allowedSites));
 
         // check if schema has access to the current site
         $currentSite = $sitesService->getCurrentSite();
@@ -426,7 +419,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws InvalidConfigException
      * @throws BadRequestHttpException
@@ -477,7 +469,6 @@ class GraphqlController extends Controller
     /**
      * Redirects to the GraphQL Schemas/Tokens page in the control panel.
      *
-     * @return YiiResponse
      * @throws NotFoundHttpException if this isn't a control panel request
      * @throws ForbiddenHttpException if the logged-in user isn't an admin
      * @since 3.5.0
@@ -499,7 +490,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @since 3.4.0
      */
@@ -514,9 +504,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $tokenId
-     * @param GqlToken|null $token
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -559,7 +546,7 @@ class GraphqlController extends Controller
             }
         }
 
-        if ($token->id && !$token->schemaId && !empty($schemaOptions)) {
+        if ($token->id && !$token->schemaId && $schemaOptions !== []) {
             // Add a blank option to the top so it's clear no schema is currently selected
             array_unshift($schemaOptions, [
                 'label' => '',
@@ -567,16 +554,15 @@ class GraphqlController extends Controller
             ]);
         }
 
-        return $this->renderTemplate('graphql/tokens/_edit.twig', compact(
-            'token',
-            'title',
-            'accessToken',
-            'schemaOptions'
-        ));
+        return $this->renderTemplate('graphql/tokens/_edit.twig', [
+            'token' => $token,
+            'title' => $title,
+            'accessToken' => $accessToken,
+            'schemaOptions' => $schemaOptions,
+        ]);
     }
 
     /**
-     * @return YiiResponse|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
@@ -625,7 +611,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws BadRequestHttpException
      * @since 3.4.0
      */
@@ -644,7 +629,6 @@ class GraphqlController extends Controller
 
 
     /**
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @since 3.4.0
      */
@@ -655,9 +639,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @param int|null $schemaId
-     * @param GqlSchema|null $schema
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -683,15 +664,10 @@ class GraphqlController extends Controller
             $title = trim($schema->name) ?: Craft::t('app', 'Create a new GraphQL Schema');
         }
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', ['schema' => $schema, 'title' => $title]);
     }
 
     /**
-     * @param GqlSchema|null $schema
-     * @return YiiResponse
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -709,15 +685,14 @@ class GraphqlController extends Controller
         $token = $gqlService->getPublicToken();
         $title = Craft::t('app', 'Edit the public GraphQL schema');
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'token',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', [
+            'schema' => $schema,
+            'token' => $token,
+            'title' => $title,
+        ]);
     }
 
     /**
-     * @return YiiResponse|null
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
      * @since 3.4.0
@@ -761,7 +736,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws NotFoundHttpException
@@ -807,7 +781,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws BadRequestHttpException
      * @since 3.4.0
      */
@@ -825,7 +798,6 @@ class GraphqlController extends Controller
     }
 
     /**
-     * @return YiiResponse
      * @throws BadRequestHttpException
      */
     public function actionFetchToken(): YiiResponse
@@ -848,9 +820,6 @@ class GraphqlController extends Controller
         ]);
     }
 
-    /**
-     * @return YiiResponse
-     */
     public function actionGenerateToken(): YiiResponse
     {
         $this->requirePostRequest();
@@ -862,9 +831,6 @@ class GraphqlController extends Controller
         ]);
     }
 
-    /**
-     * @return string
-     */
     private function _generateToken(): string
     {
         return Craft::$app->getSecurity()->generateRandomString(32);
