@@ -90,12 +90,7 @@ class GraphqlController extends Controller
                 $this->allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
             }
         }
-
-        if (!parent::beforeAction($action)) {
-            return false;
-        }
-
-        return true;
+        return (bool) parent::beforeAction($action);
     }
 
     /**

@@ -145,13 +145,8 @@ class Utilities extends Component
         } elseif (!Craft::$app->getUser()->checkPermission("utility:$utilityId")) {
             return false;
         }
-
         // Make sure the utility isn't disabled
-        if (in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities)) {
-            return false;
-        }
-
-        return true;
+        return !in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities);
     }
 
     /**

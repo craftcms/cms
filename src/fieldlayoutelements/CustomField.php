@@ -791,12 +791,7 @@ class CustomField extends BaseField
         }
 
         $elementEditCondition = $this->getElementEditCondition();
-
-        if ($elementEditCondition && $element && !$elementEditCondition->matchElement($element)) {
-            return false;
-        }
-
-        return true;
+        return !($elementEditCondition && $element && !$elementEditCondition->matchElement($element));
     }
 
     /**

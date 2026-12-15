@@ -2731,14 +2731,8 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     public function propertyAllowedInSandbox(string $property): bool
     {
         // Allow field handles
-        if (
-            $this->hasEagerLoadedElements($property) ||
-            $this->fieldByHandle($property) !== null
-        ) {
-            return true;
-        }
-
-        return false;
+        return $this->hasEagerLoadedElements($property) ||
+            $this->fieldByHandle($property) !== null;
     }
 
     /**

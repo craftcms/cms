@@ -297,13 +297,8 @@ class Addresses extends Field implements
                 return false;
             }
         }
-
         // If this is a new address, make sure we aren't hitting the Max Addresses limit
-        if (!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner)) {
-            return false;
-        }
-
-        return true;
+        return !(!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner));
     }
 
     /**
