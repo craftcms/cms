@@ -402,7 +402,7 @@ class Volumes
             ->whereNull('dateDeleted')
             ->orderBy('sortOrder')
             ->get()
-            ->map(fn ($result) => new Volume([
+            ->map(fn ($result): Volume => new Volume([
                 // Volumes propagated to all sites before the propagationMethod column existed
                 'propagationMethod' => PropagationMethod::All->value,
                 ...Arr::except((array) $result, ['dateCreated', 'dateUpdated', 'dateDeleted']),

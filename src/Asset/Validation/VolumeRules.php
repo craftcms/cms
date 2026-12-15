@@ -60,7 +60,7 @@ class VolumeRules extends Ruleset
                 Rule::in(app(AssetTransformers::class)->names()),
             ])],
             'subpath' => [new EnvValueRule([
-                Rule::requiredIf(fn () => $this->subpathRequired()),
+                Rule::requiredIf(fn (): bool => $this->subpathRequired()),
                 fn (string $attribute, mixed $value, Closure $fail) => $this->validateUniqueSubpath($attribute, $fail),
             ])],
             'propagationMethod' => [

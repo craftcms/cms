@@ -117,7 +117,6 @@ class ProjectConfig extends Component
     public const PATH_META_NAMES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_META_NAMES;
     public const PATH_PLUGINS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_PLUGINS;
     public const PATH_ROUTES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_ROUTES;
-    public const PATH_SCHEMA_VERSION = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SCHEMA_VERSION;
     public const PATH_SECTIONS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SECTIONS;
     public const PATH_SITES = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SITES;
     public const PATH_SITE_GROUPS = \CraftCms\Cms\ProjectConfig\ProjectConfig::PATH_SITE_GROUPS;
@@ -552,18 +551,17 @@ class ProjectConfig extends Component
     }
 
     /**
-     * Returns whether all schema versions stored in the config are compatible with the actual codebase.
-     * The schemas must match exactly to avoid unpredictable behavior that can occur when running migrations
-     * and applying project config changes at the same time.
+     * Returns whether the config was saved with the same Craft and plugin migrations as the codebase has, and the
+     * same plugin schema versions.
      *
-     * @param array $issues Passed by reference and populated with issues on error in
-     *                      the following format: `[$pluginName, $existingSchema, $incomingSchema]`
+     * @param array $issues Passed by reference and populated with issues on error
      *
      * @return bool
+     * @deprecated in 6.0.0. Use {@see \CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()} instead.
      */
     public function getAreConfigSchemaVersionsCompatible(array &$issues = []): bool
     {
-        return app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->getAreConfigSchemaVersionsCompatible($issues);
+        return app(\CraftCms\Cms\ProjectConfig\ProjectConfig::class)->getIsConfigCompatible($issues);
     }
 
     // Config Change Event Registration

@@ -117,7 +117,7 @@ class Folders
         }
 
         return $query->get()
-            ->map(fn ($result) => $this->hydrateFolder($result))
+            ->map(fn ($result): VolumeFolder => $this->hydrateFolder($result))
             ->keyBy('id');
     }
 
@@ -181,7 +181,7 @@ class Folders
             // Trashed volumes keep their folders, but have no root folder to return. Temporary upload folders
             // belong to no volume.
             $this->findFolders(['parentId' => ':empty:'])
-                ->filter(fn (VolumeFolder $folder) => $folder->volumeId !== null && Volumes::getVolumeById($folder->volumeId) !== null)
+                ->filter(fn (VolumeFolder $folder): bool => $folder->volumeId !== null && Volumes::getVolumeById($folder->volumeId) !== null)
                 ->each(fn (VolumeFolder $folder) => $this->rootFolderIds[$folder->volumeId] ??= $folder->id);
         }
 
@@ -391,7 +391,7 @@ class Folders
         while ($parentIds) {
             array_push($folderIds, ...$parentIds);
             $childFolders = $this->findFolders(['parentId' => $parentIds]);
-            $parentIds = $childFolders->map(fn (VolumeFolder $childFolder) => $childFolder->id)->values()->all();
+            $parentIds = $childFolders->map(fn (VolumeFolder $childFolder): ?int => $childFolder->id)->values()->all();
 
             foreach ($childFolders as $childFolder) {
                 $oldChildPath = (string) $childFolder->path;
@@ -419,7 +419,7 @@ class Folders
 
                     // Its files were served under its old path, which the renamed folder’s doesn’t cover. Subfolders
                     // are found parent first, so a path already covered by one in the list is skipped
-                    if (! array_any($oldSubfolderPaths, fn (string $path) => str_starts_with($oldChildPath, $path))) {
+                    if (! array_any($oldSubfolderPaths, fn (string $path): bool => str_starts_with($oldChildPath, $path))) {
                         $oldSubfolderPaths[] = $oldChildPath;
                     }
                 }
@@ -462,7 +462,7 @@ class Folders
             $folders[] = $folder;
             $allFolderIds[] = $folder->id;
             $descendants = $this->getAllDescendantFolders($folder, withParent: false);
-            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder) => $folder->id, $descendants));
+            array_push($allFolderIds, ...array_map(fn (VolumeFolder $folder): ?int => $folder->id, $descendants));
 
             if ($folder->path && $deleteDir) {
                 $volume = $folder->getVolume();
@@ -479,7 +479,7 @@ class Folders
             ->site('*')
             ->unique()
             ->cursor()
-            ->each(function (Asset $asset) use ($deleteDir) {
+            ->each(function (Asset $asset) use ($deleteDir): void {
                 $asset->keepFileOnDelete = ! $deleteDir;
                 Elements::deleteElement($asset, true);
             });
@@ -700,7 +700,7 @@ class Folders
         }
 
         $directories = $disk->allDirectories($sourcePath);
-        usort($directories, fn (string $a, string $b) => substr_count($a, '/') <=> substr_count($b, '/'));
+        usort($directories, fn (string $a, string $b): int => substr_count($a, '/') <=> substr_count($b, '/'));
 
         foreach ($directories as $directory) {
             $targetDirectory = preg_replace(

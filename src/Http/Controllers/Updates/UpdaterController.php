@@ -121,7 +121,7 @@ class UpdaterController extends BaseUpdaterController
         $output = '';
 
         try {
-            $this->composer->install($this->data['current'], function ($type, $buffer) use (&$output) {
+            $this->composer->install($this->data['current'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -186,7 +186,14 @@ class UpdaterController extends BaseUpdaterController
             $handles = array_merge($this->data['migrate']);
         }
 
-        return $this->runMigrations($handles) ?? $this->sendFinished();
+        if ($response = $this->runMigrations($handles)) {
+            return $response;
+        }
+
+        // The update is done, so the site doesn't need to wait for the license info
+        app(Maintenance::class)->finishUpdate();
+
+        return $this->sendUpdateLicenseInfo();
     }
 
     #[Override]

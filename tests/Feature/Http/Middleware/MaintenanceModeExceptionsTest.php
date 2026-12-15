@@ -122,7 +122,7 @@ test('valid site tokens do not bypass maintenance mode on plain Laravel routes',
     Route::middleware('web')->get('maintenance-mode-token-test', fn () => 'ok');
 
     get('/maintenance-mode-token-test?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))
         ->assertServiceUnavailable();
 });
@@ -133,7 +133,7 @@ test('valid but unvalidated site tokens do not bypass maintenance mode on Craft 
         ->get('maintenance-mode-unvalidated-site-token-test', fn () => 'ok');
 
     get('/maintenance-mode-unvalidated-site-token-test?'.http_build_query([
-        Cms::config()->routing->siteToken => Crypt::encrypt((string) Sites::getPrimarySite()->id),
+        Cms::config()->routing->siteToken => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time()),
     ]))
         ->assertServiceUnavailable();
 });
@@ -197,7 +197,7 @@ test('annotated routes are registered as maintenance exceptions', function () {
 
 test('pending-update actions remain reachable during Laravel maintenance', function (string $method, string|array $controller, int $status, ?string $validationError = null, bool $guest = true) {
     $this->mock(Updates::class)
-        ->shouldReceive('isCraftSchemaVersionCompatible')->andReturnTrue()->byDefault()
+        ->shouldReceive('isCraftDatabaseCompatible')->andReturnTrue()->byDefault()
         ->shouldReceive('isCraftUpdatePending')->andReturnTrue()->byDefault()
         ->shouldReceive('pendingMigrationHandles')->andReturn([])->byDefault();
 
@@ -253,7 +253,7 @@ test('a failed backup can reach its emitted revert action during maintenance', f
     ])->inertiaProps('initialState.data');
 
     $this->mock(Updates::class)
-        ->shouldReceive('isCraftSchemaVersionCompatible')->andReturnTrue()->byDefault()
+        ->shouldReceive('isCraftDatabaseCompatible')->andReturnTrue()->byDefault()
         ->shouldReceive('isCraftUpdatePending')->andReturnTrue()->byDefault()
         ->shouldReceive('areMigrationsPending')->andReturnTrue();
 

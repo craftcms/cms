@@ -25,7 +25,7 @@ class ClearDeprecationsCommand extends Command
     {
         $this->components->task(
             'Clearing all deprecation logs',
-            fn () => $deprecator->deleteAllLogs(),
+            fn (): bool => $deprecator->deleteAllLogs(),
         );
     }
 }

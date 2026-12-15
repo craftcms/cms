@@ -1,4 +1,5 @@
 import {afterEach, expect, it} from 'vite-plus/test';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import '@craftcms/ui/components/input/input';
 import CraftLoginChallenge, {type TwoFactorData} from './login-challenge';
 
@@ -32,7 +33,7 @@ it('focuses the verification code input on the login screen', async () => {
     HTMLElement & {updateComplete: Promise<unknown>}
   >('craft-totp-form')!.updateComplete;
   // `updated()` focuses the form once it has rendered.
-  await new Promise((resolve) => setTimeout(resolve));
+  await flushPromises();
 
   expect(deepActiveElement()?.closest('craft-input')?.classList).toContain(
     'totp-code'

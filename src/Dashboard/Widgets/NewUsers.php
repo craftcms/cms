@@ -133,7 +133,7 @@ class NewUsers extends Widget
 
         $userGroups = UserGroups::getAllGroups();
 
-        return $ui->when($userGroups->isNotEmpty(), fn (Ui $ui) => $ui->add(
+        return $ui->when($userGroups->isNotEmpty(), fn (Ui $ui): Ui => $ui->add(
             Field::make(t('User Group'))
                 ->control(Choice::make('userGroupId')->value($this->userGroupId)->options([
                     ['label' => t('All'), 'value' => ''],

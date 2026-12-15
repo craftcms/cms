@@ -35,7 +35,7 @@ class ConfigServiceProvider extends ServiceProvider
     #[Override]
     public function register(): void
     {
-        Env::extend(fn () => ConstAdapter::class, 'CraftConstAdapter');
+        Env::extend(fn (): string => ConstAdapter::class, 'CraftConstAdapter');
 
         $this->loadEnvironmentVariablesWhenConfigIsCached();
 
@@ -45,13 +45,13 @@ class ConfigServiceProvider extends ServiceProvider
 
         $this->normalizePluginSettings($this->app->make(ConfigRepository::class));
 
-        $this->app->singleton(GeneralConfig::class, function () {
+        $this->app->singleton(GeneralConfig::class, function (): GeneralConfig {
             $repository = $this->app->make(ConfigRepository::class);
 
             return $this->loadGeneralConfig($repository);
         });
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             if ($file === 'general') {
                 return;
             }
@@ -135,7 +135,7 @@ class ConfigServiceProvider extends ServiceProvider
             return;
         }
 
-        collect($this->configFiles)->each(function (string $file) {
+        collect($this->configFiles)->each(function (string $file): void {
             $source = $file === 'twig-sandbox'
                 ? __DIR__.'/../../stubs/twig-sandbox.php.stub'
                 : __DIR__."/../../config/$file.php";

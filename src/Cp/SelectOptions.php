@@ -68,7 +68,7 @@ class SelectOptions
      *
      * @phpstan-return array{0: array{type: 'optgroup', label: string, options: list<SuggestionOption>}, 1?: array{type: 'optgroup', label: string, options: list<SuggestionOption>}}
      */
-    public static function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null)
+    public static function getEnvSuggestions(bool $includeAliases = false, ?callable $filter = null): array
     {
         $suggestions = [];
 
@@ -311,9 +311,9 @@ class SelectOptions
     {
         $options = [];
         if ($appOnly) {
-            $allLanguages = I18N::getAppLocales()->map(fn (Locale $locale) => $locale->id);
+            $allLanguages = I18N::getAppLocales()->map(fn (Locale $locale): string => $locale->id);
         } else {
-            $allLanguages = I18N::getAllLocales()->map(fn (Locale $locale) => $locale->id);
+            $allLanguages = I18N::getAllLocales()->map(fn (Locale $locale): string => $locale->id);
         }
 
         foreach (array_keys($_SERVER) as $var) {
@@ -368,7 +368,7 @@ class SelectOptions
             $allLocales = I18N::getAllLocales();
         }
 
-        $allLocales = $allLocales->sortBy(fn (Locale $locale) => $locale->getDisplayName(app()->getLocale()));
+        $allLocales = $allLocales->sortBy(fn (Locale $locale): string => $locale->getDisplayName(app()->getLocale()));
 
         foreach ($allLocales as $locale) {
             $label = $locale->getDisplayName(app()->getLocale());
@@ -415,11 +415,11 @@ class SelectOptions
 
                 return ! in_array($diskName, Volume::INTERNAL_DISK_NAMES, true);
             })
-            ->map(fn (string $diskName) => [
+            ->map(fn (string $diskName): array => [
                 'label' => $diskName,
                 'value' => $diskName,
             ])
-            ->sortBy(fn (array $option) => $option['label'])
+            ->sortBy(fn (array $option): string => $option['label'])
             ->values()
             ->all();
     }
@@ -431,7 +431,7 @@ class SelectOptions
     public static function getVolumeOptions(): array
     {
         return Volumes::getAllVolumes()
-            ->map(fn (Volume $volume) => [
+            ->map(fn (Volume $volume): array => [
                 'label' => $volume->name,
                 'value' => $volume->id,
             ])
@@ -537,7 +537,7 @@ class SelectOptions
 
                 $directory = new RecursiveDirectoryIterator($basePath);
 
-                $filter = new RecursiveCallbackFilterIterator($directory, function ($current) {
+                $filter = new RecursiveCallbackFilterIterator($directory, function ($current): bool {
                     // Skip hidden files and directories, as well as node_modules/ folders
                     if ($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules') {
                         return false;

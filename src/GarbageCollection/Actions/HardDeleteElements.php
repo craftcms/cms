@@ -15,6 +15,7 @@ use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
  * Hard-deletes eligible elements.
  *
  * Any soft-deleted nested elements that have revisions will be skipped, as their revisions may still be needed by the owner element.
+ * Section entries aren’t nested, so they are hard-deleted along with their drafts and revisions.
  *
  * @since 6.0.0
  */
@@ -39,7 +40,7 @@ class HardDeleteElements extends GarbageCollectionAction
 
         $this->components->task(
             'deleting trashed elements',
-            function () use ($normalElementTypes, $nestedElementTypes) {
+            function () use ($normalElementTypes, $nestedElementTypes): void {
                 $this->deleteTrashedElements($normalElementTypes, $nestedElementTypes);
             },
         );
@@ -53,7 +54,7 @@ class HardDeleteElements extends GarbageCollectionAction
     {
         // Eloquent elements take their models with them, and stay in the trash if a model refuses to go
         [$eloquentElementTypes, $normalElementTypes] = collect($normalElementTypes)
-            ->partition(fn (string $elementType) => is_subclass_of($elementType, EloquentElement::class))
+            ->partition(fn (string $elementType): bool => is_subclass_of($elementType, EloquentElement::class))
             ->map->values()
             ->map->all()
             ->all();
@@ -78,6 +79,23 @@ class HardDeleteElements extends GarbageCollectionAction
             return;
         }
 
+        // section entries aren't nested, so their revisions can't hold them back
+        $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
+            ->join(Table::ENTRIES.' as en', 'en.id', 'e.id')
+            ->whereIn('e.type', $nestedElementTypes)
+            ->whereNull('en.fieldId')
+            ->pluck('e.id')
+            ->chunk($this->garbageCollection::CHUNK_SIZE)
+            ->each(function ($idsChunk): void {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                DB::table(Table::ELEMENTS)
+                    ->whereIn('canonicalId', $idsChunk)
+                    ->delete();
+                DB::table(Table::ELEMENTS)
+                    ->whereIn('id', $idsChunk)
+                    ->delete();
+            });
+
         // first get nested elements which are not nested (owned) and that don't have any revisions
         $ids1 = $this->hardDeleteQuery(DB::table(Table::ELEMENTS, 'e'), 'e')
             ->leftJoin(Table::REVISIONS.' as r', 'r.canonicalId', 'e.id')
@@ -98,7 +116,7 @@ class HardDeleteElements extends GarbageCollectionAction
             ->merge($ids2)
             ->unique()
             ->chunk($this->garbageCollection::CHUNK_SIZE)
-            ->each(function ($idsChunk) {
+            ->each(function ($idsChunk): void {
                 DB::table(Table::ELEMENTS)
                     ->whereIn('id', $idsChunk)
                     ->delete();

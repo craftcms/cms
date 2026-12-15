@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
@@ -22,6 +23,9 @@ use CraftCms\Cms\Field\Range;
 use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\Field\TableCells\TableCell;
 use CraftCms\Cms\Field\TableCellTypes;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\AddressField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\CountryCodeField;
+use CraftCms\Cms\FieldLayout\LayoutElements\Addresses\LabelField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AltField;
 use CraftCms\Cms\FieldLayout\LayoutElements\Assets\AssetTitleField;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
@@ -1157,4 +1161,22 @@ it('returns applied tab settings in the layout config format', function () {
         // round-trip as its value rather than a serialized enum.
         ->assertJsonPath('config.type', 'sidebar')
         ->assertJsonPath('config.icon', 'tags');
+});
+
+it('adds the element type’s mandatory fields to the layout it applies settings in', function () {
+    $response = $this->postJson(action([FieldsController::class, 'applyLayoutTabSettings']), [
+        'uid' => 'tab-content',
+        'elementType' => Address::class,
+        'layoutConfig' => [
+            'tabs' => [[
+                'uid' => 'tab-content',
+                'name' => 'Content',
+                'elements' => [['uid' => 'country', 'type' => CountryCodeField::class]],
+            ]],
+        ],
+        'config' => ['uid' => 'tab-content', 'name' => 'Content'],
+    ])->assertOk();
+
+    expect(array_column($response->json('config.elements'), 'type'))
+        ->toEqualCanonicalizing([LabelField::class, AddressField::class, CountryCodeField::class]);
 });

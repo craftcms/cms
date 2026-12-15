@@ -228,7 +228,7 @@ abstract class BaseField extends FieldLayoutElement
         //     'title' => $indicator['label'],
         // ]), $this->selectorIndicators()));
 
-        $indicatorHtml = implode('', array_map(fn (array $indicator) => Html::tag('craft-icon', '', [
+        $indicatorHtml = implode('', array_map(fn (array $indicator): string => Html::tag('craft-icon', '', [
             'name' => $indicator['icon'],
             'label' => $indicator['label'],
             'data-color' => $indicator['iconColor'] ?? null,
@@ -756,7 +756,7 @@ abstract class BaseField extends FieldLayoutElement
             return null;
         }
 
-        return new Thumb(fn (int $size, ImageTransformMode $mode) => $this->thumbHtml($element, $size, $mode));
+        return new Thumb(fn (int $size, ImageTransformMode $mode): ?string => $this->thumbHtml($element, $size, $mode));
     }
 
     /**

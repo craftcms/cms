@@ -15,6 +15,7 @@ class EnableCommand extends Command
 {
     use CraftCommand;
     use PromptsForMissingHandle;
+    use UpdatesLicenseInfo;
 
     #[\Override]
     protected $signature = 'craft:plugin:enable {handle?} {--all}';
@@ -37,9 +38,11 @@ class EnableCommand extends Command
             return $this->enableAll();
         }
 
-        $handle = $this->getHandle(fn (array $info) => $info['isInstalled'] && ! $info['isEnabled']);
+        $handle = $this->getHandle(fn (array $info): bool => $info['isInstalled'] && ! $info['isEnabled']);
 
         $this->enablePluginByHandle($handle);
+
+        $this->updateLicenseInfo();
 
         return self::SUCCESS;
     }
@@ -49,7 +52,7 @@ class EnableCommand extends Command
         $pluginInfo = $this->plugins
             ->getAllPluginInfo()
             // filter out the ones that are uninstalled/enabled
-            ->filter(fn (array $info) => $info['isInstalled'] && ! $info['isEnabled'])
+            ->filter(fn (array $info): bool => $info['isInstalled'] && ! $info['isEnabled'])
             ->keys();
 
         if ($pluginInfo->isEmpty()) {
@@ -63,11 +66,13 @@ class EnableCommand extends Command
             $this->newLine();
         }
 
+        $this->updateLicenseInfo();
+
         return self::SUCCESS;
     }
 
     private function enablePluginByHandle(string $handle): void
     {
-        $this->components->task("Enabling $handle", fn () => $this->plugins->enablePlugin($handle));
+        $this->components->task("Enabling $handle", fn (): bool => $this->plugins->enablePlugin($handle));
     }
 }

@@ -83,7 +83,7 @@ trait QueriesEntryDates
 
     protected function initQueriesEntryDates(): void
     {
-        $this->beforeQuery(static function (EntryQuery $query) {
+        $this->beforeQuery(static function (EntryQuery $query): void {
             if ($query->postDate) {
                 static::applyPostDate($query, $query->postDate);
             } else {

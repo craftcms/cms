@@ -33,6 +33,8 @@ trait IndexesAssets
 
     private bool $analyzeImages;
 
+    private bool $skippedListings;
+
     private function parseBooleanOption(string|int|bool $value): bool
     {
         return match (strtolower($value)) {
@@ -49,6 +51,8 @@ trait IndexesAssets
         $this->createMissingAssets = $this->parseBooleanOption($this->option('createMissingAssets'));
         $this->analyzeImages = $this->hasOption('analyzeImages') && $this->parseBooleanOption($this->option('analyzeImages'));
 
+        $this->skippedListings = false;
+
         $this->newLine();
 
         $session = AssetIndexer::createIndexingSession(
@@ -58,9 +62,22 @@ trait IndexesAssets
             analyzeImages: $this->analyzeImages,
         );
 
-        $missingRecordsByFilename = collect($volumes)
-            ->flatMap(fn (Volume $volume) => $this->processVolume($volume, $path, $startAt, $session))
-            ->all();
+        $missingRecordsByFilename = [];
+
+        foreach ($volumes as $volume) {
+            $missingRecordsByFilename = [
+                ...$missingRecordsByFilename,
+                ...$this->processVolume($volume, $path, $startAt, $session),
+            ];
+        }
+
+        if ($this->skippedListings) {
+            // Skipped listings aren't recorded in this session, so missing entries can't be told apart from them
+            $this->warn('Skipped checking for missing assets and folders, because some files weren’t indexed.');
+            AssetIndexer::stopIndexingSession($session);
+
+            return;
+        }
 
         // Manually close the indexing session.
         $session->actionRequired = true;
@@ -84,7 +101,7 @@ trait IndexesAssets
 
             $this->components->bulletList(
                 collect($missingFolders)
-                    ->map(fn (string $folderPath, int $folderId) => "$folderPath ($folderId)")
+                    ->map(fn (string $folderPath, int $folderId): string => "$folderPath ($folderId)")
                     ->all()
             );
         }
@@ -105,7 +122,7 @@ trait IndexesAssets
 
             $this->components->task(
                 'Deleting the'.($totalMissingFiles > 1 ? ' '.$totalMissingFiles : '').' missing asset '.Str::plural('record', $totalMissingFiles),
-                function () use ($assetIds) {
+                function () use ($assetIds): void {
                     $assets = Asset::find()->id($assetIds)->site('*')->unique()->get();
 
                     foreach ($assets as $asset) {
@@ -122,7 +139,7 @@ trait IndexesAssets
 
             $this->components->task(
                 'Deleting the'.($totalMissingFolders > 1 ? ' '.$totalMissingFolders : '').' missing and empty '.Str::plural('folder', $totalMissingFolders),
-                function () use ($missingFolders) {
+                function () use ($missingFolders): void {
                     Folders::deleteFoldersByIds(array_keys($missingFolders));
                 }
             );
@@ -131,7 +148,11 @@ trait IndexesAssets
         AssetIndexer::stopIndexingSession($session);
     }
 
-    /** @return array<string, list<MissingAssetException>> */
+    /**
+     * @return array<string, list<MissingAssetException>>
+     *
+     * @phpstan-impure
+     */
     private function processVolume(
         Volume $volume,
         string $path,
@@ -151,6 +172,7 @@ trait IndexesAssets
             $description = "#{$count}: <fg=cyan>{$item->getUri()}".($item->getIsDir() ? '/' : '').'</>';
 
             if ($count < $startAt) {
+                $this->skippedListings = true;
                 $this->components->twoColumnDetail($description, '<fg=yellow;options=bold>SKIPPED</>');
 
                 continue;
@@ -191,7 +213,7 @@ trait IndexesAssets
         );
 
         $this->components->bulletList(
-            $missingRecords->map(function (MissingAssetException|MissingVolumeFolderException $e) {
+            $missingRecords->map(function (MissingAssetException|MissingVolumeFolderException $e): string {
                 $line = "{$e->volume->name}/{$e->indexEntry->uri}";
 
                 if ($e instanceof MissingVolumeFolderException) {
@@ -224,7 +246,7 @@ trait IndexesAssets
         $this->components->bulletList(collect($missingFiles)->map(function (string $filePath, int $assetId) use (
             &$maybes,
             $missingRecordsByFilename
-        ) {
+        ): string {
             $line = "$filePath ($assetId)";
             $filename = basename($filePath);
 
@@ -274,7 +296,7 @@ trait IndexesAssets
 
             $this->components->task(
                 "Relocating asset $assetId to {$e->volume->name}/{$e->indexEntry->uri}",
-                function () use ($e, $assetId) {
+                function () use ($e, $assetId): void {
                     DB::table(Table::ASSETS)
                         ->where('id', $assetId)
                         ->update([
@@ -306,7 +328,7 @@ trait IndexesAssets
         $selection = select(
             label: "What is the new location for <fg=cyan>{$path}</>?",
             options: ['' => 'Skip'] + collect($missingRecords)
-                ->mapWithKeys(fn ($e, int $i) => [$i + 1 => "{$e->volume->name}/{$e->indexEntry->uri}"])
+                ->mapWithKeys(fn ($e, int $i): array => [$i + 1 => "{$e->volume->name}/{$e->indexEntry->uri}"])
                 ->all(),
         );
 

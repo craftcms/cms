@@ -75,13 +75,13 @@ trait HasCustomFields
     /** @return array<string,mixed> */
     public function getSerializedFieldValues(?array $fieldHandles = null): array
     {
-        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field) => $field->serializeValue($this->getFieldValue($field->handle), $this));
+        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field): mixed => $field->serializeValue($this->getFieldValue($field->handle), $this));
     }
 
     /** @return array<string,mixed> */
     public function getSerializedFieldValuesForDb(?array $fieldHandles = null): array
     {
-        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field) => $field->serializeValueForDb($this->getFieldValue($field->handle), $this));
+        return $this->collectFieldValues($fieldHandles, fn (FieldInterface $field): mixed => $field->serializeValueForDb($this->getFieldValue($field->handle), $this));
     }
 
     /**
@@ -272,7 +272,7 @@ trait HasCustomFields
     public function getDirtyFields(): array
     {
         if ($this->_allDirty()) {
-            return array_map(fn (FieldInterface $field) => $field->handle, $this->fieldLayoutFields());
+            return array_map(fn (FieldInterface $field): ?string => $field->handle, $this->fieldLayoutFields());
         }
 
         return array_keys($this->_dirtyFields);
@@ -482,7 +482,10 @@ trait HasCustomFields
     public function addInvalidNestedElementIds(array $ids): void
     {
         foreach ($ids as $id) {
-            $this->_invalidNestedElementIds[$id] = true;
+            // Unsaved nested elements have no ID for the control panel to flag.
+            if ($id) {
+                $this->_invalidNestedElementIds[$id] = true;
+            }
         }
     }
 

@@ -83,7 +83,7 @@ class ElementCaches
      */
     public function hasPendingInvalidations(array $tags): bool
     {
-        return $this->pendingTags !== [] && array_any($tags, fn ($tag) => isset($this->pendingTags[$tag]));
+        return $this->pendingTags !== [] && array_any($tags, fn (string $tag): bool => isset($this->pendingTags[$tag]));
     }
 
     /**
@@ -248,12 +248,13 @@ class ElementCaches
         return $tags;
     }
 
-    /** @return list<string> */
     /**
+     * Invalidates caches tagged with any of the given tags, deferring like the element methods do.
+     *
      * @param  string[]  $tags
      * @return string[]
      */
-    private function invalidateTags(array $tags): array
+    public function invalidateTags(array $tags): array
     {
         foreach ($tags as $tag) {
             $this->pendingTags[$tag] = true;

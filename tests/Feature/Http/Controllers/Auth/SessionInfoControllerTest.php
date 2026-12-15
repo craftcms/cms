@@ -21,6 +21,7 @@ use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
 
@@ -55,6 +56,16 @@ test('elevated session timeout does not extend the session', function () {
 test('password confirmation requires authentication', function () {
     postJson(action([SessionInfoController::class, 'confirmPassword']))
         ->assertUnauthorized();
+});
+
+test('site actions only send guests to the site’s login page', function () {
+    $url = '/'.app(Routes::class)->actionTriggerUriPrefix().'/users/confirm-password';
+
+    post($url)->assertUnauthorized()->assertHeaderMissing('Location');
+
+    Cms::config()->routing->loginPath('account/login');
+
+    post($url)->assertRedirect(site_url('account/login'));
 });
 
 test('password confirmation requires control panel access', function () {

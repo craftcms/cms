@@ -174,8 +174,8 @@ class Pages
     private function siteRoots(): array
     {
         return Sites::getAllSites()
-            ->filter(fn (Site $site) => $site->hasUrls && $site->getBaseUrl())
-            ->map(fn (Site $site) => new CommandPaletteItem()
+            ->filter(fn (Site $site): bool => $site->hasUrls && $site->getBaseUrl())
+            ->map(fn (Site $site): CommandPaletteItem => new CommandPaletteItem()
                 ->id("site-root-$site->id")
                 ->label($site->getName())
                 ->description(t('Front end'))

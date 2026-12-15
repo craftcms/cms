@@ -122,7 +122,7 @@ class ViewTest extends TestCase
         string $name,
         ?array $defaultTemplateExtensions = null,
         ?array $indexTemplateFilenames = null,
-    ) {
+    ): void {
         $originalExtensions = Cms::config()->templates->defaultExtensions;
         $originalFilenames = Cms::config()->templates->indexFilenames;
 

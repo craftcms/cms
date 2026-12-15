@@ -1,4 +1,5 @@
 import {createApp, h, nextTick, reactive, shallowRef, type Ref} from 'vue';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {
   NestedOwnerEditorKey,
@@ -1026,9 +1027,8 @@ describe('NestedElementBlocksControl', () => {
         .querySelector<HTMLElement>('[data-ui-matrix-add]')!
         .dispatchEvent(new MouseEvent('click', {bubbles: true}));
 
-      for (let tick = 0; tick < 5; tick++) {
-        await nextTick();
-      }
+      await flushPromises();
+      await nextTick();
 
       const block = container!.querySelector('[data-matrix-block]')!;
 

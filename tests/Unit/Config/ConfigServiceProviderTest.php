@@ -28,7 +28,7 @@ afterEach(function () {
     unset($_SERVER['CRAFT_CACHED_ENV_TEST']);
     putenv('CRAFT_CACHED_ENV_TEST');
 
-    foreach (['CRAFT_ANCHORS', 'CRAFT_CP_TRIGGER', 'CRAFT_DEFAULT_COUNTRY_CODE', 'CRAFT_MCP', 'CRAFT_MCP_INSTRUCTIONS', 'CRAFT_ANCHORS_USE_ADDITIONAL_TAG_TO_ANCHOR_TO', 'CRAFT_GQL', 'CRAFT_GQL_MAX_DEPTH', 'CRAFT_GQL_MAX_COMPLEXITY', 'CRAFT_MAX_GRAPHQL_DEPTH', 'CRAFT_MAX_GRAPHQL_COMPLEXITY', 'CRAFT_DEFAULT_IMAGE_QUALITY', 'CRAFT_QUEUE_NAME', 'CRAFT_BACKUP_COMMAND', 'CRAFT_EXTRA_ALLOWED_FILE_EXTENSIONS', 'CRAFT_ASSETS_UPLOAD_CHUNK_SIZE', 'CRAFT_DEFAULT_TEMPLATE_EXTENSIONS', 'CRAFT_SLUG_WORD_SEPARATOR', 'CRAFT_DISABLE_2FA', 'CRAFT_MAX_INVALID_LOGINS', 'CRAFT_DISABLED_UTILITIES', 'CRAFT_USE_EMAIL_AS_USERNAME'] as $name) {
+    foreach (['CRAFT_ANCHORS', 'CRAFT_CP_TRIGGER', 'CRAFT_DEFAULT_COUNTRY_CODE', 'CRAFT_MCP', 'CRAFT_MCP_INSTRUCTIONS', 'CRAFT_ANCHORS_USE_ADDITIONAL_TAG_TO_ANCHOR_TO', 'CRAFT_GQL', 'CRAFT_GQL_MAX_DEPTH', 'CRAFT_GQL_MAX_COMPLEXITY', 'CRAFT_MAX_GRAPHQL_DEPTH', 'CRAFT_MAX_GRAPHQL_COMPLEXITY', 'CRAFT_DEFAULT_IMAGE_QUALITY', 'CRAFT_QUEUE_NAME', 'CRAFT_BACKUP_COMMAND', 'CRAFT_EXTRA_ALLOWED_FILE_EXTENSIONS', 'CRAFT_ASSETS_UPLOAD_CHUNK_SIZE', 'CRAFT_DEFAULT_TEMPLATE_EXTENSIONS', 'CRAFT_SLUG_WORD_SEPARATOR', 'CRAFT_DISABLE_2FA', 'CRAFT_MAX_INVALID_LOGINS', 'CRAFT_DISABLED_UTILITIES', 'CRAFT_USE_EMAIL_AS_USERNAME', 'CRAFT_SECURITY_COOLDOWN_DURATION', 'CRAFT_GARBAGE_COLLECTION_SOFT_DELETE_DURATION', 'CRAFT_ASSETS_MAX_UPLOAD_FILE_SIZE'] as $name) {
         unset($_SERVER[$name]);
         putenv($name);
     }
@@ -361,6 +361,15 @@ it('forwards the renamed asset settings through their fluent methods', function 
         ->and($config->assets->getTempUploadDisk())->toBe('temp-uploads');
 });
 
+it('rejects maximum upload file size environment overrides it can’t read', function (string $value) {
+    app()->forgetInstance(GeneralConfig::class);
+    $_SERVER['CRAFT_ASSETS_MAX_UPLOAD_FILE_SIZE'] = $value;
+
+    new ConfigServiceProvider(app())->register();
+
+    expect(fn () => app(GeneralConfig::class))->toThrow(InvalidArgumentException::class, "got [$value]");
+})->with(['1.5M', '2 MB']);
+
 it('forwards the renamed template and slug settings', function () {
     app(ConfigRepository::class)->set('craft.general', ['privateTemplateTrigger' => '', 'maxSlugIncrement' => 5]);
     app()->forgetInstance(GeneralConfig::class);
@@ -396,6 +405,19 @@ it('forwards the renamed routing, security, user, and garbage collection setting
         ->and($config->security->maxInvalidLogins)->toBeFalse()
         ->and($config->storeUserIps)->toBeFalse()
         ->and(collect(Deprecator::getRequestLogs())->pluck('key')->all())->toContain('env:CRAFT_DISABLE_2FA', 'env:CRAFT_MAX_INVALID_LOGINS', GeneralConfig::class.'::storeUserIps');
+});
+
+it('reads numeric duration environment overrides as seconds', function () {
+    app()->forgetInstance(GeneralConfig::class);
+    $_SERVER['CRAFT_SECURITY_COOLDOWN_DURATION'] = '60';
+    $_SERVER['CRAFT_GARBAGE_COLLECTION_SOFT_DELETE_DURATION'] = '90';
+
+    new ConfigServiceProvider(app())->register();
+
+    $config = app(GeneralConfig::class);
+
+    expect($config->security->cooldownDuration)->toBe(60)
+        ->and($config->garbageCollection->softDeleteDuration)->toBe(90);
 });
 
 it('forwards a renamed setting’s fluent method called in another case, as PHP allows', function () {

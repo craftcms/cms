@@ -30,16 +30,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Sleep;
 use Inertia\Middleware;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUserElement;
+use function CraftCms\Cms\site_url;
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Sleep::fake();
+});
 
 test('showLogin redirects already authenticated users', function () {
     actingAs(User::findOne());
@@ -82,10 +88,24 @@ test('showLogin includes configured OAuth buttons', function () {
                 str_contains($button, 'oauth/test/redirect')));
 });
 
-test('showLogin redirects to 2fa form when verify parameter is present', function () {
-    get(action([LoginController::class, 'showLogin'], ['verify' => 1]))
-        ->assertRedirect();
-});
+test('showLogin redirects to the 2fa form with the return URL when verify parameter is present', function (bool $cp) {
+    Cms::config()->routing->loginPath = 'login';
+
+    Route::middleware(['web', 'craft', 'craft.web'])->group(dirname(__DIR__, 5).'/routes/web.php');
+
+    $params = ['returnUrl' => 'https://localhost/account'];
+
+    $response = $cp
+        ? get(cp_url(CpAuthPath::Login->value, ['verify' => 1, ...$params]))
+        : get('/login?'.http_build_query(['verify' => 1, ...$params]));
+
+    $response->assertRedirect($cp
+        ? cp_url(CpAuthPath::TwoFactorChallenge->value, $params)
+        : site_url(CpAuthPath::TwoFactorChallenge->value, $params));
+})->with([
+    'site' => false,
+    'control panel' => true,
+]);
 
 test('attemptLogin validates required fields', function () {
     postJson(action([LoginController::class, 'attemptLogin']), [])
@@ -600,3 +620,42 @@ test('attemptLogin respects LoginUserRetrieved event', function () {
 
     expect(Auth::id())->toBe($replacement->id);
 });
+
+test('attemptLogin pads failed logins to a random total time with preventUserEnumeration', function (bool $userExists) {
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true) - 0.5;
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => $userExists ? User::findOne()->email : 'nobody@example.com',
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+})->with(['existing user' => true, 'unknown user' => false]);
+
+test('attemptLogin does not pad failed logins without preventUserEnumeration', function () {
+    Cms::config()->security->preventUserEnumeration = false;
+    $padding = fakeResponsePadding();
+    $start = microtime(true);
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([LoginController::class, 'attemptLogin']), [
+            'loginName' => User::findOne()->email,
+            'password' => 'wrongpassword',
+        ])->assertBadRequest();
+
+    expect(($padding->respondedAt ?? microtime(true)) - $start)->toBeLessThan(0.5);
+});
+
+test('showLogin opens the Forgot Password form when asked to', function (array $query, bool $expected) {
+    get(cp_url(CpAuthPath::Login->value, $query))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('auth/Login')
+            ->where('showResetPasswordForm', $expected));
+})->with([
+    'resetPassword param' => [['resetPassword' => 1], true],
+    'no param' => [[], false],
+]);

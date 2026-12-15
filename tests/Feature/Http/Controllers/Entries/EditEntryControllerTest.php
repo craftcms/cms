@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
@@ -33,6 +34,7 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Workbench\App\Workflow\AutomaticApprovalStage;
@@ -371,6 +373,22 @@ it('ends the breadcrumbs with a revision switcher instead of naming the draft in
             })
             ->etc()
         );
+});
+
+it('describes Current by the entry’s save time while a draft saved later is open', function () {
+    // The entry has no revision from its own save time, and the draft is saved days after it.
+    DB::table(Table::ELEMENTS)->where('id', $this->entry->id)->update(['dateUpdated' => now()->subDays(3)]);
+    $draft = app(Drafts::class)->createDraft($this->entry, auth()->id(), name: 'Working Draft');
+    $draft->title = 'Draft Title';
+    Elements::saveElement($draft);
+    $current = function (string $url): string {
+        app()->forgetScopedInstances();
+
+        return collect(get($url)->assertOk()->inertiaProps('contextMenu.items'))->firstWhere('label', 'Current')['description'];
+    };
+
+    expect($current(cp_url(sprintf('entries/news/%d-%s?draftId=%d', $this->entry->id, $this->entry->slug, $draft->draftId))))
+        ->toBe($current($this->entry->getCpEditUrl()));
 });
 
 it('caps the context menu at ten revisions, listing every draft', function () {

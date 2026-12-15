@@ -163,7 +163,6 @@ describe('a clearable craft-input-date-time', () => {
 
     clearButton(element)!.click();
     await element.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
 
     expect([element.dateValue, element.timeValue]).toEqual(['', '']);
     expect(changed).toHaveBeenCalledOnce();

@@ -10,11 +10,18 @@ use CraftCms\Cms\Asset\Models\Asset;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Element\Events\QueryForTableAttributePreparing;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Elements\PerformElementActionController;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Image\ImageTransformer;
+use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\ElementSources as ElementSourcesFacade;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Folders;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Facades\Volumes;
@@ -347,6 +354,53 @@ it('includes a volume’s subfolders in the index results', function () {
         );
 });
 
+it('lists folders by name ahead of assets in the source’s default sort', function (?string $attribute, string $direction, array $expectedFolders, array $expectedFilenames) {
+    $field = Field::factory()->create(['handle' => 'body', 'type' => PlainText::class]);
+    $volumeModel = Volume::factory()->create([
+        'disk' => 'test-disk',
+        'handle' => 'testvolume',
+        'fieldLayoutId' => FieldLayout::factory()->forField($field)->create(['type' => AssetElement::class])->id,
+    ]);
+    Fields::refreshFields();
+    $volume = Volumes::getVolumeById($volumeModel->id);
+    $rootFolderId = Folders::getRootFolderByVolumeId($volume->id)->id;
+
+    // Created out of name order, so only sorting by name lists alpha first.
+    Folders::ensureFolderByFullPathAndVolume('zeta', $volume);
+    Folders::ensureFolderByFullPathAndVolume('alpha', $volume);
+
+    // The bodies sort differently from the filenames and the creation order.
+    foreach (['a.txt' => 'Charlie', 'b.txt' => 'Alpha', 'c.txt' => 'Bravo'] as $filename => $body) {
+        $asset = Asset::factory()->createElement([
+            'volumeId' => $volume->id,
+            'folderId' => $rootFolderId,
+            'filename' => $filename,
+        ]);
+        $asset->setFieldValue('body', $body);
+        Elements::saveElement($asset);
+    }
+
+    ElementSourcesFacade::saveSources(AssetElement::class, [[
+        'type' => ElementSources::TYPE_NATIVE,
+        'key' => "volume:$volume->uid",
+        'defaultSort' => [$attribute ?? "field:$field->uid", $direction],
+    ]]);
+
+    get('/'.Cms::config()->routing->cpTrigger."/assets/{$volume->handle}?viewMode=table")
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('pagination.total', 5)
+            ->where('data', fn (Collection $rows): bool => $rows
+                ->map(fn (array $row) => $row['folderName'] ?? $row['assetFilename'])
+                ->all() === [...$expectedFolders, ...$expectedFilenames])
+        );
+})->with([
+    // A custom field sort is a raw order, which has no column for folders to follow.
+    'custom field ascending' => [null, 'asc', ['alpha', 'zeta'], ['b.txt', 'c.txt', 'a.txt']],
+    'custom field descending' => [null, 'desc', ['alpha', 'zeta'], ['a.txt', 'c.txt', 'b.txt']],
+    'filename descending' => ['filename', 'desc', ['zeta', 'alpha'], ['c.txt', 'b.txt', 'a.txt']],
+]);
+
 it('links folder labels in the card and thumb views', function () {
     $volumeModel = Volume::factory()->create([
         'disk' => 'test-disk',
@@ -428,6 +482,22 @@ it('shows the volume breadcrumb when selecting a source from the sidebar', funct
             ->where('source.key', "volume:{$volume->uid}")
             ->has('breadcrumbs', 1)
             ->where('breadcrumbs.0.label', 'Test volume')
+        );
+});
+
+it('sends breadcrumb labels as plain text, for the page to escape', function () {
+    $volumeModel = Volume::factory()->create([
+        'disk' => 'test-disk',
+        'handle' => 'testvolume',
+        'name' => 'Photos & <b>Art</b>',
+    ]);
+    Folders::ensureFolderByFullPathAndVolume('R&D', Volumes::getVolumeById($volumeModel->id));
+
+    get(route('craft.cp.assets.index', ['defaultSource' => 'testvolume/R&D']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('breadcrumbs.0.label', 'Photos & <b>Art</b>')
+            ->where('breadcrumbs.1.label', 'R&D')
         );
 });
 

@@ -15,6 +15,7 @@ class UninstallCommand extends Command
 {
     use CraftCommand;
     use PromptsForMissingHandle;
+    use UpdatesLicenseInfo;
 
     #[\Override]
     protected $signature = 'craft:plugin:uninstall {handle?} {--all} {--force}';
@@ -37,7 +38,7 @@ class UninstallCommand extends Command
             return $this->uninstallAll();
         }
 
-        $handle = $this->getHandle(fn (array $info) => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')));
+        $handle = $this->getHandle(fn (array $info): bool => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')));
         $plugin = $this->plugins->isPluginInstalled($handle);
 
         if (! $plugin) {
@@ -48,6 +49,8 @@ class UninstallCommand extends Command
 
         $this->uninstallPluginByHandle($handle);
 
+        $this->updateLicenseInfo();
+
         return self::SUCCESS;
     }
 
@@ -56,7 +59,7 @@ class UninstallCommand extends Command
         $pluginInfo = $this->plugins
             ->getAllPluginInfo()
             // filter out the ones that are uninstalled/disabled
-            ->filter(fn (array $info) => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')))
+            ->filter(fn (array $info): bool => $info['isInstalled'] && ($info['isEnabled'] || $this->option('force')))
             ->keys();
 
         if ($pluginInfo->isEmpty()) {
@@ -69,16 +72,18 @@ class UninstallCommand extends Command
             return self::SUCCESS;
         }
 
-        $pluginInfo->each(function (string $handle) {
+        $pluginInfo->each(function (string $handle): void {
             $this->uninstallPluginByHandle($handle);
             $this->newLine();
         });
+
+        $this->updateLicenseInfo();
 
         return self::SUCCESS;
     }
 
     private function uninstallPluginByHandle(string $handle): void
     {
-        $this->components->task("Uninstalling $handle", fn () => $this->plugins->uninstallPlugin($handle, $this->option('force')));
+        $this->components->task("Uninstalling $handle", fn (): bool => $this->plugins->uninstallPlugin($handle, $this->option('force')));
     }
 }

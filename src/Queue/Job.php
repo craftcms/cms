@@ -11,6 +11,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\SerializesModels;
 
 /**
@@ -59,7 +60,7 @@ abstract class Job implements DescribableJob, ShouldQueue
     {
         $uuid = $this->job?->uuid();
 
-        if ($uuid === null) {
+        if ($uuid === null || ! $this->tracksProgress()) {
             return;
         }
 
@@ -84,25 +85,25 @@ abstract class Job implements DescribableJob, ShouldQueue
     /**
      * Determines if the job should still run.
      *
-     * Returns false if the job's progress entry is missing or cancelled.
+     * A tracked worker job stops if its progress entry is missing or cancelled.
      * Jobs can override this to add custom cancellation logic.
      */
     public function shouldStillRun(): bool
     {
-        if (
-            $this->job !== null &&
-            method_exists($this->job, 'getConnectionName') &&
-            $this->job->getConnectionName() === 'sync'
-        ) {
-            return true;
-        }
-
         $uuid = $this->job?->uuid();
 
-        if ($uuid === null) {
+        if ($uuid === null || $this->job instanceof SyncJob || ! $this->tracksProgress()) {
             return true;
         }
 
         return app(JobProgress::class)->exists($uuid);
+    }
+
+    private function tracksProgress(): bool
+    {
+        $config = Cms::config()->queue;
+        $queue = $this->job instanceof SyncJob ? $this->job->payload()['craftQueue'] ?? $this->queue : $this->job->getQueue();
+
+        return $config->tracks($queue ?? $config->name);
     }
 }

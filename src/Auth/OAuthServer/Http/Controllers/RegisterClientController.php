@@ -180,7 +180,7 @@ readonly class RegisterClientController
             }
         }
 
-        return array_any(array_unique($reserved), fn ($value) => $value !== '' && Str::areConfusable($name, $value));
+        return array_any(array_unique($reserved), fn ($value): bool => $value !== '' && Str::areConfusable($name, $value));
     }
 
     /** @param array<string, mixed> $validated */
@@ -210,16 +210,19 @@ readonly class RegisterClientController
         return in_array($scheme, $allowedSchemes, true) && is_string($host) && $host !== '';
     }
 
+    /**
+     * Returns whether a URL points to a loopback host. The parsed host is compared, rather than a prefix, so a user
+     * info part such as `http://localhost:x@example.com` can’t pass for a loopback address.
+     */
     private function isLocalhostUrl(string $url): bool
     {
-        return Str::startsWith($url, [
-            'http://localhost:',
-            'http://localhost/',
-            'http://127.0.0.1:',
-            'http://127.0.0.1/',
-            'http://[::1]:',
-            'http://[::1]/',
-        ]);
+        $parts = parse_url($url);
+
+        if (! is_array($parts) || ($parts['scheme'] ?? null) !== 'http' || isset($parts['user']) || isset($parts['pass'])) {
+            return false;
+        }
+
+        return in_array($parts['host'] ?? null, ['localhost', '127.0.0.1', '[::1]'], true);
     }
 
     /** @return list<string> */

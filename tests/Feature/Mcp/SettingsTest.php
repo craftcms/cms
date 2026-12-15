@@ -303,7 +303,7 @@ it('applies Craft permissions to plugin capabilities on the authenticated server
 
     Edition::set(Edition::Pro);
     $user->admin = false;
-    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp']);
+    app(UserPermissions::class)->saveUserPermissions($user->id, ['accessCp', 'accessMcp']);
 
     Route::getRoutes()->getByName('craft.mcp.server')->flushController();
     postJson(route('craft.mcp.server'), McpRequest::payload('tools/call', ['name' => 'example_manage']), McpRequest::headers('tools/call', 'example_manage'))->assertBadRequest()

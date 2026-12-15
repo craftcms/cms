@@ -32,7 +32,7 @@ trait InstallsPlugin
 
         $this->app->when(Plugins::class)
             ->needs('$composerPlugins')
-            ->give(fn () => [
+            ->give(fn (): array => [
                 $composer['name'] => array_merge($composer['extra'], [
                     'basePath' => package_path('/src'),
                     'version' => $composer['version'] ?? InstalledVersions::getRootPackage()['pretty_version'],
@@ -56,6 +56,6 @@ trait InstallsPlugin
     /** @return array{name: string, version?: string, extra: array{handle: string}} */
     private function getComposerInfo(): array
     {
-        return once(fn () => Json::decode(File::get(package_path('composer.json'))));
+        return once(fn (): mixed => Json::decode(File::get(package_path('composer.json'))));
     }
 }

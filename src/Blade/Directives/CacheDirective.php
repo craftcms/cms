@@ -15,10 +15,10 @@ class CacheDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftCache', fn (string $expression) => self::compileCache($expression));
-        $blade->directive('craftCacheIf', fn (string $expression) => self::compileConditionalCache('startIf', $expression));
-        $blade->directive('craftCacheUnless', fn (string $expression) => self::compileConditionalCache('startUnless', $expression));
-        $blade->directive('endCraftCache', fn (string $expression = '') => '<?php echo '.self::class.'::end(); } ?>');
+        $blade->directive('craftCache', fn (string $expression): string => self::compileCache($expression));
+        $blade->directive('craftCacheIf', fn (string $expression): string => self::compileConditionalCache('startIf', $expression));
+        $blade->directive('craftCacheUnless', fn (string $expression): string => self::compileConditionalCache('startUnless', $expression));
+        $blade->directive('endCraftCache', fn (string $expression = ''): string => '<?php echo '.self::class.'::end(); } ?>');
     }
 
     public static function compileCache(string $expression): string

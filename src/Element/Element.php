@@ -28,6 +28,7 @@ use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use DateTimeInterface;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Validator as LaravelValidator;
 use Override;
@@ -300,6 +301,20 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         // Mark all fields as dirty
         $this->_allDirty = true;
         $this->_hasNewParent = null;
+    }
+
+    /**
+     * Forgets the canonical element and the outdated attributes and fields loaded for this derivative,
+     * so they’re read again.
+     *
+     * @internal
+     */
+    public function forgetCanonicalState(): void
+    {
+        $this->_canonical = null;
+        $this->_canonicalAnySite = null;
+        $this->_outdatedAttributes = null;
+        $this->_outdatedFields = null;
     }
 
     /**
@@ -593,7 +608,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn () => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn (): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }
@@ -733,15 +748,24 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
 
             $isEmpty = fn () => $field->isValueEmpty($this->getFieldValue($field->handle), $this);
 
-            $rules = [];
+            // An empty value only fails the required check, not the field's own rules, such as `string`.
+            $rules = ['nullable'];
             if ($scenario === ElementRules::SCENARIO_LIVE && $layoutElement->required) {
-                $rules[] = function ($attribute, $value, $fail) use ($isEmpty) {
-                    if ($isEmpty()) {
-                        $fail(t('validation.required'));
+                $rules[] = new class($isEmpty) implements ValidationRule
+                {
+                    /** Implicit, so `nullable` doesn't skip it for an empty value. */
+                    public bool $implicit = true;
+
+                    public function __construct(private readonly Closure $isEmpty) {}
+
+                    #[Override]
+                    public function validate(string $attribute, mixed $value, Closure $fail): void
+                    {
+                        if (($this->isEmpty)()) {
+                            $fail(t('validation.required'));
+                        }
                     }
                 };
-            } else {
-                $rules[] = ['nullable'];
             }
 
             $rules = array_merge($rules, $field->getElementRules($this));
@@ -767,7 +791,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                  * Map errors from `field:attribute` -> `attribute`
                  */
                 $errors = collect($validator->errors())
-                    ->mapWithKeys(fn (array $errors, string $attribute) => [
+                    ->mapWithKeys(fn (array $errors, string $attribute): array => [
                         Str::after($attribute, 'field:') => $errors,
                     ])
                     ->all();

@@ -462,7 +462,7 @@ readonly class FormFields
         $rawOptions = is_iterable($rawOptions) ? $rawOptions : [$rawOptions];
 
         $options = collect($rawOptions)
-            ->map(fn ($option, $key) => is_array($option) ? $option : [
+            ->map(fn ($option, $key): array => is_array($option) ? $option : [
                 'label' => $option,
                 'value' => $key,
             ])
@@ -546,7 +546,7 @@ readonly class FormFields
         $custom = (bool) ($config['custom'] ?? false);
 
         if ($custom) {
-            HtmlStack::jsWithVars(fn ($radio, $text) => <<<JS
+            HtmlStack::jsWithVars(fn ($radio, $text): string => <<<JS
                 (() => {
                   const radio = document.querySelector($radio);
                   const text = document.querySelector($text);
@@ -1511,7 +1511,7 @@ JS, Json::encode(InputNamespace::namespaceId($id)), Json::encode(InputNamespace:
                 'icon' => $icon,
                 'color' => $color,
                 'hint' => $hint,
-            ], fn (mixed $value) => $value !== null && $value !== ''),
+            ], fn (mixed $value): bool => $value !== null && $value !== ''),
         ];
     }
 

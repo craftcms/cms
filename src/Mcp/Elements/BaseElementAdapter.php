@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\ElementActivity;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Enums\ElementActivityType;
 use CraftCms\Cms\Element\Queries\Attributes\ElementQueryParam;
@@ -25,7 +26,6 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Contracts\Cache\LockTimeoutException;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Mcp\Exception\ToolCallException;
 
@@ -226,7 +226,8 @@ abstract class BaseElementAdapter implements ElementAdapter
 
     public function canDelete(CraftUser $actor, ElementInterface $element): bool
     {
-        return Gate::forUser($actor)->allows('delete', $element);
+        // Like the control panel, require view access first, which includes access to the element's site
+        return Gate::forUser($actor)->allows('view', $element) && Gate::forUser($actor)->allows('delete', $element);
     }
 
     public function serialize(ElementInterface $element, ?array $fields = null, bool $summary = false): array
@@ -416,17 +417,12 @@ abstract class BaseElementAdapter implements ElementAdapter
      */
     protected function saveExistingDraft(ElementInterface $draft, CraftUser $actor): void
     {
-        $lock = Cache::lock("element:{$draft->id}", 15);
-
-        if (! $lock->get()) {
-            throw new ToolCallException(sprintf('Could not acquire a lock to save the %s.', $draft::lowerDisplayName()));
-        }
+        $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
         try {
-            $draft->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
-            $saved = app(Elements::class)->saveElement($draft);
-        } finally {
-            $lock->release();
+            $saved = app(ElementLocks::class)->withLock($draft, fn () => app(Elements::class)->saveElement($draft));
+        } catch (LockTimeoutException $exception) {
+            throw new ToolCallException(sprintf('Could not acquire a lock to save the %s.', $draft::lowerDisplayName()), previous: $exception);
         }
 
         if (! $saved) {
