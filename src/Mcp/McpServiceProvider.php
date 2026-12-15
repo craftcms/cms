@@ -97,8 +97,10 @@ class McpServiceProvider extends ServiceProvider
             ]);
         });
 
+        // These factories resolve the settings from the current app, not `$this->app`, which is an Octane worker's
+        // root app and keeps the settings it resolved at boot.
         $oauthResources->register('mcp', function (): OAuthResource {
-            $settings = $this->app->make(Settings::class);
+            $settings = app(Settings::class);
 
             return new OAuthResource(
                 handle: 'mcp',
@@ -116,7 +118,7 @@ class McpServiceProvider extends ServiceProvider
 
         // MCP clients the user has authorized are listed on their Tokens screen, but MCP tokens come from MCP clients,
         // so users can’t grant MCP scopes to personal access tokens.
-        $personalAccessTokens->registerScopeGroup('mcp', fn (): ?ScopeGroup => $this->app->make(Settings::class)->enabled ? new ScopeGroup(
+        $personalAccessTokens->registerScopeGroup('mcp', fn (): ?ScopeGroup => app(Settings::class)->enabled ? new ScopeGroup(
             handle: 'mcp',
             label: t('MCP'),
             scopes: collect(McpScope::cases())

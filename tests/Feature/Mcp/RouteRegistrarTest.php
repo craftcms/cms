@@ -5,6 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use Illuminate\Container\Container;
 use Illuminate\Routing\Route as LaravelRoute;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,29 @@ it('follows the project config’s servers and endpoints between operations', fu
         ->and(Route::getRoutes()->getByName('craft.mcp.server'))->toBeNull()
         ->and(Route::getRoutes()->getByName('craft.mcp.oauth.register'))->toBeNull()
         ->and(Route::getRoutes()->getByName('craft.mcp.stdio.uploads.status'))->not->toBeNull();
+});
+
+it('moves the OAuth routes with the authorization endpoint in an Octane sandbox', function () {
+    enableMcp();
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->saveModifiedConfigData();
+    $worker = app();
+
+    $projectConfig->set('mcp.authorizationRoute', '/mcp/oauth-server');
+    $projectConfig->saveModifiedConfigData();
+
+    // Octane handles each request in a clone of the worker's application, while service providers keep the worker's
+    $sandbox = clone $worker;
+    Container::setInstance($sandbox);
+
+    try {
+        app(PrepareCraftForNextOperation::class)->prepare($sandbox);
+    } finally {
+        Container::setInstance($worker);
+    }
+
+    expect(route('craft.mcp.authorization', absolute: false))->toBe('/mcp/oauth-server')
+        ->and(route('craft.mcp.oauth.register', absolute: false))->toBe('/mcp/oauth-server/oauth/register');
 });
 
 it('only re-registers its routes when the endpoints change', function () {
