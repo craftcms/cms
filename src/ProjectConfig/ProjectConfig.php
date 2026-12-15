@@ -1257,7 +1257,7 @@ class ProjectConfig
 
     /**
      * Returns whether the config was saved with the same Craft and plugin migrations as the codebase has, and the same
-     * plugin schema versions, including for plugins the config would install.
+     * plugin schema versions, including for plugins the config would install or enable.
      * They must match exactly to avoid applying project config changes while migrations are pending.
      *
      * @param  list<array{cause: string, existing: string, incoming: string}>  $issues  Populated with the mismatches.
@@ -1274,9 +1274,12 @@ class ProjectConfig
         $pluginsService = app(Plugins::class);
         $plugins = $pluginsService->getAllPlugins();
 
-        // Plugins the incoming config would install
+        // Plugins the incoming config would install or enable
         foreach (array_keys((array) ($this->get(self::PATH_PLUGINS, true) ?? [])) as $handle) {
-            if (isset($plugins[$handle]) || $pluginsService->isPluginInstalled($handle)) {
+            if (
+                isset($plugins[$handle]) ||
+                ($pluginsService->isPluginInstalled($handle) && ! $this->get(self::PATH_PLUGINS.".$handle.enabled", true))
+            ) {
                 continue;
             }
 

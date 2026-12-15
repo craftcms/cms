@@ -271,29 +271,36 @@ it('lets a plugin’s install migration change the project config once', functio
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.c-disabled.configMigrations'))->toBe(['Install']);
 });
 
-it('checks the migrations of plugins the incoming project config would install', function (bool $sameMigrations) {
+it('checks the migrations of plugins the incoming project config would install or enable', function (bool $installed, bool $enabled, bool $sameMigrations, bool $compatible) {
     $plugins = app(Plugins::class);
     $projectConfig = app(ProjectConfig::class);
 
     configureLifecyclePlugins($plugins, [
-        'd-incoming' => [SecondLifecycleTestPlugin::class, true],
+        'd-incoming' => [SecondLifecycleTestPlugin::class, false],
     ]);
 
-    // Not installed yet, so it’s only in the incoming project config
-    DB::table(Table::PLUGINS)->where('handle', 'd-incoming')->delete();
+    if (! $installed) {
+        DB::table(Table::PLUGINS)->where('handle', 'd-incoming')->delete();
+    }
+
+    // Plugins load before the incoming project config installs or enables the plugin
+    $plugins->loadPlugins();
     $hash = $plugins->createPlugin('d-incoming')->getMigrator()->getMigrationsHash();
     $projectConfig->muteEvents = true;
+    $projectConfig->set(ProjectConfig::PATH_PLUGINS.'.d-incoming.enabled', $enabled);
     $projectConfig->set(ProjectConfig::PATH_PLUGINS.'.d-incoming.migrationsHash', $sameMigrations ? $hash : sha1('other migrations'));
     $projectConfig->muteEvents = false;
     $projectConfig->regenerateExternalConfig();
 
     $issues = [];
 
-    expect($projectConfig->getIsConfigCompatible($issues))->toBe($sameMigrations)
-        ->and(array_column($issues, 'cause'))->toBe($sameMigrations ? [] : ['D Incoming']);
+    expect($projectConfig->getIsConfigCompatible($issues))->toBe($compatible)
+        ->and(array_column($issues, 'cause'))->toBe($compatible ? [] : ['D Incoming']);
 })->with([
-    'same migrations' => [true],
-    'other migrations' => [false],
+    'newly installed, same migrations' => [false, true, true, true],
+    'newly installed, other migrations' => [false, true, false, false],
+    'newly enabled, other migrations' => [true, true, false, false],
+    'still disabled, other migrations' => [true, false, false, true],
 ]);
 
 it('returns null for plugin classes that do not implement the plugin interface', function () {
