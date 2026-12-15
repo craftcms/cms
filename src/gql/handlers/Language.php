@@ -16,7 +16,7 @@ use craft\helpers\Gql as GqlHelper;
  * Replaces the `language` argument with the IDs of the schema’s allowed sites that use the given language(s).
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
- * @since 5.12.7
+ * @since 5.12.8
  */
 class Language extends ArgumentHandler
 {
