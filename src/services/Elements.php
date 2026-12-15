@@ -3396,7 +3396,7 @@ class Elements extends Component
             return [];
         }
 
-        return call_user_func_array('array_merge', $this->_placeholderElements);
+        return array_merge(...$this->_placeholderElements);
     }
 
     /**
