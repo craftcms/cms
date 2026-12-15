@@ -29,7 +29,7 @@ test('allows no-op deployments but rejects pending deployments during maintenanc
 
     $this->mock(Updates::class)
         ->shouldReceive('isCraftUpdatePending')->andReturn(true)
-        ->shouldReceive('isCraftSchemaVersionCompatible')->andReturn(true)
+        ->shouldReceive('isCraftDatabaseCompatible')->andReturn(true)
         ->shouldReceive('pendingMigrationHandles')->andReturn(['foo']);
 
     postJson(action(MigrateController::class))->assertServiceUnavailable();

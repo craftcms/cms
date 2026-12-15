@@ -14,6 +14,7 @@ use CraftCms\Cms\Field\Number;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Tests\TestClasses\Element\TestRevisionableElement;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
@@ -100,6 +101,25 @@ it('can revert an element to a revision', function () {
 
     Event::assertDispatchedOnce(ElementRevertingToRevision::class);
     Event::assertDispatchedOnce(RevertedToRevision::class);
+});
+
+it('doesn’t revert an element while another process holds its lock', function () {
+    Entry::factory()->createElement(['title' => 'Original title']);
+    $element = EntryElement::findOne();
+    $revision = Elements::getElementById($this->revisions->createRevision($element));
+    $element->title = 'Changed title';
+    Elements::saveElement($element);
+
+    $lock = Cache::lock("element:$element->id", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+
+    try {
+        expect(fn () => $this->revisions->revertToRevision($revision, 1))->toThrow(LockTimeoutException::class);
+    } finally {
+        $lock->release();
+    }
+
+    expect(EntryElement::find()->id($element->id)->one()->title)->toBe('Changed title');
 });
 
 it('saves revisions for any element type that has revisions', function () {

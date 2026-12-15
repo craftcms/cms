@@ -1,25 +1,19 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './visually-hidden.js';
 import '../button/button.js';
 import '../icon/icon.js';
 import type CraftVisuallyHidden from './visually-hidden.js';
 
-const {args, argTypes, template} = getStorybookHelpers<CraftVisuallyHidden>(
-  'craft-visually-hidden'
-);
-
-type VisuallyHiddenArgs = CraftVisuallyHidden & typeof args;
+type VisuallyHiddenArgs = Partial<CraftVisuallyHidden> &
+  Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Components/Visually Hidden',
   component: 'craft-visually-hidden',
-  args: {...args, 'default-slot': 'Announced but not shown'},
-  argTypes,
-  render: (args) => template(args),
+  args: {'default-slot': 'Announced but not shown'},
 } satisfies Meta<VisuallyHiddenArgs>;
 
 export default meta;

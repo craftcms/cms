@@ -2,14 +2,20 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Commands\MigrateCommand;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
+use CraftCms\Cms\Support\Facades\ProjectConfig as ProjectConfigFacade;
 use CraftCms\Cms\Support\File;
+use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Yaml\Yaml;
@@ -41,6 +47,168 @@ it('runs migrations', function () {
     expect(DB::table(Table::MIGRATIONS)->count())->toBeGreaterThan(0);
 });
 
+it('only prints the SQL when pretending', function () {
+    Info::fetch()->update(['migrationsHash' => null]);
+    app()->forgetInstance(Updates::class);
+
+    // Other parallel test processes would see a migration in the shared migrations folder
+    $path = sys_get_temp_dir().'/'.uniqid('craft-pretend-test-');
+    File::ensureDirectoryExists($path);
+    $migration = "$path/2026_01_01_000000_create_pretend_test.php";
+    MigrateCommand::registerMigrator(fn () => app(Migrator::class)->track('pretend-test')->setPaths([$path]));
+    File::put($migration, '<?php return new class extends Illuminate\Database\Migrations\Migration {
+        public function up(): void
+        {
+            $GLOBALS["pretendTestSystemName"] = CraftCms\Cms\Support\Facades\ProjectConfig::get("system.name");
+            Illuminate\Support\Facades\Schema::create("pretend_test", fn ($table) => $table->id());
+            CraftCms\Cms\Support\Facades\ProjectConfig::set("pretendTest", true);
+            CraftCms\Cms\Support\Facades\ProjectConfig::saveModifiedConfigData();
+            CraftCms\Cms\Support\Facades\ProjectConfig::set("pretendTestUnsaved", true);
+        }
+    };');
+
+    $delta = Path::configDelta(ProjectConfig::CONFIG_DELTA_FILENAME);
+    File::delete($delta);
+
+    app(ProjectConfig::class)->regenerateExternalConfig();
+
+    // Migrations read the project config from the database, not the cache
+    $systemName = app(ProjectConfig::class)->get('system.name');
+    $configVersion = DB::table(Table::INFO)->value('configVersion');
+    Cache::flush();
+
+    // With automatic YAML writes, project config changes would mark the YAML files as parsed when the command finishes
+    app()->forgetInstance(ProjectConfig::class);
+    ProjectConfigFacade::clearResolvedInstance(ProjectConfig::class);
+    app(ProjectConfig::class)->writeYamlAutomatically = true;
+
+    try {
+        $exitCode = Artisan::call('craft:migrate:all', [
+            '--force' => true,
+            '--pretend' => true,
+            '--no-interaction' => true,
+        ]);
+        $output = Artisan::output();
+    } finally {
+        File::deleteDirectory($path);
+    }
+
+    $connection = Schema::getConnection();
+
+    expect($exitCode)->toBe(0)
+        ->and($output)->toContain('create table '.$connection->getSchemaGrammar()->wrapTable('pretend_test'))
+        ->and($output)->toContain('insert into '.$connection->getQueryGrammar()->wrapTable(Table::PROJECTCONFIG))
+        ->and($output)->toContain("'pretendTestUnsaved'")
+        ->and($GLOBALS['pretendTestSystemName'])->toBe($systemName)
+        ->and($output)->not->toContain('maintenance mode');
+
+    $projectConfig = app(ProjectConfig::class);
+
+    expect($projectConfig->waitingToUpdateParsedConfigTimes)->toBeFalse();
+
+    $projectConfig->flushChanges();
+    $projectConfig->reset();
+
+    expect(File::exists($delta))->toBeFalse()
+        ->and(Schema::hasTable('pretend_test'))->toBeFalse()
+        ->and($projectConfig->get('pretendTest'))->toBeNull()
+        ->and(DB::table(Table::MIGRATIONS)->where('migration', '2026_01_01_000000_create_pretend_test')->exists())->toBeFalse()
+        ->and(DB::table(Table::INFO)->value('migrationsHash'))->toBeNull()
+        ->and(DB::table(Table::INFO)->value('configVersion'))->toBe($configVersion);
+});
+
+it('keeps a site that is already down in maintenance mode when pretending', function () {
+    Info::fetch()->update(['migrationsHash' => null]);
+    app()->forgetInstance(Updates::class);
+    app()->maintenanceMode()->activate([]);
+
+    try {
+        artisan('craft:migrate:all', [
+            '--force' => true,
+            '--pretend' => true,
+            '--track' => 'craft',
+            '--no-interaction' => true,
+        ])->assertSuccessful();
+
+        expect(app()->isDownForMaintenance())->toBeTrue();
+    } finally {
+        app()->maintenanceMode()->deactivate();
+    }
+});
+
+it('does not write the project config YAML when pretending', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->writeYamlAutomatically = true;
+
+    expect($projectConfig->getDoesExternalConfigExist())->toBeFalse();
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--pretend' => true,
+        '--track' => 'custom',
+    ])->assertSuccessful();
+
+    expect($projectConfig->getDoesExternalConfigExist())->toBeFalse();
+});
+
+it('previews project config changes alongside pending YAML changes in read-only mode', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->writeYamlAutomatically = true;
+    $projectConfig->regenerateExternalConfig();
+    $projectConfig->readOnly = true;
+
+    $file = Path::config($projectConfig->folderName).'/'.ProjectConfig::CONFIG_FILENAME;
+    $yaml = Yaml::parseFile($file);
+    $yaml['system']['name'] = 'Pending Name';
+    file_put_contents($file, Yaml::dump($yaml, 20));
+
+    MigrateCommand::registerMigrator(function () {
+        $migrator = Mockery::mock(Migrator::class);
+        $migrator->allows('getTrack')->andReturn('custom');
+        $migrator->allows('getPendingMigrations')->andReturn(['2026_01_01_000000_custom']);
+        $migrator->allows('setOutput')->andReturnSelf();
+        $migrator->allows('getMigrationName')->andReturn('Custom migration');
+        $migrator->expects('run')->andReturnUsing(function () {
+            ProjectConfigFacade::set('pretendTest', true);
+
+            return [];
+        });
+
+        return $migrator;
+    });
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--pretend' => true,
+        '--no-interaction' => true,
+        '--track' => 'custom',
+    ])->assertSuccessful();
+
+    expect($projectConfig->readOnly)->toBeTrue()
+        ->and($projectConfig->writeYamlAutomatically)->toBeTrue()
+        ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
+});
+
+it('leaves a Yii-era migration table alone when pretending', function () {
+    Schema::dropIfExists(Table::MIGRATIONS);
+    Schema::create(Table::MIGRATIONS, function (Blueprint $table) {
+        $table->id();
+        $table->string('track');
+        $table->string('name');
+        $table->dateTime('applyTime');
+    });
+    DB::table(Table::MIGRATIONS)->insert(['track' => 'craft', 'name' => 'm250101_000000_test', 'applyTime' => now()]);
+
+    expect(fn () => artisan('craft:migrate:all', [
+        '--force' => true,
+        '--pretend' => true,
+        '--no-interaction' => true,
+    ])->run())->toThrow(RuntimeException::class, 'Migrations can’t be previewed');
+
+    expect(Schema::hasColumn(Table::MIGRATIONS, 'migration'))->toBeFalse()
+        ->and(DB::table(Table::MIGRATIONS)->value('name'))->toBe('m250101_000000_test');
+});
+
 it('fails without running migrations when production confirmation is declined', function () {
     app()->detectEnvironment(fn () => 'production');
     DB::table(Table::MIGRATIONS)->delete();
@@ -50,6 +218,25 @@ it('fails without running migrations when production confirmation is declined', 
         ->assertFailed();
 
     expect(DB::table(Table::MIGRATIONS)->count())->toBe(0);
+});
+
+it('fails and brings the site back up when the database backup fails', function () {
+    Cms::config()->backups->onUpdate = true;
+    Cms::config()->backups->command = 'exit 1';
+
+    $lastMigration = DB::table(Table::MIGRATIONS)->where('track', 'craft')->orderByDesc('id')->value('migration');
+    DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->delete();
+
+    $exitCode = Artisan::call('craft:migrate:all', [
+        '--force' => true,
+        '--track' => 'craft',
+        '--no-interaction' => true,
+    ]);
+
+    expect($exitCode)->toBe(1)
+        ->and(Artisan::output())->toContain('Database backup failed')
+        ->and(app()->isDownForMaintenance())->toBeFalse()
+        ->and(DB::table(Table::MIGRATIONS)->where('migration', $lastMigration)->exists())->toBeFalse();
 });
 
 it('adds the migration track column before checking pending migrations', function () {
@@ -159,6 +346,53 @@ it('allows project config changes without overwriting pending YAML changes', fun
         ->and($projectConfig->writeYamlAutomatically)->toBeFalse()
         ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
+
+it('records Craft’s migrations hash when its migration files changed without anything to migrate', function () {
+    $staleHash = sha1('removed migrations');
+    Info::fetch()->update(['migrationsHash' => $staleHash]);
+    ProjectConfigFacade::set(ProjectConfig::PATH_MIGRATIONS_HASH, $staleHash);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--no-backup' => true,
+        '--noContent' => true,
+    ])->expectsOutputToContain('No new migrations found.')->assertSuccessful();
+
+    $hash = app(Migrator::class)->track('craft')->getMigrationsHash();
+
+    expect(Info::fetch()->migrationsHash)->toBe($hash)
+        ->and(ProjectConfigFacade::get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($hash);
+});
+
+it('won’t migrate a database that ran newer migrations than the codebase has', function (bool $unrunMigration) {
+    // Like after downgrading Craft, when the older codebase can also have a migration from a parallel branch
+    $migrator = app(Migrator::class)->track('craft');
+    $migration = $migrator->getNewestMigration();
+    if ($unrunMigration) {
+        DB::table(Table::MIGRATIONS)->where('track', 'craft')->where('migration', $migration)->delete();
+    }
+    $staleHash = sha1('newer migrations');
+    Info::fetch()->update([
+        'migrationsHash' => $staleHash,
+        'newestMigration' => '2099_01_01_000000_from_the_future',
+    ]);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--no-backup' => true,
+        '--noContent' => true,
+    ])->expectsOutputToContain('does not support backtracking')->assertFailed();
+
+    expect(Info::fetch()->migrationsHash)->toBe($staleHash)
+        ->and(Info::fetch()->newestMigration)->toBe('2099_01_01_000000_from_the_future')
+        ->and(array_map($migrator->getMigrationName(...), $migrator->getPendingMigrations()))
+        ->toBe($unrunMigration ? [$migration] : []);
+})->with([
+    'nothing to migrate' => [false],
+    'an unrun migration' => [true],
+]);
 
 it('writes out the project config YAML before migrating if it does not exist', function () {
     $projectConfig = app(ProjectConfig::class);

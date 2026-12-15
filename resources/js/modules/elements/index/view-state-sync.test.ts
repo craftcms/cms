@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 
 const {post, handlers} = vi.hoisted(() => ({
   post: vi.fn(),
@@ -55,11 +56,12 @@ describe('view-state-sync', () => {
     post.mockResolvedValueOnce({});
 
     navigate(false);
-    await vi.waitFor(() => expect(post).toHaveBeenCalledOnce());
-    await new Promise((r) => setTimeout(r));
+    await flushPromises();
+    expect(post).toHaveBeenCalledOnce();
 
     navigate(false);
-    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    await flushPromises();
+    expect(post).toHaveBeenCalledTimes(2);
     expect(post.mock.calls[1]![1]).toMatchObject({all: true});
   });
 

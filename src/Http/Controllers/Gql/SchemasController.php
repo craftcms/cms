@@ -238,7 +238,7 @@ readonly class SchemasController extends GqlController
     {
         return collect($categories)
             ->filter()
-            ->map(fn (array $permissions, string $heading) => new PermissionGroup(
+            ->map(fn (array $permissions, string $heading): PermissionGroup => new PermissionGroup(
                 handle: Str::toHandle($heading),
                 heading: $heading,
                 permissions: $this->permissionList($permissions),
@@ -253,7 +253,7 @@ readonly class SchemasController extends GqlController
     private function permissionList(array $permissions): Collection
     {
         return collect($permissions)
-            ->map(fn (array $props, string $key) => new Permission(
+            ->map(fn (array $props, string $key): Permission => new Permission(
                 key: $key,
                 label: $props['label'] ?? $key,
                 info: $props['info'] ?? null,

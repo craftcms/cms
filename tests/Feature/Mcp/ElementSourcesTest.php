@@ -155,7 +155,7 @@ it('offers the sidebar tools to admins, and only the read tools without admin ch
 
     expect($tools())->toContain('element_sources_get', 'condition_schema')->not->toContain('element_sources_save');
 
-    Passport::actingAs(User::factory()->withPermissions(['accessCp'])->create(['admin' => false]), ['mcp:admin'], 'craft-mcp');
+    Passport::actingAs(User::factory()->withPermissions(['accessCp', 'accessMcp'])->create(['admin' => false]), ['mcp:admin'], 'craft-mcp');
 
     expect($tools())->not->toContain('element_sources_get', 'condition_schema');
 });

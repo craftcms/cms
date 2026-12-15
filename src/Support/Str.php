@@ -203,13 +203,13 @@ class Str extends \Illuminate\Support\Str
         $dl = '__MB4_DL__';
         $dr = '__MB4_DR__';
 
-        $str = static::replaceMb4($str, fn ($char) => sprintf('%s%s%s', $dl, $char, $dr));
+        $str = static::replaceMb4($str, fn ($char): string => sprintf('%s%s%s', $dl, $char, $dr));
 
         // Strip out consecutive delimiters
         $str = str_replace(sprintf('%s%s', $dr, $dl), '', $str);
 
         // Replace all 4-byte sequences individually
-        return preg_replace_callback("/$dl(.+?)$dr/", fn ($m) => LitEmoji::unicodeToShortcode($m[1]), $str);
+        return preg_replace_callback("/$dl(.+?)$dr/", fn ($m): string => LitEmoji::unicodeToShortcode($m[1]), $str);
     }
 
     /**
@@ -241,7 +241,7 @@ class Str extends \Illuminate\Support\Str
         // UTF-32's hex encoding is the same as HTML's hex encoding.
         // So, by converting from UTF-8 to UTF-32, we magically
         // get the correct hex encoding.
-        return Str::replaceMb4($str, static function ($char) {
+        return Str::replaceMb4($str, static function ($char): string {
             $unpacked = unpack('H*', mb_convert_encoding($char, 'UTF-32', 'UTF-8'));
 
             return isset($unpacked[1]) ? '&#x'.ltrim((string) $unpacked[1], '0').';' : '';
@@ -330,7 +330,7 @@ class Str extends \Illuminate\Support\Str
      */
     public static function indent(string $str, string $indent = '    '): string
     {
-        return implode("\n", array_map(fn (string $line) => $indent.$line, static::lines($str)));
+        return implode("\n", array_map(fn (string $line): string => $indent.$line, static::lines($str)));
     }
 
     /**
@@ -387,7 +387,7 @@ class Str extends \Illuminate\Support\Str
 
         array_walk(
             $invisibleCharCodes,
-            fn (&$charCode) => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
+            fn (&$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
         );
 
         return sprintf('/[%s]/iu', implode('', $invisibleCharCodes));
@@ -580,8 +580,8 @@ class Str extends \Illuminate\Support\Str
         $shortcodes = array_keys($reflectionMethod->invoke(null));
 
         self::$shortcodeEscapeMap = array_combine(
-            array_map(fn (string $shortcode) => ":$shortcode:", $shortcodes),
-            array_map(fn (string $shortcode) => "\\:$shortcode\\:", $shortcodes),
+            array_map(fn (string $shortcode): string => ":$shortcode:", $shortcodes),
+            array_map(fn (string $shortcode): string => "\\:$shortcode\\:", $shortcodes),
         );
 
         return self::$shortcodeEscapeMap;

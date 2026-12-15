@@ -76,7 +76,7 @@ trait Eagerloadable
      *                          or `false` if the result should be ignored (and not used anywhere else), or `null` if the result should be ignored for this handle,
      *                          but still used elsewhere.
      *
-     * @phpstan-return EagerLoadingMap|null|false
+     * @phpstan-return EagerLoadingMap|list<EagerLoadingMap>|null|false
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
@@ -124,30 +124,64 @@ trait Eagerloadable
             }
         }
 
-        // If there were any matching fields, find the first one that's actually included in
-        // at least one of the source elements' field layouts
+        // If there were any matching fields, get the maps of each one that's included in at least one of the
+        // source elements' field layouts
         if (! empty($fields)) {
+            $results = [];
+            $fieldIds = [];
+
             foreach ($fields as $field) {
-                if (! $field instanceof EagerLoadingFieldInterface) {
+                if (! $field instanceof EagerLoadingFieldInterface || isset($fieldIds[$field->id])) {
                     continue;
                 }
+
+                $fieldIds[$field->id] = true;
 
                 // filter out elements, if field is not part of its layout
                 // https://github.com/craftcms/cms/issues/12539
                 $fieldSourceElements = array_values(
-                    array_filter($sourceElements, function ($sourceElement) use ($field) {
+                    array_filter($sourceElements, function (ElementInterface $sourceElement) use ($field): bool {
                         $layoutField = $sourceElement->getFieldLayout()?->getFieldByHandle($field->handle);
 
                         return $layoutField && $layoutField->id === $field->id;
                     }),
                 );
 
-                if (! empty($fieldSourceElements)) {
-                    return $field->getEagerLoadingMap($fieldSourceElements);
+                if (empty($fieldSourceElements)) {
+                    continue;
+                }
+
+                $result = $field->getEagerLoadingMap($fieldSourceElements);
+
+                // Skipping this handle lets every field fetch its own value
+                if ($result === null) {
+                    return null;
+                }
+
+                if ($result !== false) {
+                    $results[] = $result;
                 }
             }
 
-            // None of the source elements include any of the matching fields
+            if (count($results) === 1) {
+                return $results[0];
+            }
+
+            if ($results !== []) {
+                // Each element has one layout, so the fields' source elements don't overlap
+                $maps = [];
+                foreach ($results as $result) {
+                    if (isset($result['map'])) {
+                        $maps[] = $result;
+                    } else {
+                        array_push($maps, ...$result);
+                    }
+                }
+
+                return $maps;
+            }
+
+            // None of the source elements include any of the matching fields, or none of them have a map
             return false;
         }
 
@@ -189,7 +223,7 @@ trait Eagerloadable
         $descendantStructureQuery = DB::table(Table::STRUCTUREELEMENTS);
 
         foreach ($elementStructureData as $elementStructureDatum) {
-            $descendantStructureQuery->orWhere(function (Builder $query) use ($children, $elementStructureDatum) {
+            $descendantStructureQuery->orWhere(function (Builder $query) use ($children, $elementStructureDatum): void {
                 $query->where('structureId', $elementStructureDatum['structureId'])
                     ->where('lft', '>', $elementStructureDatum['lft'])
                     ->where('rgt', '<', $elementStructureDatum['rgt'])
@@ -205,7 +239,7 @@ trait Eagerloadable
 
         $descendantStructureData = $descendantStructureQuery
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         // Map the elements to their descendants
         $map = [];
@@ -252,7 +286,7 @@ trait Eagerloadable
 
         // Build the ancestor condition & params
         foreach ($elementStructureData as $elementStructureDatum) {
-            $ancestorStructureQuery->orWhere(function (Builder $query) use ($elementStructureDatum, $parents) {
+            $ancestorStructureQuery->orWhere(function (Builder $query) use ($elementStructureDatum, $parents): void {
                 $query->where('structureId', $elementStructureDatum['structureId'])
                     ->where('lft', '<', $elementStructureDatum['lft'])
                     ->where('rgt', '>', $elementStructureDatum['rgt'])
@@ -268,7 +302,7 @@ trait Eagerloadable
 
         $ancestorStructureData = $ancestorStructureQuery
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         // Map the elements to their ancestors
         $map = [];
@@ -330,7 +364,7 @@ trait Eagerloadable
                 ->select(['structureId', 'elementId', 'lft', 'rgt'])
                 ->when($withLevel, fn (Builder $query) => $query->addSelect('level'))
                 ->get()
-                ->map(fn (object $data) => (array) $data)
+                ->map(fn (object $data): array => (array) $data)
                 ->all();
 
             array_push($data, ...$fetched);
@@ -387,7 +421,7 @@ trait Eagerloadable
     private static function _mapCurrentRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::ELEMENTS, 're')
             ->join(Table::REVISIONS.' as r', 'r.id', '=', 're.revisionId')
@@ -399,7 +433,7 @@ trait Eagerloadable
                 're.id as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => static::class,
@@ -417,7 +451,7 @@ trait Eagerloadable
     private static function _mapDrafts(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::DRAFTS, 'd')
             ->join(Table::ELEMENTS.' as e', 'e.draftId', '=', 'd.id')
@@ -427,7 +461,7 @@ trait Eagerloadable
                 'e.id as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => static::class,
@@ -445,7 +479,7 @@ trait Eagerloadable
     private static function _mapRevisions(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::REVISIONS, 'r')
             ->join(Table::ELEMENTS.' as e', 'e.revisionId', '=', 'r.id')
@@ -455,7 +489,7 @@ trait Eagerloadable
                 'e.id as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => static::class,
@@ -473,7 +507,7 @@ trait Eagerloadable
     private static function _mapDraftCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::ELEMENTS, 'e')
             ->join(Table::DRAFTS.' as d', 'd.id', '=', 'e.draftId')
@@ -484,7 +518,7 @@ trait Eagerloadable
                 'd.creatorId as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => User::class,
@@ -501,7 +535,7 @@ trait Eagerloadable
     private static function _mapRevisionCreators(array $sourceElements): array
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         $map = DB::table(Table::ELEMENTS, 'e')
             ->join(Table::REVISIONS.' as r', 'r.id', '=', 'e.revisionId')
@@ -512,7 +546,7 @@ trait Eagerloadable
                 'r.creatorId as target',
             ])
             ->get()
-            ->map(fn (object $data) => (array) $data);
+            ->map(fn (object $data): array => (array) $data);
 
         return [
             'elementType' => User::class,
@@ -582,6 +616,7 @@ trait Eagerloadable
         switch ($plan->handle) {
             case 'parent':
                 $this->_parent = $elements[0] ?? false;
+                $this->_parentSiteId = $this->siteId;
                 break;
             case 'currentRevision':
                 $this->currentRevision = $elements[0] ?? false;

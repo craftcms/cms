@@ -38,8 +38,8 @@ class ComposerInstallCommand extends Command
         $output = '';
 
         try {
-            spin(function () use ($composer, &$output) {
-                $composer->install(callback: function ($type, $buffer) use (&$output) {
+            spin(function () use ($composer, &$output): void {
+                $composer->install(callback: function ($type, $buffer) use (&$output): void {
                     $output .= $buffer;
                 });
 

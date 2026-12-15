@@ -122,7 +122,7 @@ class Entry extends Query
                 'description' => sprintf('Entries within the “%s” section.', $section->name),
                 'type' => Type::listOf($unionType),
                 // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo) => EntryResolver::resolve(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
+                'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed => EntryResolver::resolve(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
             ];
 
             if ($section->type === SectionType::Single) {
@@ -133,7 +133,7 @@ class Entry extends Query
                     'description' => sprintf('Single entry within the “%s” section.', $section->name),
                     'type' => $unionType,
                     // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                    'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo) => EntryResolver::resolveOne(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
+                    'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed => EntryResolver::resolveOne(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
                 ];
             }
         }
@@ -191,7 +191,7 @@ class Entry extends Query
                     'description' => sprintf('Entries within the “%s” %s field.', $field->name, $field::displayName()),
                     'type' => Type::listOf(GqlHelper::getUnionType("{$field->handle}FieldEntryUnion", $entryTypeGqlTypesInField)),
                     // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                    'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo) => EntryResolver::resolve(null, $arguments + ['field' => $field->handle], $context, $resolveInfo),
+                    'resolve' => fn ($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed => EntryResolver::resolve(null, $arguments + ['field' => $field->handle], $context, $resolveInfo),
                 ];
             }
 

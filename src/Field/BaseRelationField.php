@@ -13,6 +13,7 @@ use CraftCms\Cms\Cp\Html\ElementHtml;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\ElementRelationParamFilter;
 use CraftCms\Cms\Database\Expressions\FixedOrderExpression;
+use CraftCms\Cms\Database\Expressions\JsonContains;
 use CraftCms\Cms\Database\Expressions\OrderByPlaceholderExpression;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
@@ -162,22 +163,23 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 // look at the JSON values rather than the `relations` table data
                 // (see https://github.com/craftcms/cms/issues/17290 + https://github.com/craftcms/cms/pull/18092)
                 if (in_array($emptyParam, [':notempty:', 'not :empty:'])) {
-                    $query->orWhere(function (Builder $query) use ($instances) {
+                    $query->orWhere(function (Builder $query) use ($instances): void {
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
-                            $query->orWhere(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
+                            $query->orWhere(function (Builder $query) use ($valueSql): void {
+                                // Laravel’s MySQL grammar mistakes a JSON extraction in a null check for a JSON path, so compile it as raw SQL
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is not null')
                                     ->whereNot($valueSql, '[]');
                             });
                         }
                     });
                 } else {
-                    $query->orWhere(function (Builder $query) use ($instances) {
+                    $query->orWhere(function (Builder $query) use ($instances): void {
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
-                            $query->where(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
-                                    ->whereNot($valueSql, '[]');
+                            $query->where(function (Builder $query) use ($valueSql): void {
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is null')
+                                    ->orWhere($valueSql, '[]');
                             });
                         }
                     });
@@ -192,16 +194,115 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         if (! empty($value)) {
             $siteId = $elementQuery instanceof ElementQuery ? $elementQuery->siteId : null;
 
-            $filter = new ElementRelationParamFilter(fields: [
-                $field->handle => $field,
-            ]);
+            // The relations table only knows the field, not which instance holds each target,
+            // so layouts with multiple instances check the JSON values as well, as RelationalFieldConditionRule does
+            $multiInstances = array_filter($instances, fn (self $instance): bool => self::isQueryConditionFieldMultiInstance([$instance]));
+            $singleInstances = array_diff_key($instances, $multiInstances);
 
-            $relationCriteria = [
-                'targetElement' => $value,
-                'field' => $field->handle,
-            ];
+            // Relations from layouts outside the queried ones may come from other instances of the field
+            $singleLayoutIds = array_map(fn (self $instance): ?int => $instance->layoutElement?->getLayout()->id, $singleInstances);
+            $otherLayoutIds = [];
+            if ($singleInstances !== [] && ! in_array(null, $singleLayoutIds, true)) {
+                foreach (app(Fields::class)->findFieldUsages($field) as $layout) {
+                    if (! in_array($layout->id, $singleLayoutIds, true)) {
+                        $otherLayoutIds[] = $layout->id;
+                    }
+                }
+            }
 
-            $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null);
+            if ($multiInstances === [] && $otherLayoutIds === []) {
+                $filter = new ElementRelationParamFilter(fields: [
+                    $field->handle => $field,
+                ]);
+
+                $relationCriteria = [
+                    'targetElement' => $value,
+                    'field' => $field->handle,
+                ];
+
+                $query->orWhere(fn (Builder $query): bool => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
+
+                return;
+            }
+
+            $criteria = ElementRelationParamFilter::normalizeRelatedToCriteria(['targetElement' => $value], $siteId !== '*' ? $siteId : null);
+            $glue = array_shift($criteria['targetElement']);
+            $targetIds = [];
+
+            foreach ($criteria['targetElement'] as $target) {
+                if (is_numeric($target)) {
+                    $targetIds[] = (int) $target;
+                } elseif ($target instanceof ElementInterface) {
+                    // Unsaved elements have no ID, and match nothing
+                    $targetIds[] = $target->getCanonicalId();
+                } elseif ($target instanceof ElementQueryInterface) {
+                    array_push($targetIds, ...$target->ids());
+                }
+            }
+
+            if ($targetIds === []) {
+                $targetIds = [null];
+            }
+
+            // Looks up the relations of the given layouts through the relations table indexes
+            $relationsCondition = function (Builder $query, ?array $layoutIds) use ($field, $criteria, $glue, $targetIds): void {
+                foreach ($glue === 'and' ? array_map(fn (?int $id): array => [$id], $targetIds) : [$targetIds] as $ids) {
+                    $ids = array_values(array_filter($ids, fn (?int $id): bool => $id !== null));
+                    if ($ids === []) {
+                        $query->whereRaw('0 = 1');
+
+                        continue;
+                    }
+
+                    $subQuery = DB::table(Table::RELATIONS, 'relations')
+                        ->select('relations.sourceId')
+                        ->where('relations.fieldId', $field->id)
+                        ->whereIn('relations.targetId', $ids);
+
+                    if ($criteria['sourceSite']) {
+                        $subQuery->where(function (Builder $query) use ($criteria): void {
+                            $query->whereNull('relations.sourceSiteId')
+                                ->orWhereIn('relations.sourceSiteId', Arr::wrap($criteria['sourceSite']));
+                        });
+                    }
+
+                    if ($layoutIds !== null) {
+                        $subQuery
+                            ->join(Table::ELEMENTS.' as sources', 'sources.id', '=', 'relations.sourceId')
+                            ->whereIn('sources.fieldLayoutId', $layoutIds);
+                    }
+
+                    $query->whereIn('elements.id', $subQuery);
+                }
+            };
+
+            $query->orWhere(function (Builder $query) use ($multiInstances, $singleInstances, $singleLayoutIds, $otherLayoutIds, $glue, $targetIds, $relationsCondition): void {
+                if ($multiInstances !== []) {
+                    // The relations table narrows the elements down through its indexes,
+                    // and the JSON values tell which instance holds each target
+                    $query->orWhere(function (Builder $query) use ($multiInstances, $glue, $targetIds, $relationsCondition): void {
+                        $relationsCondition($query, null);
+                        $query->where(function (Builder $query) use ($multiInstances, $glue, $targetIds): void {
+                            foreach ($multiInstances as $instance) {
+                                $valueSql = $instance->getValueSql();
+                                $query->orWhere(function (Builder $query) use ($valueSql, $glue, $targetIds): void {
+                                    foreach ($targetIds as $targetId) {
+                                        match (true) {
+                                            $targetId === null => $query->whereRaw('0 = 1', [], $glue),
+                                            is_string($valueSql) => $query->whereJsonContains($valueSql, $targetId, $glue),
+                                            default => $query->where(new JsonContains($valueSql, $targetId), boolean: $glue),
+                                        };
+                                    }
+                                });
+                            }
+                        });
+                    });
+                }
+
+                if ($singleInstances !== []) {
+                    $query->orWhere(fn (Builder $query) => $relationsCondition($query, $otherLayoutIds !== [] ? array_values($singleLayoutIds) : null));
+                }
+            });
         }
     }
 
@@ -212,7 +313,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     {
         foreach ($instances as $instance) {
             // See if this instance is used multiple times within its field layout
-            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn (BaseField $field) => (
+            $allInstances = $instance->layoutElement?->getLayout()->getFields(fn (BaseField $field): bool => (
                 $field instanceof CustomField &&
                 $field->getFieldUid() === $instance->uid
             ));
@@ -245,7 +346,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->whereColumn("relations_$ns.sourceId", 'elements.id')
             ->where("relations_$ns.fieldId", $field->id)
             ->whereNull("elements_$ns.dateDeleted")
-            ->where(function (Builder $query) use ($ns) {
+            ->where(function (Builder $query) use ($ns): void {
                 $query->whereNull("relations_$ns.sourceSiteId")
                     ->orWhereColumn("relations_$ns.sourceSiteId", 'elements_sites.siteId');
             });
@@ -287,6 +388,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->thumbSize($this->thumbSize)
             ->maintainHierarchy($this->maintainHierarchy)
             ->branchLimit($this->branchLimit)
+            ->prevalidate($this->validateRelatedElements)
             ->search($searchCriteria, $searchCriteria !== null ? $this->targetSiteId($context->element) : null)
             ->disabledElementIds($this->disabledElementIds($context->element))
             // Which elements can be selected can depend on the field’s settings, such as its selectable element
@@ -1043,6 +1145,23 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     }
 
     /**
+     * Drops the errors {@see validateRelatedElements()} copied from invalid related elements, keyed
+     * `handle[index].attribute`. The field's own error already tells the user to edit them, and their editors show
+     * the details, so the error summary leaves them out too.
+     */
+    #[Override]
+    public function uiErrors(ElementInterface $element, array $errors): array
+    {
+        $prefix = "{$this->handle}[";
+
+        return array_filter(
+            $errors,
+            fn (string|int $key): bool => ! str_starts_with((string) $key, $prefix),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
      * Validates the related elements.
      *
      * @param  ElementQueryInterface|ElementCollection<int, ElementInterface>  $value
@@ -1175,7 +1294,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
             $relationsAlias = sprintf('relations_%s', Str::random(10));
 
-            $query->beforeQuery(function (ElementQuery $elementQuery) use ($element, $relationsAlias) {
+            $query->beforeQuery(function (ElementQuery $elementQuery) use ($element, $relationsAlias): void {
                 // Make these changes directly on the prepared queries, so `sortOrder` doesn't ever make it into
                 // the criteria. Otherwise, if the query ends up A) getting executed normally, then B) getting
                 // eager-loaded with eagerly(), the `orderBy` value referencing the join table will get applied
@@ -1184,11 +1303,11 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
                 $query->join(
                     Table::RELATIONS." as $relationsAlias",
-                    function (JoinClause $join) use ($element, $relationsAlias) {
+                    function (JoinClause $join) use ($element, $relationsAlias): void {
                         $join->whereColumn("$relationsAlias.targetId", 'elements.id')
                             ->where("$relationsAlias.sourceId", $element->id)
                             ->where("$relationsAlias.fieldId", $this->id)
-                            ->where(function (JoinClause $join) use ($element, $relationsAlias) {
+                            ->where(function (JoinClause $join) use ($element, $relationsAlias): void {
                                 $join->whereNull("$relationsAlias.sourceSiteId")
                                     ->orWhere("$relationsAlias.sourceSiteId", $element->siteId);
                             });
@@ -1235,8 +1354,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         // Get all the instances of this field
         /** @var Collection<int, CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
-            ->filter(fn (CustomField $layoutElement) => $layoutElement->getField()->id === $this->id)
-            ->sortBy(fn (CustomField $layoutElement) => $layoutElement->dateAdded);
+            ->filter(fn (CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
+            ->sortBy(fn (CustomField $layoutElement): ?\DateTimeInterface => $layoutElement->dateAdded);
 
         // Only fetch DB relations if this is the first instance
         // (Compare handles here rather than UUIDs, since the UUID will change
@@ -1266,7 +1385,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             // Enforce the “Maintain hierarchy” and “Branch Limit” settings
             $value = $this->normalizeValueForInput($value, $element);
 
-            return array_map(fn (ElementInterface $element) => $element->id, $value);
+            return array_map(fn (ElementInterface $element): ?int => $element->id, $value);
         }
 
         /** @var ElementQueryInterface|ElementCollection<int, ElementInterface> $value */
@@ -1371,7 +1490,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         }
 
         if ($this->maintainHierarchy) {
-            $initialValue = array_map(fn (ElementInterface $element) => $element->id, $value);
+            $initialValue = array_map(fn (ElementInterface $element): ?int => $element->id, $value);
             // Fill in any gaps
             app(Structures::class)->fillGapsInElements($value);
             // Enforce the branch limit
@@ -1417,7 +1536,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             $rawValue = $element->getCustomFieldRawValue($this->handle);
             if (is_array($rawValue)) {
                 $ids = array_flip($rawValue);
-                $value = $value->filter(fn (ElementInterface $element) => isset($ids[$element->id]));
+                $value = $value->filter(fn (ElementInterface $element): bool => isset($ids[$element->id]));
             }
         }
 
@@ -1469,7 +1588,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      * @return array{
      *     elementType:class-string<ElementInterface>,
      *     map:list<array{source:int, target:int}>,
-     *     criteria:array{siteId?:int, orderBy?:array{'structureelements.lft':int}},
+     *     criteria:array{siteId:int, orderBy?:string},
      * }|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -1508,22 +1627,15 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 )
                 ->orderBy('sortOrder')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             array_push($map, ...$missingMappingsQuery);
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Sites::isMultiSite()) {
-            try {
-                $criteria['siteId'] = Sites::getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Log::warning($exception->getMessage(), [__METHOD__]);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = 'structureelements.lft';
@@ -1604,7 +1716,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         // $value will be an element query and its $id will be set if we're saving new relations
         if ($value instanceof ElementCollection) {
-            $targetIds = $value->map(fn (ElementInterface $element) => $element->id)->all();
+            $targetIds = $value->map(fn (ElementInterface $element): ?int => $element->id)->all();
         } elseif (
             is_array($value->id) &&
             Arr::isNumeric($value->id)
@@ -1647,7 +1759,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 app(Structures::class)->applyBranchLimitToElements($structureElements, $this->branchLimit);
             }
 
-            $targetIds = array_map(fn (ElementInterface $element) => $element->id, $structureElements);
+            $targetIds = array_map(fn (ElementInterface $element): ?int => $element->id, $structureElements);
         }
 
         return $targetIds;
@@ -1665,13 +1777,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 // Mark the field as dirty across all of the element’s sites
                 // (this is a little hacky but there’s not really a non-hacky alternative unfortunately.)
                 $siteIds = array_map(
-                    fn (array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo): int => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($element),
                 );
-                $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
+                $siteIds = Arr::where($siteIds, fn ($siteId): bool => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
-                    $timestamp = now();
+                    $timestamp = Query::prepareDateForDb(now());
 
                     foreach ($siteIds as $siteId) {
                         DB::table(Table::CHANGEDFIELDS)
@@ -1700,7 +1812,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     public function getSourceOptions(): array
     {
         return Collection::make($this->availableSources())
-            ->map(fn ($s) => [
+            ->map(fn ($s): array => [
                 'label' => $s['label'] ?? '',
                 'value' => $s['key'],
                 'data' => [

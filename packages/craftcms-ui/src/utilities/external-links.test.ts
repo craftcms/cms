@@ -5,17 +5,13 @@ import {
   openExternalLinksInNewTabs,
 } from './external-links';
 import {setTranslations} from './translate';
+import {mutate} from '../../test/mutations';
 
 const here = `${location.protocol}//${location.host}`;
 
 function render(html: string): HTMLAnchorElement {
   document.body.innerHTML = html;
   return document.querySelector('a')!;
-}
-
-/** Waits for a MutationObserver's callback. */
-function observed(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve));
 }
 
 afterEach(() => {
@@ -123,9 +119,10 @@ describe('openExternalLinksInNewTabs', () => {
 describe('observeExternalLinks', () => {
   it('opens links added later in a new tab', async () => {
     const stop = observeExternalLinks(document.body);
-    document.body.innerHTML =
-      '<div><p>See <a href="https://craftcms.com/">Craft CMS</a></p></div>';
-    await observed();
+    await mutate(document.body, () => {
+      document.body.innerHTML =
+        '<div><p>See <a href="https://craftcms.com/">Craft CMS</a></p></div>';
+    });
     stop();
 
     const link = document.querySelector('a')!;
@@ -136,10 +133,10 @@ describe('observeExternalLinks', () => {
   it('puts the cue back when the link’s text is rewritten', async () => {
     const link = render('<a href="https://craftcms.com/">Craft CMS</a>');
     const stop = observeExternalLinks(document.body);
-    await observed();
 
-    link.textContent = 'Craft';
-    await observed();
+    await mutate(document.body, () => {
+      link.textContent = 'Craft';
+    });
     stop();
 
     expect(link.textContent).toBe('CraftOpens in a new window');
@@ -148,10 +145,8 @@ describe('observeExternalLinks', () => {
   it('puts a link back when it no longer leads off-site', async () => {
     const link = render('<a href="https://craftcms.com/">Craft CMS</a>');
     const stop = observeExternalLinks(document.body);
-    await observed();
 
-    link.setAttribute('href', '/admin');
-    await observed();
+    await mutate(document.body, () => link.setAttribute('href', '/admin'));
     stop();
 
     expect(link.hasAttribute('target')).toBe(false);
@@ -161,10 +156,10 @@ describe('observeExternalLinks', () => {
   it('opens a link in a new tab once it leads off-site', async () => {
     const link = render('<a href="/admin">Craft CMS</a>');
     const stop = observeExternalLinks(document.body);
-    await observed();
 
-    link.setAttribute('href', 'https://craftcms.com/');
-    await observed();
+    await mutate(document.body, () => {
+      link.setAttribute('href', 'https://craftcms.com/');
+    });
     stop();
 
     expect(link.getAttribute('target')).toBe('_blank');

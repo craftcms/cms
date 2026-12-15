@@ -200,12 +200,17 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         'fieldValue',
         'fieldValues',
         'firstSave',
+        'from',
+        'groupBy',
         'hardDelete',
         'hasMethods',
+        'having',
         'icon',
         'id',
+        'indexBy',
         'isNewForSite',
         'isProvisionalDraft',
+        'join',
         'language',
         'level',
         'lft',
@@ -217,6 +222,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         'next',
         'nextSibling',
         'owner',
+        'params',
         'parent',
         'parents',
         'prev',
@@ -236,6 +242,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         'scenario',
         'searchKeywords',
         'searchScore',
+        'select',
+        'selectOption',
         'siblings',
         'site',
         'siteId',
@@ -248,11 +256,13 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         'title',
         'trashed',
         'uid',
+        'union',
         'updatingFromDerivative',
         'uri',
         'url',
         'viewMode',
         'where',
+        'withQueries',
     ];
 
     /**
@@ -434,8 +444,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     protected static function valueSql(array $instances, ?string $key = null): string|Expression|null
     {
         $valuesSql = array_filter(
-            array_map(fn (self $field) => $field->getValueSql($key), $instances),
-            fn (string|Expression|null $valueSql) => $valueSql !== null,
+            array_map(fn (self $field): string|Expression|null => $field->getValueSql($key), $instances),
+            fn (string|Expression|null $valueSql): bool => $valueSql !== null,
         );
 
         if (empty($valuesSql)) {
@@ -900,7 +910,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         if ($this instanceof RelationalFieldInterface) {
             // find the outgoing field's relations that would collide with the persisting field's relations
             $conflictingIds = DB::table(Table::RELATIONS.' as outgoing')
-                ->join(Table::RELATIONS.' as persisting', function ($join) {
+                ->join(Table::RELATIONS.' as persisting', function ($join): void {
                     $join->on('persisting.sourceId', '=', 'outgoing.sourceId')
                         ->where(fn ($join) => $join
                             ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')
@@ -1074,6 +1084,9 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
                 [$precision, $scale] = Query::parseColumnPrecisionAndScale($dbType) ?? [null, null];
                 if ($precision !== null && $scale !== null) {
                     $castType .= "($precision,$scale)";
+                } elseif ($db->isMysql()) {
+                    // MySQL’s DECIMAL defaults to DECIMAL(10,0), which rounds values to integers
+                    $castType .= '(65,30)';
                 }
             }
 

@@ -248,7 +248,7 @@ class NestedElementManager extends Component
         /** @var Site[] $allSites */
         $allSites = Sites::getAllSites()->keyBy('id')->all();
         $ownerSiteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($owner),
         );
         $siteIds = [];
@@ -1004,7 +1004,7 @@ class NestedElementManager extends Component
                 )
             ) {
                 $ownerSiteIds = array_map(
-                    fn (array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo): int => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($owner),
                 );
                 $fieldSiteIds = $this->getSupportedSiteIds($owner);
@@ -1141,7 +1141,7 @@ class NestedElementManager extends Component
         }
 
         $elements = $elements
-            ->filter(fn (ElementInterface $element) => isset($element->id))
+            ->filter(fn (ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 
@@ -1297,7 +1297,7 @@ class NestedElementManager extends Component
 
         if ($checkOtherSites && $this->propagationMethod !== PropagationMethod::All) {
             $targetSiteIds = array_map(
-                fn (array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo): int => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($target),
             );
             $fieldSiteIds = $this->getSupportedSiteIds($target);
@@ -1384,7 +1384,7 @@ class NestedElementManager extends Component
     private function createRevisions(ElementInterface $canonical, ElementInterface $revision): void
     {
         $siteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($canonical),
         );
 
@@ -1534,11 +1534,23 @@ class NestedElementManager extends Component
                     } elseif (
                         ! $derivativeElement->trashed &&
                         $derivativeElement::trackChanges() &&
-                        ElementHelper::isOutdated($derivativeElement)
+                        ElementHelper::needsMergeBeforePublishing($derivativeElement)
                     ) {
                         Elements::mergeCanonicalChanges($derivativeElement);
                     }
-                } elseif (! $canonicalElement->trashed && $canonicalElement->dateCreated > $owner->dateCreated) {
+                } elseif (
+                    ! $canonicalElement->trashed &&
+                    (
+                        $canonicalElement->dateCreated > $owner->dateCreated ||
+                        // Dates are stored to the second, so for a tie, compare the IDs. The draft got its ID when it
+                        // was created, so a higher ID means the element was added after that. Otherwise, the draft
+                        // removed it.
+                        (
+                            $canonicalElement->dateCreated == $owner->dateCreated &&
+                            $canonicalElement->id > $owner->id
+                        )
+                    )
+                ) {
                     // This is a new nested element, so duplicate its ownership into the derivative
                     DB::table(Table::ELEMENTS_OWNERS)->upsert(
                         values: [

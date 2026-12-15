@@ -13,16 +13,19 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Http\Controllers\Elements\ElementDraftsController;
 use CraftCms\Cms\Http\Controllers\Settings\WorkflowsController;
 use CraftCms\Cms\Http\Controllers\Workflows\UserReviewController;
 use CraftCms\Cms\Http\Controllers\Workflows\WorkflowTransitionsController;
 use CraftCms\Cms\Http\Requests\ActivityCommentRequest;
 use CraftCms\Cms\Http\ViewModels\WorkflowEditViewModel;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
@@ -47,8 +50,11 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewDecision;
 use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
 use CraftCms\Cms\Workflow\WorkflowStageTypes;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -405,7 +411,8 @@ it('fails on a change request and restores the current stage when review is requ
         'stage' => $stage->uid,
     ]), elementIdentity($this->entry, $this->draft))
         ->assertUnprocessable()
-        ->assertJsonPath('message', 'This stage cannot be requested again.');
+        ->assertJsonPath('message', 'This stage cannot be requested again.')
+        ->assertJsonPath('errors.workflow.0', 'This stage cannot be requested again.');
 
     $this->flushSession();
     actingAs($this->author);
@@ -616,6 +623,31 @@ it('reopens an approved draft as soon as its final-stage reviewer starts editing
         ->and($this->workflows->reviewData($this->draft, $this->author)->canApply)->toBeFalse();
 });
 
+it('lets a reviewer save a draft after its creator is trashed', function () {
+    $reviewer = $this->reviewers[0];
+    $workflow = workflowFor($this->entry, [userReviewStage('Review', reviewerGroup([$reviewer]))]);
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+    $run = reviewStageAs($this->workflows, $reviewer, $run, $workflow->stages->sole(), UserReviewDecision::Approved);
+    expect($run->status)->toBe(WorkflowStatus::Approved);
+
+    actingAs($reviewer);
+    expect(Elements::deleteElement($this->author))->toBeTrue();
+    $response = postJson(action([ElementDraftsController::class, 'store']), [
+        'elementType' => Entry::class,
+        'draftId' => $this->draft->draftId,
+        'siteId' => $this->draft->siteId,
+        'title' => 'Edited by reviewer',
+    ]);
+
+    $draft = Entry::find()->draftId($this->draft->draftId)->status(null)->one();
+    expect($draft->title)->toBe('Edited by reviewer')
+        ->and($draft->draftCreatorId)->toBe($this->author->id)
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+    $response->assertOk()->assertJson(['creator' => null], strict: true);
+    expect($draft->getDraftCreator())->toBeNull()
+        ->and($draft->getDraftCreator())->toBeNull();
+});
+
 it('holds the current stage for a reviewer who edits it without having approved it', function () {
     $workflow = workflowFor($this->entry, [
         userReviewStage('Copy review', reviewerGroup([$this->reviewers[0], $this->reviewers[1]])),
@@ -803,12 +835,52 @@ it('resets an approved run when its workflow assignment changes', function () {
         ->toContain('The review for “Reviewed title” was reset because its workflow changed.');
 });
 
+it('invalidates runs only when the project config changes their workflow', function () {
+    $groups = [reviewerGroup([$this->reviewers[0]]), reviewerGroup([$this->reviewers[1]])];
+    $stage = [...userReviewStageForGroups('Review', $groups), 'uid' => Str::uuid7()->toString()];
+    $workflow = new Workflow(['name' => 'Editorial workflow', 'stages' => [$stage]]);
+    $this->workflows->saveWorkflow($workflow);
+    assignWorkflow($this->entry, Workflow::findByUid($workflow->uid));
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+
+    // MySQL and PostgreSQL return JSON object keys ordered by length, then alphabetically.
+    DB::table(Table::WORKFLOWS)->where('uid', $workflow->uid)->update(['stages' => Json::encode([[
+        ...$stage,
+        'settings' => [
+            'userGroups' => $stage['settings']['userGroups'],
+            'approvalMode' => $stage['settings']['approvalMode'],
+            'approvalsRequired' => $stage['settings']['approvalsRequired'],
+        ],
+    ]])]);
+    app(ProjectConfig::class)->regenerateExternalConfig();
+
+    expect(Artisan::call('craft:project-config:apply', ['--force' => true]))->toBe(0)
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+
+    $stage['settings']['userGroups'] = array_reverse($stage['settings']['userGroups']);
+    $this->workflows->saveWorkflow(new Workflow(['uid' => $workflow->uid, 'name' => 'Editorial workflow', 'stages' => [$stage]]));
+
+    expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
+});
+
 it('reloads the draft after locking it for review submission', function () {
     workflowFor($this->entry, [automatedStage('Review', 'pending')]);
     DB::table(Table::DRAFTS)->where('id', $this->draft->draftId)->update(['provisional' => true]);
 
     expect(fn () => submitAs($this->workflows, $this->draft, $this->author))
         ->toThrow(WorkflowException::class, 'Only saved named drafts');
+});
+
+it('takes the canonical element’s lock before reading the workflow to apply a draft', function () {
+    $group = reviewerGroup([$this->reviewers[0]]);
+    workflowFor($this->entry, [userReviewStage('Review', $group)]);
+    expect(Cache::lock("element:{$this->entry->id}", 15, 'other-process')->get())->toBeTrue();
+    $called = false;
+
+    expect(fn () => $this->workflows->withApplicationLock($this->draft, null, null, function () use (&$called): void {
+        $called = true;
+    }))->toThrow(LockTimeoutException::class)
+        ->and($called)->toBeFalse();
 });
 
 it('does not submit disabled drafts for review', function () {

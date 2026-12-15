@@ -16,7 +16,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class JqueryUiAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\JqueryUiAsset::class);
     }

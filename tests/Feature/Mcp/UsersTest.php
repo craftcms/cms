@@ -14,8 +14,8 @@ beforeEach(function (): void {
     $key = passportKey();
     config()->set('passport.public_key', openssl_pkey_get_details($key)['key']);
 
-    $this->call = function (User $actor, string $tool, array $arguments): TestResponse {
-        Passport::actingAs($actor, ['mcp:write'], 'craft-mcp');
+    $this->call = function (User $actor, string $tool, array $arguments, array $scopes = ['mcp:write']): TestResponse {
+        Passport::actingAs($actor, $scopes, 'craft-mcp');
 
         return McpRequest::send($this, 'tools/call', ['name' => $tool, 'arguments' => $arguments])->assertOk();
     };
@@ -44,7 +44,7 @@ it('only lets admins set a user’s photo ID', function (): void {
     ($this->call)($admin, 'elements_create', [
         'type' => 'users',
         'attributes' => ['username' => 'mcp-photo-admin', 'email' => 'mcp-photo-admin@example.com', 'photoId' => null],
-    ])
+    ], ['mcp:admin'])
         ->assertJsonPath('result.isError', false)
         ->assertJsonPath('result.structuredContent.element.photoId', null);
 });

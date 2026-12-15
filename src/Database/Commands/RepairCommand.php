@@ -62,7 +62,7 @@ class RepairCommand extends Command
         foreach ($this->tableNames($connection) as $tableName) {
             $this->components->task(
                 "Repairing `$tableName`",
-                function () use ($connection, $sql, $tableName) {
+                function () use ($connection, $sql, $tableName): void {
                     $wrappedTable = $connection->getSchemaGrammar()->wrapTable($tableName);
                     $connection->statement(sprintf($sql, $wrappedTable));
                 }

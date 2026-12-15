@@ -97,7 +97,7 @@ readonly class ProjectConfigController
 
         Storage::disk('craft-tmp')->delete($filename);
 
-        return response()->streamDownload(function () use ($contents) {
+        return response()->streamDownload(function () use ($contents): void {
             echo $contents;
         }, 'project.zip', [
             'content-type' => 'application/zip',

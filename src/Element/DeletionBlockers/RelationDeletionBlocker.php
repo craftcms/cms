@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\DeletionBlockers;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Element\DeletionBlockers\Contracts\ReplaceableDeletionBlockerInterface;
 use CraftCms\Cms\Element\ElementCollection;
+use CraftCms\Cms\Element\Jobs\ReplaceRelations;
 use CraftCms\Cms\Support\Html;
 
 use function CraftCms\Cms\t;
@@ -13,7 +15,7 @@ use function CraftCms\Cms\t;
 /**
  * @since 6.0.0
  */
-class RelationDeletionBlocker extends BaseDeletionBlocker
+class RelationDeletionBlocker extends BaseDeletionBlocker implements ReplaceableDeletionBlockerInterface
 {
     /**
      * @var array<string, mixed>
@@ -52,16 +54,10 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
         return $this->relationCount !== 0;
     }
 
-    /**
-     * Returns the element type that relates to the elements being deleted.
-     *
-     * @return class-string<ElementInterface>
-     *
-     * @since 6.0.0
-     */
-    public function getSourceElementType(): string
+    /** @return list<ReplaceRelations> */
+    public function getReplacementJobs(ElementInterface $replacement): array
     {
-        return $this->sourceElementType;
+        return [ReplaceRelations::create($this->sourceElementType, $this->elements->first()::class, $this->elements->ids()->all(), $replacement->id)];
     }
 
     public function getSummary(): string
@@ -110,7 +106,7 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
                     $targetIds,
                     $hardDelete,
                     $sourceElementType,
-                ) => <<<JS
+                ): string => <<<JS
 new Craft.CpModal('delete-elements/replace-relations-modal', {
   title: $title,
   params: {
@@ -139,7 +135,7 @@ JS, [
                 'label' => t('Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn ($message) => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn ($message): string => "resolve($message);", [
                     t('The {numRelations, plural, =1{relation} other {relations}} will be removed once the {numTargets, plural, =1{{targetTypeSingular} is} other{{targetTypePlural} are}} deleted.', [
                         'targetTypeSingular' => $targetElementType::lowerDisplayName(),
                         'targetTypePlural' => $targetElementType::pluralLowerDisplayName(),

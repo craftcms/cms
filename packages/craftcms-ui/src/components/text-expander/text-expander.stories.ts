@@ -1,6 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import {expect, waitFor} from 'storybook/test';
 import {html} from 'lit';
 import {ref} from 'lit/directives/ref.js';
@@ -36,21 +35,15 @@ const triggers: TextExpanderTriggers = [
 ];
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `text-expander.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `text-expander.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} = getStorybookHelpers<CraftTextExpander>(
-  'craft-text-expander'
-);
-
-type CraftTextExpanderArgs = CraftTextExpander & typeof args;
+type CraftTextExpanderArgs = Partial<CraftTextExpander>;
 
 const meta = {
   title: 'Components/Text Expander',
   component: 'craft-text-expander',
-  args,
-  argTypes,
   parameters: {layout: 'centered'},
 } satisfies Meta<CraftTextExpanderArgs>;
 

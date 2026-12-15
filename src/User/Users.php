@@ -29,6 +29,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Assets as AssetsService;
 use CraftCms\Cms\Support\Facades\Folders;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserGroups;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\File;
@@ -61,6 +62,7 @@ use CraftCms\Cms\User\Events\UserUnlocking;
 use CraftCms\Cms\User\Events\UserUnsuspended;
 use CraftCms\Cms\User\Events\UserUnsuspending;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\Notifications\AccountLockedNotification;
 use CraftCms\Cms\User\Notifications\ActivationNotification;
 use CraftCms\Cms\User\Validation\UserRules;
 use DateTimeInterface;
@@ -165,7 +167,7 @@ class Users
                 'users.passwordResetRequired as passwordResetRequired',
             ])
             ->status(null)
-            ->where(function (Builder $query) use ($usernameOrEmail) {
+            ->where(function (Builder $query) use ($usernameOrEmail): void {
                 $query->where(new Lower('username'), mb_strtolower($usernameOrEmail))
                     ->orWhere(new Lower('email'), mb_strtolower($usernameOrEmail));
             })
@@ -279,6 +281,32 @@ class Users
     public function sendActivationEmail(User $user, ?string $recipient = null): bool
     {
         $user->notify(new ActivationNotification($this->setVerificationCodeOnUser($user), $user, $recipient));
+
+        return true;
+    }
+
+    /**
+     * Sends an email to a user letting them know their account has been locked.
+     *
+     * Users with control panel access get a link to its Forgot Password form. Other users get a link to the
+     * `setPasswordRequestPath` page, if it’s set.
+     *
+     * @param  User  $user  The locked user
+     * @return bool Whether the email was sent successfully.
+     */
+    public function sendAccountLockedEmail(User $user): bool
+    {
+        $siteId = $this->userSiteId($user);
+
+        if ($user->can('accessCp')) {
+            $url = $this->userUrl($user, CpAuthPath::Login->value, true, ['resetPassword' => 1]);
+        } else {
+            $siteHandle = $siteId !== null ? Sites::getSiteById($siteId)?->handle : null;
+            $path = Cms::config()->routing->getSetPasswordRequestPath($siteHandle);
+            $url = $path !== null ? $this->userUrl($user, $path, false) : null;
+        }
+
+        $user->notify(new AccountLockedNotification($url, $siteId ?? Sites::getCurrentSite()->id));
 
         return true;
     }
@@ -640,6 +668,17 @@ class Users
         $this->applyUserChanges($user, $changes);
 
         if (! $alreadyLocked && $user->locked) {
+            // Not worth sending if they'll be unlocked in a couple minutes anyway
+            $cooldownDuration = (int) Cms::config()->security->cooldownDuration;
+
+            if (! $cooldownDuration || $cooldownDuration >= 120) {
+                try {
+                    $this->sendAccountLockedEmail($user);
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+
             event(new UserLocked($user));
         }
 
@@ -668,7 +707,7 @@ class Users
         $this->validateUserChanges($user, $changes);
         $changes += $this->emailVerificationChanges($user);
 
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $indexAttributesChanged = DB::transaction(fn (): bool => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         event(new UserActivated($user));
@@ -809,7 +848,7 @@ class Users
     {
         $userModel = UserModel::findOrFail($user->id);
         $changes = $transition->changes($userModel);
-        $indexAttributesChanged = DB::transaction(fn () => $this->saveUserChanges($user, $userModel, $changes));
+        $indexAttributesChanged = DB::transaction(fn (): bool => $this->saveUserChanges($user, $userModel, $changes));
         $this->applyUserChanges($user, $changes);
 
         return $indexAttributesChanged;
@@ -908,7 +947,7 @@ class Users
      */
     public function destroyOtherSessions(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user): void {
             $userModel = UserModel::findOrFail($user->id);
             $userModel->setRememberToken(Str::random(60));
             $userModel->save();
@@ -926,7 +965,7 @@ class Users
 
     public function invalidateUserSessions(User $user): void
     {
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user): void {
             $userModel = UserModel::findOrFail($user->id);
             $userModel->setRememberToken(Str::random(60));
             $userModel->save();
@@ -974,11 +1013,10 @@ class Users
             ->upsert([
                 'userId' => $userId,
                 'message' => $message,
+                'expiryDate' => Query::prepareDateForDb($expiryDate),
                 'dateCreated' => Query::prepareDateForDb(now()),
                 'dateUpdated' => Query::prepareDateForDb(now()),
-            ], ['userId', 'message'], [
-                'expiryDate' => Query::prepareDateForDb($expiryDate),
-            ]);
+            ], ['userId', 'message'], ['expiryDate', 'dateUpdated']);
     }
 
     /**
@@ -1007,7 +1045,7 @@ class Users
         return DB::table(Table::SHUNNEDMESSAGES)
             ->where('userId', $userId)
             ->where('message', $message)
-            ->where(function (Builder $query) {
+            ->where(function (Builder $query): void {
                 $query->whereNull('expiryDate')
                     ->orWhere('expiryDate', '>', Query::prepareDateForDb(now()));
             })
@@ -1059,14 +1097,14 @@ class Users
 
         User::find()
             ->status('pending')
-            ->whereNotExists(function (Builder $query) {
+            ->whereNotExists(function (Builder $query): void {
                 $query->from(Table::PASSWORD_RESET_TOKENS, 'password_reset_tokens')
                     ->whereColumn('password_reset_tokens.email', 'users.email')
                     // Laravel's password broker writes this table, in the system time zone
                     ->where('password_reset_tokens.created_at', '>=', now()->subSeconds(Cms::config()->garbageCollection->purgePendingUsersDuration)->toDateTimeString());
             })
             ->cursor()
-            ->each(function (User $user) {
+            ->each(function (User $user): void {
                 try {
                     $this->elements->deleteElement($user);
                     Log::info("Just deleted pending user $user->username ($user->id), because they took too long to activate their account.", [__METHOD__]);
@@ -1137,7 +1175,7 @@ class Users
             // Add the new groups
             if (! empty($newGroupIds)) {
                 DB::table(Table::USERGROUPS_USERS)
-                    ->insert(array_map(fn (int $groupId) => [
+                    ->insert(array_map(fn (int $groupId): array => [
                         'userId' => $userId,
                         'groupId' => $groupId,
                         'dateCreated' => $now = now('UTC'),
@@ -1330,26 +1368,44 @@ class Users
             'uid' => $user->uid,
         ];
 
-        $isCpRequest = request()->isCpRequest();
-
         $cp = (
             Edition::get()->value < Edition::Pro->value ||
-            (($isCpRequest || app()->runningInConsole()) && $user->can('accessCp')) ||
+            ((request()->isCpRequest() || app()->runningInConsole()) && $user->can('accessCp')) ||
             (Cms::config()->headlessMode && ! Url::isAbsoluteUrl($fePath))
         );
         $scheme = Url::getSchemeForTokenizedUrl($cp);
-        $siteId = $isCpRequest ? $user->affiliatedSiteId : null;
+
+        return $this->userUrl($user, $cp ? $cpPath : $fePath, $cp, $params, $scheme);
+    }
+
+    /**
+     * Returns the site that URLs sent to a user in an email should use, or `null` for the current site.
+     */
+    private function userSiteId(User $user): ?int
+    {
+        return request()->isCpRequest() ? $user->affiliatedSiteId : null;
+    }
+
+    /**
+     * Returns a control panel or site URL to send to a user in an email.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function userUrl(User $user, string $path, bool $cp, array $params = [], ?string $scheme = null): string
+    {
+        $isCpRequest = request()->isCpRequest();
+        $siteId = $this->userSiteId($user);
 
         if (! $cp) {
-            return Url::siteUrl($fePath, $params, $scheme, siteId: $siteId);
+            return Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 
         // Only use cpUrl() if this is a control panel request, or the base control panel URL has been explicitly set,
         // so UrlHelper won't use HTTP_HOST
         if (Cms::config()->routing->baseCpUrl || $isCpRequest) {
-            $url = Url::cpUrl($cpPath, $params, $scheme);
+            $url = Url::cpUrl($path, $params, $scheme);
         } else {
-            $path = Url::prependCpTrigger($cpPath);
+            $path = Url::prependCpTrigger($path);
             $url = Url::siteUrl($path, $params, $scheme, siteId: $siteId);
         }
 

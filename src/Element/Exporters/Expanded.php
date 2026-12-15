@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Fields;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Support\DateTimeHelper;
 use Override;
 
@@ -32,7 +33,8 @@ class Expanded extends ElementExporter
         $eagerLoadableFields = [];
 
         foreach (app(Fields::class)->getAllFields() as $field) {
-            if (! $field instanceof EagerLoadingFieldInterface) {
+            // Link fields export their values, not their linked elements
+            if (! $field instanceof EagerLoadingFieldInterface || $field instanceof Link) {
                 continue;
             }
 
@@ -48,7 +50,7 @@ class Expanded extends ElementExporter
 
         $query->with($eagerLoadableFields);
 
-        $query->each(function (ElementInterface $element) use (&$data) {
+        $query->each(function (ElementInterface $element) use (&$data): void {
             $attributes = array_flip($element->attributes());
 
             if (($fieldLayout = $element->getFieldLayout()) !== null) {
@@ -66,7 +68,7 @@ class Expanded extends ElementExporter
                 $elementArr[$attribute] = $date ? DateTimeHelper::toIso8601($date) : $element->$attribute;
             }
 
-            uksort($elementArr, fn ($a, $b) => $attributes[$a] <=> $attributes[$b]);
+            uksort($elementArr, fn ($a, $b): int => $attributes[$a] <=> $attributes[$b]);
 
             if ($fieldLayout !== null) {
                 foreach ($fieldLayout->getCustomFields() as $field) {
