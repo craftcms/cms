@@ -204,7 +204,7 @@ Craft serves these routes automatically. The full resource or issuer path appear
 The supported flow is:
 
 1. Discover the resource and authorization server metadata.
-2. Register a client against that resource’s registration endpoint. The response supplies its `client_id`. Public clients use `token_endpoint_auth_method=none`, the default. Confidential clients request `client_secret_post` or `client_secret_basic`, and the response also supplies a `client_secret`, which never expires. Craft stores only its hash.
+2. Register a client against that resource’s registration endpoint. The response supplies its `client_id`. Public clients use `token_endpoint_auth_method=none`, the default. Confidential clients request `client_secret_post` or `client_secret_basic`, which isn’t available when the `enableBasicHttpAuth` config setting is enabled, and the response also supplies a `client_secret`, which never expires. Craft stores only its hash.
 3. Send the user to the authorization endpoint with `response_type=code`, `client_id`, the registered `redirect_uri`, `state`, space-separated `scope`, and an S256 `code_challenge` with `code_challenge_method=S256`.
 4. Craft signs the user in and asks them to approve the requested scopes. The client validates the returned `state`.
 5. Exchange the code at the token endpoint with `grant_type=authorization_code`, `client_id`, `redirect_uri`, `code`, and the original `code_verifier`. Confidential clients also send their secret, as a `client_secret` parameter or in an `Authorization: Basic …` header, here and when refreshing tokens.

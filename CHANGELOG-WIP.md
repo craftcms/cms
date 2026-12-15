@@ -74,7 +74,7 @@
 - Added `craft\db\pgsql\Schema::getTrigramExtensionSchema()`. ([#21609](https://github.com/craftcms/cms/pull/21609))
 - Added `craft\helpers\HtmlPurifier::enableDefinitionCache()`. ([#20861](https://github.com/craftcms/cms/pull/20861))
 - Added `craft\oauth\Client::verifySecret()`. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21759](https://github.com/craftcms/cms/pull/21759))
-- Added `craft\services\OAuth::TOKEN_ENDPOINT_AUTH_METHODS`. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21759](https://github.com/craftcms/cms/pull/21759))
+- Added `craft\services\OAuth::getTokenEndpointAuthMethods()`. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21759](https://github.com/craftcms/cms/pull/21759))
 - Added `craft\services\Path::getHtmlPurifierCachePath()`. ([#20861](https://github.com/craftcms/cms/pull/20861))
 - Added `craft\services\Users::sendAccountLockedEmail()`. ([#21594](https://github.com/craftcms/cms/discussions/21594), [#21628](https://github.com/craftcms/cms/pull/21628))
 - Added `craft\elements\deletionblockers\BaseResolvableDeletionBlocker`. ([#21104](https://github.com/craftcms/cms/pull/21104))

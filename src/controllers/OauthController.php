@@ -12,7 +12,6 @@ use craft\models\Site;
 use craft\oauth\Client;
 use craft\oauth\Repositories;
 use craft\oauth\User as OAuthUser;
-use craft\services\OAuth;
 use craft\web\Controller;
 use craft\web\View;
 use DateTime;
@@ -145,8 +144,9 @@ class OauthController extends Controller
             return $this->error('invalid_client_metadata', 'The client name is reserved.');
         }
         $authMethod = $data['token_endpoint_auth_method'] ?? 'none';
-        if (!in_array($authMethod, OAuth::TOKEN_ENDPOINT_AUTH_METHODS, true)) {
-            return $this->error('invalid_client_metadata', sprintf('The token endpoint authentication method must be %s.', implode(', ', OAuth::TOKEN_ENDPOINT_AUTH_METHODS)));
+        $authMethods = Craft::$app->getOAuth()->getTokenEndpointAuthMethods();
+        if (!in_array($authMethod, $authMethods, true)) {
+            return $this->error('invalid_client_metadata', sprintf('The token endpoint authentication method must be %s.', implode(', ', $authMethods)));
         }
         if (isset($data['grant_types']) && (
             !is_array($data['grant_types']) ||
@@ -211,8 +211,9 @@ class OauthController extends Controller
                 throw OAuthServerException::invalidRequest('code_challenge_method', 'Only S256 PKCE is supported.');
             }
             // League only requires a challenge from public clients, but confidential clients need one too.
+            // League trims it, and treats a blank one as missing.
             $challenge = $request->getQueryParams()['code_challenge'] ?? null;
-            if (!is_string($challenge) || $challenge === '') {
+            if (!is_string($challenge) || trim($challenge) === '') {
                 throw OAuthServerException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.');
             }
             $authorization = $oauth->server($resource)->validateAuthorizationRequest($request);
@@ -332,11 +333,11 @@ class OauthController extends Controller
         $this->requirePostRequest();
         try {
             // Check confidential clients’ secrets before taking the lock, so slow hash checks for wrong secrets can’t
-            // hold up other clients’ token requests. Like League, prefer body params over HTTP basic auth.
+            // hold up other clients’ token requests.
             [$authUser, $authPassword] = $this->request->getAuthCredentials();
-            $clientId = $this->request->getBodyParam('client_id', $authUser);
-            $secret = $this->request->getBodyParam('client_secret', $authPassword);
-            if (is_string($clientId) && is_string($secret) && $secret !== '') {
+            $clientId = $this->tokenRequestParam('client_id', $authUser);
+            $secret = $this->tokenRequestParam('client_secret', $authPassword);
+            if ($clientId !== null && $secret !== null) {
                 $client = (new Repositories(Craft::$app->getOAuth()->getResource($resource)))->getClientEntity($clientId);
                 if ($client instanceof Client && $client->isConfidential() && !$client->verifySecret($secret)) {
                     throw OAuthServerException::invalidClient($this->psrRequest());
@@ -505,6 +506,20 @@ class OauthController extends Controller
             }
         }
         return false;
+    }
+
+    /**
+     * Returns a token request’s body param, falling back to an HTTP basic auth credential, as League’s grants read
+     * them: trimmed, with blank values treated as missing.
+     */
+    private function tokenRequestParam(string $name, ?string $default): ?string
+    {
+        $value = $this->request->getBodyParam($name);
+        $value = is_scalar($value) ? trim((string)$value) : '';
+        if ($value === '') {
+            $value = trim((string)$default);
+        }
+        return $value !== '' ? $value : null;
     }
 
     private function psrRequest(): ServerRequestInterface

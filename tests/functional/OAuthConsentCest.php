@@ -56,12 +56,14 @@ class OAuthConsentCest
         // League only requires a challenge from public clients
         $params = $this->authorizeParams();
         Craft::$app->getDb()->createCommand()->update(Table::OAUTH_CLIENTS, ['secret' => password_hash('secret', PASSWORD_DEFAULT)], ['id' => $params['client_id']])->execute();
-        unset($params['code_challenge']);
         $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
-        $I->amOnPage("/$cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
-
-        $I->seeResponseCodeIs(400);
-        $I->dontSee('Authorize “Test MCP client”');
+        // League treats a blank challenge as missing
+        foreach ([null, '  '] as $challenge) {
+            $params['code_challenge'] = $challenge;
+            $I->amOnPage("/$cpTrigger/oauth/mcp/authorize?" . http_build_query($params));
+            $I->seeResponseCodeIs(400);
+            $I->dontSee('Authorize “Test MCP client”');
+        }
     }
 
     public function testFrontEndConsentPagePostsToFrontEnd(FunctionalTester $I): void

@@ -24,11 +24,15 @@ class OAuthRegistrationCest
     private OAuthConfig $config;
     private int|false $registrationRateLimit;
     private int $registrationRateLimitDuration;
+    private ?string $privateKey;
+    private ?string $publicKey;
 
     public function _before(FunctionalTester $I): void
     {
         $this->config = Craft::$app->getConfig()->getOAuth();
         $this->registrationRateLimit = $this->config->registrationRateLimit;
+        $this->privateKey = $this->config->privateKey;
+        $this->publicKey = $this->config->publicKey;
         $this->registrationRateLimitDuration = $this->config->registrationRateLimitDuration;
 
         // Start each test with fresh rate limit allowances
@@ -39,6 +43,8 @@ class OAuthRegistrationCest
     {
         $this->config->registrationRateLimit = $this->registrationRateLimit;
         $this->config->registrationRateLimitDuration = $this->registrationRateLimitDuration;
+        $this->config->privateKey = $this->privateKey;
+        $this->config->publicKey = $this->publicKey;
     }
 
     public function testRegistrationIsRateLimited(FunctionalTester $I): void
@@ -94,6 +100,20 @@ class OAuthRegistrationCest
         $I->seeResponseCodeIs(401);
         $I->assertSame('invalid_client', json_decode($I->grabPageSource(), true)['error']);
 
+        // The right secret gets past client authentication whether it's padded or sent via HTTP basic auth, as League
+        // reads it, and fails later on the bogus refresh token instead
+        $key = openssl_pkey_new(['private_key_bits' => 2048]);
+        openssl_pkey_export($key, $this->config->privateKey);
+        $this->config->publicKey = openssl_pkey_get_details($key)['key'];
+        $tokenUrl = "/$cpTrigger/oauth/mcp/token";
+        $refresh = ['grant_type' => 'refresh_token', 'refresh_token' => 'token'];
+        $I->sendAjaxPostRequest($tokenUrl, $refresh + ['client_id' => $response['client_id'], 'client_secret' => " {$response['client_secret']} "]);
+        $I->assertNotSame('invalid_client', json_decode($I->grabPageSource(), true)['error']);
+        $I->haveHttpHeader('Authorization', 'Basic ' . base64_encode("{$response['client_id']}:{$response['client_secret']}"));
+        $I->sendAjaxPostRequest($tokenUrl, $refresh + ['client_secret' => ' ']);
+        $I->assertNotSame('invalid_client', json_decode($I->grabPageSource(), true)['error']);
+        $I->deleteHeader('Authorization');
+
         // Public clients don’t
         $this->register($I);
         $response = json_decode($I->grabPageSource(), true);
@@ -103,6 +123,23 @@ class OAuthRegistrationCest
 
         $this->register($I, ['token_endpoint_auth_method' => 'private_key_jwt']);
         $I->seeResponseCodeIs(400);
+    }
+
+    public function testBasicAuthIsUnavailableWithBasicHttpAuthLogins(FunctionalTester $I): void
+    {
+        // enableBasicHttpAuth treats HTTP basic auth headers as user credentials
+        $general = Craft::$app->getConfig()->getGeneral();
+        $general->enableBasicHttpAuth = true;
+        try {
+            $I->assertSame(['none', 'client_secret_post'], Craft::$app->getOAuth()->metadata('mcp')['token_endpoint_auth_methods_supported']);
+            $this->register($I, ['token_endpoint_auth_method' => 'client_secret_basic']);
+            $I->seeResponseCodeIs(400);
+            $this->register($I, ['token_endpoint_auth_method' => 'client_secret_post']);
+            $I->seeResponseCodeIs(201);
+        } finally {
+            $general->enableBasicHttpAuth = false;
+        }
+        $I->assertContains('client_secret_basic', Craft::$app->getOAuth()->metadata('mcp')['token_endpoint_auth_methods_supported']);
     }
 
     private function register(FunctionalTester $I, array $data = []): void
