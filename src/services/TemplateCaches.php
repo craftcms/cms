@@ -258,7 +258,6 @@ class TemplateCaches extends Component
             $duration = $duration ? min($duration, $maxDuration) : $maxDuration;
         }
 
-        /** @phpstan-ignore-next-line */
         Craft::$app->getCache()->set($cacheKey, $cacheValue, $duration, $dep);
     }
 
