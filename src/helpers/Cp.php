@@ -256,6 +256,9 @@ class Cp
         return $alerts;
     }
 
+    /**
+     * @param array<string, mixed> $tagInfo
+     */
     private static function alertTagHtml(array $tagInfo): string
     {
         if ($tagInfo['type'] === 'text') {
@@ -265,10 +268,6 @@ class Cp
         $style = [];
         switch ($tagInfo['type']) {
             case 'h2':
-                $style = array_merge($style, [
-                    'display' => 'block',
-                ]);
-                break;
             case 'ul':
             case 'p':
                 $style = array_merge($style, [
@@ -325,7 +324,7 @@ class Cp
      * - `sortable` – Whether the chip should include a drag handle
      *
      * @param Chippable $component The component that the chip represents
-     * @param array $config Chip configuration
+     * @param array<string, mixed> $config Chip configuration
      * @since 5.0.0
      */
     public static function chipHtml(Chippable $component, array $config = []): string
@@ -546,7 +545,7 @@ class Cp
      * - `sortable` – Whether the chip should include a drag handle
      *
      * @param ElementInterface $element The element to be rendered
-     * @param array $config Chip configuration
+     * @param array<string, mixed> $config Chip configuration
      * @since 5.0.0
      */
     public static function elementChipHtml(ElementInterface $element, array $config = []): string
@@ -640,7 +639,7 @@ class Cp
      * - `sortable` – Whether the card should include a drag handle
      *
      * @param ElementInterface $element The element to be rendered
-     * @param array $config Card configuration
+     * @param array<string, mixed> $config Card configuration
      * @since 5.0.0
      */
     public static function elementCardHtml(ElementInterface $element, array $config = []): string
@@ -889,7 +888,7 @@ JS, [
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
      * @param string $status Status string
-     * @param array $attributes Attributes to be passed along.
+     * @param array<string, mixed> $attributes Attributes to be passed along.
      * @since 5.0.0
      */
     public static function statusIndicatorHtml(string $status, array $attributes = []): ?string
@@ -963,7 +962,7 @@ JS, [
      * When the `status` is equal to "draft" the draft icon will be displayed. The attributes passed as the
      * second argument should be a status definition from [[\craft\base\ElementInterface::statuses]]
      *
-     * @param array $config Config options
+     * @param array<string, mixed> $config Config options
      * @since 5.2.0
      */
     public static function statusLabelHtml(array $config = []): ?string
@@ -1041,6 +1040,9 @@ JS, [
         return self::statusLabelHtml($config);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     */
     private static function baseElementAttributes(ElementInterface $element, array $config): array
     {
         $elementsService = Craft::$app->getElements();
@@ -1128,6 +1130,10 @@ JS, [
         ]);
     }
 
+    /**
+     * @param array<string, mixed> $config
+     * @param array<string, mixed> $attributes
+     */
     private static function elementLabelHtml(ElementInterface $element, array $config, array $attributes, callable $uiLabel): string
     {
         $content = implode('', array_map(
@@ -1397,6 +1403,7 @@ JS, [
      *
      * @param class-string<ElementInterface> $elementType
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function elementIndexHtml(string $elementType, array $config = []): string
     {
@@ -1633,6 +1640,7 @@ JS, [
      * @throws TemplateLoaderException if $input begins with `template:` and is followed by an invalid template path
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.5.8
+     * @param array<string, mixed> $config
      */
     public static function fieldHtml(string|callable $input, array $config = []): string
     {
@@ -1901,6 +1909,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 5.8.0
+     * @param array<string, mixed> $config
      */
     public static function buttonGroupFieldHtml(array $config): string
     {
@@ -1917,6 +1926,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function checkboxFieldHtml(array $config): string
     {
@@ -1937,6 +1947,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function checkboxSelectFieldHtml(array $config): string
     {
@@ -1959,6 +1970,7 @@ JS, [
      * Renders a checkbox group field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function checkboxGroupFieldHtml(array $config): string
     {
@@ -1982,6 +1994,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function colorFieldHtml(array $config): string
     {
@@ -1994,6 +2007,7 @@ JS, [
      * Renders a color select field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function colorSelectFieldHtml(array $config): string
     {
@@ -2015,6 +2029,7 @@ JS, [
      * Renders an icon picker field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function iconPickerFieldHtml(array $config): string
     {
@@ -2038,6 +2053,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function editableTableFieldHtml(array $config): string
     {
@@ -2061,6 +2077,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function lightswitchFieldHtml(array $config): string
     {
@@ -2092,6 +2109,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 5.5.0
+     * @param array<string, mixed> $config
      */
     public static function rangeFieldHtml(array $config): string
     {
@@ -2115,6 +2133,7 @@ JS, [
      *
      * @throws TemplateLoaderException
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function moneyFieldHtml(array $config): string
     {
@@ -2137,6 +2156,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function selectFieldHtml(array $config): string
     {
@@ -2158,6 +2178,7 @@ JS, [
      * Renders a selectize field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function customSelectFieldHtml(array $config): string
     {
@@ -2180,6 +2201,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function selectizeFieldHtml(array $config): string
     {
@@ -2202,6 +2224,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function multiSelectFieldHtml(array $config): string
     {
@@ -2225,6 +2248,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function textFieldHtml(array $config): string
     {
@@ -2248,6 +2272,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.6.0
+     * @param array<string, mixed> $config
      */
     public static function textareaFieldHtml(array $config): string
     {
@@ -2271,6 +2296,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function dateFieldHtml(array $config): string
     {
@@ -2294,6 +2320,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function timeFieldHtml(array $config): string
     {
@@ -2332,6 +2359,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
+     * @param array<string, mixed> $config
      */
     public static function elementSelectFieldHtml(array $config): string
     {
@@ -2353,6 +2381,7 @@ JS, [
      * Renders an entry type select field’s HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function entryTypeSelectFieldHtml(array $config): string
     {
@@ -2365,6 +2394,7 @@ JS, [
      *
      * @throws InvalidArgumentException if `$config['siteId']` is invalid
      * @since 3.7.0
+     * @param array<string, mixed> $config
      */
     public static function autosuggestFieldHtml(array $config): string
     {
@@ -2668,6 +2698,7 @@ JS, [
      * Renders a card view designer.
      *
      * @since 5.5.0
+     * @param array<string, mixed> $config
      */
     public static function cardViewDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -2791,9 +2822,7 @@ JS, [
         }
 
         foreach ($allOptions as $key => &$option) {
-            if (!isset($option['value'])) {
-                $option['value'] = $key;
-            }
+            $option['value'] ??= $key;
         }
 
         return $allOptions;
@@ -2842,9 +2871,7 @@ JS, [
         }
 
         foreach ($allOptions as $key => &$option) {
-            if (!isset($option['value'])) {
-                $option['value'] = $key;
-            }
+            $option['value'] ??= $key;
         }
 
         return $allOptions;
@@ -2854,6 +2881,7 @@ JS, [
      * Return HTML for managing thumbnail provider and position.
      *
      * @throws TemplateLoaderException
+     * @param array<string, mixed> $config
      */
     private static function _thumbManagementHtml(FieldLayout $fieldLayout, array $config): string
     {
@@ -3014,6 +3042,7 @@ JS, [
      * Renders a field layout designer.
      *
      * @since 4.0.0
+     * @param array<string, mixed> $config
      */
     public static function fieldLayoutDesignerHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3049,9 +3078,7 @@ JS, [
         // (We do this here instead of from FieldLayoutComponent::init() because the we don't want field layout forms to
         // get the impression that tabs/elements have persisting UUIDs if they don't.)
         foreach ($tabs as $tab) {
-            if (!isset($tab->uid)) {
-                $tab->uid = StringHelper::UUID();
-            }
+            $tab->uid ??= StringHelper::UUID();
 
             $layoutElements = [];
 
@@ -3065,9 +3092,7 @@ JS, [
                     }
                 }
 
-                if (!isset($layoutElement->uid)) {
-                    $layoutElement->uid = StringHelper::UUID();
-                }
+                $layoutElement->uid ??= StringHelper::UUID();
 
                 $layoutElements[] = $layoutElement;
             }
@@ -3113,9 +3138,7 @@ JS;
         if (isset($fieldLayoutConfig['tabs'])) {
             foreach ($fieldLayoutConfig['tabs'] as &$tabConfig) {
                 foreach ($tabConfig['elements'] as &$elementConfig) {
-                    if (!isset($elementConfig['dateAdded'])) {
-                        $elementConfig['dateAdded'] = DateTimeHelper::toIso8601((new DateTime())->modify('-1 minute'));
-                    }
+                    $elementConfig['dateAdded'] ??= DateTimeHelper::toIso8601((new DateTime())->modify('-1 minute'));
                 }
             }
         }
@@ -3250,6 +3273,7 @@ JS;
      * Renders a field layout element’s selector HTML.
      *
      * @since 5.0.0
+     * @param array<string, mixed> $attributes
      */
     public static function layoutElementSelectorHtml(
         FieldLayoutElement $element,
@@ -3332,7 +3356,7 @@ JS;
 
         return (
             $field->isMultiInstance() ||
-            !$fieldLayout->isFieldIncluded(function(BaseField $field) use ($attribute, $uid) {
+            !$fieldLayout->isFieldIncluded(function(BaseField $field) use ($attribute, $uid): bool {
                 if ($field instanceof CustomField) {
                     return $field->getFieldUid() === $uid;
                 }
@@ -3351,6 +3375,7 @@ JS;
 
     /**
      * Renders a Generated Fields table for a field layout
+     * @param array<string, mixed> $config
      */
     public static function generatedFieldsTableHtml(FieldLayout $fieldLayout, array $config = []): string
     {
@@ -3380,7 +3405,7 @@ JS;
             ],
         ];
 
-        $rows = array_map(function(array $field) {
+        $rows = array_map(function(array $field): array {
             if (isset($field['uid'])) {
                 $field['hiddenInputs'] = [
                     'uid' => $field['uid'],
@@ -3472,6 +3497,7 @@ JS, [
      *
      * @param array $items The menu items.
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function disclosureMenu(array $items, array $config = []): string
     {
@@ -3574,10 +3600,11 @@ JS, [
      * Normalizes and cleans up the given disclosure menu items.
      *
      * @since 5.0.0
+     * @param mixed[][] $items
      */
     public static function normalizeMenuItems(array $items): array
     {
-        return array_map(function(array $item) {
+        return array_map(function(array $item): array {
             if (!isset($item['type'])) {
                 if (isset($item['url'])) {
                     $item['type'] = MenuItemType::Link;
@@ -3609,15 +3636,14 @@ JS, [
      *
      * @param array<int,Site|array{site:Site,status?:string}> $sites
      * @since 5.0.0
+     * @param array<string, mixed> $config
      */
     public static function siteMenuItems(
         ?array $sites = null,
         ?Site $selectedSite = null,
         array $config = [],
     ): array {
-        if ($sites === null) {
-            $sites = Craft::$app->getSites()->getEditableSites();
-        }
+        $sites ??= Craft::$app->getSites()->getEditableSites();
 
         $config += [
             'showSiteGroupHeadings' => null,
@@ -3655,7 +3681,7 @@ JS, [
 
             $totalSites += count($groupSites);
 
-            $groupSiteItems = array_map(function(Site $site) use ($sites, $path, $params, $selectedSite) {
+            $groupSiteItems = array_map(function(Site $site) use ($sites, $path, $params, $selectedSite): array {
                 if (isset($params['returnUrl'])) {
                     // swap the `site` param in the `returnUrl` URL too
                     $params['returnUrl'] = str_replace(':QS:', '?', $params['returnUrl'], $count);

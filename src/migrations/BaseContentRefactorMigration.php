@@ -205,6 +205,9 @@ class BaseContentRefactorMigration extends Migration
         }
     }
 
+    /**
+     * @param array<string, mixed> $element
+     */
     private function elementLabel(array $element): string
     {
         $elementType = $element['type'];

@@ -358,7 +358,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         ]);
 
         // Replace heading columns with singleline, for the Default Values table
-        $columns = array_map(function(array $column) {
+        $columns = array_map(function(array $column): array {
             if ($column['type'] === 'heading') {
                 $column['type'] = 'singleline';
                 $column['class'] = 'heading';
@@ -397,7 +397,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
             'allowReorder' => true,
             'allowDelete' => true,
             'cols' => $columns,
-            'rows' => array_map(function(array $row) {
+            'rows' => array_map(function(array $row): array {
                 // make sure the row has a UUID
                 $row['rowId'] ??= StringHelper::uuid();
                 return $row;

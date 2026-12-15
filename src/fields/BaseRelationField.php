@@ -140,6 +140,7 @@ abstract class BaseRelationField extends Field implements
 
     /**
      * @inheritdoc
+     * @param self[] $instances
      */
     public static function queryCondition(array $instances, mixed $value, array &$params): array|false
     {
@@ -403,8 +404,7 @@ abstract class BaseRelationField extends Field implements
     public ?int $branchLimit = null;
 
     /**
-     * @var string Default placement
-     * @phpstan-var self::DEFAULT_PLACEMENT_*
+     * @var self::DEFAULT_PLACEMENT_* Default placement
      * @since 5.7.0
      */
     public string $defaultPlacement = self::DEFAULT_PLACEMENT_END;
@@ -497,7 +497,7 @@ abstract class BaseRelationField extends Field implements
     protected bool $sortable = true;
 
     /**
-     * @phpstan-var ElementConditionInterface|array{class:class-string<ElementConditionInterface>}|null
+     * @var ElementConditionInterface|array{class:class-string<ElementConditionInterface>}|null
      * @see getSelectionCondition()
      * @see setSelectionCondition()
      */
@@ -1769,8 +1769,7 @@ JS, [
     /**
      * Sets the element condition that should be used to determine which elements are selectable by the field.
      *
-     * @param ElementConditionInterface|string|array|null $condition
-     * @phpstan-param ElementConditionInterface|string|array{class:string}|null $condition
+     * @param ElementConditionInterface|string|array{class:string}|null $condition
      * @since 4.0.0
      */
     public function setSelectionCondition(mixed $condition): void

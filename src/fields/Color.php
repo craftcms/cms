@@ -74,8 +74,7 @@ class Color extends Field implements
     }
 
     /**
-     * @var array Color palette
-     * @phpstan-var array{color:string,label:string|null,default:bool|null}[]
+     * @var array{color:string,label:string|null,default:bool|null}[] Color palette
      * @since 5.6.0
      */
     public array $palette = [];

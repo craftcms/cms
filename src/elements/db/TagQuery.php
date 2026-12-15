@@ -113,7 +113,7 @@ class TagQuery extends ElementQuery
      */
     public function group(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getTags()->getTagGroupByHandle($item);
             }

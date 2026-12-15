@@ -70,20 +70,17 @@ class ImageTransform extends Model implements Stringable
     public ?DateTime $parameterChangeTime = null;
 
     /**
-     * @var string Mode
-     * @phpstan-var 'crop'|'fit'|'stretch'|'letterbox'
+     * @var 'crop'|'fit'|'stretch'|'letterbox' Mode
      */
     public string $mode = 'crop';
 
     /**
-     * @var string Position
-     * @phpstan-var 'top-left'|'top-center'|'top-right'|'center-left'|'center-center'|'center-right'|'bottom-left'|'bottom-center'|'bottom-right'
+     * @var 'top-left'|'top-center'|'top-right'|'center-left'|'center-center'|'center-right'|'bottom-left'|'bottom-center'|'bottom-right' Position
      */
     public string $position = 'center-center';
 
     /**
-     * @var string Interlace
-     * @phpstan-var 'none'|'line'|'plane'|'partition'
+     * @var 'none'|'line'|'plane'|'partition' Interlace
      */
     public string $interlace = 'none';
 

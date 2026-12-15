@@ -116,6 +116,7 @@ class ArgumentManager extends Component
      *
      * @throws GqlException
      * @throws InvalidConfigException
+     * @param array<string, mixed> $arguments
      */
     public function prepareArguments(array $arguments): array
     {

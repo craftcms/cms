@@ -244,9 +244,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function init(): void
     {
-        if (!isset($this->withStructure)) {
-            $this->withStructure = true;
-        }
+        $this->withStructure ??= true;
 
         parent::init();
     }
@@ -329,7 +327,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         } elseif ($value === '*') {
             $this->sectionId = Craft::$app->getEntries()->getAllSectionIds();
-        } elseif (Db::normalizeParam($value, function($item) {
+        } elseif (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getSectionByHandle($item);
             }
@@ -422,7 +420,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function type(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item) {
+        if (Db::normalizeParam($value, function($item): ?int {
             if (is_string($item)) {
                 $item = Craft::$app->getEntries()->getEntryTypeByHandle($item);
             }

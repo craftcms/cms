@@ -45,8 +45,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @var string The UI mode of the field.
-     * @phpstan-var 'normal'|'enlarged'
+     * @var 'normal'|'enlarged' The UI mode of the field.
      * @since 3.5.0
      */
     public string $uiMode = 'normal';

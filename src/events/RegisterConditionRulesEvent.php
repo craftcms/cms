@@ -18,8 +18,7 @@ use craft\base\Event;
 class RegisterConditionRulesEvent extends Event
 {
     /**
-     * @var string[]|array[] The condition rules types.
-     * @phpstan-var string[]|array{class:string}[]
+     * @var string[]|array{class:string}[] The condition rules types.
      */
     public array $conditionRules = [];
 }

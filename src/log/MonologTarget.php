@@ -51,8 +51,7 @@ class MonologTarget extends PsrTarget
     protected string $name;
 
     /**
-     * @var string The PSR-3 log level to use.
-     * @phpstan-var LogLevel::*
+     * @var LogLevel::* The PSR-3 log level to use.
      */
     protected string $level = LogLevel::WARNING;
 
@@ -151,7 +150,7 @@ class MonologTarget extends PsrTarget
     }
 
     /**
-     * @phpstan-param LogLevel::* $level
+     * @param LogLevel::* $level
      */
     private function _filterMessagesByPsrLevel(array $messages, string $level): array
     {

@@ -718,7 +718,7 @@ class View extends \yii\web\View
      *
      * @param string $template the source template string
      * @param mixed $object the object that should be passed into the template
-     * @param array $variables any additional variables that should be available to the template
+     * @param array<string, mixed> $variables any additional variables that should be available to the template
      * @param string $templateMode The template mode to use.
      * @param string|false $escaperStrategy The escaper strategy to use (`false` by default)
      * @return string The rendered template.
@@ -859,7 +859,7 @@ class View extends \yii\web\View
 
         // Tokenize {% verbatim %} ... {% endverbatim %} tags in their entirety
         $template = preg_replace_callback('/\{%-?\s*verbatim\s*-?%\}.*?{%-?\s*endverbatim\s*-?%\}/s',
-            function(array $matches) use (&$tokens) {
+            function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -869,7 +869,7 @@ class View extends \yii\web\View
 
         // Tokenize any remaining Twig tags (including print tags)
         $template = preg_replace_callback('/\{%-?\s*\w+.*?%\}|(?<!\{)\{\{(?!\{).+?(?<!\})\}\}(?!\})/s',
-            function(array $matches) use (&$tokens) {
+            function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -878,7 +878,7 @@ class View extends \yii\web\View
         );
 
         // Tokenize inline code and code blocks
-        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens) {
+        $template = preg_replace_callback('/(?<!`)(`|`{3,})(?!`).*?(?<!`)\1(?!`)/s', function(array $matches) use (&$tokens): string {
             $token = 'tok_' . StringHelper::randomString(10);
             $tokens[$token] = '{% verbatim %}' . $matches[0] . '{% endverbatim %}';
             return $token;
@@ -886,7 +886,7 @@ class View extends \yii\web\View
 
         // Tokenize objects (call preg_replace_callback() multiple times in case there are nested objects)
         while (true) {
-            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens) {
+            $template = preg_replace_callback('/\{\s*([\'"]?)\w+\1\s*:[^\{]+?\}/', function(array $matches) use (&$tokens): string {
                 $token = 'tok_' . StringHelper::randomString(10);
                 $tokens[$token] = $matches[0];
                 return $token;
@@ -1593,7 +1593,7 @@ class View extends \yii\web\View
 
         $html = $this->renderHeadHtml();
 
-        if ($clear === true) {
+        if ($clear) {
             $this->metaTags = [];
             $this->linkTags = [];
             $this->css = [];
@@ -1624,7 +1624,7 @@ class View extends \yii\web\View
             $this->renderBodyEndHtml(true);
 
         // Clear out the queued up files
-        if ($clear === true) {
+        if ($clear) {
             unset(
                 $this->jsFiles[self::POS_BEGIN],
                 $this->jsFiles[self::POS_END],
@@ -2598,6 +2598,9 @@ JS;
         $this->registerJs($js, self::POS_HEAD);
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementIndexVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2632,6 +2635,9 @@ JS;
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementToolbarVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2662,6 +2668,9 @@ JS;
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $context
+     */
     private function _prepareElementSourcesVariables(array &$context): null
     {
         /** @var class-string<ElementInterface> $elementType */
@@ -2690,6 +2699,7 @@ JS;
     /**
      * Renders an element’s chip HTML.
      *
+     * @param array<string, mixed> $context
      */
     private function _elementChipHtml(array $context): ?string
     {

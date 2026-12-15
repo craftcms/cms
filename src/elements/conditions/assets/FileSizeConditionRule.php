@@ -28,8 +28,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
     public const UNIT_GB = 'GB';
 
     /**
-     * @var string The size unit
-     * @phpstan-var self::UNIT_B|self::UNIT_KB|self::UNIT_MB|self::UNIT_GB
+     * @var self::UNIT_B|self::UNIT_KB|self::UNIT_MB|self::UNIT_GB The size unit
      */
     public string $unit = self::UNIT_B;
 
@@ -234,7 +233,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
      *
      * Bounds that don't fit in an integer are returned as floats.
      *
-     * @phpstan-return array{int|float,int|float}
+     * @return array{int|float,int|float}
      */
     private function _byteRange(string $value): array
     {

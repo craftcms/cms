@@ -38,9 +38,9 @@ class ComponentHelperTest extends TestCase
     protected UnitTester $tester;
 
     /**
-     * @phpstan-param class-string $class
-     * @phpstan-param class-string|null $instanceOf
-     * @phpstan-param class-string $exceptionClass
+     * @param class-string $class
+     * @param class-string|null $instanceOf
+     * @param class-string $exceptionClass
      */
     #[DataProvider('validateComponentClassDataProvider')]
     public function testValidateComponentClass(bool $expected, string $class, ?string $instanceOf = null, string $exceptionClass = Throwable::class): void

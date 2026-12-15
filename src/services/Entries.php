@@ -265,7 +265,7 @@ class Entries extends Component
                 );
             }
 
-            $this->_sections = new MemoizableArray($results, function(array $result) use (&$siteSettingsBySection) {
+            $this->_sections = new MemoizableArray($results, function(array $result) use (&$siteSettingsBySection): Section {
                 if (!empty($result['previewTargets']) && is_string($result['previewTargets'])) {
                     $result['previewTargets'] = Json::decode($result['previewTargets']);
                 } else {
@@ -2049,7 +2049,6 @@ SQL)->execute();
 
     // Entries
     // -------------------------------------------------------------------------
-
     /**
      * Returns an entry by its ID.
      *
@@ -2061,6 +2060,7 @@ SQL)->execute();
      * @param int|string|int[]|null $siteId The site(s) to fetch the entry in.
      * Defaults to the current site.
      * @return Entry|null The entry with the given ID, or `null` if an entry could not be found.
+     * @param array<string, mixed> $criteria
      */
     public function getEntryById(int $entryId, array|int|string|null $siteId = null, array $criteria = []): ?Entry
     {

@@ -42,6 +42,7 @@ class Entry extends ElementMutationResolver
      * Save an entry or draft using the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveEntry(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): EntryElement
     {
@@ -124,6 +125,7 @@ class Entry extends ElementMutationResolver
      * Delete an entry identified by the passed arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteEntry(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {
@@ -155,6 +157,7 @@ class Entry extends ElementMutationResolver
      * Create a new draft for the entry ID identified by the arguments
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function createDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
@@ -200,6 +203,7 @@ class Entry extends ElementMutationResolver
      * Publish a draft identified by the arguments.
      *
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function publishDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): int
     {
@@ -241,6 +245,7 @@ class Entry extends ElementMutationResolver
      * Get the entry based on the arguments.
      *
      * @throws Exception if reasons
+     * @param array<string, mixed> $arguments
      */
     protected function getEntryElement(array $arguments): EntryElement
     {
@@ -327,6 +332,7 @@ class Entry extends ElementMutationResolver
     /**
      * Identify the entry element.
      *
+     * @param array<string, mixed> $arguments
      */
     protected function identifyEntry(EntryQuery $entryQuery, array $arguments): EntryQuery
     {

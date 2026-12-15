@@ -664,11 +664,11 @@ SQL)->execute();
 
     // Categories
     // -------------------------------------------------------------------------
-
     /**
      * Returns a category by its ID.
      *
      * @param int|int[]|string|null $siteId
+     * @param array<string, mixed> $criteria
      */
     public function getCategoryById(int $categoryId, mixed $siteId = null, array $criteria = []): ?Category
     {

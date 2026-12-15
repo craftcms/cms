@@ -257,6 +257,9 @@ JS, [
         return true;
     }
 
+    /**
+     * @param array<int, mixed> $deleteOwnership
+     */
     private function deleteElement(
         ElementInterface $element,
         Elements $elementsService,

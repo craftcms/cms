@@ -19,8 +19,7 @@ use craft\fieldlayoutelements\BaseField;
 class DefineFieldLayoutFieldsEvent extends Event
 {
     /**
-     * @var array The fields that should be available to the field layout designer.
-     * @phpstan-var array<BaseField|class-string<BaseField>|array{class:class-string<BaseField>}>
+     * @var array<BaseField|class-string<BaseField>|array{class:class-string<BaseField>}> The fields that should be available to the field layout designer.
      */
     public array $fields = [];
 }

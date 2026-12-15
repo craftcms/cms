@@ -420,6 +420,7 @@ class AppController extends Controller
      * Displays a licensing issues takeover page.
      *
      * @internal
+     * @param mixed[][] $issues
      */
     public function actionLicensingIssues(array $issues, string $hash): Response
     {

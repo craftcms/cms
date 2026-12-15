@@ -108,8 +108,7 @@ class EntryType extends Model implements
     public bool $hasTitleField = true;
 
     /**
-     * @var string Title translation method
-     * @phpstan-var Field::TRANSLATION_METHOD_NONE|Field::TRANSLATION_METHOD_SITE|Field::TRANSLATION_METHOD_SITE_GROUP|Field::TRANSLATION_METHOD_LANGUAGE|Field::TRANSLATION_METHOD_CUSTOM
+     * @var Field::TRANSLATION_METHOD_NONE|Field::TRANSLATION_METHOD_SITE|Field::TRANSLATION_METHOD_SITE_GROUP|Field::TRANSLATION_METHOD_LANGUAGE|Field::TRANSLATION_METHOD_CUSTOM Title translation method
      * @since 3.5.0
      */
     public string $titleTranslationMethod = Field::TRANSLATION_METHOD_SITE;
@@ -138,8 +137,7 @@ class EntryType extends Model implements
     public bool $showSlugField = true;
 
     /**
-     * @var string Slug translation method
-     * @phpstan-var Field::TRANSLATION_METHOD_NONE|Field::TRANSLATION_METHOD_SITE|Field::TRANSLATION_METHOD_SITE_GROUP|Field::TRANSLATION_METHOD_LANGUAGE|Field::TRANSLATION_METHOD_CUSTOM
+     * @var Field::TRANSLATION_METHOD_NONE|Field::TRANSLATION_METHOD_SITE|Field::TRANSLATION_METHOD_SITE_GROUP|Field::TRANSLATION_METHOD_LANGUAGE|Field::TRANSLATION_METHOD_CUSTOM Slug translation method
      * @since 4.5.0
      */
     public string $slugTranslationMethod = Field::TRANSLATION_METHOD_SITE;

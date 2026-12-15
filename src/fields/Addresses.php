@@ -162,8 +162,7 @@ class Addresses extends Field implements
     public ?int $maxAddresses = null;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      */
     public string $viewMode = self::VIEW_MODE_CARDS;
 
