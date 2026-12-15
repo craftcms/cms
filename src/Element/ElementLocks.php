@@ -27,6 +27,20 @@ use RuntimeException;
  * A process can take a lock it already holds, so calling Craft APIs that lock the same element from within
  * the callback is safe.
  *
+ * A lock expires after 60 seconds, so that a process that dies while holding it doesn’t block other writes for
+ * long. A write that may run longer, such as one that processes elements in batches, should call [[extend()]]
+ * between batches. It throws if the lock already expired, as another process may have taken it since:
+ *
+ * ```php
+ * $locks = app(ElementLocks::class);
+ * $locks->withLock($entry, function () use ($locks, $entry, $batches) {
+ *     foreach ($batches as $batch) {
+ *         $locks->extend($entry);
+ *         // ...
+ *     }
+ * });
+ * ```
+ *
  * @since 6.0.0
  */
 #[Scoped]
@@ -101,6 +115,26 @@ class ElementLocks
                 $release();
             }
         }
+    }
+
+    /**
+     * Restarts the 60 seconds before a lock held by [[withLock()]] expires.
+     *
+     * @param  ElementInterface|int  $element  The element or element ID passed to [[withLock()]]
+     *
+     * @throws LockTimeoutException if this process doesn’t hold the element’s lock, or it expired
+     */
+    public function extend(ElementInterface|int $element): void
+    {
+        $id = $element instanceof ElementInterface ? $element->id : $element;
+        $name = "element:$id";
+        $transaction = $this->lockTransactions[$name] ?? null;
+
+        if (! isset($this->locks[$name]) || ($transaction !== null && $this->rootTransaction() !== $transaction)) {
+            throw new LockTimeoutException("This process doesn’t hold the element’s lock: $id.");
+        }
+
+        $this->ensureStillHeld($name, $id);
     }
 
     /**

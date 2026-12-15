@@ -61,3 +61,24 @@ it('holds a lock taken inside a savepoint until the root transaction ends', func
 
     expect(Cache::lock('element:123', 15, 'other-process')->get())->toBeTrue();
 });
+
+it('extends a held lock, and throws once it expired or isn’t held', function () {
+    $locks = app(ElementLocks::class);
+
+    expect(fn () => $locks->extend(123))->toThrow(LockTimeoutException::class);
+
+    $locks->withLock(123, function () use ($locks) {
+        test()->travel(50)->seconds();
+        $locks->extend(123);
+        test()->travel(50)->seconds();
+
+        // Still held 100 seconds in, because extending it restarted its 60 seconds
+        expect(Cache::lock('element:123', 15, 'other-process')->get())->toBeFalse();
+
+        test()->travel(61)->seconds();
+        expect(Cache::lock('element:123', 15, 'other-process')->get())->toBeTrue()
+            ->and(fn () => $locks->extend(123))->toThrow(LockTimeoutException::class);
+    });
+
+    expect(fn () => $locks->extend(123))->toThrow(LockTimeoutException::class);
+});

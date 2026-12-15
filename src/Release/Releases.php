@@ -1066,10 +1066,9 @@ class Releases
         for ($attempt = 0; $attempt < 3; $attempt++) {
             $nestedElementsChanged = false;
             $lockedIds = $ids;
-            // Taking a lock this process already holds extends it, or throws if it expired
             $ensureLocksHeld = function () use ($lockedIds): void {
                 foreach ($lockedIds as $id) {
-                    app(ElementLocks::class)->withLock($id, fn () => null);
+                    app(ElementLocks::class)->extend($id);
                 }
             };
             $locked = function () use ($canonicalIds, $lockedIds, $callback, $ensureLocksHeld, &$ids, &$nestedElementsChanged): mixed {
