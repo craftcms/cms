@@ -8,6 +8,7 @@ use CraftCms\Cms\Gql\Settings;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use Illuminate\Container\Container;
 use Illuminate\Support\Facades\Route;
 
 use function Pest\Laravel\postJson;
@@ -40,6 +41,28 @@ it('follows the project config’s status and endpoint between operations', func
 
     expect($graphqlRoutes())->toBe([])
         ->and(collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'craft.graphql.')))->toBeEmpty();
+});
+
+it('moves the OAuth routes with the endpoint in an Octane sandbox', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->saveModifiedConfigData();
+    $worker = app();
+
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', '/api/graphql');
+    $projectConfig->saveModifiedConfigData();
+
+    // Octane handles each request in a clone of the worker's application, while service providers keep the worker's
+    $sandbox = clone $worker;
+    Container::setInstance($sandbox);
+
+    try {
+        app(PrepareCraftForNextOperation::class)->prepare($sandbox);
+    } finally {
+        Container::setInstance($worker);
+    }
+
+    expect(route('craft.graphql.api', absolute: false))->toBe('/api/graphql')
+        ->and(route('craft.graphql.oauth.register', absolute: false))->toBe('/api/graphql/oauth/register');
 });
 
 it('leaves an existing route at its endpoint alone, whichever methods it takes', function (string $method) {

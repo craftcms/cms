@@ -59,8 +59,10 @@ class GqlServiceProvider extends ServiceProvider
             ...Passport::scopes()->mapWithKeys(fn (Scope $scope): array => [$scope->id => $scope->description])->all(),
         ]));
 
+        // These factories resolve the settings from the current app, not `$this->app`, which is an Octane worker's
+        // root app and keeps the settings it resolved at boot.
         // Users with the GraphQL API’s permission can create personal access tokens for it while it’s enabled
-        $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => $this->app->make(Settings::class)->enabled ? new ScopeGroup(
+        $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => app(Settings::class)->enabled ? new ScopeGroup(
             handle: 'graphql',
             label: t('GraphQL API'),
             scopes: $scopes(),
@@ -69,7 +71,7 @@ class GqlServiceProvider extends ServiceProvider
 
         // …and authorize OAuth clients to access it on their behalf
         $oauthResources->register('graphql', function () use ($scopes): ?OAuthResource {
-            $settings = $this->app->make(Settings::class);
+            $settings = app(Settings::class);
 
             if (! $settings->enabled) {
                 return null;
