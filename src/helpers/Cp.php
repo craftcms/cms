@@ -1686,7 +1686,7 @@ JS, [
                     $tip ? $tipId : null,
                     $warning ? $warningId : null,
                 ]);
-                $config['describedBy'] = $descriptorIds ? implode(' ', $descriptorIds) : null;
+                $config['describedBy'] = $descriptorIds !== [] ? implode(' ', $descriptorIds) : null;
             }
 
             if (is_callable($input)) {

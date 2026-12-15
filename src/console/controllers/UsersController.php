@@ -258,7 +258,7 @@ class UsersController extends Controller
 
         $groupIds = array_merge($this->groupIds, array_map(fn($handle) => Craft::$app->getUserGroups()->getGroupByHandle($handle)->id ?? null, $this->groups));
 
-        if ($groupIds) {
+        if ($groupIds !== []) {
             $this->stdout('Assigning user to groups ... ');
 
             // Most likely an invalid group ID will throw…

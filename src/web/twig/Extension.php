@@ -1791,7 +1791,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function dumpFunction(array $context, ...$vars): string
     {
-        if (!$vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 

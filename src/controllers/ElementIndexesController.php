@@ -724,7 +724,7 @@ class ElementIndexesController extends BaseElementsController
         }
 
         $applyCriteria = function(array $criteria) use ($query): bool {
-            if (!$criteria) {
+            if ($criteria === []) {
                 return false;
             }
 

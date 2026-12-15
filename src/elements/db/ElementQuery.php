@@ -2954,7 +2954,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         if (in_array($firstVal, ['not', 'or'])) {
             $glue = $firstVal;
             array_shift($statuses);
-            if (!$statuses) {
+            if ($statuses === []) {
                 return;
             }
         } else {

@@ -707,7 +707,7 @@ SQL;
             $batchSize += $rowSize;
         }
 
-        if ($batch) {
+        if ($batch !== []) {
             $this->_insertKeywordsBatch($batch);
         }
     }

@@ -1048,7 +1048,7 @@ JS, [
             }
         }
 
-        if ($deleteOwnership) {
+        if ($deleteOwnership !== []) {
             Db::delete(Table::ELEMENTS_OWNERS, [
                 'elementId' => $deleteOwnership,
                 'ownerId' => $owner->id,
