@@ -130,7 +130,7 @@ class FieldsController
             ->emptyMessage(t('No fields exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New field'), route('craft.cp.settings.fields.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition('header')
                 ->deletable()
                 ->deletionBlockers('field'));
 

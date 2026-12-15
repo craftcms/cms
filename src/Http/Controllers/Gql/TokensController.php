@@ -60,7 +60,7 @@ readonly class TokensController extends GqlController
             ], $this->gql->getTokens()))
             ->emptyMessage(t('No GraphQL tokens exist yet.'))
             ->createAction(t('New token'), route('craft.cp.graphql.tokens.create'))
-            ->createActionInPageHeader()
+            ->createActionPosition('header')
             ->when($allowDeletion, fn (Table $table): Table => $table->deletable()
                 ->deletionBlockers('graphql-token'));
 

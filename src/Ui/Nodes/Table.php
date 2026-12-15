@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Ui\Nodes;
 use CraftCms\Cms\Cp\Enums\TableAppearance;
 use CraftCms\Cms\Cp\Html\StatusHtml;
 use CraftCms\Cms\DeletionBlocker\SubjectTypeRegistry;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -15,6 +16,7 @@ use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
 use DateTimeImmutable;
 use Illuminate\Support\Traits\Conditionable;
+use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -58,9 +60,8 @@ class Table implements Node
     /** @var list<array{label: string, url: string}>|null */
     private ?array $createMenuItems = null;
 
-    private bool $createActionInPageHeader = false;
-
-    private bool $createActionBelowTable = false;
+    /** @var 'toolbar'|'header'|'end' */
+    private string $createActionPosition = 'toolbar';
 
     private ?string $reorderUrl = null;
 
@@ -305,25 +306,36 @@ class Table implements Node
     }
 
     /**
-     * Render the {@see createAction()} or {@see createActionMenu()} button in the page header
-     * instead of the table's toolbar.
+     * Sets where the {@see createAction()} or {@see createActionMenu()} button goes:
+     *
+     * - `toolbar`: in the table's toolbar and empty state (the default)
+     * - `header`: in the page header and the table's empty state
+     * - `end`: below the table, for a table that lists things added one at a time, like the rows of a settings list
+     *
+     * @param  'toolbar'|'header'|'end'  $position
      */
-    public function createActionInPageHeader(bool $inPageHeader = true): static
+    public function createActionPosition(string $position): static
     {
-        $this->createActionInPageHeader = $inPageHeader;
+        if (! in_array($position, ['toolbar', 'header', 'end'], true)) {
+            throw new InvalidArgumentException("Invalid create action position: $position");
+        }
+
+        $this->createActionPosition = $position;
 
         return $this;
     }
 
     /**
-     * Render the {@see createAction()} or {@see createActionMenu()} button below the table instead of in its
-     * toolbar, for a table that lists things added one at a time, like the rows of a settings list.
+     * Render the {@see createAction()} or {@see createActionMenu()} button in the page header
+     * instead of the table's toolbar.
+     *
+     * @deprecated in 6.0.0. Use `createActionPosition('header')` instead.
      */
-    public function createActionBelowTable(bool $belowTable = true): static
+    public function createActionInPageHeader(bool $inPageHeader = true): static
     {
-        $this->createActionBelowTable = $belowTable;
+        Deprecator::log(__METHOD__, '`Table::createActionInPageHeader()` is deprecated. Use `createActionPosition(\'header\')` instead.');
 
-        return $this;
+        return $this->createActionPosition($inPageHeader ? 'header' : 'toolbar');
     }
 
     /**
@@ -595,8 +607,7 @@ class Table implements Node
             'createSlideout' => $this->createSlideout,
             'createSlideoutWidth' => $this->createSlideoutWidth,
             'createMenuItems' => $this->createMenuItems,
-            'createActionInPageHeader' => $this->createActionInPageHeader,
-            'createActionBelowTable' => $this->createActionBelowTable,
+            'createActionPosition' => $this->createActionPosition,
             'reorderUrl' => $this->reorderUrl,
             'reorderSuccessMessage' => $this->reorderSuccessMessage,
             'reorderFailMessage' => $this->reorderFailMessage,

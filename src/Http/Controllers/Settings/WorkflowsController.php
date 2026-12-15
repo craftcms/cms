@@ -57,7 +57,7 @@ class WorkflowsController
             ->emptyMessage(t('No approval workflows exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New workflow'), route('craft.cp.settings.workflows.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition('header')
                 ->deletable());
 
         return new CpScreenResponse()

@@ -70,7 +70,7 @@ readonly class SchemasController extends GqlController
                 ];
             }, $this->gql->getSchemas()))
             ->createAction(t('New schema'), route('craft.cp.graphql.schemas.create'))
-            ->createActionInPageHeader()
+            ->createActionPosition('header')
             ->deletable()
             ->deletionBlockers('graphql-schema');
 

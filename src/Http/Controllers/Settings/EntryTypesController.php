@@ -99,7 +99,7 @@ class EntryTypesController
             ->emptyMessage(t('No entry types exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New entry type'), route('craft.cp.settings.entry-types.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition('header')
                 ->deletable()
                 ->deletionBlockers('entry-type'));
 

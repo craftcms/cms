@@ -107,7 +107,7 @@ readonly class SitesController
             ->emptyMessage(t('No sites exist yet.'))
             ->unless($this->readOnly, fn (Table $table) => $table
                 ->createAction(t('New site'), route('craft.cp.settings.sites.create', isset($group) ? ['groupId' => $group->id] : []))
-                ->createActionInPageHeader()
+                ->createActionPosition('header')
                 ->deletable()
                 ->deletionBlockers('site')
                 ->when(isset($group), fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));

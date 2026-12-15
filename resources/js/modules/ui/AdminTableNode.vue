@@ -69,9 +69,7 @@
   }>();
   /** Whether the create button is in the table's toolbar, rather than the page header or below the table. */
   const createActionInToolbar = computed(
-    () =>
-      !props.node.props.createActionInPageHeader &&
-      !props.node.props.createActionBelowTable
+    () => props.node.props.createActionPosition === 'toolbar'
   );
   const pageTableFlush = inject(UiTableFlush, ref(false));
   const onRefresh = props.onRefresh ?? inject(UiTableRefresh, undefined);
@@ -664,7 +662,7 @@
 <template>
   <div :data-ui-node="node.uid" @dblclick="quickEdit.onDblClick">
     <LayoutSlot
-      v-if="hasCreateAction && node.props.createActionInPageHeader"
+      v-if="hasCreateAction && node.props.createActionPosition === 'header'"
       name="content-actions"
     >
       <CreateActionButton
@@ -727,7 +725,7 @@
         <slot name="empty-row" />
       </template>
       <template
-        v-if="hasCreateAction && node.props.createActionInPageHeader"
+        v-if="hasCreateAction && node.props.createActionPosition === 'header'"
         #empty-actions
       >
         <CreateActionButton
@@ -738,7 +736,7 @@
       </template>
     </AdminTable>
     <div
-      v-if="hasCreateAction && node.props.createActionBelowTable"
+      v-if="hasCreateAction && node.props.createActionPosition === 'end'"
       class="mt-lg"
     >
       <CreateActionButton

@@ -69,7 +69,7 @@ class VolumesController extends BaseAssetSettingsController
             ->emptyMessage(t('No volumes exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New volume'), route('craft.cp.settings.assets.volumes.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition('header')
                 ->deletable()
                 ->deletionBlockers('volume')
                 ->reorderable(route('craft.actions.volumes.reorder')));

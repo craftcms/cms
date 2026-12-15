@@ -88,7 +88,7 @@ class UserGroupsController extends BaseUserSettingsController
             ->emptyMessage(t('No groups exist yet.'))
             ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New user group'), route('craft.cp.settings.users.groups.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition('header')
                 ->deletable()
                 ->deletionBlockers('user-group'));
 

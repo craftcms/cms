@@ -115,7 +115,7 @@ class CpNavigationController
                 ->unless($this->readOnly, fn (Table $table) => $table
                     ->when($newItems !== [], fn (Table $table): Table => $table
                         ->createActionMenu(t('New navigation'), $newItems)
-                        ->createActionBelowTable())
+                        ->createActionPosition('end'))
                     ->when(
                         $groupNavigations->count() > 1,
                         fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.cp-nav.reorder'), t('New order saved.')),

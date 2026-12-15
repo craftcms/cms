@@ -138,7 +138,7 @@ class ReleasesController
             ->when($canManage, fn (UiTable $table): UiTable => $table
                 ->deletable()
                 ->createAction(t('New release'), route('craft.cp.releases.create'))
-                ->createActionInPageHeader());
+                ->createActionPosition('header'));
 
         return new CpScreenResponse()
             ->title(t('Releases'))
