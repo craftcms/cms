@@ -167,14 +167,15 @@ class GeneralMutationResolverTest extends TestCase
             'getPrimaryOwner' => $entry,
         ]);
         // Owners that refer to each other, with no tag
+        /** @var Entry|null $cycleA */
         $cycleA = null;
         $cycleB = $this->make(Entry::class, [
             'getOwners' => [],
             'id' => 41,
-            'getOwner' => function() use (&$cycleA): Entry {
+            'getOwner' => function() use (&$cycleA): ?Entry {
                 return $cycleA;
             },
-            'getPrimaryOwner' => function() use (&$cycleA): Entry {
+            'getPrimaryOwner' => function() use (&$cycleA): ?Entry {
                 return $cycleA;
             },
         ]);
