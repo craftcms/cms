@@ -18,7 +18,7 @@ use yii\web\ForbiddenHttpException;
  * Unit tests for AuthController
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
- * @since 5.12.6
+ * @since 5.12.7
  */
 class AuthControllerTest extends TestCase
 {
