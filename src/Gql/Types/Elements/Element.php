@@ -91,6 +91,7 @@ class Element extends ObjectType
                     ->all();
             }
 
+            /** @var iterable<int, BaseElementInterface> $localized */
             $allowedSiteIds = array_flip($allowedSiteIds);
 
             return Collection::make($localized)
