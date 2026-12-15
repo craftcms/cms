@@ -6,7 +6,6 @@ use CraftCms\Cms\Activity\Activities;
 use CraftCms\Cms\Activity\ActivityTimelinePresenter;
 use CraftCms\Cms\Activity\Data\ActivitySubject;
 use CraftCms\Cms\Activity\EventTypes\DraftApplied;
-use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
@@ -549,14 +548,15 @@ it('publishes due releases when Laravel’s scheduler runs, but not while a Craf
     $this->releases->schedule($release, now()->addMinute(), $this->actor);
 
     Date::setTestNow('2026-10-01 12:05:00');
-    Info::fetch()->update(['schemaVersion' => '0.0.0.0']);
+    $migrationsHash = Info::fetch()->migrationsHash;
+    Info::fetch()->update(['migrationsHash' => null]);
     app()->forgetInstance(Updates::class);
 
     $this->artisan('schedule:run')->assertSuccessful();
 
     expect($release->fresh()->status)->toBe(ReleaseStatus::Scheduled);
 
-    Info::fetch()->update(['schemaVersion' => Cms::SCHEMA_VERSION]);
+    Info::fetch()->update(['migrationsHash' => $migrationsHash]);
     app()->forgetInstance(Updates::class);
 
     $this->artisan('schedule:run')->assertSuccessful();

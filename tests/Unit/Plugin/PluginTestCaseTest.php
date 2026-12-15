@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Acme\BootstrapPlugin\Plugin;
-use CraftCms\Cms\Cms;
+use CraftCms\Cms\Database\Migrator;
 use Illuminate\Support\Facades\File;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Yaml\Yaml;
@@ -71,7 +71,7 @@ it('runs a standalone plugin suite without changing workbench files', function (
         if ($hasProjectConfig) {
             File::ensureDirectoryExists($package.'/laravel/config/craft/project');
             File::put($package.'/laravel/config/craft/project/project.yaml', Yaml::dump([
-                'system' => ['schemaVersion' => Cms::SCHEMA_VERSION, 'name' => 'Workbench site', 'edition' => 'solo'],
+                'system' => ['migrationsHash' => app(Migrator::class)->track('craft')->getMigrationsHash(), 'name' => 'Workbench site', 'edition' => 'solo'],
                 'plugins' => ['bootstrap-plugin' => ['enabled' => true, 'schemaVersion' => '1.0.0']],
                 'siteGroups' => ['827ba30c-950c-41c8-a911-146181616c28' => ['name' => 'Workbench site']],
                 'sites' => ['22da857f-0ce7-41be-a3b2-a961540b3aa8' => [

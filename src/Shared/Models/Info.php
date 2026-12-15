@@ -13,6 +13,8 @@ use PDOException;
 
 /**
  * @property CarbonInterface|null $schedulerLastRanAt
+ * @property string|null $migrationsHash A hash of the Craft migrations that were on the file system when they last ran
+ * @property string|null $newestMigration The newest Craft migration that was on the file system when they last ran
  *
  * @since 6.0.0
  */
@@ -30,7 +32,6 @@ class Info extends BaseModel
      */
     #[\Override]
     protected $attributes = [
-        'schemaVersion' => '0',
         'configVersion' => '000000000000',
     ];
 

@@ -52,7 +52,14 @@ abstract class Plugin extends ServiceProvider implements PluginInterface
     /** @var string|null The plugin’s display name */
     public ?string $name = null;
 
-    /** @var string The plugin’s schema version number */
+    /**
+     * @var string The plugin’s schema version number.
+     *
+     * Craft detects the plugin’s pending migrations from its migration files, so plugins don’t need to change this.
+     * Raising it still makes Craft run the plugin’s update.
+     *
+     * @deprecated in 6.0.0. Craft detects pending migrations from the plugin’s migration files.
+     */
     public string $schemaVersion = '1.0.0';
 
     /** @var string|null The plugin’s description */
