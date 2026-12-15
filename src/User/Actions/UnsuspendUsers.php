@@ -29,7 +29,7 @@ class UnsuspendUsers extends ElementAction
 
     public function getTriggerHtml(): ?string
     {
-        HtmlStack::jsWithVars(fn ($type) => <<<JS
+        HtmlStack::jsWithVars(fn ($type): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -69,7 +69,7 @@ JS, [
             return false;
         }
 
-        $successCount = count(array_filter($users, function (User $user) use ($currentUser) {
+        $successCount = count(array_filter($users, function (User $user) use ($currentUser): bool {
             if (! Users::canSuspend($currentUser, $user)) {
                 return false;
             }

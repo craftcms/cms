@@ -218,7 +218,7 @@ readonly class PasswordController
             $this->padEnumerationSensitiveResponse($request);
 
             if (! empty($errors)) {
-                $list = implode("\n", array_map(fn (string $error) => sprintf('- %s', $error), $errors));
+                $list = implode("\n", array_map(fn (string $error): string => sprintf('- %s', $error), $errors));
                 Log::warning(sprintf("Password reset email not sent:\n%s", $list), [__METHOD__]);
                 $errors = [];
             }

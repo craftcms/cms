@@ -48,8 +48,8 @@ readonly class JsonExtract implements Expression
         $path = Arr::wrap($this->path);
 
         return $grammar->quoteString(match ($this->identify($grammar)) {
-            'pgsql' => sprintf('{%s}', implode(',', array_map(fn (string $seg) => sprintf('"%s"', $seg), $path))),
-            default => sprintf('$.%s', implode('.', array_map(fn (string $seg) => sprintf('"%s"', $seg), $path))),
+            'pgsql' => sprintf('{%s}', implode(',', array_map(fn (string $seg): string => sprintf('"%s"', $seg), $path))),
+            default => sprintf('$.%s', implode('.', array_map(fn (string $seg): string => sprintf('"%s"', $seg), $path))),
         });
     }
 }

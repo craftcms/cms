@@ -444,8 +444,8 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
     protected static function valueSql(array $instances, ?string $key = null): string|Expression|null
     {
         $valuesSql = array_filter(
-            array_map(fn (self $field) => $field->getValueSql($key), $instances),
-            fn (string|Expression|null $valueSql) => $valueSql !== null,
+            array_map(fn (self $field): string|Expression|null => $field->getValueSql($key), $instances),
+            fn (string|Expression|null $valueSql): bool => $valueSql !== null,
         );
 
         if (empty($valuesSql)) {
@@ -910,7 +910,7 @@ abstract class Field extends Component implements Actionable, FieldInterface, Ic
         if ($this instanceof RelationalFieldInterface) {
             // find the outgoing field's relations that would collide with the persisting field's relations
             $conflictingIds = DB::table(Table::RELATIONS.' as outgoing')
-                ->join(Table::RELATIONS.' as persisting', function ($join) {
+                ->join(Table::RELATIONS.' as persisting', function ($join): void {
                     $join->on('persisting.sourceId', '=', 'outgoing.sourceId')
                         ->where(fn ($join) => $join
                             ->on('persisting.sourceSiteId', '=', 'outgoing.sourceSiteId')

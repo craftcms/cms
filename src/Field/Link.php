@@ -429,7 +429,7 @@ class Link extends Field implements EagerLoadingFieldInterface, InlineEditableFi
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function (string $attribute, ?LinkData $value, Closure $fail) {
+            function (string $attribute, ?LinkData $value, Closure $fail): void {
                 if ($value === null) {
                     return;
                 }

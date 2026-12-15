@@ -483,7 +483,7 @@ class Raster extends Image
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
         $this->_font = FontFactory::build(
-            fn (FontFactory $font) => $font
+            fn (FontFactory $font): FontFactory => $font
                 ->filepath($fontFile)
                 ->size($size)
                 ->color($color),

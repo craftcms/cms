@@ -106,7 +106,7 @@ class AuthServiceProvider extends ServiceProvider
 
     private function bootRedirects(): void
     {
-        Authenticate::redirectUsing(function (Request $request) {
+        Authenticate::redirectUsing(function (Request $request): ?string {
             if ($request->isCpRequest()) {
                 return Cms::config()->routing->cpTrigger.'/login';
             }
@@ -124,7 +124,7 @@ class AuthServiceProvider extends ServiceProvider
          * This hooks our permission system into
          * Laravel's Gate authorization system
          */
-        Gate::after(function (Authenticatable $user, string $ability, ?bool $result) {
+        Gate::after(function (Authenticatable $user, string $ability, ?bool $result): ?bool {
             if (! $user instanceof CraftUser) {
                 return null;
             }
@@ -168,7 +168,7 @@ class AuthServiceProvider extends ServiceProvider
             ->toBase()
             ->update(['updated_at' => Passport::client()->freshTimestampString()]));
 
-        Event::listen(function (Authenticated $event) {
+        Event::listen(function (Authenticated $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -178,7 +178,7 @@ class AuthServiceProvider extends ServiceProvider
             Cms::forgetTimezone();
         });
 
-        Event::listen(Login::class, function (Login $event) {
+        Event::listen(Login::class, function (Login $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -198,7 +198,7 @@ class AuthServiceProvider extends ServiceProvider
             Theme::rememberPreference($user);
         });
 
-        Event::listen(Failed::class, function (Failed $event) {
+        Event::listen(Failed::class, function (Failed $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }
@@ -212,7 +212,7 @@ class AuthServiceProvider extends ServiceProvider
             UsersFacade::handleInvalidLogin($user);
         });
 
-        Event::listen(Logout::class, function (Logout $event) {
+        Event::listen(Logout::class, function (Logout $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {
                 return;
             }

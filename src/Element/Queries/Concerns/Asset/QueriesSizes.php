@@ -69,7 +69,7 @@ trait QueriesSizes
 
     protected function initQueriesSizes(): void
     {
-        $this->beforeQuery(static function (AssetQuery $assetQuery) {
+        $this->beforeQuery(static function (AssetQuery $assetQuery): void {
             static::applyWidth($assetQuery, $assetQuery->width);
             static::applyHeight($assetQuery, $assetQuery->height);
             static::applySize($assetQuery, $assetQuery->size);

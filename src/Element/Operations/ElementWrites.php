@@ -122,7 +122,7 @@ readonly class ElementWrites
 
             foreach ($generatedFields as $field) {
                 $template = $field['template'] ?? '';
-                $value = I18N::withLocale($language, $language, fn () => renderObjectTemplate(
+                $value = I18N::withLocale($language, $language, fn (): string => renderObjectTemplate(
                     $template,
                     $siteElement,
                     ElementHelper::objectTemplateDateVariables($siteElement, $template),
@@ -220,11 +220,11 @@ readonly class ElementWrites
     ): void {
         event(new ElementsResaving($query));
 
-        BulkOps::ensure(function () use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError) {
+        BulkOps::ensure(function () use ($query, $skipRevisions, $touch, $updateSearchIndex, $continueOnError): void {
             $position = 0;
 
             try {
-                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $skipRevisions, $touch, $updateSearchIndex) {
+                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $skipRevisions, $touch, $updateSearchIndex): void {
                     $position++;
 
                     $element->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
@@ -287,13 +287,13 @@ readonly class ElementWrites
             $siteIds = array_map(fn ($siteId) => $siteId, (array) $siteIds);
         }
 
-        BulkOps::ensure(function () use ($query, $siteIds, $continueOnError) {
+        BulkOps::ensure(function () use ($query, $siteIds, $continueOnError): void {
             $position = 0;
 
             try {
                 // A regular closure, so the inner closure's &$position refers to the shared counter rather than a copy
-                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds) {
-                    $this->elementCaches->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds) {
+                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds): void {
+                    $this->elementCaches->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds): void {
                         $position++;
 
                         event(new ElementPropagating($query, $element, $position));
@@ -388,7 +388,7 @@ readonly class ElementWrites
     ): ElementInterface {
         $supportedSites = Arr::keyBy(ElementHelper::supportedSitesForElement($element), 'siteId');
 
-        BulkOps::ensure(function () use ($element, $supportedSites, $siteId, &$siteElement) {
+        BulkOps::ensure(function () use ($element, $supportedSites, $siteId, &$siteElement): void {
             $this->propagate($element, $supportedSites, $siteId, $siteElement);
             BulkOps::trackElement($element);
         });
@@ -452,7 +452,7 @@ readonly class ElementWrites
             $saveContent,
             &$siteSettingsRecord,
             $inheritedUpdateSearchIndex,
-        ) {
+        ): bool {
             return $this->saveInScope(
                 $element,
                 $runValidation,
@@ -567,7 +567,7 @@ readonly class ElementWrites
                     ! $element->getCanonical()->getEnabledForSite()
                 )) {
                     $names = array_map(
-                        fn (string $handle) => "field:$handle",
+                        fn (string $handle): string => "field:$handle",
                         array_unique(array_merge($dirtyFields, $element->getModifiedFields())),
                     );
                 } else {
@@ -603,7 +603,7 @@ readonly class ElementWrites
                 $draftIdsToLock,
                 &$dirtyAttributes,
                 &$siteSettingsRecord,
-            ) {
+            ): bool {
                 $resolvedUpdateSearchIndex = $updateSearchIndex ?? $inheritedUpdateSearchIndex ?? true;
                 $newSiteIds = $element->newSiteIds;
                 $element->newSiteIds = [];
@@ -792,7 +792,7 @@ readonly class ElementWrites
                 if ($resolvedUpdateSearchIndex && ! $element->getIsRevision() && ! ElementHelper::isRevision($element)) {
                     $searchableDirtyFields = array_filter(
                         $dirtyFields,
-                        fn (string $handle) => $fieldLayout?->getFieldByHandle($handle)?->searchable,
+                        fn (string $handle): ?bool => $fieldLayout?->getFieldByHandle($handle)?->searchable,
                     );
 
                     if (

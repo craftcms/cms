@@ -126,7 +126,7 @@ class ElementSelect extends Control implements ReadableValueControl, WritableVal
                     : null,
                 'defaultSource' => $control->props['defaultSource'] ?? null,
                 'defaultSourcePath' => $control->props['defaultSourcePath'] ?? null,
-            ], fn (mixed $setting) => $setting !== null),
+            ], fn (mixed $setting): bool => $setting !== null),
             'selectionLabel' => $control->props['selectionLabel'],
             'limit' => $control->props['limit'],
             'single' => $control->props['single'] ?? false,

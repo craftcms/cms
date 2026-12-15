@@ -267,7 +267,7 @@ readonly class SettingsController
     private function summarizeScope(array $scope): string
     {
         $counts = collect($scope)
-            ->map(fn (string $component) => match (true) {
+            ->map(fn (string $component): string => match (true) {
                 str_starts_with($component, 'directive:') => 'directives',
                 str_ends_with($component, ':read') => 'queries',
                 default => 'mutations',

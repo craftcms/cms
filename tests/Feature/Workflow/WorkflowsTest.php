@@ -19,11 +19,13 @@ use CraftCms\Cms\Http\Controllers\Workflows\UserReviewController;
 use CraftCms\Cms\Http\Controllers\Workflows\WorkflowTransitionsController;
 use CraftCms\Cms\Http\Requests\ActivityCommentRequest;
 use CraftCms\Cms\Http\ViewModels\WorkflowEditViewModel;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Release\Releases;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\UserPermissions;
+use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
@@ -49,6 +51,7 @@ use CraftCms\Cms\Workflow\UserReview\UserReviewStage;
 use CraftCms\Cms\Workflow\Workflows;
 use CraftCms\Cms\Workflow\WorkflowStageTypes;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -828,6 +831,34 @@ it('resets an approved run when its workflow assignment changes', function () {
         ->and(workflowEvents($this->entry, WorkflowActivityType::Invalidate))->toHaveCount(1)
         ->and($this->author->notifications()->get()->pluck('data.message')->all())
         ->toContain('The review for “Reviewed title” was reset because its workflow changed.');
+});
+
+it('invalidates runs only when the project config changes their workflow', function () {
+    $groups = [reviewerGroup([$this->reviewers[0]]), reviewerGroup([$this->reviewers[1]])];
+    $stage = [...userReviewStageForGroups('Review', $groups), 'uid' => Str::uuid7()->toString()];
+    $workflow = new Workflow(['name' => 'Editorial workflow', 'stages' => [$stage]]);
+    $this->workflows->saveWorkflow($workflow);
+    assignWorkflow($this->entry, Workflow::findByUid($workflow->uid));
+    $run = submitAs($this->workflows, $this->draft, $this->author);
+
+    // MySQL and PostgreSQL return JSON object keys ordered by length, then alphabetically.
+    DB::table(Table::WORKFLOWS)->where('uid', $workflow->uid)->update(['stages' => Json::encode([[
+        ...$stage,
+        'settings' => [
+            'userGroups' => $stage['settings']['userGroups'],
+            'approvalMode' => $stage['settings']['approvalMode'],
+            'approvalsRequired' => $stage['settings']['approvalsRequired'],
+        ],
+    ]])]);
+    app(ProjectConfig::class)->regenerateExternalConfig();
+
+    expect(Artisan::call('craft:project-config:apply', ['--force' => true]))->toBe(0)
+        ->and($run->fresh()->status)->toBe(WorkflowStatus::Pending);
+
+    $stage['settings']['userGroups'] = array_reverse($stage['settings']['userGroups']);
+    $this->workflows->saveWorkflow(new Workflow(['uid' => $workflow->uid, 'name' => 'Editorial workflow', 'stages' => [$stage]]));
+
+    expect($run->fresh()->status)->toBe(WorkflowStatus::Invalidated);
 });
 
 it('reloads the draft after locking it for review submission', function () {

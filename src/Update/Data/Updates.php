@@ -28,7 +28,7 @@ readonly class Updates
     {
         return collect([$this->cms])
             ->push(...$this->plugins)
-            ->sum(fn (Update $update) => $update->hasReleases() ? 1 : 0);
+            ->sum(fn (Update $update): int => $update->hasReleases() ? 1 : 0);
     }
 
     /**
@@ -38,7 +38,7 @@ readonly class Updates
     {
         return collect([$this->cms])
             ->push(...$this->plugins)
-            ->contains(fn (Update $update) => $update->hasCritical());
+            ->contains(fn (Update $update): bool => $update->hasCritical());
     }
 
     /** @param array{cms?: array<string, mixed>, plugins?: array<array-key, array<string, mixed>>} $data */

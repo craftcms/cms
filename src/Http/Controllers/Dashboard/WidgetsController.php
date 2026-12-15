@@ -42,7 +42,7 @@ readonly class WidgetsController
         ]);
 
         $type = (string) $data['type'];
-        $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType) => $widgetType === $type);
+        $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType): bool => $widgetType === $type);
         $customDefinition = $widgetType ? null : $this->customWidgets->fromType($type);
 
         if (! $widgetType && ! $customDefinition) {
@@ -54,7 +54,7 @@ readonly class WidgetsController
         $selectable = $widgetType
             ? $widgetType::isSelectable()
             : $this->dashboard->getAllWidgets()->doesntContain(
-                fn (WidgetInterface $widget) => $widget instanceof Custom && $widget->definitionId === $customDefinition->id,
+                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $customDefinition->id,
             );
 
         if (! $selectable) {

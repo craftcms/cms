@@ -668,7 +668,7 @@ class Html
 
         foreach ($normalized as &$value) {
             if (is_array($value)) {
-                $value = array_filter($value, fn ($v) => $v !== null && $v !== false);
+                $value = array_filter($value, fn ($v): bool => $v !== null && $v !== false);
             }
         }
 
@@ -715,7 +715,7 @@ class Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function ($match) use (&$markers) {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function ($match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
 
@@ -1086,7 +1086,7 @@ class Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function ($match) use ($namespace) {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function ($match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -1100,7 +1100,7 @@ class Html
         // such as `light-dark(#000,#fff)` or a URL's host name, are left alone. `url(#id)` references were handled above.
         $html = preg_replace_callback(
             '/(<style\b[^>]*>)(.*?)(<\/style>)/is',
-            fn (array $match) => $match[1].preg_replace_callback(
+            fn (array $match): string => $match[1].preg_replace_callback(
                 '/[^{};]+(?:\{|$)/',
                 function (array $selector) use ($namespace, $withClasses, $ids): string {
                     $selector = preg_replace_callback(
@@ -1440,7 +1440,7 @@ class Html
      */
     public static function jsWithVars(callable $jsFn, array $vars): string
     {
-        $jsVars = array_map(fn ($variable) => Json::encode($variable), $vars);
+        $jsVars = array_map(fn ($variable): string|false => Json::encode($variable), $vars);
 
         return call_user_func($jsFn, ...array_values($jsVars));
     }

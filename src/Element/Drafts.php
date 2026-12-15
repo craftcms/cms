@@ -179,7 +179,7 @@ readonly class Drafts
                 query: DB::table(Table::ELEMENTS_OWNERS, 'o')
                     ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
                     ->where('o.ownerId', $canonical->id)
-                    ->whereNotExists(function ($query) use ($draft) {
+                    ->whereNotExists(function ($query) use ($draft): void {
                         $query->selectRaw('1')
                             ->from(Table::ELEMENTS_OWNERS)
                             ->whereColumn('elementId', 'o.elementId')
@@ -461,7 +461,7 @@ readonly class Drafts
 
     public function discardDraft(ElementInterface $draft): bool
     {
-        return DB::transaction(function () use ($draft) {
+        return DB::transaction(function () use ($draft): bool {
             $canonical = $draft->getCanonical();
 
             if (! $this->elements->deleteElement($draft, true)) {
@@ -679,7 +679,7 @@ readonly class Drafts
 
         $canonicalElements = array_filter(
             $elements,
-            fn (ElementInterface $element) => ! $element->getIsDraft() && ! $element->getIsRevision(),
+            fn (ElementInterface $element): bool => ! $element->getIsDraft() && ! $element->getIsRevision(),
         );
 
         if (empty($canonicalElements)) {

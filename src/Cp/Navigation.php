@@ -153,7 +153,7 @@ readonly class Navigation
         }
 
         $pageIds = $this->elementSources->getPages(Entry::class, ElementSources::CONTEXT_NAVIGATION)
-            ->mapWithKeys(fn (string $page) => [$this->pageItemId($page) => true])
+            ->mapWithKeys(fn (string $page): array => [$this->pageItemId($page) => true])
             ->all();
 
         return $this->collapseSingleSourcePages($tree, $pageIds, $collapsed, $pageHrefs);
@@ -228,8 +228,8 @@ readonly class Navigation
 
                 $index = (int) array_search($id, $ids, true);
                 $anchors = [
-                    ...array_map(fn (string $before) => [$before, 1], array_reverse(array_slice($ids, 0, $index))),
-                    ...array_map(fn (string $after) => [$after, 0], array_slice($ids, $index + 1)),
+                    ...array_map(fn (string $before): array => [$before, 1], array_reverse(array_slice($ids, 0, $index))),
+                    ...array_map(fn (string $after): array => [$after, 0], array_slice($ids, $index + 1)),
                 ];
 
                 foreach ($anchors as [$anchor, $offset]) {
@@ -272,7 +272,7 @@ readonly class Navigation
      */
     private function orderParent(array $order, string $id): ?string
     {
-        $parent = array_find_key($order, fn (mixed $ids) => is_array($ids) && in_array($id, $ids, true));
+        $parent = array_find_key($order, fn (mixed $ids): bool => is_array($ids) && in_array($id, $ids, true));
 
         return $parent === null ? null : (string) $parent;
     }
@@ -472,8 +472,8 @@ readonly class Navigation
                     $entryPages->map(fn (string $page) => new NavItem()
                         ->when(
                             $page === 'Entries',
-                            fn (NavItem $item) => $item->label(t('Entries')),
-                            fn (NavItem $item) => $item->label(t($page, category: 'site')),
+                            fn (NavItem $item): NavItem => $item->label(t('Entries')),
+                            fn (NavItem $item): NavItem => $item->label(t($page, category: 'site')),
                         )
                         ->href(sprintf('content/%s', ElementSources::pageSlug($page)))
                         ->icon($entryPageSettings[$page]['icon'] ?? 'newspaper')
@@ -622,7 +622,7 @@ readonly class Navigation
         event($event = new CpNavItemsResolving($navItems->all()));
 
         return collect($event->navItems)
-            ->map(fn (NavItem $item) => $this->normalize($item))
+            ->map(fn (NavItem $item): NavItem => $this->normalize($item))
             ->all();
     }
 
@@ -842,7 +842,7 @@ readonly class Navigation
                 ? [['content/entries', null]]
                 : $pages
                     ->map(
-                        fn (string $page) => [
+                        fn (string $page): array => [
                             sprintf('content/%s', ElementSources::pageSlug($page)),
                             $page,
                         ],
@@ -916,7 +916,7 @@ readonly class Navigation
     {
         return $utilities
             ->map(
-                fn (string $class) => new NavItem()
+                fn (string $class): NavItem => new NavItem()
                     ->label($class::displayName())
                     ->href('utilities/'.$class::id())
                     ->icon($class::icon()),
@@ -1024,7 +1024,7 @@ readonly class Navigation
 
         if (is_array($item->subnav)) {
             $item->subnav = array_map(
-                fn (NavItem $child) => $this->normalize($child, $item->id),
+                fn (NavItem $child): NavItem => $this->normalize($child, $item->id),
                 $item->subnav,
             );
         }
@@ -1274,7 +1274,7 @@ readonly class Navigation
 
         return array_all(
             $params,
-            fn ($value, $name) => ! ($this->request->query($name) !== $value),
+            fn ($value, $name): bool => ! ($this->request->query($name) !== $value),
         );
     }
 

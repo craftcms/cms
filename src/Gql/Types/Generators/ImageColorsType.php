@@ -31,7 +31,7 @@ class ImageColorsType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = self::getName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new ImageColors([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): ImageColors => new ImageColors([
             'name' => $typeName,
             'fields' => function () use ($typeName) {
                 $fields = [

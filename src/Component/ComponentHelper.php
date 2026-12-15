@@ -157,7 +157,7 @@ class ComponentHelper
 
         $attributes = Utils::getPublicReflectionProperties(
             $model,
-            fn ($property) => Typecast::isDateTimeProperty($model::class, $property->getName()),
+            fn ($property): bool => Typecast::isDateTimeProperty($model::class, $property->getName()),
         );
 
         foreach ($attributes as $property) {

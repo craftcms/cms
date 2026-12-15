@@ -133,7 +133,7 @@ class Icon extends Field implements InlineEditableFieldInterface, MergeableField
             'iconSets' => [
                 'required',
                 'array',
-                function (string $attribute, mixed $value, Closure $fail) {
+                function (string $attribute, mixed $value, Closure $fail): void {
                     if (is_array($value) && array_diff($value, array_keys(app(IconSets::class)->getIconSetNames()))) {
                         $fail('validation.in')->translate();
                     }

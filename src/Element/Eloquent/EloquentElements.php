@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Eloquent;
 
+use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Element\ElementServiceProvider;
 use CraftCms\Cms\Element\ElementTypes;
@@ -127,7 +128,7 @@ class EloquentElements
         $name = Str::camel(Str::plural((string) $elementType::refHandle()));
 
         /** @param array<string, mixed> $criteria */
-        CraftVariable::macro($name, fn (array $criteria = []) => EloquentElementQuery::configure($elementType::find(), $criteria));
+        CraftVariable::macro($name, fn (array $criteria = []): Component => EloquentElementQuery::configure($elementType::find(), $criteria));
     }
 
     /**

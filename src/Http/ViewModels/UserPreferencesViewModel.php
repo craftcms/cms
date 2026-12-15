@@ -73,7 +73,7 @@ class UserPreferencesViewModel extends ViewModel
                     ->presentation(ChoicePresentation::Buttons)
                     ->options($this->slideoutPositionOptions())),
             ]),
-        ])->when($this->user->isAdmin(), fn (Ui $ui) => $ui->add(
+        ])->when($this->user->isAdmin(), fn (Ui $ui): Ui => $ui->add(
             Tab::make('development', t('Development'), [
                 Field::make(t('Development Settings'), Choice::make('developmentSettings')
                     ->multiple()
@@ -188,7 +188,7 @@ class UserPreferencesViewModel extends ViewModel
 
         if (
             ! $userLanguage ||
-            I18N::getAppLocales()->doesntContain(fn (Locale $locale) => $locale->id === Env::parse($userLanguage))
+            I18N::getAppLocales()->doesntContain(fn (Locale $locale): bool => $locale->id === Env::parse($userLanguage))
         ) {
             return app()->getLocale();
         }
@@ -202,7 +202,7 @@ class UserPreferencesViewModel extends ViewModel
 
         if (
             ! $userLocale ||
-            I18N::getAllLocales()->doesntContain(fn (Locale $locale) => $locale->id === Env::parse($userLocale))
+            I18N::getAllLocales()->doesntContain(fn (Locale $locale): bool => $locale->id === Env::parse($userLocale))
         ) {
             return Cms::config()->cp->defaultLocale ?? app()->getLocale();
         }

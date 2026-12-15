@@ -43,7 +43,7 @@ class DeleteFieldsCommand extends Command
         foreach ($fields as $field) {
             $this->components->task(
                 "Deleting `$field->name`",
-                fn () => $fieldsService->deleteField($field),
+                fn (): bool => $fieldsService->deleteField($field),
             );
         }
 

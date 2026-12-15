@@ -19,7 +19,7 @@ class PurgePendingUsers extends GarbageCollectionAction
 
         $this->components->task(
             'purging pending users with stale activation codes',
-            function () {
+            function (): void {
                 Users::purgeExpiredPendingUsers();
             },
         );

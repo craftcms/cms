@@ -14,7 +14,12 @@ beforeEach(function () {
     $projectConfig->remove(ProjectConfig::PATH_GRAPHQL.'.route');
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL_SCHEMAS, []);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.enabled', false);
+    $projectConfig->set(ProjectConfig::PATH_CONFIG_MIGRATIONS, array_values(array_diff(
+        (array) ($projectConfig->get(ProjectConfig::PATH_CONFIG_MIGRATIONS) ?? []),
+        ['2026_12_14_000000_add_graphql_status_and_endpoint'],
+    )));
     $projectConfig->muteEvents = false;
+    $projectConfig->saveModifiedConfigData();
 });
 
 /** @param array<string, array<string, mixed>> $schemas */
@@ -68,6 +73,8 @@ it('keeps settings that another environment already migrated', function () {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', false);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', '/custom');
+    $projectConfig->set(ProjectConfig::PATH_CONFIG_MIGRATIONS, ['2026_12_14_000000_add_graphql_status_and_endpoint']);
+    $projectConfig->saveModifiedConfigData();
 
     expect(runAddGraphqlStatusAndEndpointMigration(['b' => ['name' => 'Front end', 'isPublic' => false]]))
         ->toBe([false, '/custom']);

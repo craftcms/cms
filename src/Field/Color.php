@@ -94,7 +94,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
         // presets => palette
         if (array_key_exists('presets', $config) || array_key_exists('defaultColor', $config)) {
             $defaultColor = Arr::pull($config, 'defaultColor');
-            $config['palette'] = array_map(fn (string $color) => [
+            $config['palette'] = array_map(fn (string $color): array => [
                 'color' => $color,
                 'label' => null,
                 'default' => ($color === $defaultColor),
@@ -103,7 +103,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
 
         if (isset($config['palette'])) {
             $config['palette'] = array_map(
-                fn (array $color) => [
+                fn (array $color): array => [
                     'color' => $color['color'] ? ColorRule::normalizeColor($color['color']) : null,
                 ] + $color,
                 $config['palette'],
@@ -160,7 +160,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
                 ->control(Lightswitch::make('allowCustomColors')
                     ->value($this->allowCustomColors)
                     ->reactive()),
-        ])->when($this->allowCustomColors, fn (Ui $ui) => $ui->add(
+        ])->when($this->allowCustomColors, fn (Ui $ui): Ui => $ui->add(
             Group::make('color-custom-color-settings', [
                 UiField::make(t('Allow opacity for custom colors'))
                     ->instructions(t('Whether authors should be able to set the opacity of custom colors, in browsers that support it.'))
@@ -186,8 +186,8 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
             ->custom($this->allowCustomColors)
             ->presets(array_values(array_filter(array_column($this->palette, 'color'))))
             ->presetLabels(Collection::make($this->palette)
-                ->filter(fn (array $color) => $color['color'] && isset($color['label']) && $color['label'] !== '')
-                ->mapWithKeys(fn (array $color) => [$color['color'] => t($color['label'], category: 'site')])
+                ->filter(fn (array $color): bool => $color['color'] && isset($color['label']) && $color['label'] !== '')
+                ->mapWithKeys(fn (array $color): array => [$color['color'] => t($color['label'], category: 'site')])
                 ->all())
             ->value($context->value instanceof ColorData ? $context->value->getHex() : $context->value);
     }
@@ -197,7 +197,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
      */
     public function setDefaultValue(?string $defaultColor): void
     {
-        $this->palette = Arr::map($this->palette, fn (array $color) => ['default' => false] + $color);
+        $this->palette = Arr::map($this->palette, fn (array $color): array => ['default' => false] + $color);
 
         if ($defaultColor) {
             $defaultColor = ColorRule::normalizeColor($defaultColor);
@@ -220,7 +220,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     #[Deprecated(message: 'in 5.6.0')]
     public function getPresets(): array
     {
-        return array_values(array_filter(array_map(fn (array $color) => $color['color'], $this->palette)));
+        return array_values(array_filter(array_column($this->palette, 'color')));
     }
 
     /**
@@ -230,7 +230,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function setPresets(array $presets): void
     {
         $this->palette = array_map(
-            fn (string $color) => ['color' => $color, 'label' => null, 'default' => false],
+            fn (string $color): array => ['color' => $color, 'label' => null, 'default' => false],
             $presets,
         );
     }
@@ -306,7 +306,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
         $value = new ColorData($value);
 
         // set the label on the value too?
-        $option = Arr::first($this->palette, fn (array $color) => $color['color'] === $value->getHex());
+        $option = Arr::first($this->palette, fn (array $color): bool => $color['color'] === $value->getHex());
         if (isset($option['label']) && $option['label'] !== '') {
             $value->label = $option['label'];
         }
@@ -319,7 +319,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
     public function getElementRules(ElementInterface $element): array
     {
         return [
-            function ($attribute, ?ColorData $value, $fail) {
+            function ($attribute, ?ColorData $value, $fail): void {
                 if ($value === null) {
                     return;
                 }
@@ -327,7 +327,7 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
 
                 if (
                     (! $this->allowCustomColors || (! $this->allowCustomAlpha && $value->getAlpha() < 1)) &&
-                    Collection::make($this->palette)->doesntContain(fn (array $color) => $color['color'] === $value->getHex())
+                    Collection::make($this->palette)->doesntContain(fn (array $color): bool => $color['color'] === $value->getHex())
                 ) {
                     $fail(t('{attribute} is invalid.', [
                         'attribute' => ':attribute',

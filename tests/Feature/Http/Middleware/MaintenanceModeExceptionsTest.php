@@ -198,7 +198,7 @@ test('annotated routes are registered as maintenance exceptions', function () {
 
 test('pending-update actions remain reachable during Laravel maintenance', function (string $method, string|array $controller, int $status, ?string $validationError = null, bool $guest = true) {
     $this->mock(Updates::class)
-        ->shouldReceive('isCraftSchemaVersionCompatible')->andReturnTrue()->byDefault()
+        ->shouldReceive('isCraftDatabaseCompatible')->andReturnTrue()->byDefault()
         ->shouldReceive('isCraftUpdatePending')->andReturnTrue()->byDefault()
         ->shouldReceive('pendingMigrationHandles')->andReturn([])->byDefault();
 
@@ -254,7 +254,7 @@ test('a failed backup can reach its emitted revert action during maintenance', f
     ])->inertiaProps('initialState.data');
 
     $this->mock(Updates::class)
-        ->shouldReceive('isCraftSchemaVersionCompatible')->andReturnTrue()->byDefault()
+        ->shouldReceive('isCraftDatabaseCompatible')->andReturnTrue()->byDefault()
         ->shouldReceive('isCraftUpdatePending')->andReturnTrue()->byDefault()
         ->shouldReceive('areMigrationsPending')->andReturnTrue();
 
