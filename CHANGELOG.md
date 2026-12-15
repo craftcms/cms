@@ -12,6 +12,7 @@
 - Fixed an error that could occur when saving elements with nested entries, if a custom field had the handle `language`. ([#21742](https://github.com/craftcms/cms/issues/21742), [#21757](https://github.com/craftcms/cms/pull/21757))
 - Fixed a bug where request context logs included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21763](https://github.com/craftcms/cms/pull/21763))
+- Fixed a bug where GraphQL `_count` fields returned `null` when the counted field was only selected with an alias. ([#21768](https://github.com/craftcms/cms/pull/21768))
 
 ## 5.12.6 - 2026-12-10
 
