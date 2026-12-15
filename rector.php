@@ -207,7 +207,6 @@ return RectorConfig::configure()
         \Rector\CodeQuality\Rector\FuncCall\InlineIsAInstanceOfRector::class,
         \Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector::class,
         \Rector\CodeQuality\Rector\BooleanNot\NegatedAndsToPositiveOrsRector::class,
-        \Rector\CodeQuality\Rector\BooleanAnd\RemoveUselessIsObjectCheckRector::class,
         \Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector::class,
         \Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector::class,
         \Rector\CodeQuality\Rector\BooleanNot\SimplifyDeMorganBinaryRector::class,

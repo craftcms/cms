@@ -561,7 +561,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('Y-m-d') == $now->format('Y-m-d');
+        return $date->format('Y-m-d') === $now->format('Y-m-d');
     }
 
     /**
@@ -575,7 +575,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $yesterday = static::now()->modify('-1 day');
 
-        return $date->format('Y-m-d') == $yesterday->format('Y-m-d');
+        return $date->format('Y-m-d') === $yesterday->format('Y-m-d');
     }
 
     /**
@@ -589,7 +589,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('Y') == $now->format('Y');
+        return $date->format('Y') === $now->format('Y');
     }
 
     /**
@@ -603,7 +603,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('W Y') == $now->format('W Y');
+        return $date->format('W Y') === $now->format('W Y');
     }
 
     /**
@@ -617,7 +617,7 @@ class DateTimeHelper
         $date = static::toDateTime($date);
         $now = static::now();
 
-        return $date->format('m Y') == $now->format('m Y');
+        return $date->format('m Y') === $now->format('m Y');
     }
 
     /**
