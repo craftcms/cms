@@ -4160,7 +4160,8 @@ class Elements extends Component
         ): bool {
             // Figure out whether we will be updating the search index (and memoize that for nested element saves)
             $oldUpdateSearchIndex = $this->_updateSearchIndex;
-            $updateSearchIndex = $this->_updateSearchIndex = $updateSearchIndex ?? $this->_updateSearchIndex ?? true;
+            $updateSearchIndex ??= $this->_updateSearchIndex ?? true;
+            $this->_updateSearchIndex = $updateSearchIndex;
 
             $newSiteIds = $element->newSiteIds;
             $element->newSiteIds = [];
@@ -4191,7 +4192,8 @@ class Elements extends Component
                     $elementRecord->canonicalId = $canonicalId !== $element->id ? $canonicalId : null;
                     $elementRecord->draftId = (int)$element->draftId ?: null;
                     $elementRecord->revisionId = (int)$element->revisionId ?: null;
-                    $elementRecord->fieldLayoutId = $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
+                    $element->fieldLayoutId = $element->fieldLayoutId ?? $fieldLayout->id ?? 0 ?: null;
+                    $elementRecord->fieldLayoutId = $element->fieldLayoutId;
                     $elementRecord->enabled = (bool)$element->enabled;
                     $elementRecord->archived = (bool)$element->archived;
                     $elementRecord->dateLastMerged = Db::prepareDateForDb($element->dateLastMerged);

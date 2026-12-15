@@ -131,7 +131,8 @@ class EditUserCest
         $config = Craft::$app->getConfig()->getOAuth();
         $path = Craft::$app->getPath()->getStoragePath() . '/invalid-oauth.key';
         file_put_contents($path, 'not a key');
-        $config->privateKey = $config->publicKey = $path;
+        $config->privateKey = $path;
+        $config->publicKey = $path;
 
         $I->amOnPage('/' . $this->cpTrigger . '/myaccount/tokens');
         $I->seeResponseCodeIs(200);

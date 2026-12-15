@@ -2008,7 +2008,8 @@ JS, [
                 /** @var Element|DraftBehavior $element */
                 $draft = $draftsService->createDraft($element, $user->id, null, null, [], $this->_provisional);
                 $draft->setCanonical($element);
-                $element = $this->element = $draft;
+                $element = $draft;
+                $this->element = $draft;
             }
 
             // keep track of the original field layout ID, in case it changes here

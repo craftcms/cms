@@ -328,7 +328,8 @@ class Html extends \yii\helpers\Html
             $htmlEnd = null;
         } else {
             // Otherwise look for nested tags
-            $htmlStart = $cursor = $end;
+            $htmlStart = $end;
+            $cursor = $end;
 
             if (!in_array($type, ['script', 'style'])) {
                 do {

@@ -2477,7 +2477,8 @@ JS, [
         if (!$forCard && $this->getWidth() && $this->getHeight()) {
             [$width, $height] = Assets::scaledDimensions((int)$this->getWidth(), (int)$this->getHeight(), $size, $size);
         } else {
-            $width = $height = $size;
+            $width = $size;
+            $height = $size;
         }
 
         return Craft::$app->getAssets()->getThumbUrl($this, $width, $height, false);

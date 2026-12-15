@@ -1493,7 +1493,8 @@ class Gql extends Component
         $devMode = Craft::$app->getConfig()->getGeneral()->devMode;
 
         foreach ($errors as &$error) {
-            $originException = $nextException = $error;
+            $originException = $error;
+            $nextException = $error;
 
             // Get the origin exception.
             while ($nextException = $nextException->getPrevious()) {

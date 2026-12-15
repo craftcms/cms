@@ -2589,7 +2589,8 @@ JS, [
             $hash = Craft::$app->getSecurity()->hashPassword($this->newPassword);
             $this->lastPasswordChangeDate = DateTimeHelper::currentUTCDateTime();
 
-            $record->password = $this->password = $hash;
+            $record->password = $hash;
+            $this->password = $hash;
             $record->invalidLoginWindowStart = null;
             $record->invalidLoginCount = null;
             $this->invalidLoginCount = null;
