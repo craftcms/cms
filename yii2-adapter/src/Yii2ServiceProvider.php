@@ -441,6 +441,11 @@ class Yii2ServiceProvider extends ServiceProvider
         Event::listen(FieldCachesInvalidated::class, fn() => Craft::populateCustomFieldBehavior());
 
         $this->app->booted(function() {
+            // The checks would stop the commands that fix these tables from running when allowAdminChanges is disabled.
+            if ($this->app->runningConsoleCommand('craft:migrate:migration-table', 'craft:migrate:sessions-table')) {
+                return;
+            }
+
             $this->ensureNewMigrationTable();
             $this->ensureNewSessionsTable();
         });
