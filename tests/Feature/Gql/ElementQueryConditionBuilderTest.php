@@ -12,6 +12,7 @@ use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\Field\Users;
@@ -250,6 +251,7 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         'override' => ['drafts' => $overriddenField],
         'rename' => ['relatedItems' => $renamedField],
         'collision' => ['blocks' => new PlainText(['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
+        'link' => ['website' => new Link(['id' => 104, 'handle' => 'website', 'context' => 'global'])],
         'plain' => [],
         'generated' => [],
     ], ['generated' => ['drafts']], [$draftsField, $relatedField]);
@@ -297,6 +299,14 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
     'field with a layout handle that matches another field’s global handle in a root fragment' => [
         '{ entry { ... on collision_Entry { blocks } } }',
         [],
+    ],
+    'Link field in a root fragment' => [
+        '{ entry { ... on link_Entry { website { url } } } }',
+        [],
+    ],
+    'Link field in a Matrix fragment' => [
+        '{ entry { blocks { ... on link_Entry { website { url } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
     ],
     'count of a field selected in a root fragment' => [
         '{ entry { _count(field: "drafts") ... on custom_Entry { drafts { id } } } }',

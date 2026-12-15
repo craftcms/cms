@@ -376,10 +376,11 @@ class ElementQueryConditionBuilder extends Component
                 $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$nodeName] ?? null;
 
                 // Resolve the node through the fragment's field layout, so layout handle overrides are eager-loaded
-                // and a node never resolves to another field that merely has the same global handle
+                // and a node never resolves to another field that merely has the same global handle.
+                // Link fields aren't eager-loaded from here, as with global fields.
                 if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
-                    if ($layoutField instanceof EagerLoadingFieldInterface) {
+                    if ($layoutField instanceof EagerLoadingFieldInterface && ! $layoutField instanceof Link) {
                         $craftContentField = $layoutField;
                     } elseif ($layoutField !== null) {
                         $craftContentField = null;
