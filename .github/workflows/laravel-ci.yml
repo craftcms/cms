@@ -223,6 +223,10 @@ jobs:
           coverage: pcov
           # The browser-tests job runs the browser tests; these suites have none.
           disable-browser-plugin: 'true'
+          # Pages import the generated Wayfinder routes and TypeScript types,
+          # which are gitignored. Without them TIA's Vite resolver can't build
+          # the JS graph. Fork PRs skip the frontend install and run everything.
+          prepare-command: ${{ !github.event.pull_request.head.repo.fork && 'vp run generate:wayfinder && vp run generate:types' || '' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           packagist-username: ${{ secrets.packagist_username }}
           packagist-token: ${{ secrets.packagist_token }}

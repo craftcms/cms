@@ -41,6 +41,10 @@ inputs:
     description: 'Stop Pest from loading pestphp/pest-plugin-browser'
     required: false
     default: 'false'
+  prepare-command:
+    description: 'A command to run after the Composer install, before the tests'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -107,6 +111,11 @@ runs:
       if: inputs.disable-browser-plugin == 'true'
       shell: bash
       run: php -r '$file = "vendor/pest-plugins.json"; file_put_contents($file, json_encode(array_values(array_diff(json_decode(file_get_contents($file), true), ["Pest\\Browser\\Plugin"]))));'
+
+    - name: Prepare
+      if: inputs.prepare-command != ''
+      shell: bash
+      run: ${{ inputs.prepare-command }}
 
     - name: Run tests
       shell: bash
