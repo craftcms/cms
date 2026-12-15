@@ -13,6 +13,7 @@ use CraftCms\Cms\Entry\EntryTypes;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\FieldLayout\LayoutElements\Template as TemplateLayoutElement;
+use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\Mcp\StdioEventDispatcher;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -85,6 +86,7 @@ class PrepareCraftForNextOperation
         $app->make(ImageTransforms::class)->reset();
         Cms::setDefaultTimezone();
         $app->make(ProjectConfigRoutes::class)->refresh();
+        $app->make(GqlRouteRegistrar::class)->refresh();
 
         // PHP restores INI settings when a request ends, but a long-lived process never ends one. Recorded on the first
         // operation rather than at boot, because Octane's FrankenPHP worker applies its request timeout after booting.

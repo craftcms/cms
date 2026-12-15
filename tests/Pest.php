@@ -9,7 +9,6 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\BaseField;
 use CraftCms\Cms\Gql\RouteRegistrar as GqlRouteRegistrar;
-use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
@@ -151,21 +150,7 @@ function enableGql(array $settings = []): void
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $settings['enabled'] ?? true);
     $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', $settings['route'] ?? '/graphql');
-    app()->forgetInstance(GqlSettings::class);
-
-    // Cached routes are compiled and can't look up routes named after they were added, so start from a plain
-    // collection without the GraphQL routes from earlier settings, which are all named `craft.graphql.*`.
-    $routes = new RouteCollection;
-
-    foreach (Route::getRoutes()->getRoutes() as $route) {
-        if (! str_starts_with((string) $route->getName(), 'craft.graphql.')) {
-            $routes->add($route);
-        }
-    }
-
-    Route::setRoutes($routes);
-    app(UrlGenerator::class)->setRoutes($routes);
-    app(GqlRouteRegistrar::class)->register();
+    app(GqlRouteRegistrar::class)->refresh();
 }
 
 $tia = pest()->tia()

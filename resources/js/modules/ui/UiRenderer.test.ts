@@ -2180,6 +2180,15 @@ describe('UiRenderer', () => {
     history.replaceState(null, '', location.pathname);
   });
 
+  it('reports its tab when it has only one', async () => {
+    app.unmount();
+    const activeTab = ref<string | null>(null);
+    const payload = sidebarTabsPayload();
+    await mount({...payload, nodes: payload.nodes.slice(0, 1)}, {activeTab});
+
+    expect(activeTab.value).toBe('tab-content');
+  });
+
   it('renders the other tabs’ fields when the browser is idle', async () => {
     const idle: Array<() => void> = [];
     vi.stubGlobal(

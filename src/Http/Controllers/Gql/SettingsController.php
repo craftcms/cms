@@ -76,7 +76,7 @@ readonly class SettingsController
         ]);
     }
 
-    public function store(Request $request, Settings $settings): Response|CpScreenResponse
+    public function store(Request $request, Settings $settings): Response
     {
         $input = $request->validate([
             'enabled' => ['boolean'],
@@ -98,7 +98,7 @@ readonly class SettingsController
         }
 
         if (! $settings->validate()) {
-            return $this->screen($settings);
+            throw ValidationException::withMessages($settings->errors()->getMessages());
         }
 
         $this->projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.enabled', $settings->enabled, 'Update the GraphQL API’s status.');
@@ -180,7 +180,7 @@ readonly class SettingsController
                 Field::make(t('Enable the GraphQL API'), Lightswitch::make('enabled')),
                 Field::make(t('Endpoint'), Text::make('route')->monospace()->reactive())
                     ->instructions(t('The app-relative path GraphQL clients send queries to, such as `/graphql`.'))
-                    ->warning($settings->isCpRoute() ? t('This endpoint is in the control panel, so only users with control panel access can use it.') : null)
+                    ->warning($settings->isCpRoute() ? t('This endpoint is in the control panel, so access tokens only work here for users with control panel access. The public schema and schema tokens work as they do anywhere else.') : null)
                     ->required(),
             ]),
             Tab::make('graphql-public-schema-tab', t('Public Schema'), [

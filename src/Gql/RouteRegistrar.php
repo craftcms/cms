@@ -10,8 +10,10 @@ use CraftCms\Cms\Gql\Http\Middleware\AuthenticateAccessToken;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Mcp\EndpointConflicts;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Route;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 
 /**
@@ -19,17 +21,22 @@ use Illuminate\Routing\Router;
  *
  * @since 6.0.0
  */
-readonly class RouteRegistrar
+#[Singleton]
+class RouteRegistrar
 {
+    /** @var array{bool, string}|null The status and endpoint the routes were registered for, or null if they haven’t been. */
+    private ?array $registeredFor = null;
+
     public function __construct(
-        private Router $router,
-        private EndpointConflicts $conflicts,
-        private OAuthResources $resources,
+        private readonly Router $router,
+        private readonly EndpointConflicts $conflicts,
+        private readonly OAuthResources $resources,
     ) {}
 
     public function register(): void
     {
         $settings = app(Settings::class);
+        $this->registeredFor = [$settings->enabled, $settings->route];
 
         if (! $settings->enabled) {
             return;
@@ -37,7 +44,7 @@ readonly class RouteRegistrar
 
         $path = trim($settings->route, '/');
 
-        if ($path !== '' && $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL') === null) {
+        if ($path !== '' && $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null) {
             // Without a control panel trigger, every request is a control panel request
             $cp = $settings->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
@@ -57,6 +64,35 @@ readonly class RouteRegistrar
         }
 
         $this->resources->routes('graphql');
+    }
+
+    /**
+     * Registers the routes again if the API’s status or endpoint has changed since they were registered.
+     *
+     * A long-lived worker, such as under Laravel Octane, keeps its router between requests, while the settings can be
+     * changed by another worker or a command.
+     */
+    public function refresh(): void
+    {
+        // The settings are bound per request, but a worker's application can hold an instance from an earlier one
+        app()->forgetInstance(Settings::class);
+        $settings = app(Settings::class);
+
+        if ($this->registeredFor === null || $this->registeredFor === [$settings->enabled, $settings->route]) {
+            return;
+        }
+
+        // Every GraphQL route, including the OAuth ones, is named `craft.graphql.*`
+        $routes = new RouteCollection;
+
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if (! str_starts_with((string) $route->getName(), 'craft.graphql.')) {
+                $routes->add($route);
+            }
+        }
+
+        $this->router->setRoutes($routes);
+        $this->register();
     }
 
     /** Whether a route outside Craft’s own sends the path to the GraphQL API. */

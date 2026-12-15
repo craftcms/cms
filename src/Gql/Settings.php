@@ -8,6 +8,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Mcp\Validation\EndpointRule;
 use CraftCms\Cms\Support\Env;
+use Illuminate\Routing\Router;
 
 /**
  * The GraphQL API’s status and endpoint, stored in the project config’s `graphql` key.
@@ -30,7 +31,7 @@ class Settings extends Component
     {
         return [
             'enabled' => ['boolean'],
-            'route' => ['required', 'string', 'max:255', new EndpointRule(label: 'GraphQL', marker: self::ROUTE_MARKER)],
+            'route' => ['required', 'string', 'max:255', new EndpointRule(label: 'GraphQL', marker: self::ROUTE_MARKER, methods: Router::$verbs)],
         ];
     }
 

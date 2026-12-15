@@ -115,7 +115,8 @@
     {immediate: true}
   );
 
-  // Only the outermost list reports, so a nested UI's tabs don't stand in for the page's.
+  // Only the outermost list reports, so a nested UI's tabs don't stand in for the page's. A list without tabs, such
+  // as the sidebar's, leaves the page's selection alone.
   const reportedActiveTab = inject(UiActiveTab, null);
   provide(UiActiveTab, null);
 
@@ -123,7 +124,7 @@
     watch(
       [activeTab, () => tabs.value.length],
       ([uid, count]) => {
-        if (count > 1) {
+        if (count > 0) {
           reportedActiveTab.value = uid;
         }
       },

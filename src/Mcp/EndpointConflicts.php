@@ -20,8 +20,9 @@ readonly class EndpointConflicts
     /**
      * @param  string  $marker  The route default that marks the endpoint's own routes, which never conflict with it.
      * @param  string  $label  The endpoint's name in the message.
+     * @param  list<string>  $methods  The methods the endpoint is registered for.
      */
-    public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP'): ?string
+    public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP', array $methods = self::Methods): ?string
     {
         $path = trim($endpoint, '/');
 
@@ -35,14 +36,14 @@ readonly class EndpointConflicts
                 continue;
             }
 
-            $methods = array_values(array_intersect(self::Methods, $route->methods()));
+            $shared = array_values(array_intersect($methods, $route->methods()));
 
-            if ($methods !== []) {
+            if ($shared !== []) {
                 return sprintf(
                     'The %s endpoint [%s] conflicts with an existing [%s] route.',
                     $label,
                     $endpoint,
-                    implode(', ', $methods),
+                    implode(', ', $shared),
                 );
             }
         }

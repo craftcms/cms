@@ -334,3 +334,12 @@ it('requires password confirmation to change the public schema’s scope', funct
 
     expect(Gql::getSchemaById(Gql::getPublicSchema()->id)->scope)->toBe($current);
 });
+
+it('returns validation errors for an invalid endpoint without saving anything', function () {
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'enabled' => true,
+        'route' => 'graphql',
+    ])->assertUnprocessable()->assertJsonValidationErrors(['route']);
+
+    expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL.'.route'))->toBe('/graphql');
+});
