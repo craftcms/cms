@@ -1075,10 +1075,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $fullyAuthorizedVolumeIds
+                $fullyAuthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $fullyAuthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'assets.volumeId' => $partiallyAuthorizedVolumeIds,
                         'assets.uploaderId' => $user->id,
@@ -1092,10 +1092,10 @@ class AssetQuery extends ElementQuery
 
             $this->subQuery->andWhere(array_filter([
                 'or',
-                $unauthorizedVolumeIds
+                $unauthorizedVolumeIds !== []
                     ? ['assets.volumeId' => $unauthorizedVolumeIds]
                     : null,
-                $partiallyAuthorizedVolumeIds
+                $partiallyAuthorizedVolumeIds !== []
                     ? [
                         'and',
                         ['assets.volumeId' => $partiallyAuthorizedVolumeIds],

@@ -814,7 +814,7 @@ class ProjectConfig extends Component
         // process (e.g. the stdio MCP server) don't overwrite newer values stored by other requests
         $changeSets = array_slice($this->_appliedChanges, $this->_savedChanges);
 
-        if (!empty($changeSets)) {
+        if ($changeSets !== []) {
             $deltaChanges = [];
             $db = Craft::$app->getDb();
 
@@ -874,7 +874,7 @@ class ProjectConfig extends Component
                         }
 
                         // Store in the DB
-                        if (!empty($batch)) {
+                        if ($batch !== []) {
                             $this->removeInternalConfigValuesByPaths($pathsToInsert);
                             $this->removeInternalConfigValuesByPaths(array_keys($additionalCleanupPaths));
                             $this->persistInternalConfigValues($batch);
@@ -883,7 +883,7 @@ class ProjectConfig extends Component
 
                     $changeSet = array_filter($changeSet);
 
-                    if (!empty($changeSet)) {
+                    if ($changeSet !== []) {
                         $deltaChanges[] = $changeSet;
                     }
                 }
@@ -894,7 +894,7 @@ class ProjectConfig extends Component
 
             $this->_savedChanges += count($changeSets);
 
-            if (!empty($deltaChanges)) {
+            if ($deltaChanges !== []) {
                 $this->storeYamlHistory([
                     'dateApplied' => date('Y-m-d H:i:s'),
                     'changes' => $deltaChanges,
@@ -1008,7 +1008,7 @@ class ProjectConfig extends Component
             }
         }
 
-        return empty($issues);
+        return $issues === [];
     }
 
     // Config Change Event Registration
@@ -1483,7 +1483,7 @@ class ProjectConfig extends Component
         }
 
         if ($existsOnly) {
-            return !empty($flatCurrent);
+            return $flatCurrent !== [];
         }
 
         $removedItems = array_keys($flatCurrent);
@@ -1532,7 +1532,7 @@ class ProjectConfig extends Component
         uasort($removedItems, $sorter);
         uasort($changedItems, $sorter);
 
-        return compact('newItems', 'removedItems', 'changedItems');
+        return ['newItems' => $newItems, 'removedItems' => $removedItems, 'changedItems' => $changedItems];
     }
 
     /**
@@ -1587,7 +1587,7 @@ class ProjectConfig extends Component
 
         // Go through all of them and move them forward.
         for ($i = $this->maxDeltas; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $this->maxDeltas) {
                     @unlink($thisFile);
@@ -1670,7 +1670,7 @@ class ProjectConfig extends Component
                 ksort($configData);
                 $filePath = FileHelper::normalizePath($basePath . DIRECTORY_SEPARATOR . $relativeFile);
                 $yamlContent = Yaml::dump($configData, 20, 2);
-                if (!empty($uids)) {
+                if ($uids !== []) {
                     $yamlContent = preg_replace($uids, $replacements, $yamlContent);
                 }
 

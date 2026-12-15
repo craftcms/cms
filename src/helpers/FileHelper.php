@@ -62,7 +62,7 @@ class FileHelper extends \yii\helpers\FileHelper
 
         // If it is UNC, add those slashes back in front
         if ($isUnc) {
-            $path = $ds . $ds . ltrim($path, $ds);
+            return $ds . $ds . ltrim($path, $ds);
         }
 
         return $path;
@@ -766,7 +766,7 @@ class FileHelper extends \yii\helpers\FileHelper
     {
         // Go through all of them and move them forward.
         for ($i = $max; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $max) {
                     @unlink($thisFile);
@@ -908,7 +908,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        if (empty(self::$_filesToBeDeleted)) {
+        if (self::$_filesToBeDeleted === []) {
             register_shutdown_function([static::class, 'deleteQueuedFiles']);
         }
 

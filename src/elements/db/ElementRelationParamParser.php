@@ -102,7 +102,7 @@ class ElementRelationParamParser extends BaseObject
                 }
             }
 
-            if (!empty($orElements)) {
+            if ($orElements !== []) {
                 $relatedToParam[] = static::normalizeRelatedToCriteria($orElements, $siteId);
             }
         }
@@ -202,7 +202,7 @@ class ElementRelationParamParser extends BaseObject
         $relatedToParam = static::normalizeRelatedToParam($relatedToParam, $siteId);
         $glue = array_shift($relatedToParam);
 
-        if (empty($relatedToParam)) {
+        if ($relatedToParam === []) {
             return false;
         }
 
@@ -220,7 +220,7 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 
@@ -279,7 +279,7 @@ class ElementRelationParamParser extends BaseObject
             }
         }
 
-        if (empty($relElementIds)) {
+        if ($relElementIds === []) {
             return false;
         }
 
@@ -360,7 +360,7 @@ class ElementRelationParamParser extends BaseObject
                             }
                         }
 
-                        if (empty($nestedFieldIds)) {
+                        if ($nestedFieldIds === []) {
                             continue;
                         }
                     }
@@ -393,7 +393,7 @@ class ElementRelationParamParser extends BaseObject
                             ]);
                         }
 
-                        if (!empty($nestedFieldIds)) {
+                        if ($nestedFieldIds !== []) {
                             $subQuery->andWhere(["$sourcesAlias.fieldId" => $nestedFieldIds]);
                         }
                     } else {
@@ -422,7 +422,7 @@ class ElementRelationParamParser extends BaseObject
                             ]);
                         }
 
-                        if (!empty($nestedFieldIds)) {
+                        if ($nestedFieldIds !== []) {
                             $subQuery->andWhere(["$nestedElementTargetsAlias.fieldId" => $nestedFieldIds]);
                         }
                     }
@@ -473,7 +473,7 @@ class ElementRelationParamParser extends BaseObject
             $conditions[] = ['elements.id' => $subQuery];
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 

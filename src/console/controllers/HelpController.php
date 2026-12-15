@@ -107,7 +107,7 @@ class HelpController extends BaseHelpController
      */
     protected function getDefaultHelpHeader()
     {
-        return join("\n", [
+        return implode("\n", [
             '', // Blank line
             Console::ansiFormat('╭───╮', [Console::FG_RED]),
             Console::ansiFormat('│ ', [Console::FG_RED]) . Console::ansiFormat('C', [Console::ITALIC]) . Console::ansiFormat(' │ ', [Console::FG_RED]) . Console::ansiFormat('Craft CMS', [Console::ITALIC, Console::FG_RED]),

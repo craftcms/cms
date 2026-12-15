@@ -392,7 +392,7 @@ class GcTest extends TestCase
         // Check any non allowed titles. Fail if an entry exists with a title that isn't allowed.
         foreach ($notAllowedTitles as $notAllowedTitle) {
             $doesEntryExistWithThisTitle = ArrayHelper::where($entries, 'title', $notAllowedTitle);
-            if ($doesEntryExistWithThisTitle) {
+            if ($doesEntryExistWithThisTitle !== []) {
                 self::fail("Entries were deleted but an entry with title ($notAllowedTitle) still exists");
             }
         }

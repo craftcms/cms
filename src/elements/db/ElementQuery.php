@@ -2001,7 +2001,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $cachedResult = $this->getCachedResult();
         if ($cachedResult !== null) {
-            return !empty($cachedResult);
+            return $cachedResult !== [];
         }
 
         if (
@@ -2712,7 +2712,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 }
             }
 
-            if (!empty($placeholderSourceIds)) {
+            if ($placeholderSourceIds !== []) {
                 $this->_placeholderCondition = ['elements.id' => $placeholderSourceIds];
             } else {
                 $this->_placeholderCondition = false;
@@ -2873,7 +2873,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                         }
                     }
 
-                    if (!empty($conditions)) {
+                    if ($conditions !== []) {
                         if (count($conditions) === 1) {
                             $this->subQuery->andWhere(reset($conditions), $params);
                         } else {
@@ -2888,7 +2888,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         if (!empty($this->generatedFields)) {
             $conditions = $this->_conditionsForGeneratedFields($generatedFieldsByHandle, $fieldAttributes, $fieldsByHandle);
-            if (!empty($conditions)) {
+            if ($conditions !== []) {
                 if (count($conditions) === 1) {
                     $this->subQuery->andWhere(reset($conditions));
                 } else {
@@ -2954,7 +2954,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         if (in_array($firstVal, ['not', 'or'])) {
             $glue = $firstVal;
             array_shift($statuses);
-            if (!$statuses) {
+            if ($statuses === []) {
                 return;
             }
         } else {

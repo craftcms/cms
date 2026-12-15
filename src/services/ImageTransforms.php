@@ -388,7 +388,7 @@ class ImageTransforms extends Component
      */
     public function eagerLoadTransforms(array $assets, array $transforms): void
     {
-        if (empty($assets) || $transforms === []) {
+        if ($assets === [] || $transforms === []) {
             return;
         }
 

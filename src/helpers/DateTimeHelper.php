@@ -352,7 +352,7 @@ class DateTimeHelper
     public static function now(?DateTimeZone $timeZone = null): DateTime
     {
         // Is time paused?
-        if (!empty(self::$_now)) {
+        if (self::$_now !== []) {
             $date = clone self::$_now[0];
             $date->setTimezone($timeZone ?? new DateTimeZone(Craft::$app->getTimeZone()));
             return $date;

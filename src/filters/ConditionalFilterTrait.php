@@ -30,6 +30,6 @@ trait ConditionalFilterTrait
             return false;
         }
 
-        return !isset($this->when) || (bool)call_user_func($this->when, $action);
+        return !isset($this->when) || call_user_func($this->when, $action);
     }
 }

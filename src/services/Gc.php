@@ -300,7 +300,7 @@ class Gc extends Component
 
             $ids = array_unique(array_merge($ids1, $ids2));
 
-            if (!empty($ids)) {
+            if ($ids !== []) {
                 foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
                     Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
                 }
@@ -551,7 +551,7 @@ class Gc extends Component
             }
         }
 
-        if (!empty($deleteIds)) {
+        if ($deleteIds !== []) {
             foreach (array_chunk($deleteIds, self::CHUNK_SIZE) as $deleteIdsChunk) {
                 Db::delete(Table::ELEMENTS_SITES, ['id' => $deleteIdsChunk]);
             }
@@ -601,7 +601,7 @@ class Gc extends Component
 
         $ids = array_unique(array_merge($ids1, $ids2));
 
-        if (!empty($ids)) {
+        if ($ids !== []) {
             Db::delete(Table::ELEMENTS, ['id' => $ids]);
         }
 

@@ -591,7 +591,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         }
 
         // If the value is still empty, return null
-        if (empty($value)) {
+        if ($value === []) {
             return null;
         }
 

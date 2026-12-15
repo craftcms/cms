@@ -383,7 +383,7 @@ JS, [$view->namespaceInputId($this->id)]);
                     'class' => array_filter([
                         'add',
                         'icon',
-                        empty($selectableRules) ? 'disabled' : null,
+                        $selectableRules === [] ? 'disabled' : null,
                     ]),
                     'aria' => [
                         'label' => $this->addRuleLabel,

@@ -208,18 +208,15 @@ class TemplateCaches extends Component
                 ->all();
 
             if ($saveCache) {
-                array_push(
-                    $cacheValue,
-                    $bufferedJs,
-                    $bufferedScripts,
-                    $bufferedCss,
-                    $bufferedJsFiles,
-                    $bufferedCssFiles,
-                    $bufferedHtml,
-                    $bufferedMetaTags,
-                    $bufferedAssetBundles,
-                    $bufferedJsImports
-                );
+                $cacheValue[] = $bufferedJs;
+                $cacheValue[] = $bufferedScripts;
+                $cacheValue[] = $bufferedCss;
+                $cacheValue[] = $bufferedJsFiles;
+                $cacheValue[] = $bufferedCssFiles;
+                $cacheValue[] = $bufferedHtml;
+                $cacheValue[] = $bufferedMetaTags;
+                $cacheValue[] = $bufferedAssetBundles;
+                $cacheValue[] = $bufferedJsImports;
             }
 
             // Re-register the JS and CSS

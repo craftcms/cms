@@ -1401,7 +1401,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         $elements = static::indexElements($elementQuery, $sourceKey);
 
-        if (empty($elements) && !$includeContainer) {
+        if ($elements === [] && !$includeContainer) {
             // load-more request
             return '';
         }
@@ -1613,7 +1613,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         if (static::hasUris()) {
-            $attributes = array_merge($attributes, [
+            return array_merge($attributes, [
                 'link' => ['label' => Craft::t('app', 'Link'), 'icon' => 'world'],
                 'slug' => ['label' => Craft::t('app', 'Slug')],
                 'uri' => ['label' => Craft::t('app', 'URI')],
@@ -1706,7 +1706,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         ];
 
         if (static::hasUris()) {
-            $attributes = array_merge($attributes, [
+            return array_merge($attributes, [
                 'link' => [
                     'label' => Craft::t('app', 'Link'),
                     'placeholder' => fn(): string => ElementHelper::linkAttributeHtml('#'),
@@ -1841,7 +1841,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     })
                 );
 
-                if (!empty($fieldSourceElements)) {
+                if ($fieldSourceElements !== []) {
                     return $field->getEagerLoadingMap($fieldSourceElements);
                 }
             }
@@ -1881,7 +1881,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $children);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -1953,7 +1953,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     {
         $elementStructureData = self::_structureDataForElements($sourceElements, $parents);
 
-        if (empty($elementStructureData)) {
+        if ($elementStructureData === []) {
             return null;
         }
 
@@ -3987,7 +3987,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     : Craft::t('app', 'Save and continue editing'),
                 'redirect' => '{cpEditUrl}',
                 'params' => array_filter([
-                    'redirectParams' => !empty($redirectParams) ? Json::encode($redirectParams) : null,
+                    'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                 ]),
                 'shortcut' => true,
                 'retainScroll' => true,
@@ -4033,7 +4033,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     'params' => [
                         'asUnpublishedDraft' => true,
                         'deleteProvisionalDraft' => true,
-                        'redirectParams' => !empty($redirectParams) ? Json::encode($redirectParams) : null,
+                        'redirectParams' => $redirectParams !== [] ? Json::encode($redirectParams) : null,
                     ],
                 ];
             }
@@ -5030,7 +5030,7 @@ JS,
     public function isSiblingOf(ElementInterface $element): bool
     {
         if ($this->root == $element->root && isset($this->level) && $this->level == $element->level) {
-            if ($this->level == 1 || $this->isPrevSiblingOf($element) || $this->isNextSiblingOf($element)) {
+            if ($this->level === 1 || $this->isPrevSiblingOf($element) || $this->isNextSiblingOf($element)) {
                 return true;
             }
 
@@ -5534,7 +5534,7 @@ JS,
         $uids = array_flip($uids);
         $handles = [];
 
-        if (!empty($uids)) {
+        if ($uids !== []) {
             foreach ($this->getFieldLayout()->getCustomFieldElements() as $layoutElement) {
                 if (isset($uids[$layoutElement->uid])) {
                     $handles[$layoutElement->attribute()] = true;
@@ -6955,7 +6955,7 @@ JS,
                 Db::batchInsert(Table::RELATIONS, ['fieldId', 'sourceId', 'sourceSiteId', 'targetId', 'sortOrder'], $values, $db);
             }
 
-            if (!empty($deleteIds)) {
+            if ($deleteIds !== []) {
                 Db::delete(Table::RELATIONS, [
                     'id' => $deleteIds,
                 ], [], $db);
@@ -7189,10 +7189,12 @@ JS,
         }
 
         if ($one) {
-            return $query->one();
+            $result = $query->one();
+        } else {
+            $result = $query->all();
         }
 
-        return $query->all();
+        return $result;
     }
 
     /**
@@ -7340,7 +7342,7 @@ JS,
             $variables = $event->variables;
         }
 
-        if (!empty($templates)) {
+        if ($templates !== []) {
             $view = Craft::$app->getView();
             foreach (Arr::sort($templates, 'priority') as $template) {
                 if ($view->doesTemplateExist($template['template'], View::TEMPLATE_MODE_SITE)) {

@@ -256,7 +256,7 @@ class OAuth extends Component
     public function createPersonalAccessToken(User $user, string $name, array $scopes, DateInterval $expiresIn): string
     {
         $scopes = array_values(array_unique($scopes));
-        if (!$scopes) {
+        if ($scopes === []) {
             throw new InvalidArgumentException('Invalid scopes.');
         }
         $resources = [];

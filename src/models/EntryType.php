@@ -266,7 +266,7 @@ class EntryType extends Model implements
                 $this->handle !== $this->original->handle ? Craft::t('app', 'Handle') : null,
                 $this->description !== $this->original->description ? Craft::t('app', 'Description') : null,
             ]));
-            if (!empty($attributes)) {
+            if ($attributes !== []) {
                 array_unshift($indicators, [
                     'label' => Craft::t('app', 'This entry type’s {attributes} {totalAttributes, plural, =1{has} other{have}} been overridden.', [
                         'attributes' => mb_strtolower(Inflector::sentence($attributes)),

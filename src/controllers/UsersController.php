@@ -1625,7 +1625,7 @@ JS, ['users/token-modal']);
         if ($error = $this->tokenNameError($name)) {
             $errors['name'][] = $error;
         }
-        if (!$scopes) {
+        if ($scopes === []) {
             $errors['scopes'][] = Craft::t('app', 'Choose at least one scope.');
         }
         if ($errors !== []) {

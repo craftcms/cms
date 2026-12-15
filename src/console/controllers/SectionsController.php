@@ -114,7 +114,7 @@ class SectionsController extends Controller
     {
         $options = parent::options($actionID);
         if ($actionID == 'create') {
-            $options = array_merge($options, [
+            return array_merge($options, [
                 'name',
                 'handle',
                 'type',
@@ -207,13 +207,13 @@ class SectionsController extends Controller
 
         $section->name = $this->name ?? $this->prompt('Section name:', [
             'required' => true,
-            'validator' => fn(string $name, ?string & $error = null): bool => $validateAttribute(compact('name'), $error),
+            'validator' => fn(string $name, ?string & $error = null): bool => $validateAttribute(['name' => $name], $error),
             'default' => $section->name,
         ]);
 
         $section->handle = $this->handle ?? $this->prompt('Section handle:', [
             'required' => true,
-            'validator' => fn(string $handle, ?string & $error = null): bool => $validateAttribute(compact('handle'), $error),
+            'validator' => fn(string $handle, ?string & $error = null): bool => $validateAttribute(['handle' => $handle], $error),
             'default' => $section->handle ?? StringHelper::toHandle($section->name),
         ]);
 
@@ -293,7 +293,7 @@ class SectionsController extends Controller
                     'default' => Inflector::singularize($section->name),
                 ]);
                 $entryType->handle = $this->prompt('Entry type handle:', [
-                    'validator' => fn(string $handle, ?string & $error = null): bool => $validateAttribute(compact('handle'), $error, EntryType::class),
+                    'validator' => fn(string $handle, ?string & $error = null): bool => $validateAttribute(['handle' => $handle], $error, EntryType::class),
                     'default' => $getDefaultAttribute('handle', StringHelper::toHandle($entryType->name), EntryType::class),
                 ]);
                 $saveEntryType = true;

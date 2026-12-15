@@ -1026,8 +1026,8 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $newClasses = array_filter($oldClasses, fn(string $oldClass): bool => is_string($class) ? $oldClass !== $class : !in_array($oldClass, $class, true));
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
-            if (!empty($newClasses)) {
-                $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
+            if ($newClasses !== []) {
+                return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
         } catch (InvalidArgumentException) {
@@ -1411,7 +1411,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $index = strpos($haystack, (string) $needle);
         } elseif (is_array($haystack)) {
             $index = array_search($needle, $haystack, false);
-        } elseif (is_object($haystack) && $haystack instanceof IteratorAggregate) {
+        } elseif ($haystack instanceof IteratorAggregate) {
             $index = false;
 
             foreach ($haystack as $i => $item) {
@@ -1787,7 +1787,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
      */
     public function dumpFunction(array $context, ...$vars): string
     {
-        if (!$vars) {
+        if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];
         }
 

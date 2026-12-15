@@ -150,7 +150,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
     {
         // Convert numeric arrays to ['and', ['element' => [...]]]
 
-        if (empty($relatedTo)) {
+        if ($relatedTo === []) {
             return [];
         }
 

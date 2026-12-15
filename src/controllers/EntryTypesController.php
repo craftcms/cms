@@ -374,7 +374,7 @@ class EntryTypesController extends Controller
         $settingsNamespace = $this->request->getRequiredBodyParam('settingsNamespace');
         $settings = array_filter(ArrayHelper::getValue($postedSettings, $settingsNamespace, []));
 
-        if (!empty($settings)) {
+        if ($settings !== []) {
             $settings = Component::cleanseConfig($settings);
             Craft::configure($entryType, $settings);
             $entryType->validateHandleUniqueness = false;

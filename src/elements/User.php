@@ -572,7 +572,7 @@ class User extends Element implements IdentityInterface
         // Get the source element IDs
         $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
-        if ($handle == 'addresses') {
+        if ($handle === 'addresses') {
             $map = (new Query())
                 ->select([
                     'source' => 'primaryOwnerId',

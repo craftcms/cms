@@ -931,7 +931,7 @@ JS, [
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     // Get the owner element across each of those sites
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
@@ -975,7 +975,7 @@ JS, [
 
                         // Do elements in this target happen to share supported sites with a preexisting site?
                         if (
-                            !empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             !empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -1238,7 +1238,7 @@ JS, [
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (!empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 // Get the original element and duplicated element for each of those sites
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())

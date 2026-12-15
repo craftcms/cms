@@ -170,7 +170,7 @@ class MigrationManager extends Component
 
         $migrationNames = array_keys($this->getMigrationHistory($limit));
 
-        if (empty($migrationNames)) {
+        if ($migrationNames === []) {
             Craft::info('No migration has been done before.', __METHOD__);
             return;
         }

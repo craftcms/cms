@@ -1053,7 +1053,7 @@ class UserQuery extends ElementQuery
                 ) {
                     $groupIdOperator = 'not exists';
                     array_shift($groupIdCheck);
-                    if (empty($groupIdCheck)) {
+                    if ($groupIdCheck === []) {
                         continue;
                     }
                 } else {

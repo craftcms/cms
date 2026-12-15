@@ -350,7 +350,7 @@ class EntriesTest extends TestCase
             'slug' => $slug,
         ]);
 
-        if ($siteIds) {
+        if ($siteIds !== []) {
             $entry->setEnabledForSite(array_fill_keys($siteIds, true));
         }
 

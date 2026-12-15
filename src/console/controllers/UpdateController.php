@@ -175,7 +175,7 @@ class UpdateController extends Controller
     {
         $handles = array_filter(func_get_args());
 
-        if (empty($handles)) {
+        if ($handles === []) {
             return $this->runAction('info');
         }
 
@@ -191,7 +191,7 @@ class UpdateController extends Controller
 
         // Figure out the new requirements
         $requirements = $this->_getRequirements(...$handles);
-        if (empty($requirements)) {
+        if ($requirements === []) {
             return ExitCode::OK;
         }
 

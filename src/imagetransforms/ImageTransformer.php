@@ -587,7 +587,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
 
         // If the named transform's dimensions have changed since the time the index was created, it's no longer valid
-        return !($result['dateIndexed'] < Db::prepareDateForDb($transform->parameterChangeTime));
+        return $result['dateIndexed'] >= Db::prepareDateForDb($transform->parameterChangeTime);
     }
 
     /**

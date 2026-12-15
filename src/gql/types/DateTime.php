@@ -60,7 +60,7 @@ class DateTime extends ScalarType implements SingularTypeInterface
     {
         // The value not being a datetime would indicate an already formatted date.
         if ($value instanceof \DateTime) {
-            $value = $value->format(FormatDateTime::DEFAULT_FORMAT);
+            return $value->format(FormatDateTime::DEFAULT_FORMAT);
         }
 
         return $value;

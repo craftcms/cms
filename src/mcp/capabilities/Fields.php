@@ -263,7 +263,7 @@ class Fields
             }
         }
 
-        if ($errors) {
+        if ($errors !== []) {
             throw new ToolCallException(implode("\n", $errors));
         }
     }

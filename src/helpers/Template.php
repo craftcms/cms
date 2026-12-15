@@ -516,7 +516,7 @@ class Template
         $globals = Craft::$app->view->getTwig()->getGlobals();
         $handles = array_diff($handles, array_keys($globals));
 
-        if (!empty($handles)) {
+        if ($handles !== []) {
             $singles = Craft::$app->getEntries()->getSingleEntriesByHandle($handles);
             self::$_fallbacks += $singles;
             if ($context !== null) {

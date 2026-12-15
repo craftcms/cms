@@ -67,7 +67,7 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
      */
     public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, ?string $userIdentifier = null, ?string $authCodeId = null): array
     {
-        if (!$scopes) {
+        if ($scopes === []) {
             throw OAuthServerException::invalidScope('(empty)');
         }
 
@@ -87,7 +87,7 @@ class Repositories implements ClientRepositoryInterface, AccessTokenRepositoryIn
         // Drop scopes the user may no longer be granted, such as admin access after losing admin status.
         $allowed = $this->resource->scopesForUser($user, array_map(fn(ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
         $scopes = array_values(array_filter($scopes, fn(ScopeEntityInterface $scope): bool => in_array($scope->getIdentifier(), $allowed, true)));
-        if (!$scopes) {
+        if ($scopes === []) {
             throw OAuthServerException::invalidScope('(empty)');
         }
 

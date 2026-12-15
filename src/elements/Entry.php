@@ -335,7 +335,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                         ],
                     ];
 
-                    if ($type == Section::TYPE_STRUCTURE) {
+                    if ($type === Section::TYPE_STRUCTURE) {
                         $source['defaultSort'] = ['structure', 'asc'];
                         $source['structureId'] = $section->structureId;
                         $source['structureEditable'] = $user && $user->can("saveEntries:$section->uid");
@@ -3411,7 +3411,7 @@ JS;
 
         // Content is keyed by layout element UID, so carried-over values need to be saved under their new UIDs
         // (https://github.com/craftcms/cms/issues/19737)
-        if (!empty($carriedOverFields)) {
+        if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
         }
     }

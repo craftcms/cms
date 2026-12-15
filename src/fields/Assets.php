@@ -562,7 +562,7 @@ class Assets extends BaseRelationField
                         }
                     }
 
-                    if (!empty($assetIds)) {
+                    if ($assetIds !== []) {
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);
@@ -733,7 +733,7 @@ class Assets extends BaseRelationField
         }
 
         // Now enforce the showUnpermittedVolumes setting
-        if (!$this->showUnpermittedVolumes && !empty($sources)) {
+        if (!$this->showUnpermittedVolumes && $sources !== []) {
             $userService = Craft::$app->getUser();
             $volumesService = Craft::$app->getVolumes();
             return ArrayHelper::where($sources, function(string $source) use ($volumesService, $userService): bool {

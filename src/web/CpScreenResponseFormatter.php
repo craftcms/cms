@@ -259,7 +259,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
         $render = function() use ($itemsFactory, $config): ?string {
             $items = Cp::normalizeMenuItems($itemsFactory() ?? []);
 
-            if (empty($items)) {
+            if ($items === []) {
                 return null;
             }
 

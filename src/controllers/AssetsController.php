@@ -107,7 +107,7 @@ class AssetsController extends Controller
                 $assetsService = Craft::$app->getAssets();
                 $variables['defaultSource'] = "volume:$volume->uid";
 
-                if (!empty($defaultSourcePath)) {
+                if ($defaultSourcePath !== []) {
                     $subfolder = $assetsService->findFolder([
                         'volumeId' => $volume->id,
                         'path' => sprintf('%s/', implode('/', $defaultSourcePath)),

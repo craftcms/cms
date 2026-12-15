@@ -85,7 +85,7 @@ class Relations extends Component
             }
         }
 
-        if ($updateCommands !== [] || $deleteIds !== [] || !empty($targetIds)) {
+        if ($updateCommands !== [] || $deleteIds !== [] || $targetIds !== []) {
             $transaction = $db->beginTransaction();
             try {
                 foreach ($updateCommands as $command) {
@@ -93,7 +93,7 @@ class Relations extends Component
                 }
 
                 // Add the new ones
-                if (!empty($targetIds)) {
+                if ($targetIds !== []) {
                     $values = [];
                     foreach ($targetIds as $targetId => $sortOrder) {
                         $values[] = [

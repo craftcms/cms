@@ -65,7 +65,7 @@ class MailPanel extends \yii\debug\panels\MailPanel
     private function convertParams(mixed $attr): string
     {
         if (is_array($attr)) {
-            $attr = implode(', ', array_keys($attr));
+            return implode(', ', array_keys($attr));
         }
 
         return $attr;

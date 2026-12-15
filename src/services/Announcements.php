@@ -82,7 +82,7 @@ class Announcements extends Component
             fn(PluginInterface $plugin): string => $plugin->getHandle(),
             $pluginsService->getAllPlugins(),
         );
-        if (!empty($enabledPluginHandles)) {
+        if ($enabledPluginHandles !== []) {
             $query
                 ->addSelect(['pluginHandle' => 'p.handle'])
                 ->leftJoin(['p' => Table::PLUGINS], '[[p.id]] = [[a.pluginId]]')

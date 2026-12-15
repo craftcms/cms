@@ -42,7 +42,7 @@ class UniqueValidatorTest extends TestCase
         if ($id) {
             $model = \Craft::$app->getUserGroups()->getGroupById($id);
 
-            if (!empty($modelConfig)) {
+            if ($modelConfig !== []) {
                 $model->setAttributes($modelConfig);
             }
         } else {

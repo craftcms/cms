@@ -722,7 +722,7 @@ class EntrifyController extends Controller
 
                 $userIds = array_unique($userIds);
 
-                if (!empty($userIds)) {
+                if ($userIds !== []) {
                     $insert = [];
 
                     foreach ($newPermissions as $newPermission) {

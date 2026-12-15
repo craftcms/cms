@@ -91,7 +91,11 @@ class GraphqlController extends Controller
             }
         }
 
-        return (bool)parent::beforeAction($action);
+        if (!parent::beforeAction($action)) {
+            return false;
+        }
+
+        return true;
     }
 
     /**
@@ -542,7 +546,7 @@ class GraphqlController extends Controller
             }
         }
 
-        if ($token->id && !$token->schemaId && !empty($schemaOptions)) {
+        if ($token->id && !$token->schemaId && $schemaOptions !== []) {
             // Add a blank option to the top so it's clear no schema is currently selected
             array_unshift($schemaOptions, [
                 'label' => '',
@@ -550,12 +554,12 @@ class GraphqlController extends Controller
             ]);
         }
 
-        return $this->renderTemplate('graphql/tokens/_edit.twig', compact(
-            'token',
-            'title',
-            'accessToken',
-            'schemaOptions'
-        ));
+        return $this->renderTemplate('graphql/tokens/_edit.twig', [
+            'token' => $token,
+            'title' => $title,
+            'accessToken' => $accessToken,
+            'schemaOptions' => $schemaOptions,
+        ]);
     }
 
     /**
@@ -660,10 +664,7 @@ class GraphqlController extends Controller
             $title = trim($schema->name) ?: Craft::t('app', 'Create a new GraphQL Schema');
         }
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', ['schema' => $schema, 'title' => $title]);
     }
 
     /**

@@ -573,7 +573,7 @@ class Assets extends Component
         $criteria->limit = 1;
         $folder = $this->findFolders($criteria);
 
-        if (!empty($folder)) {
+        if ($folder !== []) {
             return array_pop($folder);
         }
 

@@ -200,7 +200,7 @@ class Application extends \yii\web\Application
                 $request->getToken() !== null ||
                 $request->getSiteToken() !== null ||
                 $hasPreviewParam ||
-                ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
+                ($request->getIsActionRequest() && (!$request->getIsLoginRequest() || !$request->getIsGet()))
             ) {
                 $headers->set('X-Robots-Tag', 'none');
             }
@@ -309,7 +309,7 @@ class Application extends \yii\web\Application
                             LicenseKeyStatus::Astray->value,
                             'wrong_edition',
                         ]);
-                        if (!empty($licenseIssues)) {
+                        if ($licenseIssues !== []) {
                             $hash = App::licensingIssuesHash($licenseIssues);
                             if ($this->_showLicensingIssuesScreen($hash)) {
                                 return $this->runAction('app/licensing-issues', [
@@ -438,7 +438,7 @@ class Application extends \yii\web\Application
         $pref = $request->getIsCpRequest() ? 'enableDebugToolbarForCp' : 'enableDebugToolbarForSite';
         if (
             !($user && $user->admin && $user->getPreference($pref)) &&
-            !(App::devMode() && $request->getHeaders()->get('X-Debug') === 'enable')
+            (!App::devMode() || $request->getHeaders()->get('X-Debug') !== 'enable')
         ) {
             return;
         }
@@ -637,11 +637,11 @@ class Application extends \yii\web\Application
         // Only run for control panel requests and if we’re not in the middle of an update.
         if (
             $request->getIsCpRequest() &&
-            !(
-                $request->getIsActionRequest() &&
+            (
+                !$request->getIsActionRequest() ||
                 (
-                    ArrayHelper::firstValue($request->getActionSegments()) === 'updater' ||
-                    $request->getActionSegments() === ['app', 'migrate']
+                    ArrayHelper::firstValue($request->getActionSegments()) !== 'updater' &&
+                    $request->getActionSegments() !== ['app', 'migrate']
                 )
             )
         ) {

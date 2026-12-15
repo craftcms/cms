@@ -244,7 +244,7 @@ class Assets
         $title = StringHelper::upperCaseFirst(implode(' ', StringHelper::toWords($filename, false, true)));
 
         if (mb_strlen($title) > 255) {
-            $title = rtrim(mb_substr($title, 0, 255), ' ');
+            return rtrim(mb_substr($title, 0, 255), ' ');
         }
 
         return $title;
@@ -779,7 +779,7 @@ class Assets
         $configLimit = Craft::$app->getConfig()->getGeneral()->maxUploadFileSize;
 
         if ($configLimit) {
-            $uploadInBytes = min($uploadInBytes, $configLimit);
+            return min($uploadInBytes, $configLimit);
         }
 
         return $uploadInBytes;

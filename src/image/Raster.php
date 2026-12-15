@@ -723,7 +723,7 @@ class Raster extends Image
 
         // If we're on step 10 OR we're within our acceptable range threshold OR midQuality = maxQuality (1 == 1),
         // let's use the current image.
-        if ($step == 10 || abs(1 - $originalSize / $newFileSize) < $acceptableRange || $midQuality == $maxQuality) {
+        if ($step === 10 || abs(1 - $originalSize / $newFileSize) < $acceptableRange || $midQuality === $maxQuality) {
             clearstatcache();
 
             // Generate one last time.

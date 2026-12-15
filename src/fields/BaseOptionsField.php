@@ -104,7 +104,7 @@ abstract class BaseOptionsField extends Field implements
         if (static::$multi) {
             $param = QueryParam::parse($value);
 
-            if (empty($param->values)) {
+            if ($param->values === []) {
                 return null;
             }
 
@@ -276,7 +276,7 @@ abstract class BaseOptionsField extends Field implements
      */
     public function getSettingsHtml(): ?string
     {
-        if (empty($this->options)) {
+        if ($this->options === []) {
             // Give it a default row
             $this->options = [['label' => '', 'value' => '']];
         }
@@ -427,7 +427,7 @@ abstract class BaseOptionsField extends Field implements
                 $selectedOptions[] = new OptionData($label, $selectedValue, true, $valid, $icon, $color);
             }
             $value = new MultiOptionsFieldData($selectedOptions);
-        } elseif (!empty($selectedValues)) {
+        } elseif ($selectedValues !== []) {
             // Convert the value to a SingleOptionFieldData object
             $selectedValue = reset($selectedValues);
             $index = array_search($selectedValue, $optionValues, true);
@@ -609,7 +609,7 @@ abstract class BaseOptionsField extends Field implements
     {
         $options = array_values(array_filter($this->options, fn(array $option): bool => !empty($option['value'])));
 
-        if (empty($options)) {
+        if ($options === []) {
             return Craft::t('app', 'Option Label');
         }
 

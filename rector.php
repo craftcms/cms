@@ -3,8 +3,15 @@
 declare(strict_types=1);
 
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector;
 use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
+use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
+use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
+use Rector\CodeQuality\Rector\Identical\FlipTypeControlToUseExclusiveTypeRector;
+use Rector\CodeQuality\Rector\If_\ObjectExplicitBoolCompareRector;
+use Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector;
+use Rector\CodeQuality\Rector\Isset_\IssetOnPropertyObjectToPropertyExistsRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
@@ -16,6 +23,7 @@ use Rector\DeadCode\Rector\MethodCall\RemoveNullNamedArgOnNullDefaultParamRector
 use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
 use Rector\DeadCode\Rector\Plus\RemoveDeadZeroAndOneOperationRector;
 use Rector\DeadCode\Rector\Return_\RemoveDeadConditionAboveReturnRector;
+use Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
@@ -157,6 +165,37 @@ return RectorConfig::configure()
 
         // keep private static methods static
         LocallyCalledStaticMethodToNonStaticRector::class,
+
+        // turn null checks into instanceof in hundreds of places, better handled separately
+        FlipTypeControlToUseExclusiveTypeRector::class,
+        ObjectExplicitBoolCompareRector::class,
+
+        // passes the exception code along, it can be a string, e.g. in PDOException
+        ThrowWithPreviousExceptionRector::class,
+
+        // isset() also covers uninitialized typed properties and magic properties
+        IssetOnPropertyObjectToPropertyExistsRector::class,
+
+        // keep the order of named arguments
+        SortCallLikeNamedArgsRector::class,
+
+        // the typed properties can be uninitialized, empty() covers that
+        SimplifyEmptyCheckOnEmptyArrayRector::class => [
+            __DIR__ . '/src/elements/Entry.php',
+            __DIR__ . '/src/services/Search.php',
+            __DIR__ . '/src/web/BaseSpreadsheetResponseFormatter.php',
+            __DIR__ . '/src/web/CsvResponseFormatter.php',
+        ],
+
+        // PHPStan needs the $result variable for the static return type
+        ChangeIfElseValueAssignToEarlyReturnRector::class => [
+            __DIR__ . '/src/base/Element.php',
+        ],
+
+        // the parent method has no return type
+        SimplifyIfReturnBoolRector::class => [
+            __DIR__ . '/src/controllers/GraphqlController.php',
+        ],
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
