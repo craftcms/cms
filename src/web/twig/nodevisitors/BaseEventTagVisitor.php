@@ -34,15 +34,13 @@ abstract class BaseEventTagVisitor implements NodeVisitorInterface
 
     /**
      * Returns whether all event tags have been found/added.
-     *
-     * @return bool
      */
     protected static function foundAllEventTags(): bool
     {
         return (
-            static::$foundHead === true &&
-            static::$foundBeginBody === true &&
-            static::$foundEndBody === true
+            static::$foundHead &&
+            static::$foundBeginBody &&
+            static::$foundEndBody
         );
     }
 }

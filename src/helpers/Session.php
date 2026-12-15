@@ -126,8 +126,6 @@ class Session
 
     /**
      * Returns whether a PHP session exists (regardless of whether it’s currently active).
-     *
-     * @return bool
      */
     public static function exists(): bool
     {

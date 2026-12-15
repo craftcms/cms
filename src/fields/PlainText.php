@@ -45,8 +45,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
     }
 
     /**
-     * @var string The UI mode of the field.
-     * @phpstan-var 'normal'|'enlarged'
+     * @var 'normal'|'enlarged' The UI mode of the field.
      * @since 3.5.0
      */
     public string $uiMode = 'normal';
@@ -166,7 +165,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
      */
     public function normalizeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        return $this->_normalizeValueInternal($value, $element, false);
+        return $this->_normalizeValueInternal($value, false);
     }
 
     /**
@@ -174,10 +173,10 @@ class PlainText extends Field implements InlineEditableFieldInterface, SortableF
      */
     public function normalizeValueFromRequest(mixed $value, ?ElementInterface $element): mixed
     {
-        return $this->_normalizeValueInternal($value, $element, true);
+        return $this->_normalizeValueInternal($value, true);
     }
 
-    private function _normalizeValueInternal(mixed $value, ?ElementInterface $element, bool $fromRequest): mixed
+    private function _normalizeValueInternal(mixed $value, bool $fromRequest): mixed
     {
         if ($value !== null) {
             if (!$fromRequest) {

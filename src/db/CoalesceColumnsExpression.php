@@ -18,26 +18,19 @@ use yii\base\BaseObject;
 class CoalesceColumnsExpression extends BaseObject implements ExpressionInterface
 {
     /**
-     * @var string[] The columns that should be coalesced.
-     */
-    public array $columns;
-
-    /**
      * Constructor
      *
      * @param string[] $columns The columns that should be coalesced.
-     * @param array $config
      */
-    public function __construct(array $columns = [], array $config = [])
+    public function __construct(public array $columns = [], array $config = [])
     {
-        $this->columns = $columns;
         parent::__construct($config);
     }
 
     public function getSql(array &$params): string
     {
         $columns = array_map(
-            fn(string $column) => str_contains($column, '(') ? $column : "[[$column]]",
+            fn(string $column): string => str_contains($column, '(') ? $column : "[[$column]]",
             $this->columns,
         );
         if (count($columns) === 1) {

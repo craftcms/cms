@@ -28,17 +28,17 @@ use yii\base\BaseObject;
 class SecurityPolicy implements SecurityPolicyInterface
 {
     /** @var string[] */
-    private array $allowedTags = [];
+    private array $allowedTags;
     /** @var string[] */
-    private array $allowedFilters = [];
+    private array $allowedFilters;
     /** @var string[] */
-    private array $allowedFunctions = [];
+    private array $allowedFunctions;
     /** @var array<class-string,string[]> */
     private array $allowedMethods = [];
     /** @var array<class-string,string[]> */
-    private array $allowedProperties = [];
+    private array $allowedProperties;
     /** @var class-string[] */
-    private array $allowedClasses = [];
+    private array $allowedClasses;
 
     public function __construct(
         array $allowedTags = [],
@@ -210,7 +210,7 @@ class SecurityPolicy implements SecurityPolicyInterface
             }
         }
 
-        $class = get_class($obj);
+        $class = $obj::class;
         throw new SecurityNotAllowedMethodError(sprintf('Calling "%s" method on a "%s" object is not allowed.', $method, $class), $class, $method);
     }
 
@@ -269,7 +269,7 @@ class SecurityPolicy implements SecurityPolicyInterface
             }
         }
 
-        $class = get_class($obj);
+        $class = $obj::class;
         throw new SecurityNotAllowedPropertyError(sprintf('Calling "%s" property on a "%s" object is not allowed.', $property, $class), $class, $property);
     }
 

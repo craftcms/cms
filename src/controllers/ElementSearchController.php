@@ -30,8 +30,6 @@ class ElementSearchController extends Controller
 {
     /**
      * Searches for elements.
-     *
-     * @return Response
      */
     public function actionSearch(): Response
     {
@@ -115,7 +113,7 @@ class ElementSearchController extends Controller
                 $title = $element->title ?? (string)$element;
                 $title = Search::normalizeKeywords($title);
 
-                if ($title == $search) {
+                if ($title === $search) {
                     $exactMatches[] = 1;
                     $exactMatch = true;
                 } else {

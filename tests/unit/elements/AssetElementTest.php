@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\elements;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Fs;
 use craft\elements\Asset;
@@ -30,9 +31,6 @@ use UnitTester;
  */
 class AssetElementTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -59,7 +57,7 @@ class AssetElementTest extends TestCase
                 'width' => 400,
                 'height' => 200,
                 'getImageTransformer' => $this->make(ImageTransformer::class, [
-                    'getTransformUrl' => fn(Asset $asset, ImageTransform $transform) => 'w=' . $transform->width . '&h=' . $transform->height,
+                    'getTransformUrl' => fn(Asset $asset, ImageTransform $transform): string => 'w=' . $transform->width . '&h=' . $transform->height,
                 ]),
             ]),
         ]);
@@ -123,11 +121,8 @@ class AssetElementTest extends TestCase
 
     /**
      * @see https://github.com/craftcms/cms/issues/19950
-     * @dataProvider renameKeepsExtensionDataProvider
-     * @param string $expected
-     * @param string $filename
-     * @param string $newFilename
      */
+    #[DataProvider('renameKeepsExtensionDataProvider')]
     public function testRenameKeepsExtension(string $expected, string $filename, string $newFilename): void
     {
         $this->tester->mockCraftMethods('assets', [
@@ -151,16 +146,10 @@ class AssetElementTest extends TestCase
     }
 
     /**
-     * @dataProvider canSaveDataProvider
-     * @param bool $expected
-     * @param int|null $volumeId
-     * @param int $folderId
-     * @param string|null $newLocation
      * @param string[] $permissions
-     * @param int|null $tamperedFolderId
-     * @param int|null $newFolderId
      * @param int|false|null $tamperedVolumeId The volume ID to set after the asset is loaded, or `false` to leave it
      */
+    #[DataProvider('canSaveDataProvider')]
     public function testCanSave(
         bool $expected,
         ?int $volumeId,
@@ -190,14 +179,14 @@ class AssetElementTest extends TestCase
             40 => new VolumeFolder(['id' => 40, 'volumeId' => null, 'path' => 'user_6/']),
         ];
         $this->tester->mockCraftMethods('assets', [
-            'getFolderById' => fn(int $id) => $folders[$id] ?? null,
+            'getFolderById' => fn(int $id): ?VolumeFolder => $folders[$id] ?? null,
             'getUserTemporaryUploadFolder' => $folders[30],
         ]);
 
         $user = $this->make(User::class, [
             'id' => 5,
             'admin' => false,
-            'can' => fn(string $permission) => in_array($permission, $permissions, true),
+            'can' => fn(string $permission): bool => in_array($permission, $permissions, true),
         ]);
 
         $asset = new Asset([
@@ -221,9 +210,6 @@ class AssetElementTest extends TestCase
         self::assertSame($expected, $asset->canSave($user));
     }
 
-    /**
-     * @return array
-     */
     public static function canSaveDataProvider(): array
     {
         return [
@@ -256,9 +242,6 @@ class AssetElementTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renameKeepsExtensionDataProvider(): array
     {
         return [

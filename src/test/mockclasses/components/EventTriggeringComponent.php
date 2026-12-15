@@ -20,9 +20,6 @@ use yii\base\Event;
  */
 class EventTriggeringComponent extends Component
 {
-    /**
-     * Triggers an event.
-     */
     public function triggerEvent(): void
     {
         $event = new Event();

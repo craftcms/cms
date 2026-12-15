@@ -50,10 +50,6 @@ class CraftProvider extends BaseProvider
      */
     public function handleRequest(Request $request, Response $response): Response
     {
-        $loginName = $request->getBodyParam('username');
-        $password = $request->getBodyParam('password');
-        $rememberMe = (bool)$request->getBodyParam('rememberMe');
-
         throw new Exception("Request handling is not implemented");
     }
 

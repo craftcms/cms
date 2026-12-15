@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace craft\mcp\capabilities;
 
+use craft\base\ElementInterface;
 use craft\base\NestedElementInterface;
 use craft\elements\Entry;
 use craft\mcp\attributes\RequiresPermission;
@@ -131,7 +132,7 @@ readonly class Elements
         $query = $adapter->listQuery($actor);
         $page = $this->elementQueryCriteria->page($query, $criteria);
 
-        $elements = array_values(array_filter($page['elements'], static fn($element): bool => $adapter->canView($actor, $element)));
+        $elements = array_values(array_filter($page['elements'], static fn(ElementInterface $element): bool => $adapter->canView($actor, $element)));
 
         return $this->resourceLinks->result([
             'type' => $type,
@@ -139,7 +140,7 @@ readonly class Elements
             'limit' => $page['limit'],
             'offset' => $page['offset'],
             'nextOffset' => $page['nextOffset'],
-            'elements' => array_map(static fn($element): array => $adapter->serialize($element, $fields, summary: true), $elements),
+            'elements' => array_map(static fn(ElementInterface $element): array => $adapter->serialize($element, $fields, summary: true), $elements),
         ], $elements);
     }
 

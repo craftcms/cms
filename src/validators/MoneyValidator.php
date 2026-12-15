@@ -23,14 +23,8 @@ use yii\validators\Validator;
  */
 class MoneyValidator extends Validator
 {
-    /**
-     * @var int|float|null
-     */
     public int|null|float $max = null;
 
-    /**
-     * @var int|float|null
-     */
     public int|null|float $min = null;
 
     /**
@@ -44,7 +38,7 @@ class MoneyValidator extends Validator
         $value = $model->$attribute;
 
         if ($normalized = (!$value instanceof Money)) {
-            $currency = !$value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
+            $currency = $value['currency'] instanceof Currency ? $value['currency'] : new Currency($value['currency']);
             $value = new Money($value['value'], $currency);
         }
 

@@ -33,7 +33,6 @@ class Component
      * @param class-string<ComponentInterface> $class The component’s class name.
      * @param class-string<ComponentInterface>|null $instanceOf The class or interface that the component must be an instance of.
      * @param bool $throwException Whether an exception should be thrown if an issue is encountered
-     * @return bool
      * @throws InvalidConfigException if $config doesn’t contain a `type` value, or the type isn’t compatible with|null $instanceOf.
      * @throws MissingComponentException if the class specified by $config doesn’t exist, or belongs to an uninstalled plugin
      * @since 3.2.0
@@ -85,8 +84,6 @@ class Component
     /**
      * Cleanses a component config of any `on X` or `as X` keys.
      *
-     * @param array $config
-     * @return array
      * @since 4.4.15
      */
     public static function cleanseConfig(array $config): array
@@ -107,8 +104,7 @@ class Component
      * Instantiates and populates a component, and ensures that it is an instance of a given interface.
      *
      * @template T of ComponentInterface
-     * @param class-string<T>|array $config The component’s class name, or its config, with a `type` value and optionally a `settings` value.
-     * @phpstan-param class-string<T>|array{type:class-string<T>,__class?:string} $config
+     * @param class-string<T>|array{type:class-string<T>,__class?:string} $config The component’s class name, or its config, with a `type` value and optionally a `settings` value.
      * @param class-string<T>|null $instanceOf The class or interface that the component must be an instance of.
      * @return T The component
      * @throws InvalidConfigException if $config doesn’t contain a `type` value, or the type isn’t compatible with|null $instanceOf.
@@ -146,8 +142,6 @@ class Component
     /**
      * Extracts settings from a given component config, and returns a new config array with the settings merged in.
      *
-     * @param array $config
-     * @return array
      */
     public static function mergeSettings(array $config): array
     {
@@ -170,7 +164,6 @@ class Component
      *
      * @param string|null $icon The path to the SVG icon, or the actual SVG contents
      * @param string $label The label of the component
-     * @return string
      * @since 3.5.0
      * @deprecated in 5.0.0. [[Cp::iconSvg()]] or [[Cp::fallbackIconSvg()]] should be used instead.
      */
@@ -186,8 +179,6 @@ class Component
     /**
      * Return all DateTime attributes for given model.
      *
-     * @param Model|ElementInterface $model
-     * @return array
      */
     public static function datetimeAttributes(Model|ElementInterface $model): array
     {

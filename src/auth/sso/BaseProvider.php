@@ -24,7 +24,6 @@ abstract class BaseProvider extends Component implements ProviderInterface
 
     /**
      * Constructor
-     * @param array $config
      */
     public function __construct(array $config = [])
     {
@@ -32,9 +31,6 @@ abstract class BaseProvider extends Component implements ProviderInterface
         parent::__construct($config);
     }
 
-    /**
-     * @return $this
-     */
     protected function getProvider(): static
     {
         return $this;

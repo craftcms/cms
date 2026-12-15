@@ -7,9 +7,13 @@
 
 namespace crafttests\unit\elements\db;
 
+use Codeception\Attribute\DataProvider;
+use Craft;
+use craft\db\Query;
 use craft\elements\Entry;
 use craft\test\TestCase;
 use yii\base\NotSupportedException;
+use yii\db\Expression;
 
 /**
  * Unit tests for ElementQuery
@@ -19,12 +23,7 @@ use yii\base\NotSupportedException;
  */
 class ElementQueryTest extends TestCase
 {
-    /**
-     * @dataProvider relatedToDataProvider
-     * @param array|false $expected
-     * @param mixed $relatedToParam
-     * @param mixed $andRelatedToParam
-     */
+    #[DataProvider('relatedToDataProvider')]
     public function testAndRelatedTo(array|false $expected, mixed $relatedToParam, mixed $andRelatedToParam): void
     {
         if ($expected === false) {
@@ -38,21 +37,35 @@ class ElementQueryTest extends TestCase
         self::assertEquals($expected, $query->relatedTo);
     }
 
-    /**
-     * @dataProvider normalizeOrderByDataProvider
-     * @param array $expected
-     * @param mixed $columns
-     * @return void
-     */
+    #[DataProvider('normalizeOrderByDataProvider')]
     public function testNormalizeOrderBy(array $expected, mixed $columns): void
     {
         $query = Entry::find();
         self::assertSame($expected, $this->invokeMethod($query, 'normalizeOrderBy', [$columns]));
     }
 
-    /**
-     * @return array
-     */
+    public function testScoreOrderUsesIntegerPositions(): void
+    {
+        $query = Entry::find()->orderBy('score');
+        $query->query = new Query();
+        $query->subQuery = new Query();
+        $this->setInaccessibleProperty($query, '_searchResults', array_fill_keys(
+            array_map(fn(int $i): string => sprintf('%s-1', $i + 100), range(0, 11)),
+            1,
+        ));
+
+        $this->invokeMethod($query, '_applyOrderByParams', [Craft::$app->getDb()]);
+
+        $expression = $query->query->orderBy['score'];
+        self::assertInstanceOf(Expression::class, $expression);
+        self::assertStringContainsString(' THEN 0 WHEN ', $expression->expression);
+        self::assertStringContainsString(' THEN 11 ELSE 12 END', $expression->expression);
+        self::assertCount(24, $expression->params);
+        foreach ($expression->params as $name => $value) {
+            self::assertMatchesRegularExpression('/^:(elementId|siteId)_/', $name);
+        }
+    }
+
     public static function relatedToDataProvider(): array
     {
         return [
@@ -62,9 +75,6 @@ class ElementQueryTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeOrderByDataProvider(): array
     {
         return [

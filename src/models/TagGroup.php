@@ -16,6 +16,7 @@ use craft\records\TagGroup as TagGroupRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
+use Stringable;
 
 /**
  * TagGroup model.
@@ -24,7 +25,7 @@ use DateTime;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class TagGroup extends Model implements FieldLayoutProviderInterface
+class TagGroup extends Model implements FieldLayoutProviderInterface, Stringable
 {
     /**
      * @var int|null ID
@@ -98,8 +99,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void
@@ -116,8 +115,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
 
     /**
      * Use the translated tag group's name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -145,7 +142,6 @@ class TagGroup extends Model implements FieldLayoutProviderInterface
     /**
      * Returns the tag group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

@@ -62,13 +62,11 @@ class QuickPost extends Widget
     public ?string $customTitle = null;
 
     /**
-     * @var Section|false
      * @see section()
      */
     private Section|false $_section;
 
     /**
-     * @var EntryType|false
      * @see entryType()
      */
     private EntryType|false $_entryType;
@@ -177,7 +175,7 @@ class QuickPost extends Widget
         $buttonId = sprintf('quickpost%s', mt_rand());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($buttonId, $params, $elementType) => <<<JS
+        $view->registerJsWithVars(fn($buttonId, $params, $elementType): string => <<<JS
 (() => {
   const button = $('#' + $buttonId);
   button.on('activate', async () => {
@@ -258,7 +256,7 @@ JS, [
             if (isset($this->section)) {
                 $section = ArrayHelper::firstWhere(
                     Craft::$app->getEntries()->getEditableSections(),
-                    fn(Section $section) => $section->id === $this->section,
+                    fn(Section $section): bool => $section->id === $this->section,
                 );
             } else {
                 $section = null;
@@ -276,7 +274,7 @@ JS, [
             if ($section && isset($this->entryType)) {
                 $entryType = ArrayHelper::firstWhere(
                     $section->getEntryTypes(),
-                    fn(EntryType $entryType) => $entryType->id === $this->entryType,
+                    fn(EntryType $entryType): bool => $entryType->id === $this->entryType,
                 );
             } else {
                 $entryType = null;

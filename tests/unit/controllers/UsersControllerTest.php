@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\UsersController;
 use craft\elements\User;
@@ -29,9 +30,6 @@ class UsersControllerTest extends TestCase
 {
     private const EMAIL = 'registrant@example.com';
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     private array $originalUserSettings;
@@ -45,9 +43,7 @@ class UsersControllerTest extends TestCase
      */
     private array $groups = [];
 
-    /**
-     * @dataProvider publicRegistrationDataProvider
-     */
+    #[DataProvider('publicRegistrationDataProvider')]
     public function testPublicRegistration(
         bool $deactivateByDefault,
         bool $requireEmailVerification,
@@ -116,9 +112,6 @@ class UsersControllerTest extends TestCase
         }
     }
 
-    /**
-     * @return array
-     */
     public static function publicRegistrationDataProvider(): array
     {
         return [
@@ -182,9 +175,7 @@ class UsersControllerTest extends TestCase
         self::assertSame([], Craft::$app->getUserPermissions()->getPermissionsByUserId($existingUser->id));
     }
 
-    /**
-     * @dataProvider inactiveUserGroupsDataProvider
-     */
+    #[DataProvider('inactiveUserGroupsDataProvider')]
     public function testPublicRegistrationResetsInactiveUserGroups(bool $requireEmailVerification, bool $useDefaultGroup): void
     {
         $staffGroup = $this->createGroup('staff', ['accesscp']);
@@ -218,9 +209,6 @@ class UsersControllerTest extends TestCase
         self::assertFalse(Craft::$app->getUserPermissions()->doesUserHavePermission($existingUser->id, 'accesscp'));
     }
 
-    /**
-     * @return array
-     */
     public static function inactiveUserGroupsDataProvider(): array
     {
         return [
@@ -298,9 +286,7 @@ class UsersControllerTest extends TestCase
         self::assertFalse($permissions->doesUserHavePermission($existingUser->id, 'editusers'));
     }
 
-    /**
-     * @dataProvider suspendedInactiveUserDataProvider
-     */
+    #[DataProvider('suspendedInactiveUserDataProvider')]
     public function testPublicRegistrationIgnoresSuspendedInactiveUser(bool $requireEmailVerification): void
     {
         $this->setUserSettings([
@@ -326,9 +312,6 @@ class UsersControllerTest extends TestCase
         self::assertSame('existing', $record->username);
     }
 
-    /**
-     * @return array
-     */
     public static function suspendedInactiveUserDataProvider(): array
     {
         return [
@@ -337,6 +320,9 @@ class UsersControllerTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<string, bool> $attributes
+     */
     private function createInactiveUser(array $attributes = []): User
     {
         $user = new User(array_merge([
@@ -350,6 +336,9 @@ class UsersControllerTest extends TestCase
         return $user;
     }
 
+    /**
+     * @param string[] $permissions
+     */
     private function createGroup(string $handle, array $permissions): UserGroup
     {
         $group = new UserGroup([
@@ -364,7 +353,7 @@ class UsersControllerTest extends TestCase
 
     private function getGroupIds(int $userId): array
     {
-        return array_map(fn(UserGroup $group) => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
+        return array_map(fn(UserGroup $group): ?int => $group->id, Craft::$app->getUserGroups()->getGroupsByUserId($userId));
     }
 
     private function setUserSettings(array $settings): void

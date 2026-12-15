@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\elements\User;
 use craft\helpers\StringHelper;
@@ -56,11 +57,8 @@ class AuthTest extends TestCase
     /**
      * Test verifying passkeys whose stored credential and authenticator each hold either the user’s raw UID
      * or the base64url-encoded UID as their user handle.
-     *
-     * @dataProvider verifyPasskeyDataProvider
-     * @param bool $rawCredentialUserHandle
-     * @param bool|null $rawResponseUserHandle
      */
+    #[DataProvider('verifyPasskeyDataProvider')]
     public function testVerifyPasskey(bool $rawCredentialUserHandle, ?bool $rawResponseUserHandle): void
     {
         $credentialId = random_bytes(16);
@@ -105,10 +103,8 @@ class AuthTest extends TestCase
 
     /**
      * Test that a passkey whose user handle belongs to a different user fails verification.
-     *
-     * @dataProvider verifyPasskeyForOtherUserDataProvider
-     * @param bool $rawUserHandle
      */
+    #[DataProvider('verifyPasskeyForOtherUserDataProvider')]
     public function testVerifyPasskeyForOtherUser(bool $rawUserHandle): void
     {
         $otherUser = new User([

@@ -53,7 +53,6 @@ abstract class BaseElementLinkType extends BaseLinkType
     /**
      * Returns the GraphQL type that elements of this type should
      *
-     * @return Type
      * @since 5.7.0
      */
     public static function elementGqlType(): Type
@@ -85,7 +84,6 @@ abstract class BaseElementLinkType extends BaseLinkType
 
     /**
      * Returns the HTML for the “Sources” setting
-     * @return string|null
      */
     protected function sourcesSettingHtml(): ?string
     {
@@ -129,7 +127,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         $id = sprintf('elementselect%s', mt_rand());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $refHandle) => <<<JS
+        $view->registerJsWithVars(fn($id, $refHandle): string => <<<JS
 (() => {
   const container = $('#' + $id);
   const field = container.closest('[data-link-field]').parent().data('linkField');
@@ -169,8 +167,6 @@ JS, [
     /**
      * Returns all sources available to the field, based on
      * [[availableSources()]] plus any custom sources for the element type.
-     *
-     * @return array
      */
     protected function availableSources(): array
     {
@@ -179,7 +175,7 @@ JS, [
             static::elementType(),
             ElementSources::CONTEXT_FIELD,
         ))
-            ->filter(fn(array $source) => (
+            ->filter(fn(array $source): bool => (
                 ($source['type'] === ElementSources::TYPE_NATIVE && isset($availableSourceKeys[$source['key']])) ||
                 $source['type'] === ElementSources::TYPE_CUSTOM
             ))
@@ -198,8 +194,6 @@ JS, [
 
     /**
      * Returns the config array that will be passed to [[Cp::elementSelectHtml()]].
-     *
-     * @return array
      */
     protected function elementSelectConfig(): array
     {
@@ -288,8 +282,6 @@ JS, [
     /**
      * Returns an element query that will fetch the element the field is supposed to link to.
      *
-     * @param string|null $value
-     * @return ElementQueryInterface|null
      * @since 5.6.0
      */
     public function elementQuery(?string $value): ?ElementQueryInterface
@@ -325,8 +317,6 @@ JS, [
     /**
      * Returns an Element that the field is supposed to link to.
      *
-     * @param string|null $value
-     * @return ElementInterface|null
      * @throws SiteNotFoundException
      */
     public function element(?string $value): ?ElementInterface

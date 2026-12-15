@@ -22,8 +22,8 @@ use Mcp\Server\RequestContext;
 class Preferences
 {
     public function __construct(
-        private McpActor $actor,
-        private Users $users,
+        private readonly McpActor $actor,
+        private readonly Users $users,
     ) {
     }
 

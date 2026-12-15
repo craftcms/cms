@@ -64,8 +64,8 @@ class StdioTransportTest extends TestCase
 
         $response = file_get_contents($outputPath);
         unlink($outputPath);
-        self::assertStringContainsString('"id":"create"', $response);
-        self::assertStringNotContainsString('"isError":true', $response);
+        self::assertStringContainsString('"id":"create"', (string) $response);
+        self::assertStringNotContainsString('"isError":true', (string) $response);
 
         // The console request hasn't ended, so only the stdio server could have saved it
         self::assertTrue((new Query())
@@ -103,7 +103,7 @@ class StdioTransportTest extends TestCase
         self::assertFalse($responses['update']['result']['isError']);
         self::assertEquals(
             ["fields.$uid.instructions" => 'Changed elsewhere', "fields.$uid.name" => 'MCP Tagline 2'],
-            array_map([Json::class, 'decode'], (new Query())
+            array_map(Json::decode(...), (new Query())
                 ->select(['value', 'path'])
                 ->from(Table::PROJECTCONFIG)
                 ->where(['path' => ["fields.$uid.name", "fields.$uid.instructions"]])
@@ -222,7 +222,7 @@ class StdioTransportTest extends TestCase
 
         self::assertArrayNotHasKey('error', $responses['get'], json_encode($responses['get']));
         self::assertFalse($responses['get']['result']['isError'] ?? false, json_encode($responses['get']));
-        self::assertStringContainsString('Hello', json_encode($responses['get']['result']['structuredContent']));
+        self::assertStringContainsString('Hello', (string) json_encode($responses['get']['result']['structuredContent']));
     }
 
     /**
