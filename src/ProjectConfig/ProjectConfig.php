@@ -223,7 +223,7 @@ class ProjectConfig
     /** @var array<string, true> */
     private array $claimedPaths = [];
 
-    /** @var array<string, true> */
+    /** @var array<string, bool> Processed paths, true if the path itself was added. */
     private array $processedPaths = [];
 
     /** @var list<array{added?: array<string, mixed>, removed?: array<string, mixed>, message?: string}> */
@@ -240,6 +240,8 @@ class ProjectConfig
     private bool $yamlDirty = false;
 
     private ?Lock $lock = null;
+
+    private bool $saving = true;
 
     private readonly ChangeHandlers $handlers;
 
@@ -296,6 +298,75 @@ class ProjectConfig
         $this->generation++;
         $this->resetClaimedPaths();
         $this->handlers->reset();
+    }
+
+    /**
+     * Runs a callback without saving project config changes, such as a migration preview.
+     *
+     * Changes made during the callback are discarded, along with changes to `readOnly` and
+     * `writeYamlAutomatically`, and nothing is written to the database, YAML files, or config deltas.
+     * Changes made before the callback are kept. When the database connection is pretending, such as
+     * during a migration preview, saves still run their queries, so the preview lists them.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     *
+     * @internal
+     */
+    public function withoutSaving(callable $callback): mixed
+    {
+        $state = [
+            $this->saving,
+            $this->generation,
+            $this->readOnly,
+            $this->writeYamlAutomatically,
+            $this->waitingToUpdateParsedConfigTimes,
+            $this->isApplyingExternalChanges,
+            $this->current,
+            $this->external,
+            $this->original,
+            $this->changes,
+            $this->persistedChanges,
+            $this->loggedChanges,
+            $this->processedPaths,
+            $this->claimedPaths,
+            $this->timestampUpdated,
+            $this->yamlDirty,
+        ];
+        $deferred = $this->handlers->getDeferred();
+        $hadLock = $this->lock !== null;
+        $this->saving = false;
+
+        try {
+            return $callback();
+        } finally {
+            [
+                $this->saving,
+                $this->generation,
+                $this->readOnly,
+                $this->writeYamlAutomatically,
+                $this->waitingToUpdateParsedConfigTimes,
+                $this->isApplyingExternalChanges,
+                $this->current,
+                $this->external,
+                $this->original,
+                $this->changes,
+                $this->persistedChanges,
+                $this->loggedChanges,
+                $this->processedPaths,
+                $this->claimedPaths,
+                $this->timestampUpdated,
+                $this->yamlDirty,
+            ] = $state;
+            $this->handlers->setDeferred($deferred);
+            $this->storage->reset();
+
+            if (! $hadLock) {
+                $this->releaseLock();
+            }
+        }
     }
 
     /**
@@ -625,7 +696,7 @@ class ProjectConfig
         $oldValue = $previousConfig === null ? $this->get($path) : ProjectConfigHelper::traverseDataArray($previousConfig, $path);
         $changed = $triggerUpdate || ProjectConfigHelper::encodeValueAsString($oldValue) !== ProjectConfigHelper::encodeValueAsString($value)
             || ($this->forceUpdate && ($oldValue !== null || $value !== null));
-        $this->processedPaths[$path] = true;
+        $this->processedPaths[$path] = $oldValue === null && $value !== null;
 
         if ($changed && ! $this->muteEvents) {
             event($this->changeEvent($path, $oldValue, $value, before: true));
@@ -642,7 +713,7 @@ class ProjectConfig
         $parent = $path;
 
         while (($parent = ProjectConfigHelper::pathWithoutLastSegment($parent)) !== null) {
-            $this->processedPaths[$parent] = true;
+            $this->processedPaths[$parent] ??= false;
         }
 
         if ($changed) {
@@ -749,6 +820,20 @@ class ProjectConfig
 
     private function persistModifiedConfigData(): void
     {
+        if (! $this->saving) {
+            // A pretending connection only records the queries, so previews can list them
+            if ($this->persistedChanges < count($this->changes) && DB::connection()->pretending()) {
+                $info = Info::fetch();
+                $version = $info->configVersion;
+                $this->storage->save(array_slice($this->changes, $this->persistedChanges));
+                $this->persistedChanges = count($this->changes);
+                $info->configVersion = $version;
+                $info->syncOriginalAttribute('configVersion');
+            }
+
+            return;
+        }
+
         $end = count($this->changes);
 
         if ($this->persistedChanges < $end) {
@@ -925,6 +1010,10 @@ class ProjectConfig
      */
     public function writeYamlFiles(bool $force = false): void
     {
+        if (! $this->saving) {
+            return;
+        }
+
         if (! $force && ! $this->yamlDirty) {
             return;
         }
@@ -967,6 +1056,10 @@ class ProjectConfig
      */
     public function updateParsedConfigTimes(): bool
     {
+        if (! $this->saving) {
+            return false;
+        }
+
         return $this->storage->updateParsedTime($this->folderName);
     }
 
@@ -1073,8 +1166,9 @@ class ProjectConfig
 
             foreach (['removedItems', 'changedItems', 'newItems'] as $category) {
                 foreach ($changes[$category] as $path) {
-                    // A path can contain both changed and new values; new items still need their handlers.
-                    $this->commit($path, ProjectConfigHelper::traverseDataArray($configData, $path), triggerUpdate: $category === 'newItems');
+                    // An earlier change can include new values without running their handlers.
+                    $triggerUpdate = $category === 'newItems' && ! ($this->processedPaths[$path] ?? false);
+                    $this->commit($path, ProjectConfigHelper::traverseDataArray($configData, $path), triggerUpdate: $triggerUpdate);
                 }
             }
 

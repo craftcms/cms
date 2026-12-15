@@ -166,7 +166,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->orWhere(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
+                                // Laravel’s MySQL grammar mistakes a JSON extraction in a null check for a JSON path, so compile it as raw SQL
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is not null')
                                     ->whereNot($valueSql, '[]');
                             });
                         }
@@ -176,8 +177,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->where(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
-                                    ->whereNot($valueSql, '[]');
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is null')
+                                    ->orWhere($valueSql, '[]');
                             });
                         }
                     });
@@ -201,7 +202,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 'field' => $field->handle,
             ];
 
-            $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null);
+            $query->orWhere(fn (Builder $query) => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
         }
     }
 
@@ -287,6 +288,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->thumbSize($this->thumbSize)
             ->maintainHierarchy($this->maintainHierarchy)
             ->branchLimit($this->branchLimit)
+            ->prevalidate($this->validateRelatedElements)
             ->search($searchCriteria, $searchCriteria !== null ? $this->targetSiteId($context->element) : null)
             ->disabledElementIds($this->disabledElementIds($context->element))
             // Which elements can be selected can depend on the field’s settings, such as its selectable element
@@ -1043,6 +1045,23 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
     }
 
     /**
+     * Drops the errors {@see validateRelatedElements()} copied from invalid related elements, keyed
+     * `handle[index].attribute`. The field's own error already tells the user to edit them, and their editors show
+     * the details, so the error summary leaves them out too.
+     */
+    #[Override]
+    public function uiErrors(ElementInterface $element, array $errors): array
+    {
+        $prefix = "{$this->handle}[";
+
+        return array_filter(
+            $errors,
+            fn (string|int $key): bool => ! str_starts_with((string) $key, $prefix),
+            ARRAY_FILTER_USE_KEY,
+        );
+    }
+
+    /**
      * Validates the related elements.
      *
      * @param  ElementQueryInterface|ElementCollection<int, ElementInterface>  $value
@@ -1664,7 +1683,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
-                    $timestamp = now();
+                    $timestamp = Query::prepareDateForDb(now());
 
                     foreach ($siteIds as $siteId) {
                         DB::table(Table::CHANGEDFIELDS)

@@ -127,7 +127,7 @@ it('focuses a combobox cell’s textbox rather than its clear button', async () 
 
   input.blur();
   await userEvent.click(chevron);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await combobox.updateComplete;
 
   expect(document.activeElement).toBe(input);
   expect(combobox.open).toBe(true);

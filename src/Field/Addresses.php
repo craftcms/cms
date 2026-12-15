@@ -625,17 +625,18 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 ->owner($owner)
                 ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
 
-            $query->beforeQuery(function (AddressQuery $query) use ($owner) {
+            // If the owner is a revision, allow revision addresses to be returned as well. (Set before the query is
+            // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
+            if ($owner->getIsRevision()) {
+                $query
+                    ->revisions(null)
+                    ->trashed(null);
+            }
+
+            $query->beforeQuery(function (AddressQuery $query) {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
-                }
-
-                // If the owner is a revision, allow revision addresses to be returned as well
-                if ($owner->getIsRevision()) {
-                    $query
-                        ->revisions(null)
-                        ->trashed(null);
                 }
             });
 

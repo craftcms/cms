@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import type CraftInputCopy from './input-copy.js';
 import type CraftCopyButton from '../copy-button/copy-button.js';
 import './input-copy.js';
@@ -22,6 +22,11 @@ function copyButton(element: CraftInputCopy): CraftCopyButton | null {
 
 beforeEach(() => {
   document.body.innerHTML = '';
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
 });
 
 describe('craft-input-copy', () => {
@@ -63,6 +68,7 @@ describe('craft-input-copy', () => {
   });
 
   it('copies the value its form resets it to, without emitting an edit', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const form = document.createElement('form');
     form.innerHTML = '<craft-input-copy value="A"></craft-input-copy>';
     document.body.append(form);
@@ -75,7 +81,7 @@ describe('craft-input-copy', () => {
     form.addEventListener('change', (event) => events.push(event.type));
 
     form.reset();
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.advanceTimersByTimeAsync(0);
     await element.updateComplete;
 
     expect(element.value).toBe('A');

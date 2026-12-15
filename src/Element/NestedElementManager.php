@@ -1534,11 +1534,23 @@ class NestedElementManager extends Component
                     } elseif (
                         ! $derivativeElement->trashed &&
                         $derivativeElement::trackChanges() &&
-                        ElementHelper::isOutdated($derivativeElement)
+                        ElementHelper::needsMergeBeforePublishing($derivativeElement)
                     ) {
                         Elements::mergeCanonicalChanges($derivativeElement);
                     }
-                } elseif (! $canonicalElement->trashed && $canonicalElement->dateCreated > $owner->dateCreated) {
+                } elseif (
+                    ! $canonicalElement->trashed &&
+                    (
+                        $canonicalElement->dateCreated > $owner->dateCreated ||
+                        // Dates are stored to the second, so for a tie, compare the IDs. The draft got its ID when it
+                        // was created, so a higher ID means the element was added after that. Otherwise, the draft
+                        // removed it.
+                        (
+                            $canonicalElement->dateCreated == $owner->dateCreated &&
+                            $canonicalElement->id > $owner->id
+                        )
+                    )
+                ) {
                     // This is a new nested element, so duplicate its ownership into the derivative
                     DB::table(Table::ELEMENTS_OWNERS)->upsert(
                         values: [

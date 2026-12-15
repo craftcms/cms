@@ -301,10 +301,21 @@ it('doesn’t let one side be edited while the other saves, which would lose the
             .sort()
             .join();
         const seen = [editable()];
+        const changed = new Promise((resolve) => {
+            const observer = new MutationObserver(() => {
+                observer.disconnect();
+                resolve();
+            });
+            observer.observe(document.querySelector("main[id]"), {
+                attributes: true,
+                subtree: true,
+                attributeFilter: ["inert"],
+            });
+        });
         [...document.querySelectorAll(".compare-footer__actions craft-button")]
             .find((button) => button.textContent.trim() === "Save")
             .click();
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await changed;
         seen.push(editable());
 
         return seen;

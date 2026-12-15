@@ -150,6 +150,7 @@ class Addresses extends InputObjectType
             'sortingCode',
             'addressLine1',
             'addressLine2',
+            'addressLine3',
             'organization',
             'organizationTaxId',
             'latitude',

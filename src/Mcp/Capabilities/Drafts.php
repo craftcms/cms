@@ -320,7 +320,11 @@ readonly class Drafts
     ): array {
         $draft = $this->findDraft($type, $id, $uid, $siteId, $draftId);
 
-        if (! $draft || ! Gate::forUser($this->actor->user())->allows('delete', $draft)) {
+        if (
+            ! $draft ||
+            ! Gate::forUser($this->actor->user())->allows('view', $draft) ||
+            ! Gate::forUser($this->actor->user())->allows('delete', $draft)
+        ) {
             throw new ToolCallException('Draft not found.');
         }
 

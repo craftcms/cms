@@ -50,6 +50,26 @@ it('explains why package commands cannot run without Composer', function (string
     'install' => ['craft:update:composer-install', []],
 ]);
 
+it('does not request a license key for Craft Cloud projects', function () {
+    $this->mock(License::class, function ($mock) {
+        $mock->shouldReceive('key')->andReturnNull();
+        $mock->shouldReceive('environmentKey')->andReturnNull();
+    });
+    $this->mock(Api::class, function ($mock) {
+        $mock->shouldNotReceive('getLicenseInfo');
+        $mock->shouldReceive('getUpdates')->andReturn(['cms' => ['status' => 'eligible'], 'plugins' => []]);
+    });
+    putenv('CRAFT_CLOUD_PROJECT_ID=test-project');
+
+    try {
+        $this->artisan('craft:update:info')
+            ->doesntExpectOutput('No license key found.')
+            ->assertExitCode(0);
+    } finally {
+        putenv('CRAFT_CLOUD_PROJECT_ID');
+    }
+});
+
 it('can check if update info is cached', function () {
     expect($this->updates->isUpdateInfoCached())->toBe(false);
 

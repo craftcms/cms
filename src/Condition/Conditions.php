@@ -12,6 +12,8 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 use ReflectionException;
 use ReflectionProperty;
@@ -84,6 +86,85 @@ readonly class Conditions
         $condition->setConditionRules($rules);
 
         return $condition;
+    }
+
+    /**
+     * Returns a condition’s config for the browser to send back, such as an element selector’s selection condition.
+     *
+     * The config gets an encrypted copy of itself in `signedConfig`, which {@see createConditionFromRequest()} trusts.
+     *
+     * @return array<string, mixed>
+     *
+     * @since 6.0.0
+     */
+    public function configForRequest(ConditionInterface $condition): array
+    {
+        $config = $condition->getConfig();
+
+        return [...$config, 'signedConfig' => Crypt::encryptString(Json::encode($config))];
+    }
+
+    /**
+     * Creates a condition from request data, such as a posted selection condition or filters.
+     *
+     * Element select condition rules can only have their element IDs set to a Twig template or environment variable
+     * if the config came from {@see configForRequest()}, as those are evaluated.
+     *
+     * @param  array<string, mixed>|class-string<ConditionInterface>  $config
+     *
+     * @throws InvalidArgumentException if the condition is invalid, or an unsigned config sets element IDs to a template
+     *
+     * @since 6.0.0
+     */
+    public function createConditionFromRequest(array|string $config): ConditionInterface
+    {
+        if (is_array($config)) {
+            if (($signedConfig = $this->verifiedConfig($config['signedConfig'] ?? null)) !== null) {
+                return $this->createCondition($signedConfig);
+            }
+
+            unset($config['signedConfig']);
+        }
+
+        $condition = $this->createCondition($config);
+        $this->requireNoElementIdTemplates($condition);
+
+        return $condition;
+    }
+
+    /**
+     * Ensures that a condition built from request data has no element select rules whose element IDs are set to a
+     * Twig template or environment variable.
+     *
+     * @throws InvalidArgumentException if a rule sets its element IDs to a template or environment variable
+     *
+     * @since 6.0.0
+     */
+    public function requireNoElementIdTemplates(ConditionInterface $condition): void
+    {
+        $rules = $condition->getConditionRules()->findRules(
+            fn (ConditionRuleInterface $rule) => $rule instanceof BaseElementSelectConditionRule && is_string($rule->getElementIds(false)),
+        );
+
+        if ($rules !== []) {
+            throw new InvalidArgumentException('Element IDs can only be set to a template or environment variable in a signed condition config.');
+        }
+    }
+
+    /** @return array<string, mixed>|null */
+    private function verifiedConfig(mixed $signedConfig): ?array
+    {
+        if (! is_string($signedConfig)) {
+            return null;
+        }
+
+        try {
+            $config = Json::decode(Crypt::decryptString($signedConfig));
+        } catch (DecryptException) {
+            return null;
+        }
+
+        return is_array($config) ? $config : null;
     }
 
     /**

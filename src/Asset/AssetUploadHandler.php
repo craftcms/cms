@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Asset;
 
+use Closure;
 use CraftCms\Cms\Asset\Analysis\Data\ImageAnalysis;
 use CraftCms\Cms\Asset\Data\AssetIngest;
 use CraftCms\Cms\Asset\Data\AssetIngestResult;
@@ -12,6 +13,7 @@ use CraftCms\Cms\Asset\Data\VolumeFolder;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\AssetIngestStatus;
 use CraftCms\Cms\Asset\Enums\FileKind;
+use CraftCms\Cms\Asset\Exceptions\MalformedImageException;
 use CraftCms\Cms\Asset\Validation\AssetRules;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Html\ElementHtml;
@@ -21,6 +23,9 @@ use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\Filesystem\Data\UploadedFile;
+use CraftCms\Cms\Filesystem\Exceptions\InvalidFsException;
+use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
+use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -71,7 +76,13 @@ readonly class AssetUploadHandler
             } else {
                 $element = null;
             }
-            $folderId = $field->resolveDynamicPathToFolderId($element);
+
+            try {
+                $folderId = $field->resolveDynamicPathToFolderId($element);
+            } catch (InvalidFsException|InvalidSubpathException $e) {
+                // The field’s upload location can’t be resolved for this element, such as {slug} for a user
+                abort(400, $e->getMessage());
+            }
             $destinationVolumeId = $field->getUploadVolume()?->id;
 
             $selectionCondition = $field->getSelectionCondition();
@@ -202,7 +213,7 @@ readonly class AssetUploadHandler
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
-        if (! $this->elements->saveElement($asset)) {
+        if (! $this->saveUpload($asset, fn () => $this->elements->saveElement($asset))) {
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
@@ -301,6 +312,7 @@ readonly class AssetUploadHandler
                 'conflictingAssetUrl' => ($conflictingAsset && $conflictingAsset->getVolume()->sourceHasUrls()) ? $conflictingAsset->getUrl() : null,
                 'url' => $url,
                 'duplicates' => $this->duplicates($asset, $destinationVolumeId),
+                'luminance' => $asset->analysis?->colors?->luminance ?: null,
             ]);
         }
 
@@ -309,20 +321,23 @@ readonly class AssetUploadHandler
             'assetId' => $asset->id,
             'url' => $url,
             'duplicates' => $this->duplicates($asset, $destinationVolumeId),
+            'luminance' => $asset->analysis?->colors?->luminance ?: null,
         ]);
     }
 
     /**
      * Returns the images an uploaded one looks like a copy of, which the uploader can view, so they can be told
-     * before they use it.
+     * before they use it, with the details to compare them by.
      *
-     * @return list<array{id: int, title: string, url: string, chipHtml: string}>
+     * @return list<array{id: int, title: string, url: string, chipHtml: string, thumbUrl: string|null, alt: string|null, luminance: list<list<list<float>|null>>|null, filename: string, width: int|null, height: int|null, size: int|null, extension: string, location: string, dateCreated: string|null, uploader: string|null}>
      */
     private function duplicates(Asset $asset, ?int $destinationVolumeId): array
     {
         if ($asset->kind !== FileKind::Image->value) {
             return [];
         }
+
+        $formatter = I18N::getFormatter();
 
         return array_values(array_map(
             fn (Asset $duplicate): array => [
@@ -334,6 +349,22 @@ readonly class AssetUploadHandler
                     'hyperlink' => true,
                     'hyperlinkUrl' => (string) $duplicate->getCpEditUrl(),
                 ]),
+                'thumbUrl' => $this->assets->getThumbUrl($duplicate, 1280, 1280, false, ImageTransformMode::Fit),
+                'alt' => $duplicate->alt,
+                'luminance' => $duplicate->analysis?->colors?->luminance ?: null,
+                'filename' => $duplicate->getFilename(),
+                'width' => $duplicate->getWidth(),
+                'height' => $duplicate->getHeight(),
+                'size' => $duplicate->size,
+                'extension' => $duplicate->getExtension(),
+                'location' => implode(' / ', [
+                    t($duplicate->getVolume()->name, category: 'site'),
+                    ...Arr::whereNotEmpty(explode('/', (string) $duplicate->folderPath)),
+                ]),
+                'dateCreated' => $duplicate->dateCreated
+                    ? $formatter->asDatetime($duplicate->dateCreated, Formatter::FORMAT_WIDTH_SHORT)
+                    : null,
+                'uploader' => $duplicate->getUploader()?->getName(),
             ],
             array_filter(
                 $this->imageDuplicates->find($asset, volumeId: $destinationVolumeId),
@@ -353,13 +384,37 @@ readonly class AssetUploadHandler
 
         $asset->uploadSource = $file;
         $asset->uploadAnalysis = $analysis;
-        $this->assets->replaceAssetFile($asset, $file->localPath(), $file->filename, $file->mimeType());
+        $this->saveUpload($asset, fn () => $this->assets->replaceAssetFile(
+            $asset,
+            $file->localPath(),
+            // Clean the name as new uploads do, so “my file.txt” replaces my-file.txt without a conflict
+            AssetsHelper::prepareAssetName($file->filename),
+            $file->mimeType(),
+        ));
 
         if ($asset->errors()->isNotEmpty()) {
             return $this->failure($asset);
         }
 
         return $this->replacementResult($asset, $asset->id);
+    }
+
+    /**
+     * Saves an uploaded asset, reporting a malformed file, such as an SVG that isn’t valid XML, as a validation error
+     * rather than letting it fail the request. The save is rolled back, so the asset and its file are unchanged.
+     * Other failures, such as running out of memory, still fail the request, so the upload is kept for a retry.
+     *
+     * @param  Closure(): mixed  $save
+     */
+    private function saveUpload(Asset $asset, Closure $save): bool
+    {
+        try {
+            return $save() !== false;
+        } catch (MalformedImageException $e) {
+            $asset->errors()->add('filename', $e->getMessage());
+
+            return false;
+        }
     }
 
     public function replacementResult(Asset $resultingAsset, int $assetId): UploadResult
