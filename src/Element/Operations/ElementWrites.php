@@ -78,6 +78,7 @@ readonly class ElementWrites
         private Drafts $drafts,
         private ElementUris $elementUris,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Search $search,
         private Sites $sites,
     ) {
@@ -294,7 +295,7 @@ readonly class ElementWrites
             try {
                 // A regular closure, so the inner closure's &$position refers to the shared counter rather than a copy
                 $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds): void {
-                    app(CacheInvalidator::class)->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds): void {
+                    $this->cacheInvalidator->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds): void {
                         $position++;
 
                         event(new ElementPropagating($query, $element, $position));
@@ -875,7 +876,7 @@ readonly class ElementWrites
             }
         }
 
-        app(CacheInvalidator::class)->flushBeforeFinalEvent();
+        $this->cacheInvalidator->flushBeforeFinalEvent();
 
         event(new ElementSaved($element, $isNewElement));
 

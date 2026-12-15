@@ -61,6 +61,7 @@ readonly class ElementDeletions
         private Elements $elements,
         private ElementWrites $elementWrites,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Search $search,
         private Releases $releases,
     ) {}
@@ -271,7 +272,7 @@ readonly class ElementDeletions
         bool $hardDelete = false,
         bool $recordActivity = true,
     ): bool {
-        return app(CacheInvalidator::class)->deferInvalidations(
+        return $this->cacheInvalidator->deferInvalidations(
             fn (): bool => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
@@ -576,7 +577,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return app(CacheInvalidator::class)->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
+        return $this->cacheInvalidator->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
     }
 
     /**

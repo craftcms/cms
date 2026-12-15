@@ -8,15 +8,12 @@ use CraftCms\Cms\Cache\CacheDependencies;
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
-use Illuminate\Container\Attributes\Give;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Facades\Date;
@@ -41,28 +38,11 @@ class TemplateCaches
      */
     private ?array $collectors = null;
 
-    private readonly CacheDependencyCollector $dependencyCollector;
-
-    private readonly CacheInvalidator $cacheInvalidator;
-
-    /**
-     * Beta.4 took a {@see DependencyCollector} and {@see ElementCaches}. Code that still passes them gets the
-     * new services instead.
-     */
     public function __construct(
-        #[Give(CacheDependencyCollector::class)]
-        CacheDependencyCollector|DependencyCollector $dependencyCollector,
+        private readonly CacheDependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
-        #[Give(CacheInvalidator::class)]
-        CacheInvalidator|ElementCaches $elementCaches,
-    ) {
-        $this->dependencyCollector = $dependencyCollector instanceof CacheDependencyCollector
-            ? $dependencyCollector
-            : app(CacheDependencyCollector::class);
-        $this->cacheInvalidator = $elementCaches instanceof CacheInvalidator
-            ? $elementCaches
-            : app(CacheInvalidator::class);
-    }
+        private readonly CacheInvalidator $cacheInvalidator,
+    ) {}
 
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
     {

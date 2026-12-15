@@ -31,6 +31,7 @@ readonly class ElementUris
     public function __construct(
         private Elements $elements,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Sites $sites,
     ) {}
 
@@ -69,7 +70,7 @@ readonly class ElementUris
             return;
         }
 
-        app(CacheInvalidator::class)->deferInvalidations(function () use ($element, $updateOtherSites, $updateDescendants): void {
+        $this->cacheInvalidator->deferInvalidations(function () use ($element, $updateOtherSites, $updateDescendants): void {
             if ($element::hasUris()) {
                 $this->setElementUri($element);
             }
