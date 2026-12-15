@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
+- GraphQL requests authenticated with OAuth access tokens can no longer save, delete, or create drafts of nested entries owned by tags.
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
@@ -11,6 +12,7 @@
 - Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
 - Fixed an error that could occur when saving elements with nested entries, if a custom field had the handle `language`. ([#21742](https://github.com/craftcms/cms/issues/21742), [#21757](https://github.com/craftcms/cms/pull/21757))
 - Fixed a bug where request context logs included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-p2w5-7qfp-jgxh)
 
 ## 5.12.6 - 2026-12-10
 
