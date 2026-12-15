@@ -711,7 +711,7 @@ class UsersController extends Controller
 
         // Don't try to send the email if there are already error or there is no user
         try {
-            if (empty($errors) && !empty($user) && !Craft::$app->getUsers()->sendPasswordResetEmail($user)) {
+            if ($errors === [] && !empty($user) && !Craft::$app->getUsers()->sendPasswordResetEmail($user)) {
                 throw new Exception();
             }
         } catch (Exception) {
@@ -722,14 +722,14 @@ class UsersController extends Controller
             // Randomly delay the response
             $this->_randomlyDelayResponse(microtime(true) - $time);
 
-            if (!empty($errors)) {
+            if ($errors !== []) {
                 $list = implode("\n", array_map(fn(string $error): string => sprintf('- %s', $error), $errors));
                 Craft::warning(sprintf("Password reset email not sent:\n%s", $list), __METHOD__);
                 $errors = [];
             }
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             return $this->asSuccess(Craft::t('app', 'Password reset email sent.'));
         }
 
@@ -2556,7 +2556,7 @@ JS, ['users/token-modal']);
         // All safe attributes
         $safeAttributes = [];
         foreach ($address->safeAttributes() as $name) {
-            if (!in_array($name, ['id', 'uid', 'ownerId'])) {
+            if (!in_array($name, ['id', 'uid', 'ownerId', 'primaryOwnerId', 'fieldId'])) {
                 $value = $this->request->getBodyParam($name);
                 if ($value !== null) {
                     $safeAttributes[$name] = $value;
