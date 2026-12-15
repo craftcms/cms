@@ -33,10 +33,9 @@ class MoveElementEvent extends ElementEvent
     public ?int $targetElementId = null;
 
     /**
-     * @var string The type of structure action being performed (one of [[Structures::ACTION_PREPEND]],
+     * @var Structures::ACTION_* The type of structure action being performed (one of [[Structures::ACTION_PREPEND]],
      * [[Structures::ACTION_APPEND|ACTION_APPEND]], [[Structures::ACTION_PLACE_BEFORE|ACTION_PLACE_BEFORE]],
      * or [[Structures::ACTION_PLACE_AFTER|ACTION_PLACE_AFTER]]).
-     * @phpstan-var Structures::ACTION_*
      * @since 4.5.0
      */
     public string $action;
@@ -47,7 +46,6 @@ class MoveElementEvent extends ElementEvent
      * Returns the element that [[element]] is being moved in reference to, or `null` if [[element]] is being
      * appended/prepended to the root of the structure.
      *
-     * @return ElementInterface|null
      * @since 4.5.0
      */
     public function getTargetElement(): ?ElementInterface

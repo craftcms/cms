@@ -103,9 +103,7 @@ class RecentEntries extends Widget
         }
 
         /** @noinspection UnSafeIsSetOverArrayInspection - FP */
-        if (!isset($title)) {
-            $title = Craft::t('app', 'Recent Entries');
-        }
+        $title ??= Craft::t('app', 'Recent Entries');
 
         // See if they are pulling entries from a different site
         $targetSiteId = $this->_getTargetSiteId();
@@ -189,8 +187,6 @@ class RecentEntries extends Widget
 
     /**
      * Returns the Channel and Structure section IDs that the user is allowed to edit.
-     *
-     * @return array
      */
     private function _getEditableSectionIds(): array
     {
@@ -207,8 +203,6 @@ class RecentEntries extends Widget
 
     /**
      * Returns the target site ID for the widget.
-     *
-     * @return int|null
      */
     private function _getTargetSiteId(): int|null
     {
@@ -233,7 +227,7 @@ class RecentEntries extends Widget
         // Only use that site if it still exists and they're allowed to edit it.
         // Otherwise go with the first site that they are allowed to edit.
         if (!in_array($targetSiteId, $editableSiteIds, false)) {
-            $targetSiteId = $editableSiteIds[0];
+            return $editableSiteIds[0];
         }
 
         return $targetSiteId;

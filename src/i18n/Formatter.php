@@ -70,15 +70,12 @@ class Formatter extends \yii\i18n\Formatter
      * @inheritdoc
      * @param int|string|DateTime $value
      * @param string|null $format
-     * @return string
      * @throws InvalidArgumentException
      * @throws InvalidConfigException
      */
     public function asDate($value, $format = null): string
     {
-        if ($format === null) {
-            $format = $this->dateFormat;
-        }
+        $format ??= $this->dateFormat;
 
         if (isset($this->dateTimeFormats[$format]['date'])) {
             $format = $this->dateTimeFormats[$format]['date'];
@@ -101,9 +98,6 @@ class Formatter extends \yii\i18n\Formatter
      * Checks if the date should be formatted without the help of intl.
      * This is needed for some "old" dates, like dates from 19th century from Europe/Amsterdam timezone
      *
-     * @param int|string|DateTime $value
-     * @param string|null $format
-     * @return string|null
      * @throws Exception
      */
     private function formatDateWithoutIntl(int|string|DateTime $value, ?string $format): ?string
@@ -147,15 +141,12 @@ class Formatter extends \yii\i18n\Formatter
      * @param int|string|DateTime $value
      * @param string|null $format
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
-     * @return string
      * @throws InvalidArgumentException
      * @throws InvalidConfigException
      */
     public function asTime($value, $format = null, bool $withTimeZone = false): string
     {
-        if ($format === null) {
-            $format = $this->timeFormat;
-        }
+        $format ??= $this->timeFormat;
 
         if (isset($this->dateTimeFormats[$format]['time'])) {
             $format = $this->dateTimeFormats[$format]['time'];
@@ -168,7 +159,7 @@ class Formatter extends \yii\i18n\Formatter
         }
 
         if ($withTimeZone && $result && $result !== $this->nullDisplay) {
-            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation($value->getTimezone());
+            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
         }
 
         return $result;
@@ -179,7 +170,6 @@ class Formatter extends \yii\i18n\Formatter
      * @param int|string|DateTime $value
      * @param string|null $format
      * @param bool $withTimeZone Whether the time zone abbreviation should be appended to the formatted time
-     * @return string
      * @throws InvalidArgumentException
      * @throws InvalidConfigException
      */
@@ -187,9 +177,7 @@ class Formatter extends \yii\i18n\Formatter
     {
         $value = DateTimeHelper::toDateTime($value, false, false);
 
-        if ($format === null) {
-            $format = $this->datetimeFormat;
-        }
+        $format ??= $this->datetimeFormat;
 
         if (isset($this->dateTimeFormats[$format]['datetime'])) {
             $format = $this->dateTimeFormats[$format]['datetime'];
@@ -202,7 +190,7 @@ class Formatter extends \yii\i18n\Formatter
         }
 
         if ($withTimeZone && $result && $result !== $this->nullDisplay) {
-            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation($value->getTimezone());
+            $result .= ' ' . DateTimeHelper::timeZoneAbbreviation(new DateTimeZone($this->timeZone), $value);
         }
 
         return $result;
@@ -309,7 +297,6 @@ class Formatter extends \yii\i18n\Formatter
     /**
      * @inheritdoc
      * @param string|DateTime|null $value
-     * @return string
      */
     public function asText($value): string
     {
@@ -333,7 +320,6 @@ class Formatter extends \yii\i18n\Formatter
      * Returns whether the given number will be misrepresented when formatted.
      *
      * @param mixed $value the value to be formatted.
-     * @return bool
      * @see isNormalizedValueMispresented()
      * @since 3.7.24
      */
@@ -350,9 +336,7 @@ class Formatter extends \yii\i18n\Formatter
      * Formats a value as a date, using a PHP date format.
      *
      * @param int|string|DateTime $value
-     * @param string $format
      * @param string $type 'date', 'time', or 'datetime'.
-     * @return string
      */
     private function _formatDateTimeValueWithPhpFormat(mixed $value, string $format, string $type): string
     {

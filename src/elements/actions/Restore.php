@@ -48,23 +48,17 @@ class Restore extends ElementAction
     {
         parent::setElementType($elementType);
 
-        if (!isset($this->successMessage)) {
-            $this->successMessage = Craft::t('app', '{type} restored.', [
-                'type' => $elementType::pluralDisplayName(),
-            ]);
-        }
+        $this->successMessage ??= Craft::t('app', '{type} restored.', [
+            'type' => $elementType::pluralDisplayName(),
+        ]);
 
-        if (!isset($this->partialSuccessMessage)) {
-            $this->partialSuccessMessage = Craft::t('app', 'Some {type} restored.', [
-                'type' => $elementType::pluralLowerDisplayName(),
-            ]);
-        }
+        $this->partialSuccessMessage ??= Craft::t('app', 'Some {type} restored.', [
+            'type' => $elementType::pluralLowerDisplayName(),
+        ]);
 
-        if (!isset($this->failMessage)) {
-            $this->failMessage = Craft::t('app', '{type} not restored.', [
-                'type' => $elementType::pluralDisplayName(),
-            ]);
-        }
+        $this->failMessage ??= Craft::t('app', '{type} not restored.', [
+            'type' => $elementType::pluralDisplayName(),
+        ]);
     }
 
     /**
@@ -81,7 +75,7 @@ class Restore extends ElementAction
     public function getTriggerHtml(): ?string
     {
         // Only enable for restorable/savable elements
-        Craft::$app->getView()->registerJsWithVars(fn($type, $attribute) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type, $attribute): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,

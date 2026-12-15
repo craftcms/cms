@@ -80,41 +80,29 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Loads the batchable data.
-     *
-     * @return Batchable
      */
     abstract protected function loadData(): Batchable;
 
     /**
      * Returns the batchable data.
-     *
-     * @return Batchable
      */
     final protected function data(): Batchable
     {
-        if (!isset($this->_data)) {
-            $this->_data = $this->loadData();
-        }
+        $this->_data ??= $this->loadData();
         return $this->_data;
     }
 
     /**
      * Returns the total number of items across all the batches.
-     *
-     * @return int
      */
     final protected function totalItems(): int
     {
-        if (!isset($this->_totalItems)) {
-            $this->_totalItems = $this->data()->count();
-        }
+        $this->_totalItems ??= $this->data()->count();
         return $this->_totalItems;
     }
 
     /**
      * Returns the total number of batches.
-     *
-     * @return int
      */
     final protected function totalBatches(): int
     {
@@ -187,8 +175,6 @@ abstract class BaseBatchedJob extends BaseJob
 
     /**
      * Processes an item.
-     *
-     * @param mixed $item
      */
     abstract protected function processItem(mixed $item): void;
 

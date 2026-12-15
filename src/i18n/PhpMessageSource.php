@@ -66,7 +66,7 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
 
         if ($messages === null && !App::devMode()) {
             // avoid logs about missing translation files
-            $messages = [];
+            return [];
         }
 
         return $messages;
@@ -75,9 +75,6 @@ class PhpMessageSource extends \yii\i18n\PhpMessageSource
     /**
      * Returns the override methods defined in the site’s translations folder.
      *
-     * @param string $category
-     * @param string $language
-     * @return array
      * @throws Exception
      */
     private function _loadOverrideMessages(string $category, string $language): array

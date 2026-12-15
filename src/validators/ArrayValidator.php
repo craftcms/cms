@@ -80,9 +80,7 @@ class ArrayValidator extends Validator
             $this->count = null;
         }
 
-        if (!isset($this->message)) {
-            $this->message = Craft::t('app', '{attribute} must be an array.');
-        }
+        $this->message ??= Craft::t('app', '{attribute} must be an array.');
 
         if (isset($this->min) && !isset($this->tooFew)) {
             $this->tooFew = Craft::t('app', '{attribute} should contain at least {min, number} {min, plural, one{item} other{items}}.');

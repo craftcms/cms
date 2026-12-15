@@ -2,12 +2,14 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\mcp\AssetUploads;
 use craft\mutex\NullMutex;
 use CraftCms\UrlValidator\UrlValidator;
 use Mcp\Exception\ToolCallException;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use yii\console\Application;
 
 /** Exercises file-reference admission before any file is handed to asset persistence. */
@@ -26,14 +28,14 @@ class AssetUploadsTest extends TestCase
         Craft::$app = $this->originalApp;
     }
 
-    /** @dataProvider unsafeFileReferences */
+    #[DataProvider('unsafeFileReferences')]
     public function testRejectsUnsafeFileReferences(array $file, ?string $filename, string $message): void
     {
         $this->expectException(ToolCallException::class);
         $this->expectExceptionMessage($message);
 
         // Every hostname resolves to a private address, as a DNS rebinding attacker would arrange
-        $uploads = new AssetUploads(new UrlValidator(static fn() => ['10.0.0.1']));
+        $uploads = new AssetUploads(new UrlValidator(static fn(): array => ['10.0.0.1']));
         $uploads->consumeFile($file, $filename, static function(): void {
             self::fail('Rejected file references must not be handed to asset persistence.');
         });
@@ -77,7 +79,7 @@ class AssetUploadsTestApplication extends Application
     public function getConfig(): object
     {
         return new class() {
-            public function getGeneral(): object
+            public function getGeneral(): stdClass
             {
                 return (object)['allowedFileExtensions' => ['jpg'], 'maxUploadFileSize' => 1024];
             }

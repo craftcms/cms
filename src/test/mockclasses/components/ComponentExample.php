@@ -18,9 +18,6 @@ use craft\base\Component;
  */
 class ComponentExample extends Component
 {
-    /**
-     * @return string
-     */
     public static function displayName(): string
     {
         return 'Component example';

@@ -134,6 +134,9 @@ readonly class Assets
         ];
     }
 
+    /**
+     * @param array<string, mixed> $attributes
+     */
     #[McpTool(
         name: 'assets_create',
         description: 'Creates an asset from a file reference. Target exactly one of: folderId, volumeId (its root folder), or fieldId (an Assets field’s default upload location; pass elementId, and attributes.siteId if needed, for the element the field belongs to so dynamic subpaths resolve). Use elements_field_schema to discover custom fields.',
@@ -198,13 +201,10 @@ readonly class Assets
             $tempFolder = $selectionCondition ? $this->assets->getUserTemporaryUploadFolder($actor) : null;
             $staged = $tempFolder && $tempFolder->id !== $folder->id;
 
-            if ($staged) {
-                $filename = $this->assets->getNameReplacementInFolder($filename, $folder->id);
-            }
-
             // Like the control panel, stage files for fields with selection conditions in the user’s temporary
             // folder, so rejected files never reach the destination volume
             if ($staged) {
+                $filename = $this->assets->getNameReplacementInFolder($filename, $folder->id);
                 $asset->newFolderId = $tempFolder->id;
                 $asset->setVolumeId($tempFolder->volumeId);
                 $asset->title ??= \craft\helpers\Assets::filename2Title(pathinfo($filename, PATHINFO_FILENAME));
@@ -252,7 +252,7 @@ readonly class Assets
                 }
 
                 // The staged asset was saved with the temporary volume’s field layout, so save its field values now
-                if ($fieldValues) {
+                if ($fieldValues !== []) {
                     $asset->setVolumeId($folder->volumeId);
                     $asset->setFieldValues($fieldValues);
                     $asset->setScenario(Asset::SCENARIO_DEFAULT);
@@ -399,7 +399,7 @@ readonly class Assets
     {
         $errors = (new \Mcp\Capability\Discovery\SchemaValidator())->validateAgainstJsonSchema($attributes ?: (object) [], self::CreateAttributesSchema);
 
-        if ($errors) {
+        if ($errors !== []) {
             throw new ToolCallException('Invalid asset attributes.');
         }
     }

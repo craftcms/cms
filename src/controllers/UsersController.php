@@ -195,14 +195,14 @@ class UsersController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['send-password-reset-email'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn() => IpRateLimitIdentity::createDefault('reset-password'),
+                'user' => fn(): ?IpRateLimitIdentity => IpRateLimitIdentity::createDefault('reset-password'),
             ],
             'loginRateLimiter' => [
                 'class' => RateLimiter::class,
                 'only' => ['login'],
                 'enableRateLimitHeaders' => false,
                 // only count login attempts, not login page requests
-                'user' => fn() => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
+                'user' => fn(): ?IpRateLimitIdentity => $this->request->getIsPost() ? IpRateLimitIdentity::createDefault('login') : null,
             ],
         ];
     }
@@ -224,7 +224,6 @@ class UsersController extends Controller
     /**
      * Displays the login template, and handles login post requests for logging in with a password.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ServiceUnavailableHttpException
      */
@@ -314,7 +313,6 @@ class UsersController extends Controller
     /**
      * Logs a user in with a passkey.
      *
-     * @return Response|null
      * @since 5.0.0
      */
     public function actionLoginWithPasskey(): ?Response
@@ -363,9 +361,6 @@ class UsersController extends Controller
      *
      * Used for logging in with a password or passkey.
      *
-     * @param User $user
-     * @param int $duration
-     * @return Response
      * @throws ServiceUnavailableHttpException
      * @since 5.0.0
      */
@@ -410,8 +405,6 @@ class UsersController extends Controller
 
     /**
      * Redirects the user to the default post-login URL.
-     *
-     * @return Response
      */
     public function actionRedirect(): Response
     {
@@ -421,7 +414,6 @@ class UsersController extends Controller
     /**
      * Logs a user in for impersonation.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      */
@@ -458,7 +450,6 @@ class UsersController extends Controller
     /**
      * Generates and returns a new impersonation URL
      *
-     * @return Response
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @throws ServerErrorHttpException
@@ -494,15 +485,12 @@ class UsersController extends Controller
         $url = $user->can('accessCp') ? UrlHelper::cpUrl() : UrlHelper::siteUrl();
         $url = UrlHelper::urlWithToken($url, $token);
 
-        return $this->asJson(compact('url'));
+        return $this->asJson(['url' => $url]);
     }
 
     /**
      * Logs a user in for impersonation via an impersonation token.
      *
-     * @param int $userId
-     * @param int $prevUserId
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 3.6.0
@@ -540,7 +528,6 @@ class UsersController extends Controller
     /**
      * Ensures that the current user has permission to impersonate the given user.
      *
-     * @param User $user
      * @throws ForbiddenHttpException
      */
     private function _enforceImpersonatePermission(User $user): void
@@ -553,7 +540,6 @@ class UsersController extends Controller
     /**
      * Returns information about the current user session, if any.
      *
-     * @return Response
      * @since 3.4.0
      */
     public function actionSessionInfo(): Response
@@ -587,7 +573,6 @@ class UsersController extends Controller
     /**
      * Renders the login modal for logged-out control panel uses.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionLoginModal(): Response
@@ -629,8 +614,6 @@ class UsersController extends Controller
 
     /**
      * Returns how many seconds are left in the current elevated user session.
-     *
-     * @return Response
      */
     public function actionGetElevatedSessionTimeout(): Response
     {
@@ -641,9 +624,6 @@ class UsersController extends Controller
         ]);
     }
 
-    /**
-     * @return Response
-     */
     public function actionLogout(): Response
     {
         // Set the default response format to HTML, in case it was set to JSON for headless mode
@@ -680,7 +660,6 @@ class UsersController extends Controller
     /**
      * Sends a password reset email.
      *
-     * @return Response|null
      * @throws NotFoundHttpException if the requested user cannot be found
      */
     public function actionSendPasswordResetEmail(): ?Response
@@ -744,7 +723,7 @@ class UsersController extends Controller
             $this->_randomlyDelayResponse(microtime(true) - $time);
 
             if (!empty($errors)) {
-                $list = implode("\n", array_map(fn(string $error) => sprintf('- %s', $error), $errors));
+                $list = implode("\n", array_map(fn(string $error): string => sprintf('- %s', $error), $errors));
                 Craft::warning(sprintf("Password reset email not sent:\n%s", $list), __METHOD__);
                 $errors = [];
             }
@@ -761,7 +740,6 @@ class UsersController extends Controller
     /**
      * Generates a new verification code for a given user, and returns its URL.
      *
-     * @return Response
      * @throws BadRequestHttpException if the existing password submitted with the request is invalid
      */
     public function actionGetPasswordResetUrl(): Response
@@ -808,7 +786,6 @@ class UsersController extends Controller
     /**
      * Requires a user to reset their password on next login.
      *
-     * @return Response|null
      * @since 5.0.0
      */
     public function actionRequirePasswordReset(): ?Response
@@ -843,7 +820,6 @@ class UsersController extends Controller
     /**
      * Removes the requirement for a user to reset their password on next login.
      *
-     * @return Response|null
      * @since 5.0.0
      */
     public function actionRemovePasswordResetRequirement(): ?Response
@@ -877,8 +853,6 @@ class UsersController extends Controller
 
     /**
      * Sets a user’s password once they’ve verified they have access to their email.
-     *
-     * @return Response
      */
     public function actionSetPassword(): Response
     {
@@ -978,8 +952,6 @@ class UsersController extends Controller
 
     /**
      * Verifies that a user has access to an email address.
-     *
-     * @return Response
      */
     public function actionVerifyEmail(): Response
     {
@@ -1054,7 +1026,6 @@ class UsersController extends Controller
     /**
      * Enables a user that is currently disabled or archived.
      *
-     * @return Response|null
      * @since 4.3.2
      */
     public function actionEnableUser(): ?Response
@@ -1134,8 +1105,6 @@ class UsersController extends Controller
     /**
      * User index
      *
-     * @param string|null $source
-     * @return Response
      * @since 5.3.0
      */
     public function actionIndex(?string $source = null): Response
@@ -1153,7 +1122,6 @@ class UsersController extends Controller
     /**
      * Creates a new unpublished draft of a user and redirects to its edit page.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionCreate(): Response
@@ -1200,7 +1168,6 @@ class UsersController extends Controller
      *
      * @param int|null $userId The user’s ID.
      * @param User|null $element The user being edited, if there were any validation errors.
-     * @return Response
      * @since 5.0.0
      */
     public function actionProfile(?int $userId = null, ?User $element = null): Response
@@ -1227,7 +1194,6 @@ class UsersController extends Controller
      * User addresses screen.
      *
      * @param int|null $userId The user’s ID
-     * @return Response
      * @since 5.0.0
      */
     public function actionAddresses(?int $userId = null): Response
@@ -1240,7 +1206,7 @@ class UsersController extends Controller
          */
         $response = $this->asEditUserScreen($user, self::SCREEN_ADDRESSES);
 
-        $response->contentHtml(function() use ($user) {
+        $response->contentHtml(function() use ($user): string {
             $canEditUsers = Craft::$app->getUser()->checkPermission('editUsers');
             $config = [
                 'showInGrid' => true,
@@ -1264,7 +1230,6 @@ class UsersController extends Controller
      * User permissions screen.
      *
      * @param int|null $userId The user’s ID
-     * @return Response
      * @since 5.0.0
      */
     public function actionPermissions(?int $userId = null): Response
@@ -1280,7 +1245,7 @@ class UsersController extends Controller
         $response->action('users/save-permissions');
         $response->contentTemplate('users/_permissions', [
             'user' => $user,
-            'currentGroupIds' => array_map(fn(UserGroup $group) => $group->id, $user->getGroups()),
+            'currentGroupIds' => array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups()),
         ]);
 
         if (!$user->getIsCredentialed() && $user->username && static::currentUser()->can('moderateUsers')) {
@@ -1301,7 +1266,6 @@ class UsersController extends Controller
     /**
      * Saves a user’s permissions.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionSavePermissions(): Response
@@ -1370,7 +1334,6 @@ class UsersController extends Controller
     /**
      * User preferences screen.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionPreferences(): Response
@@ -1391,7 +1354,7 @@ class UsersController extends Controller
 
         if (
             !$userLanguage ||
-            !ArrayHelper::contains($i18n->getAppLocales(), fn(Locale $locale) => $locale->id === App::parseEnv($userLanguage))
+            !ArrayHelper::contains($i18n->getAppLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLanguage))
         ) {
             $userLanguage = Craft::$app->language;
         }
@@ -1401,7 +1364,7 @@ class UsersController extends Controller
 
         if (
             !$userLocale ||
-            !ArrayHelper::contains($i18n->getAllLocales(), fn(Locale $locale) => $locale->id === App::parseEnv($userLocale))
+            !ArrayHelper::contains($i18n->getAllLocales(), fn(Locale $locale): bool => $locale->id === App::parseEnv($userLocale))
         ) {
             $userLocale = $generalConfig->defaultCpLocale;
         }
@@ -1412,11 +1375,11 @@ class UsersController extends Controller
         $timeZoneAbbr = $timeZone ? DateTimeHelper::timeZoneAbbreviation(App::parseEnv($timeZone)) : 'UTC';
 
         $response->action('users/save-preferences');
-        $response->contentTemplate('users/_preferences', compact(
-            'userLanguage',
-            'userLocale',
-            'timeZoneAbbr',
-        ));
+        $response->contentTemplate('users/_preferences', [
+            'userLanguage' => $userLanguage,
+            'userLocale' => $userLocale,
+            'timeZoneAbbr' => $timeZoneAbbr,
+        ]);
 
         return $response;
     }
@@ -1424,7 +1387,6 @@ class UsersController extends Controller
     /**
      * Saves a user’s preferences.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionSavePreferences(): Response
@@ -1473,7 +1435,6 @@ class UsersController extends Controller
      * User password screen.
      *
      * @param User|null $user The user being edited, if there were any validation errors.
-     * @return Response
      * @since 5.0.0
      */
     public function actionPassword(?User $user = null): Response
@@ -1489,7 +1450,7 @@ class UsersController extends Controller
         $this->getView()->registerAssetBundle(AuthMethodSetupAsset::class);
 
         $response->action('users/save-password');
-        $response->contentTemplate('users/_password', compact('user'));
+        $response->contentTemplate('users/_password', ['user' => $user]);
 
         return $response;
     }
@@ -1497,7 +1458,6 @@ class UsersController extends Controller
     /**
      * Saves a user’s new password.
      *
-     * @return Response|null
      * @since 5.0.0
      */
     public function actionSavePassword(): ?Response
@@ -1534,7 +1494,6 @@ class UsersController extends Controller
     /**
      * User passkey screen
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionPasskeys(): Response
@@ -1565,7 +1524,6 @@ JS);
     /**
      * Personal access tokens screen
      *
-     * @return Response
      * @since 5.12.0
      */
     public function actionTokens(): Response
@@ -1588,7 +1546,7 @@ JS);
 
         $tokens = Craft::$app->getPersonalAccessTokens();
 
-        $this->getView()->registerJsWithVars(fn($action) => <<<JS
+        $this->getView()->registerJsWithVars(fn($action): string => <<<JS
 $('#new-token-btn').on('activate', () => {
   Craft.elevatedSessionManager.requireElevatedSession(
     () => {
@@ -1625,7 +1583,6 @@ JS, ['users/token-modal']);
      *
      * Personal access tokens can be renamed. Their scopes are signed into the token, so they can’t be changed.
      *
-     * @return Response
      * @since 5.12.0
      */
     public function actionTokenModal(): Response
@@ -1638,7 +1595,7 @@ JS, ['users/token-modal']);
         $grant = null;
 
         if ($clientId) {
-            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn(array $grant) => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
+            $grant = ArrayHelper::firstWhere($tokens->grants($user), fn(array $grant): bool => $grant['clientId'] === $clientId && $grant['tokenId'] === $tokenId);
             if (!$grant) {
                 throw new NotFoundHttpException('Token not found.');
             }
@@ -1662,7 +1619,6 @@ JS, ['users/token-modal']);
     /**
      * Creates a personal access token for the current user.
      *
-     * @return Response|null
      * @since 5.12.0
      */
     public function actionCreateToken(): ?Response
@@ -1679,10 +1635,10 @@ JS, ['users/token-modal']);
         if ($error = $this->tokenNameError($name)) {
             $errors['name'][] = $error;
         }
-        if (!$scopes) {
+        if ($scopes === []) {
             $errors['scopes'][] = Craft::t('app', 'Choose at least one scope.');
         }
-        if ($errors) {
+        if ($errors !== []) {
             return $this->asFailure(Craft::t('app', 'Couldn’t create the token.'), ['errors' => $errors]);
         }
 
@@ -1706,7 +1662,6 @@ JS, ['users/token-modal']);
     /**
      * Renames one of the current user’s personal access tokens.
      *
-     * @return Response|null
      * @since 5.12.0
      */
     public function actionSaveToken(): ?Response
@@ -1752,7 +1707,6 @@ JS, ['users/token-modal']);
     /**
      * Revokes one of the current user’s personal access tokens, or their tokens for an authorized app.
      *
-     * @return Response|null
      * @since 5.12.0
      */
     public function actionRevokeToken(): ?Response
@@ -1775,7 +1729,6 @@ JS, ['users/token-modal']);
     /**
      * Returns a 2FA setup screen, for users who require a 2FA method.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionSetup2fa(): Response
@@ -1797,7 +1750,6 @@ JS, ['users/token-modal']);
      * - A guest registering a new user account ("public registration").
      * This action behaves the same regardless of whether it was requested from the control panel or the front-end site.
      *
-     * @return Response|null
      * @throws NotFoundHttpException if the requested user cannot be found
      * @throws BadRequestHttpException if attempting to create a client account, and one already exists
      * @throws ForbiddenHttpException if attempting public registration but public registration is not allowed
@@ -2172,7 +2124,6 @@ JS, ['users/token-modal']);
     /**
      * Renders a user photo input.
      *
-     * @return Response
      * @since 5.0.0
      */
     public function actionRenderPhotoInput(): Response
@@ -2192,7 +2143,6 @@ JS, ['users/token-modal']);
     /**
      * Upload a user photo.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if the uploaded file is not an image
      */
     public function actionUploadUserPhoto(): ?Response
@@ -2238,7 +2188,6 @@ JS, ['users/token-modal']);
     /**
      * Delete all the photos for current user.
      *
-     * @return Response
      * @throws BadRequestHttpException
      */
     public function actionDeleteUserPhoto(): Response
@@ -2266,7 +2215,6 @@ JS, ['users/token-modal']);
     /**
      * Sends a new activation email to a user.
      *
-     * @return Response|null
      * @throws BadRequestHttpException if the user is not pending
      */
     public function actionSendActivationEmail(): ?Response
@@ -2319,7 +2267,6 @@ JS, ['users/token-modal']);
     /**
      * Unlocks a user, bypassing the cooldown phase.
      *
-     * @return Response
      * @throws ForbiddenHttpException if a non-admin is attempting to unlock an admin
      */
     public function actionUnlockUser(): Response
@@ -2356,7 +2303,6 @@ JS, ['users/token-modal']);
     /**
      * Suspends a user.
      *
-     * @return Response|null
      * @throws ForbiddenHttpException if a non-admin is attempting to suspend an admin
      */
     public function actionSuspendUser(): ?Response
@@ -2393,7 +2339,6 @@ JS, ['users/token-modal']);
     /**
      * Returns a summary of the content that is owned by a given user ID(s).
      *
-     * @return Response
      * @since 3.0.13
      */
     public function actionUserContentSummary(): Response
@@ -2403,7 +2348,7 @@ JS, ['users/token-modal']);
         $userId = $this->request->getRequiredBodyParam('userId');
 
         if (is_array($userId)) {
-            $userId = array_map(fn($id) => (int)$id, $userId);
+            $userId = array_map(fn($id): int => (int)$id, $userId);
         } else {
             $userId = (int)$userId;
         }
@@ -2447,7 +2392,6 @@ JS, ['users/token-modal']);
     /**
      * Deactivates a user.
      *
-     * @return Response|null
      * @since 4.0.0
      */
     public function actionDeactivateUser(): ?Response
@@ -2484,7 +2428,6 @@ JS, ['users/token-modal']);
     /**
      * Deletes a user.
      *
-     * @return Response|null
      * @deprecated in 5.10.0
      */
     public function actionDeleteUser(): ?Response
@@ -2543,7 +2486,6 @@ JS, ['users/token-modal']);
     /**
      * Unsuspends a user.
      *
-     * @return Response|null
      * @throws ForbiddenHttpException if a non-admin is attempting to unsuspend an admin
      */
     public function actionUnsuspendUser(): ?Response
@@ -2581,7 +2523,6 @@ JS, ['users/token-modal']);
     /**
      * Saves a user’s address.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      * @throws ForbiddenHttpException
      * @since 4.0.0
@@ -2653,7 +2594,6 @@ JS, ['users/token-modal']);
     /**
      * Deletes a user’s address.
      *
-     * @return Response|null
      * @since 4.0.0
      */
     public function actionDeleteAddress(): ?Response
@@ -2688,8 +2628,6 @@ JS, ['users/token-modal']);
 
     /**
      * Saves the user field layout.
-     *
-     * @return Response|null
      */
     public function actionSaveFieldLayout(): ?Response
     {
@@ -2736,9 +2674,6 @@ JS, ['users/token-modal']);
     /**
      * Handles a failed login attempt.
      *
-     * @param string|null $authError
-     * @param User|null $user
-     * @return Response|null
      * @throws ServiceUnavailableHttpException
      */
     private function _handleLoginFailure(?string $authError = null, ?User $user = null): ?Response
@@ -2796,12 +2731,12 @@ JS, ['users/token-modal']);
             /** @var AuthMethodInterface|null $method */
             $method = ArrayHelper::firstWhere(
                 $activeMethods,
-                fn(AuthMethodInterface $method) => $method::class === $methodClass,
+                fn(AuthMethodInterface $method): bool => $method::class === $methodClass,
             );
             if (!$method) {
                 throw new BadRequestHttpException("Invalid method class: $methodClass");
             }
-            $activeMethods = array_values(array_filter($activeMethods, fn($m) => $m !== $method));
+            $activeMethods = array_values(array_filter($activeMethods, fn($m): bool => $m !== $method));
         } else {
             if (empty($activeMethods)) {
                 throw new BadRequestHttpException('User has no active two-step verification methods.');
@@ -2839,7 +2774,7 @@ JS, ['users/token-modal']);
 
         $authFormData = [
             'authMethod' => $method::class,
-            'otherMethods' => array_map(fn(AuthMethodInterface $method) => [
+            'otherMethods' => array_map(fn(AuthMethodInterface $method): array => [
                 'name' => $method::displayName(),
                 'class' => $method::class,
             ], $activeMethods),
@@ -2855,15 +2790,13 @@ JS, ['users/token-modal']);
             ]);
         }
 
-        return $this->renderTemplate('login.twig', compact('authFormData'), View::TEMPLATE_MODE_CP);
+        return $this->renderTemplate('login.twig', ['authFormData' => $authFormData], View::TEMPLATE_MODE_CP);
     }
 
     /**
      * Redirects the user after a successful login attempt, or if they visited the Login page while they were already
      * logged in.
      *
-     * @param User $user
-     * @return Response
      */
     private function _handleSuccessfulLogin(User $user): Response
     {
@@ -2893,8 +2826,6 @@ JS, ['users/token-modal']);
     /**
      * Renders the Set Password template for a given user.
      *
-     * @param array $variables
-     * @return Response
      */
     private function _renderSetPasswordTemplate(array $variables): Response
     {
@@ -2945,8 +2876,6 @@ JS, ['users/token-modal']);
 
     /**
      * Verifies that the user has an elevated session, or that their current password was submitted with the request.
-     *
-     * @return bool
      */
     private function _verifyElevatedSession(): bool
     {
@@ -2955,8 +2884,6 @@ JS, ['users/token-modal']);
 
     /**
      * Verifies that the current user’s password was submitted with the request.
-     *
-     * @return bool
      */
     private function _verifyExistingPassword(): bool
     {
@@ -2981,7 +2908,6 @@ JS, ['users/token-modal']);
     }
 
     /**
-     * @param User $user
      * @throws Throwable if reasons
      */
     private function _processUserPhoto(User $user): void
@@ -3051,9 +2977,6 @@ JS, ['users/token-modal']);
     /**
      * Returns a user model for a public registration response, populated solely from the submitted values.
      *
-     * @param string|null $email
-     * @param string $fieldsLocation
-     * @return User
      */
     private function _publicRegistrationResponseModel(?string $email, string $fieldsLocation): User
     {
@@ -3069,8 +2992,6 @@ JS, ['users/token-modal']);
     /**
      * Saves new permissions on the user
      *
-     * @param User $user
-     * @param User $currentUser
      * @throws ForbiddenHttpException if the user account doesn't have permission to assign the attempted permissions
      */
     private function _saveUserPermissions(User $user, User $currentUser): void
@@ -3119,8 +3040,6 @@ JS, ['users/token-modal']);
     /**
      * Saves user groups on a user.
      *
-     * @param User $user
-     * @param User $currentUser
      * @throws ForbiddenHttpException if the user account doesn't have permission to assign the attempted groups
      */
     private function _saveUserGroups(User $user, User $currentUser): void
@@ -3143,7 +3062,7 @@ JS, ['users/token-modal']);
         $allGroups = ArrayHelper::index(Craft::$app->getUserGroups()->getAllGroups(), 'id');
 
         // See if there are any new groups in here
-        $oldGroupIds = array_map(fn(UserGroup $group) => $group->id, $user->getGroups());
+        $oldGroupIds = array_map(fn(UserGroup $group): ?int => $group->id, $user->getGroups());
         $hasNewGroups = false;
         $newGroups = [];
 
@@ -3168,9 +3087,6 @@ JS, ['users/token-modal']);
         $user->setGroups($newGroups);
     }
 
-    /**
-     * @return array|Response
-     */
     private function _processTokenRequest(): Response|array
     {
         $uid = $this->request->getRequiredParam('id');
@@ -3216,8 +3132,6 @@ JS, ['users/token-modal']);
     }
 
     /**
-     * @param User|null $user
-     * @return Response
      * @throws HttpException if the verification code is invalid
      */
     private function _processInvalidToken(?User $user = null): Response
@@ -3254,7 +3168,6 @@ JS, ['users/token-modal']);
      * Takes over after a user has been activated.
      *
      * @param User $user The user that was just activated
-     * @return Response|null
      */
     private function _onAfterActivateUser(User $user): ?Response
     {
@@ -3287,7 +3200,6 @@ JS, ['users/token-modal']);
      * Redirects a user to the `postCpLoginRedirect` location, if they have access to the control panel.
      *
      * @param User $user The user to redirect
-     * @return Response|null
      */
     private function _redirectUserToCp(User $user): ?Response
     {
@@ -3305,7 +3217,6 @@ JS, ['users/token-modal']);
      * Redirect the browser after a user’s account has been activated.
      *
      * @param User $user The user that was just activated
-     * @return Response
      */
     private function _redirectUserAfterAccountActivation(User $user): Response
     {
@@ -3318,7 +3229,6 @@ JS, ['users/token-modal']);
      * Redirect the browser after a user has verified their new email address
      *
      * @param User $user The user that just verified their email
-     * @return Response
      */
     private function _redirectUserAfterEmailVerification(User $user): Response
     {
@@ -3329,8 +3239,6 @@ JS, ['users/token-modal']);
 
     /**
      * @param string[] $errors
-     * @param string|null $loginName
-     * @return Response|null
      * @throws \Exception
      */
     private function _handleSendPasswordResetError(array $errors, ?string $loginName = null): ?Response
@@ -3352,8 +3260,6 @@ JS, ['users/token-modal']);
     /**
      * Renders the user photo template.
      *
-     * @param User $user
-     * @return Response
      */
     private function _renderPhotoTemplate(User $user): Response
     {
@@ -3377,12 +3283,12 @@ JS, ['users/token-modal']);
         return $this->asJson($data);
     }
 
-    private function _hashCheck()
+    private function _hashCheck(): void
     {
         Craft::$app->getSecurity()->validatePassword('p@ss1w0rd', '$2y$13$nj9aiBeb7RfEfYP3Cum6Revyu14QelGGxwcnFUKXIrQUitSodEPRi');
     }
 
-    private function _randomlyDelayResponse(float $maxOffset = 0)
+    private function _randomlyDelayResponse(float $maxOffset = 0): void
     {
         // Delay randomly between 0.5 and 1.5 seconds.
         $max = 1500000 - (int)($maxOffset * 1000000);
@@ -3393,8 +3299,6 @@ JS, ['users/token-modal']);
 
     /**
      * Marks the user’s feature announcements as read.
-     *
-     * @return Response
      */
     public function actionMarkAnnouncementsAsRead(): Response
     {

@@ -79,8 +79,6 @@ class Drafts extends Component
     /**
      * Returns drafts for a given element ID that the current user is allowed to edit
      *
-     * @param ElementInterface $element
-     * @param string|null $permission
      * @return ElementInterface[]
      */
     public function getEditableDrafts(ElementInterface $element, ?string $permission = null): array
@@ -111,7 +109,7 @@ class Drafts extends Component
      * @param int|null $creatorId The user ID that the draft should be attributed to
      * @param string|null $name The draft name
      * @param string|null $notes The draft notes
-     * @param array $newAttributes any attributes to apply to the draft
+     * @param array<string, mixed> $newAttributes any attributes to apply to the draft
      * @param bool $provisional Whether to create a provisional draft
      * @return T The new draft
      * @throws Throwable
@@ -167,7 +165,7 @@ class Drafts extends Component
                 'markAsSaved' => $markAsSaved,
             ];
             $newAttributes['behaviors']['duplicateOwnershipAfterPropagate'] = new EventBehavior([
-                Element::EVENT_AFTER_PROPAGATE => function(ModelEvent $event) use ($canonical) {
+                Element::EVENT_AFTER_PROPAGATE => function(ModelEvent $event) use ($canonical): void {
                     /** @var ElementInterface $draft */
                     $draft = $event->sender;
 
@@ -215,7 +213,6 @@ SQL,
      * Returns the next auto-generated draft name that should be assigned, for the given canonical element.
      *
      * @param int $canonicalId The canonical element’s ID
-     * @return string
      * @since 3.6.5
      */
     public function generateDraftName(int $canonicalId): string
@@ -238,21 +235,11 @@ SQL,
     }
 
     /**
-     * Saves an element as a draft.
-     *
-     * @param ElementInterface $element
-     * @param int|null $creatorId
-     * @param string|null $name
-     * @param string|null $notes
-     * @param bool $markAsSaved
-     * @return bool
      * @throws Throwable
      */
     public function saveElementAsDraft(ElementInterface $element, ?int $creatorId = null, ?string $name = null, ?string $notes = null, bool $markAsSaved = true): bool
     {
-        if ($name === null) {
-            $name = Craft::t('app', 'First draft');
-        }
+        $name ??= Craft::t('app', 'First draft');
 
         // Create the draft row
         $draftId = $this->insertDraftRow($name, $notes, $creatorId);
@@ -371,7 +358,7 @@ SQL,
         // if we were on another site when the applyDraft was triggered,
         // ensure we return the canonical element for the site we were on
         if ($newCanonical->siteId !== $originalDraft->siteId) {
-            $newCanonical = $originalDraft->getCanonical();
+            return $originalDraft->getCanonical();
         }
 
         return $newCanonical;
@@ -380,7 +367,6 @@ SQL,
     /**
      * Removes draft data from the given draft.
      *
-     * @param ElementInterface $draft
      * @throws InvalidElementException
      * @since 4.0.0
      */
@@ -477,12 +463,6 @@ SQL,
     /**
      * Creates a new row in the `drafts` table.
      *
-     * @param string|null $name
-     * @param string|null $notes
-     * @param int|null $creatorId
-     * @param int|null $canonicalId
-     * @param bool $trackChanges
-     * @param bool $provisional
      * @return int The new draft ID
      * @throws DbException
      * @since 3.6.4

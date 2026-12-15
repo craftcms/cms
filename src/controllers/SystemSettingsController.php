@@ -72,8 +72,6 @@ class SystemSettingsController extends Controller
 
     /**
      * Shows the general settings form.
-     *
-     * @return Response
      */
     public function actionGeneralSettings(): Response
     {
@@ -87,8 +85,6 @@ class SystemSettingsController extends Controller
 
     /**
      * Saves the general settings.
-     *
-     * @return Response|null
      */
     public function actionSaveGeneralSettings(): ?Response
     {
@@ -116,14 +112,11 @@ class SystemSettingsController extends Controller
      *
      * @param MailSettings|null $settings The posted email settings, if there were any validation errors
      * @param TransportAdapterInterface|null $adapter The transport adapter, if there were any validation errors
-     * @return Response
      * @throws Exception if a plugin returns an invalid mail transport type
      */
     public function actionEditEmailSettings(?MailSettings $settings = null, ?TransportAdapterInterface $adapter = null): Response
     {
-        if ($settings === null) {
-            $settings = App::mailSettings();
-        }
+        $settings ??= App::mailSettings();
 
         if ($adapter === null) {
             try {
@@ -140,8 +133,8 @@ class SystemSettingsController extends Controller
         $allTransportAdapterTypes = MailerHelper::allMailerTransportTypes();
 
         // Make sure the selected adapter class is in there
-        if (!in_array(get_class($adapter), $allTransportAdapterTypes, true)) {
-            $allTransportAdapterTypes[] = get_class($adapter);
+        if (!in_array($adapter::class, $allTransportAdapterTypes, true)) {
+            $allTransportAdapterTypes[] = $adapter::class;
         }
 
         $allTransportAdapters = [];
@@ -149,7 +142,7 @@ class SystemSettingsController extends Controller
 
         foreach ($allTransportAdapterTypes as $transportAdapterType) {
             /** @var class-string<TransportAdapterInterface> $transportAdapterType */
-            if ($transportAdapterType === get_class($adapter) || $transportAdapterType::isSelectable()) {
+            if ($transportAdapterType === $adapter::class || $transportAdapterType::isSelectable()) {
                 $allTransportAdapters[] = MailerHelper::createTransportAdapter($transportAdapterType);
                 $transportTypeOptions[] = [
                     'value' => $transportAdapterType,
@@ -183,8 +176,6 @@ class SystemSettingsController extends Controller
 
     /**
      * Saves the email settings.
-     *
-     * @return Response|null
      */
     public function actionSaveEmailSettings(): ?Response
     {
@@ -264,7 +255,6 @@ class SystemSettingsController extends Controller
     /**
      * Global Set index
      *
-     * @return Response
      * @since 5.3.0
      */
     public function actionGlobalSetIndex(): Response
@@ -297,7 +287,6 @@ class SystemSettingsController extends Controller
      *
      * @param int|null $globalSetId The global set’s ID, if any.
      * @param GlobalSet|null $globalSet The global set being edited, if there were any validation errors.
-     * @return Response
      * @throws NotFoundHttpException if the requested global set cannot be found
      */
     public function actionEditGlobalSet(?int $globalSetId = null, ?GlobalSet $globalSet = null): Response
@@ -352,8 +341,6 @@ class SystemSettingsController extends Controller
 
     /**
      * Creates a MailSettings model, populated with post data.
-     *
-     * @return MailSettings
      */
     private function _createMailSettingsFromPost(): MailSettings
     {
@@ -366,7 +353,7 @@ class SystemSettingsController extends Controller
         $settings->transportType = $this->request->getBodyParam('transportType');
         $settings->transportSettings = Component::cleanseConfig($this->request->getBodyParam(sprintf('transportTypes.%s', Html::id($settings->transportType))) ?? []);
         $settings->siteOverrides = array_filter(array_map(
-            fn(array $overrides) => array_filter($overrides),
+            fn(array $overrides): array => array_filter($overrides),
             $this->request->getBodyParam('siteOverrides') ?? [],
         ));
 

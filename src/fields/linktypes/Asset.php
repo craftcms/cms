@@ -65,7 +65,7 @@ class Asset extends BaseElementLinkType
                 'label' => Craft::t('app', 'Allowed File Types'),
                 'name' => 'allowedKinds',
                 'options' => Collection::make(AssetsHelper::getAllowedFileKinds())
-                    ->map(fn(array $kind, string $value) => [
+                    ->map(fn(array $kind, string $value): array => [
                         'value' => $value,
                         'label' => $kind['label'],
                     ])
@@ -90,7 +90,7 @@ class Asset extends BaseElementLinkType
     protected function availableSourceKeys(): array
     {
         $volumes = Collection::make(Craft::$app->getVolumes()->getAllVolumes())
-            ->filter(fn(Volume $volume) => $volume->getFs()->hasUrls);
+            ->filter(fn(Volume $volume): bool => $volume->getFs()->hasUrls);
 
         if (!$this->showUnpermittedVolumes) {
             $userService = Craft::$app->getUser();
@@ -98,7 +98,7 @@ class Asset extends BaseElementLinkType
         }
 
         return $volumes
-            ->map(fn(Volume $volume) => "volume:$volume->uid")
+            ->map(fn(Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 

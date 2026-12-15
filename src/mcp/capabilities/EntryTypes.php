@@ -28,8 +28,8 @@ use Mcp\Server\RequestContext;
 class EntryTypes
 {
     public function __construct(
-        private EntryTypeService $entryTypes,
-        private FieldLayoutConfig $fieldLayouts,
+        private readonly EntryTypeService $entryTypes,
+        private readonly FieldLayoutConfig $fieldLayouts,
     ) {
     }
 

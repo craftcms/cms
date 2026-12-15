@@ -34,7 +34,7 @@ class BasicHttpAuthLogin extends HttpBasicAuth
     public function __construct($config = [])
     {
         parent::__construct($config + [
-            'auth' => [$this, 'auth'],
+            'auth' => $this->auth(...),
             'realm' => Craft::$app->getSystemName(),
         ]);
     }

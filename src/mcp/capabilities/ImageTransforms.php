@@ -20,7 +20,7 @@ use Mcp\Server\RequestContext;
  */
 class ImageTransforms
 {
-    public function __construct(private ImageTransformService $imageTransforms)
+    public function __construct(private readonly ImageTransformService $imageTransforms)
     {
     }
 

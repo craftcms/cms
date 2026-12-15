@@ -146,8 +146,6 @@ class Application extends \yii\console\Application
 
     /**
      * Returns the user component.
-     *
-     * @return User
      */
     public function getUser(): User
     {
@@ -180,6 +178,9 @@ class Application extends \yii\console\Application
         return $component;
     }
 
+    /**
+     * @param array<string, mixed> $params
+     */
     private function _requireInfoTable(string $route, array &$params): bool
     {
         $skipCheck = App::normalizeBooleanValue(App::env('CRAFT_NO_DB')) ?? false;

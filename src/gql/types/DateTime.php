@@ -42,17 +42,12 @@ class DateTime extends ScalarType implements SingularTypeInterface
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return DateTime
      */
     public static function getType(): DateTime
     {
-        return GqlEntityRegistry::getOrCreate(self::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(self::getName(), fn(): self => new self());
     }
 
-    /**
-     * @return string
-     */
     public static function getName(): string
     {
         return 'DateTime';
@@ -65,7 +60,7 @@ class DateTime extends ScalarType implements SingularTypeInterface
     {
         // The value not being a datetime would indicate an already formatted date.
         if ($value instanceof \DateTime) {
-            $value = $value->format(FormatDateTime::DEFAULT_FORMAT);
+            return $value->format(FormatDateTime::DEFAULT_FORMAT);
         }
 
         return $value;

@@ -28,7 +28,7 @@ class FieldLayoutConfig
         'description' => 'Native Craft field layout config. Pass null to clear the layout.',
     ];
 
-    public function __construct(private Fields $fields)
+    public function __construct(private readonly Fields $fields)
     {
     }
 
@@ -84,7 +84,7 @@ class FieldLayoutConfig
             }
         }
 
-        if ($errors) {
+        if ($errors !== []) {
             throw new ToolCallException(implode("\n", $errors));
         }
     }

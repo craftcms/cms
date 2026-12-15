@@ -12,10 +12,8 @@ use craft\elements\Entry;
 use craft\elements\User;
 use craft\helpers\DateTimeHelper;
 use craft\mcp\Authorization;
-use craft\mcp\ElementLifecycle;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\elements\BaseElementAdapter;
-use craft\mcp\serializers\ElementSerializer;
 use craft\models\ElementActivity;
 use Illuminate\Support\Arr;
 use Mcp\Exception\ToolCallException;
@@ -27,13 +25,6 @@ use yii\base\InvalidConfigException;
 class EntryAdapter extends BaseElementAdapter
 {
     private const DuplicateModes = ['unpublished', 'canonical'];
-
-    public function __construct(
-        ElementSerializer $elementSerializer,
-        ElementLifecycle $lifecycle,
-    ) {
-        parent::__construct($elementSerializer, $lifecycle);
-    }
 
     public static function handle(): string
     {
@@ -137,6 +128,24 @@ class EntryAdapter extends BaseElementAdapter
         }
 
         return $this->lifecycle->duplicate($element, asUnpublishedDraft: $mode === 'unpublished');
+    }
+
+    public function create(array $attributes, array $fields, User $actor): array
+    {
+        /** @var Entry $entry */
+        $entry = $this->prepareCreate($attributes, $fields, $actor);
+        $section = $entry->getSection();
+
+        // “Create entries” only allows creating drafts of new entries. Saving a new entry live
+        // takes the same permissions as applying an unpublished draft of it.
+        if (
+            !$actor->can("saveEntries:$section->uid") ||
+            (!in_array($actor->id, $entry->getAuthorIds(), true) && !$actor->can("savePeerEntries:$section->uid"))
+        ) {
+            throw new ToolCallException('You are not authorized to create live entries in this section. Set asUnpublishedDraft to create an unpublished draft instead.');
+        }
+
+        return $this->save($entry, $actor);
     }
 
     public function createUnpublishedDraft(array $attributes, array $fields, User $actor, ?string $draftName = null, ?string $draftNotes = null): array

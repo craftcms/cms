@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\gql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\events\DefineGqlTypeFieldsEvent;
 use craft\gql\TypeManager;
@@ -30,11 +31,11 @@ class TypeManagerTest extends TestCase
     /**
      * Test whether it's possible to modify fields
      *
-     * @dataProvider fieldModificationDataProvider
      * @param array $fields Array of fields
      * @param callable $callback Callback for modifications
      * @param array $result expected result
      */
+    #[DataProvider('fieldModificationDataProvider')]
     public function testFieldModification(array $fields, callable $callback, array $result): void
     {
         $this->_gqlService->flushCaches();
@@ -65,21 +66,21 @@ class TypeManagerTest extends TestCase
         return [
             [
                 ['field' => 'something'],
-                function(DefineGqlTypeFieldsEvent $event) {
+                function(DefineGqlTypeFieldsEvent $event): void {
                     $event->fields['field'] = 'otherThing';
                 },
                 ['field' => 'otherThing'],
             ],
             [
                 ['field' => 'something'],
-                function(DefineGqlTypeFieldsEvent $event) {
+                function(DefineGqlTypeFieldsEvent $event): void {
                     $event->fields['otherField'] = 'otherThing';
                 },
                 ['field' => 'something', 'otherField' => 'otherThing'],
             ],
             [
                 ['field' => 'something', 'otherField' => 'otherThing'],
-                function(DefineGqlTypeFieldsEvent $event) {
+                function(DefineGqlTypeFieldsEvent $event): void {
                     unset($event->fields['otherField']);
                 },
                 ['field' => 'something'],
