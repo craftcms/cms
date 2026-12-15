@@ -835,7 +835,7 @@ class DateTimeHelper
         }
 
         $last = array_pop($timeComponents);
-        if (!empty($timeComponents)) {
+        if ($timeComponents !== []) {
             $string = implode(', ', $timeComponents);
             if (count($timeComponents) > 1) {
                 $string .= ',';
