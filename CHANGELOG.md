@@ -34,6 +34,7 @@
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed a bug where `craft:up --noBackup` backed up the database before running content migrations. ([#21693](https://github.com/craftcms/cms/pull/21693))
 - Fixed a bug where `craft:migrate:all` and `craft:up` exited successfully when the database backup failed, and `craft:up` continued with its remaining tasks. ([#21691](https://github.com/craftcms/cms/pull/21691))
+- Fixed an error that occurred when running `craft\db\Migration` migrations that changed the database schema on MySQL.
 - Fixed a bug where `craft:resave:entries --queue` ignored `--propagate-to` and `--set-enabled-for-site`. ([#21710](https://github.com/craftcms/cms/pull/21710))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
