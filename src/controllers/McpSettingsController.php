@@ -17,7 +17,7 @@ class McpSettingsController extends Controller
     {
         $this->requireAdmin(false);
         $settings ??= Craft::$app->get('mcp')->getSettings();
-        $definitions = Craft::$app->get('mcp')->getCapabilityContainer()->get(CapabilityDiscovery::class)->discoverPublic(dirname(__DIR__) . '/mcp/capabilities', ['.']);
+        $definitions = Craft::$app->get('mcp')->getCapabilityContainer()->get(CapabilityDiscovery::class)->discoverPublic(__DIR__ . '/../mcp/capabilities', ['.']);
         $option = static fn(string $attribute, string $value, string $label): array => [
             'attribute' => $attribute,
             'value' => $value,
