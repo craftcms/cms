@@ -683,11 +683,11 @@ JS, [
         }
 
         if ($element->getIsUnpublishedDraft()) {
-            throw new BadRequestHttpException('Unpublished drafts don\'t have revisions');
+            throw new BadRequestHttpException("Unpublished drafts don't have revisions");
         }
 
         if (!$element->hasRevisions()) {
-            throw new BadRequestHttpException('Element doesn\'t have revisions');
+            throw new BadRequestHttpException("Element doesn't have revisions");
         }
 
         return $this->asCpScreen()

@@ -223,7 +223,7 @@ class FileHelper extends \yii\helpers\FileHelper
             ':',
             ';',
             ',',
-            '\'',
+            "'",
             '"',
             '&',
             '$',
@@ -471,7 +471,7 @@ class FileHelper extends \yii\helpers\FileHelper
                 $bytes = StringHelper::byteLength($contents);
                 if ($bytes > $freeBytes) {
                     throw new ErrorException(sprintf(
-                        "Insufficient disk space to write \"%s\". %s bytes free, %s bytes required.",
+                        'Insufficient disk space to write "%s". %s bytes free, %s bytes required.',
                         $file,
                         $freeBytes,
                         $bytes,

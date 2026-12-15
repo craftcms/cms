@@ -485,7 +485,7 @@ class Html extends \yii\helpers\Html
             $offset += strlen($m[0]);
 
             // Wrapped in quotes?
-            if (isset($html[$offset]) && in_array($html[$offset], ['\'', '"'])) {
+            if (isset($html[$offset]) && in_array($html[$offset], ["'", '"'])) {
                 $q = preg_quote($html[$offset], '/');
                 if (!preg_match("/$q(.*?)$q/sA", $html, $m, 0, $offset)) {
                     // No matching end quote

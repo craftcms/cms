@@ -1997,7 +1997,7 @@ class Elements extends Component
         }
 
         if ($mainClone->hasErrors()) {
-            throw new InvalidElementException($mainClone, 'Element ' . $element->id . ' could not be duplicated because it doesn\'t validate.');
+            throw new InvalidElementException($mainClone, 'Element ' . $element->id . " could not be duplicated because it doesn't validate.");
         }
 
         $this->ensureBulkOp(function() use (
