@@ -693,7 +693,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
         ]);
         $nullFields = array_filter(
             array_diff(self::_addressAttributes(), $usedFields),
-            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName']),
+            fn(string $attribute): bool => !in_array($attribute, ['givenName', 'familyName', 'additionalName'], true),
         );
 
         foreach ($nullFields as $field) {
