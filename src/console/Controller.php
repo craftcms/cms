@@ -186,7 +186,7 @@ class Controller extends YiiController
         $options = $this->traitOptions($actionID);
 
         if (isset($this->_actions[$actionID]['options'])) {
-            $options = array_merge($options, array_keys($this->_actions[$actionID]['options']));
+            return array_merge($options, array_keys($this->_actions[$actionID]['options']));
         }
 
         return $options;

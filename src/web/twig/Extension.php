@@ -1027,7 +1027,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
 
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
             if (!empty($newClasses)) {
-                $newTag = Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
+                return Html::modifyTagAttributes($newTag, ['class' => $newClasses]);
             }
             return $newTag;
         } catch (InvalidArgumentException) {

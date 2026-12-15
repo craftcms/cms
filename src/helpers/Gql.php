@@ -645,11 +645,7 @@ class Gql
         unset($arguments['immediately']);
 
         // Remap handle to transform to work with image transform normalization
-        if (isset($arguments['handle'])) {
-            $arguments = $arguments['handle'];
-        }
-
-        return $arguments;
+        return $arguments['handle'] ?? $arguments;
     }
 
     /**

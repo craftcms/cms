@@ -1269,7 +1269,7 @@ class Plugins extends Component
     private function _normalizeHandle(string $handle): string
     {
         if (strtolower($handle) !== $handle) {
-            $handle = preg_replace('/\-{2,}/', '-', Inflector::camel2id($handle));
+            return preg_replace('/\-{2,}/', '-', Inflector::camel2id($handle));
         }
 
         return $handle;

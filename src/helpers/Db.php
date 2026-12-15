@@ -899,7 +899,7 @@ class Db
 
         $condition = [$column => $value];
         if ($defaultValue === $value && $value !== null) {
-            $condition = ['or', $condition, [$column => null]];
+            return ['or', $condition, [$column => null]];
         }
 
         return $condition;

@@ -135,7 +135,7 @@ class App
             $value = static::normalizeValue($env);
             if (is_string($value)) {
                 // parse nested variables
-                $value = self::parseNestedEnv($value);
+                return self::parseNestedEnv($value);
             }
             return $value;
         }
@@ -247,7 +247,7 @@ class App
 
             // the value could itself reference an alias (e.g. `@root/storage/rebrand`)
             if (str_starts_with($result, '@')) {
-                $result = Craft::getAlias($result, false) ?: $result;
+                return Craft::getAlias($result, false) ?: $result;
             }
 
             return $result;
@@ -277,7 +277,7 @@ class App
         $value = str_replace('__EMPTY__', '', $value);
 
         if (str_starts_with($value, '@')) {
-            $value = Craft::getAlias($value, false) ?: $value;
+            return Craft::getAlias($value, false) ?: $value;
         }
 
         return $value;

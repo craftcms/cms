@@ -624,7 +624,7 @@ TWIG;
     {
         $path = $this->invokeMethod($this->view, '_resolveTemplate', [$basePath, $name, $publicOnly]);
         if ($path !== null) {
-            $path = CraftTest::normalizePathSeparators($path);
+            return CraftTest::normalizePathSeparators($path);
         }
         return $path;
     }

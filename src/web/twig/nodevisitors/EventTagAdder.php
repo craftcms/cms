@@ -53,7 +53,7 @@ class EventTagAdder extends BaseEventTagVisitor
 
         // If this is a text node and we're still adding event tags, process it
         if ($node instanceof TextNode && !static::foundAllEventTags()) {
-            $node = $this->_processTextNode($node);
+            return $this->_processTextNode($node);
         }
 
         return $node;
