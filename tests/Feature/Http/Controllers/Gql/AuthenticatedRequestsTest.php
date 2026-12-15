@@ -29,7 +29,6 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 
-use function CraftCms\Cms\action_url;
 use function Pest\Laravel\actingAs;
 
 beforeEach(function (): void {
@@ -122,7 +121,7 @@ it('returns the token’s user as currentUser', function (): void {
 it('rejects invalid access tokens and tokens without a GraphQL scope', function (Closure $token): void {
     gqlAsUser($token($this->editor), '{ __typename }')
         ->assertUnauthorized()
-        ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token", resource_metadata="https://localhost/.well-known/oauth-protected-resource/actions/graphql/api", scope="graphql:read graphql:write"');
+        ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token", resource_metadata="'.url('/.well-known/oauth-protected-resource/graphql').'", scope="graphql:read graphql:write"');
 })->with([
     'malformed' => [fn (User $user): string => 'not.a.jwt'],
     'no GraphQL scope' => [function (User $user): string {
@@ -141,12 +140,12 @@ it('rejects invalid access tokens and tokens without a GraphQL scope', function 
 it('keeps the request’s site token out of its OAuth discovery metadata', function (): void {
     $headers = ['X-Craft-Site-Token' => Crypt::encrypt(Sites::getPrimarySite()->id.':'.time())];
 
-    $resource = $this->getJson('https://localhost/.well-known/oauth-protected-resource/actions/graphql/api', $headers)
+    $resource = $this->getJson('https://localhost/.well-known/oauth-protected-resource/graphql', $headers)
         ->assertOk()
-        ->assertJsonPath('resource', 'https://localhost/actions/graphql/api')
+        ->assertJsonPath('resource', config('app.url').'/graphql')
         ->json();
 
-    expect($resource['authorization_servers'])->toBe(['https://localhost/actions/graphql']);
+    expect($resource['authorization_servers'])->toBe([config('app.url').'/graphql']);
 });
 
 it('lets OAuth clients discover, register for, and use the API with the access level the user chooses', function (?string $access, array $granted, bool $canDelete): void {
@@ -155,7 +154,7 @@ it('lets OAuth clients discover, register for, and use the API with the access l
 
     $resource = $this->getJson($match[1])
         ->assertOk()
-        ->assertJsonPath('resource', action_url('graphql/api'))
+        ->assertJsonPath('resource', url('/graphql'))
         ->assertJsonPath('scopes_supported', ['graphql:read', 'graphql:write'])
         ->json();
     $issuer = parse_url($resource['authorization_servers'][0]);
@@ -214,7 +213,8 @@ it('lets OAuth clients discover, register for, and use the API with the access l
 
 it('lets OAuth clients discover the API’s OAuth endpoints', function (bool $headlessMode, bool $cpRequest): void {
     Cms::config()->headlessMode = $headlessMode;
-    $apiPath = ($cpRequest ? Cms::config()->routing->cpTrigger.'/' : '').'actions/graphql/api';
+    $apiPath = ($cpRequest ? Cms::config()->routing->cpTrigger.'/' : '').'api/graphql';
+    enableGql(['route' => "/$apiPath"]);
 
     $challenge = $this->postJson("/$apiPath", ['query' => '{ __typename }'], ['Authorization' => 'Bearer not.a.jwt'])
         ->assertUnauthorized()
@@ -227,14 +227,14 @@ it('lets OAuth clients discover the API’s OAuth endpoints', function (bool $he
         ->assertOk()
         ->json();
 
-    expect($resource['resource'])->toEndWith('://localhost/actions/graphql/api')
+    expect($resource['resource'])->toEndWith("://localhost/$apiPath")
         ->and($metadata['issuer'])->toBe($resource['authorization_servers'][0]);
     $this->postJson($metadata['token_endpoint'])->assertStatus(400);
     $this->postJson($metadata['registration_endpoint'])->assertStatus(400);
     $this->get($metadata['authorization_endpoint'])->assertStatus(400);
 })->with([
     'in headless mode' => [true, false],
-    'from its control panel action URL' => [false, true],
+    'at a control panel endpoint' => [false, true],
 ]);
 
 it('pairs X-Craft-Gql-Token headers with the user’s access token or session', function (): void {
@@ -290,23 +290,27 @@ it('pairs X-Craft-Gql-Token headers with the user’s access token or session', 
         ->assertJsonPath('data.entry.title', 'Unsaved changes');
 });
 
-it('requires control panel access for access tokens sent to the control panel’s action URL', function (): void {
-    $cpPath = '/'.Cms::config()->routing->cpTrigger.'/actions/graphql/api';
-    $request = function (string $token, string $path = '/actions/graphql/api'): TestResponse {
+it('requires control panel access for access tokens sent to a control panel endpoint', function (): void {
+    $cpPath = '/'.Cms::config()->routing->cpTrigger.'/api/graphql';
+    $request = function (string $token, string $path = '/graphql'): TestResponse {
         app(Factory::class)->forgetGuards();
 
         return $this->postJson($path, ['query' => '{ ping }'], ['Authorization' => "Bearer $token"]);
     };
     $siteUser = UserModel::factory()->withPermissions(['accessGraphql'])->createElement(['admin' => false]);
+    $siteToken = gqlUserToken($siteUser);
+    $editorToken = gqlUserToken($this->editor);
 
-    $request(gqlUserToken($siteUser), $cpPath)->assertForbidden();
-    $request(gqlUserToken($this->editor), $cpPath)->assertOk()->assertJsonPath('data.ping', 'pong');
-    $request(gqlUserToken($siteUser))->assertOk()->assertJsonPath('data.ping', 'pong');
+    $request($siteToken)->assertOk()->assertJsonPath('data.ping', 'pong');
+
+    enableGql(['route' => $cpPath]);
+    $request($siteToken, $cpPath)->assertForbidden();
+    $request($editorToken, $cpPath)->assertOk()->assertJsonPath('data.ping', 'pong');
 });
 
 it('requires offline access for access tokens while the system is offline', function (): void {
-    $cpPath = '/'.Cms::config()->routing->cpTrigger.'/actions/graphql/api';
-    $request = function (string $token, string $path = '/actions/graphql/api'): TestResponse {
+    $cpPath = '/'.Cms::config()->routing->cpTrigger.'/api/graphql';
+    $request = function (string $token, string $path = '/graphql'): TestResponse {
         app(Factory::class)->forgetGuards();
 
         return $this->postJson($path, ['query' => '{ ping }'], ['Authorization' => "Bearer $token"]);
@@ -323,6 +327,7 @@ it('requires offline access for access tokens while the system is offline', func
     try {
         $request($tokens['none'])->assertServiceUnavailable();
         $request($tokens['site'])->assertOk()->assertJsonPath('data.ping', 'pong');
+        enableGql(['route' => $cpPath]);
         $request($tokens['cp'], $cpPath)->assertServiceUnavailable();
         $request($tokens['cpOffline'], $cpPath)->assertOk()->assertJsonPath('data.ping', 'pong');
     } finally {

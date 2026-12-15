@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Mcp;
 use Illuminate\Routing\Router;
 
 /**
- * Finds routes that an MCP endpoint would conflict with.
+ * Finds routes that an MCP or GraphQL endpoint would conflict with.
  *
  * @since 6.0.0
  */
@@ -17,14 +17,18 @@ readonly class EndpointConflicts
 
     public function __construct(private Router $router) {}
 
-    public function find(string $endpoint): ?string
+    /**
+     * @param  string  $marker  The route default that marks the endpoint's own routes, which never conflict with it.
+     * @param  string  $label  The endpoint's name in the message.
+     */
+    public function find(string $endpoint, string $marker = 'mcp', string $label = 'MCP'): ?string
     {
         $path = trim($endpoint, '/');
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
             if (
                 $route->isFallback
-                || ($route->defaults['mcp'] ?? false) === true
+                || ($route->defaults[$marker] ?? false) === true
                 || $route->uri() !== $path
                 || $route->getDomain() !== null
             ) {
@@ -35,7 +39,8 @@ readonly class EndpointConflicts
 
             if ($methods !== []) {
                 return sprintf(
-                    'The MCP endpoint [%s] conflicts with an existing [%s] route.',
+                    'The %s endpoint [%s] conflicts with an existing [%s] route.',
+                    $label,
                     $endpoint,
                     implode(', ', $methods),
                 );

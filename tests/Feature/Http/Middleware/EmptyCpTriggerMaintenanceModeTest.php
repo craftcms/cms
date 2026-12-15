@@ -18,8 +18,9 @@ afterAll(function () {
 
 test('public shared actions are blocked during maintenance mode', function () {
     auth()->logout();
+    enableGql();
     app()->maintenanceMode()->activate([]);
 
-    get('/actions/graphql/api?query=%7B__typename%7D')
+    get('/graphql?query=%7B__typename%7D')
         ->assertServiceUnavailable();
 });

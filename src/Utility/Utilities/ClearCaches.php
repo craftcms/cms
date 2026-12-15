@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Html;
@@ -320,7 +321,7 @@ class ClearCaches extends Utility
             'template' => t('Template caches'),
         ];
 
-        if (Cms::config()->gql->enabled) {
+        if (app(GqlSettings::class)->enabled) {
             $options['graphql'] = t('GraphQL queries');
         }
 

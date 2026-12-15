@@ -38,6 +38,7 @@ use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Gql\Data\GqlSchema;
 use CraftCms\Cms\Gql\Data\GqlToken;
 use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransforms;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -286,6 +287,8 @@ class ContentSeeder extends Seeder
                 'accessToken' => Str::random(32),
                 'schemaId' => $schema->id,
             ])) || throw new RuntimeException('Failed to create the GraphQL token.');
+            app(ProjectConfig::class)->set(ProjectConfig::PATH_GRAPHQL.'.enabled', true);
+            app()->forgetInstance(GqlSettings::class);
         });
 
         $this->components->task('AI skill', fn () => app(AgentSkills::class)->save(new AgentSkill([

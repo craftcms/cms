@@ -73,9 +73,11 @@ class ConfigRebuilder
         unset($config[ProjectConfig::PATH_USERS]['fieldLayouts']);
         $config[ProjectConfig::PATH_USERS] = array_replace($config[ProjectConfig::PATH_USERS], $this->fieldLayout(User::class));
 
-        // The public token's settings only live in the project config, so keep them as they are.
+        // The API's status and endpoint, and the public token's settings, only live in the project config, so keep
+        // them as they are.
         $publicToken = $config[ProjectConfig::PATH_GRAPHQL]['publicToken'] ?? [];
         $config[ProjectConfig::PATH_GRAPHQL] = [
+            ...array_intersect_key($config[ProjectConfig::PATH_GRAPHQL] ?? [], array_flip(['enabled', 'route'])),
             'schemas' => $this->components($this->gql->getSchemas()),
             'publicToken' => [
                 'enabled' => (bool) ($publicToken['enabled'] ?? false),

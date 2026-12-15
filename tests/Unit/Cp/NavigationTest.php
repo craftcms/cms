@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Config\GqlConfig;
 use CraftCms\Cms\Cp\CustomNavigations;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Events\CpNavItemsResolving;
@@ -12,6 +11,7 @@ use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Cp\Settings;
 use CraftCms\Cms\Element\ElementSources;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Gql\Settings as GqlSettings;
 use CraftCms\Cms\Plugin\Plugin;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\CmsAssets;
@@ -61,9 +61,8 @@ beforeEach(function () {
 
     Cms::config()->routing->cpTrigger('admin');
 
-    Cms::config()
-        ->gql(GqlConfig::create()->enabled())
-        ->allowAdminChanges(true);
+    Cms::config()->allowAdminChanges(true);
+    app()->instance(GqlSettings::class, new GqlSettings(['enabled' => true]));
 
     // Answered through the test's own state: a facade mock can't be swapped
     // out again once Mockery has defined the class for it.

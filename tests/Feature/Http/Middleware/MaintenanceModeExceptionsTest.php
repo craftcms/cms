@@ -97,8 +97,9 @@ test('control panel access requires the maintenance mode permission', function (
 
 test('public GraphQL requests are blocked during maintenance mode', function () {
     auth()->logout();
+    enableGql();
 
-    get(action_url('graphql/api').'?query=%7B__typename%7D')
+    get('/graphql?query=%7B__typename%7D')
         ->assertServiceUnavailable();
 });
 
