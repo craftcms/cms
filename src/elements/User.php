@@ -2388,22 +2388,20 @@ JS, [
                         'label' => Craft::t('app', 'Two-Step Verification'),
                         'icon' => $enabled ? 'check' : 'xmark',
                     ]);
-                } else {
-                    if (!$enabled) {
-                        return '';
-                    }
-
-                    return Html::tag('span', '', [
-                        'class' => 'checkbox-icon',
-                        'role' => 'img',
-                        'title' => Craft::t('app', 'Enabled'),
-                        'aria' => [
-                            'label' => Craft::t('app', 'Enabled'),
-                        ],
-                    ]);
+                }
+                if (!$enabled) {
+                    return '';
                 }
 
-                // no break
+                return Html::tag('span', '', [
+                    'class' => 'checkbox-icon',
+                    'role' => 'img',
+                    'title' => Craft::t('app', 'Enabled'),
+                    'aria' => [
+                        'label' => Craft::t('app', 'Enabled'),
+                    ],
+                ]);
+
             case 'isCredentialed':
                 $value = $this->getIsCredentialed();
                 if ($this->viewMode === 'cards') {
