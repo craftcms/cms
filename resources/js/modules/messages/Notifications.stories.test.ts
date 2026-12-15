@@ -1,4 +1,4 @@
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {createApp, h, nextTick, reactive} from 'vue';
 import meta, {Types, type NotificationArgs} from './Notifications.stories';
 

@@ -60,7 +60,7 @@
       overflow: hidden;
       position: absolute;
       inset-block-start: 0;
-      @include right(-15px);
+      inset-inline-end: -15px;
       width: 15px;
       height: 32px;
       background-repeat: no-repeat;

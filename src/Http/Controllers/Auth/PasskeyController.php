@@ -59,14 +59,14 @@ readonly class PasskeyController extends AuthenticationController
         $requestOptions = Session::remove($passkeys->passkeyRequestOptionsParam);
 
         if (! $requestOptions) {
-            return $this->asFailure(t('Passkey authentication failed.'));
+            return $this->passkeyLoginFailure($request);
         }
 
         $response = $request->input('authResponse');
         $credential = WebAuthn::where('credentialId', Json::decode($response)['id'])->first();
 
         if ($credential === null) {
-            return $this->asFailure(t('Passkey authentication failed.'));
+            return $this->passkeyLoginFailure($request);
         }
 
         $guard = craftAuth();
@@ -88,5 +88,15 @@ readonly class PasskeyController extends AuthenticationController
         }
 
         return $this->completeLogin($request, $user, true);
+    }
+
+    /**
+     * Returns a failure response for a passkey login that didn’t identify a user, padded like other login failures.
+     */
+    private function passkeyLoginFailure(Request $request): Response
+    {
+        $this->padEnumerationSensitiveResponse($request);
+
+        return $this->asFailure(t('Passkey authentication failed.'));
     }
 }

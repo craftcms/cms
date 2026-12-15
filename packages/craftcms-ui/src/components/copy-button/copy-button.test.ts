@@ -84,23 +84,33 @@ describe('craft-copy-button', () => {
 
   /** Being moved in the DOM must not leave the outcome as the resting label. */
   it('restores its tooltip label after showing the outcome', async () => {
-    stubClipboard();
-    const element = await createCopyButton({
-      value: 'handle',
-      'tooltip-label': 'Copy the handle',
-      'feedback-duration': '10',
-    });
-    document.body.append(element);
-    const tooltip = () =>
-      element.shadowRoot!.querySelector('craft-tooltip')!.textContent!.trim();
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    try {
+      stubClipboard();
+      const element = await createCopyButton({
+        value: 'handle',
+        'tooltip-label': 'Copy the handle',
+        'feedback-duration': '10',
+      });
+      document.body.append(element);
+      const tooltip = () =>
+        element.shadowRoot!.querySelector('craft-tooltip')!.textContent!.trim();
 
-    await element.copyValue();
-    await element.updateComplete;
-    expect(tooltip()).toBe('Copied');
+      await element.copyValue();
+      await element.updateComplete;
+      expect(tooltip()).toBe('Copied');
 
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    await element.updateComplete;
-    expect(tooltip()).toBe('Copy the handle');
+      await vi.advanceTimersByTimeAsync(9);
+      await element.updateComplete;
+      expect(tooltip()).toBe('Copied');
+
+      await vi.advanceTimersByTimeAsync(1);
+      await element.updateComplete;
+      expect(tooltip()).toBe('Copy the handle');
+    } finally {
+      document.body.innerHTML = '';
+      vi.useRealTimers();
+    }
   });
 
   /** A second press mid-copy would double-fire the event and the feedback. */

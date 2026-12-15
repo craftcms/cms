@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\UserInitiatedElementSave;
 use CraftCms\Cms\Mcp\EditionFeatures;
 use CraftCms\Cms\Mcp\ElementLifecycle;
 use CraftCms\Cms\Mcp\Elements\BaseElementAdapter;
+use CraftCms\Cms\Mcp\McpActor;
 use CraftCms\Cms\Mcp\Serializers\ElementSerializer;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\User\Contracts\CraftUser;
@@ -77,7 +78,7 @@ class UserAdapter extends BaseElementAdapter
     {
         return [
             'Listing and reading users requires the viewUsers permission, creating them requires registerUsers, updating them requires editUsers, and deleting them requires deleteUsers.',
-            'Only admins may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Users with administrateUsers may also set email.',
+            'Only admins whose access includes admin-only actions may set every attribute. Other users may set names, photoId, affiliatedSiteId, and hasDashboard, plus email and username for new users. Non-admins with administrateUsers may also set email.',
             'Find a user by username or email with elements_list and the username or email criteria.',
         ];
     }
@@ -178,7 +179,7 @@ class UserAdapter extends BaseElementAdapter
     /** @param array<string, mixed> $attributes */
     private function authorizeAttributes(CraftUser $actor, array $attributes, bool $new = false): void
     {
-        if ($actor->isAdmin()) {
+        if ($actor->isAdmin() && app(McpActor::class)->hasFullAccess()) {
             return;
         }
 
@@ -188,7 +189,8 @@ class UserAdapter extends BaseElementAdapter
             $allowed = [...$allowed, 'email', 'username'];
         }
 
-        if ($actor->can('administrateUsers')) {
+        // Admins have every permission, but their clients without full access don't get to change emails
+        if (! $actor->isAdmin() && $actor->can('administrateUsers')) {
             $allowed[] = 'email';
         }
 

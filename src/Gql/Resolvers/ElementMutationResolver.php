@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Resolvers;
 
+use CraftCms\Cms\Element\Attributes\ElementProperty;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementLocks;
+use CraftCms\Cms\Element\Enums\ElementPropertyType;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Gql\Events\ElementPopulated;
 use CraftCms\Cms\Gql\Events\ElementPopulating;
@@ -19,7 +22,7 @@ use GraphQL\Type\Definition\InputObjectField;
 use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\WrappingType;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
@@ -92,6 +95,14 @@ abstract class ElementMutationResolver extends MutationResolver
                     $element->setFieldValueFromRequest($argument, $value);
                 }
             } elseif ($element->canSetProperty($argument)) {
+                // GraphQL passes `ID` arguments as strings, but element ID properties are typed as integers
+                if (
+                    is_string($value) &&
+                    (ElementProperty::all($element::class)[$argument] ?? null)?->type === ElementPropertyType::Id &&
+                    ($id = filter_var($value, FILTER_VALIDATE_INT)) !== false
+                ) {
+                    $value = $id;
+                }
                 $element->{$argument} = $value;
             }
         }
@@ -122,20 +133,10 @@ abstract class ElementMutationResolver extends MutationResolver
             $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
         }
 
-        $isNotNew = $element->id;
-        if ($isNotNew) {
-            $mutex = Cache::lock("element:$element->id", 15);
-            if (! $mutex->get()) {
-                abort(500, 'Could not acquire a lock to save the element.');
-            }
-        }
-
         try {
-            Elements::saveElement($element);
-        } finally {
-            if ($isNotNew) {
-                $mutex->release();
-            }
+            app(ElementLocks::class)->withLock($element, fn () => Elements::saveElement($element));
+        } catch (LockTimeoutException) {
+            abort(500, 'Could not acquire a lock to save the element.');
         }
 
         if ($element->errors()->count()) {

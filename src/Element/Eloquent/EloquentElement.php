@@ -243,11 +243,14 @@ abstract class EloquentElement extends Element
     /**
      * The model attribute used as the element's label in the control panel.
      *
-     * Defaults to the model's `name` or `title` column, whichever it has first.
+     * Defaults to the model's `name` or `title` column, whichever it has first,
+     * skipping any in the model's `$hidden` property.
      */
     public static function labelAttribute(): ?string
     {
-        return array_find(['name', 'title'], fn (string $column) => in_array($column, self::modelColumns(), true));
+        $hidden = static::newModel()->getHidden();
+
+        return array_find(['name', 'title'], fn (string $column): bool => in_array($column, self::modelColumns(), true) && ! in_array($column, $hidden, true));
     }
 
     /**
@@ -265,10 +268,10 @@ abstract class EloquentElement extends Element
         return self::$modelAttributes[static::class] ??= (function (): array {
             $model = static::newModel();
             $elementProperties = array_map(
-                fn (ReflectionProperty $property) => $property->getName(),
+                fn (ReflectionProperty $property): string => $property->getName(),
                 array_filter(
                     new ReflectionClass(static::class)->getProperties(ReflectionProperty::IS_PUBLIC),
-                    fn (ReflectionProperty $property) => ! $property->isStatic(),
+                    fn (ReflectionProperty $property): bool => ! $property->isStatic(),
                 ),
             );
             $excluded = [
@@ -324,13 +327,20 @@ abstract class EloquentElement extends Element
     }
 
     /**
-     * Returns the element linked to a model, including a trashed one.
+     * Returns the element linked to a model, including a trashed or archived one.
+     *
+     * A model that was never saved or loaded has none, even if its key is still linked to the element of a row
+     * deleted without events. A model that was just deleted still finds its element.
      */
     public static function findForModel(Model $model): ?static
     {
-        $elementId = app(ModelLinks::class)->elementId($model);
+        $elementId = $model->exists || $model->getOriginal($model->getKeyName()) !== null ? app(ModelLinks::class)->elementId($model) : null;
 
-        return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)->id($elementId)->status(null)->trashed(null)->one();
+        return $elementId === null ? null : new EloquentElementQuery(static::class, modelScopes: false)
+            ->id($elementId)
+            ->status([static::STATUS_ENABLED, static::STATUS_DISABLED, static::STATUS_ARCHIVED])
+            ->trashed(null)
+            ->one();
     }
 
     /**
@@ -344,7 +354,7 @@ abstract class EloquentElement extends Element
     {
         $keys = app(ModelLinks::class)->modelKeys($elementIds);
         $models = static::newModel()->newQueryWithoutScopes()->whereKey(array_values($keys))->get()
-            ->keyBy(fn (Model $model) => (string) $model->getKey());
+            ->keyBy(fn (Model $model): string => (string) $model->getKey());
 
         return array_values(array_filter($elementIds, function (int $elementId) use ($keys, $models): bool {
             $model = isset($keys[$elementId]) ? $models->get($keys[$elementId]) : null;
@@ -564,7 +574,6 @@ abstract class EloquentElement extends Element
         if (
             $this->ownsModel() &&
             ! static::isSyncing($model) &&
-            static::trashBehavior() === ModelTrashBehavior::SoftDelete &&
             method_exists($model, 'trashed') &&
             $model->trashed()
         ) {
@@ -597,7 +606,8 @@ abstract class EloquentElement extends Element
             return;
         }
 
-        $linkedElementId = $links->elementId($model);
+        // A new row's key can only be linked to the element of a row deleted without events, which `created` deletes
+        $linkedElementId = $model->exists ? $links->elementId($model) : null;
 
         // A duplicated element gets a row of its own
         if ($linkedElementId !== null && $linkedElementId !== $this->id) {
@@ -627,7 +637,7 @@ abstract class EloquentElement extends Element
         return collect($model->getDirty())
             ->only(static::modelAttributes())
             ->except($model->getHidden())
-            ->map(fn (mixed $new, string $attribute) => new ActivityChange(
+            ->map(fn (mixed $new, string $attribute): ActivityChange => new ActivityChange(
                 Str::headline($attribute),
                 $model->getRawOriginal($attribute),
                 $new,
@@ -698,6 +708,17 @@ abstract class EloquentElement extends Element
             : Url::cpUrl("$uri/{$this->getCanonicalId()}");
     }
 
+    /**
+     * The element type's index, or `null` to fall back to the post-login redirect when it has none.
+     */
+    #[Override]
+    public function getPostEditUrl(): ?string
+    {
+        $uri = static::cpIndexUri();
+
+        return $uri === null ? null : Url::cpUrl($uri);
+    }
+
     #[Override]
     protected function crumbs(): array
     {
@@ -759,12 +780,12 @@ abstract class EloquentElement extends Element
      */
     public static function defineFieldLayout(FieldLayout $layout): FieldLayout
     {
-        $fields = array_map(fn (string $attribute) => new TextField([
+        $fields = array_map(fn (string $attribute): TextField => new TextField([
             'attribute' => $attribute,
             'label' => Str::headline($attribute),
         ]), static::modelAttributes());
 
-        return $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(...$fields));
+        return $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(...$fields));
     }
 
     /**
@@ -777,7 +798,7 @@ abstract class EloquentElement extends Element
         return once(function () use ($elementType): FieldLayout {
             $layout = $elementType::defineFieldLayout(FieldLayout::make($elementType));
             $namespace = Uuid::uuid5(Uuid::NAMESPACE_URL, "craftcms:eloquent-element:$elementType");
-            $uid = fn (string $name) => Uuid::uuid5($namespace, $name)->toString();
+            $uid = fn (string $name): string => Uuid::uuid5($namespace, $name)->toString();
 
             $layout->uid ??= $uid('layout');
 

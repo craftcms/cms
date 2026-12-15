@@ -1,4 +1,5 @@
 import {actionClient} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {createApp, h, nextTick} from 'vue';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import EntryTypeSelectControl from './EntryTypeSelectControl.vue';
@@ -16,10 +17,8 @@ afterEach(() => {
 });
 
 const flush = async () => {
-  for (let i = 0; i < 5; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 function mount(): HTMLElement {

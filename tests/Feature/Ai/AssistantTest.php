@@ -24,6 +24,7 @@ use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
+use CraftCms\Cms\User\UserPermissions;
 use CraftCms\Cms\User\Users;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Date;
@@ -41,6 +42,7 @@ use Laravel\Ai\Prompts\AgentPrompt;
 use Laravel\Ai\Responses\Data\ToolCall;
 use Laravel\Ai\Streaming\Events\Error;
 use Laravel\Ai\Tools\Request as ToolRequest;
+use Laravel\Passport\Passport;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Schema\Content\EmbeddedResource;
 use Mcp\Schema\Content\ImageContent;
@@ -295,6 +297,29 @@ it('records changes made through the assistant’s tools as the assistant’s', 
     expect($result)->not->toStartWith('Error:')
         ->and(Entry::find()->id($entry->id)->one()->title)->toBe('Renamed')
         ->and(ActivityEvent::query()->eventTypes(ElementUpdated::class)->newestFirst()->firstOrFail()->snapshots['origin'])->toBe('AI assistant');
+});
+
+it('lets an admin use restricted user tools without OAuth signing keys', function () {
+    config()->set('passport.private_key');
+    config()->set('passport.public_key');
+    $previousKeyPath = Passport::$keyPath;
+    Passport::loadKeysFrom(sys_get_temp_dir().'/craft-missing-passport-keys');
+
+    try {
+        $user = UserModel::factory()->create();
+        request()->setUserResolver(static fn (?string $guard = null) => auth()->guard($guard)->user());
+
+        $tools = app(McpTools::class);
+        $permissions = $tools->call('user_permissions_user_set', ['userId' => $user->id, 'permissions' => ['accessCp']]);
+        $attributes = $tools->call('elements_update', ['type' => 'users', 'id' => $user->id, 'attributes' => ['admin' => true]]);
+
+        expect($permissions)->not->toStartWith('Error:')
+            ->and($attributes)->not->toStartWith('Error:')
+            ->and(app(UserPermissions::class)->getDirectPermissionsByUserId($user->id)->all())->toContain('accessCp')
+            ->and(UserModel::query()->findOrFail($user->id)->admin)->toBeTruthy();
+    } finally {
+        Passport::$keyPath = $previousKeyPath;
+    }
 });
 
 it('gives the model a tool’s structured content, or describes the content it can’t read as text', function (string $tool, string $expected) {

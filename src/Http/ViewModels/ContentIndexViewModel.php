@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\ViewModels;
 
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Cp\Data\ActionItem;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Cp\Enums\ChipThumbSize;
@@ -480,7 +481,10 @@ abstract class ContentIndexViewModel extends ViewModel
     /** @return array<string, mixed>|null */
     public function currentCondition(): ?array
     {
-        return $this->request->condition()?->getConfig();
+        $condition = $this->request->condition();
+
+        // Signed like the posted config was, so the browser can send it back
+        return $condition ? app(Conditions::class)->configForRequest($condition) : null;
     }
 
     /** @return array<string, mixed> */
@@ -492,7 +496,7 @@ abstract class ContentIndexViewModel extends ViewModel
 
         $orderBy = array_values(array_filter(
             $this->sort(),
-            fn ($sortItem) => ! empty($sortItem['field']),
+            fn (array $sortItem): bool => ! empty($sortItem['field']),
         ));
 
         // Structure mode *is* the structure ordering: indexData() only walks the
@@ -513,7 +517,7 @@ abstract class ContentIndexViewModel extends ViewModel
             'order' => $structureMode ? 'structure' : ($orderBy[0]['field'] ?? null),
             'sort' => $structureMode ? 'asc' : ($orderBy[0]['direction'] ?? 'asc'),
             'orderHistory' => $structureMode ? [] : array_map(
-                fn (array $sortItem) => [$sortItem['field'], $sortItem['direction'] ?? 'asc'],
+                fn (array $sortItem): array => [$sortItem['field'], $sortItem['direction'] ?? 'asc'],
                 array_slice($orderBy, 1),
             ),
             'returnUrl' => $this->request->returnUrl(),
@@ -542,7 +546,7 @@ abstract class ContentIndexViewModel extends ViewModel
             ['label' => t('All'), 'value' => ''],
             ...($showStatusMenu
                 ? collect($this->elementType::statuses())
-                    ->map(function ($status, $value) {
+                    ->map(function ($status, $value): array {
                         if (! is_array($status)) {
                             return ['label' => $status, 'value' => $value];
                         }
@@ -553,7 +557,7 @@ abstract class ContentIndexViewModel extends ViewModel
                             'label' => $status['label'] ?? ucfirst((string) $value),
                             'value' => $value,
                             'color' => $color instanceof Color ? $color->value : $color,
-                        ], fn ($option) => $option !== null);
+                        ], fn ($option): bool => $option !== null);
                     })
                     ->values()
                     ->all()
@@ -954,7 +958,7 @@ abstract class ContentIndexViewModel extends ViewModel
         $hasOwnThumbs = $this->elementType::hasThumbs();
         $fieldLayout = $hasOwnThumbs
             ? $fieldLayouts->first()
-            : $fieldLayouts->first(fn (FieldLayout $fieldLayout) => $fieldLayout->hasThumbField());
+            : $fieldLayouts->first(fn (FieldLayout $fieldLayout): bool => $fieldLayout->hasThumbField());
 
         if (! $hasOwnThumbs && $fieldLayout === null) {
             return null;
@@ -1344,7 +1348,7 @@ abstract class ContentIndexViewModel extends ViewModel
                 fieldLayouts: $fieldLayouts,
             )
                 ->map(fn (array $attribute) => $attribute[0])
-                ->filter(fn (string $attribute) => $attribute !== 'title')
+                ->filter(fn (string $attribute): bool => $attribute !== 'title')
                 ->values()
                 ->all();
         $sourceDefaultSort = $source['defaultSort'] ?? null;
@@ -1720,19 +1724,31 @@ abstract class ContentIndexViewModel extends ViewModel
             ? $this->descendantFlags(array_values($elements))
             : [];
 
-        return array_map(fn (ElementInterface $element) => [
-            'id' => $this->rowId($element),
-            ...$this->baseRowData($element, $elementHtml),
-            ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
-            ...$this->inlineRowData($element, $attributes),
-            ...collect($attributes)
-                ->mapWithKeys(fn (string $attribute) => [
+        return array_map(function (ElementInterface $element) use ($attributes, $elementHtml, $descendantFlags): array {
+            $row = [
+                'id' => $this->rowId($element),
+                ...$this->baseRowData($element, $elementHtml),
+                ...$this->structureRowData($element, $descendantFlags[$element->id] ?? false),
+                ...$this->inlineRowData($element, $attributes),
+            ];
+            $cells = collect($attributes)
+                ->mapWithKeys(fn (string $attribute): array => [
                     $attribute => $attribute === 'title'
                         ? $this->titleLinkHtml($element)
                         : (string) $element->getAttributeHtml($attribute),
                 ])
-                ->all(),
-        ], $elements);
+                ->all();
+
+            // A cell whose attribute shares a name with the row's own data, such as the ID column, which shows a draft's
+            // canonical ID, goes under `cells`, so it can't replace the row's ID that selection and actions use.
+            $overlappingCells = array_intersect_key($cells, $row);
+
+            return [
+                ...$cells,
+                ...$row,
+                ...($overlappingCells !== [] ? ['cells' => $overlappingCells] : []),
+            ];
+        }, $elements);
     }
 
     /** @return array<string, mixed> */
@@ -1909,7 +1925,7 @@ abstract class ContentIndexViewModel extends ViewModel
      */
     private function thumbData(array $elements): array
     {
-        return array_map(fn (ElementInterface $element) => [
+        return array_map(fn (ElementInterface $element): array => [
             'id' => $this->rowId($element),
             ...$this->baseRowData($element),
             'url' => $this->linksToElements() && ! $element->trashed

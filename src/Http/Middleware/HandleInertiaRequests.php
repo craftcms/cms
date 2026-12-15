@@ -181,7 +181,7 @@ class HandleInertiaRequests extends Middleware
             return [
                 ...parent::share($request),
                 // The CP boot reads its config from here, as it does once Craft is installed.
-                'craft' => fn () => ['general' => Cp::inertiaConfig()],
+                'craft' => fn (): array => ['general' => Cp::inertiaConfig()],
             ];
         }
 
@@ -206,17 +206,17 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // Always included, so a partial reload can't consume the flashed
             // messages without delivering them.
-            'messages' => Inertia::always(fn () => Flash::all()),
+            'messages' => Inertia::always(fn (): array => Flash::all()),
             // Messages for the page to broadcast to every open control panel
             // tab, such as an element save. Always included for the same reason.
             'broadcasts' => Inertia::always(fn () => session()->getBroadcasts()),
             // @deprecated Read `messages`, which also carries notices, message
             // settings and ids.
-            'flash' => fn () => [
+            'flash' => fn (): array => [
                 'success' => Flash::getSuccess(),
                 'error' => Flash::getError(),
             ],
-            'queue' => fn () => Schema::hasTable(Table::JOBPROGRESS) ? new QueueState($progressService) : [
+            'queue' => fn (): QueueState|array => Schema::hasTable(Table::JOBPROGRESS) ? new QueueState($progressService) : [
                 'displayedJob' => null,
                 'hasReservedJobs' => false,
                 'hasWaitingJobs' => false,
@@ -231,13 +231,14 @@ class HandleInertiaRequests extends Middleware
                 return ! $generalConfig->allowAdminChanges && $request->is($settingsPath, "$settingsPath/*");
             },
             'locale' => fn () => app()->getLocale(),
-            ...($currentUser !== null ? [
+            // Alerts link to control panel pages, which site pages mustn't reveal.
+            ...($currentUser !== null && $request->isCpRequest() ? [
                 'alerts' => $this->alertsProp($request),
             ] : []),
             ...($currentUser !== null && $nav->hasSourceBadges() ? [
                 'navSourceBadges' => Inertia::defer(fn (): object => (object) $nav->getSourceBadgeCounts()),
             ] : []),
-            'craft' => fn () => [
+            'craft' => fn (): array => [
                 'csrfTokenValue' => csrf_token(),
                 'csrfTokenName' => '_token',
                 'general' => Cp::inertiaConfig(),
@@ -278,9 +279,10 @@ class HandleInertiaRequests extends Middleware
                     'elementIndexViewStatesSynced' => app(ElementIndexViewStates::class)->synced(),
                     'showPermissions' => app(EditUserScreens::class)->showPermissionsScreen(),
                     'showTokens' => app(EditUserScreens::class)->showTokensScreen($currentUser),
-                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to.
-                    'personalGuidanceUrl' => Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
-                    ...app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
+                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to. Only on
+                    // control panel requests, since they're control panel URLs.
+                    'personalGuidanceUrl' => $request->isCpRequest() && Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
+                    ...$request->isCpRequest() && app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
                         'aiGuidanceUrl' => Url::cpUrl('utilities/'.AiGuidance::id()),
                         'aiSkillsUrl' => AiGuidance::skillsUrl(),
                     ] : ['aiGuidanceUrl' => null, 'aiSkillsUrl' => null],
@@ -293,10 +295,11 @@ class HandleInertiaRequests extends Middleware
                 'devMode' => app()->hasDebugModeEnabled(),
                 'allowAdminChanges' => $generalConfig->allowAdminChanges,
                 'orientation' => I18N::getLocale()->getOrientation(),
-                'baseCpUrl' => cp_url(),
+                // Site pages, such as the front-end login fallback, mustn't reveal the `cpTrigger`.
+                'baseCpUrl' => $request->isCpRequest() ? cp_url() : null,
                 'actionUrl' => action_url(),
                 'baseApiUrl' => Api::craftApiEndpoint(),
-                'nav' => $this->navProp($nav, $updatePending),
+                'nav' => $request->isCpRequest() ? $this->navProp($nav, $updatePending) : [],
                 // The site switcher that leads the breadcrumbs. Per-request
                 // rather than `once`, since its links point at whichever page
                 // you're currently on.

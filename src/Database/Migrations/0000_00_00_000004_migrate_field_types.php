@@ -77,7 +77,7 @@ return new class extends Migration
         $projectConfig->muteEvents = true;
 
         try {
-            $fieldConfigs = $projectConfig->find(fn (array $item) => (
+            $fieldConfigs = $projectConfig->find(fn (array $item): bool => (
                 isset($item['type']) &&
                 isset($this->map[$item['type']])
             ));

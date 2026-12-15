@@ -112,7 +112,7 @@ class ResaveAllCommand extends ResaveCommand
 
         return collect($value)
             ->flatMap(fn (mixed $item) => is_string($item) ? Str::of($item)->explode(',')->all() : [$item])
-            ->filter(fn (mixed $item) => $item !== '')
+            ->filter(fn (mixed $item): bool => $item !== '')
             ->values()
             ->all();
     }

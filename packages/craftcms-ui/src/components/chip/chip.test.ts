@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftChip from './chip.js';
 import './chip.js';
 import '../thumbnail/thumbnail.js';
+import {mutate} from '../../../test/mutations';
 
 async function createChip(
   attrs: Record<string, string> = {},
@@ -20,12 +21,6 @@ async function createChip(
 
 function slot(element: CraftChip, name: string): HTMLElement | null {
   return element.shadowRoot?.querySelector(`slot[name="${name}"]`) ?? null;
-}
-
-/** Settle the MutationObserver callback and the re-render it queues. */
-async function settle(element: CraftChip): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
-  await element.updateComplete;
 }
 
 beforeEach(() => {
@@ -101,8 +96,7 @@ describe('craft-chip light DOM changes', () => {
     const menu = document.createElement('div');
     menu.slot = 'suffix';
     menu.append(document.createElement('button'));
-    element.append(menu);
-    await settle(element);
+    await mutate(element, () => element.append(menu));
 
     expect(slot(element, 'suffix')).not.toBeNull();
   });
@@ -111,10 +105,11 @@ describe('craft-chip light DOM changes', () => {
     const element = await createChip({}, 'Label<div slot="suffix"></div>');
     expect(slot(element, 'suffix')).toBeNull();
 
-    element
-      .querySelector('[slot="suffix"]')!
-      .append(document.createElement('button'));
-    await settle(element);
+    await mutate(element, () => {
+      element
+        .querySelector('[slot="suffix"]')!
+        .append(document.createElement('button'));
+    });
 
     expect(slot(element, 'suffix')).not.toBeNull();
   });
@@ -123,8 +118,9 @@ describe('craft-chip light DOM changes', () => {
     const element = await createChip({}, 'Label<div slot="suffix">…</div>');
     expect(slot(element, 'suffix')).not.toBeNull();
 
-    element.querySelector('[slot="suffix"]')!.remove();
-    await settle(element);
+    await mutate(element, () =>
+      element.querySelector('[slot="suffix"]')!.remove()
+    );
 
     expect(slot(element, 'suffix')).toBeNull();
   });
@@ -134,8 +130,9 @@ describe('craft-chip light DOM changes', () => {
     const element = await createChip({}, 'Label<span id="status">Live</span>');
     expect(slot(element, 'status')).toBeNull();
 
-    element.querySelector('#status')!.setAttribute('slot', 'status');
-    await settle(element);
+    await mutate(element, () => {
+      element.querySelector('#status')!.setAttribute('slot', 'status');
+    });
 
     expect(slot(element, 'status')).not.toBeNull();
   });
@@ -143,12 +140,12 @@ describe('craft-chip light DOM changes', () => {
   it('renders the label once its text arrives', async () => {
     const element = await createChip({}, '');
     const text = document.createTextNode('');
-    element.append(text);
-    await settle(element);
+    await mutate(element, () => element.append(text));
     expect(element.shadowRoot?.querySelector('.cp-chip__body')).toBeNull();
 
-    text.data = 'Label';
-    await settle(element);
+    await mutate(element, () => {
+      text.data = 'Label';
+    });
 
     expect(element.shadowRoot?.querySelector('.cp-chip__body')).not.toBeNull();
   });
@@ -307,7 +304,6 @@ describe('craft-chip buttons', () => {
       {},
       'Label<div slot="suffix"><craft-button>Edit</craft-button></div>'
     );
-    await settle(element);
 
     expect(element.querySelector('craft-button')?.hasAttribute('inherit')).toBe(
       true
@@ -317,10 +313,11 @@ describe('craft-chip buttons', () => {
   it('has buttons added after mount inherit too', async () => {
     const element = await createChip({}, 'Label<div slot="suffix"></div>');
 
-    element
-      .querySelector('[slot="suffix"]')!
-      .append(document.createElement('craft-button'));
-    await settle(element);
+    await mutate(element, () => {
+      element
+        .querySelector('[slot="suffix"]')!
+        .append(document.createElement('craft-button'));
+    });
 
     expect(element.querySelector('craft-button')?.hasAttribute('inherit')).toBe(
       true

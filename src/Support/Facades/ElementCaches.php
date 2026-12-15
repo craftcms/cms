@@ -20,6 +20,7 @@ use Override;
  * @method static array invalidateAll()
  * @method static array invalidateForElementType(string $elementType)
  * @method static array invalidateForElement(\CraftCms\Cms\Element\Contracts\ElementInterface $element)
+ * @method static string[] invalidateTags(string[] $tags)
  *
  * @see \CraftCms\Cms\Element\ElementCaches
  */

@@ -96,7 +96,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
         $hardDelete = (bool) $this->option('hard');
         $this->components->task(
             'Deleting the user',
-            function () use ($inheritor, $elements, $hardDelete, $user, &$fail) {
+            function () use ($inheritor, $elements, $hardDelete, $user, &$fail): void {
                 DB::beginTransaction();
 
                 try {

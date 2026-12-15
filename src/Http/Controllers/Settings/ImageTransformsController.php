@@ -76,7 +76,7 @@ class ImageTransformsController extends BaseAssetSettingsController
                     ]),
                 ]))
             ->emptyMessage(t('No image transforms exist yet.'))
-            ->unless($readOnly, fn (Table $table) => $table
+            ->unless($readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New image transform'), route('craft.cp.settings.assets.transforms.create'))
                 ->createActionInPageHeader()
                 ->deletable()

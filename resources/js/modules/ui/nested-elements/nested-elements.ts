@@ -281,11 +281,17 @@ export function nestedElementReorderedIds(
   return [...remaining.slice(0, index), ...ids, ...remaining.slice(index)];
 }
 
+export function hasValidationErrors(element: NestedElement): boolean {
+  return normalizeClass(element.cardAttributes?.class)
+    .split(/\s+/)
+    .includes('error');
+}
+
 export function markInvalidElements<Entry extends NestedElement>(
   elements: Entry[],
-  invalidIds: number[]
+  invalidIds: ReadonlySet<number>
 ): Entry[] {
-  if (!invalidIds.length) {
+  if (!invalidIds.size) {
     return elements;
   }
 
@@ -297,7 +303,7 @@ export function markInvalidElements<Entry extends NestedElement>(
           ...element.cardAttributes,
           class: normalizeClass([
             element.cardAttributes?.class,
-            {error: invalidIds.includes(element.id)},
+            {error: invalidIds.has(element.id)},
           ]),
         },
       }) as Entry

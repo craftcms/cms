@@ -14,8 +14,6 @@ async function createTextarea(
   element.innerHTML = innerHTML;
   document.body.append(element);
   await element.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await element.updateComplete;
   return element;
 }
 
