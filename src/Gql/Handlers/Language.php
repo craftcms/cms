@@ -42,7 +42,8 @@ class Language extends ArgumentHandler
             }
         }
 
-        // An empty array matches no sites
-        return $siteIds;
+        // If we're left with nothing, create a value that will hopefully net 0 results.
+        // An empty array would make eager-loaded relation fields fall back to the source element's site.
+        return $siteIds ?: [99999];
     }
 }
