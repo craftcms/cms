@@ -1306,7 +1306,7 @@ JS,
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateEntries($element),
+                $this->validateEntries(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],

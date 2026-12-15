@@ -232,7 +232,7 @@ class ElementQueryCriteria
     private function type(array $schema): string
     {
         if (isset($schema['anyOf']) && is_array($schema['anyOf'])) {
-            return implode('|', array_map(fn(array $option): string => $this->type($option), $schema['anyOf']));
+            return implode('|', array_map($this->type(...), $schema['anyOf']));
         }
 
         $type = $schema['type'] ?? 'mixed';

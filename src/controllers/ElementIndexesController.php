@@ -684,7 +684,7 @@ class ElementIndexesController extends BaseElementsController
         }
 
         return array_map(
-            fn(array $config): FieldLayout => FieldLayout::createFromConfig($config),
+            FieldLayout::createFromConfig(...),
             Component::cleanseConfig($fieldLayouts),
         );
     }

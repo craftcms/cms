@@ -118,7 +118,7 @@ class Money extends Field implements
      */
     public ?int $size = null;
 
-    private ISOCurrencies $_isoCurrencies;
+    private readonly ISOCurrencies $_isoCurrencies;
 
     /**
      * Constructor

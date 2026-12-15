@@ -1196,7 +1196,7 @@ class AssetQuery extends ElementQuery
             $operator = strtolower(trim(array_shift($value)));
         }
 
-        $conditions = array_values(array_filter(array_map(fn($v): ?array => $this->_sizeCondition($v), $value)));
+        $conditions = array_values(array_filter(array_map($this->_sizeCondition(...), $value)));
 
         if ($operator === 'not') {
             return ['not', ['or', ...$conditions]];
