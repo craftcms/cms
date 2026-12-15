@@ -108,6 +108,7 @@
 - Fixed a bug where request context logs written by `craft\log\MonologTarget` included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
 - Fixed a bug where the web installer didn’t show errors for its Language field. ([#21762](https://github.com/craftcms/cms/pull/21762))
 - Fixed accessibility issues in the web installer’s required fields, validation errors, and step indicator. ([#21762](https://github.com/craftcms/cms/pull/21762))
+- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-p6mh-5jc5-jwcg)
 
 ## 6.0.0-beta.4 - 2026-12-10
 
