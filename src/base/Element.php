@@ -5779,7 +5779,7 @@ JS,
         if (!isset($this->_eagerLoadedElementCounts[$handle])) {
             // See if we have it stored with the field layout provider’s handle
             $providerHandle = $this->providerHandle();
-            if ($providerHandle !== null && isset($this->_eagerLoadedElements["$providerHandle:$handle"])) {
+            if ($providerHandle !== null && isset($this->_eagerLoadedElementCounts["$providerHandle:$handle"])) {
                 $handle = "$providerHandle:$handle";
             }
         }
