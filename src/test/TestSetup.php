@@ -599,7 +599,7 @@ class TestSetup
         }
 
         if ($appType === 'console') {
-            $map = ArrayHelper::merge($map, [
+            return ArrayHelper::merge($map, [
                 [\craft\console\Request::class, ['getRequest', 'request']],
                 [\yii\console\ErrorHandler::class, ['getErrorHandler', 'errorHandler']],
                 [\yii\console\Response::class, ['getResponse', 'response']],

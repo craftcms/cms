@@ -1613,7 +1613,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         }
 
         if (static::hasUris()) {
-            $attributes = array_merge($attributes, [
+            return array_merge($attributes, [
                 'link' => ['label' => Craft::t('app', 'Link'), 'icon' => 'world'],
                 'slug' => ['label' => Craft::t('app', 'Slug')],
                 'uri' => ['label' => Craft::t('app', 'URI')],
@@ -1706,7 +1706,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         ];
 
         if (static::hasUris()) {
-            $attributes = array_merge($attributes, [
+            return array_merge($attributes, [
                 'link' => [
                     'label' => Craft::t('app', 'Link'),
                     'placeholder' => fn(): string => ElementHelper::linkAttributeHtml('#'),

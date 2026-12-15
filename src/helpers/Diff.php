@@ -84,12 +84,11 @@ class Diff
         ) {
             if (static::compare($from, $to)) {
                 return self::_buildLinesForValue($from, $indent, $level);
-            } else {
-                $lines = [];
-                array_push($lines, ...self::_buildLinesForValue($from, $indent, $level, '-'));
-                array_push($lines, ...self::_buildLinesForValue($to, $indent, $level, '+'));
-                return $lines;
             }
+            $lines = [];
+            array_push($lines, ...self::_buildLinesForValue($from, $indent, $level, '-'));
+            array_push($lines, ...self::_buildLinesForValue($to, $indent, $level, '+'));
+            return $lines;
         }
 
         $lines = [];

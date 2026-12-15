@@ -209,13 +209,12 @@ abstract class Controller extends \yii\web\Controller
             } elseif (Craft::$app->getUser()->getIsGuest()) {
                 if ($isLive) {
                     throw new ForbiddenHttpException();
-                } else {
-                    $retryDuration = Craft::$app->getProjectConfig()->get('system.retryDuration');
-                    if ($retryDuration) {
-                        $this->response->getHeaders()->setDefault('Retry-After', $retryDuration);
-                    }
-                    throw new ServiceUnavailableHttpException();
                 }
+                $retryDuration = Craft::$app->getProjectConfig()->get('system.retryDuration');
+                if ($retryDuration) {
+                    $this->response->getHeaders()->setDefault('Retry-After', $retryDuration);
+                }
+                throw new ServiceUnavailableHttpException();
             }
 
             // If the system is offline, make sure they have permission to access the control panel/site

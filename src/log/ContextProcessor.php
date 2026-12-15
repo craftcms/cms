@@ -121,7 +121,7 @@ class ContextProcessor implements ProcessorInterface
         // https://github.com/yiisoft/yii-core/issues/49
         // https://github.com/yiisoft/yii2/issues/15847
         if (Craft::$app) {
-            $filtered = Craft::$app->getSecurity()->redactIfSensitive('', $filtered);
+            return Craft::$app->getSecurity()->redactIfSensitive('', $filtered);
         }
 
         return $filtered;

@@ -53,10 +53,8 @@ class HelpController extends BaseHelpController
     {
         $options = parent::options($actionID);
 
-        switch ($actionID) {
-            case 'index':
-                $options[] = 'asJson';
-                break;
+        if ($actionID == 'index') {
+            $options[] = 'asJson';
         }
 
         return $options;

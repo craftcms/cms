@@ -410,7 +410,7 @@ JS;
         }
 
         if ($this->suffix) {
-            $formatted .= Markdown::processParagraph(Html::encode($this->suffix));
+            return $formatted . Markdown::processParagraph(Html::encode($this->suffix));
         }
 
         return $formatted;

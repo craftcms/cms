@@ -50,7 +50,7 @@ class QueryBatcher implements Batchable
             $count = max($count - (int)$this->query->offset, 0);
         }
         if (isset($this->query->limit)) {
-            $count = min((int)$this->query->limit, $count);
+            return min((int)$this->query->limit, $count);
         }
 
         return $count;

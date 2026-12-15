@@ -270,7 +270,7 @@ abstract class BaseField extends FieldLayoutElement
         ]);
 
         if ($icon) {
-            $html = Html::tag('div', Cp::iconSvg($icon), [
+            return Html::tag('div', Cp::iconSvg($icon), [
                 'class' => ['cp-icon', 'medium'],
             ]) . $html;
         }

@@ -1325,7 +1325,7 @@ class Request extends \yii\web\Request
         if (isset($_SERVER['REQUEST_URI'])) {
             $requestUri = $_SERVER['REQUEST_URI'];
             if ($requestUri !== '' && $requestUri[0] !== '/') {
-                $requestUri = preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
+                return preg_replace('/^(http|https):\/\/[^\/]+/i', '', $requestUri);
             }
             return $requestUri;
         }

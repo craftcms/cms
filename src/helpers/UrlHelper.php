@@ -329,7 +329,7 @@ class UrlHelper
             }
 
             if ($scheme !== null) {
-                $path = static::urlWithScheme($path, $scheme);
+                return static::urlWithScheme($path, $scheme);
             }
 
             return $path;
@@ -385,7 +385,7 @@ class UrlHelper
             }
 
             if ($scheme !== null) {
-                $path = static::urlWithScheme($path, $scheme);
+                return static::urlWithScheme($path, $scheme);
             }
 
             return $path;
@@ -464,7 +464,7 @@ class UrlHelper
 
         // Just in case the URL had an invalid query string
         if (($qIndex = mb_strpos($url, '&')) !== false) {
-            $url = mb_substr($url, 0, $qIndex);
+            return mb_substr($url, 0, $qIndex);
         }
 
         return $url;
@@ -647,7 +647,7 @@ class UrlHelper
         // Trim off the URI
         $uriPos = strpos($host, '/', $slashes + 2);
         if ($uriPos !== false) {
-            $host = substr($host, 0, $uriPos);
+            return substr($host, 0, $uriPos);
         }
 
         return $host;
