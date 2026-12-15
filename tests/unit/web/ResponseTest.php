@@ -58,7 +58,7 @@ class ResponseTest extends TestCase
     public function testSetLastModifiedHeader(): void
     {
         // Use the current file
-        $path = dirname(__DIR__) . '/web/ResponseTest.php';
+        $path = __DIR__ . '/../web/ResponseTest.php';
         $modifiedTime = filemtime($path);
 
         $this->response->setLastModifiedHeader($path);
