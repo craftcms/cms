@@ -56,7 +56,6 @@ class User extends Element
      * Unless the schema can query all users, only groups that the schema can query users in are returned, so that
      * membership in other groups isn’t exposed.
      *
-     * @param UserElement $user
      * @return UserGroup[]
      */
     private function resolveGroups(UserElement $user): array
@@ -69,7 +68,7 @@ class User extends Element
 
         return array_values(array_filter(
             $groups,
-            fn(UserGroup $group) => Gql::canSchema("usergroups.$group->uid"),
+            fn(UserGroup $group): bool => Gql::canSchema("usergroups.$group->uid"),
         ));
     }
 }

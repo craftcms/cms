@@ -60,7 +60,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the IteratorAggregate interface.
      *
-     * @return ArrayIterator
      * @since 4.2.0
      */
     public function getIterator(): ArrayIterator
@@ -71,16 +70,20 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
-     * @return bool
      * @since 4.2.0
      */
     public function offsetExists(mixed $offset): bool
     {
         if (is_numeric($offset)) {
+            $n = (int)$offset;
             $offset = $this->offset;
             $limit = $this->limit;
-            $this->offset = $offset;
+
+            if ($n < 0 || (is_numeric($limit) && $limit >= 0 && $n >= $limit)) {
+                return false;
+            }
+
+            $this->offset = ($offset ?: 0) + $n;
             $this->limit = 1;
             $exists = $this->exists();
             $this->offset = $offset;
@@ -94,8 +97,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
-     * @return mixed
      * @throws UnknownPropertyException
      * @since 4.2.0
      */
@@ -114,8 +115,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
-     * @param mixed $value
      * @throws NotSupportedException
      * @throws UnknownPropertyException
      * @since 4.2.0
@@ -132,8 +131,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Required by the ArrayAccess interface.
      *
-     * @param mixed $offset
-     * @return void
      * @throws NotSupportedException
      * @since 4.2.0
      */
@@ -164,8 +161,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * Returns whether a given table has been joined in this query.
      *
-     * @param string $table
-     * @return bool
      */
     public function isJoined(string $table): bool
     {
@@ -393,7 +388,6 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
      *
      * @param YiiConnection|null $db the database connection used to generate the SQL statement.
      * If this parameter is not given, the `db` application component will be used.
-     * @return string
      * @see createCommand()
      * @see \yii\db\Command::getRawSql()
      */

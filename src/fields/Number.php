@@ -143,8 +143,7 @@ class Number extends Field implements
     public ?string $suffix = null;
 
     /**
-     * @var string How the number should be formatted in element index views.
-     * @phpstan-var self::FORMAT_DECIMAL|self::FORMAT_CURRENCY|self::FORMAT_NONE
+     * @var self::FORMAT_DECIMAL|self::FORMAT_CURRENCY|self::FORMAT_NONE How the number should be formatted in element index views.
      * @since 3.5.11
      */
     public string $previewFormat = self::FORMAT_DECIMAL;
@@ -247,10 +246,6 @@ class Number extends Field implements
         return $this->_normalizeNumber($value);
     }
 
-    /**
-     * @param mixed $value
-     * @return int|float|null
-     */
     private function _normalizeNumber(mixed $value): float|int|null
     {
         // Was this submitted with a locale ID?
@@ -415,7 +410,7 @@ JS;
         }
 
         if ($this->suffix) {
-            $formatted = $formatted . Markdown::processParagraph(Html::encode($this->suffix));
+            return $formatted . Markdown::processParagraph(Html::encode($this->suffix));
         }
 
         return $formatted;
@@ -428,15 +423,14 @@ JS;
     {
         if (!$value) {
             if (isset($this->min, $this->max)) {
-                $min = $this->min * (10 ^ $this->decimals);
-                $max = $this->max * (10 ^ $this->decimals);
-                if ($this->step) {
-                    $step = $this->step * (10 ^ $this->decimals);
-                    $value = mt_rand($min / $step, $max / $step) * $step;
-                } else {
-                    $value = mt_rand($min, $max);
+                $step = $this->step > 0 ? $this->step : 10 ** -$this->decimals;
+                $steps = floor(($this->max - $this->min) / $step);
+                // Include max when floating-point error put it just past the last whole step
+                if (abs($this->min + ($steps + 1) * $step - $this->max) <= 4 * PHP_FLOAT_EPSILON * max(abs($this->min), abs($this->max))) {
+                    $steps++;
                 }
-                $value /= 10 ^ $this->decimals;
+                $value = $this->min + mt_rand(0, (int)min(PHP_INT_MAX, $steps)) * $step;
+                $value = round($value, $this->decimals);
             } else {
                 $value = 1234;
             }

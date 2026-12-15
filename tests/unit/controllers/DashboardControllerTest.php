@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Widget;
 use craft\controllers\DashboardController;
@@ -19,6 +20,7 @@ use craft\widgets\MissingWidget;
 use craft\widgets\MyDrafts;
 use yii\base\Event;
 use yii\web\ForbiddenHttpException;
+use yii\web\Response;
 
 /**
  * Unit tests for DashboardController
@@ -60,9 +62,7 @@ class DashboardControllerTest extends TestCase
         self::assertSame(RestrictedWidget::BODY, $info['bodyHtml']);
     }
 
-    /**
-     * @dataProvider createForbiddenWidgetDataProvider
-     */
+    #[DataProvider('createForbiddenWidgetDataProvider')]
     public function testCreateForbiddenWidget(string $type): void
     {
         $this->setUser(false);
@@ -168,7 +168,7 @@ class DashboardControllerTest extends TestCase
         Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => $admin]));
     }
 
-    private function createWidget(string $type)
+    private function createWidget(string $type): Response
     {
         $this->prepareRequest(['type' => $type]);
         return $this->controller()->actionCreateWidget();
@@ -183,7 +183,7 @@ class DashboardControllerTest extends TestCase
         return array_column($behavior->variables['widgets'], 'type');
     }
 
-    private function saveWidgetSettings(int $widgetId)
+    private function saveWidgetSettings(int $widgetId): Response
     {
         $this->prepareRequest(['widgetId' => $widgetId]);
         return $this->controller()->actionSaveWidgetSettings();

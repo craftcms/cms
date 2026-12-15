@@ -21,8 +21,8 @@ use Mcp\Schema\ToolAnnotations;
 class SystemStatus
 {
     public function __construct(
-        private GeneralConfig $generalConfig,
-        private ProjectConfig $projectConfig,
+        private readonly GeneralConfig $generalConfig,
+        private readonly ProjectConfig $projectConfig,
     ) {
     }
 

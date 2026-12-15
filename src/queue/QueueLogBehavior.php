@@ -43,9 +43,6 @@ class QueueLogBehavior extends VerboseBehavior
         ];
     }
 
-    /**
-     * @param ExecEvent $event
-     */
     public function beforeExec(ExecEvent $event): void
     {
         if (!$this->_jobExecuted) {
@@ -97,7 +94,7 @@ class QueueLogBehavior extends VerboseBehavior
     {
         Collection::make(Craft::$app->getLog()->targets)
             ->whereInstanceOf(MonologTarget::class)
-            ->filter(fn($target, $key) => in_array($key, [
+            ->filter(fn($target, $key): bool => in_array($key, [
                 Dispatcher::TARGET_WEB,
                 Dispatcher::TARGET_CONSOLE,
                 Dispatcher::TARGET_QUEUE,
@@ -109,8 +106,6 @@ class QueueLogBehavior extends VerboseBehavior
 
     /**
      * Returns the job execution time in seconds.
-     *
-     * @return string
      */
     private function _formattedDuration(): string
     {

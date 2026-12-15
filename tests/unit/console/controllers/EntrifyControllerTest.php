@@ -80,7 +80,7 @@ class EntrifyControllerTest extends ConsoleTest
             'handle' => 'entrifyTest',
         ]);
         $group->setSiteSettings(array_map(
-            fn(int $siteId) => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
+            fn(int $siteId): CategoryGroup_SiteSettings => new CategoryGroup_SiteSettings(['siteId' => $siteId, 'hasUrls' => false]),
             Craft::$app->getSites()->getAllSiteIds(),
         ));
         self::assertTrue(Craft::$app->getCategories()->saveGroup($group));

@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\controllers;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\controllers\ElementIndexesController;
 use craft\elements\Entry;
@@ -47,9 +48,7 @@ class ElementIndexesControllerTest extends TestCase
         self::assertSame('Changed', $this->entry('Changed')->title);
     }
 
-    /**
-     * @dataProvider forgedIdDataProvider
-     */
+    #[DataProvider('forgedIdDataProvider')]
     public function testSaveElementsWithForgedId(string $attribute): void
     {
         $entry = $this->entry('Theories of life');
@@ -69,8 +68,8 @@ class ElementIndexesControllerTest extends TestCase
         }
 
         // Neither entry was changed
-        self::assertNotNull($this->entry('Theories of life'));
-        self::assertNotNull($this->entry('With URL 1'));
+        self::assertInstanceOf(Entry::class, $this->entry('Theories of life'));
+        self::assertInstanceOf(Entry::class, $this->entry('With URL 1'));
         self::assertNull($this->entry('Changed'));
     }
 

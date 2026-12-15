@@ -27,7 +27,6 @@ abstract class BaseEntriesController extends Controller
     /**
      * Returns the editable site IDs for a section.
      *
-     * @param Section $section
      * @return int[]
      * @throws ForbiddenHttpException
      */
@@ -41,7 +40,7 @@ abstract class BaseEntriesController extends Controller
         $sectionSiteIds = array_keys($section->getSiteSettings());
         $editableSiteIds = Craft::$app->getSites()->getEditableSiteIds();
         $siteIds = array_merge(array_intersect($sectionSiteIds, $editableSiteIds));
-        if (empty($siteIds)) {
+        if ($siteIds === []) {
             throw new ForbiddenHttpException('User not permitted to edit content in any sites supported by this section');
         }
         return $siteIds;
@@ -50,7 +49,6 @@ abstract class BaseEntriesController extends Controller
     /**
      * Enforces edit site permissions.
      *
-     * @param Site $site
      * @throws ForbiddenHttpException
      * @since 3.5.0
      */
@@ -64,8 +62,6 @@ abstract class BaseEntriesController extends Controller
     /**
      * Enforces all Edit Entry permissions.
      *
-     * @param Entry $entry
-     * @param bool $duplicate
      * @throws ForbiddenHttpException
      */
     protected function enforceEditEntryPermissions(Entry $entry, bool $duplicate = false): void

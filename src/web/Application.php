@@ -200,7 +200,7 @@ class Application extends \yii\web\Application
                 $request->getToken() !== null ||
                 $request->getSiteToken() !== null ||
                 $hasPreviewParam ||
-                ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
+                ($request->getIsActionRequest() && (!$request->getIsLoginRequest() || !$request->getIsGet()))
             ) {
                 $headers->set('X-Robots-Tag', 'none');
             }
@@ -309,7 +309,7 @@ class Application extends \yii\web\Application
                             LicenseKeyStatus::Astray->value,
                             'wrong_edition',
                         ]);
-                        if (!empty($licenseIssues)) {
+                        if ($licenseIssues !== []) {
                             $hash = App::licensingIssuesHash($licenseIssues);
                             if ($this->_showLicensingIssuesScreen($hash)) {
                                 return $this->runAction('app/licensing-issues', [
@@ -337,7 +337,7 @@ class Application extends \yii\web\Application
         }
     }
 
-    private function _showLicensingIssuesScreen(string $hash = null): bool
+    private function _showLicensingIssuesScreen(?string $hash = null): bool
     {
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
         if (!$cookie) {
@@ -436,14 +436,14 @@ class Application extends \yii\web\Application
         // Only load the debug toolbar if it's enabled for the user, or Dev Mode is enabled and the request wants it
         $user = $this->getUser()->getIdentity();
         $pref = $request->getIsCpRequest() ? 'enableDebugToolbarForCp' : 'enableDebugToolbarForSite';
-        if (!(
-            ($user && $user->admin && $user->getPreference($pref)) ||
-            (App::devMode() && $request->getHeaders()->get('X-Debug') === 'enable')
-        )) {
+        if (
+            !($user && $user->admin && $user->getPreference($pref)) &&
+            (!App::devMode() || $request->getHeaders()->get('X-Debug') !== 'enable')
+        ) {
             return;
         }
 
-        $svg = rawurlencode(file_get_contents(dirname(__DIR__) . '/icons/custom-icons/c-debug.svg'));
+        $svg = rawurlencode(file_get_contents(__DIR__ . '/../icons/custom-icons/c-debug.svg'));
         DebugModule::setYiiLogo("data:image/svg+xml;charset=utf-8,$svg");
 
         // Determine the base path using reflection in case it wasn't loaded from @vendor
@@ -540,8 +540,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @param Request $request
-     * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -599,8 +597,6 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @param Request $request
-     * @return BaseResponse|null
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse
@@ -635,19 +631,17 @@ class Application extends \yii\web\Application
      * requirement checker again. This should catch the case where an install is deployed to another server that doesn’t
      * meet Craft’s minimum requirements.
      *
-     * @param Request $request
-     * @return BaseResponse|null
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {
         // Only run for control panel requests and if we’re not in the middle of an update.
         if (
             $request->getIsCpRequest() &&
-            !(
-                $request->getIsActionRequest() &&
+            (
+                !$request->getIsActionRequest() ||
                 (
-                    ArrayHelper::firstValue($request->getActionSegments()) === 'updater' ||
-                    $request->getActionSegments() === ['app', 'migrate']
+                    ArrayHelper::firstValue($request->getActionSegments()) !== 'updater' &&
+                    $request->getActionSegments() !== ['app', 'migrate']
                 )
             )
         ) {
@@ -662,8 +656,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @param Request $request
-     * @return BaseResponse|null
      * @throws HttpException
      * @throws ServiceUnavailableHttpException
      */

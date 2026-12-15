@@ -92,8 +92,7 @@ class Dashboard extends Component
     /**
      * Returns all available widget type classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<WidgetInterface>[]
+     * @return class-string<WidgetInterface>[]
      */
     public function getAllWidgetTypes(): array
     {
@@ -121,8 +120,7 @@ class Dashboard extends Component
      * Creates a widget with a given config.
      *
      * @template T of WidgetInterface
-     * @param class-string<T>|array $config The widget’s class name, or its config, with a `type` value and optionally a `settings` value.
-     * @phpstan-param class-string<T>|array{type:class-string<T>,id?:int,dateCreated?:DateTime,dateUpdated?:DateTime,colspan?:int,settings?:array|string} $config
+     * @param class-string<T>|array{type:class-string<T>,id?:int,dateCreated?:DateTime,dateUpdated?:DateTime,colspan?:int,settings?:array|string} $config The widget’s class name, or its config, with a `type` value and optionally a `settings` value.
      * @return T
      */
     public function createWidget(mixed $config): WidgetInterface
@@ -171,7 +169,6 @@ class Dashboard extends Component
      * so it can be used to check the user’s existing widgets.
      *
      * @param string $type The widget type
-     * @return bool
      * @since 5.12.2
      */
     public function isWidgetTypeAvailable(string $type): bool
@@ -257,7 +254,7 @@ class Dashboard extends Component
         try {
             $widgetRecord = $this->_getUserWidgetRecordById($widget->id);
 
-            $widgetRecord->type = get_class($widget);
+            $widgetRecord->type = $widget::class;
             $widgetRecord->settings = $widget->getSettings();
 
             if ($isNewWidget) {
@@ -313,8 +310,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Deletes a widget.
-     *
      * @param WidgetInterface $widget The widget to be deleted
      * @return bool Whether the widget was deleted successfully
      * @throws Throwable if reasons
@@ -355,8 +350,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Reorders widgets.
-     *
      * @param int[] $widgetIds The widget IDs
      * @return bool Whether the widgets were reordered successfully
      * @throws Throwable if reasons
@@ -385,9 +378,6 @@ class Dashboard extends Component
     /**
      * Changes the colspan of a widget.
      *
-     * @param int $widgetId
-     * @param int $colspan
-     * @return bool
      */
     public function changeWidgetColspan(int $widgetId, int $colspan): bool
     {
@@ -437,8 +427,6 @@ class Dashboard extends Component
     /**
      * Gets a widget's record.
      *
-     * @param int|null $widgetId
-     * @return WidgetRecord
      */
     private function _getUserWidgetRecordById(?int $widgetId = null): WidgetRecord
     {
@@ -464,7 +452,6 @@ class Dashboard extends Component
     /**
      * Throws a "No widget exists" exception.
      *
-     * @param int $widgetId
      * @throws WidgetNotFoundException
      */
     private function _noWidgetExists(int $widgetId): void
@@ -503,9 +490,6 @@ class Dashboard extends Component
         return $widgets;
     }
 
-    /**
-     * @return Query
-     */
     private function _createWidgetsQuery(): Query
     {
         return (new Query())

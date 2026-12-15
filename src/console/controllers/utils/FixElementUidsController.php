@@ -25,8 +25,6 @@ class FixElementUidsController extends Controller
 {
     /**
      * Ensures all elements UIDs are unique.
-     *
-     * @return int
      */
     public function actionIndex(): int
     {

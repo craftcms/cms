@@ -22,7 +22,7 @@ use Mcp\Schema\ToolAnnotations;
 class ContentModel
 {
     public function __construct(
-        private CheckRegistry $checkRegistry,
+        private readonly CheckRegistry $checkRegistry,
     ) {
     }
 

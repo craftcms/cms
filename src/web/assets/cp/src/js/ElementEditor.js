@@ -59,6 +59,7 @@ Craft.ElementEditor = Garnish.Base.extend(
 
     activityTooltips: null,
     _checkActivityTimeout: null,
+    _handleBroadcastMessage: null,
 
     get tipDismissBtn() {
       return this.$container.find('.tip-dismiss-btn');
@@ -277,7 +278,7 @@ Craft.ElementEditor = Garnish.Base.extend(
 
       if (Craft.messageReceiver) {
         // Listen on Craft.broadcaster to ignore any messages sent by this very page
-        Craft.broadcaster.addEventListener('message', (ev) => {
+        this._handleBroadcastMessage = (ev) => {
           if (
             (['saveDraft', 'reorderNestedElements'].includes(ev.data.event) &&
               ev.data.canonicalId === this.settings.canonicalId &&
@@ -301,9 +302,7 @@ Craft.ElementEditor = Garnish.Base.extend(
                 );
                 window.location.reload();
               } else if (this.slideout) {
-                this.queue?.push(async () => {
-                  this.slideout.reload();
-                });
+                this._queueSlideoutReload();
               }
             }
           } else if (
@@ -325,14 +324,17 @@ Craft.ElementEditor = Garnish.Base.extend(
                 window.location.reload();
               }
             } else if (this.slideout) {
-              this.queue?.push(async () => {
-                this.slideout.settings.elementId = ev.data.id;
-                this.slideout.settings.draftId = false;
-                this.slideout.reload();
-              });
+              // Set these now, in case another queued reload runs first
+              this.slideout.settings.elementId = ev.data.id;
+              this.slideout.settings.draftId = false;
+              this._queueSlideoutReload();
             }
           }
-        });
+        };
+        Craft.broadcaster.addEventListener(
+          'message',
+          this._handleBroadcastMessage
+        );
       }
 
       this.activityTooltips = {};
@@ -340,6 +342,23 @@ Craft.ElementEditor = Garnish.Base.extend(
       if (this.isFullPage) {
         Craft.ui.setFocusOnErrorSummary(this.$container);
       }
+    },
+
+    /**
+     * Queues a reload of the editor's slideout.
+     *
+     * The job does nothing if the slideout has closed or already reloaded by
+     * the time it runs, so a backlog of broadcast messages (such as from while
+     * the tab was hidden) sends one request at most.
+     */
+    _queueSlideoutReload: function () {
+      this.queue?.push(async () => {
+        const slideout = this.slideout;
+        if (!slideout?.isOpen || slideout.elementEditor !== this) {
+          return;
+        }
+        slideout.reload();
+      });
     },
 
     _createQueue: function () {
@@ -2541,6 +2560,16 @@ Craft.ElementEditor = Garnish.Base.extend(
       this.queue?.push(
         () =>
           new Promise((resolve, reject) => {
+            // Skip the request while the slideout is closed, but keep
+            // checking in case it's shown again
+            if (this.slideout && !this.slideout.isOpen) {
+              this._checkActivityTimeout = setTimeout(() => {
+                this._checkActivity();
+              }, 15000);
+              resolve();
+              return;
+            }
+
             Craft.sendActionRequest('POST', 'elements/recent-activity', {
               params: {
                 dontExtendSession: 1,
@@ -2701,6 +2730,13 @@ Craft.ElementEditor = Garnish.Base.extend(
       delete this.preview;
       this.$container.removeData('elementEditor');
       clearTimeout(this._checkActivityTimeout);
+      if (this._handleBroadcastMessage) {
+        Craft.broadcaster.removeEventListener(
+          'message',
+          this._handleBroadcastMessage
+        );
+        delete this._handleBroadcastMessage;
+      }
       this.base();
     },
   },

@@ -67,17 +67,15 @@ class DateCompareValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = match ($this->operator) {
-                '==' => Craft::t('yii', '{attribute} must be equal to "{compareValueOrAttribute}".'),
-                '!=' => Craft::t('yii', '{attribute} must not be equal to "{compareValueOrAttribute}".'),
-                '>' => Craft::t('yii', '{attribute} must be greater than "{compareValueOrAttribute}".'),
-                '>=' => Craft::t('yii', '{attribute} must be greater than or equal to "{compareValueOrAttribute}".'),
-                '<' => Craft::t('yii', '{attribute} must be less than "{compareValueOrAttribute}".'),
-                '<=' => Craft::t('yii', '{attribute} must be less than or equal to "{compareValueOrAttribute}".'),
-                default => throw new InvalidConfigException("Unknown operator: $this->operator"),
-            };
-        }
+        $this->message ??= match ($this->operator) {
+            '==' => Craft::t('yii', '{attribute} must be equal to "{compareValueOrAttribute}".'),
+            '!=' => Craft::t('yii', '{attribute} must not be equal to "{compareValueOrAttribute}".'),
+            '>' => Craft::t('yii', '{attribute} must be greater than "{compareValueOrAttribute}".'),
+            '>=' => Craft::t('yii', '{attribute} must be greater than or equal to "{compareValueOrAttribute}".'),
+            '<' => Craft::t('yii', '{attribute} must be less than "{compareValueOrAttribute}".'),
+            '<=' => Craft::t('yii', '{attribute} must be less than or equal to "{compareValueOrAttribute}".'),
+            default => throw new InvalidConfigException("Unknown operator: $this->operator"),
+        };
     }
 
     /**

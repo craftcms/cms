@@ -168,13 +168,12 @@ trait FieldConditionRuleTrait
             $expectedType = $expectedType['class'];
         }
 
-        return is_a($this, $expectedType);
+        return $this instanceof $expectedType;
     }
 
     /**
      * Returns the first custom field instance associated with this rule.
      *
-     * @return FieldInterface
      * @throws InvalidConfigException if [[fieldUid]] or [[layoutElementUid]] are invalid
      */
     protected function field(): FieldInterface
@@ -275,7 +274,7 @@ trait FieldConditionRuleTrait
 
         // index the field instance UUIDs
         $instanceUids = array_flip(
-            array_map(fn(FieldInterface $field) => $field->layoutElement->uid, $fieldInstances),
+            array_map(fn(FieldInterface $field): ?string => $field->layoutElement->uid, $fieldInstances),
         );
 
         foreach ($element->getFieldLayout()->getCustomFields() as $field) {
@@ -290,14 +289,8 @@ trait FieldConditionRuleTrait
         return false;
     }
 
-    /**
-     * @return mixed
-     */
     abstract protected function elementQueryParam(): mixed;
 
-    /**
-     * @return mixed
-     */
     abstract protected function matchFieldValue($value): bool;
 
     /**

@@ -22,14 +22,10 @@ class SearchQuery
      */
     private const ALLOWED_DEFAULT_TERM_OPTIONS = ['subLeft', 'subRight', 'exclude', 'exact'];
 
-    /**
-     * @var string
-     */
     private string $_query;
 
     /**
-     * @var array
-     * @phpstan-var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
+     * @var array{subLeft:bool,subRight:bool,exclude:bool,exact:bool}
      */
     private array $_defaultTermOptions;
 
@@ -41,9 +37,7 @@ class SearchQuery
     /**
      * Constructor
      *
-     * @param string $query
-     * @param array $defaultTermOptions
-     * @phpstan-param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
+     * @param array{subLeft?:bool,subRight?:bool,exclude?:bool,exact?:bool} $defaultTermOptions
      */
     public function __construct(string $query, array $defaultTermOptions = [])
     {
@@ -73,8 +67,6 @@ class SearchQuery
 
     /**
      * Returns the given query.
-     *
-     * @return string
      */
     public function getQuery(): string
     {
@@ -174,9 +166,7 @@ class SearchQuery
 
             // Now apply the default options
             foreach ($this->_defaultTermOptions as $name => $value) {
-                if (!isset($term->$name)) {
-                    $term->$name = $value;
-                }
+                $term->$name ??= $value;
             }
 
             $term->term = $token;
