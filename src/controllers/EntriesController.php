@@ -419,7 +419,7 @@ class EntriesController extends BaseEntriesController
                     return false;
                 }
 
-                $sectionEntryTypes = array_map(fn($et) => $et->id, $section->entryTypes);
+                $sectionEntryTypes = array_map(fn($et): ?int => $et->id, $section->entryTypes);
 
                 return $entryTypes !== [] && empty(array_diff($entryTypes, $sectionEntryTypes));
             })

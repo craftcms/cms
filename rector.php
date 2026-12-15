@@ -35,8 +35,20 @@ use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTest
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstReturnsRector;
-use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictConstantReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictParamRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StrictArrayParamDimFetchRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictStringReturnsRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrayFunctionClosureParamTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
@@ -176,7 +188,43 @@ return RectorConfig::configure()
             __DIR__ . '/src/elements/db/UserQuery.php',
         ],
 
-        // a return type on hasSettings() would break plugin classes that override it without one
+        // return types on public and protected methods would break plugin classes that override them without one
+        AddVoidReturnTypeWhereNoReturnRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictNewArrayRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        StringReturnTypeFromStrictStringReturnsRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictFluentReturnRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnNullableTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnUnionTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictNativeCallRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictParamRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictTypedCallRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
         BoolReturnTypeFromBooleanConstReturnsRector::class => [
             __DIR__ . '/src/fieldlayoutelements/Heading.php',
             __DIR__ . '/src/fieldlayoutelements/Markdown.php',
@@ -184,6 +232,25 @@ return RectorConfig::configure()
             __DIR__ . '/src/fieldlayoutelements/Tip.php',
             __DIR__ . '/src/models/FieldLayoutTab.php',
         ],
+        ReturnTypeFromStrictConstantReturnRector::class => [
+            __DIR__ . '/src/fieldlayoutelements/Heading.php',
+            __DIR__ . '/src/fieldlayoutelements/Markdown.php',
+            __DIR__ . '/src/fieldlayoutelements/Template.php',
+            __DIR__ . '/src/fieldlayoutelements/Tip.php',
+            __DIR__ . '/src/models/FieldLayoutTab.php',
+        ],
+
+        // protected methods that plugin classes can override, and values that come from plugins and saved settings
+        StrictArrayParamDimFetchRector::class => [
+            __DIR__ . '/lib/ar-softdelete/src/SoftDeleteQueryBehavior.php',
+            __DIR__ . '/src/fields/Table.php',
+            __DIR__ . '/src/markdown/SafeLinkTrait.php',
+            __DIR__ . '/src/models/FieldLayout.php',
+        ],
+
+        // param types are guessed from docblocks and inner calls, callers pass other types too
+        AddArrayFunctionClosureParamTypeRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
@@ -204,14 +271,13 @@ return RectorConfig::configure()
     ->withConfiguredRule(\Rector\Renaming\Rector\FuncCall\RenameFunctionRector::class, [
         'join' => 'implode',
     ])
-    ->withTypeCoverageLevel(6)
     ->withRules([
         \Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector::class,
         \Rector\EarlyReturn\Rector\Return_\PreparedValueToEarlyReturnRector::class,
         \Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector::class,
         \Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector::class,
     ])
-    ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
+    ->withPreparedSets(deadCode: true, typeDeclarations: true, phpunitCodeQuality: true)
     ->withRules([
         \Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector::class,
         \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,
@@ -229,7 +295,6 @@ return RectorConfig::configure()
         AddParamArrayDocblockFromDimFetchAccessRector::class,
         ClassOnObjectRector::class,
         ArrayToFirstClassCallableRector::class,
-        ClosureReturnTypeRector::class,
         ExplicitNullableParamTypeRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
         ReadOnlyClassRector::class,

@@ -168,7 +168,7 @@ class EventTagAdder extends BaseEventTagVisitor
      * Inserts a new event function node at a specific point in a given text node’s data.
      *
      */
-    private function _insertEventNode(TextNode $node, int $pos, string $functionName): Node
+    private function _insertEventNode(TextNode $node, int $pos, string $functionName): BaseNode
     {
         $data = $node->getAttribute('data');
         $preSplitHtml = substr($data, 0, $pos);

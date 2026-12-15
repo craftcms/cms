@@ -6267,7 +6267,7 @@ JS,
      * Find field instance that matches the instance UID from another layout.
      *
      */
-    private function _getFieldFromAlternativeLayouts($layoutElementUid): ?FieldInterface
+    private function _getFieldFromAlternativeLayouts(string $layoutElementUid): ?FieldInterface
     {
         $currentLayout = $this->getFieldLayout();
 

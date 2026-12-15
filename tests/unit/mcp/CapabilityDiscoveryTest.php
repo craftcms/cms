@@ -181,7 +181,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     private function toolNames(DiscoveryState $state): array
     {
-        $names = array_map(static fn($reference) => $reference->tool->name, array_values($state->getTools()));
+        $names = array_map(static fn($reference): string => $reference->tool->name, array_values($state->getTools()));
         sort($names);
         return $names;
     }

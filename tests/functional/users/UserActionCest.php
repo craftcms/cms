@@ -35,7 +35,7 @@ class UserActionCest
      * @throws WrongEditionException
      * @throws Exception
      */
-    public function _before(FunctionalTester $I)
+    public function _before(FunctionalTester $I): void
     {
         $this->currentUser = User::find()
             ->admin()

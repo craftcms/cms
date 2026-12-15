@@ -703,7 +703,7 @@ class EntrifyController extends Controller
         return $this->_author;
     }
 
-    private function _updateUserPermissions(array $map, $updateUserGroups): void
+    private function _updateUserPermissions(array $map, bool $updateUserGroups): void
     {
         // Normalize the permission map
         $map = array_combine(
