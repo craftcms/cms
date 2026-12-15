@@ -62,7 +62,7 @@ class FileHelper extends \yii\helpers\FileHelper
 
         // If it is UNC, add those slashes back in front
         if ($isUnc) {
-            $path = $ds . $ds . ltrim($path, $ds);
+            return $ds . $ds . ltrim($path, $ds);
         }
 
         return $path;
@@ -908,7 +908,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        if (empty(self::$_filesToBeDeleted)) {
+        if (self::$_filesToBeDeleted === []) {
             register_shutdown_function([static::class, 'deleteQueuedFiles']);
         }
 

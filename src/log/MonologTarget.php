@@ -126,7 +126,7 @@ class MonologTarget extends PsrTarget
 
         parent::export();
 
-        if (!$this->logContext || empty($this->messages)) {
+        if (!$this->logContext || $this->messages === []) {
             return;
         }
 

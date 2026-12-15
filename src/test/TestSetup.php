@@ -407,7 +407,7 @@ class TestSetup
      */
     public static function getSeedProjectConfigData(): array
     {
-        if (!empty(self::$_parsedProjectConfig)) {
+        if (self::$_parsedProjectConfig !== []) {
             return self::$_parsedProjectConfig;
         }
 
@@ -599,7 +599,7 @@ class TestSetup
         }
 
         if ($appType === 'console') {
-            $map = ArrayHelper::merge($map, [
+            return ArrayHelper::merge($map, [
                 [\craft\console\Request::class, ['getRequest', 'request']],
                 [\yii\console\ErrorHandler::class, ['getErrorHandler', 'errorHandler']],
                 [\yii\console\Response::class, ['getResponse', 'response']],

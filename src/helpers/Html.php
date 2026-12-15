@@ -588,7 +588,7 @@ class Html extends \yii\helpers\Html
         if (is_string($value)) {
             // first match any css properties that contain 'url()'
             $markers = [];
-            $value = preg_replace_callback('/\burl\(.*\)/i', function($match) use (&$markers): string {
+            $value = preg_replace_callback('/\burl\(.*\)/i', function(array $match) use (&$markers): string {
                 $marker = sprintf('{marker:%s}', mt_rand());
                 $markers[$marker] = $match[0];
                 return $marker;
@@ -860,7 +860,7 @@ class Html extends \yii\helpers\Html
 
         // Namespace & capture the ID attributes
         $ids = [];
-        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function($match) use ($namespace, &$ids): string {
+        $html = preg_replace_callback('/(?<=\sid=)(\'|")([^\'"\s]*)\1/i', function(array $match) use ($namespace, &$ids): string {
             $ids[] = $match[2];
             return $match[1] . $namespace . '-' . $match[2] . $match[1];
         }, $html) ?? '';
@@ -911,7 +911,7 @@ class Html extends \yii\helpers\Html
 
         // class attributes
         if ($withClasses) {
-            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function($match) use ($namespace): string {
+            $html = preg_replace_callback('/(?<![\w\-])\bclass=(\'|")([^\'"]+)\\1/i', function(array $match) use ($namespace): string {
                 $newClasses = [];
                 foreach (preg_split('/\s+/', $match[2]) as $class) {
                     $newClasses[] = "$namespace-$class";
@@ -988,7 +988,7 @@ class Html extends \yii\helpers\Html
      */
     private static function _restoreTextareas(string $html, array $markers): string
     {
-        if (empty($markers)) {
+        if ($markers === []) {
             return $html;
         }
 

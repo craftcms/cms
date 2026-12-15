@@ -148,7 +148,7 @@ class UserPermissions extends Component
         foreach ($this->getAllPermissions() as $group) {
             $filteredPermissions = $this->_filterUnassignablePermissions($group['permissions'], $user);
 
-            if (!empty($filteredPermissions)) {
+            if ($filteredPermissions !== []) {
                 $allowedPermissions[] = [
                     'heading' => $group['heading'],
                     'permissions' => $filteredPermissions,
@@ -369,7 +369,7 @@ class UserPermissions extends Component
             $this->_storedUnregisteredPermissions($permissions, $storedPermissions),
         );
 
-        if (!empty($permissions)) {
+        if ($permissions !== []) {
             $userPermissionVals = [];
 
             foreach ($permissions as $permissionName) {
@@ -888,7 +888,7 @@ class UserPermissions extends Component
     {
         $filteredPermissions = [];
 
-        if (!empty($postedPermissions)) {
+        if ($postedPermissions !== []) {
             foreach ($this->getAllPermissions() as $group) {
                 $this->_findSelectedPermissions($group['permissions'], $postedPermissions, $groupPermissions, $filteredPermissions);
             }

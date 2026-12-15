@@ -76,7 +76,7 @@ class AssetIndexesController extends Controller
         $allowedVolumeIds = array_map(fn(Volume $volume): ?int => $volume->id, AssetIndexes::volumes());
         $volumeIds = array_intersect($volumeIds, $allowedVolumeIds);
 
-        if (empty($volumeIds)) {
+        if ($volumeIds === []) {
             return $this->asFailure(Craft::t('app', 'No volumes specified.'));
         }
 

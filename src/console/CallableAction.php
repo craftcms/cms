@@ -72,7 +72,7 @@ class CallableAction extends Action
             }
         }
 
-        if (!empty($missing)) {
+        if ($missing !== []) {
             throw new Exception(Craft::t('yii', 'Missing required arguments: {params}', ['params' => implode(', ', $missing)]));
         }
 

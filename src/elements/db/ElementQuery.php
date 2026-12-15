@@ -767,7 +767,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         ) {
             $this->draftOf = $value;
             $valid = true;
-        } elseif (is_array($value) && !empty($value)) {
+        } elseif (is_array($value) && $value !== []) {
             $c = Collection::make($value);
             if ($c->every(fn($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
@@ -2006,7 +2006,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $cachedResult = $this->getCachedResult();
         if ($cachedResult !== null) {
-            return !empty($cachedResult);
+            return $cachedResult !== [];
         }
 
         if (
@@ -2717,7 +2717,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 }
             }
 
-            if (!empty($placeholderSourceIds)) {
+            if ($placeholderSourceIds !== []) {
                 $this->_placeholderCondition = ['elements.id' => $placeholderSourceIds];
             } else {
                 $this->_placeholderCondition = false;
@@ -2878,7 +2878,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                         }
                     }
 
-                    if (!empty($conditions)) {
+                    if ($conditions !== []) {
                         if (count($conditions) === 1) {
                             $this->subQuery->andWhere(reset($conditions), $params);
                         } else {
@@ -2893,7 +2893,7 @@ class ElementQuery extends Query implements ElementQueryInterface
 
         if (!empty($this->generatedFields)) {
             $conditions = $this->_conditionsForGeneratedFields($generatedFieldsByHandle, $fieldAttributes, $fieldsByHandle);
-            if (!empty($conditions)) {
+            if ($conditions !== []) {
                 if (count($conditions) === 1) {
                     $this->subQuery->andWhere(reset($conditions));
                 } else {
@@ -2959,7 +2959,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         if (in_array($firstVal, ['not', 'or'])) {
             $glue = $firstVal;
             array_shift($statuses);
-            if (!$statuses) {
+            if ($statuses === []) {
                 return;
             }
         } else {
@@ -3552,7 +3552,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 $orderBy = ['num' => SORT_DESC];
             } elseif ($this->_shouldJoinStructureData()) {
                 $orderBy = ['structureelements.lft' => SORT_ASC] + $this->defaultOrderBy;
-            } elseif (!empty($this->defaultOrderBy)) {
+            } elseif ($this->defaultOrderBy !== []) {
                 $orderBy = $this->defaultOrderBy;
             } else {
                 return;

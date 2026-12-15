@@ -68,7 +68,7 @@ class Transform extends Directive
      */
     public static function apply(mixed $source, mixed $value, array $arguments, ResolveInfo $resolveInfo): mixed
     {
-        if (empty($arguments)) {
+        if ($arguments === []) {
             return $value;
         }
 

@@ -27,7 +27,7 @@ class m241125_122914_add_viewUsers_permission extends Migration
         $userIds = array_unique($userIds);
         $permissionName = $this->permissionName();
 
-        if (!empty($userIds)) {
+        if ($userIds !== []) {
             $insert = [];
 
             $this->insert(Table::USERPERMISSIONS, [

@@ -20,6 +20,7 @@ use craft\widgets\MissingWidget;
 use craft\widgets\MyDrafts;
 use yii\base\Event;
 use yii\web\ForbiddenHttpException;
+use yii\web\Response;
 
 /**
  * Unit tests for DashboardController
@@ -136,7 +137,7 @@ class DashboardControllerTest extends TestCase
         Craft::$app->getUser()->setIdentity(new User(['id' => 1, 'admin' => $admin]));
     }
 
-    private function createWidget(string $type)
+    private function createWidget(string $type): Response
     {
         $this->prepareRequest(['type' => $type]);
         return $this->controller()->actionCreateWidget();
@@ -151,7 +152,7 @@ class DashboardControllerTest extends TestCase
         return array_column($behavior->variables['widgets'], 'type');
     }
 
-    private function saveWidgetSettings(int $widgetId)
+    private function saveWidgetSettings(int $widgetId): Response
     {
         $this->prepareRequest(['widgetId' => $widgetId]);
         return $this->controller()->actionSaveWidgetSettings();

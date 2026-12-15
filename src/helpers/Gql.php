@@ -290,7 +290,7 @@ class Gql
     {
         $lockedHandles = ElementHelper::setEditableFieldValuesFromRequest($element, $values);
 
-        if (!empty($lockedHandles)) {
+        if ($lockedHandles !== []) {
             throw new Error(sprintf(
                 'You don’t have permission to edit the following fields: %s',
                 implode(', ', $lockedHandles),
@@ -645,11 +645,7 @@ class Gql
         unset($arguments['immediately']);
 
         // Remap handle to transform to work with image transform normalization
-        if (isset($arguments['handle'])) {
-            $arguments = $arguments['handle'];
-        }
-
-        return $arguments;
+        return $arguments['handle'] ?? $arguments;
     }
 
     /**
@@ -772,7 +768,7 @@ class Gql
      */
     public static function relatedArgumentComplexity(int $baseComplexity = GqlService::GRAPHQL_COMPLEXITY_QUERY): callable
     {
-        return static function($childComplexity, $args) use ($baseComplexity): float|int {
+        return static function($childComplexity, array $args) use ($baseComplexity): float|int {
             $complexityScore = $childComplexity + $baseComplexity;
             $relatedArguments = ['relatedToAssets', 'relatedToEntries', 'relatedToUsers', 'relatedToCategories', 'relatedToTags'];
 

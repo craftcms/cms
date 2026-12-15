@@ -303,7 +303,7 @@ class Entry extends Structure
         }
 
         if (Gql::canQueryRevisions()) {
-            $fields = array_merge($fields, array_filter([
+            return array_merge($fields, array_filter([
                 'revisionCreator' => Gql::canQueryAllUsers() ? [
                     'name' => 'revisionCreator',
                     'type' => User::getType(),

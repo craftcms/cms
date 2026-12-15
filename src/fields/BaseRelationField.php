@@ -188,7 +188,7 @@ abstract class BaseRelationField extends Field implements
             }
         }
 
-        if (!empty($value)) {
+        if ($value !== []) {
             // Read the site before resolving target queries, which clear the active query
             $siteId = ElementQuery::$activeQuery?->siteId;
 
@@ -200,7 +200,7 @@ abstract class BaseRelationField extends Field implements
             // Relations from layouts outside the queried ones may come from other instances of the field
             $singleLayoutIds = array_map(fn(self $instance): ?int => $instance->layoutElement?->getLayout()->id, $singleInstances);
             $otherLayoutIds = [];
-            if (!empty($singleInstances) && !in_array(null, $singleLayoutIds, true)) {
+            if ($singleInstances !== [] && !in_array(null, $singleLayoutIds, true)) {
                 foreach (Craft::$app->getFields()->findFieldUsages($field) as $layout) {
                     if (!in_array($layout->id, $singleLayoutIds, true)) {
                         $otherLayoutIds[] = $layout->id;
@@ -208,7 +208,7 @@ abstract class BaseRelationField extends Field implements
                 }
             }
 
-            if (!empty($multiInstances) || !empty($otherLayoutIds)) {
+            if ($multiInstances !== [] || $otherLayoutIds !== []) {
                 $criteria = ElementRelationParamParser::normalizeRelatedToCriteria(['targetElement' => $value], $siteId !== '*' ? $siteId : null);
                 $glue = array_shift($criteria['targetElement']);
                 $targetIds = [];
@@ -224,7 +224,7 @@ abstract class BaseRelationField extends Field implements
                     }
                 }
 
-                if (empty($targetIds)) {
+                if ($targetIds === []) {
                     $targetIds = [null];
                 }
 
@@ -233,7 +233,7 @@ abstract class BaseRelationField extends Field implements
                     $condition = [$glue];
                     foreach ($glue === 'and' ? array_map(fn(?int $id): array => [$id], $targetIds) : [$targetIds] as $ids) {
                         $ids = array_filter($ids, fn(?int $id): bool => $id !== null);
-                        if (empty($ids)) {
+                        if ($ids === []) {
                             $condition[] = '0 = 1';
                             continue;
                         }
@@ -261,7 +261,7 @@ abstract class BaseRelationField extends Field implements
                     return $condition;
                 };
 
-                if (!empty($multiInstances)) {
+                if ($multiInstances !== []) {
                     $qb = Craft::$app->getDb()->getQueryBuilder();
                     $jsonCondition = ['or'];
                     foreach ($multiInstances as $instance) {
@@ -276,8 +276,8 @@ abstract class BaseRelationField extends Field implements
                     $conditions[] = ['and', $relationsCondition(null), $jsonCondition];
                 }
 
-                if (!empty($singleInstances)) {
-                    $conditions[] = $relationsCondition(!empty($otherLayoutIds) ? array_values($singleLayoutIds) : null);
+                if ($singleInstances !== []) {
+                    $conditions[] = $relationsCondition($otherLayoutIds !== [] ? array_values($singleLayoutIds) : null);
                 }
             } else {
                 $parser = new ElementRelationParamParser([
@@ -295,7 +295,7 @@ abstract class BaseRelationField extends Field implements
             }
         }
 
-        if (empty($conditions)) {
+        if ($conditions === []) {
             return false;
         }
 
@@ -774,7 +774,7 @@ JS, [
             }
         }
 
-        if (!empty($invalidTargetIds)) {
+        if ($invalidTargetIds !== []) {
             $element->addInvalidNestedElementIds($invalidTargetIds);
             $selectedCount = (int)$value->count();
             $element->addError($this->handle, Craft::t('app', 'The selected {relatedType} {count, plural, =1{contains} other{contain}} validation errors, preventing this {type} from being saved. Edit the {relatedType} to fix them.', [
@@ -859,7 +859,7 @@ JS, [
         if (is_array($value)) {
             $value = array_values(array_filter($value));
             $query->andWhere(['elements.id' => $value]);
-            if (!empty($value)) {
+            if ($value !== []) {
                 $query->orderBy([new FixedOrderExpression('elements.id', $value, Craft::$app->getDb())]);
             }
         } elseif ($value === null && $element?->id && $this->fetchRelationsFromDbTable($element)) {
@@ -1198,7 +1198,7 @@ JS, [
         }
 
         // Are there any source elements that don't have hardcoded relation IDs yet?
-        if (!empty($missingSourceElementIds)) {
+        if ($missingSourceElementIds !== []) {
             $missingMappingsQuery = (new Query())
                 ->select(['sourceId as source', 'targetId as target'])
                 ->from([DbTable::RELATIONS])
@@ -1387,7 +1387,7 @@ JS, [
                     ElementHelper::supportedSitesForElement($element),
                 );
                 $siteIds = ArrayHelper::withoutValue($siteIds, $element->siteId);
-                if (!empty($siteIds)) {
+                if ($siteIds !== []) {
                     $userId = Craft::$app->getUser()->getId();
                     $timestamp = Db::prepareDateForDb(new DateTime());
 
@@ -1724,12 +1724,10 @@ JS, [
     public function getInputSources(?ElementInterface $element = null): array|string|null
     {
         if ($this->allowMultipleSources) {
-            $sources = $this->sources;
-        } else {
-            $sources = [$this->source];
+            return $this->sources;
         }
 
-        return $sources;
+        return [$this->source];
     }
 
     /**

@@ -351,7 +351,7 @@ class FieldLayout extends Model
 
         $generatedFields = $this->getGeneratedFields();
 
-        if (!empty($generatedFields)) {
+        if ($generatedFields !== []) {
             $validator = new HandleValidator([
                 'reservedWords' => [
                     ...Field::RESERVED_HANDLES,
@@ -454,7 +454,7 @@ class FieldLayout extends Model
             }
         }
 
-        if (!empty($missingFields)) {
+        if ($missingFields !== []) {
             $this->prependElements($missingFields);
         }
 
@@ -760,7 +760,7 @@ class FieldLayout extends Model
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && $tabConfigs === [] && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }

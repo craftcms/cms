@@ -931,7 +931,7 @@ JS, [
                     $preexistingOtherSiteIds = [];
                 }
 
-                if (!empty($otherSiteIds)) {
+                if ($otherSiteIds !== []) {
                     // Get the owner element across each of those sites
                     $ownerQuery = $owner::find()
                         ->drafts($owner->getIsDraft())
@@ -975,7 +975,7 @@ JS, [
 
                         // Do elements in this target happen to share supported sites with a preexisting site?
                         if (
-                            !empty($preexistingOtherSiteIds) &&
+                            $preexistingOtherSiteIds !== [] &&
                             !empty($sharedPreexistingOtherSiteIds = array_intersect($preexistingOtherSiteIds, $sourceSupportedSiteIds)) &&
                             $preexistingLocalizedOwner = (clone $ownerQuery)
                                 ->siteId($sharedPreexistingOtherSiteIds)
@@ -1048,7 +1048,7 @@ JS, [
             }
         }
 
-        if ($deleteOwnership) {
+        if ($deleteOwnership !== []) {
             Db::delete(Table::ELEMENTS_OWNERS, [
                 'elementId' => $deleteOwnership,
                 'ownerId' => $owner->id,
@@ -1238,7 +1238,7 @@ JS, [
             $fieldSiteIds = $this->getSupportedSiteIds($target);
             $otherSiteIds = array_diff($targetSiteIds, $fieldSiteIds);
 
-            if (!empty($otherSiteIds)) {
+            if ($otherSiteIds !== []) {
                 // Get the original element and duplicated element for each of those sites
                 $otherSources = $target::find()
                     ->drafts($source->getIsDraft())
@@ -1351,7 +1351,7 @@ JS, [
         Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], $ownershipData);
 
         // Fire a 'afterDuplicateNestedElements' event
-        if (!empty($map) && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
+        if ($map !== [] && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
             $this->trigger(self::EVENT_AFTER_CREATE_REVISIONS, new DuplicateNestedElementsEvent([
                 'source' => $canonical,
                 'target' => $revision,

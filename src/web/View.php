@@ -1170,7 +1170,7 @@ class View extends \yii\web\View
      */
     public function clearJsBuffer(bool $scriptTag = true, bool $combine = true): string|array|false
     {
-        if (empty($this->_jsBuffers)) {
+        if ($this->_jsBuffers === []) {
             return false;
         }
 
@@ -1228,7 +1228,7 @@ class View extends \yii\web\View
      */
     public function clearScriptBuffer(): array|false
     {
-        if (empty($this->_scriptBuffers)) {
+        if ($this->_scriptBuffers === []) {
             return false;
         }
 
@@ -1261,7 +1261,7 @@ class View extends \yii\web\View
      */
     public function clearCssBuffer(): array|false
     {
-        if (empty($this->_cssBuffers)) {
+        if ($this->_cssBuffers === []) {
             return false;
         }
 
@@ -1294,7 +1294,7 @@ class View extends \yii\web\View
      */
     public function clearCssFileBuffer(): array|false
     {
-        if (empty($this->_cssFileBuffers)) {
+        if ($this->_cssFileBuffers === []) {
             return false;
         }
 
@@ -1327,7 +1327,7 @@ class View extends \yii\web\View
      */
     public function clearJsFileBuffer(): array|false
     {
-        if (empty($this->_jsFileBuffers)) {
+        if ($this->_jsFileBuffers === []) {
             return false;
         }
 
@@ -1364,7 +1364,7 @@ class View extends \yii\web\View
      */
     public function clearHtmlBuffer(): array|false
     {
-        if (empty($this->_htmlBuffers)) {
+        if ($this->_htmlBuffers === []) {
             return false;
         }
 
@@ -1397,7 +1397,7 @@ class View extends \yii\web\View
      */
     public function clearMetaTagBuffer(): array|false
     {
-        if (empty($this->_metaTagBuffers)) {
+        if ($this->_metaTagBuffers === []) {
             return false;
         }
 
@@ -1430,7 +1430,7 @@ class View extends \yii\web\View
      */
     public function clearAssetBundleBuffer(): array|false
     {
-        if (empty($this->_assetBundleBuffers)) {
+        if ($this->_assetBundleBuffers === []) {
             return false;
         }
 
@@ -1463,7 +1463,7 @@ class View extends \yii\web\View
      */
     public function clearJsImportBuffer(): array|false
     {
-        if (empty($this->_jsImportBuffers)) {
+        if ($this->_jsImportBuffers === []) {
             return false;
         }
 
@@ -2302,7 +2302,7 @@ JS;
             $lines[] = '<title>' . Html::encode($this->title) . '</title>';
         }
 
-        if (!empty($this->_jsImports)) {
+        if ($this->_jsImports !== []) {
             $lines[] = '<script type="importmap">{"imports": ' . Json::encode($this->_jsImports) . '}</script>';
         }
         if (!empty($this->_scripts[self::POS_HEAD])) {
@@ -2314,7 +2314,7 @@ JS;
 
         $html = parent::renderHeadHtml();
 
-        return empty($lines) ? $html : implode("\n", $lines) . $html;
+        return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
     /**
@@ -2332,7 +2332,7 @@ JS;
 
         $html = parent::renderBodyBeginHtml();
 
-        return empty($lines) ? $html : implode("\n", $lines) . $html;
+        return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
     /**
@@ -2348,7 +2348,7 @@ JS;
             $lines[] = implode("\n", $this->_html[self::POS_END]);
         }
 
-        if (!empty($this->_icons)) {
+        if ($this->_icons !== []) {
             $icons = [];
             foreach (array_keys($this->_icons) as $icon) {
                 $icons[$icon] = Cp::iconSvg($icon);
@@ -2362,7 +2362,7 @@ JS;
 
         $html = parent::renderBodyEndHtml($ajaxMode);
 
-        return empty($lines) ? $html : implode("\n", $lines) . $html;
+        return $lines === [] ? $html : implode("\n", $lines) . $html;
     }
 
     /**
@@ -2581,7 +2581,7 @@ JS;
      */
     private function _setJsProperty(string $property, array $names): void
     {
-        if (empty($names)) {
+        if ($names === []) {
             return;
         }
 
