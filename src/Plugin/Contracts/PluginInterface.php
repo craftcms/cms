@@ -42,6 +42,8 @@ interface PluginInterface
      *
      * Craft detects the plugin’s pending migrations from its migration files, so plugins don’t need to change this.
      * Raising it still makes Craft run the plugin’s update.
+     *
+     * @deprecated in 6.0.0. Craft detects pending migrations from the plugin’s migration files.
      */
     public string $schemaVersion { get; set; }
 
