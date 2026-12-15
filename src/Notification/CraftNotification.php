@@ -86,10 +86,16 @@ class CraftNotification extends Notification
             || in_array($channel, app(Notifications::class)->channels($this->notificationType), true);
     }
 
-    /** Returns the email sent to recipients through the Email channel, from the `cp_notification` system message. */
+    /**
+     * Returns the email sent to recipients through the Email channel, from the `cp_notification` system message, with its
+     * first button, or a “View” button for its URL.
+     */
     public function toMail(CraftUser $notifiable): SystemMessageMailable
     {
         $url = $this->resolve($this->url, $notifiable);
+        $link = $url !== null ? Url::url($url) : null;
+        // The first button, as the notification’s main action, or a “View” button for its URL
+        $button = $this->resolveButtons($notifiable)[0] ?? null;
 
         return app(SystemMessages::class)->mailable(
             key: 'cp_notification',
@@ -98,7 +104,13 @@ class CraftNotification extends Notification
                 // Titles and messages can be translation keys, which the control panel translates when it shows them
                 'title' => t($this->resolve($this->title, $notifiable) ?? ($this->notificationType !== null ? $this->notificationType::label() : '')),
                 'message' => t($this->resolve($this->message, $notifiable)),
-                'link' => $url !== null ? Template::raw(Url::url($url)) : null,
+                'link' => $link !== null ? Template::raw($link) : null,
+                // The mail templates show it after the message, so it isn’t part of the editable body
+                'button' => match (true) {
+                    $button instanceof NotificationButtonData => ['label' => t($button->label), 'url' => Url::url($button->url)],
+                    $link !== null => ['label' => t('View'), 'url' => $link],
+                    default => null,
+                },
             ],
         );
     }

@@ -14,9 +14,11 @@ use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserGroups;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
+use Throwable;
 
 use function CraftCms\Cms\t;
 
@@ -43,9 +45,13 @@ readonly class Notifications
      * Notifications::send(new OrderAssigned($order), $user);
      * ```
      *
+     * A site-wide notification is delivered to each recipient channel and each destination independently so a failing
+     * channel (such as an unavailable mail server) does not block the rest. Each delivery failure is reported.
+     *
      * @param  mixed  $notifiables  A notifiable or a list of them, such as users. Required unless the notification’s
      *                              type is site-wide.
-     * @return bool Whether the notification was sent to anyone
+     * @return bool Whether the notification was sent to anyone. For site-wide types, whether it reached anyone through
+     *              at least one channel.
      */
     public function send(CraftNotification $notification, mixed $notifiables = null): bool
     {
@@ -76,21 +82,51 @@ readonly class Notifications
         }
 
         $recipients = $this->recipients($type);
-        $destinations = $this->settings()->destinations($type);
 
-        if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, $notification);
-        }
+        $delivered = false;
+        // $send returns false when it had nothing to send to
+        $deliver = function (callable $send) use (&$delivered): void {
+            try {
+                if ($send() !== false) {
+                    $delivered = true;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        };
 
-        if ($destinations !== []) {
-            $message = $notification->toNotificationMessage();
-
-            foreach ($destinations as $handle) {
-                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type));
+        if ($recipients->isNotEmpty() && $this->channels($type) !== []) {
+            if ($notification instanceof ShouldQueue) {
+                // Queued deliveries fail later, in their own jobs
+                $deliver(fn () => Notification::send($recipients, $notification));
+            } else {
+                foreach ($recipients as $recipient) {
+                    // The notification can choose each recipient’s channels, as Laravel lets it when it sends to all of them
+                    foreach ($notification->via($recipient) as $channel) {
+                        $deliver(fn () => Notification::sendNow($recipient, $notification, [$channel]));
+                    }
+                }
             }
         }
 
-        return $recipients->isNotEmpty() || $destinations !== [];
+        $message = null;
+
+        foreach ($this->settings()->destinations($type) as $handle) {
+            $deliver(function () use ($notification, $type, $handle, &$message): bool {
+                // Skip destinations whose channel type is no longer registered (such as from an uninstalled plugin),
+                // and isolate initialization errors so one broken destination does not block other deliveries
+                if ($this->destination($handle) === null) {
+                    return false;
+                }
+
+                $message ??= $notification->toNotificationMessage();
+                Notification::send(new DestinationNotifiable, new DestinationNotification($message, $handle, notificationType: $type));
+
+                return true;
+            });
+        }
+
+        return $delivered;
     }
 
     /**

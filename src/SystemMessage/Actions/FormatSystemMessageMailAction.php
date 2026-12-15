@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\SystemMessage\Actions;
 
 use CraftCms\Cms\Email\Data\MailSettings;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\SystemMessage\Data\FormattedSystemMessageMail;
 use CraftCms\Cms\SystemMessage\Data\RenderedSystemMessage;
 use CraftCms\Cms\SystemMessage\SystemMessageRenderContext;
@@ -38,6 +39,13 @@ readonly class FormatSystemMessageMailAction
                 htmlBody: $message->htmlBody,
                 viewData: $viewData,
             );
+        }
+
+        // Custom templates render the HTML body without the default template's button, so the body ends with it as a link
+        $button = $message->variables['button'] ?? null;
+
+        if (is_array($button) && isset($button['label'], $button['url'])) {
+            $viewData['htmlBody'] .= Html::tag('p', Html::a(Html::encode((string) $button['label']), (string) $button['url']));
         }
 
         $htmlBody = $this->renderContext->run(

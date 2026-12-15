@@ -16,7 +16,9 @@ use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\PHP;
+use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\Translation\Locale;
+use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utility;
 use Illuminate\Support\Facades\DB;
 use OutOfBoundsException;
@@ -59,6 +61,8 @@ class SystemReport extends Utility
 
         return template('_components/utilities/SystemReport', [
             'appInfo' => self::appInfo(),
+            'healthSummary' => Health::summary(),
+            'healthUrl' => app(Utilities::class)->checkAuthorization(Health::class) ? Url::cpUrl('utilities/'.Health::id()) : null,
             'scheduler' => self::schedulerInfo(),
             'plugins' => app(Plugins::class)->getAllPlugins(),
             'aliases' => $aliases,

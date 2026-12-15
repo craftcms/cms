@@ -2,20 +2,29 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Notification\ChannelTypes;
+use CraftCms\Cms\Notification\ChannelTypes\EmailAddressesChannelType;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\CraftNotification;
+use CraftCms\Cms\Notification\DestinationNotifiable;
+use CraftCms\Cms\Notification\DestinationNotification;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
+use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Notification;
 
 class NotificationsTestPersonalType extends NotificationType
@@ -59,6 +68,23 @@ class NotificationsTestSiteWideType extends NotificationType implements SiteWide
     public static function defaultRecipients(): Collection
     {
         return User::find()->id(self::$defaultRecipientIds)->collect()->whereInstanceOf(User::class)->values();
+    }
+}
+
+class BrokenChannelType extends EmailAddressesChannelType
+{
+    public function __construct(array|object $config = [])
+    {
+        if ($config !== []) {
+            throw new RuntimeException('Missing credentials');
+        }
+
+        parent::__construct($config);
+    }
+
+    public function handle(): string
+    {
+        return 'broken';
     }
 }
 
@@ -127,6 +153,78 @@ it('falls back to default recipients when every chosen group was deleted', funct
 
     Notification::assertSentTo($this->defaultRecipient, CraftNotification::class);
     Notification::assertNotSentTo($this->groupMember, CraftNotification::class);
+});
+
+it('reports site-wide notifications with no channels or destinations as not sent', function () {
+    notificationSettings(['test:siteWide' => ['channels' => []]]);
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
+it('sends site-wide notifications only through the channels the notification chooses for each recipient', function () {
+    notificationSettings(['test:siteWide' => ['channels' => ['cp', 'email'], 'recipients' => [Settings::ADMINS]]]);
+    $notification = new class('Something happened.') extends CraftNotification
+    {
+        public function via(CraftUser $notifiable): array
+        {
+            return [DatabaseChannel::class];
+        }
+    };
+
+    app(Notifications::class)->send($notification->notificationType(NotificationsTestSiteWideType::class));
+
+    Notification::assertSentTo($this->admin, $notification::class, fn (CraftNotification $sent, array $channels): bool => $channels === [DatabaseChannel::class]);
+    Notification::assertNotSentTo($this->admin, $notification::class, fn (CraftNotification $sent, array $channels): bool => in_array(MailChannel::class, $channels, true));
+});
+
+it('reports queued site-wide notifications with no channels or destinations as not sent', function () {
+    notificationSettings(['test:siteWide' => ['channels' => []]]);
+    $notification = new class('Something happened.') extends CraftNotification implements ShouldQueue {};
+
+    expect(app(Notifications::class)->send($notification->notificationType(NotificationsTestSiteWideType::class)))->toBeFalse();
+});
+
+it('sends site-wide notifications to the other recipients and destinations when a destination’s channel type can’t be made', function () {
+    Exceptions::fake();
+    app(ChannelTypes::class)->register(BrokenChannelType::class);
+    app()->instance(Settings::class, new Settings([
+        'types' => ['test:siteWide' => ['channels' => ['broken', 'cp', 'ops'], 'recipients' => [Settings::ADMINS]]],
+        'channels' => [
+            'broken' => ['name' => 'Broken', 'type' => 'broken', 'settings' => ['addresses' => 'ops@example.com']],
+            'ops' => ['name' => 'Ops', 'type' => 'emailAddresses', 'settings' => ['addresses' => 'ops@example.com']],
+        ],
+    ]));
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue();
+    Notification::assertSentTo($this->admin, CraftNotification::class);
+    Notification::assertSentTo(new DestinationNotifiable, DestinationNotification::class, fn (DestinationNotification $notification): bool => $notification->channelHandle === 'ops');
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Missing credentials');
+});
+
+it('reports site-wide notifications whose only destination has an unavailable channel type as not sent', function () {
+    app()->instance(Settings::class, new Settings([
+        'types' => ['test:siteWide' => ['channels' => ['ops']]],
+        'channels' => ['ops' => ['name' => 'Ops', 'type' => 'uninstalled-plugin-type', 'settings' => []]],
+    ]));
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeFalse();
+});
+
+it('sends site-wide notifications through the channels that work when another one fails', function () {
+    Notification::swap(new ChannelManager(app()));
+    Exceptions::fake();
+    app()->bind(MailChannel::class, fn () => new class
+    {
+        public function send(mixed $notifiable, mixed $notification): never
+        {
+            throw new RuntimeException('SMTP is down');
+        }
+    });
+    notificationSettings(['test:siteWide' => ['channels' => ['email', 'cp'], 'recipients' => [Settings::ADMINS]]]);
+
+    expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue()
+        ->and(UserModel::query()->findOrFail($this->admin->id)->notifications()->count())->toBe(1);
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'SMTP is down');
 });
 
 it('doesn’t send site-wide notifications of disabled types', function () {
@@ -219,13 +317,53 @@ it('rejects recipients for types that choose their own', function () {
 
 it('emails notifications with the control panel notification system message', function () {
     $notifiable = UserModel::query()->findOrFail($this->admin->id);
-    $message = new CraftNotification('Something is wrong.')
+    $mail = new CraftNotification('Something is wrong.')
         ->title('Problem')
         ->url('https://example.com/fix')
-        ->toMail($notifiable)
-        ->renderedMessage();
+        ->toMail($notifiable);
+    $message = $mail->renderedMessage();
+    $html = $mail->render();
+    $mail->build();
+    // The text template has CRLF line endings on Windows checkouts
+    $text = str_replace("\r\n", "\n", view($mail->textView, $mail->buildViewData())->render());
 
     expect($message->subject)->toBe('Problem')
-        ->and($message->textBody)->toContain('Something is wrong.')
-        ->and($message->textBody)->toContain('https://example.com/fix');
+        ->and($message->htmlBody)->toContain('<h1>Problem</h1>')
+        ->and($html)->toContain('Something is wrong.')
+        ->and($html)->toMatch('/<a href="https:\/\/example\.com\/fix" class="button button-primary"[^>]*>View<\/a>/')
+        ->and($text)->toContain("Something is wrong.\n\nView: https://example.com/fix");
+});
+
+it('emails a notification’s first button in place of a View button', function () {
+    $mail = new CraftNotification('Something is wrong.')
+        ->title('Problem')
+        ->url('https://example.com/problem')
+        ->buttons([
+            new NotificationButtonData('Fix it', 'https://example.com/fix'),
+            new NotificationButtonData('Read more', 'https://example.com/docs'),
+        ])
+        ->toMail(UserModel::query()->findOrFail($this->admin->id));
+
+    expect($mail->render())
+        ->toMatch('/<a href="https:\/\/example\.com\/fix" class="button button-primary"[^>]*>Fix it<\/a>/')
+        ->not->toContain('>View</a>')
+        ->not->toContain('Read more');
+});
+
+it('translates the email’s button label', function () {
+    $html = new CraftNotification('Something is wrong.')
+        ->buttons([new NotificationButtonData('cp_notification_heading', 'https://example.com/fix')])
+        ->toMail(UserModel::query()->findOrFail($this->admin->id))
+        ->render();
+
+    expect($html)->toContain('>When a notification is sent by email:</a>');
+});
+
+it('emails notifications without a URL without a button', function () {
+    $html = new CraftNotification('Something is wrong.')
+        ->title('Problem')
+        ->toMail(UserModel::query()->findOrFail($this->admin->id))
+        ->render();
+
+    expect($html)->toContain('Something is wrong.')->not->toContain('button-primary');
 });

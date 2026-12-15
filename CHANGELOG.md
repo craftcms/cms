@@ -17,8 +17,10 @@
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Added Settings → Notifications, where administrators turn notifications on or off and choose the channels and recipients each one is sent to. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
 - Added Settings → Notifications → Channels, where administrators add destination channels, such as email addresses, and send them a test notification. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
+- Added the Health utility to display scheduled health check results, run checks on demand, and notify administrators about critical updates or debug mode in production. ([#21278](https://github.com/craftcms/cms/pull/21278))
 - Added the `notifications` and `notification-channels` MCP configuration types. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - Plugins can now register notification types with `CraftCms\Cms\Notification\NotificationTypes`, and channel types with `CraftCms\Cms\Notification\ChannelTypes`. ([#21145](https://github.com/craftcms/cms/pull/21145), [#21243](https://github.com/craftcms/cms/pull/21243))
+- Plugins can now register scheduled health checks with `CraftCms\Cms\Health\HealthCheckTypes`, with optional failure notifications and action buttons. ([#21278](https://github.com/craftcms/cms/pull/21278))
 - Added `CraftCms\Cms\Notification\ChannelTypes::extend()`, for using Laravel notification channel packages as channel types. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - Added `CraftCms\Cms\Notification\CraftNotification`. ([#21243](https://github.com/craftcms/cms/pull/21243))
 - Added `CraftCms\Cms\Support\Facades\Notifications`. ([#21243](https://github.com/craftcms/cms/pull/21243))
@@ -92,6 +94,7 @@
 - Fixed a bug where saving an element as a new one didn’t report the new draft’s creator. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where the Yii2 adapter logged a deprecation warning for the `cpTrigger` config setting on every request. ([#21733](https://github.com/craftcms/cms/pull/21733))
 - Fixed a bug where volume names with `&`, `<`, `>`, or quotes were shown HTML-encoded in the Assets index’s folder breadcrumbs and upload notifications. ([#21159](https://github.com/craftcms/cms/pull/21159))
+- Fixed a bug where links at the end of control panel notifications weren’t links. ([#21278](https://github.com/craftcms/cms/pull/21278))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

@@ -96,8 +96,16 @@ class CpNotificationList extends LitElement {
       z-index: 2;
     }
 
-    .notification-message p {
+    .notification-message :is(p, ul, ol) {
       margin: 0;
+    }
+
+    .notification-message > * + * {
+      margin-block-start: var(--c-spacing-xs);
+    }
+
+    .notification-message :is(ul, ol) {
+      padding-inline-start: 1.25em;
     }
 
     .notification-meta {

@@ -33,6 +33,7 @@ describe('with the workbench content', function () {
         'release' => [fn () => 'releases/'.Release::query()->value('id'), 'Spring launch'],
         'new ai skill' => ['ai-skills/new', 'New Skill'],
         'ai skill' => [fn () => 'ai-skills/'.AgentSkill::query()->value('id'), 'Edit Skill'],
+        'health' => ['utilities/health', 'Health'],
         'system report' => ['utilities/system-report', 'System Report'],
         'project config' => ['utilities/project-config', 'Project Config'],
         'caches' => ['utilities/clear-caches', 'Caches'],

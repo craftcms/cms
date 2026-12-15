@@ -67,6 +67,24 @@ it('renders system messages through the configured site template and preserves t
         ->and(trim($plainText))->toBe($renderedMessage->textBody);
 });
 
+it('adds a system message’s button to the HTML body in custom templates', function () {
+    Aliases::set('@templates', dirname(__DIR__, 2).'/Support/templates');
+    ProjectConfig::set('email', array_merge(
+        ProjectConfig::get('email') ?? [],
+        ['template' => 'mail/custom-system-message.twig'],
+    ));
+
+    $html = app(SystemMessages::class)
+        ->mailable('cp_notification', User::find()->admin()->one(), [
+            'title' => 'Problem',
+            'message' => 'Something is wrong.',
+            'button' => ['label' => 'Fix <it>', 'url' => 'https://example.test/fix'],
+        ])
+        ->render();
+
+    expect($html)->toContain('<p><a href="https://example.test/fix">Fix &lt;it&gt;</a></p></div>');
+});
+
 it('renders system messages through a site-specific template override', function () {
     $site = Sites::getPrimarySite();
 

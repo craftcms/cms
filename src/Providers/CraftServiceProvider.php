@@ -18,6 +18,7 @@ use CraftCms\Cms\Entry\EntryServiceProvider;
 use CraftCms\Cms\Field\FieldsServiceProvider;
 use CraftCms\Cms\FieldLayout\FieldLayoutServiceProvider;
 use CraftCms\Cms\Gql\GqlServiceProvider;
+use CraftCms\Cms\Health\HealthServiceProvider;
 use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Notification\NotificationServiceProvider;
 use CraftCms\Cms\Plugin\PluginServiceProvider;
@@ -60,6 +61,7 @@ class CraftServiceProvider extends AggregateServiceProvider
         McpServiceProvider::class,
         AiServiceProvider::class,
         NotificationServiceProvider::class,
+        HealthServiceProvider::class,
         AppServiceProvider::class,
         ConsoleServiceProvider::class,
         ElementServiceProvider::class,
