@@ -289,7 +289,7 @@ it('preserves user identity during uniqueness validation and enforces restricted
 });
 
 it('only lets admins change another admin’s email', function (string $tool, bool $editorIsAdmin, bool $targetIsAdmin, bool $expectAllowed): void {
-    $editor = User::factory()->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'])
+    $editor = User::factory()->withPermissions(['accessCp', 'accessMcp', 'viewUsers', 'editUsers', 'administrateUsers'])
         ->create(['admin' => $editorIsAdmin]);
     $target = User::factory()->create(['admin' => $targetIsAdmin]);
     $originalEmail = $target->email;
