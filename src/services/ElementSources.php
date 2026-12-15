@@ -271,7 +271,8 @@ class ElementSources extends Component
             if ($source['disabled'] ?? false) {
                 return false;
             }
-            return (bool) $this->_showCustomSource($source);
+
+            return $this->_showCustomSource($source);
         }));
 
         return array_keys($pages);

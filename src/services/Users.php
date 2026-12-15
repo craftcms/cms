@@ -1597,6 +1597,7 @@ class Users extends Component
         if (!$suspender->admin && $suspendee->admin) {
             return false;
         }
+
         return !$suspendee->getHasSsoIdentity();
     }
 

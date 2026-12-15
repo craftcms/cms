@@ -1084,6 +1084,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         if (!preg_match('/^\/([^\r\n]+)\/([imsxADSUXJun]*)$/', $str, $match)) {
             return false;
         }
+
         // make sure there's no unescaped slashes within it
         return !preg_match('/(?<!\\\)\//', $match[1]);
     }

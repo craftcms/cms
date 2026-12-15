@@ -1365,7 +1365,11 @@ class UsersController extends Controller
         $timeZoneAbbr = $timeZone ? DateTimeHelper::timeZoneAbbreviation(App::parseEnv($timeZone)) : 'UTC';
 
         $response->action('users/save-preferences');
-        $response->contentTemplate('users/_preferences', ['userLanguage' => $userLanguage, 'userLocale' => $userLocale, 'timeZoneAbbr' => $timeZoneAbbr]);
+        $response->contentTemplate('users/_preferences', [
+            'userLanguage' => $userLanguage,
+            'userLocale' => $userLocale,
+            'timeZoneAbbr' => $timeZoneAbbr,
+        ]);
 
         return $response;
     }

@@ -90,7 +90,8 @@ class GraphqlController extends Controller
                 $this->allowAnonymous = self::ALLOW_ANONYMOUS_NEVER;
             }
         }
-        return (bool) parent::beforeAction($action);
+
+        return (bool)parent::beforeAction($action);
     }
 
     /**
@@ -683,7 +684,11 @@ class GraphqlController extends Controller
         $token = $gqlService->getPublicToken();
         $title = Craft::t('app', 'Edit the public GraphQL schema');
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', ['schema' => $schema, 'token' => $token, 'title' => $title]);
+        return $this->renderTemplate('graphql/schemas/_edit.twig', [
+            'schema' => $schema,
+            'token' => $token,
+            'title' => $title,
+        ]);
     }
 
     /**

@@ -436,8 +436,10 @@ class Application extends \yii\web\Application
         // Only load the debug toolbar if it's enabled for the user, or Dev Mode is enabled and the request wants it
         $user = $this->getUser()->getIdentity();
         $pref = $request->getIsCpRequest() ? 'enableDebugToolbarForCp' : 'enableDebugToolbarForSite';
-        if (!($user && $user->admin && $user->getPreference($pref)) &&
-            !(App::devMode() && $request->getHeaders()->get('X-Debug') === 'enable')) {
+        if (
+            !($user && $user->admin && $user->getPreference($pref)) &&
+            !(App::devMode() && $request->getHeaders()->get('X-Debug') === 'enable')
+        ) {
             return;
         }
 

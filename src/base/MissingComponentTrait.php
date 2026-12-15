@@ -125,6 +125,15 @@ trait MissingComponentTrait
             }
         }
 
-        return Craft::$app->getView()->renderTemplate('_special/missing-component.twig', ['error' => $error, 'showPlugin' => $showPlugin, 'isComposerInstalled' => $isComposerInstalled, 'isInstalled' => $isInstalled, 'name' => $name, 'handle' => $handle, 'iconUrl' => $iconUrl, 'iconSvg' => $iconSvg]);
+        return Craft::$app->getView()->renderTemplate('_special/missing-component.twig', [
+            'error' => $error,
+            'showPlugin' => $showPlugin,
+            'isComposerInstalled' => $isComposerInstalled,
+            'isInstalled' => $isInstalled,
+            'name' => $name,
+            'handle' => $handle,
+            'iconUrl' => $iconUrl,
+            'iconSvg' => $iconSvg,
+        ]);
     }
 }

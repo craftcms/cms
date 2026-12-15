@@ -700,7 +700,7 @@ class FieldLayout extends Model
             $layoutElement instanceof BaseUiElement &&
             $filter($layoutElement)
         ));
-        return (bool) $element;
+        return (bool)$element;
     }
 
     /**
