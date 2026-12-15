@@ -24,8 +24,8 @@ class OAuthRegistrationCest
     private OAuthConfig $config;
     private int|false $registrationRateLimit;
     private int $registrationRateLimitDuration;
-    private ?string $privateKey;
-    private ?string $publicKey;
+    private ?string $privateKey = null;
+    private ?string $publicKey = null;
 
     public function _before(FunctionalTester $I): void
     {
