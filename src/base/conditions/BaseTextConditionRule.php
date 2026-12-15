@@ -59,8 +59,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns the operators that should be allowed for this rule.
-     *
-     * @return array
      */
     protected function operators(): array
     {
@@ -79,8 +77,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns the input type that should be used.
-     *
-     * @return string
      */
     protected function inputType(): string
     {
@@ -109,7 +105,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns the input options that should be used.
      *
-     * @return array
      * @since 4.3.0
      */
     protected function inputOptions(): array
@@ -126,7 +121,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
             return [...$defaults, ...[
                 'values' => $values,
-                'options' => array_map(fn($v) => ['value' => $v, 'label' => $v], $values),
+                'options' => array_map(fn($v): array => ['value' => $v, 'label' => $v], $values),
                 'multi' => true,
                 'allowEmptyOption' => true,
                 'selectizeOptions' => [
@@ -159,8 +154,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
 
     /**
      * Returns the rule’s value, prepped for [[Db::parseParam()]] based on the selected operator.
-     *
-     * @return array|string|null
      */
     protected function paramValue(): string|array|null
     {
@@ -196,8 +189,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns whether the condition rule matches the given value.
      *
-     * @param mixed $value
-     * @return bool
      */
     protected function matchValue(mixed $value): bool
     {
@@ -231,8 +222,6 @@ abstract class BaseTextConditionRule extends BaseConditionRule
     /**
      * Returns whether the given value should be considered empty.
      *
-     * @param mixed $value
-     * @return bool
      * @since 5.6.11
      */
     protected function isEmpty(mixed $value): bool

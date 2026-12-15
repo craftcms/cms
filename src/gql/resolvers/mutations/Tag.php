@@ -31,12 +31,8 @@ class Tag extends ElementMutationResolver
     /**
      * Save a tag using the passed arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return TagElement
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function saveTag(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): TagElement
     {
@@ -74,12 +70,8 @@ class Tag extends ElementMutationResolver
     /**
      * Delete a tag identified by the arguments.
      *
-     * @param mixed $source
-     * @param array $arguments
-     * @param mixed $context
-     * @param ResolveInfo $resolveInfo
-     * @return bool
      * @throws Throwable if reasons.
+     * @param array<string, mixed> $arguments
      */
     public function deleteTag(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): bool
     {

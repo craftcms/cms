@@ -294,7 +294,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
         ];
 
-        if (!empty($singleSectionIds)) {
+        if ($singleSectionIds !== []) {
             $sources[] = [
                 'key' => 'singles',
                 'label' => Craft::t('app', 'Singles'),
@@ -327,7 +327,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                             'type' => $type,
                             'handle' => $section->handle,
                             'section-id' => $section->id,
-                            'entry-type-ids' => array_map(fn(EntryType $entryType) => $entryType->id, $section->getEntryTypes()),
+                            'entry-type-ids' => array_map(fn(EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes()),
                         ],
                         'criteria' => [
                             'sectionId' => $section->id,
@@ -335,7 +335,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                         ],
                     ];
 
-                    if ($type == Section::TYPE_STRUCTURE) {
+                    if ($type === Section::TYPE_STRUCTURE) {
                         $source['defaultSort'] = ['structure', 'asc'];
                         $source['structureId'] = $section->structureId;
                         $source['structureEditable'] = $user && $user->can("saveEntries:$section->uid");
@@ -364,7 +364,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         /** @var SectionConditionRule|null $sectionRule */
         $sectionRule = ArrayHelper::firstWhere(
             $config['condition']['conditionRules'],
-            fn(array $rule) => $rule['class'] === SectionConditionRule::class,
+            fn(array $rule): bool => $rule['class'] === SectionConditionRule::class,
         );
         $sectionOptions = $sectionRule['values'] ?? null;
 
@@ -379,7 +379,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         /** @var TypeConditionRule|null $entryTypeRule */
         $entryTypeRule = ArrayHelper::firstWhere(
             $config['condition']['conditionRules'],
-            fn(array $rule) => $rule['class'] === TypeConditionRule::class,
+            fn(array $rule): bool => $rule['class'] === TypeConditionRule::class,
         );
         $entryTypeOptions = $entryTypeRule['values'] ?? null;
 
@@ -410,14 +410,14 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
         if (isset($sections)) {
             $entryTypes = array_values(array_unique(array_merge(
-                ...array_map(fn(Section $section) => $section->getEntryTypes(), $sections),
+                ...array_map(fn(Section $section): array => $section->getEntryTypes(), $sections),
             )));
         } else {
             // get all entry types, including those which may only be used by Matrix fields
             $entryTypes = Craft::$app->getEntries()->getAllEntryTypes();
         }
 
-        return array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes);
+        return array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
     }
 
     /**
@@ -539,7 +539,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 str_starts_with($source, 'custom:') &&
                 Craft::$app->getIsMultiSite() &&
                 Collection::make(Craft::$app->getEntries()->getEditableSections())
-                    ->contains(fn(Section $section) => $section->propagationMethod === PropagationMethod::Custom)
+                    ->contains(fn(Section $section): bool => $section->propagationMethod === PropagationMethod::Custom)
             )
         ) {
             $actions[] = DeleteForSite::class;
@@ -581,12 +581,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             'uri' => Craft::t('app', 'URI'),
             [
                 'label' => Craft::t('app', 'Section'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
                     $sectionIds = Collection::make(Craft::$app->getEntries()->getAllSections())
-                        ->sort(fn(Section $a, Section $b) => $dir === SORT_ASC
+                        ->sort(fn(Section $a, Section $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn(Section $section) => $section->id)
+                        ->map(fn(Section $section): ?int => $section->id)
                         ->all();
                     return new FixedOrderExpression('entries.sectionId', $sectionIds, $db);
                 },
@@ -594,12 +594,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             [
                 'label' => Craft::t('app', 'Entry Type'),
-                'orderBy' => function(int $dir, Connection $db) {
+                'orderBy' => function(int $dir, Connection $db): FixedOrderExpression {
                     $entryTypeIds = Collection::make(Craft::$app->getEntries()->getAllEntryTypes())
-                        ->sort(fn(EntryType $a, EntryType $b) => $dir === SORT_ASC
+                        ->sort(fn(EntryType $a, EntryType $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
-                        ->map(fn(EntryType $type) => $type->id)
+                        ->map(fn(EntryType $type): ?int => $type->id)
                         ->all();
                     return new FixedOrderExpression('entries.typeId', $entryTypeIds, $db);
                 },
@@ -607,19 +607,17 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             [
                 'label' => Craft::t('app', 'Post Date'),
-                'orderBy' => function(int $dir) {
+                'orderBy' => function(int $dir): Expression {
                     if ($dir === SORT_ASC) {
                         if (Craft::$app->getDb()->getIsMysql()) {
                             return new Expression('[[postDate]] IS NOT NULL DESC, [[postDate]] ASC');
-                        } else {
-                            return new Expression('[[postDate]] ASC NULLS LAST');
                         }
+                        return new Expression('[[postDate]] ASC NULLS LAST');
                     }
                     if (Craft::$app->getDb()->getIsMysql()) {
                         return new Expression('[[postDate]] IS NULL DESC, [[postDate]] DESC');
-                    } else {
-                        return new Expression('[[postDate]] DESC NULLS FIRST');
                     }
+                    return new Expression('[[postDate]] DESC NULLS FIRST');
                 },
                 'attribute' => 'postDate',
                 'defaultDir' => 'desc',
@@ -708,7 +706,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             'authors' => [
                 'label' => Craft::t('app', 'Authors'),
-                'placeholder' => fn() => $currentUser ? Cp::elementChipHtml($currentUser) : '',
+                'placeholder' => fn(): string => $currentUser ? Cp::elementChipHtml($currentUser) : '',
             ],
             'parent' => [
                 'label' => Craft::t('app', 'Parent'),
@@ -720,11 +718,11 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             'postDate' => [
                 'label' => Craft::t('app', 'Post Date'),
-                'placeholder' => fn() => (new \DateTime())->sub(new \DateInterval('P15D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->sub(new \DateInterval('P15D')),
             ],
             'expiryDate' => [
                 'label' => Craft::t('app', 'Expiry Date'),
-                'placeholder' => fn() => (new \DateTime())->add(new \DateInterval('P15D')),
+                'placeholder' => fn(): DateTime => (new \DateTime())->add(new \DateInterval('P15D')),
             ],
             'revisionNotes' => [
                 'label' => Craft::t('app', 'Revision Notes'),
@@ -732,7 +730,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
             'revisionCreator' => [
                 'label' => Craft::t('app', 'Last Edited By'),
-                'placeholder' => fn() => $currentUser ? Cp::elementChipHtml($currentUser) : '',
+                'placeholder' => fn(): string => $currentUser ? Cp::elementChipHtml($currentUser) : '',
             ],
             'drafts' => [
                 'label' => Craft::t('app', 'Drafts'),
@@ -765,13 +763,14 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * @inheritdoc
+     * @param \craft\base\ElementInterface[] $sourceElements
      */
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         switch ($handle) {
             case 'author':
             case 'authors':
-                $entryIds = array_map(fn(ElementInterface $entry) => $entry->id, $sourceElements);
+                $entryIds = array_map(fn(ElementInterface $entry): ?int => $entry->id, $sourceElements);
                 $map = (new Query())
                     ->select([
                         'source' => 'entryId',
@@ -833,13 +832,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
-        switch ($attribute) {
-            case 'authors':
-                $elementQuery->andWith(['authors', ['status' => null]]);
-                break;
-            default:
-                parent::prepElementQueryForTableAttribute($elementQuery, $attribute);
-        }
+        match ($attribute) {
+            'authors' => $elementQuery->andWith(['authors', ['status' => null]]),
+            default => parent::prepElementQueryForTableAttribute($elementQuery, $attribute),
+        };
     }
 
     /**
@@ -947,9 +943,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     private ?int $_typeId = null;
 
-    /**
-     * @var int|null
-     */
     private ?int $_oldTypeId = null;
 
     /**
@@ -1030,12 +1023,12 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         $rules[] = [
             ['sectionId'],
             'required',
-            'when' => fn() => !isset($this->fieldId),
+            'when' => fn(): bool => !isset($this->fieldId),
         ];
         $rules[] = [['typeId'], 'required'];
         $rules[] = [
             ['typeId'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 if (!$this->isEntryTypeAllowed()) {
                     if (isset($this->sectionId)) {
                         $this->addError($attribute, Craft::t('app', '{type} entries are no longer allowed in this section. Please choose a different entry type.', [
@@ -1049,10 +1042,10 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 }
             },
             'skipOnEmpty' => false,
-            'when' => fn() => $this->getIsCanonical(),
+            'when' => fn(): bool => $this->getIsCanonical(),
             'on' => self::SCENARIO_LIVE,
         ];
-        $rules[] = [['fieldId'], function(string $attribute) {
+        $rules[] = [['fieldId'], function(string $attribute): void {
             if (isset($this->sectionId)) {
                 $this->addError($attribute, Craft::t('app', '`sectionId` and `fieldId` cannot both be set on an entry.'));
             }
@@ -1064,7 +1057,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             DateCompareValidator::class,
             'operator' => '<',
             'compareAttribute' => 'expiryDate',
-            'when' => fn() => $this->postDate && $this->expiryDate,
+            'when' => fn(): bool => $this->postDate && $this->expiryDate,
             'on' => self::SCENARIO_LIVE,
         ];
         if ($section && $section->type !== Section::TYPE_SINGLE && $section->maxAuthors !== 0) {
@@ -1078,7 +1071,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         }
         $rules[] = [
             ['typeId'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 $typeId = $this->getTypeId();
                 foreach ($this->getAvailableEntryTypes() as $entryType) {
                     if ($entryType->id === $typeId) {
@@ -1093,7 +1086,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         ];
         $rules[] = [
             ['authorIds'],
-            function(string $attribute) {
+            function(string $attribute): void {
                 $authors = $this->getAuthors();
                 $section = $this->getSection();
                 if (count($authors) > $section->maxAuthors) {
@@ -1113,7 +1106,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     }
                 }
             },
-            'when' => function() {
+            'when' => function(): bool {
                 $section = $this->getSection();
                 return (
                     $section &&
@@ -1391,28 +1384,28 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             // Filter out any sections that aren’t enabled for this site
             $requestedSite = Cp::requestedSite();
             if ($requestedSite) {
-                $sections = $sections->filter(fn(Section $s) => in_array($requestedSite->id, $s->getSiteIds()));
+                $sections = $sections->filter(fn(Section $s): bool => in_array($requestedSite->id, $s->getSiteIds()));
             }
 
             // Filter out any sections that don’t have an enabled source / don’t belong in this page
             $sources = $elementSourcesService->getSources(Entry::class, page: $page);
             $sourceKeys = array_flip(array_filter(array_map(fn(array $source) => $source['key'] ?? null, $sources)));
-            $sections = $sections->filter(function(Section $s) use ($sourceKeys) {
+            $sections = $sections->filter(function(Section $s) use ($sourceKeys): bool {
                 $key = $s->type === Section::TYPE_SINGLE ? 'singles' : "section:$s->uid";
                 return isset($sourceKeys[$key]);
             });
 
             /** @var Collection $sectionOptions */
             $sectionOptions = $sections
-                ->filter(fn(Section $s) => $s->type !== Section::TYPE_SINGLE)
-                ->map(fn(Section $s) => [
+                ->filter(fn(Section $s): bool => $s->type !== Section::TYPE_SINGLE)
+                ->map(fn(Section $s): array => [
                     'label' => $s->getUiLabel(),
                     'url' => $s->getCpIndexUri(),
                     'selected' => $s->id === $section->id,
                 ]);
 
             /** @var Section|null $firstSingle */
-            $firstSingle = $sections->first(fn(Section $s) => $s->type === Section::TYPE_SINGLE);
+            $firstSingle = $sections->first(fn(Section $s): bool => $s->type === Section::TYPE_SINGLE);
             if ($firstSingle) {
                 $sectionOptions->prepend([
                     'label' => Craft::t('app', 'Singles'),
@@ -1548,7 +1541,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             return parent::previewTargets();
         }
 
-        return array_map(function($previewTarget) {
+        return array_map(function(array $previewTarget): array {
             $previewTarget['label'] = Craft::t('site', $previewTarget['label']);
             return $previewTarget;
         }, $this->getSection()->previewTargets ?? []);
@@ -1564,8 +1557,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Returns the reference string to this element.
-     *
-     * @return string|null
      */
     public function getRef(): ?string
     {
@@ -1632,6 +1623,19 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function getFieldLayout(): ?FieldLayout
     {
         try {
+            if (!isset($this->_type) && isset($this->_typeId, $this->fieldId)) {
+                $field = Craft::$app->getFields()->getFieldById($this->fieldId);
+                if ($field instanceof Matrix && $field::class === Matrix::class) {
+                    $entryType = ArrayHelper::firstWhere(
+                        $field->getEntryTypes(),
+                        fn(EntryType $entryType): bool => $entryType->id === $this->_typeId,
+                    );
+                    if ($entryType) {
+                        return $entryType->getFieldLayout();
+                    }
+                }
+            }
+
             return $this->getType()->getFieldLayout();
         } catch (InvalidConfigException) {
             // The entry type was probably deleted
@@ -1658,7 +1662,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      * {% set section = entry.section %}
      * ```
      *
-     * @return Section|null
      * @throws InvalidConfigException if [[sectionId]] is missing or invalid
      */
     #[AllowedInSandbox]
@@ -1678,7 +1681,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the entry type ID.
      *
-     * @return int
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1690,7 +1692,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Sets the entry type ID.
      *
-     * @param int $typeId
      * @since 4.0.0
      */
     public function setTypeId(int $typeId): void
@@ -1703,7 +1704,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the available entry types for the entry.
      *
-     * @param bool $triggerEvent
      * @return EntryType[]
      * @throws InvalidConfigException
      * @since 3.6.0
@@ -1714,7 +1714,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             /** @var EntryType[] $entryTypes */
             $entryTypes = array_values(array_filter(
                 $this->getField()->getFieldLayoutProviders(),
-                fn($provider) => $provider instanceof EntryType,
+                fn($provider): bool => $provider instanceof EntryType,
             ));
         } elseif (isset($this->sectionId)) {
             $entryTypes = $this->getSection()->getEntryTypes();
@@ -1748,7 +1748,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      * {% endswitch %}
      * ```
      *
-     * @return EntryType
      * @throws InvalidConfigException if [[typeId]] is invalid, or the section has no entry types
      */
     #[AllowedInSandbox]
@@ -1758,7 +1757,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             if (isset($this->_typeId)) {
                 $entryType = ArrayHelper::firstWhere(
                     $this->getAvailableEntryTypes(false),
-                    fn(EntryType $entryType) => $entryType->id === $this->_typeId,
+                    fn(EntryType $entryType): bool => $entryType->id === $this->_typeId,
                 );
                 if (!$entryType) {
                     // Maybe the section/field no longer allows this type,
@@ -1784,7 +1783,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     /**
      * Returns the entry author’s ID.
      *
-     * @return int|null
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1815,7 +1813,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function getAuthorIds(): array
     {
         if (!isset($this->_authorIds)) {
-            $this->_authorIds = array_map(fn(User $author) => $author->id, $this->getAuthors());
+            $this->_authorIds = array_map(fn(User $author): ?int => $author->id, $this->getAuthors());
         }
 
         return $this->_authorIds;
@@ -1852,7 +1850,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             $authorIds = ArrayHelper::toArray($authorIds);
         }
 
-        return array_map(fn($id) => (int)$id, $authorIds);
+        return array_map(fn($id): int => (int)$id, $authorIds);
     }
 
     /**
@@ -1866,7 +1864,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      * <p>By {{ entry.author.name }}</p>
      * ```
      *
-     * @return User|null
      * @throws InvalidConfigException if [[authorId]] is set but invalid
      */
     #[AllowedInSandbox]
@@ -1877,8 +1874,6 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
 
     /**
      * Sets the entry author.
-     *
-     * @param User|null $author
      */
     public function setAuthor(?User $author = null): void
     {
@@ -1947,7 +1942,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function setAuthors(array $authors): void
     {
         $this->_authors = $authors;
-        $this->_authorIds = array_map(fn(User $author) => $author->id, $authors);
+        $this->_authorIds = array_map(fn(User $author): ?int => $author->id, $authors);
     }
 
     /**
@@ -2332,7 +2327,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ];
 
             $view = Craft::$app->getView();
-            $view->registerJsWithVars(fn($id, $params, $isNestedEntry) => <<<JS
+            $view->registerJsWithVars(fn($id, $params, $isNestedEntry): string => <<<JS
 (() => {
   $('#' + $id).on('activate', function() {
     const params = $params;
@@ -2361,7 +2356,7 @@ JS, [
                 ];
 
                 $view = Craft::$app->getView();
-                $view->registerJsWithVars(fn($id, $params) => <<<JS
+                $view->registerJsWithVars(fn($id, $params): string => <<<JS
     (() => {
       $('#' + $id).on('activate', function() {
         new Craft.CpScreenSlideout('sections/edit-section', {params: $params});
@@ -2383,7 +2378,7 @@ JS, [
                 ];
 
                 $view = Craft::$app->getView();
-                $view->registerJsWithVars(fn($id, $params) => <<<JS
+                $view->registerJsWithVars(fn($id, $params): string => <<<JS
     (() => {
       $('#' + $id).on('activate', function() {
         new Craft.CpScreenSlideout('fields/edit-field', {params: $params});
@@ -2528,8 +2523,6 @@ JS, [
     /**
      * Returns whether the given user is authorized to move this entry to a different section.
      *
-     * @param User|null $user
-     * @return bool
      * @since 5.9.14
      */
     public function canMove(?User $user = null): bool
@@ -2589,14 +2582,14 @@ JS, [
         // get sections all editable sections without singles and without the section this entry belongs to
         // get all entry types for them
         $sections = Collection::make(Craft::$app->getEntries()->getEditableSections())
-            ->filter(fn(Section $s) => $s->type !== Section::TYPE_SINGLE && $s->id !== $this->sectionId)
-            ->map(fn(Section $s) => [
+            ->filter(fn(Section $s): bool => $s->type !== Section::TYPE_SINGLE && $s->id !== $this->sectionId)
+            ->map(fn(Section $s): array => [
                 'entryTypes' => $s->getEntryTypes(),
             ]);
 
         // get sections that use the same entry type as this entry
         $compatibleSections = $sections
-            ->filter(fn(array $s) => ArrayHelper::contains($s['entryTypes'], 'id', $entryTypeId));
+            ->filter(fn(array $s): bool => ArrayHelper::contains($s['entryTypes'], 'id', $entryTypeId));
 
         return $compatibleSections->count();
     }
@@ -2614,9 +2607,9 @@ JS, [
         $this->_applyActionBtnEntryTypeCompatibility();
 
         // Type
-        $fields['type'] = (function() use ($static) {
+        $fields['type'] = (function() use ($static): ?string {
             $entryTypes = $this->getAvailableEntryTypes();
-            if (!ArrayHelper::contains($entryTypes, fn(EntryType $entryType) => $entryType->id === $this->typeId)) {
+            if (!ArrayHelper::contains($entryTypes, fn(EntryType $entryType): bool => $entryType->id === $this->typeId)) {
                 $entryTypes[] = $this->getType();
             }
             if (count($entryTypes) <= 1 && $this->isEntryTypeAllowed($entryTypes)) {
@@ -2630,7 +2623,7 @@ JS, [
                 'id' => 'entryType',
                 'name' => 'typeId',
                 'value' => $this->getType()->id,
-                'options' => array_map(fn(EntryType $et) => [
+                'options' => array_map(fn(EntryType $et): array => [
                     'icon' => $et->icon,
                     'iconColor' => $et->color,
                     'label' => Craft::t('site', $et->name),
@@ -2649,7 +2642,7 @@ JS, [
 
         // Parent
         if ($section?->type === Section::TYPE_STRUCTURE && $section->maxLevels !== 1) {
-            $fields['parent'] = (function() use ($static, $section) {
+            $fields['parent'] = (function() use ($static, $section): string {
                 $parentQuery = self::find()
                     ->site('*')
                     ->preferSites([$this->siteId])
@@ -2694,7 +2687,7 @@ JS, [
                 $section->maxAuthors !== 0 &&
                 Craft::$app->edition !== CmsEdition::Solo
             ) {
-                $fields['authors'] = (function() use ($static, $section, $user) {
+                $fields['authors'] = (function() use ($static, $section, $user): string {
                     $authors = $this->getAuthors();
                     return Cp::elementSelectFieldHtml([
                         'status' => $this->getAttributeStatus('authorIds'),
@@ -2766,7 +2759,6 @@ JS, [
      * Checks if the "Apply Draft" and "Revert to a revision" buttons should be disabled and if so
      * applies the tooltip message.
      *
-     * @return void
      * @throws InvalidConfigException
      */
     private function _applyActionBtnEntryTypeCompatibility(): void
@@ -2821,7 +2813,7 @@ JS;
         $authorIds = $this->getAuthorIds();
 
         return (
-            empty($authorIds) ||
+            $authorIds === [] ||
             in_array($user->id, $authorIds) ||
             $user->can("changeAuthorForPeerEntries:$section->uid")
         );
@@ -2834,7 +2826,7 @@ JS;
     {
         try {
             $showStatusField = $this->getType()->showStatusField;
-        } catch (InvalidConfigException $e) {
+        } catch (InvalidConfigException) {
             $showStatusField = true;
         }
 
@@ -3018,8 +3010,6 @@ JS;
 
     /**
      * Set the default values for attributes if certain conditions are met.
-     *
-     * @return void
      */
     private function maybeSetDefaultAttributes(): void
     {
@@ -3097,8 +3087,8 @@ JS;
                 }
             }
 
-            // Capture the dirty attributes from the record
-            $dirtyAttributes = array_keys($record->getDirtyAttributes());
+            // Capture the entry attributes that changed. Every column of a new record is dirty, so none of them count.
+            $dirtyAttributes = $isNew ? [] : array_keys($record->getDirtyAttributes(['typeId', 'postDate', 'expiryDate']));
             $record->save(false);
 
             // save authors
@@ -3106,9 +3096,12 @@ JS;
                 // save & add to dirty attributes
                 $this->_saveAuthors();
 
-                if (isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
+                if (!$isNew && isset($this->_oldAuthorIds) && $this->_authorIds !== $this->_oldAuthorIds) {
                     $dirtyAttributes[] = 'authorIds';
                 }
+
+                // The saved authors are now the old ones, so a later save shouldn't report them as changed
+                $this->_oldAuthorIds = $this->_authorIds;
             }
 
             $this->setDirtyAttributes($dirtyAttributes);
@@ -3138,7 +3131,6 @@ JS;
     /**
      * Save authors
      *
-     * @return void
      * @throws Throwable
      * @throws \yii\db\Exception
      */
@@ -3152,7 +3144,7 @@ JS;
                 ->where(['entryId' => $this->duplicateOf->id ?? $this->id])
                 ->orderBy(['sortOrder' => SORT_ASC])
                 ->column();
-            $this->_oldAuthorIds = array_map(fn($id) => (int)$id, $oldAuthorIds);
+            $this->_oldAuthorIds = array_map(fn($id): int => (int)$id, $oldAuthorIds);
         }
 
         Db::deleteIfExists(Table::ENTRIES_AUTHORS, ['entryId' => $this->id]);
@@ -3234,6 +3226,22 @@ JS;
         ];
 
         if ($this->structureId) {
+            // Use the entry’s current position, which changes if its descendants were deleted first
+            $position = (new Query())
+                ->select(['lft', 'rgt', 'level', 'root'])
+                ->from([Table::STRUCTUREELEMENTS])
+                ->where([
+                    'structureId' => $this->structureId,
+                    'elementId' => $this->id,
+                ])
+                ->one();
+            if ($position) {
+                $this->lft = (int)$position['lft'];
+                $this->rgt = (int)$position['rgt'];
+                $this->level = (int)$position['level'];
+                $this->root = (int)$position['root'];
+            }
+
             // Remember the parent ID, in case the entry needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)
@@ -3319,8 +3327,6 @@ JS;
 
     /**
      * Returns whether the entry should be saving revisions on save.
-     *
-     * @return bool
      */
     private function _shouldSaveRevision(): bool
     {
@@ -3339,7 +3345,6 @@ JS;
     /**
      * Returns whether the entry’s type is allowed in its section.
      *
-     * @return bool
      * @throws InvalidConfigException
      * @since 5.3.0
      */
@@ -3353,7 +3358,7 @@ JS;
         }
 
         $sectionEntryTypes = Collection::make($section->getEntryTypes())
-            ->map(fn(EntryType $et) => $et->id)
+            ->map(fn(EntryType $et): ?int => $et->id)
             ->all();
 
         return in_array($this->getTypeId(), $sectionEntryTypes);
@@ -3363,15 +3368,11 @@ JS;
      * Check if current typeId is in the array of passed in entry types.
      * If no entry types are passed, check get all the available ones.
      *
-     * @param array|null $entryTypes
-     * @return bool
      * @throws InvalidConfigException
      */
     private function isEntryTypeAllowed(array|null $entryTypes = null): bool
     {
-        if ($entryTypes === null) {
-            $entryTypes = $this->getAvailableEntryTypes();
-        }
+        $entryTypes ??= $this->getAvailableEntryTypes();
 
         return in_array($this->typeId, array_map(fn($entryType) => $entryType->id, $entryTypes));
     }
@@ -3384,7 +3385,7 @@ JS;
         }
 
         $newFields = $this->getType()->getFieldLayout()->getCustomFields();
-        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn(FieldInterface $field) => $field->handle);
+        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn(FieldInterface $field): ?string => $field->handle);
         $fieldsService = Craft::$app->getFields();
         $carriedOverFields = [];
 
@@ -3410,7 +3411,7 @@ JS;
 
         // Content is keyed by layout element UID, so carried-over values need to be saved under their new UIDs
         // (https://github.com/craftcms/cms/issues/19737)
-        if (!empty($carriedOverFields)) {
+        if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
         }
     }

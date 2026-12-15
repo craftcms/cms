@@ -21,8 +21,6 @@ class ColorValidator extends RegularExpressionValidator
     /**
      * Normalizes a color value.
      *
-     * @param string $color
-     * @return string
      */
     public static function normalizeColor(string $color): string
     {
@@ -41,12 +39,12 @@ class ColorValidator extends RegularExpressionValidator
         // #abc => #aabbcc, #abcd => #aabbccdd
         $length = strlen($color);
         if ($length === 4 || $length === 5) {
-            $color = '#' . implode('', array_map(fn(string $char) => $char . $char, str_split(substr($color, 1))));
+            $color = '#' . implode('', array_map(fn(string $char): string => $char . $char, str_split(substr($color, 1))));
         }
 
         // #aabbccff => #aabbcc
         if (strlen($color) === 9 && str_ends_with($color, 'ff')) {
-            $color = substr($color, 0, 7);
+            return substr($color, 0, 7);
         }
 
         return $color;

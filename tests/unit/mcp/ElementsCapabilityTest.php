@@ -2,9 +2,13 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\enums\CmsEdition;
+use craft\helpers\Db;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\HttpTransportMiddleware;
 use craft\mcp\ServerFactory;
@@ -13,6 +17,8 @@ use craft\test\TestCase;
 use crafttests\fixtures\EntryFixture;
 use crafttests\fixtures\NemFieldLayoutFixture;
 use crafttests\fixtures\NemSectionFixture;
+use crafttests\fixtures\UserFixture;
+use crafttests\fixtures\UserGroupsFixture;
 use GuzzleHttp\Psr7\ServerRequest;
 use Mcp\Server\Transport\StreamableHttpTransport;
 
@@ -27,6 +33,8 @@ class ElementsCapabilityTest extends TestCase
             'entries' => ['class' => EntryFixture::class],
             'nemFieldLayout' => ['class' => NemFieldLayoutFixture::class],
             'nemSection' => ['class' => NemSectionFixture::class],
+            'user-groups' => ['class' => UserGroupsFixture::class],
+            'users' => ['class' => UserFixture::class],
         ];
     }
 
@@ -79,14 +87,14 @@ class ElementsCapabilityTest extends TestCase
     {
         $result = $this->call('elements_list', ['type' => 'entries', 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
 
-        self::assertStringContainsString('orderBy', $result['error']);
+        self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
     public function testSearchRejectsExpressionOrderBy(): void
     {
         $result = $this->call('search_query', ['query' => 'foo', 'types' => ['entries'], 'criteria' => ['orderBy' => '(SELECT 1)']], error: true);
 
-        self::assertStringContainsString('orderBy', $result['error']);
+        self::assertStringContainsString('orderBy', (string) $result['error']);
     }
 
     public function testApplyKeepsEagerLoadingHandleList(): void
@@ -100,9 +108,8 @@ class ElementsCapabilityTest extends TestCase
 
     /**
      * The tool schemas reject these before apply() runs, so they're tested on apply() directly.
-     *
-     * @dataProvider unsafeWithProvider
      */
+    #[DataProvider('unsafeWithProvider')]
     public function testApplyDropsUnsafeEagerLoading(mixed $with): void
     {
         $query = Entry::find();
@@ -190,7 +197,7 @@ class ElementsCapabilityTest extends TestCase
         [$a, $b] = array_column($owner['nemMatrix'], 'id');
         $ownerId = $owner['id'];
         $texts = fn(int $ownerId, string $field): array => array_map(
-            fn(Entry $entry) => $entry->getFieldValue('nemText'),
+            fn(Entry $entry): mixed => $entry->getFieldValue('nemText'),
             Entry::find()->owner(Entry::find()->id($ownerId)->drafts(null)->status(null)->one())->field($field)->drafts(null)->status(null)->all(),
         );
         [$x] = Entry::find()->ownerId($b)->field('nemInnerMatrix')->ids();
@@ -229,7 +236,7 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame(['B', 'X', 'A'], $texts($ownerId, 'nemMatrix'));
         self::assertSame(['Y'], $texts($b, 'nemInnerMatrix'));
 
-        self::assertStringContainsString('into itself', $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
+        self::assertStringContainsString('into itself', (string) $this->call('nested_entries_move', ['id' => $b, 'ownerId' => $ownerId, 'toOwnerId' => $b, 'toField' => 'nemInnerMatrix'], write: true, error: true)['error']);
     }
 
     public function testMovesNestedEntriesInTheGivenSite(): void
@@ -297,9 +304,103 @@ class ElementsCapabilityTest extends TestCase
         }
     }
 
-    private function call(string $tool, array $arguments, bool $write = false, bool $error = false): array
+    public function testAdminWithoutFullAccessCannotSetRestrictedUserAttributes(): void
     {
-        Craft::$app->get('mcp')->tokenScopes = $write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ];
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->addSelect(['users.password'])->one();
+        $password = $target->password;
+
+        foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed'], ['email' => 'renamed@crafttest.com']] as $attributes) {
+            $result = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes], write: true, error: true);
+            self::assertStringContainsString(array_key_first($attributes), (string) $result['error']);
+            self::assertStringContainsString('restricted user attributes', (string) $result['error']);
+        }
+
+        $result = $this->call('elements_create', ['type' => 'users', 'attributes' => [
+            'email' => 'mcp-admin@crafttest.com',
+            'username' => 'mcp-admin',
+            'admin' => true,
+        ]], write: true, error: true);
+        self::assertStringContainsString('admin', (string) $result['error']);
+        self::assertNull(User::find()->username('mcp-admin')->status(null)->one());
+
+        $saved = User::find()->id($target->id)->status(null)->addSelect(['users.password'])->one();
+        self::assertFalse($saved->admin);
+        self::assertSame($password, $saved->password);
+        self::assertSame($target->username, $saved->username);
+        self::assertSame($target->email, $saved->email);
+
+        // Attributes any user with the right permissions may set still work
+        $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['firstName' => 'Renamed']], write: true)['element'];
+        self::assertSame('Renamed', $updated['firstName']);
+    }
+
+    public function testAdminWithFullAccessCanSetRestrictedUserAttributes(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+
+        $updated = $this->call('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['admin' => true]], scopes: [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN])['element'];
+
+        self::assertTrue($updated['admin']);
+        self::assertTrue(User::find()->id($target->id)->status(null)->one()->admin);
+    }
+
+    public function testAdminWithoutFullAccessCannotAssignPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+        $fullAccess = [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN];
+        // Nested permissions are only saved with their parents
+        $permissions = ['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'];
+        // Each MCP request runs in its own process, so drop the permissions this one has cached
+        $has = function(string $permission) use ($target): bool {
+            Craft::$app->getUserPermissions()->reset();
+            return Craft::$app->getUserPermissions()->doesUserHavePermission($target->id, $permission);
+        };
+
+        $result = $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
+        $result = $this->call('user_permissions_user_update', ['add' => $permissions, 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
+        self::assertFalse($has('administrateUsers'));
+        self::assertFalse($has('accessCp'));
+
+        // With full access the admin can assign them, and without it they can still keep or remove what the user has
+        $this->call('user_permissions_user_set', ['permissions' => $permissions, 'userId' => $target->id], scopes: $fullAccess);
+        self::assertTrue($has('administrateUsers'));
+        $this->call('user_permissions_user_update', ['remove' => ['administrateUsers'], 'userId' => $target->id], write: true);
+        self::assertFalse($has('administrateUsers'));
+        self::assertTrue($has('editUsers'));
+
+        // An admin target has every permission, but that doesn't let a client without full access grant new ones
+        Db::update(Table::USERS, ['admin' => true], ['id' => $target->id]);
+        $result = $this->call('user_permissions_user_update', ['add' => ['administrateUsers'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
+        Db::update(Table::USERS, ['admin' => false], ['id' => $target->id]);
+        self::assertFalse($has('administrateUsers'));
+    }
+
+    public function testAdminWithoutFullAccessCannotCopyGroupPermissions(): void
+    {
+        Craft::$app->edition = CmsEdition::Pro;
+        /** @var User $target */
+        $target = User::find()->admin(false)->status(null)->one();
+        Craft::$app->getUserPermissions()->saveGroupPermissions(1000, ['accessCp']);
+        Craft::$app->getUsers()->assignUserToGroups($target->id, [1000]);
+
+        // The user has accessCp through its group, but a client without full access can't make it a direct grant
+        $result = $this->call('user_permissions_user_set', ['permissions' => ['accessCp'], 'userId' => $target->id], write: true, error: true);
+        self::assertStringContainsString('requires full access', (string) $result['error']);
+        self::assertSame([], $this->call('user_permissions_user_get', ['userId' => $target->id])['directPermissions']);
+    }
+
+    private function call(string $tool, array $arguments, bool $write = false, bool $error = false, ?array $scopes = null): array
+    {
+        Craft::$app->get('mcp')->tokenScopes = $scopes ?? ($write ? [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE] : [Mcp::SCOPE_READ]);
         $container = Craft::$app->get('mcp')->getCapabilityContainer();
         $request = new ServerRequest('POST', 'http://localhost/mcp', [
             'Content-Type' => 'application/json',

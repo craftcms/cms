@@ -20,8 +20,6 @@ interface CpEditable
 {
     /**
      * Returns the URL to the component’s edit page in the control panel.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getCpEditUrl(): ?string;

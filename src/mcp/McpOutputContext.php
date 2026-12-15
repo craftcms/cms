@@ -21,9 +21,6 @@ final readonly class McpOutputContext
 {
     /**
      * Constructor.
-     *
-     * @param bool $public
-     * @param bool $requested
      */
     public function __construct(
         public bool $public = false,

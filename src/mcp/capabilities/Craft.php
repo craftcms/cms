@@ -35,11 +35,11 @@ class Craft
     ];
 
     public function __construct(
-        private Access $access,
-        private ElementCriteria $criteria,
-        private ElementQuery $query,
-        private PublicElementTypes $elementTypes,
-        private AdminInstructions $instructions,
+        private readonly Access $access,
+        private readonly ElementCriteria $criteria,
+        private readonly ElementQuery $query,
+        private readonly PublicElementTypes $elementTypes,
+        private readonly AdminInstructions $instructions,
     ) {
     }
 

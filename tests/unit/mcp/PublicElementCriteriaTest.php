@@ -56,7 +56,7 @@ class PublicElementCriteriaTest extends TestCase
     public function testCustomFieldCannotExposeNativeSqlConfiguration(): void
     {
         $layout = new class([ new PlainText(['name' => 'Selection', 'handle' => 'select']), new PlainText(['name' => 'Subtitle', 'handle' => 'subtitle']), ]) extends FieldLayout {
-            public function __construct(private array $layoutFields)
+            public function __construct(private readonly array $layoutFields)
             {
             }
 

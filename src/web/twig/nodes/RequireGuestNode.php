@@ -23,8 +23,6 @@ class RequireGuestNode extends Node
 {
     /**
      * Compiles a RequireGuestNode into PHP.
-     *
-     * @param Compiler $compiler
      */
     public function compile(Compiler $compiler): void
     {

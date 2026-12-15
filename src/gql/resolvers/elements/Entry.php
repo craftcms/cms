@@ -41,7 +41,7 @@ class Entry extends ElementResolver
                     fn(string $uid) => $entriesService->getSectionByUid($uid)?->id,
                     $pairs['sections'],
                 ));
-                if (!empty($sectionIds)) {
+                if ($sectionIds !== []) {
                     $condition[] = ['in', 'entries.sectionId', $sectionIds];
                 }
             }
@@ -53,7 +53,7 @@ class Entry extends ElementResolver
                     $field = $fieldsService->getFieldByUid($uid);
                     return $field && isset($types[$field::class]) ? $field->id : null;
                 }, $pairs['nestedentryfields']));
-                if (!empty($fieldIds)) {
+                if ($fieldIds !== []) {
                     $condition[] = ['in', 'entries.fieldId', $fieldIds];
                 }
             }

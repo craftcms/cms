@@ -11,6 +11,7 @@ use Craft;
 use craft\base\FsInterface;
 use craft\base\Model;
 use craft\helpers\Html;
+use Stringable;
 use yii\base\InvalidConfigException;
 
 /**
@@ -22,7 +23,7 @@ use yii\base\InvalidConfigException;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class VolumeFolder extends Model
+class VolumeFolder extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -55,7 +56,6 @@ class VolumeFolder extends Model
     public ?string $uid = null;
 
     /**
-     * @var FsInterface|null
      * @see getFs()
      * @see setFs()
      */
@@ -66,9 +66,6 @@ class VolumeFolder extends Model
      */
     private ?array $_children = null;
 
-    /**
-     * @var bool
-     */
     private bool $_hasChildren;
 
     /**
@@ -83,8 +80,6 @@ class VolumeFolder extends Model
 
     /**
      * Use the folder name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -94,7 +89,6 @@ class VolumeFolder extends Model
     /**
      * Returns the volume this folder belongs to.
      *
-     * @return Volume
      * @throws InvalidConfigException if [[volumeId]] is invalid
      */
     public function getVolume(): Volume
@@ -113,7 +107,6 @@ class VolumeFolder extends Model
     /**
      * Return the filesystem this folder belongs to.
      *
-     * @return FsInterface
      * @since 5.0.0
      */
     public function getFs(): FsInterface
@@ -124,7 +117,6 @@ class VolumeFolder extends Model
     /**
      * Sets the filesystem this folder belongs to.
      *
-     * @param FsInterface $fs
      * @since 5.0.0
      */
     public function setFs(FsInterface $fs): void
@@ -135,7 +127,6 @@ class VolumeFolder extends Model
     /**
      * Returns info about the folder for an element index’s source path configuration.
      *
-     * @return array|null
      * @since 4.4.0
      */
     public function getSourcePathInfo(): ?array
@@ -191,7 +182,6 @@ class VolumeFolder extends Model
     /**
      * Returns whether the folder has any child folders.
      *
-     * @return bool
      * @since 4.4.0
      */
     public function getHasChildren(): bool
@@ -210,7 +200,6 @@ class VolumeFolder extends Model
     /**
      * Sets whether the folder has any child folders.
      *
-     * @param bool $value
      * @since 4.4.0
      */
     public function setHasChildren(bool $value)
@@ -238,9 +227,6 @@ class VolumeFolder extends Model
         return $this->_children ?? ($this->_children = Craft::$app->getAssets()->findFolders(['parentId' => $this->id]));
     }
 
-    /**
-     * @return VolumeFolder|null
-     */
     public function getParent(): ?VolumeFolder
     {
         if (!$this->parentId) {
@@ -252,14 +238,10 @@ class VolumeFolder extends Model
 
     /**
      * Add a child folder manually.
-     *
-     * @param VolumeFolder $folder
      */
     public function addChild(VolumeFolder $folder): void
     {
-        if (!isset($this->_children)) {
-            $this->_children = [];
-        }
+        $this->_children ??= [];
 
         $this->_children[] = $folder;
     }

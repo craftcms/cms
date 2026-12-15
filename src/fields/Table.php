@@ -208,9 +208,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     {
         parent::init();
 
-        if (!isset($this->addRowLabel)) {
-            $this->addRowLabel = Craft::t('app', 'Add a row');
-        }
+        $this->addRowLabel ??= Craft::t('app', 'Add a row');
 
         if ($this->staticRows) {
             $this->minRows = null;
@@ -224,8 +222,8 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     protected function defineRules(): array
     {
         $rules = parent::defineRules();
-        $rules[] = [['minRows'], 'compare', 'compareAttribute' => 'maxRows', 'operator' => '<=', 'type' => 'number', 'when' => [$this, 'hasMaxRows']];
-        $rules[] = [['maxRows'], 'compare', 'compareAttribute' => 'minRows', 'operator' => '>=', 'type' => 'number', 'when' => [$this, 'hasMinRows']];
+        $rules[] = [['minRows'], 'compare', 'compareAttribute' => 'maxRows', 'operator' => '<=', 'type' => 'number', 'when' => $this->hasMaxRows(...)];
+        $rules[] = [['maxRows'], 'compare', 'compareAttribute' => 'minRows', 'operator' => '>=', 'type' => 'number', 'when' => $this->hasMinRows(...)];
         $rules[] = [['minRows', 'maxRows'], 'integer', 'min' => 0];
         $rules[] = [['columns'], 'validateColumns'];
         return $rules;
@@ -360,7 +358,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         ]);
 
         // Replace heading columns with singleline, for the Default Values table
-        $columns = array_map(function(array $column) {
+        $columns = array_map(function(array $column): array {
             if ($column['type'] === 'heading') {
                 $column['type'] = 'singleline';
                 $column['class'] = 'heading';
@@ -399,7 +397,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
             'allowReorder' => true,
             'allowDelete' => true,
             'cols' => $columns,
-            'rows' => array_map(function(array $row) {
+            'rows' => array_map(function(array $row): array {
                 // make sure the row has a UUID
                 $row['rowId'] ??= StringHelper::uuid();
                 return $row;
@@ -469,16 +467,11 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         return ['validateTableData'];
     }
 
-    /**
-     * Validates the table data.
-     *
-     * @param ElementInterface $element
-     */
     public function validateTableData(ElementInterface $element): void
     {
         $value = $element->getFieldValue($this->handle);
 
-        if (!empty($value) && !empty($this->columns)) {
+        if (!empty($value) && $this->columns !== []) {
             foreach ($value as &$row) {
                 foreach ($this->columns as $colId => $col) {
                     if (is_string($row[$colId])) {
@@ -512,7 +505,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
 
     private function _normalizeValueInternal(mixed $value, ?ElementInterface $element, bool $fromRequest): ?array
     {
-        if (empty($this->columns)) {
+        if ($this->columns === []) {
             return null;
         }
 
@@ -561,10 +554,8 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
                 $leftoverValueRowIds = array_diff($usedValueRowIds, $order);
 
                 // if the rowId is missing from the defaults - remove it from the $value array
-                if (!empty($leftoverValueRowIds)) {
-                    foreach ($leftoverValueRowIds as $key => $rowId) {
-                        unset($value[$key]);
-                    }
+                foreach ($leftoverValueRowIds as $key => $rowId) {
+                    unset($value[$key]);
                 }
             }
 
@@ -586,7 +577,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
 
             if (!empty($order)) {
                 // sort as per the field's settings
-                usort($value, function($a, $b) use ($order) {
+                usort($value, function(array $a, array $b) use ($order) {
                     $posA = array_search($a['rowId'], $order);
                     $posB = array_search($b['rowId'], $order);
                     return $posA - $posB;
@@ -600,7 +591,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
         }
 
         // If the value is still empty, return null
-        if (empty($value)) {
+        if ($value === []) {
             return null;
         }
 
@@ -631,7 +622,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        if (!is_array($value) || empty($this->columns)) {
+        if (!is_array($value) || $this->columns === []) {
             return null;
         }
 
@@ -667,7 +658,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
-        if (!is_array($value) || empty($this->columns)) {
+        if (!is_array($value) || $this->columns === []) {
             return null;
         }
 
@@ -714,7 +705,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
-        if (!is_array($value) || empty($this->columns)) {
+        if (!is_array($value) || $this->columns === []) {
             return '';
         }
 
@@ -757,10 +748,10 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     {
         $typeName = $this->handle . '_TableRowInput';
 
-        return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return Type::listOf(GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a row within the “%s” Table field’s data.', $this->name),
-            'fields' => fn() => TableRow::prepareRowFieldDefinition($this->columns),
+            'fields' => fn(): array => TableRow::prepareRowFieldDefinition($this->columns),
         ])));
     }
 
@@ -769,8 +760,6 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
      *
      * @param string $type The cell type
      * @param mixed $value The cell value
-     * @param bool $fromRequest
-     * @return mixed
      * @see normalizeValue()
      */
     private function _normalizeCellValue(string $type, mixed $value, bool $fromRequest): mixed
@@ -859,14 +848,10 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
     /**
      * Returns the field's input HTML.
      *
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @param bool $static
-     * @return string
      */
     private function _getInputHtml(mixed $value, ?ElementInterface $element, bool $static): string
     {
-        if (empty($this->columns)) {
+        if ($this->columns === []) {
             return '';
         }
 
@@ -880,7 +865,7 @@ class Table extends Field implements CrossSiteCopyableFieldInterface, Defaultabl
                 $column['heading'] = Craft::t('site', $column['heading']);
             }
             if (!empty($column['options'])) {
-                array_walk($column['options'], function(&$option) {
+                array_walk($column['options'], function(&$option): void {
                     $option['label'] = Craft::t('site', $option['label']);
                 });
             }

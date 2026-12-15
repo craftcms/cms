@@ -64,14 +64,12 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @param \craft\base\ElementInterface $element
-     * @return bool
      * @throws \yii\base\InvalidConfigException
      */
     public function matchElement(ElementInterface $element): bool
     {
         /** @var User $element */
-        $groupUids = array_map(fn(UserGroup $group) => $group->uid, $element->getGroups());
+        $groupUids = array_map(fn(UserGroup $group): ?string => $group->uid, $element->getGroups());
         return $this->matchValue($groupUids);
     }
 }

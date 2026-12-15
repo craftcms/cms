@@ -120,7 +120,7 @@ class Json extends Field implements MergeableFieldInterface, CrossSiteCopyableFi
 
         $view = Craft::$app->getView();
         $view->registerAssetBundle(CodeMirrorAsset::class);
-        $view->registerJsWithVars(fn($id, $static) => <<<JS
+        $view->registerJsWithVars(fn($id, $static): string => <<<JS
 (() => {
   const textarea = document.getElementById($id);
   const init = () => {
@@ -169,7 +169,7 @@ JS, [
     {
         return [
             [
-                function(ElementInterface $element) {
+                function(ElementInterface $element): void {
                     /** @var JsonData|null $value */
                     $value = $element->getFieldValue($this->handle);
                     if (isset($value['__ERROR__'])) {

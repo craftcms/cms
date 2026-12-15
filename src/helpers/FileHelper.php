@@ -43,8 +43,6 @@ class FileHelper extends \yii\helpers\FileHelper
 
     /**
      * A list of files to be deleted once the request ends.
-     *
-     * @var array
      */
     private static array $_filesToBeDeleted = [];
 
@@ -64,7 +62,7 @@ class FileHelper extends \yii\helpers\FileHelper
 
         // If it is UNC, add those slashes back in front
         if ($isUnc) {
-            $path = $ds . $ds . ltrim($path, $ds);
+            return $ds . $ds . ltrim($path, $ds);
         }
 
         return $path;
@@ -109,7 +107,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * @param string $to The target path.
      * @param string|null $from The source location. Defaults to the current working directory.
      * @param string $ds the directory separator to be used in the normalized result. Defaults to `DIRECTORY_SEPARATOR`.
-     * @return string
      * @since 4.3.5
      */
     public static function absolutePath(
@@ -141,7 +138,6 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $path the path to check
      * @param string $parentPath the parent path that `$path` should be within
-     * @return bool
      */
     public static function isWithin(string $path, string $parentPath): bool
     {
@@ -155,13 +151,9 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function copyDirectory($src, $dst, $options = []): void
     {
-        if (!isset($options['fileMode'])) {
-            $options['fileMode'] = Craft::$app->getConfig()->getGeneral()->defaultFileMode;
-        }
+        $options['fileMode'] ??= Craft::$app->getConfig()->getGeneral()->defaultFileMode;
 
-        if (!isset($options['dirMode'])) {
-            $options['dirMode'] = Craft::$app->getConfig()->getGeneral()->defaultDirMode;
-        }
+        $options['dirMode'] ??= Craft::$app->getConfig()->getGeneral()->defaultDirMode;
 
         parent::copyDirectory($src, $dst, $options);
     }
@@ -171,9 +163,7 @@ class FileHelper extends \yii\helpers\FileHelper
      */
     public static function createDirectory($path, $mode = null, $recursive = true): bool
     {
-        if ($mode === null) {
-            $mode = Craft::$app->getConfig()->getGeneral()->defaultDirMode;
-        }
+        $mode ??= Craft::$app->getConfig()->getGeneral()->defaultDirMode;
 
         return parent::createDirectory($path, $mode, $recursive);
     }
@@ -199,10 +189,8 @@ class FileHelper extends \yii\helpers\FileHelper
     }
 
     /**
-     * Sanitizes a filename.
-     *
      * @param string $filename the filename to sanitize
-     * @param array $options options for sanitization. Valid options are:
+     * @param array<string, mixed> $options options for sanitization. Valid options are:
      * - `asciiOnly`: bool, whether only ASCII characters should be allowed. Defaults to false.
      * - `separator`: string|null, the separator character to use in place of whitespace. defaults to '-'. If set to null, whitespace will be preserved.
      * @return string The cleansed filename
@@ -278,7 +266,7 @@ class FileHelper extends \yii\helpers\FileHelper
                 // Always use the primary site language, so file paths/names are normalized
                 // to ASCII consistently regardless of who is logged in.
                 $language = Craft::$app->getSites()->getPrimarySite()->language;
-            } catch (SiteNotFoundException $e) {
+            } catch (SiteNotFoundException) {
                 $language = Craft::$app->language;
             }
 
@@ -369,7 +357,7 @@ class FileHelper extends \yii\helpers\FileHelper
     {
         try {
             $mimeType = parent::getMimeType($file, $magicFile, $checkExtension);
-        } catch (ErrorException $e) {
+        } catch (ErrorException) {
             $mimeType = null;
         }
 
@@ -394,8 +382,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Returns whether a MIME type can be trusted, or whether we should double-check based on the file extension.
      *
-     * @param string $mimeType
-     * @return bool
      * @since 3.1.7
      */
     public static function canTrustMimeType(string $mimeType): bool
@@ -419,7 +405,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * and this is null, it will use the file specified by [[mimeMagicFile]].
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return bool
      */
     public static function isSvg(string $file, ?string $magicFile = null, bool $checkExtension = true): bool
     {
@@ -436,7 +421,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * and this is null, it will use the file specified by [[mimeMagicFile]].
      * @param bool $checkExtension whether to use the file extension to determine the MIME type in case
      * `finfo_open()` cannot determine it.
-     * @return bool
      * @since 3.0.9
      */
     public static function isGif(string $file, ?string $magicFile = null, bool $checkExtension = true): bool
@@ -532,7 +516,6 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Creates a `.gitignore` file in the given directory if one doesn’t exist yet.
      *
-     * @param string $path
      * @param array $options options for file write. Valid options are:
      * - `createDirs`: bool, whether to create parent directories if they do
      *   not exist. Defaults to `true`.
@@ -577,7 +560,7 @@ class FileHelper extends \yii\helpers\FileHelper
      * Removes all of a directory’s contents recursively.
      *
      * @param string $dir the directory to be deleted recursively.
-     * @param array $options options for directory remove. Valid options are:
+     * @param array<string, mixed> $options options for directory remove. Valid options are:
      * - `traverseSymlinks`: bool, whether symlinks to the directories should be traversed too.
      *   Defaults to `false`, meaning the content of the symlinked directory would not be deleted.
      *   Only symlink would be removed in that default case.
@@ -631,7 +614,7 @@ class FileHelper extends \yii\helpers\FileHelper
      * Traverses up the filesystem looking for the closest file to the given directory.
      *
      * @param string $dir the directory at or above which the file will be looked for
-     * @param array $options options for file searching. See [[findFiles()]].
+     * @param array<string, mixed> $options options for file searching. See [[findFiles()]].
      * @return string|null the closest matching file
      * @throws InvalidArgumentException if the directory is invalid
      * @since 4.3.5
@@ -693,7 +676,6 @@ class FileHelper extends \yii\helpers\FileHelper
      *
      * @param string $dir the source directory to check for changes in
      * @param string $ref the reference directory
-     * @return bool
      * @throws InvalidArgumentException if $dir or $ref isn't a directory
      * @throws ErrorException if we can't get a handle on $src
      */
@@ -731,8 +713,6 @@ class FileHelper extends \yii\helpers\FileHelper
 
     /**
      * Returns whether file locks can be used when writing to files.
-     *
-     * @return bool
      */
     public static function useFileLocks(): bool
     {
@@ -786,7 +766,7 @@ class FileHelper extends \yii\helpers\FileHelper
     {
         // Go through all of them and move them forward.
         for ($i = $max; $i > 0; $i--) {
-            $thisFile = $basePath . ($i == 1 ? '' : '.' . ($i - 1));
+            $thisFile = $basePath . ($i === 1 ? '' : '.' . ($i - 1));
             if (file_exists($thisFile)) {
                 if ($i === $max) {
                     @unlink($thisFile);
@@ -829,9 +809,7 @@ class FileHelper extends \yii\helpers\FileHelper
             throw new InvalidArgumentException("No file/directory exists at $path");
         }
 
-        if ($to === null) {
-            $to = "$path.zip";
-        }
+        $to ??= "$path.zip";
 
         $zip = new ZipArchive();
 
@@ -888,7 +866,6 @@ class FileHelper extends \yii\helpers\FileHelper
      * @param string $mimeType
      * @param bool $preferShort
      * @param string|null $magicFile
-     * @return string
      * @throws InvalidArgumentException if no known extensions exist for the given MIME type.
      * @since 3.5.15
      */
@@ -927,12 +904,11 @@ class FileHelper extends \yii\helpers\FileHelper
     /**
      * Deletes a file after the request ends.
      *
-     * @param string $filename
      * @since 4.0.0
      */
     public static function deleteFileAfterRequest(string $filename): void
     {
-        if (empty(self::$_filesToBeDeleted)) {
+        if (self::$_filesToBeDeleted === []) {
             register_shutdown_function([static::class, 'deleteQueuedFiles']);
         }
 

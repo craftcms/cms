@@ -3,7 +3,7 @@
 return [
     'id' => 'CraftCMS',
     'name' => 'Craft CMS',
-    'version' => '5.12.5',
+    'version' => '5.12.6',
     'schemaVersion' => '5.12.0.2',
     'minVersionRequired' => '4.5.0',
     'basePath' => dirname(__DIR__), // Defines the @app alias
@@ -240,7 +240,7 @@ return [
 
         'formatter' => fn() => Craft::$app->getFormattingLocale()->getFormatter(),
 
-        'formattingLocale' => fn() => craft\helpers\App::createFormattingLocale(),
+        'formattingLocale' => fn(): \craft\i18n\Locale => craft\helpers\App::createFormattingLocale(),
 
         'locale' => fn() => Craft::$app->getI18n()->getLocaleById(Craft::$app->language),
 

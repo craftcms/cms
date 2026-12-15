@@ -24,7 +24,7 @@ class ConfigurationSchema
         'description' => 'The revision from the read your change is based on. The call fails without changing anything if the record has changed since. Without it, changes made since your read can be overwritten.',
     ];
 
-    public function __construct(private SchemaGenerator $generator)
+    public function __construct(private readonly SchemaGenerator $generator)
     {
     }
 
