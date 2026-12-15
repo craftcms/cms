@@ -622,7 +622,7 @@ class Matrix extends Field implements
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
-        return !(!$owner || !Craft::$app->getElements()->canSave($element->getOwner(), $user));
+        return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
     /**

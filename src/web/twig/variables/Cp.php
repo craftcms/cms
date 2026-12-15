@@ -980,7 +980,7 @@ class Cp extends Component
 
                 $filter = new RecursiveCallbackFilterIterator($directory, function($current): bool {
                     // Skip hidden files and directories, as well as node_modules/ folders
-                    return !($current->getFilename()[0] === '.' || $current->getFilename() === 'node_modules');
+                    return $current->getFilename()[0] !== '.' && $current->getFilename() !== 'node_modules';
                 });
 
                 $iterator = new RecursiveIteratorIterator($filter);
