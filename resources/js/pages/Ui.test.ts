@@ -2,6 +2,7 @@ import {
   createApp,
   defineComponent,
   h,
+  inject,
   nextTick,
   onMounted,
   reactive,
@@ -14,6 +15,7 @@ import {provideLayoutSlotRegistry} from '@/common/composables/layoutSlots';
 import {ScreenContextKey} from '@/common/composables/screen';
 import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
 import ErrorSummary from '@/common/form/ErrorSummary.vue';
+import {UiActiveTab} from '@/modules/ui/runtime';
 import UiPage from './Ui.vue';
 
 const state = vi.hoisted<{
@@ -34,6 +36,7 @@ const state = vi.hoisted<{
   change?: (change: UiChange, values: UiPayload['values']) => void;
   currentValues: UiPayload['values'];
   confirmElevation: ReturnType<typeof vi.fn>;
+  activeTab?: {value: string | null} | null;
 }>(() => ({
   layout: vi.fn(),
   post: vi.fn(),
@@ -102,6 +105,7 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
     emits: ['change', 'update:mutation'],
     setup: (props, {emit, expose, slots}) => {
       state.refresh = props.refresh;
+      state.activeTab = inject(UiActiveTab, null);
       state.change = (change, values) => emit('change', change, values);
       expose({
         advanceBaseline: vi.fn(),
@@ -195,6 +199,38 @@ it('passes screen layout options through to the app layout', () => {
   expect(state.layout).toHaveBeenCalledWith(
     expect.objectContaining({defaultFormActions: []})
   );
+});
+
+it('hides the footer and the save shortcut while a tab with nothing to save is selected', async () => {
+  const tab = (uid: string, hideFooter?: boolean) => ({
+    type: 'CraftCms\\Cms\\Ui\\Nodes\\Tab',
+    component: 'craft:tab',
+    props: hideFooter ? {label: uid, hideFooter} : {label: uid},
+    uid,
+    children: [],
+  });
+  app = createApp(UiPage, {
+    ui: {...payload, nodes: [tab('settings'), tab('listing', true)]},
+    submit: {method: 'post', url: '/settings/graphql'},
+  });
+  app.mount(container);
+  const hideFooter = () => state.layout.mock.lastCall?.[0].hideFooter;
+  const pressSave = () =>
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 's', ctrlKey: true, bubbles: true})
+    );
+
+  expect(hideFooter()).toBe(false);
+
+  state.activeTab!.value = 'listing';
+  await nextTick();
+  expect(hideFooter()).toBe(true);
+  pressSave();
+  expect(state.submit).not.toHaveBeenCalled();
+
+  state.activeTab!.value = 'settings';
+  await nextTick();
+  expect(hideFooter()).toBe(false);
 });
 
 it.each([

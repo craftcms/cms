@@ -2,7 +2,7 @@
   import {actionClient, getActionUrl, t} from '@craftcms/ui';
   import type {UrlMethodPair} from '@inertiajs/core';
   import {useForm, usePage} from '@inertiajs/vue3';
-  import {computed, provide, shallowRef, toRaw, watch} from 'vue';
+  import {computed, provide, ref, shallowRef, toRaw, watch} from 'vue';
   import type {
     ActionItem,
     ActionItemButton,
@@ -15,7 +15,7 @@
   } from '@/common/composables/useAppLayout';
   import MetadataDetails from '@/common/components/MetadataDetails.vue';
   import UiRenderer from '@/modules/ui/UiRenderer.vue';
-  import {UiTableFlush} from '@/modules/ui/runtime';
+  import {UiActiveTab, UiTableFlush} from '@/modules/ui/runtime';
   import type {
     UiChange,
     UiChangeKind,
@@ -86,6 +86,21 @@
   }
   const elevatedBaseline = shallowRef(structuredClone(currentValues()));
 
+  const activeTab = ref<string | null>(null);
+  provide(UiActiveTab, activeTab);
+
+  /** Whether the footer is hidden: by the page, or while a tab with nothing to save is selected. */
+  const footerHidden = computed(
+    () =>
+      props.hideFooter ||
+      shownUi.value.nodes.some(
+        (node) =>
+          node.component === 'craft:tab' &&
+          node.uid === activeTab.value &&
+          node.props.hideFooter === true
+      )
+  );
+
   // A slideout leaves out the page's own Save menu items, so there the
   // layout's "Save and continue editing" stands in for the page's, and runs
   // the page's Cmd/Ctrl+S action as the shortcut does.
@@ -104,6 +119,7 @@
 
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
+        keyboardShortcutEnabled: () => !footerHidden.value,
         onSaveShortcut: (event) => {
           const action = shortcutAction(event.shiftKey);
 
@@ -258,7 +274,7 @@
         : props.defaultFormActions,
     formActions: props.formActionsInSidebar ? [] : translatedFormActions.value,
     formAdditionalButtons: props.formAdditionalButtons,
-    hideFooter: props.hideFooter,
+    hideFooter: footerHidden.value,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
     onSave: isSlideout && save ? saveInSlideout : save,
   }));

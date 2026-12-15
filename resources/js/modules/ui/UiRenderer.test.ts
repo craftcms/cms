@@ -42,7 +42,7 @@ import type {TextExpanderTriggers} from '@craftcms/ui/components/text-expander/t
 import Cp from '@/bootstrap/cp';
 import UiRenderer from './UiRenderer.vue';
 import {registerUiComponents} from './register';
-import {valueAt} from './runtime';
+import {UiActiveTab, valueAt} from './runtime';
 import {
   nestedBlockHeading,
   nestedBlocksPayload,
@@ -2157,6 +2157,27 @@ describe('UiRenderer', () => {
 
     expect(panel('tab-meta')?.classList).toContain('hidden');
     expect(panel('tab-meta')?.querySelector('craft-input')).toBe(metaInput);
+  });
+
+  it('reports its selected tab, starting from the one the hash names', async () => {
+    vi.stubGlobal('requestIdleCallback', vi.fn());
+    history.replaceState(null, '', `${location.pathname}#ui-tab-tab-meta-tab`);
+    app.unmount();
+    const activeTab = ref<string | null>(null);
+    await mount(sidebarTabsPayload(), {activeTab});
+
+    expect(activeTab.value).toBe('tab-meta');
+    expect(
+      container
+        .querySelector('section[data-ui-tab="tab-meta"]')
+        ?.querySelector('craft-field')
+    ).not.toBeNull();
+
+    container.querySelectorAll<HTMLElement>('craft-tab')[0]!.click();
+    await selectionSettled();
+
+    expect(activeTab.value).toBe('tab-content');
+    history.replaceState(null, '', location.pathname);
   });
 
   it('renders the other tabs’ fields when the browser is idle', async () => {
@@ -5774,6 +5795,7 @@ describe('UiRenderer', () => {
       sidebarTabOutlets?: Map<string, HTMLElement>;
       tabsOutlet?: HTMLElement;
       fieldOutlets?: (layoutUid: string) => HTMLElement | undefined;
+      activeTab?: Ref<string | null>;
     } = {}
   ): Promise<void> {
     currentPayload = shallowRef(uiPayload);
@@ -5797,6 +5819,9 @@ describe('UiRenderer', () => {
           options.slots
         ),
     });
+    if (options.activeTab) {
+      app.provide(UiActiveTab, options.activeTab);
+    }
     const components = createCpComponentRegistry();
     registerUiComponents(components);
     options.registerComponents?.(components);

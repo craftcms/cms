@@ -8,6 +8,7 @@
     computed,
     onBeforeUnmount,
     onMounted,
+    provide,
     ref,
     shallowRef,
     watch,
@@ -22,6 +23,7 @@
     nodeHasErrors,
     routeErrorsToOutlets,
     scopedId,
+    UiActiveTab,
     UiFieldIdScope,
     uiTabPanelId,
     visitControls,
@@ -112,6 +114,22 @@
     },
     {immediate: true}
   );
+
+  // Only the outermost list reports, so a nested UI's tabs don't stand in for the page's.
+  const reportedActiveTab = inject(UiActiveTab, null);
+  provide(UiActiveTab, null);
+
+  if (reportedActiveTab) {
+    watch(
+      [activeTab, () => tabs.value.length],
+      ([uid, count]) => {
+        if (count > 1) {
+          reportedActiveTab.value = uid;
+        }
+      },
+      {immediate: true}
+    );
+  }
 
   /**
    * The tabs whose fields have been rendered. Rendering every tab's fields up
