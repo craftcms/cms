@@ -7,7 +7,7 @@ import {CraftAuthChallengeForm} from '../auth-challenge-form';
  * @summary TOTP authentication code form.
  * @since 6.0
  *
- * @fires login-verified - Verification succeeded; bubbles to `craft-login-challenge`. Detail: `{ returnUrl: string }`
+ * @fires login-verified - Verification succeeded; bubbles to `craft-login-challenge`. Detail: `{ returnUrl: string, message: string }`
  * @fires login-failed   - Verification failed; bubbles to `craft-login-challenge`.   Detail: `{ message: string }`
  */
 export default class CraftTotpForm extends CraftAuthChallengeForm {
@@ -29,8 +29,8 @@ export default class CraftTotpForm extends CraftAuthChallengeForm {
         name="code"
         .maxlength="${6}"
         autocomplete="one-time-code"
-        inputmode="numeric"
-        aria-required="true"
+        .inputMode="${'numeric'}"
+        required
       ></craft-input>
     `;
   }

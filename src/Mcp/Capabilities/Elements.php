@@ -324,7 +324,7 @@ readonly class Elements
         bool $hardDelete = false,
         #[Schema(description: 'Users only. The ID of the user to transfer the deleted user’s entries to, instead of leaving the entries without them as an author.')]
         ?int $transferContentTo = null,
-        #[Schema(description: 'The ID of another element of the same type to replace relations to the deleted element with, in the relation and Link fields of the elements that relate to it. It must be an element you can edit, and can’t be combined with hardDelete. The relations are replaced in a queued job.')]
+        #[Schema(description: 'The ID of another element of the same type to replace references to the deleted element with. It resolves every blocker that has replaceable: true, such as the one for elements that relate to the deleted element in their relation and Link fields. It must be an element you can edit, and can’t be combined with hardDelete. The references are replaced in queued jobs.')]
         ?int $replaceRelationsWith = null,
         #[Schema(definition: ConfigurationSchema::Acknowledgement)]
         ?string $acknowledgement = null,
@@ -354,6 +354,8 @@ readonly class Elements
             }
         }
 
+        $replacement = null;
+
         if ($replaceRelationsWith !== null) {
             // Hard deletes remove the relations before the queued job could replace them
             if ($hardDelete) {
@@ -379,8 +381,8 @@ readonly class Elements
             return ['deleted' => false, 'blockers' => $blockers, 'acknowledgement' => $expected];
         }
 
-        // Relations are found before the deletion, which removes them from the relations table when it's permanent
-        $replacements = $replaceRelationsWith !== null ? $this->warnings->relationReplacements($element, $hardDelete, $replaceRelationsWith) : [];
+        // References are found before the deletion, which removes relations from the relations table when it's permanent
+        $replacements = $replacement !== null ? $this->warnings->replacementJobs($element, $hardDelete, $replacement) : [];
 
         DB::transaction(function () use ($element, $hardDelete, $inheritor): void {
             // Transfer the user's entries as the control panel's "Reassign entries" action does

@@ -68,6 +68,7 @@ readonly class AuthenticateAccessToken
             ! $user instanceof OAuthUser ||
             $user->asElement()->getStatus() !== UserElement::STATUS_ACTIVE ||
             ! $resource ||
+            ! $resource->allows($user) ||
             ! array_any($resource->scopes(), $user->tokenCan(...))
         ) {
             throw new HttpException(401, 'Invalid access token.', headers: [

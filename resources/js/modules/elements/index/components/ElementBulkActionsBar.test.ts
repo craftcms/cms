@@ -1,6 +1,14 @@
-import {createApp, h, nextTick, type App} from 'vue';
-import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
+import {createApp, h, nextTick, reactive, type App} from 'vue';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
 import type {BulkActionItem} from '@/modules/elements/types/actions';
+
+const messages = vi.hoisted(() => ({
+  showError: vi.fn(),
+  showNotice: vi.fn(),
+  showSuccess: vi.fn(),
+}));
+vi.mock('@/modules/messages/messages', () => messages);
 
 const actions = vi.hoisted(() => ({
   run: vi.fn(async (..._args: unknown[]) => {}),
@@ -26,6 +34,9 @@ afterEach(() => {
   containers.splice(0).forEach((container) => container.remove());
   actions.run.mockClear();
   copyElements.mockClear();
+  Object.values(messages).forEach((mock) => mock.mockClear());
+  document.querySelector('.element-deletion-modal')?.remove();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -164,6 +175,146 @@ it('omits actions when any selected row lacks the required capability', async ()
   await nextTick();
 
   expect(container.querySelector('craft-action-item')).toBeNull();
+});
+
+describe('a Delete action', () => {
+  const deleteItem: BulkActionItem = {
+    key: 'CraftCms\\Cms\\Element\\Actions\\Delete',
+    label: 'Delete',
+    deletionBlockers: true,
+    action: {
+      type: 'http',
+      method: 'POST',
+      url: '/perform',
+      body: {elementAction: 'Delete', hard: false},
+      confirm: 'Are you sure?',
+    },
+  };
+
+  function mockBlockers(blockers: unknown[]) {
+    return vi.spyOn(actionClient, 'post').mockResolvedValue({
+      data: {
+        blockers,
+        elementPreview: '<strong>Blocked</strong>',
+        totalElements: 1,
+        headHtml: '',
+        bodyHtml: '',
+      },
+    } as never);
+  }
+
+  it('shows the selected elements’ deletion blockers and isn’t performed when the modal is closed', async () => {
+    const post = mockBlockers([
+      {summary: 'This entry is still needed.', details: null, actions: []},
+    ]);
+    const container = mount(deleteItem, {}, {siteId: 2});
+    await nextTick();
+
+    container.querySelector<HTMLElement>('craft-action-item')!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.edm-blocker')).not.toBeNull()
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      'delete-elements/deletion-blockers',
+      expect.objectContaining({
+        elementType: 'Entry',
+        elementIds: [11],
+        siteId: 2,
+        hardDelete: false,
+      })
+    );
+    expect(
+      document.querySelector('.element-deletion-modal')?.textContent
+    ).toContain('This entry is still needed.');
+
+    // Close
+    document.querySelector<HTMLElement>('.edm-footer craft-button')!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.element-deletion-modal')).toBeNull()
+    );
+    expect(actions.run).not.toHaveBeenCalled();
+  });
+
+  it('deletes the elements whose blockers were checked, even if the selection changes meanwhile', async () => {
+    mockBlockers([
+      {
+        summary: 'The entry has authors.',
+        details: null,
+        actions: [{label: 'Reassign', callback: "resolve('Reassigned.')"}],
+      },
+    ]);
+    const props = reactive({selectedIds: [11]});
+    const container = mount(deleteItem, {}, props);
+    await nextTick();
+
+    container.querySelector<HTMLElement>('craft-action-item')!.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.edm-actions craft-button')).not.toBeNull()
+    );
+
+    props.selectedIds = [12];
+    await nextTick();
+    document.querySelector<HTMLElement>('.edm-actions craft-button')!.click();
+    const submit = document.querySelector<HTMLElement & {disabled: boolean}>(
+      '.edm-footer craft-button[variant="danger"]'
+    )!;
+    await vi.waitFor(() => expect(submit.disabled).toBe(false));
+    submit.click();
+
+    await vi.waitFor(() => expect(actions.run).toHaveBeenCalledOnce());
+    expect(actions.run.mock.calls[0]![0]).toMatchObject({
+      body: {elementIds: [11]},
+    });
+  });
+
+  it('is left out when every result is selected, as the rows that weren’t loaded can’t be checked', async () => {
+    const container = mount(
+      deleteItem,
+      {},
+      {selectedCount: 250, selectsAll: true}
+    );
+    await nextTick();
+
+    expect(container.querySelector('craft-action-item')).toBeNull();
+  });
+
+  it('is performed with its confirmation when nothing blocks the deletion', async () => {
+    mockBlockers([]);
+    const container = mount(deleteItem);
+    await nextTick();
+
+    container.querySelector<HTMLElement>('craft-action-item')!.click();
+    await vi.waitFor(() => expect(actions.run).toHaveBeenCalledOnce());
+
+    expect(actions.run.mock.calls[0]![0]).toMatchObject({
+      url: '/perform',
+      confirm: 'Are you sure?',
+      body: {elementAction: 'Delete', elementIds: [11]},
+    });
+  });
+});
+
+it('shows the message of an action that fails', async () => {
+  const container = mount({
+    key: 'Restore',
+    label: 'Restore',
+    action: {type: 'http', url: '/perform'},
+  });
+  await nextTick();
+
+  container.querySelector('craft-action-item')!.dispatchEvent(
+    new CustomEvent('craft-state-change', {
+      bubbles: true,
+      detail: {
+        state: 'error',
+        actionType: 'http',
+        message: 'Could not restore 1 entry.',
+      },
+    })
+  );
+
+  expect(messages.showError).toHaveBeenCalledWith('Could not restore 1 entry.');
 });
 
 it('copies the selected element with its site ID', async () => {

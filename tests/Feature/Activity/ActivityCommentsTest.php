@@ -11,6 +11,8 @@ use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Cp\Notifications\NotificationCenter;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Queries\EntryQuery;
+use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\Elements\ActivityCommentsController;
 use CraftCms\Cms\Site\Models\Site;
@@ -26,6 +28,7 @@ use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
@@ -160,7 +163,7 @@ it('rechecks complete mention eligibility before sending', function () {
             'icon' => 'comment',
             'url' => $this->entry->getCpEditUrl(),
         ])
-        ->and($notification->shouldSend($notifiable, 'mail'))->toBeTrue();
+        ->and($notification->shouldSend($notifiable, MailChannel::class))->toBeTrue();
 
     UserPermissions::saveUserPermissions(
         $this->mentioned->id,
@@ -168,7 +171,7 @@ it('rechecks complete mention eligibility before sending', function () {
     );
     UserPermissions::reset();
 
-    expect($notification->shouldSend($notifiable, 'mail'))->toBeFalse();
+    expect($notification->shouldSend($notifiable, MailChannel::class))->toBeFalse();
 });
 
 it('notifies users added by comment edits', function () {
@@ -211,6 +214,43 @@ it('delivers queued mention notifications through the configured auth model', fu
 
     expect($recipient->notifications()->sole()->data['message'])->toBe('Hello @grace.')
         ->and(app(NotificationCenter::class)->get())->toHaveCount(1);
+});
+
+it('skips mention emails for subjects without a control panel edit URL', function () {
+    Notification::swap(new ChannelManager(app()));
+    Queue::fake();
+    Mail::fake();
+    $subject = ActivityCommentNoEditUrlEntry::find()->id($this->entry->id)->one();
+
+    $this->comments->create(
+        $subject,
+        $this->author,
+        $this->site,
+        "Hello [@grace](craft-user:{$this->mentioned->id}).",
+    );
+
+    $jobs = Queue::pushed(SendQueuedUserNotifications::class);
+    expect($subject->getCpEditUrl())->toBeNull()
+        ->and($jobs)->toHaveCount(2);
+
+    $failures = 0;
+
+    foreach ($jobs as $job) {
+        foreach (range(1, $job->tries) as $attempt) {
+            try {
+                unserialize(serialize($job))->handle(app(ChannelManager::class));
+
+                break;
+            } catch (Throwable) {
+                $failures++;
+            }
+        }
+    }
+
+    expect($failures)->toBe(0)
+        ->and(UserModel::query()->findOrFail($this->mentioned->id)->notifications()->count())->toBe(1);
+    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
 });
 
 it('returns accepted comments when notification dispatch fails after commit', function (bool $editing) {
@@ -258,4 +298,22 @@ class ActivityCommentNotificationUser extends UserModel
 {
     #[Override]
     protected $table = Table::USERS;
+}
+
+class ActivityCommentNoEditUrlEntry extends EntryElement
+{
+    #[Override]
+    public static function find(): EntryQuery
+    {
+        $query = parent::find();
+        $query->elementType = static::class;
+
+        return $query;
+    }
+
+    #[Override]
+    protected function cpEditUrl(): string
+    {
+        return '';
+    }
 }

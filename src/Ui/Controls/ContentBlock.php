@@ -57,7 +57,7 @@ class ContentBlock extends Control
         $remove = $editable && $control->props['clearLabel'] !== null
             ? Button::make()
                 ->label($control->props['clearLabel'])
-                ->icon('trash')
+                ->icon('xmark')
                 ->attributes(['data-content-block-remove' => true])
                 ->toHtml()
             : '';

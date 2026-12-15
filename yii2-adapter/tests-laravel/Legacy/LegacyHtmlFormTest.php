@@ -270,6 +270,11 @@ it('round-trips zero, one, and multiple named roots through a flat map', functio
         ['settings[apiKey]' => 'secret', 'features[]' => ['sync', 'drafts']],
         ['settings' => ['apiKey' => 'secret'], 'features' => ['sync', 'drafts']],
     ],
+    'UTF-8 values' => [
+        '<input name="title" value="fokusere på"><textarea name="notes">Grüße — 日本</textarea><select name="city"><option selected>Zürich</option></select>',
+        ['title' => 'fokusere på', 'notes' => 'Grüße — 日本', 'city' => 'Zürich'],
+        ['title' => 'fokusere på', 'notes' => 'Grüße — 日本', 'city' => 'Zürich'],
+    ],
 ]);
 
 it('reads a field’s value from the flat input map its HTML captured', function(array $captured, string $handle, mixed $expected, ?string $paramNamespace = null) {

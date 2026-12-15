@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Field\Icon;
 
+// Icon names look up their styles in the generated icon index, which the tests CI job doesn't build
+beforeEach(fn () => new ReflectionProperty(Icon::class, '_icons')->setValue(null, []));
+
 it('only normalizes icon names and custom icons', function (string $value, ?string $expected) {
     expect(new Icon()->normalizeValue($value, null)?->serialize())->toBe($expected);
 })->with([

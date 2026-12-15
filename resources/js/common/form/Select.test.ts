@@ -33,6 +33,7 @@ describe('Select', () => {
 
     const control = root.querySelector('craft-select') as HTMLElement & {
       value: string;
+      updateComplete: Promise<unknown>;
     };
     control.value = '';
     control
@@ -44,7 +45,7 @@ describe('Select', () => {
       {label: 'Order', value: 'sortOrder'},
     ];
     await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await control.updateComplete;
 
     expect(model.value).toBe('sortOrder');
     expect(root.querySelector('select')?.value).toBe('sortOrder');
@@ -73,6 +74,7 @@ describe('Select', () => {
 
     const control = root.querySelector('craft-select') as HTMLElement & {
       value: string;
+      updateComplete: Promise<unknown>;
     };
     const native = root.querySelector('select')!;
     native.value = 'nl';
@@ -81,7 +83,7 @@ describe('Select', () => {
       .querySelector('input, textarea, select')!
       .dispatchEvent(new Event('input', {bubbles: true}));
     await nextTick();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await control.updateComplete;
 
     expect(updates).toEqual(['nl']);
     expect(native.value).toBe('en-US');

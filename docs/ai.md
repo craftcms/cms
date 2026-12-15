@@ -4,9 +4,9 @@ Craft gives plugins one shared way to reach AI providers. Administrators choose 
 
 Craft builds on [`laravel/ai`](https://laravel.com/docs/13.x/ai-sdk). Agents, tools, structured output, streaming, attachments, and test fakes all work as that package documents them. Craft adds three things:
 
-- **Tasks**: things plugins do with AI, such as “Describe image”, that administrators map to a provider and model, or disable.
-- **Resolution**: turning a task into a provider and model, with environment variable support.
-- **Availability**: AI is off until an administrator chooses a provider, so features can hide themselves.
+- **Tasks** — Things plugins do with AI, such as “Describe image”, that administrators map to a provider and model, or disable.
+- **Resolution** — Turning a task into a provider and model, with environment variable support.
+- **Availability** — AI is off until an administrator chooses a provider, so features can hide themselves.
 
 Customers bring their own provider keys. Craft doesn’t broker requests, store keys, or log prompts.
 
@@ -32,7 +32,6 @@ A provider is an entry in the `ai.providers` config, which belongs to the Larave
 
 Every `laravel/ai` driver works, including custom drivers. Craft never overrides the `ai.*` config, and never falls back to `ai.default`. An application can have its own AI features with its own default provider, and Craft’s tasks stay off until an administrator chooses a provider in Craft.
 
-
 ## Settings
 
 Craft’s AI settings live in project config, under `ai`:
@@ -55,7 +54,7 @@ Provider, model, and enabled values can reference environment variables, such as
 
 When an enabled task can’t run, admins see a control panel alert, and the settings screen lists each task with the reason. A task can’t run when it has no provider and its modality has no default, or when its provider isn’t in `config/ai.php`. It’s also listed when its provider’s `key` is empty and its driver needs one, because its requests would fail. `Ai::problems()` returns the reasons, indexed by task handle. Disable a task to stop the alert without setting it up.
 
-Don’t choose a provider for your task when your plugin is installed. Admins are told when it needs one, and choosing a provider is theirs to do.
+Don’t choose a provider for your task when your plugin is installed. Admins are told when it needs one, and choosing one is up to them.
 
 When a plugin is uninstalled, its task mappings stay in project config and are ignored.
 
@@ -109,13 +108,13 @@ public function boot(AiTasks $tasks): void
 | `modality()`   | `Modality::Text` by default. Also `Image`, `Audio`, `Transcription`, `Embeddings`, `Reranking`, or `Classification`. It decides which default provider applies. |
 | `description()` | Optional. Shown to administrators. Mention what the model needs, such as vision, because Craft can’t check models for it. |
 | `requirements()` | Optional. Capabilities the task needs from its model, such as `Capability::Vision`. Craft checks the model when the AI settings are saved, and the task is unavailable if the model doesn’t have one. |
-| `optionalCapabilities()` | Optional. Capabilities the task uses when its model has them. Craft checks them like requirements, but the task still runs without them. Ask `Ai::supports($handle, $capability)` before using one; it checks a model that hasn’t been checked yet. |
+| `optionalCapabilities()` | Optional. Capabilities the task uses when its model has them. Craft checks them like requirements, but the task still runs without them. Ask `Ai::supports($handle, $capability)` before using one. It checks the model first if it hasn’t been checked yet. |
 
 The settings screen shows the name of the plugin that owns the task class. New tasks are enabled and use the default provider for their modality.
 
 ## Image analysis tasks
 
-Tasks that learn something about an image, like Craft’s own alt text, title, focal point, tagging, and image type tasks, extend `CraftCms\Cms\Asset\Analysis\ImageAnalysisTask` instead. They need vision and structured output, and `CraftCms\Cms\Asset\Analysis\ImageAnalyzer` runs them when images are uploaded, replaced, or indexed, or with the “Analyze images” action. Tasks that use the same provider and model share one request per image: each adds its instructions to the prompt and its properties to the response’s JSON schema, then applies its part of the response. Tasks can also fill in values from an image’s embedded metadata, in any of the image’s sites, with `fillFromMetadata()`, which runs whether or not AI is set up, before Craft decides which tasks the image still needs. See `CraftCms\Cms\Asset\Analysis\Contracts\ImageAnalysisTaskInterface` for the methods to implement.
+Tasks that learn something about an image, like Craft’s own alt text, title, focal point, tagging, and image type tasks, extend `CraftCms\Cms\Asset\Analysis\ImageAnalysisTask` instead. They need vision and structured output, and `CraftCms\Cms\Asset\Analysis\ImageAnalyzer` runs them when images are uploaded, replaced, or indexed, or with the “Analyze images” action. Tasks that use the same provider and model share one request per image. Each one adds its instructions to the prompt and its properties to the response’s JSON schema, then applies its part of the response. Tasks can also fill in values from an image’s embedded metadata, in any of the image’s sites, with `fillFromMetadata()`. It runs whether or not AI is set up, before Craft decides which tasks the image still needs. See `CraftCms\Cms\Asset\Analysis\Contracts\ImageAnalysisTaskInterface` for the methods to implement.
 
 ## Running a task
 
@@ -128,6 +127,7 @@ if (! Ai::available('seo:metaDescription')) {
 ```
 
 A task is unavailable when it’s disabled, when neither it nor its modality has a provider, or when its provider isn’t in the `ai.providers` config.
+
 Then run `laravel/ai` agents and requests through the task. `MetaDescriptionAgent` stands for your own agent class, one that implements `Laravel\Ai\Contracts\Agent`:
 
 ```php
@@ -246,4 +246,4 @@ MetaDescriptionAgent::assertPrompted(fn ($prompt) => $prompt->provider->name() =
 
 ## Permissions
 
-Only administrators can change AI settings. The screen is read-only when admin changes are disallowed. Craft has no general “Use AI” permission: register permissions for your own AI features, such as “Write meta descriptions”.
+Only administrators can change AI settings. The screen is read-only when admin changes are disallowed. Craft has no general “Use AI” permission, so register permissions for your own AI features, such as “Write meta descriptions”.

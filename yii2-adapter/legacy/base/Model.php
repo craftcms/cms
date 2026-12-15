@@ -176,15 +176,13 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
 
     /**
      * Normalizes a validation rule.
-     *
-     * @param array|Validator $rule
      */
     private function _normalizeRule(array|Validator &$rule): void
     {
         if (is_array($rule) && isset($rule[1]) && $rule[1] instanceof Closure) {
             // Wrap the closure in another one, so InlineValidator doesn’t bind it to the model
             $method = $rule[1];
-            $rule[1] = function($attribute, $params, $validator, $current) use ($method) {
+            $rule[1] = function($attribute, $params, $validator, $current) use ($method): void {
                 $method($attribute, $params, $validator, $current);
             };
         }
@@ -198,7 +196,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
      * Models should override this method instead of [[behaviors()]] so [[EVENT_DEFINE_BEHAVIORS]] handlers can modify the
      * class-defined behaviors.
      *
-     * @return array
      * @since 4.0.0
      */
     protected function defineBehaviors(): array
@@ -214,7 +211,6 @@ abstract class Model extends \yii\base\Model implements ModelInterface, Validata
      * Models should override this method instead of [[rules()]] so [[EVENT_DEFINE_RULES]] handlers can modify the
      * class-defined rules.
      *
-     * @return array
      * @since 3.4.0
      */
     protected function defineRules(): array

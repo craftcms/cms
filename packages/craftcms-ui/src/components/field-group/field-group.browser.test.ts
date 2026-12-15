@@ -109,7 +109,7 @@ it('renders grouped inputs’ sub-labels smaller, lighter, and semibold', async 
     parseFloat(label(outer).fontSize)
   );
   expect(label(inner).color).not.toBe(label(outer).color);
-  expect(label(outer).fontWeight).toBe('700');
+  expect(label(outer).fontWeight).toBe('600');
   // A <span> label sits as tightly as a <label> one.
   const subLabel = inner.querySelector('[slot="label"]');
   expect(subLabel).toBeInstanceOf(HTMLSpanElement);

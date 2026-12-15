@@ -29,7 +29,9 @@ use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Controls\ElementSites;
 use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Nodes\ActionMenu as UiActionMenu;
 use CraftCms\Cms\Ui\Nodes\Field as UiField;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Event;
@@ -388,6 +390,66 @@ describe('getSidebarHtml', function () {
             ->not->toContain('element-sites-toggle');
     });
 
+    test('offers enabling or disabling a multi-site entry for all of its sites', function (array $statuses, bool $enableDisabled, bool $disableDisabled) {
+        $primarySiteId = Sites::getPrimarySite()->id;
+        $secondarySite = Site::factory()->create();
+        $section = Section::factory()
+            ->withSites($secondarySite)
+            ->withEntryTypes($entryType = EntryType::factory()->create())
+            ->create();
+        $entry = EntryModel::factory()
+            ->forSection($section)
+            ->forEntryType($entryType)
+            ->createElement();
+        $entry->setEnabledForSite([$primarySiteId => $statuses[0], $secondarySite->id => $statuses[1]]);
+        expect(ElementsFacade::saveElement($entry))->toBeTrue();
+
+        $entry = Entry::find()->id($entry->id)->status(null)->one();
+        $html = (string) $entry->getSidebarHtml(false);
+        $actionTag = function (string $statuses) use ($html): string {
+            preg_match("/<craft-action-item [^>]*data-site-statuses=\"$statuses\"[^>]*>([^<]*)</", $html, $match);
+
+            return $match[0] ?? '';
+        };
+
+        expect($html)->toContain('<div class="element-sites-status-actions">')
+            ->and($actionTag('on'))->toContain('Enable for all sites')
+            ->and($actionTag('off'))->toContain('Disable for all sites')
+            ->and((bool) preg_match('/\sdisabled[\s>]/', $actionTag('on')))->toBe($enableDisabled)
+            ->and((bool) preg_match('/\sdisabled[\s>]/', $actionTag('off')))->toBe($disableDisabled)
+            ->and(sitesStatusActions($entry))->toBe([
+                'Enable for all sites' => ['disabled' => $enableDisabled, 'hidden' => false],
+                'Disable for all sites' => ['disabled' => $disableDisabled, 'hidden' => false],
+            ]);
+    })->with([
+        'all enabled' => [[true, true], true, false],
+        'some enabled' => [[true, false], false, false],
+        'all disabled' => [[false, false], false, true],
+    ]);
+
+    test('hides the enable/disable for all sites actions until an entry has multiple sites', function () {
+        $secondarySite = Site::factory()->create();
+        $section = Section::factory()
+            ->withSites($secondarySite)
+            ->withEntryTypes($entryType = EntryType::factory()->create())
+            ->create(['propagationMethod' => PropagationMethod::Custom]);
+        $entry = EntryModel::factory()
+            ->forSection($section)
+            ->forEntryType($entryType)
+            ->createElement();
+
+        // The entry can be added to the other site, but it's only saved in one
+        $html = (string) $entry->getSidebarHtml(false);
+
+        expect($html)->toContain('element-sites-pane')
+            ->toContain('<div class="element-sites-status-actions hidden">')
+            ->toContain('data-site-statuses="on"')
+            ->and(sitesStatusActions($entry))->toBe([
+                'Enable for all sites' => ['disabled' => true, 'hidden' => true],
+                'Disable for all sites' => ['disabled' => false, 'hidden' => true],
+            ]);
+    });
+
     test('event can append to existing html', function () {
         Event::listen(function (ElementSidebarHtmlResolving $event) {
             $event->html .= '<div class="appended">Appended</div>';
@@ -637,3 +699,23 @@ describe('createAnother', function () {
         expect($newElement->id)->toBeNull();
     });
 });
+
+/**
+ * The “Enable/Disable for all sites” items in the sidebar UI's Sites field menu.
+ *
+ * @return array<string, array{disabled: bool, hidden: bool}>
+ */
+function sitesStatusActions(Entry $entry): array
+{
+    $sitesField = collect($entry->sidebarUi()->nodes())
+        ->first(fn ($node) => $node instanceof UiField && $node->getControl() instanceof ElementSites);
+    $menu = collect($sitesField?->children() ?? [])->first(fn ($node) => $node instanceof UiActionMenu);
+
+    return collect($menu?->props()['items'] ?? [])
+        ->filter(fn (array $item) => ($item['action']['name'] ?? null) === 'craft:set-element-site-statuses')
+        ->mapWithKeys(fn (array $item) => [$item['label'] => [
+            'disabled' => (bool) ($item['disabled'] ?? false),
+            'hidden' => (bool) ($item['hidden'] ?? false),
+        ]])
+        ->all();
+}

@@ -9,6 +9,7 @@ use Override;
 
 /**
  * @method static void log(string $key, string $message, string|null $file = null, int|null $line = null)
+ * @method static void logTwigDeprecation(string $message, array $traces)
  * @method static void storeLogs()
  * @method static array getRequestLogs()
  * @method static int getTotalLogs()

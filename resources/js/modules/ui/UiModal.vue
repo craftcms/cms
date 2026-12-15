@@ -79,6 +79,7 @@
     :submit-label="modal?.submitLabel ?? submitLabel"
     :loading="loading"
     :submit-disabled="modal?.submitDisabled"
+    :submit-disabled-reason="modal?.submitDisabledReason"
     :width="width"
     @close="emit('close')"
     @submit="submit"

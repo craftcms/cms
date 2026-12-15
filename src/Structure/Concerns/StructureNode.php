@@ -21,7 +21,7 @@ trait StructureNode
     {
         static::creating(function (self $model) {
             $operation = $model->nestedSetOperation;
-            $operation?->target?->refresh();
+            $operation?->target?->refreshForUpdate();
 
             match ($operation?->type) {
                 Operation::MakeRoot => $model->beforeSavingRootNode(),
@@ -44,17 +44,23 @@ trait StructureNode
                         'root' => $model->root,
                     ]);
 
-                $model->refresh();
+                $model->refreshForUpdate();
             }
 
-            $model->refresh();
-            $model->nestedSetOperation?->target?->refresh();
+            $model->refreshForUpdate();
+            $model->nestedSetOperation?->target?->refreshForUpdate();
 
             $model->nestedSetOperationHandledOnCreate = true;
         });
 
         static::saving(function (self $model) {
             $operation = $model->nestedSetOperation;
+
+            // Validate against current positions, which another operation may have shifted since they were loaded
+            if ($operation !== null) {
+                $operation->target?->refreshForUpdate();
+                $model->refreshPositionForUpdate();
+            }
 
             switch ($operation?->type) {
                 case Operation::MakeRoot:
@@ -93,6 +99,12 @@ trait StructureNode
 
             $operation = $model->nestedSetOperation;
 
+            // Another operation may have shifted both nodes since they were loaded
+            if ($operation !== null) {
+                $operation->target?->refreshForUpdate();
+                $model->refreshForUpdate();
+            }
+
             switch ($operation?->type) {
                 case Operation::MakeRoot:
                     $model->moveNodeAsRoot();
@@ -113,8 +125,8 @@ trait StructureNode
                     return;
             }
 
-            $operation->target?->refresh();
-            $model->refresh();
+            $operation->target?->refreshForUpdate();
+            $model->refreshForUpdate();
         });
 
         static::deleting(function (self $model) {
@@ -127,7 +139,7 @@ trait StructureNode
             $leftValue = $model->lft;
             $rightValue = $model->rgt;
 
-            if ($model->isLeaf() || $model->nestedSetOperation?->type === Operation::DeleteWithChildren) {
+            if ($model->isLeaf()) {
                 $model->shiftLeftRightAttribute($rightValue + 1, $leftValue - $rightValue - 1);
             } else {
                 $model->treeQuery()
@@ -165,7 +177,7 @@ trait StructureNode
             throw new RuntimeException('Can not create a node when the target node is root.');
         }
 
-        $target->refresh();
+        $target->refreshForUpdate();
 
         $this->lft = $value;
         $this->rgt = $value + 1;
@@ -193,12 +205,12 @@ trait StructureNode
 
         $this->shiftLeftRightAttribute($rightValue + 1, $leftValue - $rightValue - 1);
 
-        $this->refresh();
+        $this->refreshForUpdate();
     }
 
     protected function moveNode(int $value, int $depth, self $target): void
     {
-        $target->refresh();
+        $target->refreshForUpdate();
 
         $leftValue = $this->lft;
         $rightValue = $this->rgt;
@@ -273,6 +285,47 @@ trait StructureNode
         }
     }
 
+    /**
+     * Reloads the node's position with a locking read, which sees changes other transactions committed after this
+     * transaction's snapshot.
+     */
+    public function refreshForUpdate(): static
+    {
+        if (! $this->exists) {
+            return $this;
+        }
+
+        $fresh = $this->setKeysForSelectQuery($this->newQueryWithoutScopes())
+            ->useWritePdo()
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $this->setRawAttributes($fresh->getAttributes(), true);
+
+        return $this;
+    }
+
+    /**
+     * Reloads only the node's position with a locking read, keeping its other unsaved changes.
+     */
+    protected function refreshPositionForUpdate(): void
+    {
+        if (! $this->exists) {
+            return;
+        }
+
+        $attributes = ['lft', 'rgt', 'level', 'root'];
+        $fresh = $this->setKeysForSelectQuery($this->newQueryWithoutScopes())
+            ->useWritePdo()
+            ->lockForUpdate()
+            ->firstOrFail($attributes);
+
+        foreach ($attributes as $attribute) {
+            $this->setAttribute($attribute, $fresh->getAttribute($attribute));
+            $this->syncOriginalAttribute($attribute);
+        }
+    }
+
     public function makeRoot(): bool
     {
         return $this->performNestedSetOperation(
@@ -317,10 +370,20 @@ trait StructureNode
     {
         return $this->performNestedSetOperation(
             Operation::deleteWithChildren(),
-            fn () => $this->treeQuery()
-                ->where('lft', '>=', $this->lft)
-                ->where('rgt', '<=', $this->rgt)
-                ->delete(),
+            function () {
+                // Earlier deletions may have shifted this node since it was loaded
+                $this->refreshForUpdate();
+
+                $result = $this->treeQuery()
+                    ->where('lft', '>=', $this->lft)
+                    ->where('rgt', '<=', $this->rgt)
+                    ->delete();
+
+                // A query delete doesn't fire the `deleted` model event, so close the gap here.
+                $this->shiftLeftRightAttribute($this->rgt + 1, $this->lft - $this->rgt - 1);
+
+                return $result;
+            },
         );
     }
 
@@ -328,7 +391,12 @@ trait StructureNode
     {
         return $this->performNestedSetOperation(
             Operation::remove(),
-            fn () => parent::delete(),
+            function () {
+                // Earlier deletions may have shifted this node since it was loaded
+                $this->refreshForUpdate();
+
+                return parent::delete();
+            },
         );
     }
 

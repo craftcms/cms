@@ -74,7 +74,7 @@ class CraftContentBlockInput extends HTMLElement {
   private removeButton(): HTMLElement {
     const button = document.createElement('craft-button');
     button.dataset.contentBlockRemove = '';
-    button.setAttribute('icon', 'trash');
+    button.setAttribute('icon', 'xmark');
     button.textContent = this.getAttribute('clear-label')!;
 
     return button;

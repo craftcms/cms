@@ -99,6 +99,15 @@ class ElementRules extends Ruleset
     }
 
     /**
+     * @return array<string, string>
+     */
+    #[Override]
+    public function attributes(): array
+    {
+        return $this->subject->attributeLabels();
+    }
+
+    /**
      * @param  array<string, mixed>  $rules
      * @return array<string, mixed>
      */

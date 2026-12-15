@@ -346,7 +346,6 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
         parent::__construct(Address::class, $config);
 
         $this->query->addSelect([
-            'addresses.id as id',
             'addresses.fieldId as fieldId',
             'addresses.primaryOwnerId as primaryOwnerId',
             'addresses.countryCode as countryCode',

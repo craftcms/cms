@@ -48,7 +48,7 @@ class BackupsConfig extends BaseConfig
      *
      * A command can include these tokens, which Craft replaces when it runs:
      *
-     * - `{path}` – the backup file path
+     * - `{file}` – the backup file path
      * - `{port}` – the database port
      * - `{server}` – the database hostname
      * - `{user}` – the database user

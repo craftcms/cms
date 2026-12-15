@@ -7,7 +7,8 @@ namespace CraftCms\Cms\Element\Eloquent;
 /**
  * What happens to an {@see EloquentElement}'s model when the element is moved to the trash.
  *
- * Either way, the model is deleted once the element is hard-deleted.
+ * Either way, the model is deleted once the element is hard-deleted, and a soft-deleted model is
+ * restored with its element.
  *
  * @since 6.0.0
  */

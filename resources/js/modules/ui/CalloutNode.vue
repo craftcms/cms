@@ -49,9 +49,10 @@
 
     <craft-button
       v-if="node.props.dismissible"
-      slot="action"
+      slot="dismiss"
       type="button"
-      appearance="plain"
+      variant="plain"
+      inherit
       size="small"
       icon="xmark-large"
       :aria-label="t('Dismiss')"

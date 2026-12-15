@@ -33,17 +33,11 @@ trait ProviderTrait
         return $this->handle;
     }
 
-    /**
-     * @return string|null
-     */
     public function getSiteLoginHtml(): string|null
     {
         return null;
     }
 
-    /**
-     * @return string|null
-     */
     public function getCpLoginHtml(): string|null
     {
         return null;

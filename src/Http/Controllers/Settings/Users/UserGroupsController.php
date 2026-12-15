@@ -172,6 +172,7 @@ class UserGroupsController extends BaseUserSettingsController
             $userGroupData->description = $group->description;
         } elseif ($userGroupData->id) {
             $group = $this->userGroups->getGroupById($userGroupData->id);
+            abort_if(is_null($group), 404, "Invalid user group ID: $userGroupData->id");
         } else {
             $group = $userGroupData;
         }
@@ -222,6 +223,16 @@ class UserGroupsController extends BaseUserSettingsController
             'handle' => $group->handle,
             'description' => $group->description,
         ]], $isNewGroup ? $this->createdRedirectUrl(route('craft.cp.settings.users.groups.edit', ['userGroup' => $group->id])) : null);
+    }
+
+    /**
+     * Saves the Team group's permissions. Team's permissions page posts back to its own URL.
+     */
+    public function updateTeam(Request $request, UserPermissions $userPermissions): Response
+    {
+        abort_unless(Edition::get() === Edition::Team, 404);
+
+        return $this->store($request, $userPermissions);
     }
 
     public function destroy(Request $request, int $groupId): Response

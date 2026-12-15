@@ -17,9 +17,8 @@ screens, the per-method setup slideouts, and the recovery-codes generator.
   slideout: generates codes, lists them in the success state, and offers a
   download. Booted by its setup template with the slideout's container id.
 
-`Craft.WebAuthnSetup` (the passkey ceremony) and the other `Craft.*` calls
-remain page-global seams. The module stylesheet (`auth.scss`) ships with the
-CP bundles; there's no separate asset bundle.
+The module stylesheet (`auth.scss`) ships with the CP bundles; there's no
+separate asset bundle.
 
 ## No custom element
 

@@ -128,7 +128,7 @@ export default css`
   :host([group]) .nav-item,
   .flyout__label {
     font-size: var(--c-text-sm);
-    font-weight: bold;
+    font-weight: 600;
   }
 
   /*

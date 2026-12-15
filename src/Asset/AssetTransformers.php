@@ -26,7 +26,9 @@ use CraftCms\Cms\Image\Enums\ImageTransformFormat;
 use CraftCms\Cms\Image\Enums\ImageTransformInterlace;
 use CraftCms\Cms\Image\Enums\ImageTransformMode;
 use CraftCms\Cms\Image\Enums\ImageTransformPosition;
+use CraftCms\Cms\Image\Events\AssetTransformsInvalidated;
 use CraftCms\Cms\Image\Events\AssetTransformsInvalidating;
+use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\ImageTransformHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Deprecator;
@@ -419,7 +421,15 @@ class AssetTransformers extends MultipleInstanceManager
 
     public function invalidate(Asset $asset): void
     {
-        event(new AssetTransformsInvalidating($asset));
+        event($event = new AssetTransformsInvalidating($asset));
+
+        if (! $event->isValid) {
+            return;
+        }
+
+        app(ImageTransformer::class)->handleAssetTransformsInvalidating($event);
+
+        event(new AssetTransformsInvalidated($event->asset));
     }
 
     /**

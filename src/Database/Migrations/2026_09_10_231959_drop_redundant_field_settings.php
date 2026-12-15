@@ -11,6 +11,7 @@ use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use Illuminate\Database\Migrations\Migration;
 
@@ -48,6 +49,7 @@ return new class extends Migration
             }
 
             $this->addRulesToFieldConfig($config, AssetCondition::class, $rules);
+            $config['settings'] = ProjectConfigHelper::packAssociativeArrays($config['settings']);
             $projectConfig->set($path, $config);
         }
     }
@@ -70,6 +72,7 @@ return new class extends Migration
             }
 
             $this->addRulesToFieldConfig($config, EntryCondition::class, $rules);
+            $config['settings'] = ProjectConfigHelper::packAssociativeArrays($config['settings']);
             $projectConfig->set($path, $config);
         }
     }
@@ -78,15 +81,24 @@ return new class extends Migration
      * @template T of FieldInterface
      *
      * @param  class-string<T>  $type
-     * @return array<string, array{type: class-string<T>}>
+     * @return array<string, array{type: class-string<T>, settings?: array<string, mixed>}>
      */
     private function findFields(ProjectConfig $projectConfig, string $type): array
     {
-        return $projectConfig->find(fn (array $config) => isset($config['type']) && $config['type'] === $type);
+        $fields = $projectConfig->find(fn (array $config) => isset($config['type']) && $config['type'] === $type);
+
+        foreach ($fields as &$config) {
+            if (isset($config['settings'])) {
+                $config['settings'] = ProjectConfigHelper::unpackAssociativeArrays($config['settings']);
+            }
+        }
+        unset($config);
+
+        return $fields;
     }
 
     /**
-     * @param  array{type: class-string<FieldInterface>}  $config
+     * @param  array{type: class-string<FieldInterface>, settings: array<string, mixed>}  $config
      * @param  class-string<ElementConditionInterface>  $conditionClass
      * @param  ConditionRuleInterface[]  $rules
      */
@@ -99,6 +111,7 @@ return new class extends Migration
         // Ensure the selection condition is set to a top-level AND group
         if (! isset($config['settings']['selectionCondition']['conditionRules']['rules'])) {
             $config['settings']['selectionCondition'] = [
+                ...$config['settings']['selectionCondition'] ?? [],
                 'class' => $conditionClass,
                 'conditionRules' => [
                     'operator' => 'and',

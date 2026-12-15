@@ -67,7 +67,12 @@ readonly class MarkdownData implements Htmlable, SafeHtml, Serializable
             return $html;
         }
 
-        return HtmlSanitizers::sanitize($html, $this->htmlSanitizer);
+        // Fall back to the default sanitizer if the configured one is no longer registered, such as after its plugin was removed.
+        $sanitizer = $this->htmlSanitizer !== null && HtmlSanitizers::has($this->htmlSanitizer)
+            ? $this->htmlSanitizer
+            : null;
+
+        return HtmlSanitizers::sanitize($html, $sanitizer);
     }
 
     #[AllowedInSandbox]

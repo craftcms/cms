@@ -50,7 +50,7 @@ it('leaves an indicator without a fill on the component’s default', async () =
 
   const indicator = control.querySelector('craft-indicator')!;
 
-  expect(indicator.getAttribute('fill')).toBe('var(--c-color-fill-loud)');
+  expect(indicator.getAttribute('fill')).toBe('var(--c-color-border-normal)');
 });
 
 it('renders an indicator’s appearance', async () => {
@@ -64,8 +64,8 @@ it('renders an indicator’s appearance', async () => {
 });
 
 it.each([
-  ['a variant', 'danger', 'var(--c-color-danger-fill-loud)'],
-  ['a palette color', 'red', 'var(--c-color-red-fill-loud)'],
+  ['a variant', 'danger', 'var(--c-color-danger-border-normal)'],
+  ['a palette color', 'red', 'var(--c-color-red-border-normal)'],
   ['a hex color', '#00ff00', '#00ff00'],
 ])('colors an option’s icon with %s', async (_, color, expected) => {
   const control = await fixture([
@@ -78,8 +78,8 @@ it.each([
 });
 
 describe.each([
-  ['a variant', 'danger', 'var(--c-color-danger-fill-loud)'],
-  ['a palette color', 'red', 'var(--c-color-red-fill-loud)'],
+  ['a variant', 'danger', 'var(--c-color-danger-border-normal)'],
+  ['a palette color', 'red', 'var(--c-color-red-border-normal)'],
   ['a hex color', '#00ff00', '#00ff00'],
 ])('with %s', (_, color, expected) => {
   it('colors the selected option’s icon in the field', async () => {
@@ -162,7 +162,12 @@ it.each([
     await vi.waitFor(() =>
       expect(listbox.querySelectorAll('craft-option')).toHaveLength(2)
     );
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await control.updateComplete;
+    await Promise.all(
+      [...control.querySelectorAll('craft-option')].map(
+        (option) => option.updateComplete
+      )
+    );
 
     const field = control.getBoundingClientRect();
     const list = listbox.getBoundingClientRect();
@@ -185,13 +190,13 @@ it('opens and closes its options from the chevron, focusing the textbox', async 
   const chevron = control.shadowRoot!.querySelector<HTMLElement>('.indicator')!;
 
   await userEvent.click(chevron);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await control.updateComplete;
 
   expect(document.activeElement).toBe(control.querySelector('input'));
   expect(control.open).toBe(true);
 
   await userEvent.click(chevron);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await control.updateComplete;
 
   expect(control.open).toBe(false);
 });

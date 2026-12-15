@@ -1,27 +1,21 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 import type CraftProgress from './progress.js';
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {fn} from 'storybook/test';
 import './progress.js';
 
-const {events, args, argTypes, template} =
-  getStorybookHelpers('craft-progress');
+type ProgressArgs = Partial<CraftProgress> &
+  Record<`${string}-${string}`, unknown>;
 
-const meta: Meta<CraftProgress> = {
+const meta: Meta<ProgressArgs> = {
   title: 'Components/Progress',
   component: 'craft-progress',
-  args,
-  argTypes,
-  render: (args) => template(args),
-  parameters: {
-    actions: {
-      handles: events,
-    },
-  },
+  // Log the completion event in the Actions panel.
+  args: {'craft-complete-event': fn()},
 };
 
 export default meta;
-type Story = StoryObj<CraftProgress & typeof args>;
+type Story = StoryObj<ProgressArgs>;
 
 export const ProgressStates: Story = {
   render: () => html`
@@ -171,7 +165,7 @@ export const IndeterminateSizes: Story = {
 };
 
 export const CompleteAnimation: Story = {
-  render: () => {
+  render: (args) => {
     const handleClick = () => {
       const el = document.querySelector(
         '#complete-demo'
@@ -189,7 +183,7 @@ export const CompleteAnimation: Story = {
         <craft-progress
           id="complete-demo"
           progress="75"
-          @craft-complete=${() => console.log('Complete event received!')}
+          @craft-complete=${args['craft-complete-event']}
         ></craft-progress>
         <button @click=${handleClick}>Trigger Complete Animation</button>
       </div>
@@ -198,7 +192,7 @@ export const CompleteAnimation: Story = {
 };
 
 export const AutoComplete: Story = {
-  render: () => {
+  render: (args) => {
     let timeout: ReturnType<typeof setTimeout> | null = null;
 
     function replay() {
@@ -239,7 +233,7 @@ export const AutoComplete: Story = {
           id="auto-complete-demo"
           progress="0"
           auto-complete
-          @craft-complete=${() => console.log('Auto-complete triggered!')}
+          @craft-complete=${args['craft-complete-event']}
         ></craft-progress>
         <div>
           <button type="button" @click="${replay}">Replay</button>

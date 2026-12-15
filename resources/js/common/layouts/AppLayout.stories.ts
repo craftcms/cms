@@ -252,7 +252,7 @@ export const AllExtensionPointsInContext: Story = {
       >
         <template #context-menu>
           <craft-button size="small" type="button" appearance="outline">
-            <craft-icon name="earth-americas" slot="prefix"></craft-icon>
+            <craft-icon name="world" slot="prefix"></craft-icon>
             English (Global)
           </craft-button>
         </template>
@@ -266,7 +266,7 @@ export const AllExtensionPointsInContext: Story = {
           <craft-chip>Draft 3</craft-chip>
           <craft-button size="small" type="button" appearance="outline">
             Revisions
-            <craft-icon name="angle-down" slot="suffix"></craft-icon>
+            <craft-icon name="chevron-down" slot="suffix"></craft-icon>
           </craft-button>
         </template>
 

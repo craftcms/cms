@@ -73,14 +73,13 @@ Use `start` or `end` when the callout is flush against the top or bottom of anot
 
 <Canvas of={CalloutStories.Inline} sourceState="shown" />
 
-`size` steps the type down to `--c-text-sm` and tightens the gap between the icon and the text.
-The box padding is rem-based, so it does not scale with the type — pair `size` with `padding` when a small callout also wants a tighter box:
+`size` steps the type down to `--c-text-sm` and tightens the default padding and the gap between the icon and the text:
 
 <Canvas of={CalloutStories.Sizes} sourceState="shown" />
 
 ## Padding
 
-Leaving `padding` off keeps the callout's own asymmetric pair: `--c-spacing-sm` on the block axis and `--c-spacing-md` on the inline one.
+Leaving `padding` off keeps the callout's own asymmetric pair, in em so it scales with the callout's text: `--c-spacing-md` at base text size on the block axis (none for an `inline` one) and `--c-spacing-sm` on the inline one (`--c-spacing-xs` for an `inline` one). A `small` callout's smaller text makes its padding smaller too.
 A value that is given applies to both axes, the way a one-value CSS `padding` shorthand does.
 
 It accepts `sm`, `md`, `lg`, and `xl` (mapped to `--c-spacing-*`), or `0`/`none`:
@@ -100,9 +99,6 @@ craft-callout {
   --c-callout-padding-inline: var(--c-spacing-sm);
 }
 ```
-
-An `inline` callout also carries a little padding on the host itself.
-That is part of the pill treatment rather than of the box, and `padding` does not govern it.
 
 ## Everything at Once
 

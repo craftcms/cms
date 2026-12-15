@@ -29,6 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await cdp().send('Emulation.setEmulatedMedia', {features: []});
 });
 
@@ -140,7 +141,7 @@ it('keeps its menu’s events inside the button, and reports the move', async ()
   try {
     await openMenu(button);
     await chooseMoveDown(button);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await button.shadowRoot!.querySelector('craft-action-menu')!.updateComplete;
 
     expect(reached).toEqual(['craft-reorder']);
   } finally {
@@ -194,6 +195,7 @@ it('keeps focus on the invoker when its list moves it', async () => {
 });
 
 it('leaves focus alone when its list moves it after focus left for somewhere unfocusable', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   const button = await renderButton(
     '<ul><li id="previous">Previous</li><li id="moved"><craft-reorder-button></craft-reorder-button></li></ul><p id="elsewhere">Elsewhere</p>'
   );
@@ -201,7 +203,7 @@ it('leaves focus alone when its list moves it after focus left for somewhere unf
   await userEvent.click(invokerOf(button));
   await userEvent.keyboard('{Escape}');
   await userEvent.click(document.getElementById('elsewhere')!);
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runAllTimersAsync();
   document
     .getElementById('previous')!
     .before(document.getElementById('moved')!);
@@ -210,6 +212,7 @@ it('leaves focus alone when its list moves it after focus left for somewhere unf
 });
 
 it('leaves focus alone when it is removed and added back later', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   const button = await renderButton(
     '<ul><li id="item"><craft-reorder-button></craft-reorder-button></li></ul>'
   );
@@ -217,7 +220,7 @@ it('leaves focus alone when it is removed and added back later', async () => {
 
   invokerOf(button).focus();
   item.remove();
-  await new Promise((resolve) => setTimeout(resolve));
+  await vi.runAllTimersAsync();
   document.querySelector('ul')!.append(item);
 
   expect(document.activeElement).toBe(document.body);
@@ -271,21 +274,34 @@ it.each([
 );
 
 it.each([
-  {orientation: 'vertical', names: ['Move up', 'Move down']},
-  {orientation: 'horizontal', names: ['Move forward', 'Move backward']},
+  {orientation: 'vertical', dir: 'ltr', names: ['Move up', 'Move down']},
+  {
+    orientation: 'horizontal',
+    dir: 'ltr',
+    names: ['Move forward', 'Move backward'],
+  },
+  {
+    orientation: 'horizontal',
+    dir: 'rtl',
+    names: ['Move forward', 'Move backward'],
+  },
 ])(
-  'names each $orientation move by its text alone',
-  async ({orientation, names}) => {
+  'names each $orientation move by its text alone ($dir)',
+  async ({orientation, dir, names}) => {
+    // At `first`, only the move toward the start is disabled.
     const button = await renderButton(
-      `<craft-reorder-button orientation="${orientation}"></craft-reorder-button>`
+      `<craft-reorder-button dir="${dir}" orientation="${orientation}" position="first"></craft-reorder-button>`
     );
     menuOf(button).open = true;
     await menuOf(button).updateComplete;
 
     await vi.waitFor(
       async () =>
-        expect((await accessibleButtons()).map(({name}) => name)).toEqual(
-          expect.arrayContaining(names)
+        expect(await accessibleButtons()).toEqual(
+          expect.arrayContaining([
+            {name: names[0], disabled: true},
+            {name: names[1], disabled: false},
+          ])
         ),
       {timeout: 5000}
     );

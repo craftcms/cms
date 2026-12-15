@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\GarbageCollection\Actions;
 
 use CraftCms\Cms\Database\Table;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
@@ -16,19 +17,18 @@ class HardDeleteStructures extends GarbageCollectionAction
     public function __invoke(): void
     {
         // get IDs of structures that can be deleted;
-        // those are the ones for which the elements don't have any revisions
+        // those are the ones for which none of the elements have any revisions
         $structuresTable = Table::STRUCTURES;
         $structureElementsTable = Table::STRUCTUREELEMENTS;
         $elementsTable = Table::ELEMENTS;
         $revisionsTable = Table::REVISIONS;
 
         $structureIds = $this->hardDeleteQuery(DB::table($structuresTable, 's'), 's')
-            ->leftJoin($structureElementsTable.' as se', 's.id', 'se.structureId')
-            ->leftJoin($elementsTable.' as e', 'e.id', 'se.elementId')
-            ->leftJoin($revisionsTable.' as r', 'r.canonicalId', '=', new Coalesce(['e.canonicalId', 'e.id']))
-            ->whereNotNull('se.elementId')
-            ->whereNull('r.canonicalId')
-            ->distinct()
+            ->whereNotExists(fn (Builder $query) => $query
+                ->from($structureElementsTable, 'se')
+                ->join($elementsTable.' as e', 'e.id', 'se.elementId')
+                ->join($revisionsTable.' as r', 'r.canonicalId', '=', new Coalesce(['e.canonicalId', 'e.id']))
+                ->whereColumn('se.structureId', 's.id'))
             ->pluck('s.id');
 
         if ($structureIds->isEmpty()) {

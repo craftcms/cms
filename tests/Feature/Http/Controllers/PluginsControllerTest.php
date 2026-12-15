@@ -5,8 +5,10 @@ declare(strict_types=1);
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\MissingComponents;
 use CraftCms\Cms\Http\Controllers\PluginsController;
+use CraftCms\Cms\License\LicenseInfoRefresh;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Composer;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPluginSettingsRequest;
@@ -14,6 +16,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
 use function CraftCms\Cms\cp_url;
@@ -97,6 +100,24 @@ test('install returns success message on successful installation', function () {
 
     expect($plugins->isPluginInstalled('test-plugin'))->toBeTrue()
         ->and($plugins->isPluginEnabled('test-plugin'))->toBeTrue();
+});
+
+test('plugin changes report to the Craft API once, after the response', function () {
+    Http::fake([Api::craftApiEndpoint().'/updates*' => Http::response(['cms' => []])]);
+    $plugins = app(Plugins::class);
+    $plugins->enablePlugin('test-plugin');
+    $plugins->uninstallPlugin('test-plugin');
+    app(LicenseInfoRefresh::class)->cancel();
+
+    postJson(action([PluginsController::class, 'install'], ['test-plugin']))->assertOk();
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), Api::craftApiEndpoint().'/updates?'));
+
+    postJson(action([PluginsController::class, 'disable'], ['test-plugin']))->assertOk();
+    Http::assertSentCount(2);
+
+    get(action([PluginsController::class, 'index']))->assertOk();
+    Http::assertSentCount(2);
 });
 
 test('missing component actions target plugin CP routes', function (string $action, string $label) {

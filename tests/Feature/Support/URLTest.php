@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url;
+use Illuminate\Support\Facades\Context;
 
 beforeEach(function () {
     swapUrlRequest('https://localhost/news');
@@ -500,4 +502,19 @@ it('appends active route tokens to site URLs', function () {
 
     expect(Url::url('endpoint'))->toBe("https://localhost/endpoint?token=$token")
         ->and(Url::siteUrl('endpoint'))->toBe("https://localhost/endpoint?token=$token");
+});
+
+it('carries the token and Live Preview param over to site URLs during previews, but not to action URLs', function () {
+    $token = str_repeat('a', 32);
+
+    app(RouteTokens::class)->createToken('token/route', token: $token);
+    Context::addHidden(HandleTokenRequest::IS_PREVIEW_KEY, true);
+    swapUrlRequest('https://localhost/news', parameters: [
+        Cms::config()->routing->tokenParam => $token,
+        'x-craft-live-preview' => 'live',
+        'x-craft-preview' => 'view',
+    ]);
+
+    expect(Url::siteUrl('endpoint'))->toBe("https://localhost/endpoint?token=$token&x-craft-live-preview=live")
+        ->and(Url::actionUrl('endpoint'))->toBe('https://localhost/actions/endpoint');
 });

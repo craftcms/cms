@@ -10,6 +10,7 @@ use CraftCms\Cms\Console\PromptTask;
 use CraftCms\Cms\Database\Commands\Concerns\BackupTrait;
 use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Database\Migrator;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
@@ -20,10 +21,13 @@ use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Contracts\Console\Isolatable;
 use Illuminate\Foundation\Console\DownCommand;
 use Illuminate\Foundation\Console\UpCommand;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Concerns\Colors;
 use Laravel\Prompts\Support\Logger;
 use Laravel\Prompts\Themes\Default\Concerns\DrawsBoxes;
 use Override;
+use RuntimeException;
 use Throwable;
 
 use function Laravel\Prompts\confirm;
@@ -97,16 +101,28 @@ class MigrateCommand extends Command implements Isolatable
         ProjectConfig $projectConfig,
     ): int {
         if (! $this->confirmToProceed()) {
-            return self::SUCCESS;
+            return self::FAILURE;
         }
-
-        $this->prepareProjectConfig($projectConfig);
 
         $this->updates = $updates;
         $this->plugins = $plugins;
 
         try {
-            $this->runMigrations();
+            if ($this->option('pretend')) {
+                // Previews leave the project config as it was
+                $projectConfig->withoutSaving(function () use ($projectConfig) {
+                    $this->prepareProjectConfig($projectConfig);
+                    // Load the config now, as reads on a pretending connection return nothing
+                    $projectConfig->get();
+                    $this->runMigrations();
+                });
+            } else {
+                $this->prepareProjectConfig($projectConfig);
+
+                if (! $this->runMigrations()) {
+                    return $this->option('graceful') ? self::SUCCESS : self::FAILURE;
+                }
+            }
         } catch (Throwable $e) {
             if ($this->option('graceful')) {
                 $this->components->warn($e->getMessage());
@@ -148,7 +164,10 @@ class MigrateCommand extends Command implements Isolatable
             ->setOutput($this->output);
     }
 
-    private function runMigrations(): void
+    /**
+     * Returns `false` if the database backup failed, after bringing the application back up.
+     */
+    private function runMigrations(): bool
     {
         $this->prepareDatabase();
 
@@ -171,7 +190,7 @@ class MigrateCommand extends Command implements Isolatable
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
-            return;
+            return true;
         }
 
         $total = 0;
@@ -197,21 +216,37 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         if ($this->input->isInteractive() && ! confirm('Apply the above '.Str::plural('migration', $total).'?', true)) {
-            return;
+            return true;
+        }
+
+        // Only print the SQL; leave maintenance mode and the stored versions alone
+        if ($this->option('pretend')) {
+            foreach ($migrationsByTrack as $track => $migrations) {
+                $this->getMigrator($track)->run(options: ['pretend' => true]);
+            }
+
+            // Real runs save the project config changes migrations leave unsaved when the command finishes
+            $queries = DB::pretend(fn () => app(ProjectConfig::class)->saveModifiedConfigData());
+
+            if ($queries !== []) {
+                $this->components->twoColumnDetail('Project config changes');
+                $this->components->bulletList(array_column($queries, 'query'));
+            }
+
+            return true;
         }
 
         $this->call(DownCommand::class);
 
         $noBackup = $this->option('no-backup') || $this->option('noBackup');
-        if (! $noBackup && ! $this->option('pretend') && ! $this->backup()) {
+        if (! $noBackup && ! $this->backup()) {
             $this->call(UpCommand::class);
 
-            return;
+            return false;
         }
 
         foreach ($migrationsByTrack as $track => $migrations) {
             $this->getMigrator($track)->run(options: [
-                'pretend' => $this->option('pretend'),
                 'step' => $this->option('step'),
             ]);
 
@@ -224,6 +259,8 @@ class MigrateCommand extends Command implements Isolatable
         }
 
         $this->call(UpCommand::class);
+
+        return true;
     }
 
     /**
@@ -296,6 +333,15 @@ class MigrateCommand extends Command implements Isolatable
      */
     private function prepareDatabase(): void
     {
+        // Previews can't create or convert the migrations table
+        if ($this->option('pretend')) {
+            if (! Schema::hasColumns(Table::MIGRATIONS, ['migration', 'track'])) {
+                throw new RuntimeException('Migrations can’t be previewed until the migrations table is created or upgraded, which happens when migrations run without `--pretend`.');
+            }
+
+            return;
+        }
+
         $laravelMigrations = app(LaravelMigrations::class);
         $laravelMigrations->ensureMigrationTableFormat();
         $laravelMigrations->ensureMigrationTableTrackColumn();

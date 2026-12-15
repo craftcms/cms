@@ -1,7 +1,7 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {renderWithContent} from '../../../.storybook/render.js';
 
 import './select-rich.js';
 import '../option/option.js';
@@ -9,38 +9,24 @@ import '../indicator/indicator.js';
 import type CraftSelectRich from './select-rich.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `select-rich.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `select-rich.ts` surfaces it here without touching this file.
  *
- * The options are written out rather than generated: they have to be direct
- * children, and a generated slot would wrap them in a `<span>`.
+ * The options are written out as a Lit template, since they bind their values
+ * as properties.
  */
-const {args, argTypes} =
-  getStorybookHelpers<CraftSelectRich>('craft-select-rich');
-
-type SelectRichArgs = CraftSelectRich & typeof args;
-
-/** The shell every story shares, so each one only supplies its options. */
-const select = (args: Record<string, unknown>, options: unknown) => html`
-  <craft-select-rich
-    name="${(args.name as string) ?? ''}"
-    ?small="${args.small}"
-    ?disabled="${args.disabled}"
-  >
-    <label slot="label">${args['label-slot']}</label>
-    ${options}
-  </craft-select-rich>
-`;
+type SelectRichArgs = Partial<CraftSelectRich> &
+  Record<`${string}-slot`, string>;
 
 const meta = {
   title: 'Form Controls/Select Controls/Select Rich',
   component: 'craft-select-rich',
-  args: {...args, name: 'fruit', 'label-slot': 'Favorite Fruit'},
-  argTypes,
-  render: (args) =>
-    select(
+  args: {name: 'fruit', 'label-slot': '<label>Favorite Fruit</label>'},
+  render: (args, context) =>
+    renderWithContent(
       args,
+      context,
       html`
         <craft-option .value="${'apple'}">Apple</craft-option>
         <craft-option .value="${'banana'}">Banana</craft-option>
@@ -59,10 +45,11 @@ export const Default: Story = {};
 
 /** Which is what lets an option hold markup rather than only text. */
 export const RichOptions: Story = {
-  args: {name: 'status', 'label-slot': 'System Status'},
-  render: (args) =>
-    select(
+  args: {name: 'status', 'label-slot': '<label>System Status</label>'},
+  render: (args, context) =>
+    renderWithContent(
       args,
+      context,
       html`
         <craft-option .value="${'online'}">
           <div class="flex items-center gap-1">
@@ -88,10 +75,11 @@ export const RichOptions: Story = {
 
 /** `small` steps the control down for a dense row. */
 export const Small: Story = {
-  args: {small: true, name: 'size', 'label-slot': 'Size'},
-  render: (args) =>
-    select(
+  args: {small: true, name: 'size', 'label-slot': '<label>Size</label>'},
+  render: (args, context) =>
+    renderWithContent(
       args,
+      context,
       html`
         <craft-option .value="${'sm'}">Small</craft-option>
         <craft-option .value="${'md'}">Medium</craft-option>
@@ -102,10 +90,11 @@ export const Small: Story = {
 
 /** An option's `hint` sits after its label, for a count or a note. */
 export const WithHints: Story = {
-  args: {name: 'section', 'label-slot': 'Section'},
-  render: (args) =>
-    select(
+  args: {name: 'section', 'label-slot': '<label>Section</label>'},
+  render: (args, context) =>
+    renderWithContent(
       args,
+      context,
       html`
         <craft-option .value="${'blog'}" hint="12 entries">Blog</craft-option>
         <craft-option .value="${'news'}" hint="4 entries">News</craft-option>

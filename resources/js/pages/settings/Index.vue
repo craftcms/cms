@@ -25,10 +25,7 @@
   <CpContainer class="py-lg">
     <div class="grid gap-6">
       <div v-for="(items, category, index) in settings" :key="category">
-        <h2
-          :id="`category-heading-${index}`"
-          class="mb-2 text-lg leading-tight"
-        >
+        <h2 :id="`category-heading-${index}`" class="cp-h2 mb-2">
           {{ category }}
         </h2>
         <nav :aria-labelledby="`category-heading-${index}`">

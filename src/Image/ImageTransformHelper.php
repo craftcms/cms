@@ -31,6 +31,7 @@ use Throwable;
 use WeakMap;
 
 use function CraftCms\Cms\t;
+use function Illuminate\Support\defer;
 
 /**
  * @since 6.0.0
@@ -73,6 +74,16 @@ class ImageTransformHelper
             'fill' => $fill ?? null,
             'upscale' => ($matches['upscale'] ?? null) !== 'ns',
         ]);
+    }
+
+    /**
+     * Returns the formats that image transforms can be saved as.
+     *
+     * @return string[]
+     */
+    public static function allowedFormats(): array
+    {
+        return ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'bmp', 'heic', 'ico', 'jp2', 'jxl', 'tiff', 'svg'];
     }
 
     /**
@@ -173,6 +184,29 @@ class ImageTransformHelper
         }
 
         return $imageSourcePath;
+    }
+
+    /**
+     * Stops using the local copy of an asset’s remote image source that was downloaded earlier in the request, so the
+     * next call to {@see getLocalImageSource()} downloads it again. The copy is still deleted when the request ends.
+     *
+     * @internal
+     */
+    public static function forgetLocalImageSource(Asset $asset): void
+    {
+        if (self::$remoteSources === null) {
+            return;
+        }
+
+        $deferred = app(DeferredCallbackCollection::class);
+
+        if (! isset(self::$remoteSources[$deferred])) {
+            return;
+        }
+
+        $sources = self::$remoteSources[$deferred];
+        unset($sources["{$asset->volumeId}:{$asset->getPath()}"]);
+        self::$remoteSources[$deferred] = $sources;
     }
 
     /**
@@ -306,6 +340,15 @@ class ImageTransformHelper
                 }
             }
 
+            if (
+                isset($transform['format']) &&
+                $transform['format'] !== '' &&
+                (! is_string($transform['format']) || ! in_array(strtolower($transform['format']), self::allowedFormats(), true))
+            ) {
+                Log::warning('Invalid transform format: '.(is_string($transform['format']) ? $transform['format'] : gettype($transform['format'])), [__METHOD__]);
+                $transform['format'] = null;
+            }
+
             if (array_key_exists('transform', $transform)) {
                 $baseTransform = self::normalizeTransform(Arr::pull($transform, 'transform'));
 
@@ -367,6 +410,10 @@ class ImageTransformHelper
 
         if (! ImageHelper::canManipulateAsImage($ext)) {
             throw new ImageTransformException("Transforming .$ext files is not supported.");
+        }
+
+        if ($transform->format && ! in_array(strtolower($transform->format), self::allowedFormats(), true)) {
+            throw new ImageTransformException("The `$transform->format` format is not a valid transform format.");
         }
 
         $format = $transform->format ?: self::detectTransformFormat($asset);

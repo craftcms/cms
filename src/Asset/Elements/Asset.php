@@ -411,6 +411,14 @@ class Asset extends Element
     public bool $keepFileOnDelete = false;
 
     /**
+     * Whether the asset is in the trash and its file already left its volume, so deleting it again shouldn’t touch
+     * whatever file is at its path now.
+     *
+     * @see beforeDelete()
+     */
+    private bool $fileGoneWithTrash = false;
+
+    /**
      * @var bool|null Whether the associated file should be sanitized on upload, if it's an image. Defaults to `true`,
      *                unless it’s a control panel request and the `assets.sanitizeCpImageUploads` config setting is disabled.
      *
@@ -1343,15 +1351,12 @@ class Asset extends Element
      */
     private static function _createFolderQueryForIndex(AssetQuery $assetQuery, ?VolumeFolder $queryFolder = null): Builder
     {
-        if (
-            is_array($assetQuery->orders) &&
-            is_string($firstOrderByCol = $assetQuery->orders[0]['column']) &&
-            in_array($firstOrderByCol, ['title', 'filename'])
-        ) {
-            $sortDir = $assetQuery->orders[0]['direction'] === 'asc' ? 'asc' : 'desc';
-        } else {
-            $sortDir = 'asc';
-        }
+        // Folders follow a title or filename sort, and list by name ascending for any other sort.
+        // Raw orders, such as custom field sorts, have no `column`.
+        $firstOrder = $assetQuery->getQuery()->orders[0] ?? [];
+        $sortDir = in_array($firstOrder['column'] ?? null, ['title', 'filename'], true)
+            ? ($firstOrder['direction'] === 'asc' ? 'asc' : 'desc')
+            : 'asc';
 
         $query = Folders::createFolderQuery()
             ->orderBy('name', $sortDir);
@@ -3865,6 +3870,15 @@ CSS,
             return false;
         }
 
+        // Check the stored state, as this instance’s dateDeleted could be from a deletion that was rolled back
+        $record = DB::table(Table::ASSETS, 'assets')
+            ->join(Table::ELEMENTS.' as elements', 'elements.id', 'assets.id')
+            ->where('assets.id', $this->id)
+            ->first(['elements.dateDeleted', 'assets.deletedWithVolume']);
+
+        // A trashed asset’s file was moved to the trash or deleted, unless it was deleted with its volume
+        $this->fileGoneWithTrash = $record && $record->dateDeleted !== null && ! $record->deletedWithVolume;
+
         // Update the asset record
         DB::table(Table::ASSETS)
             ->where('id', $this->id)
@@ -3880,7 +3894,7 @@ CSS,
     {
         $trashedAssetDisk = $this->hardDelete ? null : Cms::config()->assets->getTrashDisk();
 
-        if (! $this->keepFileOnDelete) {
+        if (! $this->keepFileOnDelete && ! $this->fileGoneWithTrash) {
             $oldUrl = $this->getUrl();
 
             if ($trashedAssetDisk !== null) {
@@ -3925,8 +3939,10 @@ CSS,
     #[Override]
     public function beforeRestore(): bool
     {
-        // Only allow the asset to be restored if its file can be too
-        return $this->canRestoreFile() && parent::beforeRestore();
+        // Only allow the asset to be restored if its file can be too, without overwriting a file that has taken its place
+        return $this->canRestoreFile() &&
+            ! ($this->trashedFileExists && $this->getVolume()->sourceDisk()->exists($this->getPath())) &&
+            parent::beforeRestore();
     }
 
     #[Override]
@@ -4002,7 +4018,7 @@ CSS,
     /**
      * Moves the asset’s file back from the trashed asset disk into its volume.
      *
-     * @throws FileException if a file already exists where the asset’s file belongs
+     * @throws FileException if a file took the asset’s place after beforeRestore() checked for one
      */
     private function restoreFileFromTrash(): void
     {
@@ -4509,5 +4525,7 @@ CSS,
         }
 
         File::delete(Path::assetSources($this->id.'.'.pathinfo($this->getFilename(), PATHINFO_EXTENSION)));
+
+        ImageTransformHelper::forgetLocalImageSource($this);
     }
 }

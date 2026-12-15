@@ -221,6 +221,12 @@ trait QueriesNestedElements
     #[ElementQueryParam(ElementQueryParamType::StringOrStrings, 'Narrows the query results based on the field the {elements} are contained by.')]
     public function field(mixed $value): static
     {
+        if ($value === false) {
+            $this->fieldId = false;
+
+            return $this;
+        }
+
         if (Query::normalizeParam($value, function ($item) {
             if (is_string($item)) {
                 $item = Fields::getFieldByHandle($item);
@@ -230,7 +236,8 @@ trait QueriesNestedElements
         })) {
             $this->fieldId = $value;
         } else {
-            $this->fieldId = false;
+            // Unknown handles match nothing; only `false` means “not in a field”.
+            $this->fieldId = [];
         }
 
         return $this;

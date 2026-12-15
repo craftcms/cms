@@ -133,6 +133,7 @@ class Entry extends BaseElementLinkType
 
             $config['sources'] = Collection::make((array) $sourceKeys)
                 ->filter(fn (string $sourceKey) => isset($permittedSources[$sourceKey]))
+                ->values()
                 ->all();
         }
 

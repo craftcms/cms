@@ -30,7 +30,10 @@ class ReleasePolicy
             && $this->canProspectivelyPublish($draft, $actor);
     }
 
-    public function detach(CraftUser $actor, Release $release, ElementInterface $draft): bool
+    /**
+     * @param  list<ElementInterface>|null  $siteDrafts  The draft in all its sites, when they're already loaded.
+     */
+    public function detach(CraftUser $actor, Release $release, ElementInterface $draft, ?array $siteDrafts = null): bool
     {
         if (! $release->status->isEditable()) {
             return false;
@@ -42,7 +45,7 @@ class ReleasePolicy
             return $this->manage($actor, $release);
         }
 
-        return $this->publishDraft($actor, $draft);
+        return $this->publishDraft($actor, $draft, $siteDrafts);
     }
 
     public function publish(CraftUser $actor, Release $release): bool
@@ -57,17 +60,18 @@ class ReleasePolicy
         return $release->status->canTransitionTo(ReleaseStatus::Scheduled) && $this->publish($actor, $release);
     }
 
-    public function publishDraft(CraftUser $actor, ElementInterface $draft): bool
+    /**
+     * @param  list<ElementInterface>|null  $siteDrafts  The draft in all its sites, when they're already loaded.
+     */
+    public function publishDraft(CraftUser $actor, ElementInterface $draft, ?array $siteDrafts = null): bool
     {
-        if (is_int($draft->draftId) && $draft->draftId > 0) {
-            $siteDrafts = $draft::find()
+        $siteDrafts ??= is_int($draft->draftId) && $draft->draftId > 0
+            ? $draft::find()
                 ->draftId($draft->draftId)
                 ->site('*')
                 ->status(null)
-                ->all();
-        } else {
-            $siteDrafts = $this->canonicalPublicationCandidates($draft);
-        }
+                ->all()
+            : $this->canonicalPublicationCandidates($draft);
 
         return $this->canPublishCandidates($siteDrafts, $actor);
     }

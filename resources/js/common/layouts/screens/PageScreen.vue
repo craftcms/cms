@@ -272,7 +272,14 @@
     updateDetailsBounds()
   );
 
-  const pageScreenStyle = computed(() => ({
+  // Scroll-driven values go on the details aside, which uses them, not the
+  // page: a custom property changed on the page restyles every element on it.
+  const pageScreenStyle = computed(() =>
+    debugBarHeight.value === null
+      ? {}
+      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}
+  );
+  const detailsStyle = computed(() => ({
     '--cp-visible-viewport-top': `${visibleViewport.top.value}px`,
     '--cp-visible-viewport-height': `${visibleViewport.height.value}px`,
     '--cp-details-offset': `${Math.max(
@@ -286,9 +293,6 @@
         (debugBarHeight.value ?? 0) -
         detailsColumnBottom.value
     )}px`,
-    ...(debugBarHeight.value === null
-      ? {}
-      : {'--cp-debug-bar-height': `${debugBarHeight.value}px`}),
   }));
 
   // Lets content decide when it's cramped — the element details panels fold away
@@ -562,6 +566,7 @@
                         <!-- Paired ids for the legacy editor's `$('#details .details')`. -->
                         <ContentDetailsAside
                           ref="detailsAside"
+                          :style="detailsStyle"
                           v-show="regions.hasDetails()"
                           :panels="screenPanels"
                           :resizer="detailsResizer"

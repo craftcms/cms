@@ -37,6 +37,28 @@ test('diff', function (string $expected, mixed $from, mixed $to, int $indent = 2
         0,
     ],
     [
+        "  b:\n    2\n  c:\n-   3\n+   30\n  d:\n    4\n  e:",
+        ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5],
+        ['a' => 1, 'b' => 2, 'c' => 30, 'd' => 4, 'e' => 5],
+    ],
+    [
+        "  c:\n    3\n  d:\n-   4\n+   40\n  e:\n    5",
+        ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5],
+        ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 40, 'e' => 5],
+    ],
+    [
+        "  a:\n-   1\n+   10\n  b:\n    2\n  c:\n    3\n  d:\n-   4\n+   40\n  e:\n    5",
+        ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5],
+        ['a' => 10, 'b' => 2, 'c' => 3, 'd' => 40, 'e' => 5],
+    ],
+    [
+        "  a:\n-   1\n+   10\n  b:\n    2\n...\n    3\n  d:\n-   4\n+   40\n  e:\n    5",
+        ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5],
+        ['a' => 10, 'b' => 2, 'c' => 3, 'd' => 40, 'e' => 5],
+        2,
+        2,
+    ],
+    [
         rtrim(str_replace("\r\n", "\n", file_get_contents(dirname(__DIR__, 2).'/_data/diff/expected.diff'))),
         include dirname(__DIR__, 2).'/_data/diff/a.php',
         include dirname(__DIR__, 2).'/_data/diff/b.php',

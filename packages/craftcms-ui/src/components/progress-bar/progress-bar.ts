@@ -46,7 +46,7 @@ import styles from './progress-bar.styles';
  * @csspart fill - The filled portion indicating progress
  * @csspart status - The status text container (when show-status is true)
  *
- * @cssprop [--c-progress-bar-height=0.5rem] - Height of the progress bar
+ * @cssprop [--c-progress-bar-height=0.25rem] - Height of the progress bar
  * @cssprop [--c-progress-bar-radius=var(--c-radius-sm)] - Border radius
  * @cssprop [--c-progress-bar-track-color=var(--c-color-neutral-fill-quiet)] - Track background color
  * @cssprop [--c-progress-bar-fill-color=var(--c-color-accent-fill-loud)] - Fill color
@@ -182,11 +182,13 @@ export default class CraftProgressBar extends LitElement {
           style=${styleMap(fillStyles)}
         ></div>
       </div>
-      ${this.showStatus
-        ? html`<div class="progress-bar__status" part="status">
-            ${this.statusText}
-          </div>`
-        : nothing}
+      ${
+        this.showStatus
+          ? html`<div class="progress-bar__status" part="status">
+              ${this.statusText}
+            </div>`
+          : nothing
+      }
       <span class="visually-hidden">
         ${this.pending ? 'Loading' : `${this.progressPercent}%`}
       </span>

@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Structure\Data\Structure;
+use CraftCms\Cms\Structure\Models\StructureElement;
 use CraftCms\Cms\Structure\Structures;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,7 @@ readonly class StructuresController
             ->one();
 
         abort_if(! isset($this->element), 404, 'Element not found.');
+        abort_unless($this->isInStructure($elementId), 400, "Invalid element ID: $elementId");
     }
 
     public function getElementLevelDelta(): JsonResponse
@@ -78,14 +80,19 @@ readonly class StructuresController
 
     public function moveElement(Elements $elements): Response
     {
-        $parentElementId = $this->request->input('parentId');
-        $prevElementId = $this->request->input('prevId');
+        $this->request->validate([
+            'prevId' => ['nullable', 'integer'],
+            'parentId' => ['nullable', 'integer'],
+        ]);
+
+        $parentElementId = $this->request->integer('parentId');
+        $prevElementId = $this->request->integer('prevId');
 
         if ($prevElementId) {
-            $prevElement = $elements->getElementById($prevElementId, null, $this->element->siteId);
+            $prevElement = $this->structureElement($elements, $prevElementId);
             $success = $this->structures->moveAfter($this->structure->id, $this->element, $prevElement);
         } elseif ($parentElementId) {
-            $parentElement = $elements->getElementById($parentElementId, null, $this->element->siteId);
+            $parentElement = $this->structureElement($elements, $parentElementId);
             $success = $this->structures->prepend($this->structure->id, $this->element, $parentElement);
         } else {
             $success = $this->structures->prependToRoot($this->structure->id, $this->element);
@@ -96,5 +103,35 @@ readonly class StructuresController
         }
 
         return $this->asFailure();
+    }
+
+    /**
+     * Returns an element in the structure being edited, or aborts with a 400.
+     */
+    private function structureElement(Elements $elements, int $elementId): ElementInterface
+    {
+        $element = $elements->getElementById($elementId, null, $this->element->siteId);
+
+        abort_if(
+            is_null($element) || ! $this->isInStructure($elementId),
+            400,
+            "Invalid element ID: $elementId",
+        );
+
+        return $element;
+    }
+
+    /**
+     * Returns whether an element has a node in the structure being edited.
+     *
+     * The element query's `structureId` param only left-joins the structure,
+     * so it doesn't filter out elements outside of it.
+     */
+    private function isInStructure(int $elementId): bool
+    {
+        return StructureElement::query()
+            ->where('structureId', $this->structure->id)
+            ->where('elementId', $elementId)
+            ->exists();
     }
 }

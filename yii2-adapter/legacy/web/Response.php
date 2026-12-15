@@ -90,8 +90,6 @@ class Response extends \CraftCms\Yii2Adapter\Web\Response
 
     /**
      * Returns the Content-Type header (sans `charset=X`) that the response will most likely include.
-     *
-     * @return string|null
      */
     public function getContentType(): ?string
     {

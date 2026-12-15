@@ -65,6 +65,11 @@ trait Structurable
 
     private ElementInterface|false|null $_parent = null;
 
+    /**
+     * The site the parent was set or loaded for, which a clone propagating to another site doesn’t share
+     */
+    private ?int $_parentSiteId = null;
+
     private ?bool $_hasNewParent = null;
 
     private ElementInterface|false|null $_prevSibling = null;
@@ -127,9 +132,11 @@ trait Structurable
 
     public function getParent(): ?ElementInterface
     {
-        if (isset($this->_parent)) {
+        if (isset($this->_parent) && $this->_parentSiteId === $this->siteId) {
             return $this->_parent ?: null;
         }
+
+        $this->_parentSiteId = $this->siteId;
 
         if (isset($this->_parentId)) {
             if ($this->_parentId === false) {
@@ -148,6 +155,15 @@ trait Structurable
 
         $ancestors = $this->getAncestors(1);
 
+        // A clone propagating to another site keeps the ancestors eager-loaded for the original site
+        if (
+            $ancestors instanceof ElementCollection &&
+            $ancestors->isNotEmpty() &&
+            $ancestors->first()->siteId !== $this->siteId
+        ) {
+            $ancestors = $this->ancestors()->ancestorDist(1);
+        }
+
         $this->_parent = $ancestors instanceof ElementCollection
             ? $ancestors->first()
             : $ancestors->status(null)->one();
@@ -165,6 +181,7 @@ trait Structurable
     public function setParent(?ElementInterface $parent): void
     {
         $this->_parent = $parent;
+        $this->_parentSiteId = $this->siteId;
 
         if ($parent) {
             $this->level = $parent->level + 1;
