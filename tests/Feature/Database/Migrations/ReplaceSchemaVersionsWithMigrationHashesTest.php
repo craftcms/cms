@@ -12,6 +12,24 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+beforeEach(function () {
+    $this->info = (array) DB::table(Table::INFO)->select(['migrationsHash', 'newestMigration'])->first();
+    $this->pluginMigrationsHashes = DB::table(Table::PLUGINS)->pluck('migrationsHash', 'handle');
+    $this->migrations = DB::table(Table::MIGRATIONS)->get()->map(fn (object $row) => (array) $row)->all();
+});
+
+afterEach(function () {
+    // MySQL commits implicitly on DDL, so the changes made after the columns were dropped outlive the test's transaction
+    DB::table(Table::INFO)->update($this->info);
+
+    foreach ($this->pluginMigrationsHashes as $handle => $migrationsHash) {
+        DB::table(Table::PLUGINS)->where('handle', $handle)->update(['migrationsHash' => $migrationsHash]);
+    }
+
+    DB::table(Table::MIGRATIONS)->insertOrIgnore($this->migrations);
+    Context::forgetHidden('craft.info');
+});
+
 /**
  * Puts the database and project config back how Craft 6 betas left them, with schema versions instead of migration
  * hashes.
