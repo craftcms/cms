@@ -583,7 +583,7 @@ class CustomField extends BaseField
      */
     protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
     {
-        if ($this->_originalName !== '' && $this->_originalName !== null && $this->_originalName !== '__blank__') {
+        if (!in_array($this->_originalName, ['', null, '__blank__'], true)) {
             return Craft::t('site', $this->_originalName);
         }
         return null;
