@@ -22,7 +22,10 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
+
+use function CraftCms\Cms\t;
 
 /**
  * @internal
@@ -135,7 +138,7 @@ class Updates
     }
 
     /**
-     * Returns a list of things with updated schema versions.
+     * Returns a list of things with migrations to run.
      *
      * Craft CMS will be represented as "craft", plugins will be represented by their handles, and content will be represented as "content".
      *
@@ -184,14 +187,39 @@ class Updates
             $handles[] = 'content';
         }
 
+        // Running the older codebase’s migrations would record its migration info, making the database look compatible
+        if (! $this->isCraftDatabaseCompatible()) {
+            throw new RuntimeException(t('Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.', [
+                'version' => Info::fetch()->version,
+            ]));
+        }
+
         DB::beginTransaction();
 
+        $handles = array_values($handles);
+        $handle = 'craft';
+
         try {
-            foreach ($handles as $handle) {
+            // Plugins can be added to the list while it runs
+            for ($i = 0; $i < count($handles); $i++) {
+                $handle = $handles[$i];
+
                 if ($handle === 'craft') {
                     $this->migrator->track('craft')->run();
 
                     $this->updateCraftVersionInfo();
+                    $this->plugins->recordMissingMigrationsHashes();
+
+                    // Plugin migrations can’t be detected until Craft’s migrations add the column that records them
+                    $pluginHandles = [];
+                    foreach ($this->plugins->getAllPlugins() as $plugin) {
+                        if (! in_array($plugin->handle, $handles, true) && $this->plugins->isPluginUpdatePending($plugin)) {
+                            $pluginHandles[] = $plugin->handle;
+                        }
+                    }
+
+                    $contentIndex = array_search('content', $handles, true);
+                    array_splice($handles, $contentIndex === false ? count($handles) : $contentIndex, 0, $pluginHandles);
                 } elseif ($handle === 'content') {
                     $this->migrator->track('content')->run();
                 } else {
@@ -256,11 +284,13 @@ class Updates
     }
 
     /**
-     * Returns whether a different Craft version has been uploaded.
+     * Returns whether a different Craft version has been uploaded, or Craft’s migrations changed since they last ran.
      */
     public function hasCraftVersionChanged(): bool
     {
-        return Info::fetch()->version != Cms::VERSION;
+        $info = Info::fetch();
+
+        return $info->version != Cms::VERSION || $info->migrationsHash !== $this->craftMigrator()->getMigrationsHash();
     }
 
     /**
@@ -273,44 +303,65 @@ class Updates
     }
 
     /**
-     * Returns whether the uploaded DB schema is equal to or greater than the installed schema.
+     * Returns whether the database is no newer than the codebase: it hasn’t run a migration that sorts after the
+     * newest migration Craft has on the file system.
      */
-    public function isCraftSchemaVersionCompatible(): bool
+    public function isCraftDatabaseCompatible(): bool
     {
-        $storedSchemaVersion = Info::fetch()->schemaVersion;
+        $info = Info::fetch();
 
-        return version_compare(Cms::SCHEMA_VERSION, $storedSchemaVersion, '>=');
+        if ($info->newestMigration === null) {
+            return true;
+        }
+
+        $migrator = $this->craftMigrator();
+
+        return $info->migrationsHash === $migrator->getMigrationsHash()
+            || strcmp($info->newestMigration, (string) $migrator->getNewestMigration()) <= 0;
     }
 
     /**
      * Returns whether Craft needs to run any database migrations.
+     *
+     * The migration table is only checked when the migrations on the file system changed since Craft last ran them.
      */
     public function isCraftUpdatePending(): bool
     {
         if (! isset($this->isCraftUpdatePending)) {
-            $storedSchemaVersion = Info::fetch()->schemaVersion;
-            $this->isCraftUpdatePending = version_compare(Cms::SCHEMA_VERSION, $storedSchemaVersion, '>');
+            $storedHash = Info::fetch()->migrationsHash;
+            $migrator = $this->craftMigrator();
+
+            // Craft 5 and earlier Craft 6 versions didn’t store a hash, and have migrations to run
+            $this->isCraftUpdatePending = $storedHash === null || (
+                $storedHash !== $migrator->getMigrationsHash() &&
+                $migrator->getPendingMigrations() !== []
+            );
         }
 
         return $this->isCraftUpdatePending;
     }
 
     /**
-     * Updates the Craft version info in the craft_info table.
+     * Updates the Craft version and migration info in the craft_info table.
      */
-    public function updateCraftVersionInfo(): bool
+    public function updateCraftVersionInfo(bool $updateProjectConfig = true): bool
     {
+        $migrator = $this->craftMigrator();
         $info = Info::fetch();
         $info->update([
             'version' => Cms::VERSION,
-            'schemaVersion' => Cms::SCHEMA_VERSION,
+            'migrationsHash' => $migrator->getMigrationsHash(),
+            'newestMigration' => $migrator->getNewestMigration(),
         ]);
 
-        $this->projectConfig->set(
-            ProjectConfig::PATH_SCHEMA_VERSION,
-            $info->schemaVersion,
-            'Update Craft schema version',
-        );
+        // A read-only project config gets the hash from the environment it was exported from
+        if ($updateProjectConfig && ! $this->projectConfig->readOnly) {
+            $this->projectConfig->set(
+                ProjectConfig::PATH_MIGRATIONS_HASH,
+                $info->migrationsHash,
+                'Update Craft migrations hash',
+            );
+        }
 
         $this->isCraftUpdatePending = null;
 
@@ -319,5 +370,10 @@ class Updates
         app(LicenseInfoRefresh::class)->queue();
 
         return true;
+    }
+
+    private function craftMigrator(): Migrator
+    {
+        return $this->migrator->track('craft');
     }
 }

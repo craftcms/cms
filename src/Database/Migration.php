@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Database;
 
+use Closure;
+use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Console\Concerns\InteractsWithIO;
 use Illuminate\Console\OutputStyle;
 use Illuminate\Console\View\Components\Factory;
@@ -11,6 +15,8 @@ use Illuminate\Database\Migrations\Migration as LaravelMigration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use LogicException;
+use ReflectionClass;
 use RuntimeException;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -118,6 +124,63 @@ abstract class Migration extends LaravelMigration
                 DB::getQueryGrammar()->wrap($this->limitObjectName("{$rawNewName}_id_seq", $maxLength)),
             ));
         }
+    }
+
+    /**
+     * Makes project config changes, unless the incoming project config already has them.
+     *
+     * Craft records the migration’s name in the project config, in `system.configMigrations`, or
+     * `plugins.<handle>.configMigrations` for a plugin’s migration. Environments that run the migration later with
+     * that project config skip the callback, so it doesn’t make the changes twice, or undo changes made since, such as
+     * an admin revoking a permission the migration granted.
+     *
+     * ```php
+     * public function up(): void
+     * {
+     *     $this->changeProjectConfig(function (ProjectConfig $projectConfig) {
+     *         $projectConfig->set('foo.bar', true);
+     *     });
+     * }
+     * ```
+     *
+     * @param  Closure(ProjectConfig): void  $callback
+     *
+     * @throws LogicException if the migration isn’t one of Craft’s or a plugin’s
+     */
+    protected function changeProjectConfig(Closure $callback): void
+    {
+        $projectConfig = app(ProjectConfig::class);
+        $path = $this->configMigrationsPath();
+        $name = basename((string) new ReflectionClass($this)->getFileName(), '.php');
+
+        if (! in_array($name, (array) ($projectConfig->get($path, true) ?? []), true)) {
+            $callback($projectConfig);
+        }
+
+        $recorded = (array) ($projectConfig->get($path) ?? []);
+
+        if (! in_array($name, $recorded, true)) {
+            $recorded[] = $name;
+            sort($recorded);
+            $projectConfig->set($path, $recorded, "Record the “{$name}” migration");
+        }
+
+        $projectConfig->saveModifiedConfigData();
+    }
+
+    private function configMigrationsPath(): string
+    {
+        $directory = realpath(dirname((string) new ReflectionClass($this)->getFileName()));
+
+        if ($directory === realpath(Aliases::get('@migrations'))) {
+            return ProjectConfig::PATH_CONFIG_MIGRATIONS;
+        }
+
+        if ($directory !== false && ($plugin = app(Plugins::class)->getPluginByMigrationsPath($directory)) !== null) {
+            return ProjectConfig::PATH_PLUGINS.".$plugin->handle.configMigrations";
+        }
+
+        throw new LogicException(static::class.' isn’t one of Craft’s or a plugin’s migrations.');
     }
 
     /**
