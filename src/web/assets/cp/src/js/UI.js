@@ -1824,14 +1824,21 @@ Craft.ui = {
         .append(document.createTextNode(advisory.summary || advisory.ghsaId))
         .appendTo($item);
       const $meta = $('<div class="release-advisory-meta"/>').appendTo($item);
-      $('<a/>', {
-        href:
-          advisory.url || `https://github.com/advisories/${advisory.ghsaId}`,
-        class: 'code',
-        target: '_blank',
-        rel: 'noopener',
-        text: advisory.ghsaId,
-      }).appendTo($meta);
+      // Draft advisories have no URL, since their GitHub page is private
+      if (advisory.url) {
+        $('<a/>', {
+          href: advisory.url,
+          class: 'code',
+          target: '_blank',
+          rel: 'noopener',
+          text: advisory.ghsaId,
+        }).appendTo($meta);
+      } else {
+        $('<span/>', {
+          class: 'code',
+          text: advisory.ghsaId,
+        }).appendTo($meta);
+      }
       if (advisory.affectedVersions) {
         const ranges = advisory.affectedVersions.split(' || ');
         const matching = ranges.filter(affectsMajor);

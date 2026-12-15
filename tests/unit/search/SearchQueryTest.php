@@ -217,7 +217,7 @@ class SearchQueryTest extends TestCase
 
         return [
             ['i said "Hello"', ['2' => $quotedPhraseConfig], 3],
-            ['i said \'Hello\'', ['2' => $quotedPhraseConfig], 3],
+            ["i said 'Hello'", ['2' => $quotedPhraseConfig], 3],
             ['i said -Hello', ['2' => $excludeTermConfig], 3],
             ['i said *Hello', ['2' => $subtermLeft], 3],
             ['i said Hello*', ['2' => $subTermRight], 3],

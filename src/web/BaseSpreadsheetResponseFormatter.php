@@ -105,7 +105,7 @@ abstract class BaseSpreadsheetResponseFormatter extends Component implements Res
 
                     // Guard against CSV injection attacks
                     // https://github.com/thephpleague/csv/issues/268
-                    if ($field && in_array($field[0], $suspectCharacters)) {
+                    if ($field && in_array($field[0], $suspectCharacters, true)) {
                         $field = "\t$field";
                     }
                 } else {

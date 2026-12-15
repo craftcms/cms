@@ -116,9 +116,9 @@ abstract class BaseDateRangeConditionRule extends BaseConditionRule
                 DateRange::TYPE_BEFORE,
                 DateRange::TYPE_AFTER,
                 DateRange::TYPE_RANGE,
-            ])) {
+            ], true)) {
                 $index = 1;
-            } elseif (in_array($value, [self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY])) {
+            } elseif (in_array($value, [self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY], true)) {
                 $index = 2;
             } else {
                 $index = 0;
@@ -208,7 +208,7 @@ JS,
                         ])
                     )
                 );
-        } elseif (in_array($this->rangeType, [DateRange::TYPE_BEFORE, DateRange::TYPE_AFTER])) {
+        } elseif (in_array($this->rangeType, [DateRange::TYPE_BEFORE, DateRange::TYPE_AFTER], true)) {
             $periodValueId = 'period-value';
             $periodTypeId = 'period-type';
 
