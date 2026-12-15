@@ -135,7 +135,7 @@ class ReleasesController
                 'fill' => $status->color()->value,
             ], [ReleaseStatus::Draft, ReleaseStatus::Scheduled, ReleaseStatus::Published, ReleaseStatus::Failed]))
             ->emptyMessage(t('No releases exist yet.'))
-            ->when($canManage, fn (UiTable $table) => $table
+            ->when($canManage, fn (UiTable $table): UiTable => $table
                 ->deletable()
                 ->createAction(t('New release'), route('craft.cp.releases.create'))
                 ->createActionInPageHeader());

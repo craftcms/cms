@@ -125,7 +125,7 @@ class Entries
                 ->all();
 
             /** @var array<string,Entry> $fetchedEntries */
-            $fetchedEntries = Arr::keyBy($fetchedEntries, fn (Entry $entry) => $entry->getSection()->handle);
+            $fetchedEntries = Arr::keyBy($fetchedEntries, fn (Entry $entry): ?string => $entry->getSection()->handle);
 
             foreach ($fetchSectionHandles as $handle) {
                 if (isset($fetchedEntries[$handle])) {
@@ -211,7 +211,7 @@ class Entries
             $entry,
             $section,
             $oldSection,
-        ) {
+        ): void {
             DB::beginTransaction();
             try {
                 // Start with $entry’s site
@@ -278,13 +278,13 @@ class Entries
                         }
 
                         // remove drafts and revisions from the structure, too
-                        $draftsQuery->cursor()->each(function (Entry $draft) use ($oldSection) {
+                        $draftsQuery->cursor()->each(function (Entry $draft) use ($oldSection): void {
                             if ($draft->lft) {
                                 Structures::remove($oldSection->structureId, $draft);
                             }
                         });
 
-                        $revisionsQuery->cursor()->each(function (Entry $revision) use ($oldSection) {
+                        $revisionsQuery->cursor()->each(function (Entry $revision) use ($oldSection): void {
                             if ($revision->lft) {
                                 Structures::remove($oldSection->structureId, $revision);
                             }
@@ -365,10 +365,10 @@ class Entries
 
         $count = DB::table(Table::ENTRIES_AUTHORS)
             ->whereIn('authorId', $oldUserIds)
-            ->whereNotIn('entryId', function (Builder $query) use ($newUserId) {
+            ->whereNotIn('entryId', function (Builder $query) use ($newUserId): void {
                 // Wrap the subquery in an extra derived table so MySQL doesn't
                 // treat it as selecting from the table being updated.
-                $query->fromSub(function (Builder $query) use ($newUserId) {
+                $query->fromSub(function (Builder $query) use ($newUserId): void {
                     $query->select('entryId')
                         ->from(Table::ENTRIES_AUTHORS, 'ea2')
                         ->where('authorId', $newUserId);

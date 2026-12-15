@@ -49,6 +49,7 @@ afterEach(() => {
   localStorage.clear();
   stack.top = null;
   announcement.value = null;
+  vi.useRealTimers();
 });
 
 let registry: ScreenPanels;
@@ -304,9 +305,10 @@ describe('overlaying a page', () => {
       .setHandle(handle);
     await settle();
 
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     handle.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
     details.dispatchEvent(new PointerEvent('pointerup', {bubbles: true}));
-    await new Promise((resolve) => setTimeout(resolve));
+    await vi.runAllTimersAsync();
     outsideIn(details).click();
     await settle();
 

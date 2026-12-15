@@ -9,6 +9,7 @@ namespace craft\web;
 
 use Craft;
 use CraftCms\Cms\Cp\Components\ActionMenu;
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Cp\Html\MenuHtml;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Support\Facades\DeltaRegistry;
@@ -223,6 +224,9 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
          * response; it still backs the control panel templates that render
          * through it directly.
          */
+        event($event = new FormActionsResolving($variables['formActions']));
+        $variables['formActions'] = $event->formActions;
+
         BridgedScreen::send($response, $variables);
     }
 

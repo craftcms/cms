@@ -44,7 +44,7 @@ readonly class AddressesController
 
         $belongsToCurrentUser = $request->boolean('belongsToCurrentUser');
         $html = InputNamespace::namespaceInputs(
-            fn () => FormFields::addressFieldsHtml($address, belongsToCurrentUser: $belongsToCurrentUser),
+            fn (): string => FormFields::addressFieldsHtml($address, belongsToCurrentUser: $belongsToCurrentUser),
             $request->input('namespace')
         );
 

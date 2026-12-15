@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 require_once __DIR__.'/GraphqlMutationTestHelpers.php';
 
+use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\Money;
@@ -121,6 +123,61 @@ it('rejects Money arguments that aren’t a whole number of minor units', functi
     'whole float variable' => ['$price', ['price' => 1999.0], null, '1999'],
 ]);
 
+it('keeps the attributes an address update leaves out', function () {
+    $field = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'place']);
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'places']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    $entry = createGraphqlMutationEntry($section, $entryType, 'Office', 'office');
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_places_place_Entry(id: {$entry->id}, addresses: [{
+    title: "HQ", countryCode: "BE", addressLine1: "Veldstraat 1", locality: "Brussels", postalCode: "1000"
+  }]) { id }
+}
+GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
+
+    $address = Address::find()->ownerId($entry->id)->fieldId($field->id)->one();
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_places_place_Entry(id: {$entry->id}, addresses: [{id: {$address->id}, countryCode: "BE", locality: "Ghent"}]) { id }
+}
+GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
+
+    $address = Address::find()->id($address->id)->one();
+
+    expect($address->locality)->toBe('Ghent')
+        ->and($address->title)->toBe('HQ')
+        ->and($address->addressLine1)->toBe('Veldstraat 1')
+        ->and($address->postalCode)->toBe('1000');
+});
+
+it('saves addressLine3 from an address input', function () {
+    $field = Field::factory()->create(['handle' => 'addresses', 'type' => Addresses::class]);
+    $entryType = EntryType::factory()->withField($field)->create(['handle' => 'place']);
+    $section = Section::factory()->withEntryTypes($entryType)->create(['handle' => 'places']);
+    EntryTypes::refreshEntryTypes();
+    Fields::refreshFields();
+    gqlActivateFullAccessSchema();
+
+    $entry = createGraphqlMutationEntry($section, $entryType, 'Office', 'office');
+
+    graphQL(<<<GRAPHQL
+mutation {
+  save_places_place_Entry(id: {$entry->id}, addresses: [{
+    title: "HQ", countryCode: "BE", addressLine1: "Veldstraat 1", addressLine3: "Building C", locality: "Brussels", postalCode: "1000"
+  }]) { id }
+}
+GRAPHQL)->assertOk()->assertJsonMissingPath('errors');
+
+    expect(Address::find()->ownerId($entry->id)->fieldId($field->id)->one()->addressLine3)->toBe('Building C');
+});
+
 it('saves a single entry with the single-section mutation', function () {
     $fixture = createGraphqlMutationSectionFixture(
         sectionName: 'Homepage',
@@ -159,6 +216,40 @@ GRAPHQL)
                 ],
             ],
         ]);
+});
+
+it('saves a single’s own entry when its entry type is shared with another section', function () {
+    $fixture = createGraphqlMutationSectionFixture(
+        sectionName: 'Homepage',
+        sectionHandle: 'homepage',
+        entryTypeName: 'Page',
+        entryTypeHandle: 'page',
+        sectionType: SectionType::Single,
+    );
+    $channel = Section::factory()->withEntryTypes($fixture['entryType'])->create(['handle' => 'pages']);
+    Sections::refreshSections();
+
+    $singleEntry = createGraphqlMutationEntry($fixture['section'], $fixture['entryType'], 'Homepage', 'homepage');
+    $channelEntry = createGraphqlMutationEntry($channel, $fixture['entryType'], 'Other Page', 'other-page');
+
+    gqlActivateFullAccessSchema();
+
+    graphQL(<<<'GRAPHQL'
+mutation {
+  save_homepage_page_Entry(title: "Homepage Title") { id sectionHandle }
+}
+GRAPHQL)
+        ->assertOk()
+        ->assertExactJson([
+            'data' => [
+                'save_homepage_page_Entry' => [
+                    'id' => (string) $singleEntry->id,
+                    'sectionHandle' => 'homepage',
+                ],
+            ],
+        ]);
+
+    expect(Entry::find()->id($channelEntry->id)->one()->title)->toBe('Other Page');
 });
 
 it('places a new structure entry with the save entry mutation', function (string $argument, array $expectedTree) {

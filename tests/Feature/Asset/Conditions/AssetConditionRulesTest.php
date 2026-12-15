@@ -174,6 +174,24 @@ describe('UploaderConditionRule', function () {
         expect($query->count())->toBe(1)
             ->and($query->one()->uploaderId)->toBe($uploader1->id);
     });
+
+    it('only matches the first uploader when its template outputs several IDs', function () {
+        $uploader1 = UserModel::factory()->create();
+        $uploader2 = UserModel::factory()->create();
+        $asset1 = AssetModel::factory()->createElement(['uploaderId' => $uploader1->id]);
+        $asset2 = AssetModel::factory()->createElement(['uploaderId' => $uploader2->id]);
+
+        $condition = new AssetCondition(Asset::class);
+        $rule = $condition->createConditionRule(UploaderConditionRule::class);
+        $rule->setElementIds("{$uploader1->id},{$uploader2->id}");
+
+        $query = Asset::find()->id([$asset1->id, $asset2->id]);
+        $query->where(fn (Builder $builder) => $rule->modifyQuery($builder, $query));
+
+        expect($query->ids())->toBe([$asset1->id])
+            ->and($rule->matchElement($asset1))->toBeTrue()
+            ->and($rule->matchElement($asset2))->toBeFalse();
+    });
 });
 
 describe('FileSizeConditionRule', function () {

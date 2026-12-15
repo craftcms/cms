@@ -243,7 +243,7 @@ readonly class CapabilityDiscovery implements DiscovererInterface
             ...$method->getAttributes(RequiresEdition::class),
         ];
 
-        return array_all($attributes, fn ($attribute) => Edition::isAtLeast($attribute->newInstance()->edition));
+        return array_all($attributes, fn ($attribute): bool => Edition::isAtLeast($attribute->newInstance()->edition));
     }
 
     /**

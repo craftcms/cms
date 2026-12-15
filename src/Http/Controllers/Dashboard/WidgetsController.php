@@ -11,6 +11,7 @@ use CraftCms\Cms\Dashboard\Widgets\Custom;
 use CraftCms\Cms\Dashboard\Widgets\Widget;
 use CraftCms\Cms\Dashboard\WidgetTypes;
 use CraftCms\Cms\Shared\Enums\Color;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,7 +42,7 @@ readonly class WidgetsController
         ]);
 
         $type = (string) $data['type'];
-        $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType) => $widgetType === $type);
+        $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType): bool => $widgetType === $type);
         $customDefinition = $widgetType ? null : $this->customWidgets->fromType($type);
 
         if (! $widgetType && ! $customDefinition) {
@@ -53,7 +54,7 @@ readonly class WidgetsController
         $selectable = $widgetType
             ? $widgetType::isSelectable()
             : $this->dashboard->getAllWidgets()->doesntContain(
-                fn (WidgetInterface $widget) => $widget instanceof Custom && $widget->definitionId === $customDefinition->id,
+                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $customDefinition->id,
             );
 
         if (! $selectable) {
@@ -155,6 +156,9 @@ readonly class WidgetsController
                 'type' => $type,
                 'settings' => $data['settings'] ?? [],
             ]);
+
+            // The settings UI evaluates the posted condition, so check it as saving would
+            Validator::validate($data['settings'] ?? [], Arr::only($widget->getRules(), ['condition']));
         }
 
         return new JsonResponse([

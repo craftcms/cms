@@ -246,7 +246,7 @@ readonly class CompareElementsController
      */
     private function hasLegacyNodes(array $nodes): bool
     {
-        return array_any($nodes, fn ($node) => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
+        return array_any($nodes, fn (NodePayload $node): bool => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
         $this->hasLegacyNodes($node->children ?? []) ||
         array_any($node->control->uis ?? [], fn (NestedUiPayload $ui): bool => $this->hasLegacyNodes($ui->nodes)));
     }
@@ -260,7 +260,7 @@ readonly class CompareElementsController
         $siteId = $to::isLocalized() ? ($request->integer('fromSiteId') ?: $to->siteId) : $to->siteId;
 
         if (! is_string($version) && $siteId === $to->siteId) {
-            $from = $this->comparisons->baseOf($to) ?? $to;
+            $from = $this->comparisons->screenBaseOf($to) ?? $to;
         } else {
             if ($siteId !== $to->siteId) {
                 $this->authorizeSite($siteId);
@@ -405,6 +405,7 @@ readonly class CompareElementsController
         $version = match (true) {
             $versions === [] => null,
             $element->isProvisionalDraft => t('Current'),
+            $element->getIsRevision() => $element->getRevisionLabel(),
             default => $this->comparisons->label($element),
         };
 

@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Enums\CpAuthPath;
+use CraftCms\Cms\Cms;
 use CraftCms\Cms\Http\Controllers\Auth\SetPasswordController;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\MessageBag;
@@ -158,4 +160,34 @@ test('store handles very long passwords', function () {
         'code' => $code,
         'newPassword' => $longPassword,
     ])->assertJsonValidationErrorFor('newPassword');
+});
+
+test('store unlocks a locked user, even when only an admin could unlock them', function () {
+    Cms::config()->security->cooldownDuration = 0;
+    $user = User::findOne();
+    UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);
+    $code = Users::setVerificationCodeOnUser($user);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => $code,
+        'newPassword' => 'newvalidpassword123!',
+    ])->assertOk();
+
+    expect(UserModel::findOrFail($user->id))
+        ->locked->toBeFalse()
+        ->lockoutDate->toBeNull();
+});
+
+test('store leaves a locked user locked when the code is invalid', function () {
+    $user = User::findOne();
+    UserModel::whereKey($user->id)->update(['locked' => true, 'lockoutDate' => now('UTC')]);
+
+    postJson(action([SetPasswordController::class, 'store']), [
+        'uid' => $user->uid,
+        'code' => 'invalid-code',
+        'newPassword' => 'newvalidpassword123!',
+    ])->assertBadRequest();
+
+    expect(UserModel::findOrFail($user->id)->locked)->toBeTrue();
 });

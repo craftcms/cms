@@ -353,6 +353,18 @@ test('shunned messages', function () {
     expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
 });
 
+test('shunned messages expire', function () {
+    $user = UserModel::factory()->create();
+
+    $this->users->shunMessageForUser($user->id, 'Some message', now()->addDay());
+
+    expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeTrue();
+
+    $this->travel(25)->hours();
+
+    expect($this->users->hasUserShunnedMessage($user->id, 'Some message'))->toBeFalse();
+});
+
 test('set verification code', function (bool $tokenFailure) {
     $user = UserModel::factory()->createElement(['active' => false, 'pending' => false]);
 

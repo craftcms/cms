@@ -22,5 +22,6 @@ class JqueryAsset implements LegacyAssetInterface
     public function register(HtmlStack $htmlStack): void
     {
         $htmlStack->jsFile(craftAsset('legacy/jquery/dist/jquery.js'));
+        $htmlStack->jsFile(craftAsset('legacy/jquery/dist/jquery-migrate.js'));
     }
 }

@@ -123,7 +123,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         // If this is one of multiple instances of the relation field in the layout,
         // look at the JSON values rather than the `relations` table data
         // (see https://github.com/craftcms/cms/issues/17290)
-        $allInstances = $field->layoutElement?->getLayout()->getFields(fn (BaseField $field) => (
+        $allInstances = $field->layoutElement?->getLayout()->getFields(fn (BaseField $field): bool => (
             $field instanceof CustomField &&
             $field->getFieldUid() === $this->_fieldUid
         ));
@@ -132,20 +132,20 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
             $valueSql = $field->getValueSql();
             switch ($this->operator) {
                 case self::OPERATOR_RELATED_TO:
-                    $query->where(function (Builder $query) use ($valueSql) {
+                    $query->where(function (Builder $query) use ($valueSql): void {
                         foreach ($this->getElementIds() as $id) {
                             $query->orWhereJsonContains($valueSql, $id);
                         }
                     });
                     break;
                 case self::OPERATOR_NOT_EMPTY:
-                    $query->where(function (Builder $query) use ($valueSql) {
+                    $query->where(function (Builder $query) use ($valueSql): void {
                         $query->whereNotNull($valueSql)
                             ->where($valueSql, '!=', '[]');
                     });
                     break;
                 case self::OPERATOR_EMPTY:
-                    $query->where(function (Builder $query) use ($valueSql) {
+                    $query->where(function (Builder $query) use ($valueSql): void {
                         $query->whereNull($valueSql)
                             ->orWhere($valueSql, '=', '[]');
                     });
@@ -187,7 +187,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
         }
 
         if ($this->operator === self::OPERATOR_RELATED_TO) {
-            $elementIds = $value->collect()->map(fn (ElementInterface $element) => $element->id)->all();
+            $elementIds = $value->collect()->map(fn (ElementInterface $element): ?int => $element->id)->all();
 
             return $this->matchValue($elementIds);
         }

@@ -30,73 +30,73 @@ readonly class CacheControl
     /** @see Response::setPublic() */
     public function setPublic(): static
     {
-        return $this->queue(fn (Response $response) => $response->setPublic());
+        return $this->queue(fn (Response $response): Response => $response->setPublic());
     }
 
     /** @see Response::setPrivate() */
     public function setPrivate(): static
     {
-        return $this->queue(fn (Response $response) => $response->setPrivate());
+        return $this->queue(fn (Response $response): Response => $response->setPrivate());
     }
 
     /** @see Response::setImmutable() */
     public function setImmutable(bool $immutable = true): static
     {
-        return $this->queue(fn (Response $response) => $response->setImmutable($immutable));
+        return $this->queue(fn (Response $response): Response => $response->setImmutable($immutable));
     }
 
     /** @see Response::setMaxAge() */
     public function setMaxAge(int $value): static
     {
-        return $this->queue(fn (Response $response) => $response->setMaxAge($value));
+        return $this->queue(fn (Response $response): Response => $response->setMaxAge($value));
     }
 
     /** @see Response::setSharedMaxAge() */
     public function setSharedMaxAge(int $value): static
     {
-        return $this->queue(fn (Response $response) => $response->setSharedMaxAge($value));
+        return $this->queue(fn (Response $response): Response => $response->setSharedMaxAge($value));
     }
 
     /** @see Response::setStaleWhileRevalidate() */
     public function setStaleWhileRevalidate(int $value): static
     {
-        return $this->queue(fn (Response $response) => $response->setStaleWhileRevalidate($value));
+        return $this->queue(fn (Response $response): Response => $response->setStaleWhileRevalidate($value));
     }
 
     /** @see Response::setStaleIfError() */
     public function setStaleIfError(int $value): static
     {
-        return $this->queue(fn (Response $response) => $response->setStaleIfError($value));
+        return $this->queue(fn (Response $response): Response => $response->setStaleIfError($value));
     }
 
     /** @see Response::setTtl() */
     public function setTtl(int $seconds): static
     {
-        return $this->queue(fn (Response $response) => $response->setTtl($seconds));
+        return $this->queue(fn (Response $response): Response => $response->setTtl($seconds));
     }
 
     /** @see Response::setClientTtl() */
     public function setClientTtl(int $seconds): static
     {
-        return $this->queue(fn (Response $response) => $response->setClientTtl($seconds));
+        return $this->queue(fn (Response $response): Response => $response->setClientTtl($seconds));
     }
 
     /** @see Response::setExpires() */
     public function setExpires(?DateTimeInterface $date): static
     {
-        return $this->queue(fn (Response $response) => $response->setExpires($date));
+        return $this->queue(fn (Response $response): Response => $response->setExpires($date));
     }
 
     /** @see Response::setLastModified() */
     public function setLastModified(?DateTimeInterface $date): static
     {
-        return $this->queue(fn (Response $response) => $response->setLastModified($date));
+        return $this->queue(fn (Response $response): Response => $response->setLastModified($date));
     }
 
     /** @see Response::setEtag() */
     public function setEtag(?string $etag, bool $weak = false): static
     {
-        return $this->queue(fn (Response $response) => $response->setEtag($etag, $weak));
+        return $this->queue(fn (Response $response): Response => $response->setEtag($etag, $weak));
     }
 
     /**
@@ -106,7 +106,7 @@ readonly class CacheControl
      */
     public function setVary(string|array $headers, bool $replace = true): static
     {
-        return $this->queue(fn (Response $response) => $response->setVary($headers, $replace));
+        return $this->queue(fn (Response $response): Response => $response->setVary($headers, $replace));
     }
 
     /**
@@ -119,7 +119,7 @@ readonly class CacheControl
         // Check the options now, so an unknown option fails where it was passed instead of later in SetHeaders.
         new Response()->setCache($options);
 
-        return $this->queue(fn (Response $response) => $response->setCache($options));
+        return $this->queue(fn (Response $response): Response => $response->setCache($options));
     }
 
     /**

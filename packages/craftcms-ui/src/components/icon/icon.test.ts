@@ -2,10 +2,24 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {html} from 'lit';
 import type CraftIcon from './icon.js';
 import './icon.js';
-import {defaultIconResolver, setIconResolver} from '../../utilities/icons.js';
+import {
+  defaultIconResolver,
+  setIconResolver,
+  type CraftIconResolver,
+} from '../../utilities/icons.js';
 
 const SVG_BODY =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path d="M0 0h448v512H0z"/></svg>';
+
+let iconRequests: Promise<unknown>[];
+
+function trackResolver(resolver: CraftIconResolver) {
+  setIconResolver((...args) => {
+    const request = Promise.resolve(resolver(...args));
+    iconRequests.push(request);
+    return request;
+  });
+}
 
 function stubFetch(body = SVG_BODY, ok = true) {
   const mock = vi.fn().mockResolvedValue({
@@ -25,16 +39,16 @@ async function createIcon(
   }
   document.body.append(element);
   await element.updateComplete;
-  // Wait out the async fetch + re-render.
-  await new Promise((resolve) => setTimeout(resolve));
+  await Promise.all(iconRequests);
   await element.updateComplete;
   return element;
 }
 
 beforeEach(() => {
   document.body.innerHTML = '';
+  iconRequests = [];
   // The components setup stubs icons out; these tests are of the real resolver.
-  setIconResolver(defaultIconResolver);
+  trackResolver(defaultIconResolver);
 });
 
 afterEach(() => {
@@ -75,7 +89,7 @@ describe('craft-icon', () => {
 
   it('resolves icons through the configured icon resolver', async () => {
     const fetchMock = stubFetch();
-    setIconResolver(
+    trackResolver(
       (name, family, variant) => html`
         <svg
           data-name=${name}
@@ -127,7 +141,7 @@ describe('craft-icon', () => {
     element.innerHTML = '<svg viewBox="0 0 24 24"></svg>';
     document.body.append(element);
     await element.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
+    await Promise.all(iconRequests);
     await element.updateComplete;
     // The shadow root should contain the slot but not a fetched svg sibling.
     expect(element.shadowRoot!.querySelector('svg')).toBeNull();

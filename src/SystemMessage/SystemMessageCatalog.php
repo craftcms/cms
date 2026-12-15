@@ -31,8 +31,8 @@ class SystemMessageCatalog
     public function __construct(
         private readonly Container $container,
     ) {
-        foreach (['account_activation', 'comment_mention', 'verify_new_email', 'forgot_password', 'test_email'] as $key) {
-            $this->register($key, fn () => new SystemMessage([
+        foreach (['account_activation', 'comment_mention', 'verify_new_email', 'forgot_password', 'account_locked', 'test_email'] as $key) {
+            $this->register($key, fn (): SystemMessage => new SystemMessage([
                 'key' => $key,
                 'heading' => t("{$key}_heading"),
                 'subject' => t("{$key}_subject"),
@@ -55,6 +55,10 @@ class SystemMessageCatalog
             ],
             'verify_new_email' => ['link' => t('Verification link')],
             'forgot_password' => ['link' => t('Password reset link')],
+            'account_locked' => [
+                'setPasswordUrl' => t('Password reset request link'),
+                'remainingCooldownTime' => t('Remaining cooldown time'),
+            ],
             'test_email' => ['settings' => t('Email settings')],
             default => [],
         } + [

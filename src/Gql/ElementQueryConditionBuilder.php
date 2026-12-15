@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Gql;
 
 use ArrayObject;
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Field\Assets as AssetField;
@@ -14,6 +15,7 @@ use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Entries as EntryField;
 use CraftCms\Cms\Field\Field;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Users as UserField;
 use CraftCms\Cms\FieldLayout\Contracts\FieldLayoutProviderInterface;
@@ -75,7 +77,9 @@ class ElementQueryConditionBuilder extends Component
         $allFields = Fields::getAllFields(false);
 
         foreach ($allFields as $field) {
-            if ($field instanceof EagerLoadingFieldInterface) {
+            // Link fields’ elements load together the first time one of their links is read, and their subfields
+            // aren’t elements, so they aren’t eager-loaded from here
+            if ($field instanceof EagerLoadingFieldInterface && ! $field instanceof Link) {
                 /** @var EagerLoadingFieldInterface&Field $field */
                 $this->_eagerLoadableFieldsByContext[$field->context][$field->handle] = $field;
             }
@@ -235,6 +239,85 @@ class ElementQueryConditionBuilder extends Component
         return empty($transform) ? [] : [$transform];
     }
 
+    /**
+     * Resolves relation field arguments that name what the schema scopes by ID, such as `volume` for `volumeId`
+     * or `section` for `sectionId`, into those IDs, and removes the conditions they cover from `$conditions`.
+     *
+     * Both set the same element query param, so the schema’s IDs would otherwise replace the IDs the argument
+     * resolves to, rather than narrow them.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @param  array<string, bool|list<int>>  $conditions  The conditions the schema enforces
+     */
+    private function _resolveScopedHandleArguments(BaseRelationField $field, array &$arguments, array &$conditions): void
+    {
+        foreach ($conditions as $idParam => $allowedIds) {
+            if (! is_array($allowedIds) || ! str_ends_with($idParam, 'Id')) {
+                continue;
+            }
+
+            $param = substr($idParam, 0, -2);
+
+            if (! isset($arguments[$param])) {
+                continue;
+            }
+
+            $query = $field::elementType()::find();
+            $query->$param($arguments[$param]);
+            unset($arguments[$param]);
+            $predicates = array_map(
+                QueryParam::parse(...),
+                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
+            );
+            unset($conditions[$idParam]);
+
+            if ($field instanceof UserField) {
+                // An empty list wouldn't limit which groups users belong to
+                if (empty($allowedIds)) {
+                    $arguments['id'] = ['and', 1, 2];
+
+                    continue;
+                }
+
+                // Users can belong to several groups, so the schema’s groups and each predicate are checked separately
+                $checks = [$allowedIds];
+                foreach ($predicates as $predicate) {
+                    if (empty($predicate->values) && $predicate->operator !== QueryParam::NOT) {
+                        $arguments['id'] = ['and', 1, 2];
+
+                        continue 2;
+                    }
+
+                    if ($predicate->operator === QueryParam::AND) {
+                        array_push($checks, ...$predicate->values);
+                    } else {
+                        $checks[] = [$predicate->operator, ...$predicate->values];
+                    }
+                }
+
+                $arguments[$idParam] = ['and', ...$checks];
+
+                continue;
+            }
+
+            // Every other element belongs to one volume, section, type, or group
+            $ids = $allowedIds;
+            foreach ($predicates as $predicate) {
+                $ids = match ($predicate->operator) {
+                    QueryParam::NOT => array_diff($ids, $predicate->values),
+                    QueryParam::AND => count(array_unique($predicate->values)) === 1 ? array_intersect($ids, $predicate->values) : [],
+                    default => array_intersect($ids, $predicate->values),
+                };
+            }
+
+            if (empty($ids)) {
+                $arguments['id'] = ['and', 1, 2];
+            } else {
+                $arguments[$idParam] = array_values($ids);
+            }
+        }
+    }
+
     private function _isInsideAssetQuery(): bool
     {
         $namedType = Type::getNamedType($this->_resolveInfo->returnType);
@@ -357,7 +440,13 @@ class ElementQueryConditionBuilder extends Component
                             // If `false` was returned, make sure nothing is returned by setting a constraint that always fails.
                             $arguments = ['id' => ['and', 1, 2]];
                         } else {
-                            // Loop through what schema allows for this content type
+                            if ($craftContentField instanceof BaseRelationField) {
+                                $this->_resolveScopedHandleArguments($craftContentField, $arguments, $additionalArguments);
+                            }
+
+                            // Loop through what schema allows for this content type.
+                            // Enforced arguments are always (re)added at the end, so they're applied after any
+                            // client-supplied arguments that set the same query param (e.g. `section` → `sectionId`).
                             foreach ($additionalArguments as $argumentName => $argumentValue) {
                                 // If they also want to filter by field that is enforced by schema.
                                 // (Non-array values, such as `editable`, are always enforced as-is.)
@@ -376,9 +465,11 @@ class ElementQueryConditionBuilder extends Component
                                     }
 
                                     // Otherwise, allow the overlapping things.
+                                    unset($arguments[$argumentName]);
                                     $arguments[$argumentName] = $allowed;
                                 } else {
                                     // Otherwise, just add their filters to the list.
+                                    unset($arguments[$argumentName]);
                                     $arguments[$argumentName] = $argumentValue;
                                 }
                             }
@@ -401,7 +492,7 @@ class ElementQueryConditionBuilder extends Component
                         $plan->alias = $alias ?: $nodeName;
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
-                            $plan->when = function (Element $element) use ($wrappingFragment) {
+                            $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
                                 if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
                                     return str_ends_with($element->getGqlTypeName(), "_{$match[1]}");
@@ -520,7 +611,7 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
-        $allowedSiteIds = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
         }

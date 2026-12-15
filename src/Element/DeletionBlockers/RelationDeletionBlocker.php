@@ -106,7 +106,7 @@ class RelationDeletionBlocker extends BaseDeletionBlocker implements Replaceable
                     $targetIds,
                     $hardDelete,
                     $sourceElementType,
-                ) => <<<JS
+                ): string => <<<JS
 new Craft.CpModal('delete-elements/replace-relations-modal', {
   title: $title,
   params: {
@@ -135,7 +135,7 @@ JS, [
                 'label' => t('Remove {numRelations, plural, =1{relation} other{relations}}', [
                     'numRelations' => $this->relationCount,
                 ]),
-                'callback' => Html::jsWithVars(fn ($message) => "resolve($message);", [
+                'callback' => Html::jsWithVars(fn ($message): string => "resolve($message);", [
                     t('The {numRelations, plural, =1{relation} other {relations}} will be removed once the {numTargets, plural, =1{{targetTypeSingular} is} other{{targetTypePlural} are}} deleted.', [
                         'targetTypeSingular' => $targetElementType::lowerDisplayName(),
                         'targetTypePlural' => $targetElementType::pluralLowerDisplayName(),

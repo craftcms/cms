@@ -59,7 +59,7 @@ class ModelLinks
             ->where('modelType', $model->getMorphClass())
             ->whereIn('modelKey', array_map(strval(...), $keys))
             ->pluck('elementId', 'modelKey')
-            ->map(fn (mixed $elementId) => (int) $elementId)
+            ->map(fn (mixed $elementId): int => (int) $elementId)
             ->all();
     }
 

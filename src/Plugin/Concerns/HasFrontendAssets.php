@@ -132,7 +132,7 @@ trait HasFrontendAssets
     private function frontendAssetPublishPaths(): array
     {
         return collect(array_merge($this->styles, $this->scripts))
-            ->mapWithKeys(fn ($public, $resource) => [$resource => $this->app->publicPath($this->getPublishablePath($public))])
+            ->mapWithKeys(fn ($public, $resource): array => [$resource => $this->app->publicPath($this->getPublishablePath($public))])
             ->all();
     }
 }

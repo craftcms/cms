@@ -165,6 +165,30 @@ describe('duplicate', function () {
             ->and($duplicate->title)->toBe('Canonical Title');
     });
 
+    it('returns the stored creator when saving a canonical element as a new unpublished draft', function () {
+        $entry = EntryModel::factory()
+            ->forSection($this->section)
+            ->forEntryType($this->entryType)
+            ->createElement([
+                'title' => 'Canonical Title',
+                'slug' => 'canonical-title',
+            ]);
+
+        $response = postJson(action([DuplicateElementController::class, 'duplicate']), [
+            'elementType' => Entry::class,
+            'elementId' => $entry->id,
+            'siteId' => $entry->siteId,
+            'asUnpublishedDraft' => true,
+        ])->assertOk();
+
+        $storedCreatorId = DB::table(Table::DRAFTS)
+            ->where('id', $response->json('element.draftId'))
+            ->value('creatorId');
+
+        expect($storedCreatorId)->toBe(auth()->id())
+            ->and($response->json('element.draftCreatorId'))->toBe($storedCreatorId);
+    });
+
     it('duplicates a provisional draft as an unpublished draft and deletes the provisional source', function () {
         $entry = EntryModel::factory()
             ->forSection($this->section)

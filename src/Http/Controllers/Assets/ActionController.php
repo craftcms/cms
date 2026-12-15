@@ -155,7 +155,7 @@ readonly class ActionController
         if (count($assets) === 1) {
             $asset = reset($assets);
 
-            return response()->streamDownload(function () use ($asset) {
+            return response()->streamDownload(function () use ($asset): void {
                 $stream = $asset->getStream();
                 fpassthru($stream);
                 if (is_resource($stream)) {
@@ -208,7 +208,7 @@ readonly class ActionController
             abort(404, 'Asset not found');
         }
 
-        return response()->streamDownload(function () use ($asset) {
+        return response()->streamDownload(function () use ($asset): void {
             $stream = $asset->getStream();
             fpassthru($stream);
             if (is_resource($stream)) {

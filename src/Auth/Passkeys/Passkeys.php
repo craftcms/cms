@@ -20,6 +20,7 @@ use Webauthn\AuthenticatorAttestationResponse;
 use Webauthn\CredentialRecord;
 use Webauthn\PublicKeyCredential;
 use Webauthn\PublicKeyCredentialCreationOptions;
+use Webauthn\PublicKeyCredentialDescriptor;
 use Webauthn\PublicKeyCredentialOptions;
 use Webauthn\PublicKeyCredentialRequestOptions;
 use Webauthn\PublicKeyCredentialRpEntity;
@@ -104,7 +105,7 @@ class Passkeys
         $credentialRepository = $this->webauthnServer()->getCredentialRepository();
 
         $excludeCredentials = array_map(
-            fn (CredentialRecord $credential) => $credential->getPublicKeyCredentialDescriptor(),
+            fn (CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
             $credentialRepository->findAllForUserEntity($userEntity),
         );
 

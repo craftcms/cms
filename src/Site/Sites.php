@@ -391,7 +391,7 @@ class Sites
     public function getSitesByLanguage(string $language, ?bool $withDisabled = null): Collection
     {
         return $this->allSites($withDisabled)
-            ->where(fn (Site $site) => $site->getLanguage() === $language)
+            ->where(fn (Site $site): bool => $site->getLanguage() === $language)
             ->values();
     }
 
@@ -554,7 +554,7 @@ class Sites
                     ->pluck('propagationMethod', 'id')
                 : collect();
             $propagatingVolumeIds = $volumeIds
-                ->reject(fn (string $propagationMethod) => $propagationMethod === PropagationMethod::Custom->value)
+                ->reject(fn (string $propagationMethod): bool => $propagationMethod === PropagationMethod::Custom->value)
                 ->keys()
                 ->all();
 
@@ -839,7 +839,7 @@ class Sites
 
         event(new SiteDeletionApplying($site));
 
-        DB::transaction(function () use ($siteRecord) {
+        DB::transaction(function () use ($siteRecord): void {
             DB::table(Table::SITES)->softDelete($siteRecord->id);
         });
 

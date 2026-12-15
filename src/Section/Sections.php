@@ -170,7 +170,7 @@ class Sections
         /** @var MemoizableArray<Section> $sections */
         $sections = new MemoizableArray(
             elements: $results->all(),
-            normalizer: function (object $result) use (&$siteSettingsBySection) {
+            normalizer: function (object $result) use (&$siteSettingsBySection): Section {
                 if (! empty($result->previewTargets) && is_string($result->previewTargets)) {
                     $result->previewTargets = Json::decode($result->previewTargets);
                 } else {
@@ -185,7 +185,7 @@ class Sections
 
                 if ($siteSettings = Arr::pull($siteSettingsBySection, $section->id)) {
                     $section->setSiteSettings(
-                        array_map(fn ($data) => new SectionSiteSettings($data), $siteSettings),
+                        array_map(fn ($data): SectionSiteSettings => new SectionSiteSettings($data), $siteSettings),
                     );
                 }
 
@@ -213,7 +213,7 @@ class Sections
                 'sections.uid',
                 'structures.maxLevels',
             ])
-            ->leftJoin(Table::STRUCTURES.' as structures', function (JoinClause $join) {
+            ->leftJoin(Table::STRUCTURES.' as structures', function (JoinClause $join): void {
                 $join->whereColumn('structures.id', 'sections.structureId')
                     ->whereNull('structures.dateDeleted');
             })
@@ -300,7 +300,7 @@ class Sections
         }
 
         return collect($this->getEditableSections())
-            ->filter(fn (Section $section) => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
+            ->filter(fn (Section $section): bool => $section->type !== SectionType::Single && $currentUser->can("createEntries:$section->uid"));
     }
 
     /**
@@ -319,8 +319,8 @@ class Sections
         }
 
         return $this->getEditableSections()
-            ->filter(fn (Section $section) => $this->canUseSectionAsEntryMoveTarget($user, $section, $entryTypeIds, $siteId, $currentSectionUid))
-            ->sortBy(fn (Section $section) => $section->getUiLabel())
+            ->filter(fn (Section $section): bool => $this->canUseSectionAsEntryMoveTarget($user, $section, $entryTypeIds, $siteId, $currentSectionUid))
+            ->sortBy(fn (Section $section): string => $section->getUiLabel())
             ->all();
     }
 
@@ -492,7 +492,7 @@ class Sections
                 'sections_sites.template',
                 'sections_sites.route',
             ])
-            ->join(Table::SITES.' as sites', function (JoinClause $join) {
+            ->join(Table::SITES.' as sites', function (JoinClause $join): void {
                 $join->whereColumn('sections_sites.siteId', 'sites.id')
                     ->whereNull('sites.dateDeleted');
             })
@@ -693,7 +693,7 @@ class Sections
                 ->insert(Collection::wrap($data['entryTypes'] ?? [])
                     ->map(fn ($entryType) => EntryTypes::getEntryType($entryType))
                     ->filter()
-                    ->map(fn (EntryType $entryType, int $i) => [
+                    ->map(fn (EntryType $entryType, int $i): array => [
                         'sectionId' => $sectionModel->id,
                         'typeId' => $entryType->id,
                         'sortOrder' => $i + 1,
@@ -813,7 +813,7 @@ class Sections
                     $entriesByType = $entries->groupBy('typeId');
                     foreach ($entriesByType as $typeEntries) {
                         try {
-                            $typeEntries->each(function (Entry $entry) {
+                            $typeEntries->each(function (Entry $entry): void {
                                 $entry->deletedWithSection = false;
                             });
 
@@ -911,7 +911,7 @@ class Sections
             ->withStructure(false)
             ->orderBy('id')
             ->cursor()
-            ->each(function (Entry $entry) use ($sectionModel) {
+            ->each(function (Entry $entry) use ($sectionModel): void {
                 Structures::appendToRoot($sectionModel->structureId, $entry, Mode::Insert);
             });
     }
@@ -942,7 +942,7 @@ class Sections
         }
 
         $siteIds = Sites::getAllSites()
-            ->filter(fn (Site $site) => isset($siteSettings[$site->uid]))
+            ->filter(fn (Site $site): bool => isset($siteSettings[$site->uid]))
             ->pluck('id')
             ->values()
             ->all();
@@ -1055,7 +1055,7 @@ class Sections
             ->id(['not', $entry->id])
             ->status(null);
 
-        $otherEntriesQuery->cursor()->each(function (Entry $entryToDelete) use ($entry) {
+        $otherEntriesQuery->cursor()->each(function (Entry $entryToDelete) use ($entry): void {
             if (! $entryToDelete->getIsDraft() || $entry->canonicalId !== $entry->id) {
                 $this->elements->deleteElement($entryToDelete, true);
             }
@@ -1232,7 +1232,7 @@ class Sections
 
         /** @var Collection<int, Section> $sections */
         $sections = $results
-            ->map(fn (object $result) => $this->_sections()->firstWhere('id', $result->id))
+            ->map(fn (object $result): mixed => $this->_sections()->firstWhere('id', $result->id))
             ->filter()
             ->values();
 
@@ -1287,7 +1287,7 @@ class Sections
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
             if (! empty($searchParams)) {
-                $query->where(function (Builder $query) use ($searchParams) {
+                $query->where(function (Builder $query) use ($searchParams): void {
                     foreach ($searchParams as $param) {
                         $query->orWhere($param[0], $param[1], $param[2]);
                     }

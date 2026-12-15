@@ -11,6 +11,7 @@ use CraftCms\Cms\Entry\Entries;
 use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -65,7 +66,7 @@ readonly class MoveEntryToSectionController
         );
 
         return new JsonResponse([
-            'sections' => array_values(array_map(fn (Section $section) => [
+            'sections' => array_values(array_map(fn (Section $section): array => [
                 'id' => $section->id,
                 'label' => $section->getUiLabel(),
             ], $compatibleSections)),
@@ -110,6 +111,14 @@ readonly class MoveEntryToSectionController
 
         $this->requirePermission("saveEntries:$section->uid");
 
+        // Move each entry from a site the target section supports, preferring the current site as before
+        $targetSiteIds = $section->getSiteIds();
+        $currentSiteId = Sites::getCurrentSite()->id;
+
+        if (in_array($currentSiteId, $targetSiteIds, true)) {
+            array_unshift($targetSiteIds, $currentSiteId);
+        }
+
         /** @var Collection<int, Entry> $entries */
         $entries = Entry::find()
             ->id($entryIds)
@@ -117,6 +126,7 @@ readonly class MoveEntryToSectionController
             ->drafts(null)
             ->site('*')
             ->unique()
+            ->preferSites($targetSiteIds)
             ->get();
 
         abort_if($entries->isEmpty(), 400, 'Cannot find the entries to move to the new section.');

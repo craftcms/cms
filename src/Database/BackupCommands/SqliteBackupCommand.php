@@ -19,7 +19,7 @@ class SqliteBackupCommand extends BackupCommand
         $this->ensureFileBackedSqliteDatabase($config['database'], 'backed up');
         $dataTables = collect($schemaBuilder->getTables())
             ->pluck('name')
-            ->diff(collect($this->ignoreTables)->map(fn (string $table) => $this->tableName($table)))
+            ->diff(collect($this->ignoreTables)->map(fn (string $table): string => $this->tableName($table)))
             ->values()
             ->all();
 

@@ -333,6 +333,41 @@ it('explains when the edition’s user limit prevents creating users', function 
         ->toContain('- More than 5 users (Craft Pro): elements_create with type: users');
 });
 
+it('limits an admin’s client without full access to the user attributes non-admins may set', function (): void {
+    Edition::set(Edition::Pro);
+    $admin = User::query()->where('admin', true)->firstOrFail();
+    $target = User::factory()->create();
+    Passport::actingAs($admin, ['mcp:read', 'mcp:write'], 'craft-mcp');
+
+    foreach ([['admin' => true], ['newPassword' => 'Changed-password-1'], ['username' => 'renamed'], ['email' => 'renamed@example.com']] as $attributes) {
+        ($this->call)('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => $attributes])
+            ->assertJsonPath('result.isError', true)
+            ->assertJsonPath('result.content.0.text', 'You are not authorized to set restricted user attributes: '.array_key_first($attributes).'.');
+    }
+
+    ($this->call)('elements_create', ['type' => 'users', 'attributes' => ['email' => 'mcp-admin@example.com', 'username' => 'mcp-admin', 'admin' => true]])
+        ->assertJsonPath('result.isError', true)
+        ->assertJsonPath('result.content.0.text', 'You are not authorized to set restricted user attributes: admin.');
+
+    $saved = User::query()->findOrFail($target->id);
+    expect($saved->admin)->toBeFalsy()
+        ->and($saved->password)->toBe($target->password)
+        ->and($saved->username)->toBe($target->username)
+        ->and($saved->email)->toBe($target->email)
+        ->and(User::query()->where('username', 'mcp-admin')->exists())->toBeFalse();
+
+    // Attributes any user with the right permissions may set still work
+    ($this->call)('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['firstName' => 'Renamed']])
+        ->assertJsonPath('result.isError', false)
+        ->assertJsonPath('result.structuredContent.element.firstName', 'Renamed');
+
+    // With full access, the admin can set them
+    Passport::actingAs($admin, ['mcp:admin'], 'craft-mcp');
+    ($this->call)('elements_update', ['type' => 'users', 'id' => $target->id, 'attributes' => ['admin' => true]])
+        ->assertJsonPath('result.isError', false);
+    expect(User::query()->findOrFail($target->id)->admin)->toBeTruthy();
+});
+
 /** References to entries that a plugin keeps in its own table, which it can move to another entry. */
 class McpTestFormReferencesBlocker implements ReplaceableDeletionBlockerInterface
 {
