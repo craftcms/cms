@@ -3,7 +3,6 @@ import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import {http as inertiaHttp} from '@inertiajs/core';
 import {http} from '@craftcms/ui/utilities/api/http';
-import {announcement} from '@/common/announcer';
 import Install from './Install.vue';
 import '../../../css/cp.css';
 
@@ -19,15 +18,6 @@ vi.mock('@inertiajs/vue3', async () => ({
   usePage: () => ({
     props: {baseUrlTextExpanderTriggers: [], languageOptions: []},
   }),
-}));
-
-vi.mock('@/common/components/Modal.vue', () => ({
-  default: {
-    inheritAttrs: false,
-    render(this: {$slots: Slots}) {
-      return this.$slots.default?.();
-    },
-  },
 }));
 
 let app: App;
@@ -93,7 +83,6 @@ async function completeAccountStep(): Promise<void> {
 
 afterEach(() => {
   app?.unmount();
-  announcement.value = null;
   document.body.innerHTML = '';
   vi.restoreAllMocks();
 });
@@ -201,7 +190,9 @@ it('announces a database error that no field owns', async () => {
   await completeAccountStep();
   await page.getByRole('button', {name: 'Next', exact: true}).click();
 
-  await expect.poll(() => announcement.value).toBe(message);
+  const status = page.getByRole('status').filter({hasText: message});
+  await expect.element(status).toBeInTheDocument();
+  expect(status.element().closest('craft-dialog')).not.toBeNull();
 });
 
 it('marks the required site fields and focuses the first invalid one', async () => {
