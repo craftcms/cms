@@ -60,7 +60,8 @@ class SlugValidator extends Validator
      */
     public function validateAttribute($model, $attribute): void
     {
-        $slug = $originalSlug = (string)$model->$attribute;
+        $slug = (string)$model->$attribute;
+        $originalSlug = $slug;
         $isTemp = ElementHelper::isTempSlug($slug);
         $isDraft = $model instanceof ElementInterface && $model->getIsDraft();
 

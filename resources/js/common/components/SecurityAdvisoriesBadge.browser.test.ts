@@ -26,7 +26,7 @@ function advisory(
     cveId: null,
     severity,
     summary: `${severity} summary`,
-    url: null,
+    url: `https://github.com/acme/widgets/security/advisories/${ghsaId}`,
     affectedVersions,
   };
 }
@@ -84,7 +84,26 @@ it('names the worst severity and lists advisories most severe first', async () =
     )
   ).toEqual(['High', 'Moderate', 'Low']);
   expect(rows[0]!.querySelector('a')?.getAttribute('href')).toBe(
-    'https://github.com/advisories/GHSA-high'
+    'https://github.com/acme/widgets/security/advisories/GHSA-high'
+  );
+});
+
+it('doesn’t link draft advisories, which have no URL', async () => {
+  await mount({
+    version: '5.2.0',
+    advisories: [
+      {...advisory('critical', 'GHSA-draft', '< 5.2.0'), url: null},
+      advisory('high', 'GHSA-high', '< 5.2.0'),
+    ],
+  });
+
+  const rows = [...container!.querySelectorAll('li')];
+  expect(rows[0]!.querySelector('a')).toBeNull();
+  expect(
+    rows[0]!.querySelector('.security-advisories__id')?.textContent?.trim()
+  ).toBe('GHSA-draft');
+  expect(rows[1]!.querySelector('a')?.getAttribute('href')).toBe(
+    'https://github.com/acme/widgets/security/advisories/GHSA-high'
   );
 });
 

@@ -431,7 +431,7 @@ class Controller extends YiiController
         if ($options['confirm']) {
             $this->stdout('Confirm: ');
             if ($input !== CliPrompt::hiddenPrompt(true)) {
-                $this->output('Passwords didn\'t match, try again.', Console::FG_RED);
+                $this->output("Passwords didn't match, try again.", Console::FG_RED);
                 goto top;
             }
         }
