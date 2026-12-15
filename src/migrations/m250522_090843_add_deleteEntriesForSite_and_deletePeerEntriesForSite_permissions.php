@@ -139,7 +139,7 @@ class m250522_090843_add_deleteEntriesForSite_and_deletePeerEntriesForSite_permi
         ];
     }
 
-    private function newPermissionName($existingPermission): string
+    private function newPermissionName(int|string $existingPermission): string
     {
         $permissions = $this->allPermissionNames();
 

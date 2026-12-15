@@ -41,6 +41,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstRetu
 use Rector\TypeDeclaration\Rector\ClassMethod\ParamTypeByMethodCallTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ParamTypeByParentCallTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictConstantReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
@@ -213,11 +214,20 @@ return RectorConfig::configure()
             __DIR__ . '/src/fieldlayoutelements/Tip.php',
             __DIR__ . '/src/models/FieldLayoutTab.php',
         ],
+        ReturnTypeFromStrictConstantReturnRector::class => [
+            __DIR__ . '/src/fieldlayoutelements/Heading.php',
+            __DIR__ . '/src/fieldlayoutelements/Markdown.php',
+            __DIR__ . '/src/fieldlayoutelements/Template.php',
+            __DIR__ . '/src/fieldlayoutelements/Tip.php',
+            __DIR__ . '/src/models/FieldLayoutTab.php',
+        ],
 
-        // param types on protected methods would break plugin classes that override them without one
+        // protected methods that plugin classes can override, and values that come from plugins and saved settings
         StrictArrayParamDimFetchRector::class => [
             __DIR__ . '/lib/ar-softdelete/src/SoftDeleteQueryBehavior.php',
+            __DIR__ . '/src/fields/Table.php',
             __DIR__ . '/src/markdown/SafeLinkTrait.php',
+            __DIR__ . '/src/models/FieldLayout.php',
         ],
 
         // param types are guessed from docblocks and inner calls, callers pass other types too
