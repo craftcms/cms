@@ -29,6 +29,6 @@ trait ConditionalFilterTrait
         if (!parent::isActive($action)) {
             return false;
         }
-        return !(isset($this->when) && !call_user_func($this->when, $action));
+        return !isset($this->when) || call_user_func($this->when, $action);
     }
 }

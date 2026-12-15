@@ -2902,10 +2902,8 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         // Include custom fields, unless this is coming from Twig’s sandbox
         // (see https://github.com/craftcms/cms/issues/19004)
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, limit: 3);
-        if (!(
-            ($backtrace[2]['class'] ?? null) === SecurityChecker::class &&
-            $backtrace[2]['function'] === 'doEnsureToStringAllowed'
-        )) {
+        if (($backtrace[2]['class'] ?? null) !== SecurityChecker::class ||
+            $backtrace[2]['function'] !== 'doEnsureToStringAllowed') {
             $fieldLayout = $this->getFieldLayout();
 
             if ($fieldLayout !== null) {

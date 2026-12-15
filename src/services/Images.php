@@ -378,7 +378,7 @@ class Images extends Component
         }
 
         // Quick and dirty, if possible
-        if (!($this->getIsImagick() && method_exists(\Imagick::class, 'getImageOrientation'))) {
+        if (!$this->getIsImagick() || !method_exists(\Imagick::class, 'getImageOrientation')) {
             return false;
         }
 
@@ -442,7 +442,7 @@ class Images extends Component
         }
 
         // Quick and dirty, if possible
-        if (!($this->getIsImagick() && method_exists(\Imagick::class, 'setImageOrientation'))) {
+        if (!$this->getIsImagick() || !method_exists(\Imagick::class, 'setImageOrientation')) {
             return false;
         }
 
