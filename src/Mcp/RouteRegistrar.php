@@ -184,9 +184,16 @@ class RouteRegistrar
      */
     private function endpoints(Settings $settings): array
     {
+        // OAuth routes would replace existing routes at their paths, so the authorization endpoint needs them all free
+        $authorizationRoute = $this->path($settings->enabled, $settings->authorizationRoute);
+
+        if ($authorizationRoute !== null && $this->resources->conflict($settings->oauthResource(), 'mcp') !== null) {
+            $authorizationRoute = null;
+        }
+
         return [
             $this->path($settings->enabled, $settings->route),
-            $this->path($settings->enabled, $settings->authorizationRoute),
+            $authorizationRoute,
             $settings->isCpRoute($settings->publicRoute) ? null : $this->path($settings->publicEnabled, $settings->publicRoute),
             $settings->discoverableServers(),
         ];

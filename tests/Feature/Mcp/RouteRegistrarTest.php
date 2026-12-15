@@ -88,6 +88,19 @@ it('moves the endpoints and OAuth routes for every later Octane operation', func
         ->and($operation())->toBe($expected);
 });
 
+it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri) {
+    Route::match([$method], $uri, fn () => 'custom')->name('custom-oauth');
+    enableMcp(['authorizationRoute' => '/api']);
+
+    expect(Route::getRoutes()->getByName('craft.mcp.authorization'))->toBeNull()
+        ->and(Route::getRoutes()->getByName('craft.mcp.oauth.authorize'))->toBeNull()
+        ->and(Route::getRoutes()->match(Request::create("/$uri", $method))->getName())->toBe('custom-oauth');
+})->with([
+    'authorization' => ['GET', 'api/oauth/authorize'],
+    'registration' => ['POST', 'api/oauth/register'],
+    'metadata' => ['GET', '.well-known/oauth-protected-resource/api'],
+]);
+
 it('only re-registers its routes when the endpoints change', function () {
     enableMcp();
     $route = Route::getRoutes()->getByName('craft.mcp.server');
