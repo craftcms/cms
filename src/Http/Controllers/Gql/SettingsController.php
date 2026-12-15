@@ -236,7 +236,7 @@ readonly class SettingsController
         return Table::make('graphql-schemas')
             ->columns([
                 ['key' => 'name', 'label' => t('Name')],
-                ['key' => 'permissions', 'label' => t('Permissions')],
+                ['key' => 'scope', 'label' => t('Scope')],
             ])
             ->rows(array_map(fn (GqlSchema $schema): array => [
                 'id' => $schema->id,
@@ -244,7 +244,7 @@ readonly class SettingsController
                     'label' => $schema->name,
                     'url' => route('craft.cp.settings.graphql.schemas.edit', ['schemaId' => $schema->id]),
                 ],
-                'permissions' => $this->summarizeScope($schema->scope),
+                'scope' => $this->summarizeScope($schema->scope),
                 '_deletable' => $editable,
                 ...($editable ? [
                     '_deleteUrl' => route('craft.cp.settings.graphql.schemas.destroy', ['schemaId' => $schema->id]),
@@ -260,16 +260,16 @@ readonly class SettingsController
     }
 
     /**
-     * A short summary of what a schema's scope allows, such as “3 queries, 1 mutation”.
+     * A short summary of what a schema's scope includes, such as “3 queries, 1 mutation”.
      *
      * @param  list<string>  $scope
      */
     private function summarizeScope(array $scope): string
     {
         $counts = collect($scope)
-            ->map(fn (string $permission) => match (true) {
-                str_starts_with($permission, 'directive:') => 'directives',
-                str_ends_with($permission, ':read') => 'queries',
+            ->map(fn (string $component) => match (true) {
+                str_starts_with($component, 'directive:') => 'directives',
+                str_ends_with($component, ':read') => 'queries',
                 default => 'mutations',
             })
             ->countBy();
@@ -280,6 +280,6 @@ readonly class SettingsController
             $counts->has('directives') ? t('{num, number} {num, plural, =1{directive} other{directives}}', ['num' => $counts['directives']]) : null,
         ]);
 
-        return $parts === [] ? t('No permissions') : implode(', ', $parts);
+        return $parts === [] ? t('Empty') : implode(', ', $parts);
     }
 }
