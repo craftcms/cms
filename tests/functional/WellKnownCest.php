@@ -22,14 +22,14 @@ use ReflectionProperty;
  */
 class WellKnownCest
 {
-    public function testPasskeyEndpoints(FunctionalTester $I)
+    public function testPasskeyEndpoints(FunctionalTester $I): void
     {
         $I->amOnPage('/.well-known/passkey-endpoints');
         $I->seeResponseCodeIs(200);
         $I->assertSame('{}', $I->grabPageSource());
     }
 
-    public function testOAuthDiscoveryDoesNotRevealCpTrigger(FunctionalTester $I)
+    public function testOAuthDiscoveryDoesNotRevealCpTrigger(FunctionalTester $I): void
     {
         $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
 
@@ -52,7 +52,7 @@ class WellKnownCest
         $I->seeResponseCodeIs(201);
     }
 
-    public function testOAuthEndpointsRespectScriptNameRouting(FunctionalTester $I)
+    public function testOAuthEndpointsRespectScriptNameRouting(FunctionalTester $I): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
         $general->omitScriptNameInUrls = false;
@@ -72,7 +72,7 @@ class WellKnownCest
         }
     }
 
-    public function testOAuthDiscoveryOnlyServesRoutedResources(FunctionalTester $I)
+    public function testOAuthDiscoveryOnlyServesRoutedResources(FunctionalTester $I): void
     {
         $general = Craft::$app->getConfig()->getGeneral();
         // The authenticated MCP server defaults to the control panel, so its discovery metadata has the cpTrigger
@@ -93,7 +93,7 @@ class WellKnownCest
         }
     }
 
-    public function testOAuthDiscoveryOmitsRequestTokens(FunctionalTester $I)
+    public function testOAuthDiscoveryOmitsRequestTokens(FunctionalTester $I): void
     {
         // Front-end MCP resource URLs are built like any site URL
         $mcp = Craft::$app->get('mcp');
