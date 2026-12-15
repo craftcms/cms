@@ -187,6 +187,16 @@ class MigrateCommand extends Command implements Isolatable
             },
         );
 
+        // Craft’s migration files can change with nothing to migrate, such as when ones that already ran are removed
+        if (
+            ! isset($migrationsByTrack['craft']) &&
+            in_array($this->option('track'), [null, 'craft'], true) &&
+            ! $this->option('pretend') &&
+            $this->updates->hasCraftVersionChanged()
+        ) {
+            $this->updates->updateCraftVersionInfo();
+        }
+
         if (empty($migrationsByTrack)) {
             $this->components->success('No new migrations found. Your system is up to date.');
 
@@ -253,6 +263,7 @@ class MigrateCommand extends Command implements Isolatable
             // Update version info
             if ($track === 'craft') {
                 $this->updates->updateCraftVersionInfo();
+                $this->plugins->recordMissingMigrationsHashes();
             } elseif (str_starts_with($track, 'plugin')) {
                 $this->plugins->updatePluginVersionInfo($plugins[substr($track, 7)]);
             }

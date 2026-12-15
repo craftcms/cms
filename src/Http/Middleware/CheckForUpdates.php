@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Config\GeneralConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\File;
@@ -29,6 +30,7 @@ readonly class CheckForUpdates
         private GeneralConfig $generalConfig,
         private Updates $updates,
         private HandleActionRequest $handleActionRequest,
+        private ProjectConfig $projectConfig,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
@@ -44,7 +46,10 @@ readonly class CheckForUpdates
         }
 
         if ($this->updates->hasCraftVersionChanged()) {
-            $this->updates->updateCraftVersionInfo();
+            // Saving the project config at the end of the request would write over YAML changes that haven’t been applied
+            $this->updates->updateCraftVersionInfo(
+                updateProjectConfig: ! $this->projectConfig->areChangesPending(force: true),
+            );
 
             if (! File::cleanDirectory(Path::compiledTemplates(create: false))) {
                 Log::error('Could not delete compiled templates');

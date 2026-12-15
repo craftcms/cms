@@ -347,6 +347,24 @@ it('allows project config changes without overwriting pending YAML changes', fun
         ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
 
+it('records Craft’s migrations hash when its migration files changed without anything to migrate', function () {
+    $staleHash = sha1('removed migrations');
+    Info::fetch()->update(['migrationsHash' => $staleHash]);
+    ProjectConfigFacade::set(ProjectConfig::PATH_MIGRATIONS_HASH, $staleHash);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--no-backup' => true,
+        '--noContent' => true,
+    ])->expectsOutputToContain('No new migrations found.')->assertSuccessful();
+
+    $hash = app(Migrator::class)->track('craft')->getMigrationsHash();
+
+    expect(Info::fetch()->migrationsHash)->toBe($hash)
+        ->and(ProjectConfigFacade::get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($hash);
+});
+
 it('writes out the project config YAML before migrating if it does not exist', function () {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->readOnly = true;

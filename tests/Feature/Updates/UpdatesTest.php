@@ -8,9 +8,11 @@ use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Api;
 use CraftCms\Cms\Support\Composer;
+use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Update\Data\Update;
 use CraftCms\Cms\Update\Data\UpdateRelease;
 use CraftCms\Cms\Update\Data\Updates as UpdatesData;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
+use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
@@ -161,6 +164,25 @@ it('reports no Craft update when the migration files changed but have all run', 
     app()->forgetInstance(Updates::class);
 
     expect(app(Updates::class)->isCraftUpdatePending())->toBe(false);
+});
+
+it('records changed Craft migration files on a request without writing over pending YAML changes', function () {
+    $staleHash = sha1('removed migrations');
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_MIGRATIONS_HASH, $staleHash);
+    $projectConfig->saveModifiedConfigData();
+    $projectConfig->regenerateExternalConfig();
+    $file = Path::config($projectConfig->folderName).'/'.ProjectConfig::CONFIG_FILENAME;
+    $yaml = Yaml::parseFile($file);
+    $yaml['system']['name'] = 'Pending Name';
+    file_put_contents($file, Yaml::dump($yaml, 20));
+    Info::fetch()->update(['migrationsHash' => $staleHash]);
+    app()->forgetInstance(Updates::class);
+
+    get('/');
+
+    expect(Info::fetch()->migrationsHash)->toBe(app(Migrator::class)->track('craft')->getMigrationsHash())
+        ->and(Yaml::parseFile($file)['system']['name'])->toBe('Pending Name');
 });
 
 it('reports a Craft update for a database that never stored a migrations hash', function () {

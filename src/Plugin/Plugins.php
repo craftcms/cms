@@ -49,6 +49,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use PDOException;
@@ -311,7 +312,7 @@ class Plugins
         $projectConfig = app(ProjectConfig::class);
 
         // Don’t change a read-only project config, or write over YAML changes that haven’t been applied yet
-        if ($projectConfig->readOnly || $projectConfig->areChangesPending()) {
+        if ($projectConfig->readOnly || $projectConfig->areChangesPending(force: true)) {
             return;
         }
 
@@ -321,6 +322,41 @@ class Plugins
                 value: $hash,
                 message: "Update plugin migrations hash for “{$handle}”",
             );
+        }
+    }
+
+    /**
+     * Records the migration hashes of enabled plugins that have nothing to migrate but haven’t stored a hash yet, after
+     * Craft’s migrations add the column that stores them.
+     */
+    public function recordMissingMigrationsHashes(): void
+    {
+        $projectConfig = app(ProjectConfig::class);
+
+        foreach ($this->getAllPlugins() as $plugin) {
+            // This also notices when Craft’s migrations have added the column
+            if ($this->isPluginUpdatePending($plugin)) {
+                continue;
+            }
+
+            $info = $this->getStoredPluginInfo($plugin->handle);
+
+            if ($info === null || ! array_key_exists('migrationsHash', $info) || $info['migrationsHash'] !== null) {
+                continue;
+            }
+
+            $hash = $plugin->getMigrator()->getMigrationsHash();
+            DB::table(Table::PLUGINS)->where('handle', $plugin->handle)->update(['migrationsHash' => $hash]);
+            $this->storedPluginInfo[$plugin->handle]['migrationsHash'] = $hash;
+
+            // A read-only project config gets the hash from the environment it was exported from
+            if (! $projectConfig->readOnly) {
+                $projectConfig->set(
+                    path: ProjectConfig::PATH_PLUGINS.".$plugin->handle.migrationsHash",
+                    value: $hash,
+                    message: "Update plugin migrations hash for “{$plugin->handle}”",
+                );
+            }
         }
     }
 
@@ -899,7 +935,12 @@ class Plugins
         // The column doesn’t exist until Craft’s own migrations have run, which can include converting a Craft 5
         // migrations table to the format the migrator reads
         if (! array_key_exists('migrationsHash', $info)) {
-            return false;
+            if (! Schema::hasColumn(Table::PLUGINS, 'migrationsHash')) {
+                return false;
+            }
+
+            // Craft’s migrations added the column after the plugins loaded, so no hash is stored yet
+            $this->storedPluginInfo[$plugin->handle]['migrationsHash'] = null;
         }
 
         $migrator = $plugin->getMigrator();

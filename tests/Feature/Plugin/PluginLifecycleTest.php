@@ -9,6 +9,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
+use CraftCms\Cms\Update\Updates;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\PackageManifest;
@@ -137,6 +138,57 @@ it('doesn’t look for plugin migrations until Craft has converted a Craft 5 mig
 
     expect($plugins->isPluginUpdatePending($plugins->getPlugin('a-first')))->toBeFalse()
         ->and($plugins->getStoredPluginInfo('a-first'))->not->toHaveKey('migrationsHash');
+});
+
+it('runs plugin migrations and records plugin migration hashes once Craft’s migrations add the hash column', function () {
+    $plugins = app(Plugins::class);
+
+    configureLifecyclePlugins($plugins, [
+        'a-first' => [FirstLifecycleTestPlugin::class, true],
+        'b-second' => [SecondLifecycleTestPlugin::class, true],
+    ]);
+
+    // Other parallel test processes would see a migration in the test plugin’s folder
+    $basePath = sys_get_temp_dir().'/'.uniqid('craft-plugin-upgrade-migration-test-');
+    File::ensureDirectoryExists("$basePath/src");
+    File::ensureDirectoryExists("$basePath/database/migrations");
+    File::put("$basePath/database/migrations/2026_01_01_000000_lifecycle_update.php", '<?php return new class extends CraftCms\Cms\Database\Migration {
+        public function up(): void {}
+
+        public function down(): void {}
+    };');
+    $composerPluginInfo = new ReflectionProperty($plugins, 'composerPluginInfo');
+    $info = $composerPluginInfo->getValue($plugins);
+    $info['a-first']['basePathOverride'] = "$basePath/src";
+    $composerPluginInfo->setValue($plugins, $info);
+
+    // Plugins load before Craft’s migrations add the column, like they do when updating from an earlier Craft version
+    Schema::table(Table::PLUGINS, fn (Blueprint $table) => $table->dropColumn('migrationsHash'));
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->regenerateExternalConfig();
+    $plugins->loadPlugins();
+    app()->forgetInstance(Updates::class);
+    $updates = app(Updates::class);
+    $handles = $updates->pendingMigrationHandles();
+    Schema::table(Table::PLUGINS, fn (Blueprint $table) => $table->string('migrationsHash')->nullable());
+
+    try {
+        // Craft’s own migrations would add the column, so its handle is in the list when updating
+        $updates->runMigrations(['craft', ...$handles]);
+        $hashes = array_map(
+            fn (string $handle) => $plugins->getPlugin($handle)->getMigrator()->getMigrationsHash(),
+            ['a-first' => 'a-first', 'b-second' => 'b-second'],
+        );
+    } finally {
+        File::deleteDirectory($basePath);
+    }
+
+    expect($handles)->not->toContain('a-first')
+        ->and(DB::table(Table::MIGRATIONS)->where('track', 'plugin:a-first')->pluck('migration')->all())
+        ->toBe(['2026_01_01_000000_lifecycle_update'])
+        ->and(DB::table(Table::PLUGINS)->pluck('migrationsHash', 'handle')->only(['a-first', 'b-second'])->all())
+        ->toBe($hashes)
+        ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.b-second.migrationsHash'))->toBe($hashes['b-second']);
 });
 
 it('records a plugin’s migrations hash after its migration files change without anything to migrate', function () {

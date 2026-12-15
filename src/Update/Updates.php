@@ -186,12 +186,30 @@ class Updates
 
         DB::beginTransaction();
 
+        $handles = array_values($handles);
+        $handle = 'craft';
+
         try {
-            foreach ($handles as $handle) {
+            // Plugins can be added to the list while it runs
+            for ($i = 0; $i < count($handles); $i++) {
+                $handle = $handles[$i];
+
                 if ($handle === 'craft') {
                     $this->migrator->track('craft')->run();
 
                     $this->updateCraftVersionInfo();
+                    $this->plugins->recordMissingMigrationsHashes();
+
+                    // Plugin migrations can’t be detected until Craft’s migrations add the column that records them
+                    $pluginHandles = [];
+                    foreach ($this->plugins->getAllPlugins() as $plugin) {
+                        if (! in_array($plugin->handle, $handles, true) && $this->plugins->isPluginUpdatePending($plugin)) {
+                            $pluginHandles[] = $plugin->handle;
+                        }
+                    }
+
+                    $contentIndex = array_search('content', $handles, true);
+                    array_splice($handles, $contentIndex === false ? count($handles) : $contentIndex, 0, $pluginHandles);
                 } elseif ($handle === 'content') {
                     $this->migrator->track('content')->run();
                 } else {
@@ -316,7 +334,7 @@ class Updates
     /**
      * Updates the Craft version and migration info in the craft_info table.
      */
-    public function updateCraftVersionInfo(): bool
+    public function updateCraftVersionInfo(bool $updateProjectConfig = true): bool
     {
         $migrator = $this->craftMigrator();
         $info = Info::fetch();
@@ -327,7 +345,7 @@ class Updates
         ]);
 
         // A read-only project config gets the hash from the environment it was exported from
-        if (! $this->projectConfig->readOnly) {
+        if ($updateProjectConfig && ! $this->projectConfig->readOnly) {
             $this->projectConfig->set(
                 ProjectConfig::PATH_MIGRATIONS_HASH,
                 $info->migrationsHash,
