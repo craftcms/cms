@@ -28,7 +28,7 @@ class ListCommand extends Command
     {
         $tableData = $plugins->getAllPluginInfo()
             ->sortBy(['isEnabled', 'isInstalled'], SORT_REGULAR, true)
-            ->map(function (array $info, string $handle) {
+            ->map(function (array $info, string $handle): array {
                 if ($info['isEnabled']) {
                     $name = "<fg=green>{$info['name']}</>";
                 } elseif ($info['isInstalled']) {

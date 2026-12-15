@@ -41,6 +41,7 @@ use CraftCms\Cms\Support\Facades\Activities;
 use CraftCms\Cms\Support\Facades\BulkOps;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Query;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ readonly class ElementDeletions
         $mergedSubject = ActivitySubject::fromElement($mergedElement);
         $prevailingSubject = ActivitySubject::fromElement($prevailingElement);
 
-        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject) {
+        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject): bool {
             $data = DB::table(Table::RELATIONS, 'r')
                 ->select(['r.sourceId', 'r.sourceSiteId', 'e.type'])
                 ->join(Table::ELEMENTS.' as e', 'e.id', 'r.sourceId')
@@ -104,7 +105,7 @@ readonly class ElementDeletions
                         $query->unique();
                     }
 
-                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement) {
+                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement): void {
                         foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
                             $fieldValue = $element->getCustomFieldRawValue($field->handle);
                             if (
@@ -113,9 +114,9 @@ readonly class ElementDeletions
                                 in_array($mergedElement->id, $fieldValue)
                             ) {
                                 if (in_array($prevailingElement->id, $fieldValue)) {
-                                    $value = array_values(array_filter($fieldValue, fn ($value) => $value !== $mergedElement->id));
+                                    $value = array_values(array_filter($fieldValue, fn ($value): bool => $value !== $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn ($value) => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
+                                    $value = array_map(fn ($value): mixed => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
                                 }
 
                                 $element->setFieldValue($field->handle, $value);
@@ -138,7 +139,7 @@ readonly class ElementDeletions
                 ->get();
 
             if ($relations->isNotEmpty()) {
-                $relationKey = fn (object $relation) => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
+                $relationKey = fn (object $relation): string => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
                 $prevailingRelations = DB::table(Table::RELATIONS)
                     ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                     ->where('targetId', $prevailingElement->id)
@@ -270,7 +271,7 @@ readonly class ElementDeletions
         bool $recordActivity = true,
     ): bool {
         return $this->elementCaches->deferInvalidations(
-            fn () => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
+            fn (): bool => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
 
@@ -299,7 +300,7 @@ readonly class ElementDeletions
         $recordActivity = $recordActivity &&
             $this->shouldRecordLifecycleActivity($element);
 
-        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, function () use ($element, $recordActivity) {
+        $delete = function () use ($element, $recordActivity): bool {
             DB::beginTransaction();
             DateTimeHelper::pause();
 
@@ -337,12 +338,13 @@ readonly class ElementDeletions
                 }
 
                 $movedChildIds = [];
-                while (($record = StructureElementModel::where('elementId', $element->id)->first()) !== null) {
-                    while (($child = $record->children(1)->first()) !== null) {
+                // Use locking reads, which see other deletions' committed shifts even in an older transaction snapshot
+                while (($record = StructureElementModel::where('elementId', $element->id)->lockForUpdate()->first()) !== null) {
+                    while (($child = $record->children(1)->lockForUpdate()->first()) !== null) {
                         /** @var StructureElementModel $child */
                         $child->insertBefore($record);
                         $movedChildIds[] = $child->elementId;
-                        $record->refresh();
+                        $record->refreshForUpdate();
                     }
                     $record->deleteWithChildren();
                 }
@@ -378,6 +380,15 @@ readonly class ElementDeletions
                         ]);
 
                     $this->setDraftAndRevisionDeletionState($element->id);
+
+                    $wasTrashed = $element->trashed;
+                    $previousDateDeleted = $element->dateDeleted;
+                    DB::afterRollBack(static function () use ($element, $wasTrashed, $previousDateDeleted): void {
+                        $element->trashed = $wasTrashed;
+                        $element->dateDeleted = $previousDateDeleted;
+                    });
+
+                    $element->trashed = true;
                 }
 
                 $element->dateDeleted = now();
@@ -413,7 +424,21 @@ readonly class ElementDeletions
             event(new ElementDeleted($element));
 
             return true;
-        }));
+        };
+
+        // Hold each structure's lock until the node is gone and the tree is shifted, so another delete or move in
+        // the structure can't act on bounds this one is changing. Lock the structures in ID order to avoid deadlocks,
+        // and after the release's row locks, as publishing a release takes them in that order too.
+        $structureIds = StructureElementModel::where('elementId', $element->id)
+            ->orderByDesc('structureId')
+            ->pluck('structureId')
+            ->unique();
+
+        foreach ($structureIds as $structureId) {
+            $delete = fn () => Structures::withLock($structureId, $delete);
+        }
+
+        return BulkOps::ensure(fn (): bool => $this->releases->withElementDeletion($element, $delete));
     }
 
     public function deleteElementForSite(ElementInterface $element): void
@@ -439,7 +464,7 @@ readonly class ElementDeletions
             }
         }
 
-        DB::transaction(function () use ($elements, $firstElement) {
+        DB::transaction(function () use ($elements, $firstElement): void {
             $this->releases->lockElements(...array_values($elements));
 
             $siteElementIds = DB::table(Table::ELEMENTS_SITES)
@@ -550,7 +575,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return $this->elementCaches->deferInvalidations(fn () => $this->restoreElementsInScope($elements));
+        return $this->elementCaches->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
     }
 
     /**
@@ -634,8 +659,8 @@ readonly class ElementDeletions
                     $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
                     if (! $siteElement->validate()) {
-                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $element->siteId: ".print_r($element->errors()->all(), true), [__METHOD__]);
-                        throw new Exception("Element $element->id doesn't pass essential validation for site $element->siteId.");
+                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: ".print_r($siteElement->errors()->all(), true), [__METHOD__]);
+                        throw new Exception("Element $element->id doesn't pass essential validation for site $siteElement->siteId.");
                     }
                 }
 

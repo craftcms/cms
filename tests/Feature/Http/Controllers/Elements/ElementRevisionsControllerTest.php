@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Enums\ElementActivityType;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -107,6 +108,34 @@ describe('index', function () {
                 ->where('ui.nodes.0.props.rows.0.creator.html', fn (string $html) => str_contains($html, 'craft-chip'))
                 ->where('ui.nodes.0.props.pagination.total', 1));
     })->with('elementRevisionRoutes');
+
+    it('renders the revisions screen from the revisions URLs of an entry without a slug', function (Closure $url) {
+        $entryType = EntryType::factory()->create([
+            'hasTitleField' => false,
+            'titleFormat' => null,
+            'showSlugField' => false,
+        ]);
+        $section = Section::factory()->withEntryTypes($entryType)->create([
+            'handle' => 'untitled',
+            'enableVersioning' => true,
+        ]);
+
+        $entry = app(Entry::class);
+        $entry->siteId = Sites::getPrimarySite()->id;
+        $entry->sectionId = $section->id;
+        $entry->typeId = $entryType->id;
+        $entry->setAuthorIds([auth()->id()]);
+        Elements::saveElement($entry);
+
+        expect($entry->slug)->toBeNull();
+
+        app(Revisions::class)->createRevision($entry, auth()->id());
+
+        get($url($entry))->assertOk();
+    })->with([
+        'entry revisions URL' => [fn (Entry $entry) => $entry->getCpRevisionsUrl()],
+        'generic revisions URL' => [ElementHelper::elementRevisionsUrl(...)],
+    ]);
 
     it('pages through revisions', function () {
         $entry = EntryModel::factory()

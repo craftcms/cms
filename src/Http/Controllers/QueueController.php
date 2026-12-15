@@ -40,7 +40,7 @@ readonly class QueueController
             return response()->make();
         }
 
-        app()->terminating(function () {
+        app()->terminating(function (): void {
             maxPowerCaptain();
 
             Artisan::call('queue:work', [

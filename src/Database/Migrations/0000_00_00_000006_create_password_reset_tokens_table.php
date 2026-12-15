@@ -20,7 +20,7 @@ return new class extends Migration
         ], fn (string $column) => Schema::hasColumn(Table::USERS, $column));
 
         if ($columns !== []) {
-            Schema::table(Table::USERS, function (Blueprint $table) use ($columns) {
+            Schema::table(Table::USERS, function (Blueprint $table) use ($columns): void {
                 $table->dropColumn($columns);
             });
         }
@@ -30,7 +30,7 @@ return new class extends Migration
     {
         Schema::dropIfExists(Table::PASSWORD_RESET_TOKENS);
 
-        Schema::table(Table::USERS, function (Blueprint $table) {
+        Schema::table(Table::USERS, function (Blueprint $table): void {
             $table->string('verificationCode')->nullable();
             $table->dateTime('verificationCodeIssuedDate')->nullable();
         });

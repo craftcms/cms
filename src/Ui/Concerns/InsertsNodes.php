@@ -114,7 +114,7 @@ trait InsertsNodes
     /** Whether this node, or anything beneath it, answers to the target. */
     private static function containsNode(Node $node, string $target): bool
     {
-        return array_any($node->children(), fn ($child) => self::nodeMatches($child, $target) || self::containsNode($child, $target));
+        return array_any($node->children(), fn ($child): bool => self::nodeMatches($child, $target) || self::containsNode($child, $target));
     }
 
     /**

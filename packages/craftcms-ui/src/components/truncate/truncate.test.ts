@@ -1,7 +1,6 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import type CraftTruncate from './truncate.js';
 import './truncate.js';
-import {whenIdle} from '@src/utilities/idle';
 
 async function fixture(text: string): Promise<CraftTruncate> {
   const el = document.createElement('craft-truncate') as CraftTruncate;
@@ -21,12 +20,18 @@ async function simulateOverflow(el: CraftTruncate, overflow: boolean) {
   });
   Object.defineProperty(span, 'clientWidth', {value: 100, configurable: true});
   span.querySelector('slot')!.dispatchEvent(new Event('slotchange'));
-  await new Promise<void>((resolve) => whenIdle(() => resolve()));
+  await vi.runAllTimersAsync();
   return el.updateComplete;
 }
 
 beforeEach(() => {
   document.body.innerHTML = '';
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  vi.useRealTimers();
 });
 
 describe('craft-truncate', () => {

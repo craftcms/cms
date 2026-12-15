@@ -60,7 +60,7 @@ readonly class CredentialRepository
         return WebAuthn::query()
             ->where('userId', $user->id)
             ->get()
-            ->map(fn (WebAuthn $record) => $serializer->deserialize(
+            ->map(fn (WebAuthn $record): mixed => $serializer->deserialize(
                 $record->credential,
                 CredentialRecord::class,
                 'json',

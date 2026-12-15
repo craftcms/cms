@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Entry\Entries;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Http\Controllers\Entries\MoveEntryToSectionController;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
@@ -51,6 +55,31 @@ it('moves entries to the section the control panel posts as a string', function 
     ])->assertOk();
 
     expect(app(Entries::class)->getEntryById($entry->id)->sectionId)->toBe($targetSection->id);
+});
+
+it('moves a multisite entry to a section that only supports one of its other sites', function () {
+    actingAs(User::findOne());
+
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $sourceSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'source-a/{slug}',
+        $otherSiteId => 'source-b/{slug}',
+    ]);
+    $targetSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $otherSiteId => 'target-b/{slug}',
+    ]);
+    $entry = saveEntryWithSlug($sourceSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+
+    postJson(action([MoveEntryToSectionController::class, 'move']), [
+        'entryIds' => [$entry->id],
+        'sectionId' => $targetSection->id,
+    ])->assertOk();
+
+    expect(DB::table(Table::ENTRIES)->where('id', $entry->id)->value('sectionId'))->toBe($targetSection->id)
+        ->and(elementUri($entry->id, $otherSiteId))->toBe('target-b/moving');
 });
 
 it('returns the IDs of a section’s entries for moving them all', function () {

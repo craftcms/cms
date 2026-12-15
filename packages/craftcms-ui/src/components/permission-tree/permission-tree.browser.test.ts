@@ -26,7 +26,10 @@ it('draws its checkboxes like other checkboxes', async () => {
     },
   ];
   await tree.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve));
+  await Promise.all([
+    document.querySelector('craft-checkbox')!.updateComplete,
+    tree.shadowRoot!.querySelector('craft-checkbox')!.updateComplete,
+  ]);
 
   const reference = getComputedStyle(
     document.querySelector('craft-checkbox > input[type="checkbox"]')!

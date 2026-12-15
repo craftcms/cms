@@ -41,7 +41,7 @@ use Override;
  * @method static void applyConfigChanges(array $configData)
  * @method static void processConfigChanges(string $path, bool $force = false)
  * @method static void rebuild()
- * @method static bool getAreConfigSchemaVersionsCompatible(array $issues = [])
+ * @method static bool getIsConfigCompatible(array $issues = [])
  *
  * @see \CraftCms\Cms\ProjectConfig\ProjectConfig
  */

@@ -9,6 +9,7 @@ use CraftCms\Cms\Database\Factories\AssetFactory;
 use CraftCms\Cms\Database\Factories\UserFactory;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Events\ElementSaving;
 use CraftCms\Cms\Field\Assets as AssetsField;
 use CraftCms\Cms\Filesystem\Exceptions\InvalidSubpathException;
 use CraftCms\Cms\Http\Controllers\Elements\ElementSelectorModalController;
@@ -23,6 +24,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Users;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
@@ -53,6 +55,50 @@ it('succeeds when user edits their own profile without changing email or passwor
     expect($updatedUser->firstName)->toBe('Updated');
     expect($updatedUser->lastName)->toBe('User');
 });
+
+it('returns names derived from the submitted names', function (array $params, string $name, string $friendlyName) {
+    $user = UserFactory::new()->createElement([
+        'username' => 'nameless',
+        'fullName' => null,
+        'firstName' => null,
+        'lastName' => null,
+    ]);
+
+    actingAs($user)->postJson(action(SaveUserController::class), [
+        'userId' => $user->id,
+        ...$params,
+    ])
+        ->assertOk()
+        ->assertJsonPath('user.fullName', $name)
+        ->assertJsonPath('user.name', $name)
+        ->assertJsonPath('user.friendlyName', $friendlyName);
+})->with([
+    'full name' => [['fullName' => 'New Person'], 'New Person', 'New'],
+    'first and last names' => [['firstName' => 'New', 'lastName' => 'Person'], 'New Person', 'New'],
+]);
+
+it('returns names set explicitly while saving', function (string $friendlyName, ?string $expectedFriendlyName) {
+    $user = UserFactory::new()->createElement();
+
+    Event::listen(function (ElementSaving $event) use ($friendlyName) {
+        if ($event->element instanceof User) {
+            $event->element->setName('Custom Name');
+            $event->element->setFriendlyName($friendlyName);
+        }
+    });
+
+    actingAs($user)->postJson(action(SaveUserController::class), [
+        'userId' => $user->id,
+        'fullName' => 'New Person',
+    ])
+        ->assertOk()
+        ->assertJsonPath('user.fullName', 'New Person')
+        ->assertJsonPath('user.name', 'Custom Name')
+        ->assertJsonPath('user.friendlyName', $expectedFriendlyName);
+})->with([
+    'friendly name' => ['Custom', 'Custom'],
+    'empty friendly name' => ['', null],
+]);
 
 describe('photo selection', function () {
     beforeEach(function () {
@@ -285,6 +331,39 @@ describe('photo selection', function () {
 
         expect(User::findOne($this->user->id)->photoId)->toBeNull();
     });
+
+    it('rejects photos that aren’t images', function (Closure $photo) {
+        post(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'firstName' => 'Should not save',
+            'photo' => $photo(),
+        ], ['Accept' => 'application/json'])
+            ->assertJsonValidationErrors(['photo' => t('The user photo provided is not an image.')]);
+
+        expect(User::findOne($this->user->id))
+            ->photoId->toBeNull()
+            ->firstName->toBe($this->user->firstName);
+    })->with([
+        'base64 text' => fn () => ['filename' => 'note.txt', 'data' => 'data:text/plain;base64,YQ=='],
+        'base64 text named as an image' => fn () => ['filename' => 'note.png', 'data' => 'data:text/plain;base64,YQ=='],
+        'uploaded text named as an image' => fn () => UploadedFile::fake()->createWithContent('note.png', 'a'),
+        'base64 text named as an SVG' => fn () => ['filename' => 'note.svg', 'data' => 'data:text/plain;base64,YQ=='],
+        'base64 data without a type or extension' => fn () => ['filename' => 'portrait', 'data' => 'data:base64,YQ=='],
+    ]);
+
+    it('saves base64 photo data named without an extension', function (string $filename) {
+        postJson(action(SaveUserController::class), [
+            'userId' => $this->user->id,
+            'photo' => [
+                'filename' => $filename,
+                'data' => 'data:image/png;base64,'.base64_encode($this->bytes),
+            ],
+        ])->assertOk();
+
+        $photo = User::findOne($this->user->id)->getPhoto();
+        expect($photo->getFilename())->toBe("$filename.png")
+            ->and($this->disk->mimeType($photo->getPath()))->toBe('image/png');
+    })->with(['portrait', '0']);
 
     it('rejects an image the user cannot view', function () {
         $user = UserFactory::new()->createElement();

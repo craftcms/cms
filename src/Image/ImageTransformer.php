@@ -198,7 +198,7 @@ class ImageTransformer
             throw new ImageTransformException('Unable to read generated transform.');
         }
 
-        return response()->stream(function () use ($stream) {
+        return response()->stream(function () use ($stream): void {
             fpassthru($stream);
 
             if (is_resource($stream)) {
@@ -282,7 +282,7 @@ class ImageTransformer
         // Query for the indexes
         $results = $this->createTransformIndexQuery()
             ->whereIn('assetId', array_keys($assetsById))
-            ->where(function (Builder $query) use ($transforms, &$transformsByFingerprint) {
+            ->where(function (Builder $query) use ($transforms, &$transformsByFingerprint): void {
                 foreach ($transforms as $transform) {
                     $transformString = ImageTransformHelper::getTransformString($transform);
                     $fingerprint = ($transform->format !== null
@@ -291,7 +291,7 @@ class ImageTransformer
 
                     $transformsByFingerprint[$fingerprint] = $transform;
 
-                    $query->orWhere(function (Builder $query) use ($transform, $transformString) {
+                    $query->orWhere(function (Builder $query) use ($transform, $transformString): void {
                         $query->where('transformString', $transformString)
                             ->when(
                                 $transform->format !== null,
@@ -320,8 +320,7 @@ class ImageTransformer
             $index = new ImageTransformIndex((array) $result);
 
             if ($this->validateTransformIndexResult($index, $transform, $asset)) {
-                $indexFingerprint = $result->assetId.':'.$transformFingerprint;
-                $this->eagerLoadedTransformIndexes[$indexFingerprint] = [
+                $this->eagerLoadedTransformIndexes[$this->eagerLoadedIndexKey($index->assetId, $index->transformString, $index->format)] = [
                     ...(array) $result,
                     'dateIndexed' => $index->dateIndexed,
                     'dateCreated' => $index->dateCreated,
@@ -402,7 +401,7 @@ class ImageTransformer
             }
         }
 
-        $tempPath = ImageTransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index) {
+        $tempPath = ImageTransformHelper::generateTransform($asset, $index->getTransform(), function () use ($index): void {
             $this->storeTransformIndexData($index);
         }, $image);
 
@@ -511,10 +510,10 @@ class ImageTransformer
         $transformString = ImageTransformHelper::getTransformString($transform);
 
         // Was it eager-loaded?
-        $fingerprint = $asset->id.':'.$transformString.($transform->format === null ? '' : ':'.$transform->format);
+        $eagerLoadedKey = $this->eagerLoadedIndexKey($asset->id, $transformString, $transform->format);
 
-        if (isset($this->eagerLoadedTransformIndexes[$fingerprint])) {
-            $result = $this->eagerLoadedTransformIndexes[$fingerprint];
+        if (isset($this->eagerLoadedTransformIndexes[$eagerLoadedKey])) {
+            $result = $this->eagerLoadedTransformIndexes[$eagerLoadedKey];
             $timeZone = null;
 
             foreach (['dateIndexed', 'dateCreated', 'dateUpdated'] as $attribute) {
@@ -627,6 +626,14 @@ class ImageTransformer
                     ...$values,
                 ]);
         }
+
+        // The eager-loaded copy is out of date now, so later lookups read the stored row
+        unset($this->eagerLoadedTransformIndexes[$this->eagerLoadedIndexKey($index->assetId, $index->transformString, $index->format)]);
+    }
+
+    private function eagerLoadedIndexKey(?int $assetId, ?string $transformString, ?string $format): string
+    {
+        return $assetId.':'.$transformString.($format === null ? '' : ':'.$format);
     }
 
     /**
@@ -866,7 +873,7 @@ class ImageTransformer
         return $this->createTransformIndexQuery()
             ->where('assetId', $asset->id)
             ->get()
-            ->map(fn (object $result) => new ImageTransformIndex((array) $result))
+            ->map(fn (object $result): ImageTransformIndex => new ImageTransformIndex((array) $result))
             ->all();
     }
 

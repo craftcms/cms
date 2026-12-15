@@ -455,7 +455,7 @@ class Assets extends BaseRelationField
     {
         $allowedExtensions = $this->_getAllowedExtensions();
 
-        return array_any($files, fn ($file) => $this->isTooLarge($file) ||
+        return array_any($files, fn (array $file): bool => $this->isTooLarge($file) ||
         (! empty($allowedExtensions) && ! $this->isAllowedFilename($file['filename'], $allowedExtensions)));
     }
 
@@ -690,7 +690,7 @@ class Assets extends BaseRelationField
                             $rootRestrictedFolderId = $this->_uploadFolder($element, true, false)->id;
                         }
 
-                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId) {
+                        $assetsToMove = array_filter($assets, function (Asset $asset) use ($rootRestrictedFolderId): bool {
                             if ($asset->folderId === $rootRestrictedFolderId) {
                                 return false;
                             }
@@ -707,7 +707,7 @@ class Assets extends BaseRelationField
                         // Find the files with temp sources and just move those.
                         /** @var Asset[] $assetsToMove */
                         $assetsToMove = AssetsService::createTempAssetQuery()
-                            ->id(array_map(fn (Asset $asset) => $asset->id, $assets))
+                            ->id(array_map(fn (Asset $asset): ?int => $asset->id, $assets))
                             ->all();
                     }
 
@@ -997,7 +997,7 @@ class Assets extends BaseRelationField
 
         return [
             $this->_sourceKeyByFolder($folders[0]),
-            array_map(fn (VolumeFolder $folder) => $folder->getSourcePathInfo(), $folders),
+            array_map(fn (VolumeFolder $folder): ?array => $folder->getSourcePathInfo(), $folders),
         ];
     }
 
@@ -1050,7 +1050,7 @@ class Assets extends BaseRelationField
         }
 
         $sources = $this->getInputSources($element);
-        $sources = Arr::reject($sources, fn (string $source) => $source === 'temp');
+        $sources = Arr::reject($sources, fn (string $source): bool => $source === 'temp');
 
         return count($sources) === 1;
     }
@@ -1197,7 +1197,7 @@ class Assets extends BaseRelationField
         $kinds = [];
 
         /** @var FileTypeConditionRule[] $rules */
-        $rules = $condition->getConditionRules()->findRules(fn ($rule) => $rule instanceof FileTypeConditionRule);
+        $rules = $condition->getConditionRules()->findRules(fn ($rule): bool => $rule instanceof FileTypeConditionRule);
 
         foreach ($rules as $rule) {
             foreach ($rule->getValues() as $kind) {
@@ -1227,18 +1227,18 @@ class Assets extends BaseRelationField
             $subpath = $this->restrictedLocationSubpath;
 
             if ($this->allowSubfolders && $resolveSubtreeDefaultLocation) {
-                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment) => trim($segment, '/'), [
+                $subpath = implode('/', Arr::whereNotEmpty(array_map(fn ($segment): string => trim($segment, '/'), [
                     $subpath ?? '',
                     $this->restrictedDefaultUploadSubpath ?? '',
                 ])));
-                $settingName = fn () => t('Default Upload Location');
+                $settingName = fn (): string => t('Default Upload Location');
             } else {
-                $settingName = fn () => t('Asset Location');
+                $settingName = fn (): string => t('Asset Location');
             }
         } else {
             $uploadVolume = $this->defaultUploadLocationSource;
             $subpath = $this->defaultUploadLocationSubpath;
-            $settingName = fn () => t('Default Upload Location');
+            $settingName = fn (): string => t('Default Upload Location');
         }
 
         try {
@@ -1315,7 +1315,7 @@ class Assets extends BaseRelationField
             return 'temp';
         }
 
-        $segments = array_map(function (VolumeFolder $folder) {
+        $segments = array_map(function (VolumeFolder $folder): string {
             if ($folder->parentId) {
                 return "folder:$folder->uid";
             }

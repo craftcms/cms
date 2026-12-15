@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Operations;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
@@ -20,6 +21,28 @@ use function CraftCms\Cms\renderObjectTemplate;
  */
 class ResaveMutation
 {
+    /** @param int[]|null $propagateTo */
+    public static function applySiteStatus(ElementInterface $element, ?array $propagateTo, ?bool $enabled): void
+    {
+        if ($propagateTo === null) {
+            if ($enabled !== null) {
+                $element->setEnabledForSite($enabled);
+            }
+
+            return;
+        }
+
+        $siteStatuses = ElementSiteSettings::query()
+            ->where('elementId', $element->id)
+            ->pluck('enabled', 'siteId')
+            ->all();
+        foreach ($propagateTo as $siteId) {
+            $siteStatuses[$siteId] = $enabled ?? $siteStatuses[$siteId] ?? $element->getEnabledForSite();
+        }
+
+        $element->setEnabledForSite($siteStatuses);
+    }
+
     /** @param FieldInterface[] $withFields */
     public static function apply(
         ElementInterface $element,
@@ -34,7 +57,7 @@ class ResaveMutation
             $layout = $element->getFieldLayout();
             $fields = $set
                 ? [$layout?->getFieldByHandle($set)]
-                : array_map(fn (FieldInterface $field) => $layout?->getFieldByUid($field->uid), $withFields);
+                : array_map(fn (FieldInterface $field): ?FieldInterface => $layout?->getFieldByUid($field->uid), $withFields);
 
             foreach ($fields as $field) {
                 if ($field instanceof DefaultableFieldInterface && self::shouldSet($element, $field->handle, $ifEmpty, $ifInvalid, true)) {
@@ -60,7 +83,7 @@ class ResaveMutation
         if ($ifInvalid) {
             return $element->ruleset->withScenario(
                 ElementRules::SCENARIO_LIVE,
-                fn () => ! (($fieldOnly || $element->validate($attribute)) && $element->validate("field:$attribute")),
+                fn (): bool => ! (($fieldOnly || $element->validate($attribute)) && $element->validate("field:$attribute")),
             );
         }
 
@@ -71,13 +94,13 @@ class ResaveMutation
     public static function normalizeTo(?string $to): callable
     {
         if ($to === ':empty:') {
-            return fn () => '';
+            return fn (): string => '';
         }
 
         if (str_starts_with((string) $to, '=')) {
             $template = substr((string) $to, 1);
 
-            return fn (ElementInterface $element) => renderObjectTemplate($template, $element);
+            return fn (ElementInterface $element): string => renderObjectTemplate($template, $element);
         }
 
         if (preg_match('/^fn\s*\(\s*(?:\$(\w+)\s*)?\)\s*=>\s*(.+)/', (string) $to, $match)) {

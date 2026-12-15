@@ -835,6 +835,9 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
       )
     )
   ) {
+    --_cell-label-padding-block-start: 0;
+    --_cell-label-padding-inline: 0;
+    --_cell-label-gap: var(--c-spacing-xs);
     padding-block: var(--c-spacing-sm);
     padding-inline: var(--_input-padding-inline);
   }
@@ -962,6 +965,131 @@ Add `wrap` to a cell to let its text wrap, or `thin` to shrink it to its content
     overflow: hidden;
     transition: none;
     box-sizing: border-box;
+  }
+
+  @container cp-editable-table (width >= 25rem) {
+    .cp-table-cell-heading,
+    .cp-table-cell-info,
+    .cp-table-cell-label--narrow {
+      display: none;
+    }
+
+    :is(th, td) > craft-field {
+      --c-field-label-margin-block-end: 0;
+    }
+
+    :is(th, td) > craft-field > [slot='label'] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  @container cp-editable-table (width < 25rem) {
+    --_cell-label-padding-block-start: calc(var(--c-spacing) * 1.5);
+    --_cell-label-padding-inline: var(--_input-padding-inline);
+    --_corner-radius: calc(var(--c-radius-sm) - 1px);
+    display: block;
+
+    thead,
+    .cp-table-cell-label--wide {
+      display: none;
+    }
+
+    tbody {
+      display: block;
+    }
+
+    tbody > tr:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: repeat(var(--cp-table-stacked-rows, 1), auto);
+    }
+
+    tbody > tr:not([hidden]) ~ tr:not([hidden]) {
+      border-block-start: 1px solid var(--c-color-neutral-border-quiet);
+    }
+
+    tbody > tr:not([hidden]) > :is(th, td):not([hidden]) {
+      grid-column: 1;
+      width: auto;
+      height: auto;
+      min-height: var(--_row-height);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      border-block: 0;
+      border-inline-start: 0;
+
+      &:not(:nth-child(1 of :not([hidden])), .row-actions) {
+        border-block-start: 1px solid var(--c-table-border-color);
+      }
+
+      &.row-actions {
+        grid-column: 2;
+        grid-row: 1 / -1;
+        display: flex;
+        align-items: center;
+        border-inline-start: 1px solid var(--c-color-neutral-border-quiet);
+      }
+    }
+
+    tbody > tr:nth-child(1 of :not([hidden])) {
+      > :nth-child(1 of :not([hidden])) {
+        border-start-start-radius: var(--_corner-radius);
+      }
+
+      > .row-actions,
+      > :nth-child(1 of :not([hidden])):not(:has(~ .row-actions)) {
+        border-start-end-radius: var(--_corner-radius);
+      }
+    }
+
+    tbody > tr:nth-last-child(1 of :not([hidden])) {
+      > :nth-last-child(1 of :not([hidden], .row-actions)) {
+        border-end-start-radius: var(--_corner-radius);
+      }
+
+      > :nth-last-child(1 of :not([hidden])) {
+        border-end-end-radius: var(--_corner-radius);
+      }
+    }
+
+    :is(th, td).centered {
+      text-align: start;
+    }
+
+    td.centered :is(craft-checkbox, craft-switch) {
+      justify-content: start;
+    }
+
+    td.thin select {
+      width: 100%;
+    }
+
+    :is(th, td) > craft-field {
+      --c-field-label-margin-block-end: var(--_cell-label-gap, 0);
+      --c-field-label-font-size: var(--c-text-sm);
+      --c-field-label-font-weight: var(--font-weight-normal);
+      --c-field-label-color: var(--c-text-quiet);
+    }
+
+    :is(th, td) > craft-field > [slot='label'] {
+      padding-block-start: var(--_cell-label-padding-block-start);
+      padding-inline: var(--_cell-label-padding-inline);
+    }
+
+    .cp-table-cell-heading {
+      display: flex;
+      align-items: center;
+      gap: var(--c-spacing-xs);
+      margin-block-end: var(--c-spacing-xs);
+      font-size: var(--c-text-sm);
+      font-weight: var(--font-weight-normal);
+      color: var(--c-text-quiet);
+    }
   }
 }
 

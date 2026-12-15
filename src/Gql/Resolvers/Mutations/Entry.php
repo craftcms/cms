@@ -174,7 +174,7 @@ class Entry extends ElementMutationResolver
     public function createDraft(mixed $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed
     {
         $entryId = $arguments['id'];
-        $siteIds = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $siteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
 
         if (empty($siteIds)) {
             throw new Error('Unable to perform the action.');
@@ -282,7 +282,7 @@ class Entry extends ElementMutationResolver
             if (isset($arguments['siteId'])) {
                 $siteId = $arguments['siteId'];
             } else {
-                $siteId = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+                $siteId = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
                 $primarySiteId = Sites::getPrimarySite()->id;
                 if (in_array($primarySiteId, $siteId)) {
                     $siteId = $primarySiteId;
@@ -354,7 +354,7 @@ class Entry extends ElementMutationResolver
                 $entryQuery->provisionalDrafts($arguments['provisional']);
             }
         } elseif ($section?->type === SectionType::Single) {
-            $entryQuery->typeId($entryType->id);
+            $entryQuery->sectionId($section->id)->typeId($entryType->id);
         } elseif (! empty($arguments['uid'])) {
             $entryQuery->uid($arguments['uid']);
         } elseif (! empty($arguments['id'])) {

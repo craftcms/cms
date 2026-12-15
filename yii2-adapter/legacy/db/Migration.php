@@ -55,7 +55,7 @@ abstract class Migration extends \yii\db\Migration
                 DB::rollBack();
                 return false;
             }
-            DB::commit();
+            DB::commitSchemaChanges();
         } catch (Throwable $e) {
             if (!$e instanceof OperationAbortedException) {
                 $this->_printException($e);
@@ -99,7 +99,7 @@ abstract class Migration extends \yii\db\Migration
                 DB::rollBack();
                 return false;
             }
-            DB::commit();
+            DB::commitSchemaChanges();
         } catch (Throwable $e) {
             $this->_printException($e);
             DB::rollBack();

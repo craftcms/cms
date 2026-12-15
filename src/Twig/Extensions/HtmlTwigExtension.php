@@ -74,12 +74,12 @@ class HtmlTwigExtension extends AbstractExtension
             new TwigFunction('tag', $this->tagFunction(...), ['is_safe' => ['html']]),
             new TwigFunction('ul', Html::ul(...), ['is_safe' => ['html']]),
             new TwigFunction('h', $this->headingFunction(...), ['is_safe' => ['html']]),
-            new TwigFunction('h1', fn (array|string $attributes = '') => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h2', fn (array|string $attributes = '') => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h3', fn (array|string $attributes = '') => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h4', fn (array|string $attributes = '') => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h5', fn (array|string $attributes = '') => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
-            new TwigFunction('h6', fn (array|string $attributes = '') => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h1', fn (array|string $attributes = ''): string => $this->headingFunction(1, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h2', fn (array|string $attributes = ''): string => $this->headingFunction(2, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h3', fn (array|string $attributes = ''): string => $this->headingFunction(3, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h4', fn (array|string $attributes = ''): string => $this->headingFunction(4, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h5', fn (array|string $attributes = ''): string => $this->headingFunction(5, $attributes), ['is_safe' => ['html']]),
+            new TwigFunction('h6', fn (array|string $attributes = ''): string => $this->headingFunction(6, $attributes), ['is_safe' => ['html']]),
             new TwigFunction('heading', $this->headingFunction(...), ['is_safe' => ['html']]),
         ];
     }
@@ -126,7 +126,7 @@ class HtmlTwigExtension extends AbstractExtension
     {
         try {
             $oldClasses = Html::parseTagAttributes($tag)['class'] ?? [];
-            $newClasses = array_filter($oldClasses, fn (string $oldClass) => is_string($class) ? $oldClass !== $class : ! in_array($oldClass, $class, true));
+            $newClasses = array_filter($oldClasses, fn (string $oldClass): bool => is_string($class) ? $oldClass !== $class : ! in_array($oldClass, $class, true));
             $newTag = Html::modifyTagAttributes($tag, ['class' => false]);
 
             if (! empty($newClasses)) {

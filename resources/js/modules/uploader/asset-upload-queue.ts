@@ -1,4 +1,4 @@
-import {actionClient} from '@craftcms/ui';
+import {actionClient, t} from '@craftcms/ui';
 import {router} from '@inertiajs/vue3';
 import {store} from '@/routes/craft/actions/craft/cp/uploads';
 import ResolveUploadConflictController from '@actions/Assets/ResolveUploadConflictController';
@@ -12,6 +12,7 @@ import {
   uploadDuplicatesMessage,
   createUploadCompleteNotification,
 } from './upload-notification';
+import {openUploadDuplicatesModal} from './open-upload-duplicates-modal';
 import {QueueService} from '@/modules/queue/queue';
 import {showError} from '@/modules/messages/messages';
 
@@ -147,30 +148,54 @@ export class AssetUploadQueue extends UploadQueue<
       );
     };
     if (reason === 'conflict') {
+      const message = error ?? job.result!.conflict!;
       job.notification.showDetails(
-        createUploadConflictDetails(error ?? job.result!.conflict!, onChoice)
+        createUploadConflictDetails(message, onChoice),
+        {announcement: message}
       );
       return;
     }
     const duplicates = job.result!.duplicates!;
+    const message =
+      error ?? uploadDuplicatesMessage(job.upload.file.name, duplicates.length);
+    // Titled for why it's waiting; the message below names the file
+    const title = t('Possible duplicate upload');
     job.notification.showDetails(
-      createUploadConflictDetails(
-        error ??
-          uploadDuplicatesMessage(job.upload.file.name, duplicates.length),
-        onChoice,
-        {
-          duplicates,
-          navigate: (url) => router.visit(url),
-          // With several, there's no one image for it to replace
-          multiple: duplicates.length > 1,
-        }
-      )
+      createUploadConflictDetails(message, onChoice, {
+        duplicates,
+        filename: job.upload.file.name,
+        navigate: (url) => router.visit(url),
+        onCompare: () => {
+          void this.compare(job);
+        },
+      }),
+      {title, announcement: error ?? `${title}. ${message}`}
     );
   }
 
+  /** Compares a held upload with the images it looks like a copy of, and resolves it with the choice made there. */
+  private async compare(job: QueuedAssetUpload): Promise<void> {
+    const result = await openUploadDuplicatesModal({
+      file: job.upload.file,
+      location: job.context.destination.label,
+      duplicates: job.result!.duplicates!,
+      luminance: job.result!.luminance ?? null,
+    });
+    if (result) {
+      await this.resolve(job, result.choice, result.assetId).catch(
+        (error: Error) => showError(error.message)
+      );
+    }
+  }
+
+  /**
+   * @param duplicateId The image Replace replaces, for an upload that looks
+   * like a copy of several. Defaults to the closest one.
+   */
   private async resolve(
     job: QueuedAssetUpload,
-    choice: ConflictResolution
+    choice: ConflictResolution,
+    duplicateId?: number
   ): Promise<void> {
     if (!this.jobs.has(job) || job.context.resolving) {
       return;
@@ -187,7 +212,7 @@ export class AssetUploadQueue extends UploadQueue<
         await actionClient.post(ResolveUploadConflictController.url(), {
           sourceAssetId: job.result!.assetId,
           ...(reason === 'duplicates'
-            ? {assetId: job.result!.duplicates![0]!.id}
+            ? {assetId: duplicateId ?? job.result!.duplicates![0]!.id}
             : job.result!.conflictingAssetId
               ? {assetId: job.result!.conflictingAssetId}
               : {targetFilename: job.result!.filename}),

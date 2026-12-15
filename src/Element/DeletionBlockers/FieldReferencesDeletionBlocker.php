@@ -58,7 +58,7 @@ class FieldReferencesDeletionBlocker extends BaseDeletionBlocker
         }
 
         return $groups
-            ->map(function ($sourceIds, string $sourceElementType) {
+            ->map(function ($sourceIds, string $sourceElementType): string {
                 /** @var class-string<ElementInterface> $sourceElementType */
                 return Html::tag('h3', $sourceElementType::pluralDisplayName()).
                     $this->elementChipsHtml($sourceElementType::find()
@@ -88,7 +88,7 @@ class FieldReferencesDeletionBlocker extends BaseDeletionBlocker
                     $targetElementType,
                     $targetIds,
                     $hardDelete,
-                ) => <<<JS
+                ): string => <<<JS
 new Craft.CpModal('delete-elements/replace-references-modal', {
   title: $title,
   params: {

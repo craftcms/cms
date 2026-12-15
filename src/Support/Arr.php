@@ -199,7 +199,7 @@ class Arr extends \Illuminate\Support\Arr
      */
     public static function whereNotEmpty(array $array): array
     {
-        return static::where($array, fn ($value) => $value !== '');
+        return static::where($array, fn ($value): bool => $value !== '');
     }
 
     /**
@@ -237,7 +237,7 @@ class Arr extends \Illuminate\Support\Arr
      */
     public static function isNumeric(array $array): bool
     {
-        return Collection::make($array)->every(fn ($v) => is_numeric($v));
+        return Collection::make($array)->every(fn ($v): bool => is_numeric($v));
     }
 
     /**
@@ -247,7 +247,7 @@ class Arr extends \Illuminate\Support\Arr
      */
     public static function isIndexed(array $array): bool
     {
-        return Collection::make($array)->every(fn ($v) => is_int($v));
+        return Collection::make($array)->every(fn ($v): bool => is_int($v));
     }
 
     /** @param iterable<array-key, mixed> $array */

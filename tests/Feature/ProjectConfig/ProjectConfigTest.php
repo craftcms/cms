@@ -88,6 +88,48 @@ it('does not release a lock acquired by another process', function () {
     $newLock->release();
 });
 
+it('keeps changes made before saving was suspended', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set('beforePreview', true);
+
+    $projectConfig->withoutSaving(function () use ($projectConfig) {
+        $projectConfig->set('duringPreview', true);
+        $projectConfig->saveModifiedConfigData();
+    });
+
+    $projectConfig->flushChanges();
+    $projectConfig->reset();
+
+    expect($projectConfig->get('beforePreview'))->toBeTrue()
+        ->and($projectConfig->get('duringPreview'))->toBeNull();
+});
+
+it('saves changes again when their transaction rolls back after saving was suspended', function () {
+    $projectConfig = app(ProjectConfig::class);
+
+    DB::beginTransaction();
+    $projectConfig->set('rolledBack', true);
+    $projectConfig->saveModifiedConfigData();
+    $projectConfig->withoutSaving(fn () => $projectConfig->reset());
+    DB::rollBack();
+
+    $projectConfig->flushChanges();
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rolledBack')->exists())->toBeTrue();
+});
+
+it('keeps saving suspended after a nested call returns', function () {
+    $projectConfig = app(ProjectConfig::class);
+
+    $projectConfig->withoutSaving(function () use ($projectConfig) {
+        $projectConfig->withoutSaving(fn () => null);
+        $projectConfig->set('afterNestedCall', true);
+        $projectConfig->saveModifiedConfigData();
+    });
+
+    expect(DB::table(Table::PROJECTCONFIG)->where('path', 'afterNestedCall')->exists())->toBeFalse();
+});
+
 test('rebuild ignores readonly', function () {
     $projectConfig = app(ProjectConfig::class);
     $readOnly = $projectConfig->readOnly;
@@ -544,6 +586,23 @@ it('persists changes again after an outer transaction rolls back', function () {
     $pc->writeYamlAutomatically(false)->flushChanges();
     expect(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test')->value('value'))->toBe('"value"')
         ->and(DB::table(Table::PROJECTCONFIG)->where('path', 'rollback-test-2')->value('value'))->toBe('"value"');
+});
+
+it('does not update a dependency already added by another handler', function () {
+    $incoming = ['consumer' => ['name' => 'Updated'], 'dependency' => ['name' => 'New', 'settings' => ['enabled' => true]]];
+    $projectConfig = getFakeProjectConfig(['consumer' => ['name' => 'Original']], $incoming);
+    $projectConfig->onUpdate('consumer', function () use ($projectConfig) {
+        $projectConfig->processConfigChanges('dependency');
+    });
+    $handled = [];
+    $record = function (ConfigEvent $event) use (&$handled) {
+        $handled[] = [$event::class, $event->oldValue, $event->newValue];
+    };
+    $projectConfig->onAdd('dependency', $record)->onUpdate('dependency', $record);
+
+    $projectConfig->applyConfigChanges($incoming);
+
+    expect($handled)->toBe([[ItemAdded::class, null, $incoming['dependency']]]);
 });
 
 it('applies parent changes after processing descendants', function (array $incoming) {
