@@ -121,7 +121,7 @@ trait UpdatesFieldLayout
             throw new BadRequestHttpException("Invalid {$header} header.", $exception);
         }
 
-        if (! is_array($scope) || ! array_is_list($scope) || ! array_all($scope, fn ($segment) => is_string($segment))) {
+        if (! is_array($scope) || ! array_is_list($scope) || ! array_all($scope, fn ($segment): bool => is_string($segment))) {
             throw new BadRequestHttpException("Invalid {$header} header.");
         }
 

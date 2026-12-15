@@ -218,7 +218,7 @@ class RouteServiceProvider extends ServiceProvider
          */
         PreventRequestForgery::except(collect([
             'graphql/api',
-        ])->flatMap(fn (string $route) => [
+        ])->flatMap(fn (string $route): array => [
             $route,
             app(Routes::class)->actionTriggerUriPrefix().Str::start($route, '/'),
             app(Routes::class)->cpActionTriggerUriPrefix().Str::start($route, '/'),

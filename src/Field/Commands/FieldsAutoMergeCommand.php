@@ -45,8 +45,8 @@ class FieldsAutoMergeCommand extends Command
 
         /** @var Collection<string, Collection<int, FieldInterface&MergeableFieldInterface>> $groups */
         $groups = $fieldsService->getAllFields()
-            ->filter(fn ($field) => $field instanceof MergeableFieldInterface)
-            ->groupBy(fn (FieldInterface $field) => implode(',', [
+            ->filter(fn ($field): bool => $field instanceof MergeableFieldInterface)
+            ->groupBy(fn (FieldInterface $field): string => implode(',', [
                 $field::class,
                 (int) $field->searchable,
                 $field->translationMethod,
@@ -63,7 +63,7 @@ class FieldsAutoMergeCommand extends Command
                 $first = $others->shift();
                 $reason = null;
 
-                return $others->doesntContain(fn (MergeableFieldInterface $other) => (
+                return $others->doesntContain(fn (MergeableFieldInterface $other): bool => (
                     ! $other->canMergeInto($first, $reason) ||
                     ! $first->canMergeFrom($other, $reason)
                 ));
@@ -91,14 +91,14 @@ class FieldsAutoMergeCommand extends Command
 
             $usagesByField = [];
             $group = $group
-                ->each(function (FieldInterface $field) use ($fieldsService, &$usagesByField) {
+                ->each(function (FieldInterface $field) use ($fieldsService, &$usagesByField): void {
                     $usagesByField[$field->id] = $fieldsService->findFieldUsages($field);
                 })
-                ->sortBy(fn (FieldInterface $field) => $field->handle)
-                ->sortBy(fn (FieldInterface $field) => count($usagesByField[$field->id]), SORT_NUMERIC, true)
-                ->keyBy(fn (FieldInterface $field) => $field->handle);
+                ->sortBy(fn (FieldInterface $field): ?string => $field->handle)
+                ->sortBy(fn (FieldInterface $field): int => count($usagesByField[$field->id]), SORT_NUMERIC, true)
+                ->keyBy(fn (FieldInterface $field): ?string => $field->handle);
 
-            $this->components->bulletList($group->map(function (FieldInterface $field) use (&$usagesByField) {
+            $this->components->bulletList($group->map(function (FieldInterface $field) use (&$usagesByField): string {
                 return sprintf(
                     '`%s` (%s)',
                     $field->handle,
@@ -113,7 +113,7 @@ class FieldsAutoMergeCommand extends Command
             $mergingRelationFields = $group->first() instanceof BaseRelationField;
 
             if ($mergingRelationFields) {
-                $handles = $group->map(fn (FieldInterface $field) => $field->handle)->values()->all();
+                $handles = $group->map(fn (FieldInterface $field): ?string => $field->handle)->values()->all();
                 array_push($relationFieldHandles, ...$handles);
                 $this->components->warn('Merging relation fields should only be done after all elements using them have been resaved.');
 
@@ -129,8 +129,8 @@ class FieldsAutoMergeCommand extends Command
             $choice = select(
                 'Which one should persist?',
                 $group
-                    ->keyBy(fn (FieldInterface $field) => $field->handle)
-                    ->mapWithKeys(fn (FieldInterface $field) => [$field->handle => $field->getUiLabel()])
+                    ->keyBy(fn (FieldInterface $field): ?string => $field->handle)
+                    ->mapWithKeys(fn (FieldInterface $field): array => [$field->handle => $field->getUiLabel()])
                     ->all(),
             );
 
@@ -139,9 +139,9 @@ class FieldsAutoMergeCommand extends Command
 
             $group
                 ->except($choice)
-                ->each(function (FieldInterface&MergeableFieldInterface $outgoingField) use ($fieldsService, $persistentField, &$migrationPaths) {
+                ->each(function (FieldInterface&MergeableFieldInterface $outgoingField) use ($fieldsService, $persistentField, &$migrationPaths): void {
                     $this->components->info("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`");
-                    $this->components->task("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`", function () use ($fieldsService, $persistentField, $outgoingField, &$migrationPaths) {
+                    $this->components->task("Merging `{$outgoingField->handle}` → `{$persistentField->handle}`", function () use ($fieldsService, $persistentField, $outgoingField, &$migrationPaths): void {
                         $result = $fieldsService->merge($persistentField, $outgoingField);
                         $migrationPaths[] = $result->migrationPath;
                     });

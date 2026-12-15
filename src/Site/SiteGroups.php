@@ -50,7 +50,7 @@ class SiteGroups
     {
         return $this->groups ??= new MemoizableArray(
             $this->createGroupQuery()->get()->all(),
-            fn (object $result) => new SiteGroup($result),
+            fn (object $result): SiteGroup => new SiteGroup($result),
         );
     }
 

@@ -25,7 +25,10 @@ trait PluginTrait
     /** @var string|null The plugin’s display name */
     public ?string $name = null;
 
-    /** @var string The plugin’s schema version number */
+    /**
+     * @var string The plugin’s schema version number
+     * @deprecated in 6.0.0. Craft detects pending migrations from the plugin’s migration files.
+     */
     public string $schemaVersion = '1.0.0';
 
     /** @var string|null The plugin’s description */

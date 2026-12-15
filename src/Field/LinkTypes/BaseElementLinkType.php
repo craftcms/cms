@@ -231,7 +231,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         return ElementSources::getSources(
             static::elementType(),
             ElementSources::CONTEXT_FIELD,
-        )->filter(fn (array $source) => (
+        )->filter(fn (array $source): bool => (
             ($source['type'] === ElementSources::TYPE_NATIVE && isset($availableSourceKeys[$source['key']])) ||
             $source['type'] === ElementSources::TYPE_CUSTOM
         ))

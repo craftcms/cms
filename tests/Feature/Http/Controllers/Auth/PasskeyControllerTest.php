@@ -101,5 +101,6 @@ test('login pads failures that do not identify a user with preventUserEnumeratio
             'authResponse' => Json::encode(['id' => 'unknown-credential-id']),
         ])->assertStatus(400);
 
-    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+    // The fake sleep reads the clock after the padding does, so the total can pass 2 seconds by a few microseconds.
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.1);
 })->with(['missing request options' => false, 'unknown credential' => true]);

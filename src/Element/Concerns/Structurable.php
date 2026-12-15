@@ -242,7 +242,7 @@ trait Structurable
         if (($ancestors = $this->getEagerLoadedElements('ancestors')) !== null) {
             return $dist === null
                 ? $ancestors
-                : $ancestors->filter(fn (ElementInterface $element) => $element->level >= $this->level - $dist);
+                : $ancestors->filter(fn (ElementInterface $element): bool => $element->level >= $this->level - $dist);
         }
 
         return $this->ancestors()->ancestorDist($dist);
@@ -262,7 +262,7 @@ trait Structurable
         if (($descendants = $this->getEagerLoadedElements('descendants')) !== null) {
             return $dist === null
                 ? $descendants
-                : $descendants->filter(fn (ElementInterface $element) => $element->level <= $this->level + $dist);
+                : $descendants->filter(fn (ElementInterface $element): bool => $element->level <= $this->level + $dist);
         }
 
         return $this->descendants()->descendantDist($dist);

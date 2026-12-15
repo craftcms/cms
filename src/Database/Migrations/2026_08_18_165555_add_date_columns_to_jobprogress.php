@@ -9,7 +9,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table(Table::JOBPROGRESS, function (Blueprint $table) {
+        Schema::table(Table::JOBPROGRESS, function (Blueprint $table): void {
             if (! Schema::hasColumn(Table::JOBPROGRESS, 'dateCompleted')) {
                 $table->dateTime('dateCompleted')->nullable()->after('error');
             }

@@ -43,7 +43,7 @@ readonly class FormatSystemMessageMailAction
         $htmlBody = $this->renderContext->run(
             siteId: $message->siteId,
             language: $message->language,
-            callback: fn () => $this->templateManager->renderTemplate(
+            callback: fn (): string => $this->templateManager->renderTemplate(
                 template: $settings->template,
                 variables: $viewData,
                 templateMode: TemplateMode::Site,

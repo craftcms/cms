@@ -81,7 +81,7 @@ class Element extends ObjectType
 
         if ($fieldName === 'localized') {
             // Only return the elements for sites the schema can read, whether they were eager-loaded or not
-            $allowedSiteIds = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+            $allowedSiteIds = array_map(fn (Site $site): int => $site->id, GqlHelper::getAllowedSites());
             $localized = $source->{GqlHelper::getFieldNameWithAlias($resolveInfo, $source, $context)};
 
             // Scope a lazy query before it runs, so its elements’ prev/next siblings can’t be from other sites
@@ -95,7 +95,7 @@ class Element extends ObjectType
             $allowedSiteIds = array_flip($allowedSiteIds);
 
             return Collection::make($localized)
-                ->filter(fn (BaseElementInterface $element) => isset($allowedSiteIds[$element->siteId]))
+                ->filter(fn (BaseElementInterface $element): bool => isset($allowedSiteIds[$element->siteId]))
                 ->values()
                 ->all();
         }

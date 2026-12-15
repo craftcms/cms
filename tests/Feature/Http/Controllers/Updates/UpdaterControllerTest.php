@@ -252,7 +252,7 @@ it('renders without the navigation while a Craft update is pending', function ()
     // The nav tree is built from sections, volumes and the rest, so a
     // migration that hasn't run yet can leave it querying columns the database
     // doesn't have — on the very screen the update is run from.
-    Info::query()->update(['schemaVersion' => '0.0.0.1']);
+    Info::query()->update(['migrationsHash' => null]);
     // Both caches have to go for the new row to be read: `Info` is memoized in
     // the request Context, and `Updates` memoizes its own answer — either one
     // still warm (as it is once a service provider has asked) leaves the

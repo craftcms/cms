@@ -211,7 +211,7 @@ return new class extends Migration
                 $lines[] = "    // Set $name in .env to the previous filesystem's value.";
             }
 
-            foreach (array_filter($config, fn (?string $expression) => $expression !== null) as $key => $expression) {
+            foreach (array_filter($config, fn (?string $expression): bool => $expression !== null) as $key => $expression) {
                 $lines[] = is_int($key) ? "    $expression" : "    '$key' => $expression,";
             }
 

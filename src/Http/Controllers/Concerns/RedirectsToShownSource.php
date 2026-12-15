@@ -46,7 +46,7 @@ trait RedirectsToShownSource
         }
 
         // parse_url() mangles multibyte characters, such as a page name's in a non-Latin script.
-        $encodedUrl = (string) preg_replace_callback('/[^\x21-\x7e]+/', fn (array $match) => rawurlencode($match[0]), $url);
+        $encodedUrl = (string) preg_replace_callback('/[^\x21-\x7e]+/', fn (array $match): string => rawurlencode($match[0]), $url);
         $path = rawurldecode((string) parse_url($encodedUrl, PHP_URL_PATH));
         parse_str((string) parse_url($encodedUrl, PHP_URL_QUERY), $query);
 

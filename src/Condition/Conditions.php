@@ -143,7 +143,7 @@ readonly class Conditions
     public function requireNoElementIdTemplates(ConditionInterface $condition): void
     {
         $rules = $condition->getConditionRules()->findRules(
-            fn (ConditionRuleInterface $rule) => $rule instanceof BaseElementSelectConditionRule && is_string($rule->getElementIds(false)),
+            fn (ConditionRuleInterface $rule): bool => $rule instanceof BaseElementSelectConditionRule && is_string($rule->getElementIds(false)),
         );
 
         if ($rules !== []) {
@@ -202,7 +202,7 @@ readonly class Conditions
             // Is the type changing?
             if ($class !== null && $newClass !== $class) {
                 // Remove any config attributes that aren't defined by the same class between both types
-                $config = array_filter($config, function ($attribute) use ($class, $newClass) {
+                $config = array_filter($config, function ($attribute) use ($class, $newClass): bool {
                     try {
                         $r1 = new ReflectionProperty($class, $attribute);
                         $r2 = new ReflectionProperty($newClass, $attribute);

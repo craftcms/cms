@@ -85,7 +85,7 @@ class ElementRelationParamFilter
         }
 
         $relatedToParam = Collection::make($relatedToParam)->map(
-            fn ($relatedToParam) => self::normalizeRelatedToCriteria($relatedToParam, $siteId),
+            fn ($relatedToParam): array => self::normalizeRelatedToCriteria($relatedToParam, $siteId),
         )->all();
 
         if ($glue === 'or') {
@@ -221,9 +221,9 @@ class ElementRelationParamFilter
         $applied = false;
         $failed = false;
 
-        $query->where(function (Builder $query) use ($relatedToParam, $glue, &$applied, &$failed) {
+        $query->where(function (Builder $query) use ($relatedToParam, $glue, &$applied, &$failed): void {
             foreach ($relatedToParam as $relCriteria) {
-                $query->where(function (Builder $query) use ($relCriteria, &$applied, &$failed) {
+                $query->where(function (Builder $query) use ($relCriteria, &$applied, &$failed): void {
                     if ($this->subparse($query, $relCriteria)) {
                         $applied = true;
                     } else {
@@ -425,7 +425,7 @@ class ElementRelationParamFilter
                                 ->whereNull("$targetContainerElementsAlias.dateDeleted");
 
                             if ($relCriteria['sourceSite']) {
-                                $subQuery->where(function (Builder $query) use ($relCriteria, $sourcesAlias) {
+                                $subQuery->where(function (Builder $query) use ($relCriteria, $sourcesAlias): void {
                                     $query->whereNull("$sourcesAlias.sourceSiteId")
                                         ->orWhereIn("$sourcesAlias.sourceSiteId", Arr::wrap($relCriteria['sourceSite']));
                                 });
@@ -450,7 +450,7 @@ class ElementRelationParamFilter
                                 ->where("$sourceNestedElementsAlias.fieldId", $fieldModel->id);
 
                             if ($relCriteria['sourceSite']) {
-                                $subQuery->where(function (Builder $query) use ($relCriteria, $nestedElementTargetsAlias) {
+                                $subQuery->where(function (Builder $query) use ($relCriteria, $nestedElementTargetsAlias): void {
                                     $query->whereNull("$nestedElementTargetsAlias.sourceSiteId")
                                         ->orWhereIn("$nestedElementTargetsAlias.sourceSiteId", Arr::wrap($relCriteria['sourceSite']));
                                 });
@@ -505,7 +505,7 @@ class ElementRelationParamFilter
                 ->whereIn("$relTableAlias.$relConditionColumn", $relElementIds);
 
             if ($relCriteria['sourceSite']) {
-                $subQuery->where(function (Builder $query) use ($relCriteria, $relTableAlias) {
+                $subQuery->where(function (Builder $query) use ($relCriteria, $relTableAlias): void {
                     $query->whereNull("$relTableAlias.sourceSiteId")
                         ->orWhereIn("$relTableAlias.sourceSiteId", Arr::wrap($relCriteria['sourceSite']));
                 });
