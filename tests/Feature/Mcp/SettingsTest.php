@@ -178,6 +178,16 @@ it('stores public MCP settings in project config', function (): void {
         ->assertOk();
 });
 
+it('returns the settings’ own validation errors to the form', function (): void {
+    actingAs(User::find()->one());
+
+    post(route('craft.cp.settings.mcp.store'), new Settings(['publicEnabled' => true, 'publicSiteHandles' => ['missing']])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasErrors(['publicSiteHandles' => 'Public site handles contains an unknown handle [missing].']);
+
+    expect(app(ProjectConfig::class)->get('mcp.publicSiteHandles'))->toBeNull();
+});
+
 it('serves only approved tools from the configured public endpoint', function (): void {
     $route = '/_test/public-mcp';
     app()->instance(Settings::class, new Settings([
