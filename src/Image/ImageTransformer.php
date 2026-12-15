@@ -218,12 +218,7 @@ class ImageTransformer
 
     public function invalidateAssetTransforms(Asset $asset): void
     {
-        $transformIndexes = $this->getAllCreatedTransformsForAsset($asset);
-        $this->deleteTransformIndexes($transformIndexes);
-
-        foreach ($transformIndexes as $transformIndex) {
-            $this->deleteImageTransformFile($asset, $transformIndex);
-        }
+        $this->deleteTransformIndexes($this->getAllCreatedTransformsForAsset($asset), deleteFilesFor: $asset);
     }
 
     public function handleAssetTransformsInvalidating(AssetTransformsInvalidating $event): void
@@ -532,11 +527,7 @@ class ImageTransformer
                 return $existingIndex;
             }
 
-            // Delete the out-of-date record
-            $this->deleteTransformIndexes([$existingIndex]);
-
-            // And the generated transform itself, too
-            $this->deleteImageTransformFile($asset, $existingIndex);
+            $this->deleteTransformIndexes([$existingIndex], deleteFilesFor: $asset);
         }
 
         $detectedFormat = $transform->format ?: ImageTransformHelper::detectTransformFormat($asset);
@@ -815,7 +806,7 @@ class ImageTransformer
     }
 
     /** @param ImageTransformIndex[] $indexes */
-    private function deleteTransformIndexes(array $indexes): void
+    private function deleteTransformIndexes(array $indexes, ?Asset $deleteFilesFor = null): void
     {
         if ($indexes === []) {
             return;
@@ -829,7 +820,16 @@ class ImageTransformer
             $tags[] = "transform-index::$index->id";
         }
 
-        CacheInvalidator::invalidateTags($tags);
+        try {
+            CacheInvalidator::invalidateTags($tags);
+        } finally {
+            // Once the indexes are gone, a retry can't find these files if a listener throws.
+            if ($deleteFilesFor !== null) {
+                foreach ($indexes as $index) {
+                    $this->deleteImageTransformFile($deleteFilesFor, $index);
+                }
+            }
+        }
     }
 
     private function reportCleanupFailure(Asset $asset): void
