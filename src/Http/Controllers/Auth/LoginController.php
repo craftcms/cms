@@ -103,7 +103,7 @@ readonly class LoginController extends AuthenticationController
 
         $user = $this->retrieveLoginUser($request->input('loginName'));
 
-        return new Timebox()->call(function () use ($request, $provider, $user, $impersonation, $loginRateLimiter) {
+        return new Timebox()->call(function () use ($request, $provider, $user, $impersonation, $loginRateLimiter): Response {
             if (! $user || $user->getAuthPassword() === null) {
                 return $this->handleLoginFailure($request, AuthError::InvalidCredentials);
             }

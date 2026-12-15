@@ -222,7 +222,7 @@ class CreateCommand extends Command
 
         $this->components->task(
             description: 'Saving the section',
-            task: function () use ($section, &$saved) {
+            task: function () use ($section, &$saved): TaskResult {
                 if (! $saved = Sections::saveSection($section)) {
                     return TaskResult::Failure;
                 }

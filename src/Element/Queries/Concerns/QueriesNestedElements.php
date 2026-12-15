@@ -227,7 +227,7 @@ trait QueriesNestedElements
             return $this;
         }
 
-        if (Query::normalizeParam($value, function ($item) {
+        if (Query::normalizeParam($value, function ($item): int|string|null {
             if (is_string($item)) {
                 $item = Fields::getFieldByHandle($item);
             }

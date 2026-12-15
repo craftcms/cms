@@ -137,7 +137,7 @@ class DatabaseCredentialsCommand extends Command
 
         startTest:
 
-        $result = PromptTask::run('Testing database credentials...', function (Logger $logger) use (&$config) {
+        $result = PromptTask::run('Testing database credentials...', function (Logger $logger) use (&$config): string|bool {
             test:
 
             $config = ConnectionConfig::normalize(array_filter([

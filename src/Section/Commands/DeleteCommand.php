@@ -76,7 +76,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
 
         $this->components->task(
             description: 'Deleting the section',
-            task: function () use ($sections, $section, &$deleted) {
+            task: function () use ($sections, $section, &$deleted): TaskResult {
                 if (! $deleted = $sections->deleteSection($section)) {
                     return TaskResult::Failure;
                 }

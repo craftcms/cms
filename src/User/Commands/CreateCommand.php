@@ -129,7 +129,7 @@ class CreateCommand extends Command
         $failed = false;
         $this->components->task(
             description: 'Saving the user',
-            task: function () use ($elements, $user, &$failed) {
+            task: function () use ($elements, $user, &$failed): bool {
                 $failed = ! $elements->saveElement($user, false);
 
                 return $failed;

@@ -103,7 +103,7 @@ class Uploads
 
     public function complete(Request $request, string $id): JsonResponse
     {
-        $result = $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) use ($request) {
+        $result = $this->withSession($request, $id, function (UploadSession $session, Uploader $uploader) use ($request): JsonResponse {
             if ($session->result !== null) {
                 return new JsonResponse($session->result['data'], $session->result['status']);
             }

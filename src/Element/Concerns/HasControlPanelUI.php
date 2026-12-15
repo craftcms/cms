@@ -1506,7 +1506,7 @@ JS, [
             t('Updated at') => $this->dateUpdated && ! $this->getIsUnpublishedDraft()
                 ? $formatter->asDatetime($this->dateUpdated, Formatter::FORMAT_WIDTH_SHORT, true)
                 : false,
-            t('Notes') => function () {
+            t('Notes') => function (): false|string {
                 if ($this->getIsRevision()) {
                     $revision = $this;
                 } elseif ($this->getIsCanonical() || $this->isProvisionalDraft) {

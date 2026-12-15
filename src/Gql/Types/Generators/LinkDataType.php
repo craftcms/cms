@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql\Types\Generators;
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Field\Data\LinkData as LinkFieldData;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
@@ -70,7 +71,7 @@ class LinkDataType implements GeneratorInterface, SingleGeneratorInterface
                         $fields[$linkType::id()] = [
                             'name' => $linkType::id(),
                             'type' => $linkType::elementGqlType(),
-                            'resolve' => function (mixed $value) use ($linkType) {
+                            'resolve' => function (mixed $value) use ($linkType): ?ElementInterface {
                                 if ($value instanceof LinkFieldData && $value->getType() === $linkType::id()) {
                                     return $value->getElement();
                                 }

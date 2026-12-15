@@ -16,6 +16,7 @@ use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
 use Illuminate\Container\Attributes\Singleton;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\t;
 
@@ -78,7 +79,7 @@ readonly class FieldHtml
         unset($typeLayouts);
 
         $labels = [];
-        $items = array_map(function (FieldLayout $layout) use (&$labels) {
+        $items = array_map(function (FieldLayout $layout) use (&$labels): string {
             /** @var FieldLayoutProviderInterface&Chippable $provider */
             $provider = $layout->provider;
             $label = $labels[] = $provider->getUiLabel();

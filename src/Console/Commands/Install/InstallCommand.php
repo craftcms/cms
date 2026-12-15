@@ -147,7 +147,7 @@ class InstallCommand extends Command
                     return null;
                 }
             ), 'language')
-            ->addIf(! $this->option('timezone'), function () {
+            ->addIf(! $this->option('timezone'), function (): string {
                 $timezoneBaseOptions = array_column(SelectOptions::getTimeZoneOptions(), 'value');
                 $timezoneEnvOptions = array_column(SelectOptions::getEnvOptions($timezoneBaseOptions)[0]['options'] ?? [], 'value');
 
