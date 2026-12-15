@@ -69,7 +69,7 @@ class MemoizableArray implements IteratorAggregate, Countable
 
     private function normalize(array $elements): array
     {
-        if (!isset($this->_normalizer)) {
+        if ($this->_normalizer === null) {
             return $elements;
         }
 
@@ -82,7 +82,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return null;
         }
 
-        if (!isset($this->_normalizer)) {
+        if ($this->_normalizer === null) {
             return $this->_elements[$key];
         }
 
@@ -117,7 +117,7 @@ class MemoizableArray implements IteratorAggregate, Countable
 
         $this->_memoized[$memKey] ??= new MemoizableArray(
             ArrayHelper::where($this->_elements, $key, $value, $strict),
-            isset($this->_normalizer) ? fn($element, $key): mixed => $this->normalizeByKey($key) : null,
+            $this->_normalizer !== null ? fn($element, $key): mixed => $this->normalizeByKey($key) : null,
         );
 
         return $this->_memoized[$memKey];
@@ -140,7 +140,7 @@ class MemoizableArray implements IteratorAggregate, Countable
 
         $this->_memoized[$memKey] ??= new MemoizableArray(
             ArrayHelper::whereIn($this->_elements, $key, $values, $strict),
-            isset($this->_normalizer) ? fn($element, $key): mixed => $this->normalizeByKey($key) : null,
+            $this->_normalizer !== null ? fn($element, $key): mixed => $this->normalizeByKey($key) : null,
         );
 
         return $this->_memoized[$memKey];

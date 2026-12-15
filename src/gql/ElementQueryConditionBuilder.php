@@ -314,7 +314,7 @@ class ElementQueryConditionBuilder extends Component
     private function _extractTransformDirectiveArguments(Node $node): array
     {
         $arguments = [];
-        if (isset($node->directives)) {
+        if (property_exists($node, 'directives') && $node->directives !== null) {
             $directives = $node->directives;
         } else {
             $directives = [];
