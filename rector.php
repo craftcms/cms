@@ -86,6 +86,11 @@ return RectorConfig::configure()
             __DIR__ . '/src/helpers/DateTimeHelper.php',
         ],
 
+        // PHPStan needs the $result variable for the static return type
+        \Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector::class => [
+            __DIR__ . '/src/base/Element.php',
+        ],
+
         // query count() returns a string on MySQL, getElevatedSessionTimeout() returns false
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/unit/services/GcTest.php',
@@ -154,6 +159,13 @@ return RectorConfig::configure()
     ->withCache(cacheClass: FileCacheStorage::class)
     ->withPhpSets(php80: true)
     ->withTypeCoverageLevel(6)
+    ->withRules([
+        \Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector::class,
+        \Rector\EarlyReturn\Rector\Return_\PreparedValueToEarlyReturnRector::class,
+        \Rector\EarlyReturn\Rector\If_\RemoveAlwaysElseRector::class,
+        \Rector\EarlyReturn\Rector\StmtsAwareInterface\ReturnEarlyIfVariableRector::class,
+        \Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector::class,
+    ])
     ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
