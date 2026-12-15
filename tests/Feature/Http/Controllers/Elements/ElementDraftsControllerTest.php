@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementActivity;
 use CraftCms\Cms\Element\Elements;
+use CraftCms\Cms\Element\Events\DraftApplied;
 use CraftCms\Cms\Element\Events\ElementLifecycleDeleting;
 use CraftCms\Cms\Element\Events\ElementLifecycleSaving;
 use CraftCms\Cms\Element\Revisions;
@@ -326,6 +327,26 @@ describe('store', function () {
             ->and($updatedDraft->draftNotes)->toBe('Updated draft notes');
     });
 
+    it('keeps the draft name and clears the notes when they are posted empty', function () {
+        $entry = EntryModel::factory()->createElement(['title' => 'Canonical Title']);
+        /** @var Entry $draft */
+        $draft = app(Drafts::class)->createDraft($entry, auth()->id(), name: 'Existing Draft', notes: 'Existing notes');
+
+        postJson(action([ElementDraftsController::class, 'store']), [
+            'elementType' => Entry::class,
+            'draftId' => $draft->draftId,
+            'siteId' => $draft->siteId,
+            'draftName' => '',
+            'notes' => '',
+        ])->assertOk()
+            ->assertJsonPath('draftName', 'Existing Draft')
+            ->assertJsonPath('draftNotes', null);
+
+        expect(DB::table(Table::DRAFTS)->where('id', $draft->draftId)->first(['name', 'notes']))
+            ->name->toBe('Existing Draft')
+            ->notes->toBeNull();
+    });
+
     it('saves field values that aren’t valid yet, and checks them once the draft is applied', function () {
         $field = Field::factory()->create(['handle' => 'contactEmail', 'type' => Email::class]);
         $entry = EntryModel::factory()
@@ -480,7 +501,6 @@ describe('store', function () {
             ->assertJsonPath('docTitle', fn (string $docTitle) => str_contains($docTitle, '(CP Draft)'))
             ->assertJsonStructure([
                 'previewTargets',
-                'previewParamValue',
                 'deltaNames',
                 'initialDeltaValues',
                 'updatedTimestamp',
@@ -581,7 +601,6 @@ describe('store', function () {
             'docTitle',
             'title',
             'previewTargets',
-            'previewParamValue',
             'updatedTimestamp',
             'canonicalUpdatedTimestamp',
         ]);
@@ -999,6 +1018,42 @@ describe('apply', function () {
             ->and(Entry::find()->draftOf($entry->id)->drafts()->status(null)->count())->toBe(0);
     });
 
+    it('publishes unpublished entry drafts without their draft metadata', function () {
+        $entryType = EntryType::factory()->create();
+        $section = Section::factory()->withEntryTypes($entryType)->create();
+        $entry = new Entry([
+            'sectionId' => $section->id,
+            'typeId' => $entryType->id,
+            'title' => 'Unpublished Title',
+        ]);
+        expect(app(Drafts::class)->saveElementAsDraft($entry, auth()->id(), 'New entry', 'Some notes'))->toBeTrue();
+
+        $applied = null;
+        Event::listen(DraftApplied::class, function (DraftApplied $event) use (&$applied) {
+            $applied = $event;
+        });
+
+        postJson(action([ElementDraftsController::class, 'apply']), [
+            'elementType' => Entry::class,
+            'draftId' => $entry->draftId,
+            'siteId' => $entry->siteId,
+        ])->assertOk()
+            ->assertJson(fn (AssertableJson $json) => $json
+                ->where('element.id', $entry->id)
+                ->where('element.isDraft', false)
+                ->where('element.isProvisionalDraft', false)
+                ->where('element.draftCreatorId', null)
+                ->where('element.draftName', null)
+                ->where('element.draftNotes', null)
+                ->etc()
+            );
+
+        expect(Entry::find()->id($entry->id)->status(null)->one()?->draftCreatorId)->toBeNull()
+            ->and($applied?->creatorId)->toBe(auth()->id())
+            ->and($applied->draftName)->toBe('New entry')
+            ->and($applied->draftNotes)->toBe('Some notes');
+    });
+
     it('applies email changes from unpublished user drafts', function () {
         $admin = UserModel::factory()->admin()->createElement();
 
@@ -1018,7 +1073,9 @@ describe('apply', function () {
         ])->assertOk()
             ->assertJsonPath('message', t('{type} created.', [
                 'type' => User::displayName(),
-            ]));
+            ]))
+            ->assertJsonPath('element.isDraft', false)
+            ->assertJsonPath('element.draftCreatorId', null);
 
         expect(User::find()
             ->email('new-user@example.com')

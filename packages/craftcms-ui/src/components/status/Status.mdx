@@ -31,10 +31,10 @@ When the user turns on the "Use shapes to represent statuses" preference, which 
 
 ## Status, Indicator, or Badge?
 
-Three components draw a small colored mark, and they are not interchangeable:
+Status is an [Indicator](?path=/docs/components-indicator--docs) that only takes a status: it sets the indicator's `fill` and `shape` from `status`, and names the dot. They draw the same dot.
 
 - **Status** — a fixed set of object states (`live`, `pending`, `expired`, `disabled`, `enabled`). Reach for it when the meaning is one of those.
-- **[Indicator](?path=/docs/components-indicator--docs)** — any palette color, and appearance options. Reach for it when the dot means something the status vocabulary does not cover.
+- **[Indicator](?path=/docs/components-indicator--docs)** — a status too, or any variant or palette color, with appearance options. Reach for it when the dot means something the status vocabulary does not cover, or when the fill comes from `statusFill()`.
 - **[Badge](?path=/docs/components-badge--docs)** — a dot _and_ a label in a pill. Reach for it when the state needs naming in place rather than in the row beside it.
 
 ## Accessibility

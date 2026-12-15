@@ -287,7 +287,7 @@ it('resolves suffix refs even when the query does not support ref lookups', func
 
     expect($this->action->parseRefs('{test:slug:summary}'))
         ->toBe('https://example.test/slug-match')
-        ->and($query->recordedSiteId)->toBe('')
+        ->and($query->recordedSiteId)->toBeNull()
         ->and($query->recordedStatus)->toBeNull()
         ->and($query->recordedId)->toBe('__not_called__');
 });
@@ -308,6 +308,68 @@ it('parses referenced attributes recursively', function () {
         ->toBe('Start See Nested title end')
         ->and($primaryQuery->recordedRef)->toBe(['primary-ref'])
         ->and($nestedQuery->recordedRef)->toBe(['nested-ref']);
+});
+
+it('does not use a null array offset when a ref tag has no site', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(ref: 'entry', title: 'Entry title'),
+    ]);
+
+    expectParseRefsElementType();
+    expectParseRefsQueries($query);
+
+    $deprecations = [];
+    set_error_handler(function (int $errno, string $message) use (&$deprecations): bool {
+        $deprecations[] = $message;
+
+        return true;
+    }, E_DEPRECATED);
+
+    try {
+        $result = $this->action->parseRefs('{test:entry:title}');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($deprecations)->toBe([])
+        ->and($result)->toBe('Entry title')
+        ->and($query->recordedSiteId)->toBeNull();
+});
+
+it('uses the fallback when an attribute references itself', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(id: 1, ref: 'self', body: 'Self: {test:self:body}'),
+    ]);
+
+    $this->elements->method('getElementTypeByRefHandle')->willReturn(TestParseRefsElement::class);
+    $this->elements->method('createElementQuery')->willReturn($query);
+
+    expect($this->action->parseRefs('{test:self:body}'))
+        ->toBe('Self: {test:self:body}');
+});
+
+it('uses the fallback when attributes reference each other', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(id: 1, ref: 'loop', title: 'B {test:loop:body || loop}', body: 'A {test:loop:title}'),
+    ]);
+
+    $this->elements->method('getElementTypeByRefHandle')->willReturn(TestParseRefsElement::class);
+    $this->elements->method('createElementQuery')->willReturn($query);
+
+    expect($this->action->parseRefs('{test:loop:body} / {test:loop:body}'))
+        ->toBe('A B loop / A B loop');
+});
+
+it('resolves null attributes to an empty string instead of the url', function () {
+    $query = new TestParseRefsRefQuery([
+        createParseRefsElement(ref: 'entry', url: 'https://example.test/entry'),
+    ]);
+
+    expectParseRefsElementType(2);
+    expectParseRefsQueries($query);
+
+    expect($this->action->parseRefs('alt="{test:entry:body}" href="{test:entry:notAnAttribute}"'))
+        ->toBe('alt="" href="https://example.test/entry"');
 });
 
 it('uses the fallback when no matching element is found', function () {

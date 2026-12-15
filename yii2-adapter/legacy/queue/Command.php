@@ -81,8 +81,6 @@ class Command extends \yii\queue\cli\Command
 
     /**
      * Runs all jobs in the queue.
-     *
-     * @return int
      */
     public function actionRun(): int
     {
@@ -98,7 +96,6 @@ class Command extends \yii\queue\cli\Command
      * Listens for new jobs added to the queue and runs them.
      *
      * @param int $timeout The number of seconds to wait between cycles.
-     * @return int
      */
     public function actionListen(int $timeout = 3): int
     {
@@ -109,7 +106,6 @@ class Command extends \yii\queue\cli\Command
      * Re-adds a failed job(s) to the queue.
      *
      * @param int|string $job The job ID that should be retried, or `all` to retry all failed jobs.
-     * @return int
      * @since 3.1.21
      */
     public function actionRetry(int|string $job): int
@@ -141,7 +137,6 @@ class Command extends \yii\queue\cli\Command
      * ```
      *
      * @param string $job The job ID to release. Pass `all` to release all jobs.
-     * @return int
      * @throws YiiDbException
      * @since 3.4.0
      */

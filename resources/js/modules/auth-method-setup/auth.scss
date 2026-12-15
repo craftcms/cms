@@ -1,48 +1,59 @@
 @charset "UTF-8";
 
+.auth-method-scroll {
+  overflow-x: auto;
+
+  // The pane clips anything past its edge, so the ring is drawn inside
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--c-focus-outline-width));
+  }
+}
+
 #auth-method-setup {
-  .auth-method {
-    display: flex;
-    flex-flow: row nowrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--l);
+  inline-size: 100%;
+  border-collapse: collapse;
 
-    h3 {
-      margin-block-end: var(--xs);
-    }
+  th,
+  td {
+    padding-block: 0.75rem;
+    padding-inline: 1rem;
+    text-align: start;
+    vertical-align: middle;
+  }
 
-    .auth-method-footer {
-      margin-block-start: var(--s);
-      display: flex;
-      flex-direction: row;
-      gap: var(--xs);
+  thead th {
+    padding-block: 0.5rem;
+    border-block-end: 1px solid var(--c-color-border-quiet);
+    font-weight: bold;
+  }
 
-      .auth-method-active,
-      .btn {
-        height: var(--touch-target-size);
-        border-radius: calc(var(--touch-target-size) / 2);
-      }
-    }
+  tbody th {
+    font-weight: normal;
+  }
 
-    .auth-method-active {
-      display: inline-flex;
-      flex-flow: row nowrap;
-      align-items: center;
-      gap: var(--xs);
-      padding-inline: 1px var(--s);
-      padding-block: 0;
-      border: 1px solid var(--bg-enabled);
-      font-weight: 500;
+  tbody tr + tr :is(th, td) {
+    border-block-start: 1px solid var(--c-color-border-quiet);
+  }
 
-      .auth-method-active-icon {
-        width: calc(var(--touch-target-size) - 4px);
-        height: calc(var(--touch-target-size) - 4px);
-        border-radius: calc(var(--touch-target-size) / 2 - 2px);
-        background-color: var(--bg-enabled);
-        color: var(--white);
-      }
-    }
+  h3 {
+    margin: 0;
+    font-size: inherit;
+    font-weight: bold;
+  }
+
+  .instructions {
+    margin: 0;
+    color: var(--c-text-quiet);
+  }
+
+  .auth-method-status,
+  .auth-method-actions {
+    inline-size: 1%;
+    white-space: nowrap;
+  }
+
+  .auth-method-actions {
+    text-align: end;
   }
 }
 

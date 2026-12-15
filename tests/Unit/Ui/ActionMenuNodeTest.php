@@ -107,7 +107,7 @@ it('rejects two action menus sharing a UID', function () {
 it('renders a craft-action-menu with declarative action items in the HTML fallback', function () {
     $payload = app(UiResolver::class)->resolve(
         actionMenuUi(
-            [['label' => 'Copy field handle', 'icon' => 'clipboard', 'action' => ['type' => 'clipboard', 'value' => 'body']]],
+            [['label' => 'Copy field handle', 'icon' => 'clone-dashed', 'action' => ['type' => 'clipboard', 'value' => 'body']]],
             CopyAttribute::make('field-actions:label:handle', 'body'),
         ),
         new UiContext,
@@ -121,7 +121,7 @@ it('renders a craft-action-menu with declarative action items in the HTML fallba
         ->and($menu->filter('[slot="invoker"]')->count())->toBe(1)
         ->and($item->count())->toBe(1)
         ->and($item->text())->toContain('Copy field handle')
-        ->and($item->attr('icon'))->toBe('clipboard')
+        ->and($item->attr('icon'))->toBe('custom-icons/clone-dashed')
         ->and(json_decode($item->attr('action'), true))->toBe(['type' => 'clipboard', 'value' => 'body'])
         ->and($crawler->filter('craft-copy-attribute[value="body"]')->count())->toBe(1);
 });

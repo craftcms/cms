@@ -111,7 +111,7 @@ JS, [
                 ]),
             ],
             [
-                'icon' => 'xmark-large',
+                'icon' => 'xmark',
                 'label' => t('Ignore {numReferences, plural, =1{reference} other{references}}', [
                     'numReferences' => $this->referenceCount,
                 ]),

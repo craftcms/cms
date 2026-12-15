@@ -119,7 +119,7 @@
           <div class="condition-rule__remove flex items-center">
             <craft-button
               type="button"
-              icon="xmark-large"
+              icon="xmark"
               variant="danger-plain"
               size="small"
               flush="inline-end"

@@ -50,8 +50,8 @@ readonly class AssetUploads implements UploadHandler
     }
 
     /**
-     * Returns the credential that authorizes requests to an upload session’s stdio routes, which stdio clients send in
-     * place of the MCP access token they don’t have.
+     * Returns the credential that authorizes requests to an upload session’s routes, which clients send in place of
+     * the MCP access token, as stdio clients and the agents of hosted HTTP clients don’t have it.
      */
     public function credential(string $id): string
     {

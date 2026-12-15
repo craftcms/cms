@@ -3,6 +3,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftField from './field.js';
 import './field.js';
 import '../input/input.js';
+import {mutate} from '../../../test/mutations';
 
 async function createField(
   attrs: Record<string, string> = {},
@@ -598,9 +599,7 @@ describe('craft-field empty label and instructions', () => {
 
     const action = document.createElement('button');
     action.slot = 'actions';
-    element.append(action);
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    await mutate(element, () => element.append(action));
 
     expect(heading(element)).not.toBeNull();
   });

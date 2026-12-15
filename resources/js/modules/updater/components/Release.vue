@@ -1,19 +1,30 @@
 <script setup lang="ts">
   import {formatDate} from '@craftcms/ui/utilities/format';
-  import {t} from '@craftcms/ui/utilities/translate';
   import {Disclosure, DisclosureButton, DisclosurePanel} from '@headlessui/vue';
   import {computed} from 'vue';
+  import SecurityAdvisoriesBadge from '@/common/components/SecurityAdvisoriesBadge.vue';
+  import type {SecurityAdvisory} from '@/common/types';
 
   const props = defineProps<{
     version: string;
     date?: string | null;
     critical?: boolean;
     notes?: string | null;
+    securityAdvisories?: SecurityAdvisory[];
   }>();
+
+  // Releases that patch a critical advisory are treated as critical releases
+  const isCritical = computed(
+    () =>
+      props.critical ||
+      !!props.securityAdvisories?.some(
+        (advisory) => advisory.severity === 'critical'
+      )
+  );
 
   // Determine if release should auto-expand
   const shouldAutoExpand = computed(() => {
-    if (props.critical) {
+    if (isCritical.value) {
       return true;
     }
     if (props.notes && props.notes.includes('<blockquote')) {
@@ -39,29 +50,40 @@
 
 <template>
   <Disclosure :default-open="shouldAutoExpand" v-slot="{open}">
-    <div class="release" :class="{'release--critical': critical}">
-      <!-- Clickable header when notes exist -->
-      <DisclosureButton v-if="hasNotes" class="release-trigger">
-        <craft-icon
-          :name="open ? 'chevron-down' : 'chevron-right'"
-        ></craft-icon>
-        <div class="release-info">
-          <strong class="release-version">{{ version }}</strong>
-          <span v-if="critical" class="release-badge">{{ t('Critical') }}</span>
-          <span v-if="date" class="release-date">{{
-            formatDate(date, {dateStyle: 'medium'})
-          }}</span>
-        </div>
-      </DisclosureButton>
+    <div class="release" :class="{'release--critical': isCritical}">
+      <div class="release-header">
+        <!-- Clickable header when notes exist -->
+        <DisclosureButton v-if="hasNotes" class="release-trigger">
+          <craft-icon
+            :name="open ? 'chevron-down' : 'chevron-right'"
+          ></craft-icon>
+          <div class="release-info">
+            <strong class="release-version">{{ version }}</strong>
+            <span v-if="date" class="release-date">{{
+              formatDate(date, {dateStyle: 'medium'})
+            }}</span>
+          </div>
+        </DisclosureButton>
 
-      <!-- Static header when no notes -->
-      <div v-else class="release-header-static">
-        <div class="release-info">
-          <strong class="release-version">{{ version }}</strong>
-          <span v-if="critical" class="release-badge">{{ t('Critical') }}</span>
-          <span v-if="date" class="release-date">{{
-            formatDate(date, {dateStyle: 'medium'})
-          }}</span>
+        <!-- Static header when no notes -->
+        <div v-else class="release-header-static">
+          <div class="release-info">
+            <strong class="release-version">{{ version }}</strong>
+            <span v-if="date" class="release-date">{{
+              formatDate(date, {dateStyle: 'medium'})
+            }}</span>
+          </div>
+        </div>
+
+        <div
+          v-if="critical || securityAdvisories?.length"
+          class="release-security"
+        >
+          <SecurityAdvisoriesBadge
+            :version="version"
+            :critical="isCritical"
+            :advisories="securityAdvisories"
+          />
         </div>
       </div>
 
@@ -92,31 +114,37 @@
     --_bg-color: var(--c-color-danger-fill-quiet);
   }
 
+  .release-header {
+    display: flex;
+    align-items: center;
+
+    &:has(.release-trigger:hover) {
+      background-color: var(--c-color-neutral-fill-normal);
+    }
+  }
+
   .release-trigger,
   .release-header-static {
     display: grid;
     grid-template-columns: 1.5rem 1fr;
     align-items: center;
+    flex: 1;
+    min-width: 0;
     text-align: start;
     background-color: transparent;
     padding-inline: var(--c-spacing-md) var(--c-spacing-lg);
     padding-block: var(--c-spacing-md);
-    width: 100%;
     border: none;
     cursor: pointer;
-
-    &:hover {
-      background-color: var(--c-color-neutral-fill-normal);
-    }
   }
 
   .release-header-static {
     grid-template-columns: 1fr;
     cursor: default;
+  }
 
-    &:hover {
-      background-color: transparent;
-    }
+  .release-security {
+    padding-inline-end: var(--c-spacing-md);
   }
 
   .release-info {
@@ -127,17 +155,6 @@
 
   .release-version {
     font-size: 1.1em;
-  }
-
-  .release-badge {
-    background: var(--c-color-danger-fill-loud);
-    color: var(--c-color-danger-on-loud);
-    padding-block: 0.125em;
-    padding-inline: 0.5em;
-    border-radius: var(--c-radius-sm);
-    font-size: 0.75em;
-    font-weight: 600;
-    text-transform: uppercase;
   }
 
   .release-date {

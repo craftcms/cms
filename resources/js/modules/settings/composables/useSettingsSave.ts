@@ -144,7 +144,9 @@ export function useSettingsSave<T extends object>(
   useShortcut('Mod+Shift+S', onSaveShortcut, {
     description: () => t('Save and add another'),
     group: () => t('Forms'),
-    isAvailable: () => canSave() && !!options.hasShiftSaveShortcut?.(),
+    // Slideouts have no Save menu, so they have no alternate save to run.
+    isAvailable: () =>
+      canSave() && !slideout && !!options.hasShiftSaveShortcut?.(),
     preventDefault: 'always',
   });
 

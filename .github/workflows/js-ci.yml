@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: '24'
+  NODE_VERSION: '26'
   PHP_VERSION: '8.5'
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
     # GitHub doesn't pass to PRs from forks.
     if: ${{ !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
           php-version: ${{ env.PHP_VERSION }}
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1
+        uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: true

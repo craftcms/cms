@@ -54,7 +54,7 @@ function fakeCraftReleases(array ...$responses): void
             : $sequence->push(['cms' => ['releases' => $releases], 'plugins' => []]);
     }
 
-    Http::fake([Api::craftApiEndpoint().'/updates' => $sequence]);
+    Http::fake([Api::craftApiEndpoint().'/updates*' => $sequence]);
 }
 
 /** @return list<string> The messages of the health check notifications admins were sent, in order */

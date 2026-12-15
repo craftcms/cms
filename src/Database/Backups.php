@@ -126,6 +126,12 @@ final readonly class Backups
 
         $command = $this->resolveRestoreCommand($connection, $filePath, $restoreFormat);
 
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($connection->isPgsql()) {
+            TrigramExtension::ensure($connection);
+        }
+
         $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql');
 
         event(new BackupRestored(
@@ -360,7 +366,7 @@ final readonly class Backups
             'port' => (string) ($connection->getConfig('port') ?? ''),
             'username' => (string) ($connection->getConfig('username') ?? ''),
             'password' => (string) ($connection->getConfig('password') ?? ''),
-            'schema' => (string) ($connection->getConfig('schema') ?? 'public'),
+            'schema' => $connection->isPgsql() ? (string) ($connection->getConfig('schema') ?? 'public') : '',
         ];
     }
 

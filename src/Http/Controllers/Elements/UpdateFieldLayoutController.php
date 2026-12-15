@@ -11,6 +11,8 @@ use CraftCms\Cms\Http\Controllers\Elements\Concerns\SavesElement;
 use CraftCms\Cms\Http\Controllers\Elements\Concerns\UpdatesFieldLayout;
 use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\Responses\ElementResponse;
+use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\User\Users;
 use CraftCms\Cms\View\DeltaRegistry;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,12 +39,6 @@ readonly class UpdateFieldLayoutController
             $element = $this->createElement();
         }
 
-        // Prevalidate?
-        if ($this->request->boolean('prevalidate') && $element->enabled && $element->getEnabledForSite()) {
-            $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
-            $element->validate();
-        }
-
         /**
          * see https://github.com/craftcms/cms/issues/14635#issuecomment-2349006694 for details
          *
@@ -60,10 +56,24 @@ readonly class UpdateFieldLayoutController
 
         $this->applyParamsToElement($element);
 
+        // Show the photo picked in a user’s Photo field. `users/save-user` sets it, or a copy of it, as their photo on save.
+        if ($element instanceof User && $this->shouldApplyParams() && is_array($photo = $this->request->input('photo')) && array_is_list($photo)) {
+            $element->setPhoto(app(Users::class)->selectedPhoto($element, $photo));
+        }
+
         // Make sure nothing just changed that would prevent the user from saving
         Gate::authorize('view', $element);
 
+        $prevalidate = $this->request->boolean('prevalidate') && $element->enabled && $element->getEnabledForSite();
+        if ($prevalidate) {
+            $element->ruleset->useScenario(ElementRules::SCENARIO_LIVE);
+            $element->validate();
+        }
+
         $data = $this->fieldLayoutData($element);
+        if ($prevalidate) {
+            $data['invalidNestedElementIds'] = $element->getInvalidNestedElementIds();
+        }
 
         $data += [
             'initialDeltaValues' => $this->deltaRegistry->getInitialValues(),

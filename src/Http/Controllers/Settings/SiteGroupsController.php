@@ -35,7 +35,7 @@ readonly class SiteGroupsController
             $group = new SiteGroup;
         }
 
-        $group->setName($request->input('name'));
+        $group->setName($request->string('name')->toString());
 
         if (! $this->siteGroups->saveGroup($group)) {
             throw ValidationException::withMessages($group->errors()->getMessages());

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\get;
+use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeEach(function () {
@@ -68,6 +69,15 @@ describe('editImage', function () {
             'assetId' => 1,
             'size' => 500,
         ]))->assertRedirect();
+    });
+
+    it('names the asset ID when the asset does not exist', function () {
+        getJson(action([ImageEditorController::class, 'editImage'], [
+            'assetId' => 999999,
+            'size' => 500,
+        ]))
+            ->assertBadRequest()
+            ->assertJsonPath('message', 'Invalid asset ID: 999999');
     });
 });
 

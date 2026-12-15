@@ -218,6 +218,10 @@ class EntryTypesController
 
     public function store(Request $request): Response
     {
+        $request->validate([
+            'color' => ['nullable', Rule::when($request->input('color') !== '__blank__', [Rule::enum(Color::class)])],
+        ]);
+
         $entryTypeId = $request->input('entryTypeId');
 
         if ($entryTypeId) {

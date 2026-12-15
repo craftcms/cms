@@ -219,14 +219,13 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns an array representation of the given throwable.
      *
-     * @param Throwable $e
      * @return array
      * @since 4.9.0
      */
     public function exceptionAsArray(Throwable $e)
     {
         $array = [
-            'exception' => get_class($e),
+            'exception' => $e::class,
             'message' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
@@ -285,7 +284,6 @@ class ErrorHandler extends \yii\web\ErrorHandler
     /**
      * Returns whether full exception details should be shown for the current user.
      *
-     * @return bool
      * @since 4.9.0
      */
     public function showExceptionDetails(): bool

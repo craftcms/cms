@@ -10,7 +10,7 @@ use Illuminate\Contracts\Support\Arrayable;
 /**
  * @internal
  *
- * @implements Arrayable<string, UpdateStatus|UpdateRelease[]|bool|float|string|null>
+ * @implements Arrayable<string, UpdateStatus|array<int, array<string, mixed>>|bool|float|string|null>
  *
  * @since 6.0.0
  */
@@ -49,7 +49,7 @@ readonly class Update implements Arrayable
         return $this->releases[0] ?? null;
     }
 
-    /** @param array<string, bool|float|string|array<array-key, array<string, bool|string|null>>|null> $data */
+    /** @param array<string, bool|float|string|array<array-key, array<string, mixed>>|null> $data */
     public static function fromArray(array $data): self
     {
         $data['status'] = UpdateStatus::tryFrom($data['status'] ?? '') ?? UpdateStatus::ELIGIBLE;
@@ -71,7 +71,14 @@ readonly class Update implements Arrayable
             'renewalPrice' => $this->renewalPrice,
             'renewalCurrency' => $this->renewalCurrency,
             'renewalUrl' => $this->renewalUrl,
-            'releases' => $this->releases,
+            'releases' => array_map(fn (UpdateRelease $release) => [
+                'version' => $release->version,
+                'date' => $release->date,
+                'critical' => $release->isCritical($this),
+                'notes' => $release->notes,
+                // Releases cached before advisories existed don’t have them
+                'securityAdvisories' => $release->securityAdvisories ?? [],
+            ], $this->releases),
             'phpConstraint' => $this->phpConstraint,
             'abandoned' => $this->abandoned,
             'replacementName' => $this->replacementName,

@@ -31,6 +31,8 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import ErrorSummary from '@/common/form/ErrorSummary.vue';
+  import {useIsSlideout} from '@/common/composables/screen';
+  import type {FormSaveOptions} from '@/common/types';
 
   const props = withDefaults(
     defineProps<{
@@ -88,16 +90,26 @@
   }
   const elevatedBaseline = shallowRef(structuredClone(currentValues()));
 
+  // A slideout leaves out the page's own Save menu items, so there the
+  // layout's "Save and continue editing" stands in for the page's, and runs
+  // the page's Cmd/Ctrl+S action as the shortcut does.
+  const isSlideout = useIsSlideout();
+
+  /** The page's action for Cmd/Ctrl+S, or Cmd/Ctrl+Shift+S with `shift`. */
+  function shortcutAction(shift: boolean): FormSubmissionAction | undefined {
+    return submissionActions.value.find(
+      (item) =>
+        item.shortcut &&
+        !!item.shift === shift &&
+        !item.hidden &&
+        !item.disabled
+    );
+  }
+
   const save = props.submit
     ? useSettingsSave(inertiaForm, () => props.submit!, {
         onSaveShortcut: (event) => {
-          const action = submissionActions.value.find(
-            (item) =>
-              item.shortcut &&
-              !!item.shift === event.shiftKey &&
-              !item.hidden &&
-              !item.disabled
-          );
+          const action = shortcutAction(event.shiftKey);
 
           if (action) {
             submitAction(action);
@@ -218,10 +230,13 @@
         ...(action.redirect ? {redirect: action.redirect} : {}),
       },
       preserveScroll: action.retainScroll ?? false,
+      // A slideout only offers the Cmd/Ctrl+S action, which continues editing.
       keepOpen:
-        !action.shift &&
-        !action.action &&
-        (!!action.shortcut || action.label === t('Save and continue editing')),
+        isSlideout ||
+        (!action.shift &&
+          !action.action &&
+          (!!action.shortcut ||
+            action.label === t('Save and continue editing'))),
     });
   }
 
@@ -282,7 +297,8 @@
     form: props.submit ? inertiaForm : null,
     defaultFormActions: props.formActionsInSidebar
       ? []
-      : submissionActions.value.some(
+      : !isSlideout &&
+          submissionActions.value.some(
             (action) =>
               !action.hidden &&
               ((action.shortcut && !action.shift) ||
@@ -294,8 +310,18 @@
     formAdditionalButtons: translatedAdditionalButtons.value,
     hideFooter: props.hideFooter,
     contentMaxWidth: props.contentMaxWidth ?? !isBareTable.value,
-    onSave: save,
+    onSave: isSlideout && save ? saveInSlideout : save,
   }));
+
+  function saveInSlideout(options?: FormSaveOptions): void {
+    const action = options?.redirect === false ? shortcutAction(false) : null;
+
+    if (action) {
+      submitAction(action);
+    } else {
+      save?.(options);
+    }
+  }
 
   function setValue(
     path: string[],

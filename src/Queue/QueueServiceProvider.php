@@ -18,6 +18,7 @@ use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Queue\Events\JobRetryRequested;
 use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -49,6 +50,11 @@ class QueueServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // SyncJob::getQueue() always returns 'sync', even when pushOn() specified a queue.
+        Queue::createPayloadUsing(static fn (?string $connection, ?string $queue): array => $queue !== null && config("queue.connections.$connection.driver") === 'sync'
+            ? ['craftQueue' => $queue]
+            : []);
+
         Event::listen(JobQueued::class, StoreJob::class);
         Event::listen(JobRetryRequested::class, StoreJob::class);
         Event::listen(JobProcessing::class, StoreReserved::class);

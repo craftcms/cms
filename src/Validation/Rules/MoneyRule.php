@@ -43,7 +43,7 @@ readonly class MoneyRule implements ValidationRule
 
             if ($value->greaterThan($max)) {
                 $fail(t('{attribute} must be no greater than {max}.', [
-                    'attribute' => $this->model->getAttributeLabel($attribute),
+                    'attribute' => request()->isCpRequest() ? ':attribute' : $this->model->getAttributeLabel($attribute),
                     'max' => $moneyFormatter->format($max),
                 ]));
             }
@@ -54,7 +54,7 @@ readonly class MoneyRule implements ValidationRule
 
             if ($value->lessThan($min)) {
                 $fail(t('{attribute} must be no less than {min}.', [
-                    'attribute' => $this->model->getAttributeLabel($attribute),
+                    'attribute' => request()->isCpRequest() ? ':attribute' : $this->model->getAttributeLabel($attribute),
                     'min' => $moneyFormatter->format($min),
                 ]));
             }

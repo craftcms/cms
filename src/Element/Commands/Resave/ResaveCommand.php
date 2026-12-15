@@ -6,7 +6,6 @@ namespace CraftCms\Cms\Element\Commands\Resave;
 
 use CraftCms\Cms\Console\CraftCommand;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
-use CraftCms\Cms\Element\ElementHelper;
 use CraftCms\Cms\Element\Events\ElementPropagated;
 use CraftCms\Cms\Element\Events\ElementPropagating;
 use CraftCms\Cms\Element\Events\ElementResaved;
@@ -116,6 +115,7 @@ abstract class ResaveCommand extends Command
 
         // Validate --propagate-to (entries-only option)
         $propagateTo = $this->optionalOption('propagate-to');
+        $this->resolvedPropagateTo = null;
 
         if ($propagateTo) {
             $siteHandles = str($propagateTo)
@@ -271,6 +271,10 @@ abstract class ResaveCommand extends Command
     protected function resaveElements(string $elementType, array $criteria = []): int
     {
         $criteria += $this->baseCriteria();
+        $setEnabledForSite = $this->optionalOption('set-enabled-for-site');
+        if ($setEnabledForSite !== null) {
+            $setEnabledForSite = (bool) normalizeValue($setEnabledForSite);
+        }
 
         if ($this->option('queue')) {
             dispatch(new ResaveElementsJob(
@@ -285,6 +289,8 @@ abstract class ResaveCommand extends Command
                 ifInvalid: (bool) $this->option('if-invalid'),
                 touch: (bool) $this->option('touch'),
                 batchSize: (int) $this->option('batch-size'),
+                propagateTo: $this->resolvedPropagateTo,
+                setEnabledForSite: $setEnabledForSite,
             ));
 
             $this->components->success($elementType::pluralDisplayName().' queued to be resaved.');
@@ -296,7 +302,7 @@ abstract class ResaveCommand extends Command
 
         Typecast::configure($query, $criteria);
 
-        return $this->runResaveLoop($query);
+        return $this->runResaveLoop($query, $setEnabledForSite);
     }
 
     /**
@@ -316,7 +322,7 @@ abstract class ResaveCommand extends Command
     /**
      * Runs the inline resave loop with per-element progress output.
      */
-    private function runResaveLoop(ElementQueryInterface $query): int
+    private function runResaveLoop(ElementQueryInterface $query, ?bool $setEnabledForSite): int
     {
         $elementType = $query->elementType;
         $count = $query->count();
@@ -339,11 +345,6 @@ abstract class ResaveCommand extends Command
         $set = $this->option('set');
         $ifEmpty = (bool) $this->option('if-empty');
         $ifInvalid = (bool) $this->option('if-invalid');
-        $setEnabledForSite = $this->optionalOption('set-enabled-for-site');
-
-        if ($setEnabledForSite !== null) {
-            $setEnabledForSite = (bool) normalizeValue($setEnabledForSite);
-        }
 
         $beforeCallback = function (ElementResaving|ElementPropagating $e) use ($count, $query, $to, $set, $ifEmpty, $ifInvalid, $setEnabledForSite) {
             if ($e->query !== $query) {
@@ -354,19 +355,8 @@ abstract class ResaveCommand extends Command
 
             $this->getOutput()->write("  ⇂ [$e->position/$count] $element ($element->id) ");
 
-            if (isset($this->resolvedPropagateTo)) {
-                $siteStatuses = ElementHelper::siteStatusesForElement($element);
-
-                foreach ($this->resolvedPropagateTo as $siteId) {
-                    $siteStatuses[$siteId] = $setEnabledForSite ?? $siteStatuses[$siteId] ?? $element->getEnabledForSite();
-                }
-
-                $element->setEnabledForSite($siteStatuses);
-            } else {
-                if ($setEnabledForSite !== null) {
-                    $element->setEnabledForSite($setEnabledForSite);
-                }
-
+            ResaveMutation::applySiteStatus($element, $this->resolvedPropagateTo, $setEnabledForSite);
+            if ($this->resolvedPropagateTo === null) {
                 try {
                     ResaveMutation::apply(
                         $element,

@@ -35,12 +35,11 @@ class LooseEndsFixes
      * Returns whether the current environment and user may apply fixes.
      *
      * Fixes change the database schema or the project’s files, so they follow the same rules as the commands they
-     * replace: admin changes must be allowed, and the environment can’t be production.
+     * replace: admin changes must be allowed.
      */
     public function allowed(): bool
     {
         return Cms::config()->allowAdminChanges
-            && !app()->isProduction()
             && (currentUser()?->isAdmin() ?? false);
     }
 

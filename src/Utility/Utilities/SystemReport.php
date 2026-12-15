@@ -7,14 +7,17 @@ namespace CraftCms\Cms\Utility\Utilities;
 use Composer\InstalledVersions;
 use CraftCms\Aliases\Aliases;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Console\SchedulerHeartbeat;
 use CraftCms\Cms\Database\ConnectionConfig;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Image\Enums\ImageDriver;
 use CraftCms\Cms\Image\Images;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Path;
 use CraftCms\Cms\Support\PHP;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Translation\Locale;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utility;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +63,7 @@ class SystemReport extends Utility
             'appInfo' => self::appInfo(),
             'healthSummary' => Health::summary(),
             'healthUrl' => app(Utilities::class)->checkAuthorization(Health::class) ? Url::cpUrl('utilities/'.Health::id()) : null,
+            'scheduler' => self::schedulerInfo(),
             'plugins' => app(Plugins::class)->getAllPlugins(),
             'aliases' => $aliases,
             'requirements' => self::requirementResults(),
@@ -95,6 +99,27 @@ class SystemReport extends Utility
         }
 
         return $info;
+    }
+
+    /**
+     * Returns whether Laravel’s scheduler is running, and when it last ran.
+     *
+     * @return array{isRunning: bool, lastRan: ?string}
+     */
+    private static function schedulerInfo(): array
+    {
+        $heartbeat = app(SchedulerHeartbeat::class);
+        $lastRanAt = $heartbeat->lastRanAt();
+        $formatter = I18N::getFormatter();
+
+        return [
+            'isRunning' => $heartbeat->isRunning(),
+            'lastRan' => $lastRanAt === null ? null : sprintf(
+                '%s (%s)',
+                $formatter->asDateTime($lastRanAt, Locale::LENGTH_SHORT, withTimeZone: true),
+                $formatter->asRelativeTime($lastRanAt),
+            ),
+        ];
     }
 
     /**

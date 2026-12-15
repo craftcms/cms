@@ -54,6 +54,8 @@ class AuthMethods
 {
     public private(set) ?AuthError $authError = null;
 
+    public private(set) bool $passwordVerified = false;
+
     /**
      * @var Collection<int, Collection<int, AuthMethodInterface>>
      */
@@ -260,11 +262,12 @@ class AuthMethods
     /** @param array{password: string|null} $credentials */
     public function authenticate(CraftUser $user, #[SensitiveParameter] array $credentials): bool
     {
-        event($event = new UserAuthenticating($credentials));
-
         $user = $user->asElement();
 
+        event($event = new UserAuthenticating($credentials, user: $user));
+
         $this->authError = $event->authError;
+        $this->passwordVerified = false;
 
         if (isset($this->authError)) {
             return false;
@@ -302,14 +305,16 @@ class AuthMethods
             return false;
         }
 
+        $this->passwordVerified = true;
+
         return true;
     }
 
     public function authenticateWithPasskey(CraftUser $user, string $requestOptions, string $response): bool
     {
-        event($event = new UserAuthenticating);
-
         $user = $user->asElement();
+
+        event($event = new UserAuthenticating(user: $user));
 
         $this->authError = $event->authError;
 

@@ -18,14 +18,8 @@ use CraftCms\Cms\Element\Element;
  */
 class ExampleElement extends Element
 {
-    /**
-     * @var string|null
-     */
     public ?string $uriFormat = null;
 
-    /**
-     * @var mixed
-     */
     public mixed $someField = null;
 
     /**

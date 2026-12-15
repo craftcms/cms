@@ -32,7 +32,6 @@ class Element_SiteSettings extends ActiveRecord
 {
     /**
      * @inheritdoc
-     * @return string
      */
     public static function tableName(): string
     {

@@ -187,6 +187,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         'password',
         'passwordResetRequired',
         'pending',
+        'photo',
         'photoId',
         'suspended',
         'unverifiedEmail',
@@ -361,10 +362,24 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     private ?string $_name = null;
 
     /**
+     * The name resolved from the user’s names, when one wasn’t set with setName().
+     *
+     * @see getName()
+     */
+    private ?string $_resolvedName = null;
+
+    /**
      * @see getFriendlyName()
      * @see setFriendlyName()
      */
-    private string|bool|null $_friendlyName = null;
+    private ?string $_friendlyName = null;
+
+    /**
+     * The friendly name resolved from the user’s names, when one wasn’t set with setFriendlyName(), or `false` if there isn’t one.
+     *
+     * @see getFriendlyName()
+     */
+    private string|bool|null $_resolvedFriendlyName = null;
 
     /**
      * @var Asset|false|null user photo
@@ -534,11 +549,9 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             self::STATUS_PENDING => [
                 'label' => t('Pending'),
-                'color' => Color::Sky,
             ],
             self::STATUS_SUSPENDED => [
                 'label' => t('Suspended'),
-                'color' => Color::Red,
             ],
             self::STATUS_LOCKED => [
                 'label' => t('Locked'),
@@ -849,7 +862,8 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                     'primaryOwnerId as source',
                     'id as target',
                 ])
-                ->where('primaryOwnerId', $sourceElementIds)
+                ->whereIn('primaryOwnerId', $sourceElementIds)
+                ->whereNull('fieldId')
                 ->get()
                 ->map(fn (object $row) => (array) $row)
                 ->all();
@@ -1245,7 +1259,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[ElementProperty(ElementPropertyType::String, 'The user’s full name or username.', readable: true, writable: false, nonNull: true)]
     public function getName(): string
     {
-        return $this->_name ??= $this->_defineName();
+        return $this->_name ?? ($this->_resolvedName ??= $this->_defineName());
     }
 
     private function _defineName(): string
@@ -1270,9 +1284,13 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[ElementProperty(ElementPropertyType::String, 'The user’s first name or username.', readable: true, writable: false)]
     public function getFriendlyName(): ?string
     {
-        $this->_friendlyName ??= $this->_defineFriendlyName() ?? false;
+        if ($this->_friendlyName !== null) {
+            return $this->_friendlyName ?: null;
+        }
 
-        return $this->_friendlyName ?: null;
+        $this->_resolvedFriendlyName ??= $this->_defineFriendlyName() ?? false;
+
+        return $this->_resolvedFriendlyName ?: null;
     }
 
     private function _defineFriendlyName(): ?string
@@ -1707,7 +1725,7 @@ XML;
     {
         return [
             'label' => $label,
-            'icon' => 'clipboard',
+            'icon' => 'custom-icons/clone-dashed',
             'behavior' => [
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl($action),
@@ -1775,7 +1793,7 @@ XML;
                         if ($canActivate) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
                             if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
-                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'));
+                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'), t('Copy the activation URL'));
                             }
                             $statusItems[] = [
                                 'icon' => 'enabled',
@@ -1831,7 +1849,7 @@ XML;
                             ],
                         ];
                         if ($canAdministrateUsers && (! $this->admin || $currentUser->isAdmin())) {
-                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'));
+                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'), t('Copy the password reset URL'));
                         }
                     }
                     break;
@@ -1880,7 +1898,7 @@ XML;
 
                     $sessionItems[] = [
                         'id' => sprintf('action-copy-impersonation-url-%s', mt_rand()),
-                        'icon' => 'clipboard',
+                        'icon' => 'clone-dashed',
                         'label' => t('Copy impersonation URL…'),
                         'action' => self::behaviorAction([
                             'type' => 'copyUrl',
@@ -1958,17 +1976,17 @@ XML;
     }
 
     /** @return array<string, mixed> */
-    private function _copyPasswordResetUrlActionItem(string $label): array
+    private function _copyPasswordResetUrlActionItem(string $label, string $prompt): array
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
-            'icon' => 'clipboard',
+            'icon' => 'clone-dashed',
             'label' => $label,
             'action' => self::behaviorAction([
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl('users/get-password-reset-url'),
                 'params' => ['userId' => $this->id],
-                'prompt' => t('Copy the activation URL'),
+                'prompt' => $prompt,
             ]),
         ];
     }
@@ -2118,7 +2136,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $enabled ? Color::Teal : Color::Gray,
                         'label' => t('Two-Step Verification'),
-                        'icon' => $enabled ? 'check' : 'xmark-large',
+                        'icon' => $enabled ? 'check' : 'xmark',
                     ]);
                 }
                 if (! $enabled) {
@@ -2141,7 +2159,7 @@ XML;
                     return app(StatusHtml::class)->statusLabelHtml([
                         'color' => $value ? Color::Teal : Color::Gray,
                         'label' => t('Credentialed'),
-                        'icon' => $value ? 'check' : 'xmark-large',
+                        'icon' => $value ? 'check' : 'xmark',
                     ]);
                 }
         }
@@ -2311,6 +2329,9 @@ XML;
         }
 
         $this->prepareNamesForSave();
+
+        // Names resolved before saving, such as during validation, may predate the names just derived
+        $this->_resolvedName = $this->_resolvedFriendlyName = null;
 
         $model->photoId = $this->photoId;
         $model->affiliatedSiteId = $this->affiliatedSiteId;

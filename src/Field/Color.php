@@ -323,14 +323,14 @@ class Color extends Field implements DefaultableFieldInterface, InlineEditableFi
                 if ($value === null) {
                     return;
                 }
-                new ColorRule(allowAlpha: true)->validate($this->getUiLabel(), $value, $fail);
+                new ColorRule(allowAlpha: true)->validate(':attribute', $value, $fail);
 
                 if (
                     (! $this->allowCustomColors || (! $this->allowCustomAlpha && $value->getAlpha() < 1)) &&
                     Collection::make($this->palette)->doesntContain(fn (array $color) => $color['color'] === $value->getHex())
                 ) {
                     $fail(t('{attribute} is invalid.', [
-                        'attribute' => $this->getUiLabel(),
+                        'attribute' => ':attribute',
                     ]));
                 }
             },

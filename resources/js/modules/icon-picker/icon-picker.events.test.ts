@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
 import CraftIconPicker from './icon-picker.ce';
+import {nextTick} from 'vue';
 
 vi.mock('@/common/composables/useAsyncIcon', async () => {
   const {ref} = await import('vue');
@@ -31,8 +32,8 @@ describe('craft-icon-picker events', () => {
       (button) => button.textContent?.trim() === 'Remove'
     )!;
     remove.click();
-    await vi.waitFor(() => expect(posted).not.toEqual([]));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await nextTick();
+    await picker.querySelector('craft-input')!.updateComplete;
 
     expect(posted).toEqual(['']);
   });

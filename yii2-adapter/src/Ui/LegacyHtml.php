@@ -164,7 +164,7 @@ class LegacyHtml
 
         try {
             $loaded = $document->loadHTML(
-                '<!doctype html><html><body><form id="legacy-html-root">' . $html . '</form></body></html>',
+                '<!doctype html><html><head><meta charset="utf-8"></head><body><form id="legacy-html-root">' . $html . '</form></body></html>',
                 LIBXML_NONET,
             );
         } finally {

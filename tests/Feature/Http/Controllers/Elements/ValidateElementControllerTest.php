@@ -80,7 +80,7 @@ it('returns a failure response for invalid elements', function () {
             ->where('message', t('{type} validation failed.', ['type' => Entry::displayName()]))
             ->where('modelName', 'element')
             ->where('element.title', 'Valid Title')
-            ->where('errors.authorIds.0', 'The author ids field is required.')
+            ->where('errors.authorIds.0', 'The Authors field is required.')
             ->etc()
         );
 

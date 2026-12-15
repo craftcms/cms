@@ -165,7 +165,7 @@
       let icon = tab.querySelector(':scope > [data-fld-tab-error]');
       if (hasErrors && !icon) {
         icon = document.createElement('craft-icon');
-        icon.setAttribute('name', 'circle-exclamation');
+        icon.setAttribute('name', 'triangle-exclamation');
         icon.setAttribute('slot', 'suffix');
         icon.setAttribute('label', t('Errors'));
         icon.setAttribute('data-fld-tab-error', '');

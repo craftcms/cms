@@ -15,13 +15,16 @@ use CraftCms\Cms\Element\Events\ElementDeleting;
 use CraftCms\Cms\Element\Jobs\ReplaceRelations;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\ContentBlock;
 use CraftCms\Cms\Field\Entries;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Http\Controllers\Elements\DeleteElementsController;
 use CraftCms\Cms\Release\Releases;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +90,43 @@ describe('deletionBlockers', function () {
             ->assertJsonPath('blockers.0.details', '<p>Details</p>')
             ->assertJsonPath('blockers.0.actions.0.label', 'Resolve')
             ->assertJsonStructure(['elementPreview', 'headHtml', 'bodyHtml']);
+    });
+
+    it('checks trashed elements before they are deleted permanently', function () {
+        $entry = EntryModel::factory()->createElement();
+        Elements::deleteElement($entry);
+        $checkedIds = null;
+
+        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds) {
+            $checkedIds = $event->elements->ids()->all();
+        });
+
+        postJson(action([DeleteElementsController::class, 'deletionBlockers']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$entry->id],
+            'hardDelete' => true,
+        ])->assertOk()
+            ->assertJsonPath('totalElements', 1);
+
+        expect($checkedIds)->toBe([$entry->id]);
+    });
+
+    it('checks archived elements', function () {
+        $entry = EntryModel::factory()->createElement();
+        DB::table(Table::ELEMENTS)->where('id', $entry->id)->update(['archived' => true]);
+        $checkedIds = null;
+
+        Event::listen(function (DefineDeletionBlockers $event) use (&$checkedIds) {
+            $checkedIds = $event->elements->ids()->all();
+        });
+
+        postJson(action([DeleteElementsController::class, 'deletionBlockers']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$entry->id],
+        ])->assertOk()
+            ->assertJsonPath('totalElements', 1);
+
+        expect($checkedIds)->toBe([$entry->id]);
     });
 
     it('excludes nested elements owned by a non-primary owner from blockers', function () {
@@ -183,6 +223,37 @@ describe('destroy', function () {
         ])->assertOk();
 
         expect($deletedIds)->toContain($hierarchy['root']->id, ...$descendantIds);
+    });
+
+    it('keeps the structure when restoring elements deleted with their descendants', function () {
+        $siteId = Sites::getPrimarySite()->id;
+        $entryType = EntryType::factory()->create();
+        $section = createSectionWithUriFormats(SectionType::Structure, $entryType, [$siteId => '{slug}']);
+        $parent = saveEntryWithSlug($section, $entryType, 'parent', [$siteId]);
+        $child = saveEntryWithSlug($section, $entryType, 'child', [$siteId], $parent->id);
+        $grandchild = saveEntryWithSlug($section, $entryType, 'grandchild', [$siteId], $child->id);
+
+        postJson(action([DeleteElementsController::class, 'destroy']), [
+            'elementType' => Entry::class,
+            'elementIds' => [$parent->id],
+            'withDescendants' => true,
+        ])->assertOk();
+
+        foreach ([$parent, $child, $grandchild] as $entry) {
+            $trashed = Entry::find()->id($entry->id)->status(null)->trashed()->one();
+            expect(Elements::restoreElement($trashed))->toBeTrue();
+        }
+
+        $levels = Entry::find()
+            ->id([$parent->id, $child->id, $grandchild->id])
+            ->status(null)
+            ->pluck('structureelements.level', 'elements.id');
+
+        expect($levels->all())->toEqual([
+            $parent->id => 1,
+            $child->id => 2,
+            $grandchild->id => 3,
+        ]);
     });
 
     it('skips elements the user cannot view or delete', function (string $blockedAbility) {

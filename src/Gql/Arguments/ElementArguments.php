@@ -83,11 +83,6 @@ abstract class ElementArguments extends Arguments
                     'type' => Type::listOf(QueryArgument::getType()),
                     'description' => 'Narrows the query results to elements that relate to *all* of the provided element IDs. Using this argument will cause `relatedTo` argument to be ignored. **This argument is deprecated.** `relatedTo: ["and", ...ids]` should be used instead.',
                 ],
-                'ref' => [
-                    'name' => 'ref',
-                    'type' => Type::listOf(Type::string()),
-                    'description' => 'Narrows the query results based on a reference string.',
-                ],
             ],
         );
 

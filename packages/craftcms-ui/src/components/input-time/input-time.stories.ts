@@ -1,29 +1,25 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
+import {expect} from 'storybook/test';
 
 import './input-time.js';
 import type CraftInputTime from './input-time.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `input-time.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `input-time.ts` surfaces it here without touching this file.
  */
-const {args, argTypes, template} =
-  getStorybookHelpers<CraftInputTime>('craft-input-time');
-
-type InputTimeArgs = CraftInputTime & typeof args;
+type InputTimeArgs = Partial<CraftInputTime> &
+  Record<`${string}-${string}`, unknown>;
 
 const meta = {
   title: 'Form Controls/Text Controls/Input Time',
   component: 'craft-input-time',
-  args: {...args, 'label-slot': 'Start Time'},
-  argTypes,
-  // Render from args alone so every control — attributes and slots — drives
-  // the story. Stories below vary the args, not the template.
-  render: (args) => template(args),
+  // The default render binds every arg — attributes and slots — so every
+  // control drives the story. Stories below vary the args, not the render.
+  args: {'label-slot': 'Start Time'},
 } satisfies Meta<InputTimeArgs>;
 
 export default meta;
@@ -38,6 +34,11 @@ export const Default: Story = {};
  */
 export const MinuteIncrement: Story = {
   args: {'minute-increment': 15, 'help-text-slot': 'Quarter-hour steps.'},
+  play: async ({canvasElement}) => {
+    const input =
+      canvasElement.querySelector<CraftInputTime>('craft-input-time')!;
+    await expect(input.minuteIncrement).toBe(15);
+  },
 };
 
 /**
@@ -91,5 +92,5 @@ export const Disabled: Story = {
 };
 
 export const Readonly: Story = {
-  args: {readonly: true},
+  args: {readOnly: true},
 };

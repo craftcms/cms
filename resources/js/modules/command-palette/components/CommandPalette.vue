@@ -1138,7 +1138,7 @@
 
   .command-palette__title {
     margin: 0;
-    font-size: var(--c-text-lg);
+    font-size: var(--c-text-md);
     font-weight: var(--font-weight-semibold);
     overflow-wrap: anywhere;
   }

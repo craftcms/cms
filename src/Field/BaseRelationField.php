@@ -166,7 +166,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->orWhere(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
+                                // Laravel’s MySQL grammar mistakes a JSON extraction in a null check for a JSON path, so compile it as raw SQL
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is not null')
                                     ->whereNot($valueSql, '[]');
                             });
                         }
@@ -176,8 +177,8 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                         foreach ($instances as $instance) {
                             $valueSql = $instance->getValueSql();
                             $query->where(function (Builder $query) use ($valueSql) {
-                                $query->whereNotNull($valueSql)
-                                    ->whereNot($valueSql, '[]');
+                                $query->whereRaw($query->getGrammar()->getValue($valueSql).' is null')
+                                    ->orWhere($valueSql, '[]');
                             });
                         }
                     });
@@ -201,7 +202,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 'field' => $field->handle,
             ];
 
-            $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null);
+            $query->orWhere(fn (Builder $query) => $filter->apply($query, $relationCriteria, $siteId !== '*' ? $siteId : null));
         }
     }
 
@@ -287,6 +288,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             ->thumbSize($this->thumbSize)
             ->maintainHierarchy($this->maintainHierarchy)
             ->branchLimit($this->branchLimit)
+            ->prevalidate($this->validateRelatedElements)
             ->search($searchCriteria, $searchCriteria !== null ? $this->targetSiteId($context->element) : null)
             ->disabledElementIds($this->disabledElementIds($context->element))
             // Which elements can be selected can depend on the field’s settings, such as its selectable element
@@ -387,7 +389,12 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      *
      * @deprecated in 5.3.0
      */
-    public bool $localizeRelations = false;
+    public bool $localizeRelations {
+        get => $this->_translationMethod !== TranslationMethod::None;
+        set {
+            $this->translationMethod = $value ? TranslationMethod::Site : TranslationMethod::None;
+        }
+    }
 
     /**
      * @var bool Whether to allow multiple source selection in the settings
@@ -484,8 +491,6 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
 
         if (isset($config['localizeRelations'])) {
             $config['translationMethod'] = $config['localizeRelations'] ? TranslationMethod::Site : TranslationMethod::None;
-        } else {
-            $config['localizeRelations'] = ($config['translationMethod'] ?? TranslationMethod::None) !== TranslationMethod::None;
         }
 
         $config['viewMode'] ??= self::VIEW_MODE_LIST;
@@ -1020,13 +1025,13 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         $messages = array_filter([
             $attribute.'.min' => $this->minRelations
                 ? t('{attribute} should contain at least {min, number} {min, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'min' => $this->minRelations, // Need to pass this in now
                 ])
                 : null,
             $attribute.'.max' => $this->maxRelations
                 ? t('{attribute} should contain at most {max, number} {max, plural, one{selection} other{selections}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $validator->getDisplayableAttribute($attribute),
                     'max' => $this->maxRelations, // Need to pass this in now
                 ])
                 : null,
@@ -1037,6 +1042,23 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
         if ($v->fails()) {
             $validator->errors()->merge($v->errors());
         }
+    }
+
+    /**
+     * Drops the errors {@see validateRelatedElements()} copied from invalid related elements, keyed
+     * `handle[index].attribute`. The field's own error already tells the user to edit them, and their editors show
+     * the details, so the error summary leaves them out too.
+     */
+    #[Override]
+    public function uiErrors(ElementInterface $element, array $errors): array
+    {
+        $prefix = "{$this->handle}[";
+
+        return array_filter(
+            $errors,
+            fn (string|int $key): bool => ! str_starts_with((string) $key, $prefix),
+            ARRAY_FILTER_USE_KEY,
+        );
     }
 
     /**
@@ -1466,7 +1488,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
      * @return array{
      *     elementType:class-string<ElementInterface>,
      *     map:list<array{source:int, target:int}>,
-     *     criteria:array{siteId?:int, orderBy?:array{'structureelements.lft':int}},
+     *     criteria:array{siteId:int, orderBy?:string},
      * }|null|false
      */
     public function getEagerLoadingMap(array $sourceElements): array|null|false
@@ -1511,16 +1533,9 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
             array_push($map, ...$missingMappingsQuery);
         }
 
-        $criteria = [];
-
-        // Is a single target site selected?
-        if ($this->targetSiteId && Sites::isMultiSite()) {
-            try {
-                $criteria['siteId'] = Sites::getSiteByUid($this->targetSiteId)->id;
-            } catch (SiteNotFoundException $exception) {
-                Log::warning($exception->getMessage(), [__METHOD__]);
-            }
-        }
+        $criteria = [
+            'siteId' => $this->targetSiteId($sourceElements[0]),
+        ];
 
         if ($this->maintainHierarchy) {
             $criteria['orderBy'] = 'structureelements.lft';
@@ -1668,7 +1683,7 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 $siteIds = Arr::where($siteIds, fn ($siteId) => $siteId !== $element->siteId);
                 if (! empty($siteIds)) {
                     $userId = craftAuth()->id();
-                    $timestamp = now();
+                    $timestamp = Query::prepareDateForDb(now());
 
                     foreach ($siteIds as $siteId) {
                         DB::table(Table::CHANGEDFIELDS)

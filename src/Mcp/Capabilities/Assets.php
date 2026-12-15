@@ -361,7 +361,7 @@ readonly class Assets
     }
 
     /** @return array{upload: array<string, mixed>} */
-    #[McpTool(name: 'assets_upload_prepare', description: 'Starts a short-lived, resumable HTTP upload. Provide folderId, volumeId, or fieldId (with elementId and siteId for the element the Assets field belongs to) for assets_create, or assetId for assets_replace. Complete the binary transfer using upload.urls and upload.transport, sending the bearer token upload.authorization describes: the MCP access token over HTTP, or upload.authorization.token over stdio. Then pass upload.id as uploadId to create or replace. Clients unable to transfer binary data use the file input on create or replace instead.')]
+    #[McpTool(name: 'assets_upload_prepare', description: 'Starts a short-lived, resumable HTTP upload. Provide folderId, volumeId, or fieldId (with elementId and siteId for the element the Assets field belongs to) for assets_create, or assetId for assets_replace. Complete the binary transfer using upload.urls and upload.transport, sending upload.authorization.token as a bearer token. It only authorizes this upload. Then pass upload.id as uploadId to create or replace. Clients unable to transfer binary data use the file input on create or replace instead.')]
     public function prepareUpload(
         #[Schema(minLength: 1, maxLength: 255)]
         string $filename,
@@ -746,9 +746,9 @@ readonly class Assets
     /** @return array<string, mixed> */
     private function serializeUploadSession(UploadSessionData $session): array
     {
-        $stdio = $this->isStdio();
-        $routes = $stdio ? 'craft.mcp.stdio.uploads' : 'craft.mcp.uploads';
-        $transferUrl = route("$routes.transfer", ['upload' => $session->id]);
+        // Every client gets the session’s own credential, as the client making the transfer may not hold the MCP
+        // access token, such as when a hosted connector holds it and the agent transfers the file from its own shell
+        $transferUrl = route('craft.mcp.stdio.uploads.transfer', ['upload' => $session->id]);
         $transport = $session->transport;
 
         if ($transport['type'] === 'tus') {
@@ -763,12 +763,10 @@ readonly class Assets
             'transport' => $transport,
             'urls' => [
                 'transfer' => $transferUrl,
-                'status' => route("$routes.status", ['upload' => $session->id]),
-                'cancel' => route("$routes.destroy", ['upload' => $session->id]),
+                'status' => route('craft.mcp.stdio.uploads.status', ['upload' => $session->id]),
+                'cancel' => route('craft.mcp.stdio.uploads.destroy', ['upload' => $session->id]),
             ],
-            'authorization' => $stdio
-                ? ['type' => 'bearer', 'token' => $this->mcpAssetUploads->credential($session->id)]
-                : ['type' => 'bearer', 'source' => 'mcp'],
+            'authorization' => ['type' => 'bearer', 'token' => $this->mcpAssetUploads->credential($session->id)],
         ];
     }
 

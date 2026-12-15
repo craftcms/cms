@@ -24,7 +24,7 @@ class MigrateMigrationTableCommand extends Command
 
     #[Override]
     protected $signature = 'craft:migrate:migration-table
-        {--force : Force the operation to run when in production or when allowAdminChanges is disabled.}
+        {--force : Force the operation to run when allowAdminChanges is disabled.}
     ';
 
     #[Override]
@@ -38,7 +38,7 @@ class MigrateMigrationTableCommand extends Command
             return self::SUCCESS;
         }
 
-        if (! $this->confirmToProceed('Application In Production or allowAdminChanges is disabled.')) {
+        if (! $this->confirmToProceed('Admin changes are disallowed for this environment.')) {
             return self::FAILURE;
         }
 
@@ -52,6 +52,6 @@ class MigrateMigrationTableCommand extends Command
 
     protected function getDefaultConfirmCallback(): Closure
     {
-        return fn () => $this->getLaravel()->environment('production') || ! Cms::config()->allowAdminChanges;
+        return fn () => ! Cms::config()->allowAdminChanges;
     }
 }

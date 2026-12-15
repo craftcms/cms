@@ -25,6 +25,7 @@ CP Styles
 @import './range.css' layer(cp);
 @import './content-block.css';
 @import './messages.css';
+@import './compare.css';
 @import './slideout.css';
 @import './modal.css' layer(cp);
 @import './menu.css' layer(cp);
@@ -255,15 +256,18 @@ Temporary holding for cp-pane styles until craft-pane is a thing
 @layer components {
   :is(.cp-h1, .cp-h2, .cp-h3, .cp-h4, .cp-h5, .cp-h6) {
     margin: 0;
-    font-weight: bold;
+    font-weight: 600;
   }
 
   .cp-h1 {
     font-size: var(--c-text-xl);
+    font-weight: normal;
+    line-height: 1.2;
   }
 
   .cp-h2 {
     font-size: var(--c-text-lg);
+    font-weight: 500;
     line-height: 1.25;
   }
 
@@ -344,7 +348,7 @@ Sidebar metadata
 }
 
 .cp-metadata-list dt {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .cp-metadata-list__item {
@@ -590,8 +594,8 @@ Form controls
 /* Native selects draw the same chevron as craft-select, rather than the
    browser's own, which sits flush against the border. */
 .cp-select:has(> .cp-form-control--select):not(
-  :has(> .cp-form-control--select[multiple])
-) {
+    :has(> .cp-form-control--select[multiple])
+  ) {
   position: relative;
 
   &::after {
@@ -794,9 +798,9 @@ craft-card[data-color='white'] {
    colored block they're in. Black tiles keep their dark backing, which
    their light text needs. */
 craft-chip[prefix-placement='block-start']:has(craft-thumbnail):not(
-  [selected],
-  [data-color='black']
-)::part(chip) {
+    [selected],
+    [data-color='black']
+  )::part(chip) {
   background-color: color-mix(
     in srgb,
     var(--c-text-default) var(--c-thumbnail-tile-shade),
@@ -814,17 +818,17 @@ craft-card .status-badge {
 }
 
 craft-card:has(
-  > [slot='header'] .status-badge.modified,
-  > .card-titlebar > .status-badge.modified
-)::part(base) {
+    > [slot='header'] .status-badge.modified,
+    > .card-titlebar > .status-badge.modified
+  )::part(base) {
   /* Lets the bar cover the card's border, so it's flush with the outer edge */
   overflow-clip-margin: border-box;
 }
 
 craft-card:has(
-  > [slot='header'] .status-badge.modified,
-  > .card-titlebar > .status-badge.modified
-)::part(base)::after {
+    > [slot='header'] .status-badge.modified,
+    > .card-titlebar > .status-badge.modified
+  )::part(base)::after {
   content: '';
   position: absolute;
   inset: calc(var(--c-card-border-width, 1px) * -1);
@@ -836,9 +840,9 @@ craft-card:has(
 
 /* A cover card's border is drawn inside its edge, so the bar already sits on it */
 craft-card:has(> [data-cover]):has(
-  > [slot='header'] .status-badge.modified,
-  > .card-titlebar > .status-badge.modified
-)::part(base)::after {
+    > [slot='header'] .status-badge.modified,
+    > .card-titlebar > .status-badge.modified
+  )::part(base)::after {
   inset: 0;
 }
 
@@ -859,9 +863,9 @@ craft-card:has(> [data-cover]):has(
 
 @media (forced-colors: active) {
   craft-card:has(
-    > [slot='header'] .status-badge.modified,
-    > .card-titlebar > .status-badge.modified
-  )::part(base)::after {
+      > [slot='header'] .status-badge.modified,
+      > .card-titlebar > .status-badge.modified
+    )::part(base)::after {
     /* The bar is the only visual sign of the status */
     forced-color-adjust: none;
     border-inline-start-color: Highlight;

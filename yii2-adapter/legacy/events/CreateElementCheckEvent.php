@@ -19,10 +19,6 @@ class CreateElementCheckEvent extends AuthorizationCheckEvent
 {
     /**
      * Constructor
-     *
-     * @param User $user
-     * @param array $attributes
-     * @param array $config
      */
     public function __construct(User $user, array $attributes, array $config = [])
     {

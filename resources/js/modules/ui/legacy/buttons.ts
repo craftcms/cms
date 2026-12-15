@@ -149,7 +149,7 @@ export function createPasteButton(
 ): CraftButton {
   const button = createButton({
     ...config,
-    icon: 'duplicate',
+    icon: 'custom-icons/duplicate',
     label: config.label || capitalize(t('Paste {type}', {type: t('elements')})),
   });
   button.classList.add('paste-btn');

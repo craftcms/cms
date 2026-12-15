@@ -30,8 +30,10 @@ use CraftCms\Cms\Gql\Queries\Query as BaseQuery;
 use CraftCms\Cms\Gql\TypeLoader;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Structure\Models\Structure;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Facades\Volumes;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
@@ -492,6 +494,48 @@ it('exposes the expected element arguments and fields', function () {
     }
 
     expect(json_encode($snapshot, JSON_PRETTY_PRINT))->toMatchSnapshot();
+});
+
+it('only offers the ref argument to element queries that can narrow by it', function () {
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'article']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'news', 'type' => SectionType::Channel->value]);
+    Entry::factory()->forSection($section)->forEntryType($entryType)->slug('hello')->create();
+    Entry::factory()->forSection($section)->forEntryType($entryType)->slug('other')->create();
+    Volume::factory()->create();
+    gqlActivateFullAccessSchema();
+
+    graphQL('{ entries(ref: ["news/hello"]) { slug } }')
+        ->assertOk()
+        ->assertExactJson(['data' => ['entries' => [['slug' => 'hello']]]]);
+
+    foreach (['assets', 'users', 'addresses'] as $query) {
+        graphQL("{ $query(ref: [\"news/hello\"]) { id } }")
+            ->assertJsonPath('errors.0.message', "Unknown argument \"ref\" on field \"$query\" of type \"Query\".");
+    }
+});
+
+it('reverses each order column with inReverse', function () {
+    $structure = Structure::factory()->create();
+    $entryType = CraftCms\Cms\Entry\Models\EntryType::factory()->create(['handle' => 'page']);
+    $section = CraftCms\Cms\Section\Models\Section::factory()
+        ->withEntryTypes($entryType)
+        ->create(['handle' => 'pages', 'type' => SectionType::Structure->value, 'structureId' => $structure->id]);
+    [$a1, $b, $a2] = collect(['A', 'B', 'A'])
+        ->map(fn (string $title) => Entry::factory()->forSection($section)->forEntryType($entryType)->title($title)->createElement())
+        ->all();
+    Structures::appendToRoot($structure->id, $a2);
+    Structures::appendToRoot($structure->id, $a1);
+    Structures::appendToRoot($structure->id, $b);
+    gqlActivateFullAccessSchema();
+
+    $ids = fn (string $args) => collect(graphQL("{ entries($args) { id } }")->assertOk()->json('data.entries'))
+        ->map(fn (array $entry) => (int) $entry['id'])
+        ->all();
+
+    expect($ids('section: "pages", inReverse: true'))->toBe([$b->id, $a1->id, $a2->id])
+        ->and($ids('section: "pages", orderBy: "title asc, id desc", inReverse: true'))->toBe([$b->id, $a1->id, $a2->id]);
 });
 
 class ThrowingMockQuery extends BaseQuery

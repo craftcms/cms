@@ -106,6 +106,31 @@ it('builds a field layout with a new tab', function () {
     ]);
 });
 
+it('fits the layout element type switch in the field layout picker', function () {
+    $entryType = EntryType::factory()
+        ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField]))
+        ->create();
+
+    $page = visitCp("settings/entry-types/$entryType->id")
+        ->click('#main >> role=tab[name="Content"]')
+        ->click('#main .fld-tab >> role=button[name="Add"]')
+        ->assertVisible('.fld-library-hud [data-library="ui"]');
+
+    $overflowingButtons = $page->script(<<<'JS'
+        () => {
+            const library = document.querySelector('.fld-library-hud .fld-library').getBoundingClientRect();
+            return [...document.querySelectorAll('.fld-library-hud [data-library]')]
+                .filter((button) => {
+                    const rect = button.getBoundingClientRect();
+                    return rect.left < library.left || rect.right > library.right;
+                })
+                .map((button) => button.textContent.trim());
+        }
+        JS);
+
+    expect($overflowingButtons)->toBe([]);
+});
+
 describe('with the workbench content', function () {
     beforeEach(fn () => seedWorkbenchContent());
 

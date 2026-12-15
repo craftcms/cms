@@ -52,7 +52,8 @@ export function useInlineEditing<Row extends InlineEditableRow>(options: {
     const html = editingIds.value.includes(entry.id)
       ? entry.inlineInputHtml?.[columnId]
       : null;
-    const value = entry[columnId];
+    // Through the column's accessor, which reads cells the row sends apart from its own data
+    const value = context.getValue();
     const fallback =
       typeof value === 'string' || typeof value === 'number'
         ? String(value)

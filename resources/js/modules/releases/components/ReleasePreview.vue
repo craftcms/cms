@@ -291,7 +291,7 @@
         type="button"
         size="small"
         variant="plain"
-        icon="pen"
+        icon="pencil"
         :aria-pressed="editing ? 'true' : 'false'"
         @click="toggleEditor"
       >

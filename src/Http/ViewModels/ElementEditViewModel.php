@@ -648,10 +648,12 @@ class ElementEditViewModel extends ViewModel
         $isDraft = $this->element->getIsDraft() && ! $this->element->isProvisionalDraft;
         $isRevision = $this->element->getIsRevision();
 
+        $canonical = $element->getCanonical(true);
         $currentRevision = $element->getCurrentRevision();
         $currentCreator = $currentRevision?->getRevisionCreator();
+        // The current element's save time, even while a draft or revision is open.
         $currentTimestamp = $formatter->asTimestamp(
-            $currentRevision->dateCreated ?? $element->dateUpdated,
+            $currentRevision->dateCreated ?? $canonical->dateUpdated,
             Locale::LENGTH_SHORT,
             true,
         );
@@ -665,7 +667,7 @@ class ElementEditViewModel extends ViewModel
             'href' => $cpEditUrl,
             'selected' => ! $isDraft && ! $isRevision,
             // Compared with the revision before its own, once there is one.
-            'compareHref' => $comparisons->compareUrl($element->getCanonical(true)),
+            'compareHref' => $comparisons->compareUrl($canonical),
         ]];
 
         if ($drafts !== []) {
@@ -673,7 +675,7 @@ class ElementEditViewModel extends ViewModel
 
             foreach ($drafts as $draft) {
                 // They're all drafts of the same entry, in its site, so needn't each look it up to link a comparison.
-                $draft->setCanonical($element->getCanonical(true));
+                $draft->setCanonical($canonical);
                 $creator = $draft->getDraftCreator();
                 $timestamp = $formatter->asTimestamp($draft->dateUpdated, Locale::LENGTH_SHORT, true);
 
@@ -709,7 +711,7 @@ class ElementEditViewModel extends ViewModel
                         : t('Saved {timestamp}', ['timestamp' => $timestamp]),
                     'href' => Url::urlWithParams($cpEditUrl, [...$baseParams, 'revisionId' => $revision->revisionId]),
                     'selected' => $revision->id === $this->element->id,
-                    'compareHref' => $comparisons->compareUrl($revision, hasBase: $revision !== $oldest ? true : null),
+                    'compareHref' => $comparisons->versionCompareUrl($revision, hasBase: $revision !== $oldest ? true : null),
                 ];
             }
         }
@@ -990,7 +992,8 @@ class ElementEditViewModel extends ViewModel
         // Keep every other query param so switching sites doesn't drop the
         // draft, revision, or return URL the editor was opened with.
         $params = Arr::except($this->request->query(), ['fresh', 'site']);
-        $path = $this->request->craftPath();
+        // Not the request's path: actions such as autosave rebuild this payload too.
+        $editUrl = $this->element->getCpEditUrl() ?? ElementHelper::elementEditorUrl($this->element);
 
         $items = [];
 
@@ -1011,7 +1014,7 @@ class ElementEditViewModel extends ViewModel
             $items[] = [
                 'type' => 'link',
                 'label' => t($site->getName(), category: 'site'),
-                'href' => Url::cpUrl($path, ['site' => $site->handle] + $siteParams),
+                'href' => Url::cpUrl($editUrl, ['site' => $site->handle] + $siteParams),
                 'selected' => $site->id === $currentSite->id,
             ];
         }

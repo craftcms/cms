@@ -19,7 +19,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class CpAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         $registry = app(InternalAssetRegistry::class);
         $registry->register(\CraftCms\Cms\View\LegacyAssets\CpAsset::class);

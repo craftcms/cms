@@ -52,6 +52,8 @@ class AsciiFilenamesCommand extends Command
             'mysql', 'mariadb' => $query->whereRaw('filename <> CONVERT(filename USING ASCII)'),
             // h/t https://dba.stackexchange.com/a/167571/205387
             'pgsql' => $query->whereRaw("filename ~ '[^[:ascii:]]'"),
+            // UTF-8 encodes non-ASCII characters in more than one byte
+            'sqlite' => $query->whereRaw('length(filename) <> length(CAST(filename AS BLOB))'),
             default => throw new Exception('Invalid driver name: '.DB::connection()->getDriverName().'.')
         };
 

@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Fields;
+use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Support\DateTimeHelper;
 use Override;
 
@@ -32,7 +33,8 @@ class Expanded extends ElementExporter
         $eagerLoadableFields = [];
 
         foreach (app(Fields::class)->getAllFields() as $field) {
-            if (! $field instanceof EagerLoadingFieldInterface) {
+            // Link fields export their values, not their linked elements
+            if (! $field instanceof EagerLoadingFieldInterface || $field instanceof Link) {
                 continue;
             }
 

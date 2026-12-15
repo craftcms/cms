@@ -6,9 +6,11 @@ use craft\base\Fs;
 use craft\base\FsInterface;
 use craft\fs\bridge\LegacyFsFlysystemAdapter;
 use craft\fs\Local;
+use craft\helpers\FileHelper;
 use CraftCms\Cms\Asset\Data\Volume;
 use CraftCms\Cms\Filesystem\Data\FsListing;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\UiContext;
@@ -16,8 +18,24 @@ use CraftCms\Cms\Ui\UiResolver;
 use CraftCms\Yii2Adapter\Filesystem\FilesystemCompatibility;
 use CraftCms\Yii2Adapter\Filesystem\LegacyFilesystems;
 use CraftCms\Yii2Adapter\Ui\Controls\LegacyHtmlControl;
+use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToListContents;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\NullOutput;
+
+it('deletes files deferred by legacy plugins after a failed command', function() {
+    $filename = tempnam(sys_get_temp_dir(), 'craft-deferred-');
+    $this->beforeApplicationDestroyed(fn() => File::delete($filename));
+
+    FileHelper::deleteFileAfterRequest($filename);
+
+    expect(is_file($filename))->toBeTrue();
+
+    event(new CommandFinished('test', new ArrayInput([]), new NullOutput(), 1));
+
+    expect(is_file($filename))->toBeFalse();
+});
 
 it('resolves legacy bridge disks after Laravel rebinds the driver creator', function() {
     $filesystem = new LegacyFilesystemCompatibilityTestFs([

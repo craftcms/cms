@@ -49,6 +49,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator as LaravelValidator;
 use Override;
 use RuntimeException;
 
@@ -127,6 +128,11 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
             ->where("elements_$ns.enabled", true)
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id');
+
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
 
         if ($value === 'not :empty:') {
             $value = ':notempty:';
@@ -619,17 +625,18 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
                 ->owner($owner)
                 ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
 
-            $query->beforeQuery(function (AddressQuery $query) use ($owner) {
+            // If the owner is a revision, allow revision addresses to be returned as well. (Set before the query is
+            // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
+            if ($owner->getIsRevision()) {
+                $query
+                    ->revisions(null)
+                    ->trashed(null);
+            }
+
+            $query->beforeQuery(function (AddressQuery $query) {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
-                }
-
-                // If the owner is a revision, allow revision addresses to be returned as well
-                if ($owner->getIsRevision()) {
-                    $query
-                        ->revisions(null)
-                        ->trashed(null);
                 }
             });
 
@@ -793,7 +800,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         }
 
         return [
-            fn ($attribute, AddressQuery|ElementCollection $value, $fail) => $this->validateAddresses($element, $value, $fail),
+            fn (string $attribute, AddressQuery|ElementCollection $value, Closure $fail, LaravelValidator $validator) => $this->validateAddresses($element, $value, $fail, $validator->getDisplayableAttribute($attribute)),
         ];
     }
 
@@ -805,7 +812,7 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
     }
 
     /** @param ElementCollection<int, Address>|AddressQuery $value */
-    private function validateAddresses(ElementInterface $element, AddressQuery|ElementCollection $value, Closure $fail): void
+    private function validateAddresses(ElementInterface $element, AddressQuery|ElementCollection $value, Closure $fail, string $label): void
     {
         if ($value instanceof AddressQuery) {
             $addresses = $value->getResultOverride() ?? (clone $value)
@@ -860,11 +867,11 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
 
             $messages = array_filter([
                 $this->handle.'.min' => $this->minAddresses ? t('{attribute} should contain at least {min, number} {min, plural, one{address} other{addresses}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'min' => $this->minAddresses,
                 ]) : null,
                 $this->handle.'.max' => $this->maxAddresses ? t('{attribute} should contain at most {max, number} {max, plural, one{address} other{addresses}}.', [
-                    'attribute' => t($this->name, category: 'site'),
+                    'attribute' => $label,
                     'max' => $this->maxAddresses, // Need to pass this in now
                 ]) : null,
             ]);

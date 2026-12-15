@@ -150,7 +150,10 @@
             .disabled="loadingToken"
             @click="copyHeader"
           >
-            <craft-icon name="copy" slot="prefix"></craft-icon>
+            <craft-icon
+              name="custom-icons/clone-dashed"
+              slot="prefix"
+            ></craft-icon>
             {{ t('Copy') }}
           </craft-button>
 
