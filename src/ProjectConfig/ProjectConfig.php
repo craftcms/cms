@@ -9,6 +9,7 @@ use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Database\Migrator;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\Events\ChangesApplied;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
@@ -1256,7 +1257,7 @@ class ProjectConfig
 
     /**
      * Returns whether the config was saved with the same Craft and plugin migrations as the codebase has, and the same
-     * plugin schema versions.
+     * plugin schema versions, including for plugins the config would install.
      * They must match exactly to avoid applying project config changes while migrations are pending.
      *
      * @param  list<array{cause: string, existing: string, incoming: string}>  $issues  Populated with the mismatches.
@@ -1270,7 +1271,27 @@ class ProjectConfig
             $issues,
         );
 
-        foreach (app(Plugins::class)->getAllPlugins() as $plugin) {
+        $pluginsService = app(Plugins::class);
+        $plugins = $pluginsService->getAllPlugins();
+
+        // Plugins the incoming config would install
+        foreach (array_keys((array) ($this->get(self::PATH_PLUGINS, true) ?? [])) as $handle) {
+            if (isset($plugins[$handle]) || $pluginsService->isPluginInstalled($handle)) {
+                continue;
+            }
+
+            try {
+                $plugin = $pluginsService->createPlugin($handle);
+            } catch (InvalidPluginException) {
+                $plugin = null;
+            }
+
+            if ($plugin !== null) {
+                $plugins[$handle] = $plugin;
+            }
+        }
+
+        foreach ($plugins as $plugin) {
             $name = $plugin->name ?? $plugin->handle;
             $path = self::PATH_PLUGINS.'.'.$plugin->handle;
             $incoming = $this->get("$path.schemaVersion", true);

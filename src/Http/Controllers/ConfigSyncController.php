@@ -193,8 +193,8 @@ class ConfigSyncController extends BaseUpdaterController
         }
 
         if (! empty($this->data['installPlugins'])) {
-            // Make sure that all to-be-installed plugins actually exist,
-            // and that they have the same migrations and schema version as project.yaml
+            // Make sure that all to-be-installed plugins actually exist. The compatibility check above covers their
+            // migrations and schema versions.
             foreach ($this->data['installPlugins'] as $handle) {
                 try {
                     $plugin = $this->plugins->createPlugin($handle);
@@ -204,11 +204,6 @@ class ConfigSyncController extends BaseUpdaterController
 
                 if (! $plugin) {
                     $missingPlugins[] = "`$handle`";
-                } elseif (
-                    $plugin->schemaVersion != $this->projectConfig->get(ProjectConfig::PATH_PLUGINS.'.'.$handle.'.schemaVersion', true) ||
-                    ! in_array($this->projectConfig->get(ProjectConfig::PATH_PLUGINS.'.'.$handle.'.migrationsHash', true), [null, $plugin->getMigrator()->getMigrationsHash()], true)
-                ) {
-                    $incompatibilities[] = $plugin->name;
                 }
             }
         }

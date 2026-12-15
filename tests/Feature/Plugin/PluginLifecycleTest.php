@@ -6,11 +6,14 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Plugin\Exceptions\InvalidPluginException;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Tests\TestClasses\TestPlugin\src\TestPlugin;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\PackageManifest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 beforeEach(function () {
     LifecycleTestPlugin::$registered = [];
@@ -117,6 +120,107 @@ it('stores the same info for a plugin installed during the request as for a load
         ->and($plugins->isPluginUpdatePending($plugin))->toBeFalse()
         ->and($plugins->hasPluginVersionNumberChanged($plugin))->toBeFalse();
 });
+
+it('doesn’t look for plugin migrations until Craft has converted a Craft 5 migrations table', function () {
+    $plugins = app(Plugins::class);
+
+    configureLifecyclePlugins($plugins, [
+        'a-first' => [FirstLifecycleTestPlugin::class, true],
+    ]);
+
+    // Craft 5’s plugins and migrations tables, with a plugin update that didn’t raise its schema version
+    Schema::table(Table::PLUGINS, fn (Blueprint $table) => $table->dropColumn('migrationsHash'));
+    Schema::table(Table::MIGRATIONS, fn (Blueprint $table) => $table->renameColumn('migration', 'name'));
+    DB::table(Table::PLUGINS)->where('handle', 'a-first')->update(['version' => '0.9.0']);
+
+    $plugins->loadPlugins();
+
+    expect($plugins->isPluginUpdatePending($plugins->getPlugin('a-first')))->toBeFalse()
+        ->and($plugins->getStoredPluginInfo('a-first'))->not->toHaveKey('migrationsHash');
+});
+
+it('records a plugin’s migrations hash after its migration files change without anything to migrate', function () {
+    $plugins = app(Plugins::class);
+
+    configureLifecyclePlugins($plugins, [
+        'a-first' => [FirstLifecycleTestPlugin::class, true],
+    ]);
+
+    $staleHash = sha1('removed migrations');
+    DB::table(Table::PLUGINS)->where('handle', 'a-first')->update(['migrationsHash' => $staleHash]);
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_PLUGINS.'.a-first.migrationsHash', $staleHash);
+    $projectConfig->regenerateExternalConfig();
+
+    $plugins->loadPlugins();
+    $hash = $plugins->getPlugin('a-first')->getMigrator()->getMigrationsHash();
+
+    expect(DB::table(Table::PLUGINS)->where('handle', 'a-first')->value('migrationsHash'))->toBe($hash)
+        ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.a-first.migrationsHash'))->toBe($hash);
+});
+
+it('lets a plugin’s install migration change the project config once', function () {
+    $plugins = app(Plugins::class);
+
+    configureLifecyclePlugins($plugins, [
+        'c-disabled' => [DisabledLifecycleTestPlugin::class, false],
+    ]);
+
+    // Other parallel test processes would see a migration in the test plugin’s folder
+    $basePath = sys_get_temp_dir().'/'.uniqid('craft-plugin-install-migration-test-');
+    File::ensureDirectoryExists("$basePath/src");
+    File::ensureDirectoryExists("$basePath/database/migrations");
+    File::put("$basePath/database/migrations/Install.php", '<?php return new class extends CraftCms\Cms\Database\Migration {
+        public function up(): void
+        {
+            $this->changeProjectConfig(fn ($projectConfig) => $projectConfig->set("lifecycleInstallChange", true));
+        }
+
+        public function down(): void {}
+    };');
+    $composerPluginInfo = new ReflectionProperty($plugins, 'composerPluginInfo');
+    $info = $composerPluginInfo->getValue($plugins);
+    $info['c-disabled']['basePathOverride'] = "$basePath/src";
+    $composerPluginInfo->setValue($plugins, $info);
+
+    try {
+        $plugins->loadPlugins();
+        $plugins->uninstallPlugin('c-disabled', true);
+        $plugins->installPlugin('c-disabled');
+    } finally {
+        File::deleteDirectory($basePath);
+    }
+
+    $projectConfig = app(ProjectConfig::class);
+
+    expect($projectConfig->get('lifecycleInstallChange'))->toBeTrue()
+        ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.c-disabled.configMigrations'))->toBe(['Install']);
+});
+
+it('checks the migrations of plugins the incoming project config would install', function (bool $sameMigrations) {
+    $plugins = app(Plugins::class);
+    $projectConfig = app(ProjectConfig::class);
+
+    configureLifecyclePlugins($plugins, [
+        'd-incoming' => [SecondLifecycleTestPlugin::class, true],
+    ]);
+
+    // Not installed yet, so it’s only in the incoming project config
+    DB::table(Table::PLUGINS)->where('handle', 'd-incoming')->delete();
+    $hash = $plugins->createPlugin('d-incoming')->getMigrator()->getMigrationsHash();
+    $projectConfig->muteEvents = true;
+    $projectConfig->set(ProjectConfig::PATH_PLUGINS.'.d-incoming.migrationsHash', $sameMigrations ? $hash : sha1('other migrations'));
+    $projectConfig->muteEvents = false;
+    $projectConfig->regenerateExternalConfig();
+
+    $issues = [];
+
+    expect($projectConfig->getIsConfigCompatible($issues))->toBe($sameMigrations)
+        ->and(array_column($issues, 'cause'))->toBe($sameMigrations ? [] : ['D Incoming']);
+})->with([
+    'same migrations' => [true],
+    'other migrations' => [false],
+]);
 
 it('returns null for plugin classes that do not implement the plugin interface', function () {
     $plugins = app(Plugins::class);

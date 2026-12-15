@@ -41,7 +41,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Prompts\Support\Logger;
-use ReflectionClass;
 use RuntimeException;
 use Throwable;
 
@@ -1480,42 +1479,28 @@ class Install extends Migration
             return true;
         }
 
-        if (app(ProjectConfig::class)->get(ProjectConfig::PATH_MIGRATIONS_HASH, true) !== $this->craftMigrator()->getMigrationsHash()) {
-            $error = 'Craft CMS is Composer-installed with different migrations than project.yaml expects.';
-
-            return false;
-        }
-
         $pluginsService = app(Plugins::class);
         $pluginConfigs = app(ProjectConfig::class)->get(ProjectConfig::PATH_PLUGINS, true) ?? [];
 
-        /**
-         * Make sure that all to-be-installed plugins actually exist
-         * and that they have the same schema as project.yaml
-         */
-        foreach ($pluginConfigs as $handle => $pluginConfig) {
+        // Make sure that all to-be-installed plugins actually exist
+        foreach (array_keys($pluginConfigs) as $handle) {
             try {
-                $pluginInfo = $pluginsService->getPluginInfo($handle);
+                $pluginsService->getPluginInfo($handle);
             } catch (InvalidPluginException) {
                 $error = "The “{$handle}” plugin is not Composer-installed, but project.yaml expects it to be.";
 
                 return false;
             }
+        }
 
-            if (isset($pluginInfo['schemaVersion'])) {
-                $schemaVersion = $pluginInfo['schemaVersion'];
-            } else {
-                $pluginRef = new ReflectionClass($pluginInfo['class']);
-                $schemaVersion = $pluginRef->getProperty('schemaVersion')->getDefaultValue();
-            }
+        // Make sure Craft and the plugins have the same migrations and schema versions as project.yaml
+        $issues = [];
 
-            $expectedSchemaVersion = $pluginConfig['schemaVersion'] ?? null;
+        if (! app(ProjectConfig::class)->getIsConfigCompatible($issues)) {
+            $issue = $issues[0];
+            $error = "{$issue['cause']} is Composer-installed with {$issue['existing']}, but project.yaml expects {$issue['incoming']}.";
 
-            if ($schemaVersion && $expectedSchemaVersion && $schemaVersion != $expectedSchemaVersion) {
-                $error = "{$pluginInfo['name']} is installed with schema version $schemaVersion, but project.yaml expects $expectedSchemaVersion.";
-
-                return false;
-            }
+            return false;
         }
 
         return true;

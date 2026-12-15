@@ -176,10 +176,8 @@ abstract class Migration extends LaravelMigration
             return ProjectConfig::PATH_CONFIG_MIGRATIONS;
         }
 
-        foreach (app(Plugins::class)->getAllPlugins() as $plugin) {
-            if ($directory === realpath($plugin->getMigrationsPath())) {
-                return ProjectConfig::PATH_PLUGINS.".$plugin->handle.configMigrations";
-            }
+        if ($directory !== false && ($plugin = app(Plugins::class)->getPluginByMigrationsPath($directory)) !== null) {
+            return ProjectConfig::PATH_PLUGINS.".$plugin->handle.configMigrations";
         }
 
         throw new LogicException(static::class.' isn’t one of Craft’s or a plugin’s migrations.');

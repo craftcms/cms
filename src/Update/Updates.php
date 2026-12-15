@@ -326,11 +326,14 @@ class Updates
             'newestMigration' => $migrator->getNewestMigration(),
         ]);
 
-        $this->projectConfig->set(
-            ProjectConfig::PATH_MIGRATIONS_HASH,
-            $info->migrationsHash,
-            'Update Craft migrations hash',
-        );
+        // A read-only project config gets the hash from the environment it was exported from
+        if (! $this->projectConfig->readOnly) {
+            $this->projectConfig->set(
+                ProjectConfig::PATH_MIGRATIONS_HASH,
+                $info->migrationsHash,
+                'Update Craft migrations hash',
+            );
+        }
 
         $this->isCraftUpdatePending = null;
 

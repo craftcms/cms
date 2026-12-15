@@ -85,6 +85,11 @@ class Plugins
     private bool $loadingPlugins = false;
 
     /**
+     * The plugin whose install migration is running, which isn’t loaded yet.
+     */
+    private ?PluginInterface $installingPlugin = null;
+
+    /**
      * @var ?PluginInterface[] All the enabled plugins, indexed by handles
      */
     private ?array $plugins = null;
@@ -192,6 +197,7 @@ class Plugins
             ->all();
 
         $anyVersionsChanged = false;
+        $changedMigrationsHashes = [];
 
         $plugins = [];
 
@@ -245,7 +251,11 @@ class Plugins
                         'dateUpdated' => Query::prepareDateForDb(now()),
                     ], fn ($value) => $value !== null));
 
-                $this->storedPluginInfo[$handle]['migrationsHash'] = $migrationsHash;
+                if ($hasMigrationsHashChanged) {
+                    $this->storedPluginInfo[$handle]['migrationsHash'] = $migrationsHash;
+                    $changedMigrationsHashes[$handle] = $migrationsHash;
+                }
+
                 $anyVersionsChanged = $anyVersionsChanged || $hasVersionChanged;
             }
 
@@ -281,7 +291,58 @@ class Plugins
         $this->loadingPlugins = false;
         $this->pluginsLoaded = true;
 
+        $this->recordMigrationsHashes($changedMigrationsHashes);
+
         event(new PluginsRegistered);
+    }
+
+    /**
+     * Records plugins’ migration hashes in the project config after their migration files changed without anything to
+     * migrate, such as when migrations were removed, so the project config stays compatible with the codebase.
+     *
+     * @param  array<string, string>  $hashes  Migration hashes, indexed by plugin handle
+     */
+    private function recordMigrationsHashes(array $hashes): void
+    {
+        if ($hashes === []) {
+            return;
+        }
+
+        $projectConfig = app(ProjectConfig::class);
+
+        // Don’t change a read-only project config, or write over YAML changes that haven’t been applied yet
+        if ($projectConfig->readOnly || $projectConfig->areChangesPending()) {
+            return;
+        }
+
+        foreach ($hashes as $handle => $hash) {
+            $projectConfig->set(
+                path: ProjectConfig::PATH_PLUGINS.".$handle.migrationsHash",
+                value: $hash,
+                message: "Update plugin migrations hash for “{$handle}”",
+            );
+        }
+    }
+
+    /**
+     * Returns the enabled plugin whose migrations are in the given directory, including a plugin whose install
+     * migration is running.
+     */
+    public function getPluginByMigrationsPath(string $path): ?PluginInterface
+    {
+        $path = realpath($path);
+
+        if ($path === false) {
+            return null;
+        }
+
+        foreach ([...$this->getAllPlugins(), $this->installingPlugin] as $plugin) {
+            if ($plugin !== null && realpath($plugin->getMigrationsPath()) === $path) {
+                return $plugin;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -561,7 +622,13 @@ class Plugins
                     'uid' => Str::uuid(),
                 ]);
 
-                $plugin->install();
+                $this->installingPlugin = $plugin;
+
+                try {
+                    $plugin->install();
+                } finally {
+                    $this->installingPlugin = null;
+                }
 
                 DB::commitSchemaChanges();
             } catch (Throwable $e) {
@@ -582,12 +649,14 @@ class Plugins
             // Add the plugin to the project config
             $projectConfig->set(
                 path: $configKey,
-                value: [
+                value: array_filter([
                     'edition' => $edition,
                     'enabled' => true,
                     'schemaVersion' => $plugin->schemaVersion,
                     'migrationsHash' => $plugin->getMigrator()->getMigrationsHash(),
-                ],
+                    // Recorded by the plugin’s install migration
+                    'configMigrations' => $projectConfig->get("$configKey.configMigrations"),
+                ], fn ($value) => $value !== null),
                 message: "Install plugin “{$handle}”",
             );
 
