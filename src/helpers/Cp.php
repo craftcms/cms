@@ -3292,7 +3292,7 @@ JS;
         if ($element instanceof BaseField) {
             $attributes = ArrayHelper::merge($attributes, [
                 'data' => [
-                    'keywords' => $forLibrary ? implode(' ', array_map('mb_strtolower', $element->keywords())) : false,
+                    'keywords' => $forLibrary ? implode(' ', array_map(mb_strtolower(...), $element->keywords())) : false,
                 ],
             ]);
         }

@@ -193,16 +193,16 @@ class CustomFieldSchema
         $existing = $owner?->id
             ? Entry::find()->fieldId($field->id)->owner($owner)->drafts(null)->status(null)->indexBy('id')->all()
             : [];
-        $existingIds = array_map('strval', array_keys($existing));
+        $existingIds = array_map(strval(...), array_keys($existing));
 
         // Existing entries can be given by UID, so resolve those to IDs to check them the same way.
-        $idsByUid = array_map('strval', array_flip(array_map(static fn(Entry $entry): string => $entry->uid, $existing)));
+        $idsByUid = array_map(strval(...), array_flip(array_map(static fn(Entry $entry): string => $entry->uid, $existing)));
         $resolve = static fn(string $key): string => $idsByUid[StringHelper::removeLeft($key, 'uid:')] ?? $key;
 
         $delete = array_map(static fn($id): string => $resolve((string) $id), (array) Arr::pull($value, 'delete'));
         $entries = is_array($value['entries'] ?? null) ? $value['entries'] : [];
         $entries = array_combine(array_map(static fn($key): string => $resolve((string) $key), array_keys($entries)), $entries);
-        $keys = array_map('strval', array_keys($entries));
+        $keys = array_map(strval(...), array_keys($entries));
         $sortOrder = isset($value['sortOrder']) ? array_map(static fn($id): string => $resolve((string) $id), (array) $value['sortOrder']) : null;
         $newIds = array_values(array_diff($keys, $existingIds));
 

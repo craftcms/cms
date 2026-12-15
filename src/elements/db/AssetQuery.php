@@ -1185,7 +1185,7 @@ class AssetQuery extends ElementQuery
      */
     private function _sizeCondition(mixed $value): ?array
     {
-        if (!is_array($value) || empty(array_filter($value, 'is_array'))) {
+        if (!is_array($value) || empty(array_filter($value, is_array(...)))) {
             return Db::parseNumericParam('assets.size', $value, '=', Schema::TYPE_BIGINT);
         }
 

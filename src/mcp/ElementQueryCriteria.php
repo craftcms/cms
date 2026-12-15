@@ -180,7 +180,7 @@ class ElementQueryCriteria
         }
 
         // Eager-loading handles can't contain SQL, but nested criteria could
-        if (is_array($with) && array_is_list($with) && array_filter($with, 'is_string') === $with) {
+        if (is_array($with) && array_is_list($with) && array_filter($with, is_string(...)) === $with) {
             $criteria['with'] = $with;
         }
 

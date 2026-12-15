@@ -3396,7 +3396,7 @@ class Elements extends Component
             return [];
         }
 
-        return call_user_func_array('array_merge', $this->_placeholderElements);
+        return array_merge(...$this->_placeholderElements);
     }
 
     /**
@@ -3821,7 +3821,7 @@ class Elements extends Component
                     if (!empty($map['map']) && $plan->nested !== []) {
                         $this->_eagerLoadElementsInternal(
                             $map['elementType'],
-                            array_map('array_values', $targetElements),
+                            array_map(array_values(...), $targetElements),
                             $plan->nested,
                         );
                     }
