@@ -18,6 +18,7 @@ use CraftCms\Cms\Image\Events\TransformSaving;
 use CraftCms\Cms\Image\Models\ImageTransform as ImageTransformModel;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
@@ -117,7 +118,9 @@ class ImageTransforms
             $transformModel->name = $data['name'];
             $transformModel->handle = $data['handle'];
             $storedCustomParameters = $transformModel->getAttribute('parameters');
-            $customParametersChanged = (is_array($storedCustomParameters) ? $storedCustomParameters : []) !== $customParameters;
+            // MySQL and PostgreSQL don't preserve the key order of JSON objects
+            $customParametersChanged = ProjectConfigHelper::cleanupConfig(is_array($storedCustomParameters) ? $storedCustomParameters : [])
+                !== ProjectConfigHelper::cleanupConfig($customParameters);
 
             $dimensionsChanged = $transformModel->width !== $parameters['width'] || $transformModel->height !== $parameters['height'];
             $modeChanged = $transformModel->mode !== $parameters['mode'] || $transformModel->position !== $parameters['position'];

@@ -83,6 +83,8 @@
 - Fixed a bug where saving an element as a new one didn’t report the new draft’s creator. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where the Yii2 adapter logged a deprecation warning for the `cpTrigger` config setting on every request. ([#21733](https://github.com/craftcms/cms/pull/21733))
 - Fixed a bug where volume names with `&`, `<`, `>`, or quotes were shown HTML-encoded in the Assets index’s folder breadcrumbs and upload notifications. ([#21159](https://github.com/craftcms/cms/pull/21159))
+- Fixed a bug where applying the project config could invalidate pending and approved workflow runs on MySQL and PostgreSQL, even if their workflow hadn’t changed. ([#21741](https://github.com/craftcms/cms/issues/21741), [#21745](https://github.com/craftcms/cms/pull/21745))
+- Fixed a bug where applying the project config could regenerate image transforms with custom parameters on MySQL and PostgreSQL, even if the transforms hadn’t changed. ([#21745](https://github.com/craftcms/cms/pull/21745))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
