@@ -96,7 +96,7 @@ class Element extends ObjectType
             if ($localized instanceof ElementQueryInterface) {
                 $siteIds = array_values(array_diff($allowedSiteIds, [$source->siteId]));
                 // An empty siteId would fall back to the current site, so return nothing instead
-                return $siteIds ? $localized->siteId($siteIds)->all() : [];
+                return $siteIds !== [] ? $localized->siteId($siteIds)->all() : [];
             }
 
             $allowedSiteIds = array_flip($allowedSiteIds);
