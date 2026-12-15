@@ -403,7 +403,7 @@ class UsersControllerTest extends TestCase
             'active' => true,
         ]);
         self::assertTrue(Craft::$app->getElements()->saveElement($user), (string)json_encode($user->getErrors()));
-        if ($permissions) {
+        if ($permissions !== []) {
             Craft::$app->getUserPermissions()->saveUserPermissions($user->id, $permissions);
         }
         $this->users[] = $user;

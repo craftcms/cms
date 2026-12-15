@@ -221,7 +221,7 @@ class UserAdapter extends BaseElementAdapter
 
         // Admins have every permission, but their clients without full access don't get to change emails.
         // Only admins can change another admin’s email, even if they have administrateUsers permissions.
-        if (!$actor->admin && $actor->can('administrateUsers') && !($target instanceof User && $target->admin)) {
+        if (!$actor->admin && $actor->can('administrateUsers') && (!$target instanceof User || !$target->admin)) {
             $allowed[] = 'email';
         }
 
