@@ -659,33 +659,7 @@ class ElementQueryConditionBuilder extends Component
                         $gqlFragmentEntity = $parentField->getGqlFragmentEntityByName($subNode->typeCondition->name->value);
                         $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity);
 
-                        // Correct the handles and, maybe, aliases.
-                        foreach ($plan->nested as $i => $nestedPlan) {
-                            if ($this->_isAdditionalEagerLoadableNode((string)$nestedPlan->handle, $parentField)) {
-                                $layoutField = $gqlFragmentEntity instanceof FieldLayoutProviderInterface
-                                    ? $gqlFragmentEntity->getFieldLayout()->getFieldByHandle((string)$nestedPlan->handle)
-                                    : null;
-
-                                // Element attributes such as `drafts` aren't custom fields, so they don't take the prefix
-                                if (!$layoutField) {
-                                    continue;
-                                }
-
-                                // Fields whose handle is overridden to match one aren't eager-loaded
-                                $globalField = $this->_eagerLoadableFieldsByContext[$gqlFragmentEntity->getFieldContext()][$nestedPlan->handle] ?? null;
-                                if ($layoutField->id !== $globalField?->id) {
-                                    unset($plan->nested[$i]);
-                                    continue;
-                                }
-                            }
-
-                            $newHandle = StringHelper::removeLeft($gqlFragmentEntity->getEagerLoadingPrefix() . ':' . $nestedPlan->handle, ':');
-                            if ($nestedPlan->handle === $nestedPlan->alias) {
-                                $nestedPlan->alias = $newHandle;
-                            }
-                            $nestedPlan->handle = $newHandle;
-                        }
-                        $plan->nested = array_values($plan->nested);
+                        $plan->nested = $this->_prefixFragmentPlans($plan->nested, $gqlFragmentEntity, $parentField);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
                         $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity);
@@ -695,6 +669,9 @@ class ElementQueryConditionBuilder extends Component
                     // Root-level entry type fragments (`... on news_Entry`) provide their entry type's field layout
                     $typeFragmentEntity = $this->_entryTypeByGqlTypeName($subNode->typeCondition->name->value ?? null);
                     $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity);
+                    if ($typeFragmentEntity) {
+                        $plan->nested = $this->_prefixFragmentPlans($plan->nested, $typeFragmentEntity, $parentField);
+                    }
                 }
             }
 
@@ -745,6 +722,43 @@ class ElementQueryConditionBuilder extends Component
     public function canNodeBeAliased(string $nodeName, $parentField = null): bool
     {
         return !$this->_isAdditionalEagerLoadableNode($nodeName, $parentField) || $this->_canSpecialFieldBeAliased($nodeName);
+    }
+
+    /**
+     * Prefixes the custom field plans built within a fragment with the fragment entity's eager-loading prefix.
+     *
+     * Element attributes such as `drafts` don't take the prefix. Plans for attributes that the entity's field layout
+     * overrides with a field that can't be eager-loaded are dropped.
+     *
+     * @param EagerLoadPlan[] $plans
+     * @return EagerLoadPlan[]
+     */
+    private function _prefixFragmentPlans(array $plans, GqlInlineFragmentInterface $fragmentEntity, ?FieldInterface $parentField): array
+    {
+        foreach ($plans as $i => $plan) {
+            if ($this->_isAdditionalEagerLoadableNode((string)$plan->handle, $parentField)) {
+                $layoutField = $fragmentEntity instanceof FieldLayoutProviderInterface
+                    ? $fragmentEntity->getFieldLayout()->getFieldByHandle((string)$plan->handle)
+                    : null;
+
+                if (!$layoutField) {
+                    continue;
+                }
+
+                if (!$layoutField instanceof EagerLoadingFieldInterface) {
+                    unset($plans[$i]);
+                    continue;
+                }
+            }
+
+            $newHandle = StringHelper::removeLeft($fragmentEntity->getEagerLoadingPrefix() . ':' . $plan->handle, ':');
+            if ($plan->handle === $plan->alias) {
+                $plan->alias = $newHandle;
+            }
+            $plan->handle = $newHandle;
+        }
+
+        return array_values($plans);
     }
 
     /**
