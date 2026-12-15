@@ -206,6 +206,17 @@ it('reports a database that ran newer Craft migrations than the codebase has as 
     'older migration' => ['2023_06_17_070415_entrify_matrix_blocks', true],
 ]);
 
+it('won’t run migrations for a database that ran newer migrations than the codebase has', function () {
+    unrunNewestCraftMigration();
+    Info::fetch()->update(['newestMigration' => '2099_01_01_000000_from_the_future']);
+    $staleHash = Info::fetch()->migrationsHash;
+
+    expect(fn () => $this->updates->runMigrations(['craft']))->toThrow(RuntimeException::class, 'does not support backtracking')
+        ->and(Info::fetch()->migrationsHash)->toBe($staleHash)
+        ->and(Info::fetch()->newestMigration)->toBe('2099_01_01_000000_from_the_future')
+        ->and($this->updates->isCraftUpdatePending())->toBeTrue();
+});
+
 it('reports a new Craft version to the Craft API once, after the response', function () {
     Info::fetch()->update(['version' => '5.0.0']);
 

@@ -191,6 +191,28 @@ it('runs plugin migrations and records plugin migration hashes once Craft’s mi
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.b-second.migrationsHash'))->toBe($hashes['b-second']);
 });
 
+it('records a plugin update without changing a read-only project config', function () {
+    $plugins = app(Plugins::class);
+
+    configureLifecyclePlugins($plugins, [
+        'a-first' => [FirstLifecycleTestPlugin::class, true],
+    ]);
+
+    $plugins->loadPlugins();
+    $plugin = $plugins->getPlugin('a-first');
+    $staleHash = sha1('older migrations');
+    DB::table(Table::PLUGINS)->where('handle', 'a-first')->update(['migrationsHash' => $staleHash]);
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->set(ProjectConfig::PATH_PLUGINS.'.a-first.migrationsHash', $staleHash);
+    $projectConfig->readOnly = true;
+
+    $plugins->updatePluginVersionInfo($plugin);
+
+    expect(DB::table(Table::PLUGINS)->where('handle', 'a-first')->value('migrationsHash'))
+        ->toBe($plugin->getMigrator()->getMigrationsHash())
+        ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.a-first.migrationsHash'))->toBe($staleHash);
+});
+
 it('records a plugin’s migrations hash after its migration files change without anything to migrate', function () {
     $plugins = app(Plugins::class);
 

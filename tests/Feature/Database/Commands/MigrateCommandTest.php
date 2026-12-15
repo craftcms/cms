@@ -365,8 +365,13 @@ it('records Craft’s migrations hash when its migration files changed without a
         ->and(ProjectConfigFacade::get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($hash);
 });
 
-it('leaves the migration info of a database that ran newer migrations than the codebase has', function () {
-    // Like after downgrading Craft, when every migration the older codebase has already ran
+it('won’t migrate a database that ran newer migrations than the codebase has', function (bool $unrunMigration) {
+    // Like after downgrading Craft, when the older codebase can also have a migration from a parallel branch
+    $migrator = app(Migrator::class)->track('craft');
+    $migration = $migrator->getNewestMigration();
+    if ($unrunMigration) {
+        DB::table(Table::MIGRATIONS)->where('track', 'craft')->where('migration', $migration)->delete();
+    }
     $staleHash = sha1('newer migrations');
     Info::fetch()->update([
         'migrationsHash' => $staleHash,
@@ -374,16 +379,20 @@ it('leaves the migration info of a database that ran newer migrations than the c
     ]);
     app()->forgetInstance(Updates::class);
 
-    artisan('craft:migrate:all', [
+    expect(fn () => artisan('craft:migrate:all', [
         '--force' => true,
         '--no-backup' => true,
         '--noContent' => true,
-    ])->assertSuccessful();
+    ])->run())->toThrow(RuntimeException::class, 'does not support backtracking');
 
     expect(Info::fetch()->migrationsHash)->toBe($staleHash)
         ->and(Info::fetch()->newestMigration)->toBe('2099_01_01_000000_from_the_future')
-        ->and(app(Updates::class)->isCraftDatabaseCompatible())->toBeFalse();
-});
+        ->and(array_map($migrator->getMigrationName(...), $migrator->getPendingMigrations()))
+        ->toBe($unrunMigration ? [$migration] : []);
+})->with([
+    'nothing to migrate' => [false],
+    'an unrun migration' => [true],
+]);
 
 it('writes out the project config YAML before migrating if it does not exist', function () {
     $projectConfig = app(ProjectConfig::class);

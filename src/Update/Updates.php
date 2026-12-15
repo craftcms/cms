@@ -22,7 +22,10 @@ use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 use Throwable;
+
+use function CraftCms\Cms\t;
 
 /**
  * @internal
@@ -182,6 +185,13 @@ class Updates
         // Make sure content is last
         if (Arr::pull($handles, 'content') !== null) {
             $handles[] = 'content';
+        }
+
+        // Running the older codebase’s migrations would record its migration info, making the database look compatible
+        if (! $this->isCraftDatabaseCompatible()) {
+            throw new RuntimeException(t('Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.', [
+                'version' => Info::fetch()->version,
+            ]));
         }
 
         DB::beginTransaction();

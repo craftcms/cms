@@ -14,6 +14,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Plugin\Contracts\PluginInterface;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Shared\Models\Info;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Update\Updates;
 use Illuminate\Console\Command;
@@ -30,6 +31,7 @@ use Override;
 use RuntimeException;
 use Throwable;
 
+use function CraftCms\Cms\t;
 use function Laravel\Prompts\confirm;
 
 /**
@@ -171,6 +173,13 @@ class MigrateCommand extends Command implements Isolatable
     {
         $this->prepareDatabase();
 
+        // Running the older codebase’s migrations would record its migration info, making the database look compatible
+        if (! $this->updates->isCraftDatabaseCompatible()) {
+            throw new RuntimeException(t('Craft CMS does not support backtracking to this version. Please update to Craft CMS {version} or later.', [
+                'version' => Info::fetch()->version,
+            ]));
+        }
+
         $migrationsByTrack = [];
         $plugins = [];
 
@@ -187,14 +196,12 @@ class MigrateCommand extends Command implements Isolatable
             },
         );
 
-        // Craft’s migration files can change with nothing to migrate, such as when ones that already ran are removed.
-        // A database that ran newer migrations than the codebase has keeps its info, so it stays incompatible.
+        // Craft’s migration files can change with nothing to migrate, such as when ones that already ran are removed
         if (
             ! isset($migrationsByTrack['craft']) &&
             in_array($this->option('track'), [null, 'craft'], true) &&
             ! $this->option('pretend') &&
-            $this->updates->hasCraftVersionChanged() &&
-            $this->updates->isCraftDatabaseCompatible()
+            $this->updates->hasCraftVersionChanged()
         ) {
             $this->updates->updateCraftVersionInfo();
         }

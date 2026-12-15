@@ -1021,17 +1021,21 @@ class Plugins
         }
 
         $projectConfig = app(ProjectConfig::class);
-        $path = ProjectConfig::PATH_PLUGINS.".$plugin->handle";
-        $projectConfig->set(
-            path: "$path.schemaVersion",
-            value: $plugin->schemaVersion,
-            message: "Update plugin schema version for “{$plugin->handle}”",
-        );
-        $projectConfig->set(
-            path: "$path.migrationsHash",
-            value: $migrationsHash,
-            message: "Update plugin migrations hash for “{$plugin->handle}”",
-        );
+
+        // A read-only project config gets these from the environment it was exported from
+        if (! $projectConfig->readOnly) {
+            $path = ProjectConfig::PATH_PLUGINS.".$plugin->handle";
+            $projectConfig->set(
+                path: "$path.schemaVersion",
+                value: $plugin->schemaVersion,
+                message: "Update plugin schema version for “{$plugin->handle}”",
+            );
+            $projectConfig->set(
+                path: "$path.migrationsHash",
+                value: $migrationsHash,
+                message: "Update plugin migrations hash for “{$plugin->handle}”",
+            );
+        }
 
         // Clear the license info cache, and report the new version to the Craft API
         $this->cache->forget(License::CACHE_KEY_LICENSE_INFO);
