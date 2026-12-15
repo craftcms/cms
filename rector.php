@@ -33,8 +33,14 @@ use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEqualsToSameRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
+use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
-use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnNullableTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictFluentReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictStringReturnsRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
 
@@ -149,18 +155,45 @@ return RectorConfig::configure()
             __DIR__ . '/src/test/console/CommandTest.php',
             __DIR__ . '/src/test/mockclasses/ToString.php',
         ],
+
+        // return types on public and protected methods would break plugin classes that override them without one
+        AddVoidReturnTypeWhereNoReturnRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictNewArrayRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        StringReturnTypeFromStrictStringReturnsRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictFluentReturnRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnNullableTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnUnionTypeRector::class => [
+            __DIR__ . '/lib',
+            __DIR__ . '/src',
+        ],
+        ReturnTypeFromStrictNativeCallRector::class => [
+            __DIR__ . '/src/console/controllers/HelpController.php',
+        ],
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
     ->withPhpSets(php80: true)
-    ->withTypeCoverageLevel(6)
-    ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
+    ->withPreparedSets(deadCode: true, typeDeclarations: true, phpunitCodeQuality: true)
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
         AddParamArrayDocblockFromDimFetchAccessRector::class,
         ClassOnObjectRector::class,
         ArrayToFirstClassCallableRector::class,
-        ClosureReturnTypeRector::class,
         ExplicitNullableParamTypeRector::class,
         MergePhpstanDocTagIntoNativeRector::class,
         ReadOnlyClassRector::class,
