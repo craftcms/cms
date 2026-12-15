@@ -132,7 +132,7 @@ function mountNode(
           createLabel: null,
           createUrl: null,
           createMenuItems: null,
-          createActionInPageHeader: false,
+          createActionPosition: 'toolbar',
           reorderUrl: null,
           reorderSuccessMessage: null,
           reorderFailMessage: null,
@@ -261,9 +261,9 @@ it('renders HTML icon descriptions and hides only their column header text', asy
     .toBeInTheDocument();
 });
 
-it.each([false, true])(
-  'offers creation in the empty state with page-header placement %s',
-  async (createActionInPageHeader) => {
+it.each(['toolbar', 'header'] as const)(
+  'offers creation in the empty state with the create action in the %s',
+  async (createActionPosition) => {
     const host = mountNode({
       columns: [
         'Name',
@@ -277,7 +277,7 @@ it.each([false, true])(
       emptyMessage: 'No image transforms exist yet.',
       createLabel: 'New image transform',
       createUrl: '/settings/assets/transforms/new',
-      createActionInPageHeader,
+      createActionPosition,
     });
     host.style.width = '320px';
     await nextTick();
@@ -315,7 +315,7 @@ it('puts the create button below the table instead of in its toolbar', async () 
     rows: [{id: 1, name: 'Headless front end'}],
     createLabel: 'New schema',
     createUrl: '/settings/graphql/schemas/new',
-    createActionBelowTable: true,
+    createActionPosition: 'end',
   });
   await nextTick();
 
