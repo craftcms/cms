@@ -287,6 +287,31 @@ it('preserves user identity during uniqueness validation and enforces restricted
         ->and($other->fresh()->admin)->toBeFalse();
 });
 
+it('only lets admins change another admin’s email', function (string $tool, bool $editorIsAdmin, bool $targetIsAdmin, bool $expectAllowed): void {
+    $editor = User::factory()->withPermissions(['accessCp', 'viewUsers', 'editUsers', 'administrateUsers'])
+        ->create(['admin' => $editorIsAdmin]);
+    $target = User::factory()->create(['admin' => $targetIsAdmin]);
+    $originalEmail = $target->email;
+
+    $response = ($this->callLifecycle)($tool, ['type' => 'users',
+        'id' => $target->id, 'attributes' => ['email' => 'changed@example.test'],
+    ], $editor)->assertOk()->assertJsonPath('result.isError', ! $expectAllowed);
+
+    if (! $expectAllowed) {
+        $response->assertJsonPath('result.content.0.text', 'You are not authorized to set restricted user attributes: email.');
+    }
+
+    $changed = $tool === 'elements_update' && $expectAllowed;
+    expect($target->fresh()->email)->toBe($changed ? 'changed@example.test' : $originalEmail);
+})->with([
+    'update: non-admin editing a non-admin' => ['elements_update', false, false, true],
+    'update: non-admin editing an admin' => ['elements_update', false, true, false],
+    'update: admin editing an admin' => ['elements_update', true, true, true],
+    'validate: non-admin editing a non-admin' => ['elements_validate', false, false, true],
+    'validate: non-admin editing an admin' => ['elements_validate', false, true, false],
+    'validate: admin editing an admin' => ['elements_validate', true, true, true],
+]);
+
 it('rejects attributes outside the update schema before validating an element', function (): void {
     ($this->callLifecycle)('elements_validate', ['type' => 'entries',
         'id' => $this->entry['id'], 'attributes' => ['sectionId' => $this->section->id, 'id' => 999999],
