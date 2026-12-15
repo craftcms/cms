@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql\Handlers;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Gql\Resolvers\Elements\Asset as AssetResolver;
 use Override;
 
 /**
@@ -21,5 +22,11 @@ class RelatedAssets extends RelationArgumentHandler
         $argumentValue = parent::handleArgument($argumentValue);
 
         return $this->getIds(Asset::class, $argumentValue);
+    }
+
+    #[Override]
+    protected function elementResolverClass(): ?string
+    {
+        return AssetResolver::class;
     }
 }
