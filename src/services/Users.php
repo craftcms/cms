@@ -1358,7 +1358,7 @@ class Users extends Component
             }
         }
 
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             // Nothing to do here
             return true;
         }
@@ -1382,14 +1382,14 @@ class Users extends Component
         }
 
         // Make sure the event hasn't left us with nothing to do
-        if (empty($removedGroupIds) && empty($newGroupIds)) {
+        if ($removedGroupIds === [] && $newGroupIds === []) {
             return true;
         }
 
         $transaction = $db->beginTransaction();
         try {
             // Add the new groups
-            if (!empty($newGroupIds)) {
+            if ($newGroupIds !== []) {
                 $values = [];
                 foreach ($newGroupIds as $groupId) {
                     $values[] = [$groupId, $userId];
@@ -1397,7 +1397,7 @@ class Users extends Component
                 Db::batchInsert(Table::USERGROUPS_USERS, ['groupId', 'userId'], $values, $db);
             }
 
-            if (!empty($removedGroupIds)) {
+            if ($removedGroupIds !== []) {
                 Db::delete(Table::USERGROUPS_USERS, [
                     'userId' => $userId,
                     'groupId' => $removedGroupIds,
@@ -1467,7 +1467,7 @@ class Users extends Component
     {
         $groups = $this->getDefaultUserGroups($user);
 
-        if (empty($groups)) {
+        if ($groups === []) {
             return false;
         }
 

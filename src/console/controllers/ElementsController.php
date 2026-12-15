@@ -136,7 +136,7 @@ class ElementsController extends Controller
                     ->site('*')
                     ->unique()
                     ->ids();
-                if (!empty($singleEntryIds)) {
+                if ($singleEntryIds !== []) {
                     $query->andWhere(['not', ['id' => $singleEntryIds]]);
                 }
             }

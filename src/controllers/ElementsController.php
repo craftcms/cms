@@ -1247,7 +1247,7 @@ JS, [
                 }
             }
 
-            if (!empty($errorsList)) {
+            if ($errorsList !== []) {
                 $heading = Craft::t('app', 'Found {num, number} {num, plural, =1{error} other{errors}}', [
                     'num' => count($errorsList),
                 ]);
@@ -1312,7 +1312,7 @@ JS, [
             return [];
         }
 
-        $hideViewAction = !empty($previewTargets) && !$this->_isSlideout();
+        $hideViewAction = $previewTargets !== [] && !$this->_isSlideout();
 
         return array_filter(
             $element->getActionMenuItems(),

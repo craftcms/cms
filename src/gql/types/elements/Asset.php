@@ -41,7 +41,7 @@ class Asset extends Element
         /** @var AssetElement $source */
         $fieldName = $resolveInfo->fieldName;
 
-        if (!empty($arguments) && in_array($fieldName, ['url', 'width', 'height'], true)) {
+        if ($arguments !== [] && in_array($fieldName, ['url', 'width', 'height'], true)) {
             $transform = Gql::prepareTransformArguments($arguments);
 
             switch ($fieldName) {

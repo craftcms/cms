@@ -133,7 +133,7 @@ class Categories extends BaseRelationField
 
                     $finalIds = array_map(fn(Category $category): ?int => $category->id, $categories);
                     $query->where(['elements.id' => $finalIds]);
-                    if (!empty($finalIds)) {
+                    if ($finalIds !== []) {
                         $query->orderBy([new FixedOrderExpression('elements.id', $finalIds, Craft::$app->getDb())]);
                     }
                 },

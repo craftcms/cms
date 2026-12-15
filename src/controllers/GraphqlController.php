@@ -184,7 +184,7 @@ class GraphqlController extends Controller
                 }
             }
 
-            if (empty($queries)) {
+            if ($queries === []) {
                 $singleQuery = true;
                 $queries[] = [null, null, null];
             }
@@ -546,7 +546,7 @@ class GraphqlController extends Controller
             }
         }
 
-        if ($token->id && !$token->schemaId && !empty($schemaOptions)) {
+        if ($token->id && !$token->schemaId && $schemaOptions !== []) {
             // Add a blank option to the top so it's clear no schema is currently selected
             array_unshift($schemaOptions, [
                 'label' => '',

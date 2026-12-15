@@ -366,7 +366,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
             fn(?string $valueSql): bool => $valueSql !== null,
         );
 
-        if (empty($valuesSql)) {
+        if ($valuesSql === []) {
             return null;
         }
 

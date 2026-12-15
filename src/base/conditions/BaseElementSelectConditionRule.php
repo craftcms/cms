@@ -154,7 +154,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     public function getElementId(bool $parse = true): int|string|null
     {
         $elementIds = $this->getElementIds($parse);
-        return (is_array($elementIds) && !empty($elementIds)) ? $elementIds[0] : null;
+        return (is_array($elementIds) && $elementIds !== []) ? $elementIds[0] : null;
     }
 
     /**

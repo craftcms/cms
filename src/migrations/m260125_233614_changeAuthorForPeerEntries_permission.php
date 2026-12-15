@@ -36,7 +36,7 @@ class m260125_233614_changeAuthorForPeerEntries_permission extends Migration
 
             $userIds = array_unique($userIds);
 
-            if (!empty($userIds)) {
+            if ($userIds !== []) {
                 $insert = [];
 
                 // delete the permission + user/group assignments if it already exists for some reason

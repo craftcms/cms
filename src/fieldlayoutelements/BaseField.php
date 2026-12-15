@@ -452,7 +452,7 @@ abstract class BaseField extends FieldLayoutElement
                         ],
                     ],
                 ],
-                !empty($actionMenuItems) ? ['type' => 'hr'] : null,
+                $actionMenuItems !== [] ? ['type' => 'hr'] : null,
                 ...$actionMenuItems,
             ]);
         }

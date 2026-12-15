@@ -294,7 +294,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
             ],
         ];
 
-        if (!empty($singleSectionIds)) {
+        if ($singleSectionIds !== []) {
             $sources[] = [
                 'key' => 'singles',
                 'label' => Craft::t('app', 'Singles'),
@@ -2815,7 +2815,7 @@ JS;
         $authorIds = $this->getAuthorIds();
 
         return (
-            empty($authorIds) ||
+            $authorIds === [] ||
             in_array($user->id, $authorIds) ||
             $user->can("changeAuthorForPeerEntries:$section->uid")
         );
@@ -3413,7 +3413,7 @@ JS;
 
         // Content is keyed by layout element UID, so carried-over values need to be saved under their new UIDs
         // (https://github.com/craftcms/cms/issues/19737)
-        if (!empty($carriedOverFields)) {
+        if ($carriedOverFields !== []) {
             $this->setDirtyFields($carriedOverFields);
         }
     }

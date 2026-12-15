@@ -896,7 +896,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     ) {
                         $authorIdOperator = 'not exists';
                         array_shift($authorIdCheck);
-                        if (empty($authorIdCheck)) {
+                        if ($authorIdCheck === []) {
                             continue;
                         }
                     } else {
@@ -932,7 +932,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     ) {
                         $groupIdOperator = 'not exists';
                         array_shift($groupIdCheck);
-                        if (empty($groupIdCheck)) {
+                        if ($groupIdCheck === []) {
                             continue;
                         }
                     } else {
@@ -1087,7 +1087,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         }
 
-        if (!empty($fullyAuthorizedSectionIds)) {
+        if ($fullyAuthorizedSectionIds !== []) {
             if (count($fullyAuthorizedSectionIds) === count($sections)) {
                 // They have access to everything
                 if (!$value) {
@@ -1099,7 +1099,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $sectionConditions[] = ['entries.sectionId' => $fullyAuthorizedSectionIds];
         }
 
-        if (empty($sectionConditions)) {
+        if ($sectionConditions === []) {
             // They don't have access to anything
             if ($value) {
                 throw new QueryAbortedException();
@@ -1198,7 +1198,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
         foreach ($refs as $ref) {
             $parts = array_filter(explode('/', $ref));
 
-            if (!empty($parts)) {
+            if ($parts !== []) {
                 if (count($parts) == 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {

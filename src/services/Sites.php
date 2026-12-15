@@ -1006,7 +1006,7 @@ class Sites extends Component
         }
 
         // Did we find any?
-        if (!empty($soloSectionIds)) {
+        if ($soloSectionIds !== []) {
             // Should we enable those for a different site?
             if ($transferContentTo !== null) {
                 $transferContentToSite = $this->getSiteById($transferContentTo);
@@ -1384,7 +1384,7 @@ class Sites extends Component
                 }
             }
 
-            if (!empty($nonLocalizedElementTypes)) {
+            if ($nonLocalizedElementTypes !== []) {
                 // To be sure we don't hit any unique constraint database errors, first make sure there are no rows for
                 // these elements that don't currently use the old primary site ID
                 $qb = $db->getQueryBuilder();

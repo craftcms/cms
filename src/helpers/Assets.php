@@ -270,7 +270,7 @@ class Assets
             $relativePath = substr($sourceFolder->path, $sourcePrefixLength);
 
             // If we have a target tree map, try to see if we should just point to an existing folder.
-            if (!empty($targetTreeMap) && isset($targetTreeMap[$relativePath])) {
+            if ($targetTreeMap !== [] && isset($targetTreeMap[$relativePath])) {
                 $folderIdChanges[$sourceFolder->id] = $targetTreeMap[$relativePath];
             } else {
                 $folder = new VolumeFolder();

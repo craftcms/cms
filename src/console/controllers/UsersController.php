@@ -206,7 +206,7 @@ class UsersController extends Controller
 
         $user = new User($attributesFromArgs);
 
-        if (!empty($attributesFromArgs) && !$user->validate(array_keys($attributesFromArgs))) {
+        if ($attributesFromArgs !== [] && !$user->validate(array_keys($attributesFromArgs))) {
             $this->stderr('Invalid arguments:' . PHP_EOL . '    - ' . implode(PHP_EOL . '    - ', $user->getErrorSummary(true)) . PHP_EOL, Console::FG_RED);
             return ExitCode::USAGE;
         }

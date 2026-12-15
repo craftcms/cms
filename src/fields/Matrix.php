@@ -491,7 +491,7 @@ class Matrix extends Field implements
             $entryTypes = $event->entryTypes;
         }
 
-        if (empty($entryTypes)) {
+        if ($entryTypes === []) {
             throw new InvalidConfigException('At least one entry type is required.');
         }
 
@@ -907,7 +907,7 @@ class Matrix extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -1368,7 +1368,7 @@ JS,
                 }
             }
 
-            if (!empty($invalidEntryIds)) {
+            if ($invalidEntryIds !== []) {
                 // Just in case the entries weren't already cached
                 $value->setCachedResult($entries);
                 $element->addInvalidNestedElementIds($invalidEntryIds);
@@ -1479,7 +1479,7 @@ JS,
         $outgoingEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $outgoingField->getEntryTypes());
         $persistentEntryTypeIds = array_map(fn(EntryType $entryType): ?int => $entryType->id, $this->getEntryTypes());
         $missingEntryTypeIds = array_diff($outgoingEntryTypeIds, $persistentEntryTypeIds);
-        if (!empty($missingEntryTypeIds)) {
+        if ($missingEntryTypeIds !== []) {
             $reason = "$this->name doesn’t have all of the entry types that $outgoingField->name does.";
             return false;
         }
@@ -1591,7 +1591,7 @@ JS,
                     }
                 }
 
-                if (!empty($resaveSiteIds)) {
+                if ($resaveSiteIds !== []) {
                     Queue::push(new ResaveElements([
                         'description' => Translation::prep('app', 'Resaving {name} entries', [
                             'name' => $this->name,

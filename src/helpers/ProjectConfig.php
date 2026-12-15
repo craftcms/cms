@@ -280,7 +280,7 @@ class ProjectConfig
             $value = self::_cleanupConfigValue($value);
 
             // Ignore empty arrays
-            if (!is_array($value) || !empty($value)) {
+            if (!is_array($value) || $value !== []) {
                 $cleanConfig[$key] = $value;
             }
         }
@@ -323,7 +323,7 @@ class ProjectConfig
                     }
                 }
 
-                if (!empty($cleanPackedArray)) {
+                if ($cleanPackedArray !== []) {
                     ksort($cleanPackedArray, SORT_NATURAL);
                     $value[ProjectConfigService::ASSOC_KEY] = $cleanPackedArray;
                 } else {
@@ -581,7 +581,7 @@ class ProjectConfig
                     if (self::splitConfigIntoComponentsInternal($configData, $splitConfig, $subpath)) {
                         $split = true;
                         // Store whatever's left in the same folder
-                        if (!empty($configData)) {
+                        if ($configData !== []) {
                             $splitConfig["$subpath/$key.yaml"] = $configData;
                         }
                         unset($config[$key]);
@@ -599,7 +599,7 @@ class ProjectConfig
      */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 
@@ -808,7 +808,7 @@ class ProjectConfig
     {
         $segments = static::pathSegments($path);
         array_pop($segments);
-        if (empty($segments)) {
+        if ($segments === []) {
             return null;
         }
         $segments = array_map(fn(string $segment): string => str_replace('.', '\.', $segment), $segments);

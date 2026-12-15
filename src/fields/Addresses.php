@@ -680,7 +680,7 @@ class Addresses extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -837,7 +837,7 @@ JS, [
                 }
             }
 
-            if (!empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setCachedResult($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);

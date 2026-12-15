@@ -864,7 +864,7 @@ class AppController extends Controller
                         array_intersect_key($config['overrides'], array_flip(['name', 'handle', 'description'])),
                         fn($value): bool => is_string($value),
                     ) : [];
-                    if (!empty($overrides)) {
+                    if ($overrides !== []) {
                         $component = clone $component;
                         Craft::configure($component, $overrides);
                     }

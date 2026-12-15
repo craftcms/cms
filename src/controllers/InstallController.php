@@ -150,7 +150,7 @@ class InstallController extends Controller
             $errors['tablePrefix'][] = Craft::t('app', 'Prefix must be 5 or less characters long.');
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             // Test the connection
             /** @var Connection $db */
             $db = Craft::createObject(App::dbConfig($dbConfig));
@@ -170,7 +170,7 @@ class InstallController extends Controller
             }
         }
 
-        $validates = empty($errors);
+        $validates = $errors === [];
 
         return $validates ?
             $this->asSuccess() :

@@ -55,7 +55,7 @@ class Site extends ArgumentHandler
             }
 
             // If we're left with nothing, create values that will hopefully net 0 results.
-            if (empty($argumentValue)) {
+            if ($argumentValue === []) {
                 $argumentValue[] = $prop === 'id' ? 99999 : uniqid('site', true);
             }
         }

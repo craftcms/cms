@@ -32,7 +32,7 @@ class ClearCachesController extends Controller
     {
         $which = array_filter(func_get_args());
 
-        if (!empty($which)) {
+        if ($which !== []) {
             foreach ($which as $id) {
                 $this->run($id);
             }

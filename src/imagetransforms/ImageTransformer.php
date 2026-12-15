@@ -290,7 +290,7 @@ class ImageTransformer extends Component implements ImageTransformerInterface, E
         }
 
         // Delete any invalid indexes
-        if (!empty($invalidIndexIds)) {
+        if ($invalidIndexIds !== []) {
             Db::delete(Table::IMAGETRANSFORMINDEX, [
                 'id' => $invalidIndexIds,
             ], [], Craft::$app->getImageTransforms()->db);

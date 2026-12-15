@@ -309,7 +309,7 @@ class Application extends \yii\web\Application
                             LicenseKeyStatus::Astray->value,
                             'wrong_edition',
                         ]);
-                        if (!empty($licenseIssues)) {
+                        if ($licenseIssues !== []) {
                             $hash = App::licensingIssuesHash($licenseIssues);
                             if ($this->_showLicensingIssuesScreen($hash)) {
                                 return $this->runAction('app/licensing-issues', [

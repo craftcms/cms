@@ -160,7 +160,7 @@ MD) . "\n\n");
             }
         });
 
-        if (!empty($handleMap)) {
+        if ($handleMap !== []) {
             $this->stdout("\n");
             $this->stdout($this->markdownToAnsi(<<<MD
 **These fields will be renamed for existing $outgoingEntryType->name entries:**
@@ -176,7 +176,7 @@ MD));
             $this->stdout("\n");
         }
 
-        if (!empty($addFields)) {
+        if ($addFields !== []) {
             $this->do("Updating {$persistingEntryType->name}’s field layout", function() use (
                 $persistingEntryType,
                 &$handleMap,

@@ -1673,7 +1673,7 @@ class Request extends \yii\web\Request
 
         $sites = $this->sites->getAllSites(false);
 
-        if (empty($sites)) {
+        if ($sites === []) {
             throw new SiteNotFoundException('No sites exist');
         }
 
@@ -1952,7 +1952,7 @@ class Request extends \yii\web\Request
      */
     private function _trustsHeader(?string $ip, string $header): bool
     {
-        if ($ip === null || empty($this->trustedHosts)) {
+        if ($ip === null || $this->trustedHosts === []) {
             return false;
         }
 
