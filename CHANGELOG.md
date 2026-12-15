@@ -106,6 +106,8 @@
 - Fixed a bug where `isset()` and `is defined` checks on `craft\db\Query` offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))
 - Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
 - Fixed a bug where request context logs written by `craft\log\MonologTarget` included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
+- Fixed a bug where the web installer didn’t show errors for its Language field. ([#21762](https://github.com/craftcms/cms/pull/21762))
+- Fixed accessibility issues in the web installer’s required fields, validation errors, and step indicator. ([#21762](https://github.com/craftcms/cms/pull/21762))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
