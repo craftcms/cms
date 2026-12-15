@@ -271,7 +271,7 @@ class Range extends Field implements
         $formatted = Craft::$app->getFormatter()->asDecimal($value);
 
         if ($this->suffix) {
-            $formatted = $formatted . $this->suffix;
+            $formatted .= $this->suffix;
         }
 
         return $formatted;
