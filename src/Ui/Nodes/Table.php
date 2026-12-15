@@ -11,12 +11,12 @@ use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Ui\Contracts\Control;
 use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
 use DateTimeImmutable;
 use Illuminate\Support\Traits\Conditionable;
-use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -60,8 +60,7 @@ class Table implements Node
     /** @var list<array{label: string, url: string}>|null */
     private ?array $createMenuItems = null;
 
-    /** @var 'toolbar'|'header'|'end' */
-    private string $createActionPosition = 'toolbar';
+    private CreateActionPosition $createActionPosition = CreateActionPosition::Toolbar;
 
     private ?string $reorderUrl = null;
 
@@ -306,21 +305,11 @@ class Table implements Node
     }
 
     /**
-     * Sets where the {@see createAction()} or {@see createActionMenu()} button goes:
-     *
-     * - `toolbar`: in the table's toolbar and empty state (the default)
-     * - `header`: in the page header and the table's empty state
-     * - `end`: below the table, for a table that lists things added one at a time, like the rows of a settings list
-     *
-     * @param  'toolbar'|'header'|'end'  $position
+     * Sets where the {@see createAction()} or {@see createActionMenu()} button goes.
      */
-    public function createActionPosition(string $position): static
+    public function createActionPosition(CreateActionPosition|string $position): static
     {
-        if (! in_array($position, ['toolbar', 'header', 'end'], true)) {
-            throw new InvalidArgumentException("Invalid create action position: $position");
-        }
-
-        $this->createActionPosition = $position;
+        $this->createActionPosition = is_string($position) ? CreateActionPosition::from($position) : $position;
 
         return $this;
     }
@@ -329,13 +318,13 @@ class Table implements Node
      * Render the {@see createAction()} or {@see createActionMenu()} button in the page header
      * instead of the table's toolbar.
      *
-     * @deprecated in 6.0.0. Use `createActionPosition('header')` instead.
+     * @deprecated in 6.0.0. Use `createActionPosition(CreateActionPosition::Header)` instead.
      */
     public function createActionInPageHeader(bool $inPageHeader = true): static
     {
-        Deprecator::log(__METHOD__, '`Table::createActionInPageHeader()` is deprecated. Use `createActionPosition(\'header\')` instead.');
+        Deprecator::log(__METHOD__, '`Table::createActionInPageHeader()` is deprecated. Use `createActionPosition(CreateActionPosition::Header)` instead.');
 
-        return $this->createActionPosition($inPageHeader ? 'header' : 'toolbar');
+        return $this->createActionPosition($inPageHeader ? CreateActionPosition::Header : CreateActionPosition::Toolbar);
     }
 
     /**
@@ -607,7 +596,9 @@ class Table implements Node
             'createSlideout' => $this->createSlideout,
             'createSlideoutWidth' => $this->createSlideoutWidth,
             'createMenuItems' => $this->createMenuItems,
-            'createActionPosition' => $this->createActionPosition,
+            'createActionPosition' => $this->createActionPosition->value,
+            // Deprecated in 6.0.0. Read `createActionPosition` instead.
+            'createActionInPageHeader' => $this->createActionPosition === CreateActionPosition::Header,
             'reorderUrl' => $this->reorderUrl,
             'reorderSuccessMessage' => $this->reorderSuccessMessage,
             'reorderFailMessage' => $this->reorderFailMessage,

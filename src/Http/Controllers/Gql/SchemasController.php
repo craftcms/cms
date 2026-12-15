@@ -13,6 +13,7 @@ use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\User\Data\Permission;
@@ -70,7 +71,7 @@ readonly class SchemasController extends GqlController
                 ];
             }, $this->gql->getSchemas()))
             ->createAction(t('New schema'), route('craft.cp.graphql.schemas.create'))
-            ->createActionPosition('header')
+            ->createActionPosition(CreateActionPosition::Header)
             ->deletable()
             ->deletionBlockers('graphql-schema');
 

@@ -27,6 +27,7 @@ use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Group;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
@@ -107,7 +108,7 @@ readonly class SitesController
             ->emptyMessage(t('No sites exist yet.'))
             ->unless($this->readOnly, fn (Table $table) => $table
                 ->createAction(t('New site'), route('craft.cp.settings.sites.create', isset($group) ? ['groupId' => $group->id] : []))
-                ->createActionPosition('header')
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('site')
                 ->when(isset($group), fn (Table $table): Table => $table->reorderable(route('craft.cp.settings.sites.reorder'), t('New order saved.'))));
