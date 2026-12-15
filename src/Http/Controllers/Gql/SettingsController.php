@@ -236,22 +236,16 @@ readonly class SettingsController
         return Table::make('graphql-schemas')
             ->columns([
                 ['key' => 'name', 'label' => t('Name')],
-                ['key' => 'scope', 'label' => t('Scope')],
+                ['key' => 'permissions', 'label' => t('Permissions')],
             ])
             ->rows(array_map(function (GqlSchema $schema) use ($editable): array {
-                $scope = implode(', ', array_slice($schema->scope, 0, 2));
-
-                if (count($schema->scope) > 2) {
-                    $scope .= ' '.t('and {count} more', ['count' => count($schema->scope) - 2]);
-                }
-
                 return [
                     'id' => $schema->id,
                     'name' => [
                         'label' => $schema->name,
                         'url' => route('craft.cp.settings.graphql.schemas.edit', ['schemaId' => $schema->id]),
                     ],
-                    'scope' => $scope,
+                    'permissions' => $this->summarizeScope($schema->scope),
                     '_deletable' => $editable,
                     ...($editable ? [
                         '_deleteUrl' => route('craft.cp.settings.graphql.schemas.destroy', ['schemaId' => $schema->id]),
@@ -265,5 +259,29 @@ readonly class SettingsController
                 ->createActionBelowTable()
                 ->deletable()
                 ->deletionBlockers('graphql-schema'));
+    }
+
+    /**
+     * A short summary of what a schema's scope allows, such as “3 queries, 1 mutation”.
+     *
+     * @param  list<string>  $scope
+     */
+    private function summarizeScope(array $scope): string
+    {
+        $counts = collect($scope)
+            ->map(fn (string $permission) => match (true) {
+                str_starts_with($permission, 'directive:') => 'directives',
+                str_ends_with($permission, ':read') => 'queries',
+                default => 'mutations',
+            })
+            ->countBy();
+
+        $parts = array_filter([
+            $counts->has('queries') ? t('{num, number} {num, plural, =1{query} other{queries}}', ['num' => $counts['queries']]) : null,
+            $counts->has('mutations') ? t('{num, number} {num, plural, =1{mutation} other{mutations}}', ['num' => $counts['mutations']]) : null,
+            $counts->has('directives') ? t('{num, number} {num, plural, =1{directive} other{directives}}', ['num' => $counts['directives']]) : null,
+        ]);
+
+        return $parts === [] ? t('No permissions') : implode(', ', $parts);
     }
 }

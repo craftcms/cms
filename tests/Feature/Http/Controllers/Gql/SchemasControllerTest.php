@@ -100,7 +100,11 @@ it('renders the schemas table, and the create and edit screens', function () {
     ]);
     $expandedSchema = createSchemaForSchemasControllerTest([
         'name' => 'Expanded scope',
-        'scope' => ['entries:read', 'assets:read', 'users:read', 'directive:parseRefs'],
+        'scope' => ['entries:read', 'assets:read', 'users:read', 'entries:save', 'directive:parseRefs'],
+    ]);
+    $emptySchema = createSchemaForSchemasControllerTest([
+        'name' => 'Empty scope',
+        'scope' => [],
     ]);
 
     $response = get(action([GqlSettingsController::class, 'index']))
@@ -112,11 +116,12 @@ it('renders the schemas table, and the create and edit screens', function () {
     expect($table['props']['createUrl'])->toBe(action([SchemasController::class, 'create']))
         ->and($rows[$schema->id])->toMatchArray([
             'name' => ['label' => 'Short scope', 'url' => action([SchemasController::class, 'edit'], ['schemaId' => $schema->id])],
-            'scope' => 'directive:parseRefs',
+            'permissions' => '1 directive',
             '_deleteUrl' => action([SchemasController::class, 'destroy'], ['schemaId' => $schema->id]),
             '_deleteConfirmMessage' => 'Are you sure you want to delete the “Short scope” schema?',
         ])
-        ->and($rows[$expandedSchema->id]['scope'])->toBe('entries:read, assets:read and 2 more');
+        ->and($rows[$expandedSchema->id]['permissions'])->toBe('3 queries, 1 mutation, 1 directive')
+        ->and($rows[$emptySchema->id]['permissions'])->toBe('No permissions');
 
     // The public schema has its own tab rather than a row
     expect($rows)->not->toHaveKey(Gql::getPublicSchema()->id);
