@@ -8,11 +8,11 @@
 namespace crafttests\unit\log;
 
 use craft\log\ContextProcessor;
+use craft\log\MonologTarget;
 use craft\test\TestCase;
 use DateTimeImmutable;
 use Monolog\Level;
 use Monolog\LogRecord;
-use yii\log\Target;
 
 /**
  * Unit tests for the context processor.
@@ -26,19 +26,17 @@ class ContextProcessorTest extends TestCase
     {
         $server = $_SERVER;
         $_SERVER['HTTP_AUTHORIZATION'] = 'Basic ' . base64_encode('client-id:client-secret');
+        $_SERVER['HTTP_X_CRAFT_AUTHORIZATION'] = 'Bearer access-token';
         $_SERVER['HTTP_X_FORWARDED_FOR'] = '203.0.113.1';
         try {
-            $processor = new ContextProcessor(vars: ['_SERVER'], maskVars: (new class() extends Target {
-                public function export(): void
-                {
-                }
-            })->maskVars);
+            $processor = new ContextProcessor(vars: ['_SERVER'], maskVars: (new MonologTarget(['name' => 'test']))->maskVars);
             $record = $processor(new LogRecord(new DateTimeImmutable(), 'test', Level::Error, 'Message'));
         } finally {
             $_SERVER = $server;
         }
 
         self::assertSame('***', $record->context['vars']['_SERVER']['HTTP_AUTHORIZATION']);
+        self::assertSame('***', $record->context['vars']['_SERVER']['HTTP_X_CRAFT_AUTHORIZATION']);
         self::assertSame('203.0.113.1', $record->context['vars']['_SERVER']['HTTP_X_FORWARDED_FOR']);
     }
 }

@@ -39,6 +39,16 @@ class MonologTarget extends PsrTarget
     ];
 
     /**
+     * @inheritdoc
+     */
+    public $maskVars = [
+        '_SERVER.HTTP_AUTHORIZATION',
+        '_SERVER.HTTP_X_CRAFT_AUTHORIZATION',
+        '_SERVER.PHP_AUTH_USER',
+        '_SERVER.PHP_AUTH_PW',
+    ];
+
+    /**
      * @var bool Whether to log request context
      */
     public bool $logContext = true;
