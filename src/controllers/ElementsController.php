@@ -1325,11 +1325,7 @@ JS, [
                 // and "View in a new tab" item, if we have at least one preview target, and it's not a slideout
                 // as that action is already covered by the "View" button;
                 // (https://github.com/craftcms/cms/issues/16556)
-                if ($hideViewAction && str_starts_with($item['id'] ?? '', 'action-view-')) {
-                    return false;
-                }
-
-                return true;
+                return !$hideViewAction || !str_starts_with($item['id'] ?? '', 'action-view-');
             },
         );
     }
