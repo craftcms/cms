@@ -510,12 +510,15 @@ class OauthController extends Controller
 
     /**
      * Returns a token request’s body param, falling back to an HTTP basic auth credential, as League’s grants read
-     * them: trimmed, with blank values treated as missing.
+     * them: trimmed, with blank values treated as missing. Returns `null` for non-scalar values, which League rejects.
      */
     private function tokenRequestParam(string $name, ?string $default): ?string
     {
         $value = $this->request->getBodyParam($name);
-        $value = is_scalar($value) ? trim((string)$value) : '';
+        if ($value !== null && !is_scalar($value)) {
+            return null;
+        }
+        $value = trim((string)$value);
         if ($value === '') {
             $value = trim((string)$default);
         }

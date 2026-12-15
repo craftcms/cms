@@ -108,10 +108,14 @@ class OAuthRegistrationCest
         $tokenUrl = "/$cpTrigger/oauth/mcp/token";
         $refresh = ['grant_type' => 'refresh_token', 'refresh_token' => 'token'];
         $I->sendAjaxPostRequest($tokenUrl, $refresh + ['client_id' => $response['client_id'], 'client_secret' => " {$response['client_secret']} "]);
-        $I->assertNotSame('invalid_client', json_decode($I->grabPageSource(), true)['error']);
+        $I->assertSame('invalid_grant', json_decode($I->grabPageSource(), true)['error']);
         $I->haveHttpHeader('Authorization', 'Basic ' . base64_encode("{$response['client_id']}:{$response['client_secret']}"));
         $I->sendAjaxPostRequest($tokenUrl, $refresh + ['client_secret' => ' ']);
-        $I->assertNotSame('invalid_client', json_decode($I->grabPageSource(), true)['error']);
+        $I->assertSame('invalid_grant', json_decode($I->grabPageSource(), true)['error']);
+        // League rejects malformed body credentials as malformed, without falling back to the Basic header's
+        $I->haveHttpHeader('Authorization', 'Basic ' . base64_encode("{$response['client_id']}:wrong"));
+        $I->sendAjaxPostRequest($tokenUrl, $refresh + ['client_secret' => ['wrong']]);
+        $I->assertSame('invalid_request', json_decode($I->grabPageSource(), true)['error']);
         $I->deleteHeader('Authorization');
 
         // Public clients don’t
