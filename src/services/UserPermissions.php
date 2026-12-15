@@ -148,7 +148,7 @@ class UserPermissions extends Component
         foreach ($this->getAllPermissions() as $group) {
             $filteredPermissions = $this->_filterUnassignablePermissions($group['permissions'], $user);
 
-            if (!empty($filteredPermissions)) {
+            if ($filteredPermissions !== []) {
                 $allowedPermissions[] = [
                     'heading' => $group['heading'],
                     'permissions' => $filteredPermissions,

@@ -1087,7 +1087,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             }
         }
 
-        if (!empty($fullyAuthorizedSectionIds)) {
+        if ($fullyAuthorizedSectionIds !== []) {
             if (count($fullyAuthorizedSectionIds) === count($sections)) {
                 // They have access to everything
                 if (!$value) {
@@ -1099,7 +1099,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $sectionConditions[] = ['entries.sectionId' => $fullyAuthorizedSectionIds];
         }
 
-        if (empty($sectionConditions)) {
+        if ($sectionConditions === []) {
             // They don't have access to anything
             if ($value) {
                 throw new QueryAbortedException();

@@ -440,7 +440,7 @@ class ElementRelationParamParser extends BaseObject
         // If there were no fields, or there are some non-Matrix fields, add the
         // normal relation condition. (Basically, run this code if the rel criteria wasn't exclusively for
         // Matrix fields.)
-        if (empty($relCriteria['field']) || !empty($relationFieldIds)) {
+        if (empty($relCriteria['field']) || $relationFieldIds !== []) {
             if ($dir === self::DIR_FORWARD) {
                 self::$_relateSourcesCount++;
                 $relTableAlias = 'sources' . self::$_relateSourcesCount;
@@ -466,7 +466,7 @@ class ElementRelationParamParser extends BaseObject
                 ]);
             }
 
-            if (!empty($relationFieldIds)) {
+            if ($relationFieldIds !== []) {
                 $subQuery->andWhere(["$relTableAlias.fieldId" => $relationFieldIds]);
             }
 

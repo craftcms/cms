@@ -85,7 +85,7 @@ class PruneRevisionsController extends Controller
             ->groupBy(['canonicalId'])
             ->having(['>', 'COUNT(*)', $this->maxRevisions]);
 
-        if (!empty($sectionIds)) {
+        if ($sectionIds !== []) {
             $subQuery
                 ->innerJoin(['entries' => Table::ENTRIES], '[[entries.id]] = [[r.canonicalId]]')
                 ->andWhere(['entries.sectionId' => $sectionIds]);

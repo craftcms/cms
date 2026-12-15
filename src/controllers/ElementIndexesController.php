@@ -608,7 +608,7 @@ class ElementIndexesController extends BaseElementsController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             return $this->asJson([
                 'errors' => $errors,
             ]);

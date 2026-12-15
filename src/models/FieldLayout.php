@@ -765,7 +765,7 @@ class FieldLayout extends Model
         $cardViewConfig = $this->getCardView();
         $cardThumbAlignment = $this->getCardThumbAlignment();
 
-        if (empty($generatedFields) && empty($tabConfigs) && empty($cardViewConfig)) {
+        if ($generatedFields === [] && empty($tabConfigs) && $cardViewConfig === []) {
             // no point bothering with the thumb alignment if we don't have the card view
             return null;
         }

@@ -1341,7 +1341,7 @@ class ProjectConfig extends Component
         }
 
         $defers = -count($this->_deferredEvents);
-        while (!empty($this->_deferredEvents)) {
+        while ($this->_deferredEvents !== []) {
             if ($defers > $this->maxDefers) {
                 $paths = [];
 
@@ -1540,7 +1540,7 @@ class ProjectConfig extends Component
      */
     private function _getConfigFileList(): array
     {
-        if (!empty($this->_configFileList)) {
+        if ($this->_configFileList !== []) {
             return $this->_configFileList;
         }
 

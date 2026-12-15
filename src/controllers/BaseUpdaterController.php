@@ -672,7 +672,7 @@ abstract class BaseUpdaterController extends Controller
             $details[] = Craft::t('app', 'Composer output:') . ' ' . $output;
         }
 
-        if (empty($details)) {
+        if ($details === []) {
             $details[] = 'Exception of class ' . $e::class . ' was thrown.';
         }
 

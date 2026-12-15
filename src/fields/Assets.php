@@ -524,7 +524,7 @@ class Assets extends BaseRelationField
                 // Were there any uploaded files?
                 $uploadedFiles = $this->_getUploadedFiles($element);
 
-                if (!empty($uploadedFiles)) {
+                if ($uploadedFiles !== []) {
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets

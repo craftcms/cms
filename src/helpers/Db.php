@@ -989,7 +989,7 @@ class Db
 
         foreach ($value as $item) {
             if (
-                empty($normalized) &&
+                $normalized === [] &&
                 is_string($item) &&
                 in_array(strtolower($item), [QueryParam::OR, QueryParam::AND, QueryParam::NOT], true)
             ) {

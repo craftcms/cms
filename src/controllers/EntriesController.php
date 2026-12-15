@@ -504,7 +504,7 @@ class EntriesController extends BaseEntriesController
             }
         }
 
-        if (!empty($errors)) {
+        if ($errors !== []) {
             if (count($errors) === count($entries)) {
                 return $this->asFailure(Craft::t(
                     'app',

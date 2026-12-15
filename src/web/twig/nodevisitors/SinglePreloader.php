@@ -38,7 +38,7 @@ class SinglePreloader implements NodeVisitorInterface
         if ($this->isRelevant($node)) {
             array_unshift($this->_foundVariables, []);
         } elseif (
-            !empty($this->_foundVariables) &&
+            $this->_foundVariables !== [] &&
             $node instanceof ContextVariable &&
             !$node instanceof AssignContextVariable &&
             $node->hasAttribute('name') &&

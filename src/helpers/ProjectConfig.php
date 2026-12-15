@@ -599,7 +599,7 @@ class ProjectConfig
      */
     private static function isComponentArray(array $item): bool
     {
-        if (empty($item)) {
+        if ($item === []) {
             return false;
         }
 

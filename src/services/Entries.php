@@ -1328,7 +1328,7 @@ SQL)->execute();
 
         if ($searchTerm !== null && $searchTerm !== '') {
             $searchParams = $this->_getSearchParams($searchTerm);
-            if (!empty($searchParams)) {
+            if ($searchParams !== []) {
                 $query->andWhere(['or', ...$searchParams]);
             }
         }
@@ -2104,7 +2104,7 @@ SQL)->execute();
             }
         }
 
-        if (!empty($missingEntries)) {
+        if ($missingEntries !== []) {
             /** @var array<string,Section> $singleSections */
             $singleSections = ArrayHelper::index(
                 $this->getSectionsByType(Section::TYPE_SINGLE),

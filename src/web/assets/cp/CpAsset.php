@@ -735,7 +735,7 @@ JS;
         }
 
         // Treat false as [] as well now that useIframeResizer exists
-        if (empty($generalConfig->previewIframeResizerOptions)) {
+        if ($generalConfig->previewIframeResizerOptions === []) {
             return null;
         }
 

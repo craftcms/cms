@@ -767,7 +767,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         ) {
             $this->draftOf = $value;
             $valid = true;
-        } elseif (is_array($value) && !empty($value)) {
+        } elseif (is_array($value) && $value !== []) {
             $c = Collection::make($value);
             if ($c->every(fn($v): bool => $v instanceof ElementInterface || is_numeric($v))) {
                 $this->draftOf = $c->map(fn($v) => $v instanceof ElementInterface ? $v->id : $v)->all();
@@ -3547,7 +3547,7 @@ class ElementQuery extends Query implements ElementQueryInterface
                 $orderBy = ['num' => SORT_DESC];
             } elseif ($this->_shouldJoinStructureData()) {
                 $orderBy = ['structureelements.lft' => SORT_ASC] + $this->defaultOrderBy;
-            } elseif (!empty($this->defaultOrderBy)) {
+            } elseif ($this->defaultOrderBy !== []) {
                 $orderBy = $this->defaultOrderBy;
             } else {
                 return;

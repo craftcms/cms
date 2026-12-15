@@ -122,7 +122,7 @@ class Announcements extends Component
      */
     public function markAsRead(array $ids): void
     {
-        if (empty($ids)) {
+        if ($ids === []) {
             return;
         }
 

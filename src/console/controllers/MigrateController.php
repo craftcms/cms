@@ -316,7 +316,7 @@ class MigrateController extends BaseMigrateController
             }
         }
 
-        if (empty($migrationsByTrack)) {
+        if ($migrationsByTrack === []) {
             $this->stdout('No new migrations found. Your system is up to date.' . PHP_EOL, Console::FG_GREEN);
             return ExitCode::OK;
         }

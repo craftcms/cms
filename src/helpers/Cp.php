@@ -3470,7 +3470,7 @@ JS, [
             }
         }
 
-        if (empty($defs)) {
+        if ($defs === []) {
             return '';
         }
 

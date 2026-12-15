@@ -783,7 +783,7 @@ class Elements extends Component
         $duration = $this->_cacheDuration;
 
         // Was there another active collection?
-        if (!empty($this->_cacheTagBuffers)) {
+        if ($this->_cacheTagBuffers !== []) {
             $this->_cacheTags = array_merge(array_pop($this->_cacheTagBuffers), $tags);
 
             // Override the parent duration if ours is shorter
@@ -1291,7 +1291,7 @@ class Elements extends Component
      */
     public function trackElementInBulkOps(ElementInterface $element): void
     {
-        if (empty($this->bulkKeys) || $this->isMigrationRequest()) {
+        if ($this->bulkKeys === [] || $this->isMigrationRequest()) {
             return;
         }
 
@@ -1326,7 +1326,7 @@ class Elements extends Component
      */
     public function ensureBulkOp(callable $callback): mixed
     {
-        if (empty($this->bulkKeys)) {
+        if ($this->bulkKeys === []) {
             $bulkKey = $this->beginBulkOp();
         }
 
@@ -2799,7 +2799,7 @@ class Elements extends Component
             }
         }
 
-        if (!empty($multiSiteElements)) {
+        if ($multiSiteElements !== []) {
             // Fire 'beforeDeleteForSite' events
             if ($this->hasEventHandlers(self::EVENT_BEFORE_DELETE_FOR_SITE)) {
                 foreach ($multiSiteElements as $element) {
@@ -3871,7 +3871,7 @@ class Elements extends Component
      */
     private function groupMapsByElementType(array $map): array
     {
-        if (empty($map)) {
+        if ($map === []) {
             return [];
         }
 
@@ -3890,7 +3890,7 @@ class Elements extends Component
             }
         }
 
-        if (!empty($untypedMaps)) {
+        if ($untypedMaps !== []) {
             $elementTypesById = [];
 
             foreach (array_chunk($untypedTargetIds, 100) as $ids) {

@@ -1198,7 +1198,7 @@ JS, [
         }
 
         // Are there any source elements that don't have hardcoded relation IDs yet?
-        if (!empty($missingSourceElementIds)) {
+        if ($missingSourceElementIds !== []) {
             $missingMappingsQuery = (new Query())
                 ->select(['sourceId as source', 'targetId as target'])
                 ->from([DbTable::RELATIONS])

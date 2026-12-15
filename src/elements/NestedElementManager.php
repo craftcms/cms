@@ -1351,7 +1351,7 @@ JS, [
         Db::batchInsert(Table::ELEMENTS_OWNERS, ['elementId', 'ownerId', 'sortOrder'], $ownershipData);
 
         // Fire a 'afterDuplicateNestedElements' event
-        if (!empty($map) && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
+        if ($map !== [] && $this->hasEventHandlers(self::EVENT_AFTER_CREATE_REVISIONS)) {
             $this->trigger(self::EVENT_AFTER_CREATE_REVISIONS, new DuplicateNestedElementsEvent([
                 'source' => $canonical,
                 'target' => $revision,

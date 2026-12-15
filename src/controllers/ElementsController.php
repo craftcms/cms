@@ -1312,7 +1312,7 @@ JS, [
             return [];
         }
 
-        $hideViewAction = !empty($previewTargets) && !$this->_isSlideout();
+        $hideViewAction = $previewTargets !== [] && !$this->_isSlideout();
 
         return array_filter(
             $element->getActionMenuItems(),

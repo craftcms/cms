@@ -1826,7 +1826,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         // If there were any matching fields, find the first one that's actually included in
         // at least one of the source elements’ field layouts
-        if (!empty($fields)) {
+        if ($fields !== []) {
             foreach ($fields as $field) {
                 if (!$field instanceof EagerLoadingFieldInterface) {
                     continue;
@@ -2041,7 +2041,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             }
         }
 
-        if (!empty($fetchDataForIds)) {
+        if ($fetchDataForIds !== []) {
             // Get the structure data for these elements
             $selectColumns = ['structureId', 'elementId', 'lft', 'rgt'];
 
@@ -2077,7 +2077,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
 
         // Map the source elements to themselves
         $map = [];
-        if (!empty($otherSiteIds)) {
+        if ($otherSiteIds !== []) {
             foreach ($sourceElements as $element) {
                 $map[] = [
                     'source' => $element->id,
@@ -5217,7 +5217,7 @@ JS,
      */
     public function setDirtyAttributes(array $names, bool $merge = true): void
     {
-        if ($merge && !empty($this->_dirtyAttributes)) {
+        if ($merge && $this->_dirtyAttributes !== []) {
             $this->_dirtyAttributes = array_merge($this->_dirtyAttributes, array_flip($names));
         } else {
             $this->_dirtyAttributes = array_flip($names);
@@ -5521,7 +5521,7 @@ JS,
      */
     public function setDirtyFields(array $fieldHandles, bool $merge = true): void
     {
-        if ($merge && !empty($this->_dirtyFields)) {
+        if ($merge && $this->_dirtyFields !== []) {
             $this->_dirtyFields = array_merge($this->_dirtyFields, array_flip($fieldHandles));
         } else {
             $this->_dirtyFields = array_flip($fieldHandles);
@@ -6934,7 +6934,7 @@ JS,
             }
         }
 
-        if (empty($updateCommands) && empty($deleteIds) && empty($relationData)) {
+        if ($updateCommands === [] && $deleteIds === [] && $relationData === []) {
             // Nothing to do here
             return;
         }

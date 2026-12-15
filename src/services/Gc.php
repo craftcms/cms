@@ -244,7 +244,7 @@ class Gc extends Component
             ]);
         }
 
-        if (!empty($nestedElementTypes)) {
+        if ($nestedElementTypes !== []) {
             // section entries aren't nested, so their revisions can't hold them back
             $ids = (new Query())
                 ->select('e.id')

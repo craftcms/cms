@@ -1006,7 +1006,7 @@ class Sites extends Component
         }
 
         // Did we find any?
-        if (!empty($soloSectionIds)) {
+        if ($soloSectionIds !== []) {
             // Should we enable those for a different site?
             if ($transferContentTo !== null) {
                 $transferContentToSite = $this->getSiteById($transferContentTo);

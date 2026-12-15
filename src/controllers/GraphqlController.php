@@ -184,7 +184,7 @@ class GraphqlController extends Controller
                 }
             }
 
-            if (empty($queries)) {
+            if ($queries === []) {
                 $singleQuery = true;
                 $queries[] = [null, null, null];
             }

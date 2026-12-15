@@ -680,7 +680,7 @@ class Addresses extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && !empty($parentItems)) {
             return [
                 ...$items,
                 ['type' => 'hr'],
