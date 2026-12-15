@@ -133,6 +133,7 @@ class MonologTarget extends PsrTarget
         $logger->pushProcessor(new ContextProcessor(
             vars: $this->logVars,
             dumpVars: $this->allowLineBreaks,
+            maskVars: $this->maskVars,
         ));
 
         // Log at default level, so it doesn't get filtered
