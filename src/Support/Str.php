@@ -387,7 +387,7 @@ class Str extends \Illuminate\Support\Str
 
         array_walk(
             $invisibleCharCodes,
-            fn (&$charCode): string|array|null => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
+            fn (&$charCode): ?string => $charCode = preg_replace('/[0-9a-f]{4}/', '\\x{$0}', $charCode)
         );
 
         return sprintf('/[%s]/iu', implode('', $invisibleCharCodes));

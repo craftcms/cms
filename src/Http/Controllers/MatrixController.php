@@ -51,7 +51,7 @@ readonly class MatrixController
             'entryTypeIds.*' => ['integer'],
         ]);
 
-        $entryTypes = collect($request->array('entryTypeIds'))->map(function (mixed $entryTypeId): ?EntryType {
+        $entryTypes = collect($request->array('entryTypeIds'))->map(function (mixed $entryTypeId): EntryType {
             $entryType = $this->entryTypes->getEntryTypeById((int) $entryTypeId);
 
             abort_if(is_null($entryType), 400, "Invalid entry type ID: $entryTypeId");
