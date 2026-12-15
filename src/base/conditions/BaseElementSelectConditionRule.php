@@ -183,7 +183,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
         if ($this->getCondition()->forProjectConfig) {
             $value = $this->getElementIds(false);
             if (is_array($value)) {
-                $value = join(',', $value);
+                $value = implode(',', $value);
             }
             $type = $this->elementType()::displayName();
 

@@ -311,11 +311,19 @@ class TestSetup
 
         error_reporting(E_ALL & ~E_DEPRECATED & ~E_USER_DEPRECATED);
         ini_set('display_errors', '1');
-        defined('YII_DEBUG') || define('YII_DEBUG', true);
-        defined('CRAFT_ENVIRONMENT') || define('CRAFT_ENVIRONMENT', '');
+        if (!defined('YII_DEBUG')) {
+            define('YII_DEBUG', true);
+        }
+        if (!defined('CRAFT_ENVIRONMENT')) {
+            define('CRAFT_ENVIRONMENT', '');
+        }
 
-        defined('CURLOPT_TIMEOUT_MS') || define('CURLOPT_TIMEOUT_MS', 155);
-        defined('CURLOPT_CONNECTTIMEOUT_MS') || define('CURLOPT_CONNECTTIMEOUT_MS', 156);
+        if (!defined('CURLOPT_TIMEOUT_MS')) {
+            define('CURLOPT_TIMEOUT_MS', 155);
+        }
+        if (!defined('CURLOPT_CONNECTTIMEOUT_MS')) {
+            define('CURLOPT_CONNECTTIMEOUT_MS', 156);
+        }
 
         $repoRoot = dirname(__DIR__, 2);
         $libPath = $repoRoot . '/lib';

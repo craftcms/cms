@@ -41,7 +41,7 @@ class MoneyHelper
             $value['value'] = Localization::normalizeNumber($value['value'], $value['locale']);
         }
 
-        $currency = !$value['currency'] instanceof Currency ? new Currency($value['currency']) : $value['currency'];
+        $currency = $value['currency'] instanceof Currency ? $value['currency'] : new Currency($value['currency']);
 
         return (new DecimalMoneyParser(self::_getIsoCurrencies()))
             ->parse((string)$value['value'], $currency);

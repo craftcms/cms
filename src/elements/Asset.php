@@ -1345,7 +1345,7 @@ class Asset extends Element
             ['alt'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
+            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(AltField::class, $this)->required ?? false,
         ];
 
         // Validate the extension unless all we're doing is moving the file
@@ -3543,7 +3543,7 @@ JS;
             }
         }
 
-        if ($upsert or $this->propagateAll) {
+        if ($upsert || $this->propagateAll) {
             Db::upsert(Table::ASSETS_SITES, [
                 'assetId' => $this->id,
                 'siteId' => $this->siteId,

@@ -55,7 +55,8 @@ abstract class BaseMultiSelectConditionRule extends BaseConditionRule
         ];
 
         if ($this->includeEmptyOperators) {
-            array_push($operators, self::OPERATOR_NOT_EMPTY, self::OPERATOR_EMPTY);
+            $operators[] = self::OPERATOR_NOT_EMPTY;
+            $operators[] = self::OPERATOR_EMPTY;
         }
 
         return $operators;

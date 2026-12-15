@@ -195,11 +195,11 @@ class ElementIndexesController extends BaseElementsController
             $defaultTableColumns = [];
         }
 
-        return $this->asJson(compact(
-            'sortOptions',
-            'tableColumns',
-            'defaultTableColumns',
-        ));
+        return $this->asJson([
+            'sortOptions' => $sortOptions,
+            'tableColumns' => $tableColumns,
+            'defaultTableColumns' => $defaultTableColumns,
+        ]);
     }
 
     /**

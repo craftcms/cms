@@ -2126,7 +2126,7 @@ SQL)->execute();
                     ->siteId($siteId)
                     ->all();
                 /** @var array<string,Entry> $fetchedEntries */
-                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry) => $entry->getSection()->handle);
+                $fetchedEntries = ArrayHelper::index($fetchedEntries, fn(Entry $entry): ?string => $entry->getSection()->handle);
                 foreach ($fetchSectionHandles as $handle) {
                     if (isset($fetchedEntries[$handle])) {
                         $this->_singleEntries[$siteId][$handle] = $fetchedEntries[$handle];

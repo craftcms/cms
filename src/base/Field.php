@@ -800,7 +800,7 @@ JS, [
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
         // Default to yii\validators\Validator::isEmpty()'s behavior
-        return $value === null || $value === [] || $value === '';
+        return in_array($value, [null, [], ''], true);
     }
 
     /**

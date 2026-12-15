@@ -172,7 +172,7 @@ class Categories extends BaseRelationField
 
         // Fetch every referenced category in one batched query, rather than per source element
         // (this allows us to lower the number of queries needed to complete the task)
-        $allTargetIds = array_values(array_unique(array_merge(...array_values($targetIdsBySource))));
+        $allTargetIds = array_values(array_unique(array_column($map['map'], 'target')));
         /** @var Category[] $categoriesById */
         $categoriesById = Category::find()
             ->siteId($sourceElements[0]->siteId)

@@ -622,12 +622,7 @@ class Matrix extends Field implements
     public function canDeleteElement(NestedElementInterface $element, User $user): ?bool
     {
         $owner = $element->getOwner();
-
-        if (!$owner || !Craft::$app->getElements()->canSave($element->getOwner(), $user)) {
-            return false;
-        }
-
-        return true;
+        return $owner && Craft::$app->getElements()->canSave($element->getOwner(), $user);
     }
 
     /**
@@ -982,15 +977,12 @@ JS, [
 
     private function cardViewActionMenuItems(): array
     {
-        $items = [];
-
-        // Copy
-        $items[] = $this->copyAction(
-            Entry::pluralLowerDisplayName(),
-            ' > .nested-element-cards > .elements > li > .element',
-        );
-
-        return $items;
+        return [
+            $this->copyAction(
+                Entry::pluralLowerDisplayName(),
+                ' > .nested-element-cards > .elements > li > .element',
+            ),
+        ];
     }
 
     private function copyAction(string $type, string $entrySelector): array

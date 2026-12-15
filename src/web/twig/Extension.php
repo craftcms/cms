@@ -1086,11 +1086,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         }
 
         // make sure there's no unescaped slashes within it
-        if (preg_match('/(?<!\\\)\//', $match[1])) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/(?<!\\\)\//', $match[1]);
     }
 
     /**
@@ -1415,7 +1411,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $index = strpos($haystack, (string) $needle);
         } elseif (is_array($haystack)) {
             $index = array_search($needle, $haystack, false);
-        } elseif (is_object($haystack) && $haystack instanceof IteratorAggregate) {
+        } elseif ($haystack instanceof IteratorAggregate) {
             $index = false;
 
             foreach ($haystack as $i => $item) {

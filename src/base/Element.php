@@ -2731,14 +2731,8 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     public function propertyAllowedInSandbox(string $property): bool
     {
         // Allow field handles
-        if (
-            $this->hasEagerLoadedElements($property) ||
-            $this->fieldByHandle($property) !== null
-        ) {
-            return true;
-        }
-
-        return false;
+        return $this->hasEagerLoadedElements($property) ||
+            $this->fieldByHandle($property) !== null;
     }
 
     /**
@@ -2908,10 +2902,10 @@ abstract class Element extends Component implements ElementInterface, AllowableI
         // Include custom fields, unless this is coming from Twig’s sandbox
         // (see https://github.com/craftcms/cms/issues/19004)
         $backtrace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, limit: 3);
-        if (!(
-            ($backtrace[2]['class'] ?? null) === SecurityChecker::class &&
-            $backtrace[2]['function'] === 'doEnsureToStringAllowed'
-        )) {
+        if (
+            ($backtrace[2]['class'] ?? null) !== SecurityChecker::class ||
+            $backtrace[2]['function'] !== 'doEnsureToStringAllowed'
+        ) {
             $fieldLayout = $this->getFieldLayout();
 
             if ($fieldLayout !== null) {
@@ -5036,7 +5030,7 @@ JS,
     public function isSiblingOf(ElementInterface $element): bool
     {
         if ($this->root == $element->root && isset($this->level) && $this->level == $element->level) {
-            if ($this->level == 1 || $this->isPrevSiblingOf($element) || $this->isNextSiblingOf($element)) {
+            if ($this->level === 1 || $this->isPrevSiblingOf($element) || $this->isNextSiblingOf($element)) {
                 return true;
             }
 

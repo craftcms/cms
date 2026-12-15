@@ -200,7 +200,7 @@ class Application extends \yii\web\Application
                 $request->getToken() !== null ||
                 $request->getSiteToken() !== null ||
                 $hasPreviewParam ||
-                ($request->getIsActionRequest() && !($request->getIsLoginRequest() && $request->getIsGet()))
+                ($request->getIsActionRequest() && (!$request->getIsLoginRequest() || !$request->getIsGet()))
             ) {
                 $headers->set('X-Robots-Tag', 'none');
             }
@@ -436,14 +436,14 @@ class Application extends \yii\web\Application
         // Only load the debug toolbar if it's enabled for the user, or Dev Mode is enabled and the request wants it
         $user = $this->getUser()->getIdentity();
         $pref = $request->getIsCpRequest() ? 'enableDebugToolbarForCp' : 'enableDebugToolbarForSite';
-        if (!(
-            ($user && $user->admin && $user->getPreference($pref)) ||
-            (App::devMode() && $request->getHeaders()->get('X-Debug') === 'enable')
-        )) {
+        if (
+            !($user && $user->admin && $user->getPreference($pref)) &&
+            (!App::devMode() || $request->getHeaders()->get('X-Debug') !== 'enable')
+        ) {
             return;
         }
 
-        $svg = rawurlencode(file_get_contents(dirname(__DIR__) . '/icons/custom-icons/c-debug.svg'));
+        $svg = rawurlencode(file_get_contents(__DIR__ . '/../icons/custom-icons/c-debug.svg'));
         DebugModule::setYiiLogo("data:image/svg+xml;charset=utf-8,$svg");
 
         // Determine the base path using reflection in case it wasn't loaded from @vendor
@@ -637,11 +637,11 @@ class Application extends \yii\web\Application
         // Only run for control panel requests and if we’re not in the middle of an update.
         if (
             $request->getIsCpRequest() &&
-            !(
-                $request->getIsActionRequest() &&
+            (
+                !$request->getIsActionRequest() ||
                 (
-                    ArrayHelper::firstValue($request->getActionSegments()) === 'updater' ||
-                    $request->getActionSegments() === ['app', 'migrate']
+                    ArrayHelper::firstValue($request->getActionSegments()) !== 'updater' &&
+                    $request->getActionSegments() !== ['app', 'migrate']
                 )
             )
         ) {

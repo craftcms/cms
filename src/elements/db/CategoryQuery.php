@@ -291,7 +291,7 @@ class CategoryQuery extends ElementQuery
             $parts = array_filter(explode('/', $ref));
 
             if ($parts !== []) {
-                if (count($parts) == 1) {
+                if (count($parts) === 1) {
                     $condition[] = Db::parseParam('elements_sites.slug', $parts[0]);
                 } else {
                     $condition[] = [
