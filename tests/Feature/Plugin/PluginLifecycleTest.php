@@ -186,7 +186,7 @@ it('runs plugin migrations and records plugin migration hashes once Craft’s mi
     expect($handles)->not->toContain('a-first')
         ->and(DB::table(Table::MIGRATIONS)->where('track', 'plugin:a-first')->pluck('migration')->all())
         ->toBe(['2026_01_01_000000_lifecycle_update'])
-        ->and(DB::table(Table::PLUGINS)->pluck('migrationsHash', 'handle')->only(['a-first', 'b-second'])->all())
+        ->and(DB::table(Table::PLUGINS)->orderBy('handle')->pluck('migrationsHash', 'handle')->only(['a-first', 'b-second'])->all())
         ->toBe($hashes)
         ->and($projectConfig->get(ProjectConfig::PATH_PLUGINS.'.b-second.migrationsHash'))->toBe($hashes['b-second']);
 });
