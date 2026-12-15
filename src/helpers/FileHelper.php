@@ -223,7 +223,7 @@ class FileHelper extends \yii\helpers\FileHelper
             ':',
             ';',
             ',',
-            '\'',
+            "'",
             '"',
             '&',
             '$',
@@ -471,7 +471,7 @@ class FileHelper extends \yii\helpers\FileHelper
                 $bytes = StringHelper::byteLength($contents);
                 if ($bytes > $freeBytes) {
                     throw new ErrorException(sprintf(
-                        "Insufficient disk space to write \"%s\". %s bytes free, %s bytes required.",
+                        'Insufficient disk space to write "%s". %s bytes free, %s bytes required.',
                         $file,
                         $freeBytes,
                         $bytes,
@@ -493,7 +493,8 @@ class FileHelper extends \yii\helpers\FileHelper
                 throw new ErrorException("Unable to acquire a lock for file \"$file\".");
             }
         } else {
-            $lockName = $mutex = null;
+            $lockName = null;
+            $mutex = null;
         }
 
         $flags = 0;

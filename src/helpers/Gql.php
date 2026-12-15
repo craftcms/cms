@@ -892,7 +892,7 @@ class Gql
             return false;
         }
         $tok = trim($tok);
-        return in_array($tok, ['__schema', '__type']);
+        return in_array($tok, ['__schema', '__type'], true);
     }
 
     /**

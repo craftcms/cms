@@ -1486,7 +1486,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         bool $encode = false,
     ): string {
         if ($encode) {
-            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'])) {
+            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'], true)) {
                 throw new InvalidArgumentException('The Markdown flavor cannot be specified when passing `encode=true`.');
             }
 
@@ -1981,7 +1981,12 @@ class Extension extends AbstractExtension implements GlobalsInterface
             $siteUrl = $currentSite->getBaseUrl();
             $systemName = Craft::$app->getSystemName();
         } else {
-            $currentSite = $primarySite = $currentUser = $siteName = $siteUrl = $systemName = null;
+            $currentSite = null;
+            $primarySite = null;
+            $currentUser = null;
+            $siteName = null;
+            $siteUrl = null;
+            $systemName = null;
         }
 
         return [

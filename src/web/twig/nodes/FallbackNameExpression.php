@@ -76,9 +76,9 @@ class FallbackNameExpression extends ContextVariable
                 ->string($name)
                 ->raw(sprintf(') ? %s::fallback(', Template::class))
                 ->string($name)
-                ->raw(') : (function () { throw new RuntimeError(\'Variable ')
+                ->raw(") : (function () { throw new RuntimeError('Variable ")
                 ->string($name)
-                ->raw(' does not exist.\', ')
+                ->raw(" does not exist.', ")
                 ->repr($this->lineno)
                 ->raw(', $this->source); })()')
                 ->raw('))');
