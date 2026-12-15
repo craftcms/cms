@@ -3543,7 +3543,7 @@ JS;
             }
         }
 
-        if ($upsert or $this->propagateAll) {
+        if ($upsert || $this->propagateAll) {
             Db::upsert(Table::ASSETS_SITES, [
                 'assetId' => $this->id,
                 'siteId' => $this->siteId,

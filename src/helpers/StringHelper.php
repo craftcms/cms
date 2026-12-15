@@ -1037,11 +1037,7 @@ class StringHelper extends \yii\helpers\StringHelper
             return false;
         }
 
-        if ($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded)) {
-            return false;
-        }
-
-        return true;
+        return !($onlyArrayOrObjectResultsAreValid && !is_object($decoded) && !is_array($decoded));
     }
 
     /**

@@ -38,11 +38,7 @@ class UrlHelper
         }
 
         // Make sure it's not a Windows file path
-        if (preg_match('/^[a-z]:(?:$|\\\)/i', $url)) {
-            return false;
-        }
-
-        return true;
+        return !preg_match('/^[a-z]:(?:$|\\\)/i', $url);
     }
 
     /**

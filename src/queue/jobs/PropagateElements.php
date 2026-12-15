@@ -116,7 +116,7 @@ class PropagateElements extends BaseBatchedElementJob
     protected function defaultDescription(): ?string
     {
         return Translation::prep('app', 'Propagating {type}', [
-            'type' => $this->totalItems() == 1
+            'type' => $this->totalItems() === 1
                 ? $this->elementType::lowerDisplayName()
                 : $this->elementType::pluralLowerDisplayName(),
         ]);

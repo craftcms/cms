@@ -386,12 +386,8 @@ class InstallController extends Controller
 
         // If the .env file doesn't exist or isn't writable, we definitely can't do anything about it
         $path = Craft::$app->getConfig()->getDotEnvPath();
-        if (!file_exists($path) || !is_writable($path)) {
-            return false;
-        }
-
         // Nothing else to worry about, thanks to `CRAFT_X` environment variable overrides
-        return true;
+        return file_exists($path) && is_writable($path);
     }
 
     /**
