@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\helpers;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\ArrayHelper;
 use craft\test\TestCase;
@@ -21,47 +22,27 @@ use stdClass;
  */
 class ArrayHelperTest extends TestCase
 {
-    /**
-     * @dataProvider toArrayDataProvider
-     * @param array $expected
-     * @param mixed $object
-     */
+    #[DataProvider('toArrayDataProvider')]
     public function testToArray(array $expected, mixed $object): void
     {
         self::assertSame($expected, ArrayHelper::toArray($object));
     }
 
-    /**
-     * @dataProvider prependDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param array $values
-     */
+    #[DataProvider('prependDataProvider')]
     public function testPrepend(array $expected, array $array, array $values): void
     {
         ArrayHelper::prepend($array, ...$values);
         self::assertSame($expected, $array);
     }
 
-    /**
-     * @dataProvider appendDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param array $values
-     */
+    #[DataProvider('appendDataProvider')]
     public function testAppend(array $expected, array $array, array $values): void
     {
         ArrayHelper::append($array, ...$values);
         self::assertSame($expected, $array);
     }
 
-    /**
-     * @dataProvider prependOrAppendDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param mixed $appendable
-     * @param bool $prepend
-     */
+    #[DataProvider('prependOrAppendDataProvider')]
     public function testPrependOrAppend(array $expected, array $array, mixed $appendable, bool $prepend): void
     {
         ArrayHelper::prependOrAppend($array, $appendable, $prepend);
@@ -323,28 +304,13 @@ class ArrayHelperTest extends TestCase
         self::assertSame('array 3', $filtered[2]['name']);
     }
 
-    /**
-     * @dataProvider containsDataProvider
-     * @param bool $expected
-     * @param array $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     */
+    #[DataProvider('containsDataProvider')]
     public function testContains(bool $expected, array $array, callable|string $key, mixed $value = true, bool $strict = false): void
     {
         self::assertSame($expected, ArrayHelper::contains($array, $key, $value, $strict));
     }
 
-    /**
-     * @dataProvider onlyContainsDataProvider
-     *
-     * @param bool $expected
-     * @param array $array
-     * @param callable|string $key
-     * @param mixed $value
-     * @param bool $strict
-     */
+    #[DataProvider('onlyContainsDataProvider')]
     public function testOnlyContains(bool $expected, array $array, callable|string $key, mixed $value = true, bool $strict = false): void
     {
         self::assertSame($expected, ArrayHelper::onlyContains($array, $key, $value, $strict));
@@ -364,115 +330,68 @@ class ArrayHelperTest extends TestCase
     public function testFirstKey(): void
     {
         self::assertNull(ArrayHelper::firstKey([]));
-        self::assertEquals(0, ArrayHelper::firstKey([1]));
-        self::assertEquals(5, ArrayHelper::firstKey([5 => 'value']));
-        self::assertEquals('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
+        self::assertSame(0, ArrayHelper::firstKey([1]));
+        self::assertSame(5, ArrayHelper::firstKey([5 => 'value']));
+        self::assertSame('firstKey', ArrayHelper::firstKey(['firstKey' => 'firstValue', 'secondKey' => 'secondValue']));
     }
 
-    /**
-     * @dataProvider firstValueDataProvider
-     * @param mixed $expected
-     * @param array $array
-     */
+    #[DataProvider('firstValueDataProvider')]
     public function testFirstValue(mixed $expected, array $array): void
     {
         self::assertSame($expected, ArrayHelper::firstValue($array));
     }
 
-    /**
-     * @dataProvider renameDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param string $oldKey
-     * @param string $newKey
-     * @param mixed $default
-     */
+    #[DataProvider('renameDataProvider')]
     public function testRename(array $expected, array $array, string $oldKey, string $newKey, mixed $default = null): void
     {
         ArrayHelper::rename($array, $oldKey, $newKey, $default);
         self::assertSame($expected, $array);
     }
 
-    /**
-     * @dataProvider withoutDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param string $key
-     */
+    #[DataProvider('withoutDataProvider')]
     public function testWithout(array $expected, array $array, string $key): void
     {
         self::assertSame($expected, ArrayHelper::without($array, $key));
     }
 
-    /**
-     * @dataProvider withoutValueDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param mixed $value
-     */
+    #[DataProvider('withoutValueDataProvider')]
     public function testWithoutValue(array $expected, array $array, mixed $value): void
     {
         self::assertSame($expected, ArrayHelper::withoutValue($array, $value));
     }
 
-    /**
-     * @dataProvider ensureNonAssociativeDataProvider
-     * @param array $expected
-     * @param array $array
-     */
+    #[DataProvider('ensureNonAssociativeDataProvider')]
     public function testEnsureNonAssociative(array $expected, array $array): void
     {
         ArrayHelper::ensureNonAssociative($array);
         self::assertSame($expected, $array);
     }
 
-    /**
-     * @dataProvider isOrderedDataProvider
-     * @param bool $expected
-     * @param array $array
-     */
+    #[DataProvider('isOrderedDataProvider')]
     public function testIsOrdered(bool $expected, array $array): void
     {
         self::assertSame($expected, ArrayHelper::isOrdered($array));
     }
 
-    /**
-     * @dataProvider isNumericDataProvider
-     * @param bool $expected
-     * @param array $array
-     */
+    #[DataProvider('isNumericDataProvider')]
     public function testIsNumeric(bool $expected, array $array): void
     {
         self::assertSame($expected, ArrayHelper::isNumeric($array));
     }
 
-    /**
-     * @dataProvider getValueDataProvider
-     * @param string $expected
-     * @param array $array
-     * @param string $key
-     */
+    #[DataProvider('getValueDataProvider')]
     public function testGetValue(string $expected, array $array, string $key): void
     {
         self::assertSame($expected, ArrayHelper::getValue($array, $key));
     }
 
-    /**
-     * @dataProvider removeValueDataProvider
-     * @param array $expected
-     * @param array $array
-     * @param mixed $value
-     * @param bool $strict
-     */
-    public function testRemoveValue(array $expected, array $array, mixed $value, bool $strict = false)
+    #[DataProvider('removeValueDataProvider')]
+    public function testRemoveValue(array $expected, array $array, mixed $value, bool $strict = false): void
     {
         ArrayHelper::removeValue($array, $value, $strict);
         self::assertSame($expected, $array);
     }
 
-    /**
-     * @return array
-     */
     public static function toArrayDataProvider(): array
     {
         $stdClass2 = new stdClass();
@@ -485,15 +404,13 @@ class ArrayHelperTest extends TestCase
 
         return [
             [[], null],
-            [[], null], [[1, 2, 3], [1, 2, 3]],
+            [[], null],
+            [[1, 2, 3], [1, 2, 3]],
             [['prop1' => '11', 'prop2' => '22', 'prop3' => ['subProp' => 'value']], $stdClass],
             [['foo', 'bar, baz'], 'foo, bar\, baz', ''],
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependDataProvider(): array
     {
         return [
@@ -502,9 +419,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function appendDataProvider(): array
     {
         return [
@@ -513,9 +427,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function prependOrAppendDataProvider(): array
     {
         return [
@@ -526,9 +437,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function containsDataProvider(): array
     {
         return [
@@ -537,9 +445,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function onlyContainsDataProvider(): array
     {
         return [
@@ -549,9 +454,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function firstValueDataProvider(): array
     {
         $std = new stdClass();
@@ -563,9 +465,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function renameDataProvider(): array
     {
         return [
@@ -576,9 +475,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function withoutDataProvider(): array
     {
         return [
@@ -588,9 +484,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function withoutValueDataProvider(): array
     {
         return [
@@ -601,9 +494,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function ensureNonAssociativeDataProvider(): array
     {
         return [
@@ -611,9 +501,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isOrderedDataProvider(): array
     {
         return [
@@ -625,9 +512,6 @@ class ArrayHelperTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function isNumericDataProvider(): array
     {
         return [

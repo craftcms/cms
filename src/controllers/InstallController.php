@@ -113,19 +113,17 @@ class InstallController extends Controller
         $defaultSiteUrl = InstallHelper::defaultSiteUrl();
         $defaultSiteLanguage = InstallHelper::defaultSiteLanguage();
 
-        return $this->renderTemplate('_special/install/index.twig', compact(
-            'showDbScreen',
-            'license',
-            'defaultSystemName',
-            'defaultSiteUrl',
-            'defaultSiteLanguage',
-        ));
+        return $this->renderTemplate('_special/install/index.twig', [
+            'showDbScreen' => $showDbScreen,
+            'license' => $license,
+            'defaultSystemName' => $defaultSystemName,
+            'defaultSiteUrl' => $defaultSiteUrl,
+            'defaultSiteLanguage' => $defaultSiteLanguage,
+        ]);
     }
 
     /**
      * Validates the DB connection settings.
-     *
-     * @return Response
      */
     public function actionValidateDb(): Response
     {
@@ -152,7 +150,7 @@ class InstallController extends Controller
             $errors['tablePrefix'][] = Craft::t('app', 'Prefix must be 5 or less characters long.');
         }
 
-        if (empty($errors)) {
+        if ($errors === []) {
             // Test the connection
             /** @var Connection $db */
             $db = Craft::createObject(App::dbConfig($dbConfig));
@@ -172,7 +170,7 @@ class InstallController extends Controller
             }
         }
 
-        $validates = empty($errors);
+        $validates = $errors === [];
 
         return $validates ?
             $this->asSuccess() :
@@ -183,8 +181,6 @@ class InstallController extends Controller
 
     /**
      * Validates the user account credentials.
-     *
-     * @return Response
      */
     public function actionValidateAccount(): Response
     {
@@ -215,8 +211,6 @@ class InstallController extends Controller
 
     /**
      * Validates the site settings.
-     *
-     * @return Response
      */
     public function actionValidateSite(): Response
     {
@@ -247,8 +241,6 @@ class InstallController extends Controller
 
     /**
      * Install action.
-     *
-     * @return Response
      */
     public function actionInstall(): Response
     {
@@ -357,7 +349,6 @@ class InstallController extends Controller
     /**
      * Returns whether Dev Mode is enabled.
      *
-     * @return bool
      * @internal
      */
     protected function devMode(): bool
@@ -385,8 +376,6 @@ class InstallController extends Controller
 
     /**
      * Returns whether it looks like we have control over the DB config settings.
-     *
-     * @return bool
      */
     private function _canControlDbConfig(): bool
     {
@@ -397,12 +386,8 @@ class InstallController extends Controller
 
         // If the .env file doesn't exist or isn't writable, we definitely can't do anything about it
         $path = Craft::$app->getConfig()->getDotEnvPath();
-        if (!file_exists($path) || !is_writable($path)) {
-            return false;
-        }
-
         // Nothing else to worry about, thanks to `CRAFT_X` environment variable overrides
-        return true;
+        return file_exists($path) && is_writable($path);
     }
 
     /**

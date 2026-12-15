@@ -52,7 +52,6 @@ class PreviewController extends Controller
      * @throws ServerErrorHttpException if the token couldn't be created
      * @throws BadRequestHttpException
      * @throws Exception
-     * @return Response
      */
     public function actionCreateToken(): Response
     {
@@ -99,19 +98,13 @@ class PreviewController extends Controller
             return $this->redirect($redirect);
         }
 
-        return $this->asJson(compact('token'));
+        return $this->asJson(['token' => $token]);
     }
 
     /**
      * Substitutes an element for the element being previewed for the remainder of the request, and reroutes the request.
      *
      * @param class-string<ElementInterface> $elementType
-     * @param int $canonicalId
-     * @param int $siteId
-     * @param int|null $draftId
-     * @param int|null $revisionId
-     * @param int|null $userId
-     * @return Response
      * @throws BadRequestHttpException
      * @throws Throwable
      */
@@ -150,11 +143,9 @@ class PreviewController extends Controller
                     ->one();
             }
 
-            if (!isset($element)) {
-                $element = $query
-                    ->id($canonicalId)
-                    ->one();
-            }
+            $element ??= $query
+                ->id($canonicalId)
+                ->one();
         }
 
         if ($element) {

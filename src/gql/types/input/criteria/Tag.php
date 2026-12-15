@@ -19,16 +19,13 @@ use GraphQL\Type\Definition\InputObjectType;
  */
 class Tag extends InputObjectType
 {
-    /**
-     * @return mixed
-     */
     public static function getType(): mixed
     {
         $typeName = 'TagCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn() => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn() => TagArguments::getArguments(),
+            'fields' => fn(): array => TagArguments::getArguments(),
         ]));
     }
 }

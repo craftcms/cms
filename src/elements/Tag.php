@@ -177,7 +177,7 @@ class Tag extends Element
             $groups = Craft::$app->getTags()->getAllTagGroups();
         }
 
-        return array_map(fn(TagGroup $group) => $group->getFieldLayout(), $groups);
+        return array_map(fn(TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**
@@ -221,9 +221,6 @@ class Tag extends Element
     /**
      * Validates the tag title.
      *
-     * @param string $attribute
-     * @param array|null $params
-     * @param InlineValidator $validator
      * @since 3.4.12
      */
     public function validateTitle(string $attribute, ?array $params, InlineValidator $validator): void
@@ -300,7 +297,6 @@ class Tag extends Element
     /**
      * Returns the tag's group.
      *
-     * @return TagGroup
      * @throws InvalidConfigException if [[groupId]] is missing or invalid
      */
     #[AllowedInSandbox]

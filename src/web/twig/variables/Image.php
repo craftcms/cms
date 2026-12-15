@@ -19,37 +19,17 @@ use craft\helpers\Image as ImageHelper;
  */
 class Image
 {
-    /**
-     * @var string|null
-     */
-    protected ?string $path = null;
-
-    /**
-     * @var string|null
-     */
-    protected ?string $url = null;
-
-    /**
-     * @var array|null
-     */
     protected ?array $size = null;
 
     /**
      * Constructor
-     *
-     * @param string $path
-     * @param string $url
      */
-    public function __construct(string $path, string $url = '')
+    public function __construct(protected ?string $path, protected ?string $url = '')
     {
-        $this->path = $path;
-        $this->url = $url;
     }
 
     /**
      * Returns an array of the width and height of the image.
-     *
-     * @return array
      */
     public function getSize(): array
     {
@@ -58,8 +38,6 @@ class Image
 
     /**
      * Returns the image's width.
-     *
-     * @return int
      */
     public function getWidth(): int
     {
@@ -70,8 +48,6 @@ class Image
 
     /**
      * Returns the image's height.
-     *
-     * @return int
      */
     public function getHeight(): int
     {
@@ -82,8 +58,6 @@ class Image
 
     /**
      * Returns the image's URL.
-     *
-     * @return string
      */
     public function getUrl(): string
     {
@@ -93,7 +67,6 @@ class Image
     /**
      * Returns the image’s path.
      *
-     * @return string
      * @since 3.7.27
      */
     public function getPath(): string
@@ -104,7 +77,6 @@ class Image
     /**
      * Returns the file’s MIME type, if it can be determined.
      *
-     * @return string|null
      * @since 3.7.27
      */
     public function getMimeType(): ?string
@@ -115,7 +87,6 @@ class Image
     /**
      * Returns the file’s contents.
      *
-     * @return string
      * @since 3.7.27
      */
     public function getContents(): string
@@ -126,7 +97,6 @@ class Image
     /**
      * Returns a base64-encoded [data URL](https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/Data_URIs) for the image.
      *
-     * @return string
      * @since 3.7.27
      */
     public function getDataUrl(): string

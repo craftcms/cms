@@ -19,9 +19,6 @@ use UnitTester;
  */
 class TagsTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function testTagsCompileWithoutTwigDeprecations(): void
@@ -54,7 +51,7 @@ class TagsTest extends TestCase
 TWIG;
 
         $deprecations = [];
-        set_error_handler(function(int $level, string $message) use (&$deprecations) {
+        set_error_handler(function(int $level, string $message) use (&$deprecations): bool {
             if (str_starts_with($message, 'Since twig/twig ')) {
                 $deprecations[] = $message;
             }

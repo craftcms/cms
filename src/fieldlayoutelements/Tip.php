@@ -36,8 +36,7 @@ class Tip extends BaseUiElement
     public bool $dismissible = false;
 
     /**
-     * @var string The tip style (`tip` or `warning`)
-     * @phpstan-var self::STYLE_TIP|self::STYLE_WARNING
+     * @var self::STYLE_TIP|self::STYLE_WARNING The tip style (`tip` or `warning`)
      */
     public string $style = self::STYLE_TIP;
 
@@ -165,8 +164,6 @@ JAVASCRIPT;
 
     /**
      * Returns whether this should have a tip style.
-     *
-     * @return bool
      */
     private function _isTip(): bool
     {

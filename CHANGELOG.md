@@ -2,21 +2,113 @@
 
 ## Unreleased
 
+- Craft now sends its `disallowRobots` config setting to the Craft API. ([#21657](https://github.com/craftcms/cms/pull/21657))
+- Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
+- Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
+- Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
+- Fixed a bug where quoted wildcards in exact-match search terms, such as `title::"*"`, didn’t match anything on PostgreSQL. ([#21679](https://github.com/craftcms/cms/pull/21679))
+- Fixed a bug where `isset()` and `is defined` checks on query offsets were always true. ([#21662](https://github.com/craftcms/cms/issues/21662), [#21669](https://github.com/craftcms/cms/pull/21669))
+- Fixed a bug where errors for elements that couldn’t be restored because they failed validation in another site named the wrong site. ([#21703](https://github.com/craftcms/cms/pull/21703))
+- Fixed an error that could occur when saving elements with nested entries, if a custom field had the handle `language`. ([#21742](https://github.com/craftcms/cms/issues/21742), [#21757](https://github.com/craftcms/cms/pull/21757))
+- Fixed a bug where request context logs included `Authorization` headers. ([#21760](https://github.com/craftcms/cms/pull/21760))
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-wvh7-v862-76q5)
+- The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`. (GHSA-wvh7-v862-76q5)
+
+## 5.12.6 - 2026-12-10
+
+- The Updates utility and Plugin Store changelogs now show the security advisories each release fixed. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Improved the performance of requests that need the entry types of many sections, by fetching every section’s entry types at once. ([#21327](https://github.com/craftcms/cms/pull/21327))
+- Improved the performance of creating and restoring revisions of elements with nested entries. ([#21645](https://github.com/craftcms/cms/pull/21645))
 - Reference tags parsed during GraphQL requests authenticated as a user now only resolve elements that the user is permitted to view. Other reference tags output their fallback text, or are left as-is.
+- The `elements_create` MCP tool now requires the “Save entries” permission (and “Save other users’ entries” for entries authored by someone else) to create live entries. Users with only “Create entries” can still create unpublished drafts with `asUnpublishedDraft`.
+- Craft now updates its license info after running migrations, and after plugins are installed, uninstalled, enabled, or disabled.
+- The web updater and Plugin Store installer now have an “Updating license info…” step.
+- The `up` command now updates the license info after running migrations or applying project config changes.
+- The `plugin/uninstall`, `plugin/enable`, and `plugin/disable` commands now update the license info.
+- Craft now sends its system UID, primary site URL, control panel URL, and `devMode` and `allowAdminChanges` config settings to the Craft API.
 - Image transforms now only accept `jpg`, `jpeg`, `png`, `gif`, `webp`, `avif`, `bmp`, `heic`, `ico`, `jp2`, `jxl`, `tiff`, and `svg` as their `format`. Other values are ignored, and transforms with other formats are no longer generated.
 - Template routes no longer accept template variables from the `variables` query string parameter.
 - Criteria that a GraphQL schema enforces on relational fields, such as allowed section, entry type, volume, or group IDs, now always take precedence over the `section`, `type`, `volume`, and `group` arguments.
 - The `elements_delete` and `drafts_delete` MCP tools now require the user to be able to view the element in the requested site, as the control panel does.
+- MCP clients that weren’t granted full access can now only set the user attributes non-admins may set, even when an admin authorized them.
+- MCP clients that weren’t granted full access can no longer assign user permissions on behalf of an admin.
+- `from`, `groupBy`, `having`, `indexBy`, `join`, `params`, `select`, `selectOption`, `union`, and `withQueries` are now reserved field handles. ([#21650](https://github.com/craftcms/cms/pull/21650))
+- Added `craft\models\UpdateRelease::$securityAdvisories`. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Added `Craft.ui.createReleaseBadge()`. ([#21360](https://github.com/craftcms/cms/pull/21360))
+- Added `craft\helpers\ImageTransforms::allowedFormats()`.
+- Added `craft\mcp\McpActor::hasFullAccess()`.
+- `craft\helpers\Html::sanitizeSvg()` now throws an exception for SVGs that can’t be sanitized, and `craft\helpers\Html::svg()` returns an empty string for them. ([#21447](https://github.com/craftcms/cms/pull/21447))
+- `craft\elements\db\AssetQuery::size()` now accepts nested param values. ([#21543](https://github.com/craftcms/cms/pull/21543))
 - `craft\web\Request::getUserIP()` now only reads IP headers listed in the `ipHeaders` config setting when the request comes from a host listed in the `trustedHosts` config setting, and ignores addresses that were added before the first untrusted host.
-- Added `craft\helpers\ImageTransforms::allowedFormats()`.
-- Added `craft\helpers\ImageTransforms::allowedFormats()`.
-- Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerability. (GHSA-cw7v-hc5h-6346)
+- Updated enshrined/svg-sanitize to 1.1.1. ([#21532](https://github.com/craftcms/cms/pull/21532))
+- Updated web-auth/webauthn-lib to 5.3.18, and Craft now requires the versions of spomky-labs/cbor-php, spomky-labs/pki-framework, and web-auth/cose-lib that fix their security advisories. ([#21567](https://github.com/craftcms/cms/pull/21567))
+- Fixed a bug where closed element editor slideouts kept reloading when their element was saved in another tab. ([#21610](https://github.com/craftcms/cms/issues/21610), [#21629](https://github.com/craftcms/cms/pull/21629))
+- Fixed a bug where error summaries in slideouts weren’t fully translated. ([#21646](https://github.com/craftcms/cms/issues/21646), [#21653](https://github.com/craftcms/cms/pull/21653))
+- Fixed an error that occurred on My Account screens when the primary site’s base URL was relative. ([#21624](https://github.com/craftcms/cms/issues/21624), [#21630](https://github.com/craftcms/cms/pull/21630))
+- Fixed a bug where URLs generated from the command line were wrong when `omitScriptNameInUrls` was disabled. ([#21632](https://github.com/craftcms/cms/pull/21632))
+- Fixed a bug where GraphQL asset mutations returned a generic error, rather than the validation message, when the uploaded file had a disallowed extension. ([#21612](https://github.com/craftcms/cms/pull/21612))
+- Fixed a bug where `addressLine3` values weren’t saved for Addresses fields via GraphQL mutations. ([#21604](https://github.com/craftcms/cms/pull/21604))
+- Fixed an error that occurred when uploading an SVG with a `<use>` element inside the element it references. ([#21532](https://github.com/craftcms/cms/pull/21532))
+- Fixed a bug where JavaScript-translated messages ignored `few`, `many`, `two`, and `zero` plural forms. ([#21364](https://github.com/craftcms/cms/pull/21364))
+- Fixed a bug where reference tags for empty element attributes, such as `{asset:123:alt}` for an asset without alternative text, output the element’s URL. ([ckeditor#678](https://github.com/craftcms/ckeditor/issues/678), [#21322](https://github.com/craftcms/cms/pull/21322))
+- Fixed a PHP 8.5 deprecation warning that was logged when parsing reference tags that didn’t specify a site. ([#21519](https://github.com/craftcms/cms/pull/21519))
+- Fixed a bug where routes’ action menus were empty in Settings → Routes when only one route existed. ([#21303](https://github.com/craftcms/cms/issues/21303), [#21339](https://github.com/craftcms/cms/pull/21339))
+- Fixed a bug where “Move down” options in Settings → Routes were missing their icons. ([#21339](https://github.com/craftcms/cms/pull/21339))
+- Fixed a bug where nested `with` params in eager-loading criteria were ignored. ([#21328](https://github.com/craftcms/cms/issues/21328), [#21357](https://github.com/craftcms/cms/pull/21357))
+- Fixed a bug where saving user or user group permissions in the control panel dropped stored permissions that weren’t currently registered, such as a disabled plugin’s. ([#21347](https://github.com/craftcms/cms/pull/21347))
+- Fixed a bug where entries moved to another section kept their old URIs in other sites. ([#21525](https://github.com/craftcms/cms/pull/21525))
+- Fixed a bug where applying an outdated draft could revert the order of nested entries that was published for other sites. ([#21341](https://github.com/craftcms/cms/issues/21341))
+- Fixed a bug where Composer could fail to update Craft, due to AI agent files included in the package. ([#21298](https://github.com/craftcms/cms/issues/21298))
+- Fixed a bug where merging relation fields that don’t localize their relations could leave duplicate relations. ([#21419](https://github.com/craftcms/cms/pull/21419))
+- Fixed a bug where card view designers could show Number fields’ sample values with the wrong decimals. ([#21427](https://github.com/craftcms/cms/pull/21427))
+- Fixed a bug where asset indexing didn’t report missing assets and folders while other indexing sessions were open. ([#21426](https://github.com/craftcms/cms/pull/21426))
+- Fixed a bug where addresses’ Latitude/Longitude previews showed the longitude first. ([#21430](https://github.com/craftcms/cms/pull/21430))
+- Fixed a bug where garbage collection could hard-delete soft-deleted structures whose elements had revisions, and never hard-deleted empty ones. ([#21431](https://github.com/craftcms/cms/pull/21431))
+- Fixed a bug where garbage collection never hard-deleted trashed section entries that had revisions. ([#21434](https://github.com/craftcms/cms/pull/21434))
+- Fixed a bug where the `update-statuses` command didn’t treat entries without a post date as pending. ([#21435](https://github.com/craftcms/cms/pull/21435))
+- Fixed a bug where generating image transforms for the same remote asset from several processes at once could fail, or crash with SIGBUS. ([#21373](https://github.com/craftcms/cms/issues/21373), [#21392](https://github.com/craftcms/cms/pull/21392))
+- Fixed an error that occurred if the token or preview query params were arrays. ([#21418](https://github.com/craftcms/cms/issues/21418), [#21446](https://github.com/craftcms/cms/pull/21446))
+- Fixed a bug where `elements/delete-all-of-type` didn’t fire element deletion events or delete nested elements. ([#21473](https://github.com/craftcms/cms/pull/21473))
+- Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
+- Fixed a bug where entry revisions recorded unchanged attributes as changed. ([#21485](https://github.com/craftcms/cms/pull/21485))
+- Fixed a bug where reverting an entry to its first revision could turn it into a draft. ([#21634](https://github.com/craftcms/cms/issues/21634), [#21636](https://github.com/craftcms/cms/pull/21636))
+- Fixed a bug where saving an entry again after changing its authors recorded its authors as changed again. ([#21484](https://github.com/craftcms/cms/pull/21484))
+- Fixed a bug where deleting a site reported success when the site wasn’t deleted. ([#21489](https://github.com/craftcms/cms/pull/21489))
+- Fixed a bug where entries transferred to another site when deleting a site didn’t show up in that site’s search results. ([#21488](https://github.com/craftcms/cms/pull/21488))
+- Fixed a bug where reference tags that referenced their own field or attribute, directly or through other reference tags, exhausted PHP’s memory. ([#21520](https://github.com/craftcms/cms/pull/21520))
+- Fixed a bug where exporting no elements as XLSX produced an empty file rather than a workbook. ([#21522](https://github.com/craftcms/cms/pull/21522))
+- Fixed a bug where moving an entry out of a Structure section didn’t update its children’s URIs. ([#21526](https://github.com/craftcms/cms/pull/21526))
+- Fixed a bug where deleting an entry in a Structure section didn’t update its children’s URIs. ([#21527](https://github.com/craftcms/cms/pull/21527))
+- Fixed a bug where GraphQL relation arguments with more than one criterion applied `relatedViaField` and `relatedViaSite` to the wrong criteria, or caused an error. ([#21529](https://github.com/craftcms/cms/pull/21529))
+- Fixed a bug where merging an element into one outside its structure didn’t update its children’s URIs. ([#21528](https://github.com/craftcms/cms/pull/21528))
+- Fixed a bug where “Related To” and “Not Related To” condition rules considered relations from other sites when matching elements. ([#21537](https://github.com/craftcms/cms/pull/21537))
+- Fixed an error that occurred when an element condition’s Language rule only selected languages that no site uses. ([#21540](https://github.com/craftcms/cms/pull/21540))
+- Fixed a bug where querying Addresses and Matrix fields by `[':empty:']` or `[':notempty:']`, including via GraphQL arguments, returned the wrong elements. ([#21545](https://github.com/craftcms/cms/pull/21545))
+- Fixed bugs where the “File Size” asset condition rule could match the wrong assets or throw an error, depending on its operator and unit. ([#21543](https://github.com/craftcms/cms/pull/21543))
+- Fixed a bug where permanently deleting a trashed asset deleted any file that had since taken its place in the volume. ([#21554](https://github.com/craftcms/cms/pull/21554))
+- Fixed an error that occurred when querying the `drafts` or `revisions` of nested entries via GraphQL. ([#21558](https://github.com/craftcms/cms/pull/21558))
+- Fixed an error that occurred when an element condition’s Language rule had no languages selected. ([#21559](https://github.com/craftcms/cms/pull/21559))
+- Fixed a bug where structure entries propagated to other sites could get URIs based on their parent’s URI in the original site. ([#21565](https://github.com/craftcms/cms/pull/21565))
+- Fixed a bug where dates formatted with a time zone abbreviation, including by the `@formatDateTime` GraphQL directive, could show the wrong abbreviation. ([#21574](https://github.com/craftcms/cms/pull/21574))
+- Fixed a bug where the `relatedViaSite` GraphQL relation argument was ignored. ([#21534](https://github.com/craftcms/cms/pull/21534))
+- Fixed a bug where GraphQL save mutations for singles could fail if their entry type was shared with another section. ([#21595](https://github.com/craftcms/cms/pull/21595))
+- Fixed a bug where GraphQL relation fields ignored the `volume`, `section`, `type`, and `group` arguments. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred when querying users by a user group handle that didn’t exist. ([#21598](https://github.com/craftcms/cms/pull/21598))
+- Fixed an error that occurred in slideouts when a new nested entry or address had validation errors. ([#21599](https://github.com/craftcms/cms/pull/21599))
+- Fixed a bug where users’ “Copy password reset URL…” action opened a dialog titled “Copy the activation URL”. ([#21613](https://github.com/craftcms/cms/pull/21613))
+- Fixed a bug where Money fields, and Range fields with fractional values, were sorted and queried by rounded values. ([#21611](https://github.com/craftcms/cms/pull/21611))
+- Fixed a bug where restoring entries or categories that were deleted along with their descendants could put them at the wrong level in their structure. ([#21615](https://github.com/craftcms/cms/pull/21615))
+- Fixed a bug where relation fields on users and other non-localized elements eager-loaded elements from the primary site rather than the current site. ([#21626](https://github.com/craftcms/cms/pull/21626))
+- Fixed an n+1 query bug when querying for Matrix entries without their owners. ([#21606](https://github.com/craftcms/cms/issues/21606))
+- Fixed a bug where the `update` command prompted for a new license key on Craft Cloud projects. ([#21637](https://github.com/craftcms/cms/pull/21637))
+- Fixed an error that occurred when using the `language` argument on nested element queries in GraphQL. ([#21641](https://github.com/craftcms/cms/issues/21641), [#21642](https://github.com/craftcms/cms/pull/21642))
+- Fixed a bug where license info fetched from the console could hide license domain alerts when the `baseCpUrl` config setting was set.
+- Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. ([GHSA-vr5f-x4ch-vcpx](https://github.com/craftcms/cms/security/advisories/GHSA-vr5f-x4ch-vcpx))
+- Fixed [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) RCE vulnerabilities. (GHSA-2x6c-x5p4-57vh, GHSA-cw7v-hc5h-6346)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-7fqm-fjh5-w782)
-- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, HSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-v33m-27fp-4mrr, GHSA-mrr6-44rf-hvgp, GHSA-88vv-m5h7-723r, GHSA-vc65-5w85-qw47)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) XSS vulnerability. (GHSA-5778-p365-68w4)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) IP spoofing vulnerability. (GHSA-p5c9-44jg-m884)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-wvh7-v862-76q5)
-- The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`. (GHSA-wvh7-v862-76q5)
 
 ## 5.12.5 - 2026-12-01
 

@@ -16,7 +16,6 @@ use craft\elements\User;
 class ScopeGroup
 {
     /**
-     * @param string $handle
      * @param string $label The API name, shown when more than one group is available.
      * @param array<string,string> $scopes Scope IDs and their descriptions.
      * @param Closure|null $userScopes Returns the scope IDs, out of those given, that a user may grant. All of them by
@@ -40,7 +39,7 @@ class ScopeGroup
         $scopes = array_keys($this->scopes);
 
         if ($this->userScopes) {
-            $scopes = array_values(array_intersect($scopes, ($this->userScopes)($user, $scopes)));
+            return array_values(array_intersect($scopes, ($this->userScopes)($user, $scopes)));
         }
 
         return $scopes;

@@ -124,6 +124,11 @@ class Addresses extends Field implements
                 "[[elements_owners_$ns.ownerId]]" => new Expression('[[elements.id]]'),
             ]);
 
+        // GraphQL arguments and params like `[':notempty:']` arrive as one-item lists
+        if (is_array($value) && count($value) === 1) {
+            $value = reset($value);
+        }
+
         if ($value === 'not :empty:') {
             $value = ':notempty:';
         }
@@ -138,7 +143,7 @@ class Addresses extends Field implements
                 $ids = is_string($ids) ? StringHelper::split($ids) : [$ids];
             }
 
-            $ids = array_map(fn($id) => $id instanceof Address ? $id->id : (int)$id, $ids);
+            $ids = array_map(fn($id): ?int => $id instanceof Address ? $id->id : (int)$id, $ids);
 
             $existsQuery->andWhere(["addresses_$ns.id" => $ids]);
         }
@@ -157,8 +162,7 @@ class Addresses extends Field implements
     public ?int $maxAddresses = null;
 
     /**
-     * @var string The view mode
-     * @phpstan-var self::VIEW_MODE_*
+     * @var self::VIEW_MODE_* The view mode
      */
     public string $viewMode = self::VIEW_MODE_CARDS;
 
@@ -198,7 +202,7 @@ class Addresses extends Field implements
         if (!isset($this->_addressManager)) {
             $this->_addressManager = new NestedElementManager(
                 Address::class,
-                fn(ElementInterface $owner) => $this->createAddressQuery($owner),
+                fn(ElementInterface $owner): AddressQuery => $this->createAddressQuery($owner),
                 [
                     'field' => $this,
                     'criteria' => [
@@ -295,11 +299,7 @@ class Addresses extends Field implements
         }
 
         // If this is a new address, make sure we aren't hitting the Max Addresses limit
-        if (!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner)) {
-            return false;
-        }
-
-        return true;
+        return !(!$element->id && $element->getIsCanonical() && $this->maxAddressesReached($owner));
     }
 
     /**
@@ -567,7 +567,7 @@ class Addresses extends Field implements
                 ElementQuery::EVENT_BEFORE_PREPARE => function(
                     CancelableEvent $event,
                     AddressQuery $query,
-                ) use ($owner) {
+                ) use ($owner): void {
                     $query->owner($owner);
 
                     // Clear out id=false if this query was populated previously
@@ -676,7 +676,7 @@ class Addresses extends Field implements
 
         $parentItems = parent::actionMenuItems();
 
-        if (!empty($items) && !empty($parentItems)) {
+        if ($items !== [] && $parentItems !== []) {
             return [
                 ...$items,
                 ['type' => 'hr'],
@@ -692,7 +692,7 @@ class Addresses extends Field implements
         $view = Craft::$app->getView();
         $id = sprintf('action-copy-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($id, $fieldId) => <<<JS
+        $view->registerJsWithVars(fn($id, $fieldId): string => <<<JS
 (() => {
   const btn = $('#' + $id);
   const field = $('#' + $fieldId);
@@ -819,7 +819,7 @@ JS, [
             $invalidAddressIds = [];
             $scenario = $element->getScenario();
 
-            foreach ($addresses as $i => $address) {
+            foreach ($addresses as $address) {
                 /** @var Address $address */
                 if (
                     $scenario === Element::SCENARIO_ESSENTIALS ||
@@ -833,7 +833,7 @@ JS, [
                 }
             }
 
-            if (!empty($invalidAddressIds)) {
+            if ($invalidAddressIds !== []) {
                 // Just in case the addresses weren't already cached
                 $value->setCachedResult($addresses);
                 $element->addInvalidNestedElementIds($invalidAddressIds);
@@ -917,7 +917,7 @@ JS, [
                 'allowOwnerDrafts' => true,
                 'allowOwnerRevisions' => true,
             ],
-            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement) => $query
+            'createElement' => fn(AddressQuery $query, array $result, ElementInterface $sourceElement): ElementInterface => $query
                 ->owner($sourceElement)
                 ->createElement($result),
         ];

@@ -74,8 +74,6 @@ class Category extends Mutation
     /**
      * Create the per-category-group save mutation.
      *
-     * @param CategoryGroup $categoryGroup
-     * @return array
      * @throws InvalidConfigException
      */
     public static function createSaveMutation(CategoryGroup $categoryGroup): array
@@ -94,7 +92,7 @@ class Category extends Mutation
             'name' => "save_{$categoryGroup->handle}_Category",
             'description' => 'Save the “' . $categoryGroup->name . '” category.',
             'args' => $mutationArguments,
-            'resolve' => [$resolver, 'saveCategory'],
+            'resolve' => $resolver->saveCategory(...),
             'type' => $generatedType,
         ];
     }

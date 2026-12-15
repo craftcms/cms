@@ -12,6 +12,7 @@ use craft\base\Model;
 use craft\helpers\App;
 use craft\records\SiteGroup as SiteGroupRecord;
 use craft\validators\UniqueValidator;
+use Stringable;
 
 /**
  * SiteGroup model class.
@@ -20,7 +21,7 @@ use craft\validators\UniqueValidator;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class SiteGroup extends Model
+class SiteGroup extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -41,7 +42,6 @@ class SiteGroup extends Model
      * Returns the site group’s name.
      *
      * @param bool $parse Whether to parse the name for an environment variable
-     * @return string
      * @since 3.7.0
      */
     public function getName(bool $parse = true): string
@@ -52,7 +52,6 @@ class SiteGroup extends Model
     /**
      * Sets the site’s name.
      *
-     * @param string $name
      * @since 3.7.0
      */
     public function setName(string $name): void
@@ -95,8 +94,6 @@ class SiteGroup extends Model
 
     /**
      * Use the group name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -120,13 +117,12 @@ class SiteGroup extends Model
      */
     public function getSiteIds(): array
     {
-        return array_map(fn(Site $site) => $site->id, $this->getSites());
+        return array_map(fn(Site $site): ?int => $site->id, $this->getSites());
     }
 
     /**
      * Returns the site group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

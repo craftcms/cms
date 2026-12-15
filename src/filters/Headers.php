@@ -27,7 +27,7 @@ class Headers extends ActionFilter
 
     public function beforeAction($action): bool
     {
-        if (!empty($this->headers)) {
+        if ($this->headers !== []) {
             $responseHeaders = Craft::$app->getResponse()->getHeaders();
             foreach ($this->headers as $name => $value) {
                 $responseHeaders->set($name, $value);

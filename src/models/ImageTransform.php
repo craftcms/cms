@@ -18,6 +18,7 @@ use craft\validators\DateTimeValidator;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
+use Stringable;
 
 /**
  * The ImageTransform model class.
@@ -26,7 +27,7 @@ use DateTime;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 4.0.0
  */
-class ImageTransform extends Model
+class ImageTransform extends Model implements Stringable
 {
     /**
      * @var string The default image transformer
@@ -69,20 +70,17 @@ class ImageTransform extends Model
     public ?DateTime $parameterChangeTime = null;
 
     /**
-     * @var string Mode
-     * @phpstan-var 'crop'|'fit'|'stretch'|'letterbox'
+     * @var 'crop'|'fit'|'stretch'|'letterbox' Mode
      */
     public string $mode = 'crop';
 
     /**
-     * @var string Position
-     * @phpstan-var 'top-left'|'top-center'|'top-right'|'center-left'|'center-center'|'center-right'|'bottom-left'|'bottom-center'|'bottom-right'
+     * @var 'top-left'|'top-center'|'top-right'|'center-left'|'center-center'|'center-right'|'bottom-left'|'bottom-center'|'bottom-right' Position
      */
     public string $position = 'center-center';
 
     /**
-     * @var string Interlace
-     * @phpstan-var 'none'|'line'|'plane'|'partition'
+     * @var 'none'|'line'|'plane'|'partition' Interlace
      */
     public string $interlace = 'none';
 
@@ -144,9 +142,7 @@ class ImageTransform extends Model
     {
         parent::init();
 
-        if (!isset($this->upscale)) {
-            $this->upscale = Craft::$app->getConfig()->getGeneral()->upscaleImages;
-        }
+        $this->upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
     }
 
     /**
@@ -249,8 +245,6 @@ class ImageTransform extends Model
 
     /**
      * Use the folder name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -259,8 +253,6 @@ class ImageTransform extends Model
 
     /**
      * Return whether this is a named transform
-     *
-     * @return bool
      */
     public function getIsNamedTransform(): bool
     {
@@ -269,8 +261,6 @@ class ImageTransform extends Model
 
     /**
      * Get a list of transform modes.
-     *
-     * @return array
      */
     public static function modes(): array
     {
@@ -284,8 +274,6 @@ class ImageTransform extends Model
 
     /**
      * Return the image transformer for this transform.
-     *
-     * @return ImageTransformerInterface
      */
     public function getImageTransformer(): ImageTransformerInterface
     {
@@ -294,8 +282,6 @@ class ImageTransform extends Model
 
     /**
      * Returns the image transformer.
-     *
-     * @return string
      */
     public function getTransformer(): string
     {
@@ -304,8 +290,6 @@ class ImageTransform extends Model
 
     /**
      * Sets the image transformer.
-     *
-     * @param string $transformer
      */
     public function setTransformer(string $transformer): void
     {
@@ -320,7 +304,6 @@ class ImageTransform extends Model
     /**
      * Returns the transform’s config.
      *
-     * @return array
      * @since 4.4.2
      */
     public function getConfig(): array

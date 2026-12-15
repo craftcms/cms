@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\cache\FileCache;
 use craft\elements\User;
@@ -35,7 +36,7 @@ class HttpTransportTest extends TestCase
         FileHelper::removeDirectory($this->cachePath);
     }
 
-    /** @dataProvider handshakeVersions */
+    #[DataProvider('handshakeVersions')]
     public function testHandshakeSessionSurvivesRequestsAndCanBeClosed(string $version): void
     {
         $response = $this->exchange('public', $this->initialize($version));
@@ -120,7 +121,8 @@ class HttpTransportTest extends TestCase
         $otherUser = clone $user;
         $otherUser->id += 1000;
         Craft::$app->getUser()->setIdentity($otherUser);
-        self::assertSame(404, $this->exchange('authenticated', $list, $headers)->getStatusCode());
+        $response = $this->exchange('authenticated', $list, $headers);
+        self::assertSame(404, $response->getStatusCode());
     }
 
     private function initialize(string $version): array

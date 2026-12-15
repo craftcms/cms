@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\fields\data;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\fields\data\ColorData;
 use craft\test\TestCase;
@@ -20,13 +21,7 @@ use craft\validators\ColorValidator;
  */
 class ColorDataTest extends TestCase
 {
-    /**
-     * @dataProvider rgbDataProvider
-     * @param int $r
-     * @param int $g
-     * @param int $b
-     * @param string $hex
-     */
+    #[DataProvider('rgbDataProvider')]
     public function testRgb(int $r, int $g, int $b, string $hex): void
     {
         $color = new ColorData($hex);
@@ -40,13 +35,7 @@ class ColorDataTest extends TestCase
         self::assertSame("rgba($r,$g,$b,1)", $color->getRgba());
     }
 
-    /**
-     * @dataProvider hslDataProvider
-     * @param int $h
-     * @param int $s
-     * @param int $l
-     * @param string $hex
-     */
+    #[DataProvider('hslDataProvider')]
     public function testHsl(int $h, int $s, int $l, string $hex): void
     {
         $color = new ColorData($hex);
@@ -60,12 +49,7 @@ class ColorDataTest extends TestCase
         self::assertSame("hsla($h,$s%,$l%,1)", $color->getHsla());
     }
 
-    /**
-     * @dataProvider alphaDataProvider
-     * @param float $alpha
-     * @param string $hex
-     * @param string $opaqueHex
-     */
+    #[DataProvider('alphaDataProvider')]
     public function testAlpha(float $alpha, string $hex, string $opaqueHex): void
     {
         $color = new ColorData($hex);
@@ -90,11 +74,7 @@ class ColorDataTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider oklchDataProvider
-     * @param string $oklch
-     * @param string $hex
-     */
+    #[DataProvider('oklchDataProvider')]
     public function testOklch(string $oklch, string $hex): void
     {
         self::assertSame($oklch, (new ColorData($hex))->getOklch());
@@ -105,13 +85,7 @@ class ColorDataTest extends TestCase
         self::assertSame('229 66 43', (new ColorData('#e5422b80'))->getRgbChannels());
     }
 
-    /**
-     * @dataProvider contrastDataProvider
-     * @param float $ratio
-     * @param string $contrastColor
-     * @param string $hex
-     * @param string $other
-     */
+    #[DataProvider('contrastDataProvider')]
     public function testContrast(float $ratio, string $contrastColor, string $hex, string $other): void
     {
         $color = new ColorData($hex);

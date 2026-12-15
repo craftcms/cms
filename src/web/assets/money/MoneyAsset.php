@@ -64,13 +64,10 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @return string
-     */
     private function _getCurrencySubUnits(): string
     {
         $currencies = new ISOCurrencies();
-        $subUnitsByCurrencyCode = ArrayHelper::map(iterator_to_array($currencies), static fn(Currency $currency) => $currency->getCode(), static fn(Currency $currency) => $currencies->subunitFor($currency));
+        $subUnitsByCurrencyCode = ArrayHelper::map(iterator_to_array($currencies), static fn(Currency $currency): string => $currency->getCode(), static fn(Currency $currency): int => $currencies->subunitFor($currency));
 
         return Json::encode($subUnitsByCurrencyCode);
     }

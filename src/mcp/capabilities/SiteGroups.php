@@ -17,7 +17,7 @@ use Mcp\Exception\ToolCallException;
  */
 class SiteGroups
 {
-    public function __construct(private SiteGroupService $siteGroups)
+    public function __construct(private readonly SiteGroupService $siteGroups)
     {
     }
 

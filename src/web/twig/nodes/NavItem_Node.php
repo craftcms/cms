@@ -25,12 +25,6 @@ class NavItem_Node extends Node
 {
     /**
      * NavItem_Node constructor.
-     *
-     * @param AssignContextVariable $valueTarget
-     * @param Node|null $indent
-     * @param Node|null $outdent
-     * @param Node|null $lowerBody
-     * @param int $lineno
      */
     public function __construct(AssignContextVariable $valueTarget, ?Node $indent, ?Node $outdent, ?Node $lowerBody, int $lineno)
     {

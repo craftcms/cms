@@ -26,15 +26,11 @@ interface Statusable
      *
      * - **`label`** – The human-facing status label.
      * - **`color`** – The status color. See [[craft\enums\Color]] for possible values.
-     *
-     * @return array
      */
     public static function statuses(): array;
 
     /**
      * Returns the component’s status.
-     *
-     * @return string|null
      */
     #[AllowedInSandbox]
     public function getStatus(): ?string;

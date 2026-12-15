@@ -22,7 +22,7 @@ class Routes
         ],
     ];
 
-    public function __construct(private RouteService $routes)
+    public function __construct(private readonly RouteService $routes)
     {
     }
 

@@ -30,7 +30,7 @@ class SubdivisionRepository extends BaseSubdivisionRepository
         $options = parent::getList($parents, Craft::$app->language);
 
         // if the list is empty (like in case of GB), get the extra options from our files
-        if (empty($options)) {
+        if ($options === []) {
             $options = $this->_getExtraOptions($parents, Craft::$app->language);
         }
 
@@ -40,12 +40,8 @@ class SubdivisionRepository extends BaseSubdivisionRepository
 
     /**
      * Get a list of extra subdivision options
-     *
-     * @param array $parents
-     * @param string|null $lang
-     * @return array
      */
-    private function _getExtraOptions(array $parents, string $lang = null): array
+    private function _getExtraOptions(array $parents, ?string $lang = null): array
     {
         $list = [];
         $fileName = implode('-', $parents);

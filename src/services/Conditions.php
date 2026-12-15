@@ -33,8 +33,7 @@ class Conditions extends Component
      * Creates a condition instance.
      *
      * @template T of ConditionInterface
-     * @param array|class-string<T> $config The condition class or configuration array
-     * @phpstan-param array{class:class-string<T>}|class-string<T> $config
+     * @param array{class:class-string<T>}|class-string<T> $config The condition class or configuration array
      * @return T
      * @throws InvalidArgumentException if the condition does not implement [[ConditionInterface]]
      * @throws InvalidConfigException
@@ -74,9 +73,7 @@ class Conditions extends Component
     /**
      * Creates a condition rule instance.
      *
-     * @param array|string $config The condition class or configuration array
-     * @phpstan-param array{class: string}|array{type:string}|string $config The condition class or configuration array
-     * @return ConditionRuleInterface
+     * @param array{class: string}|array{type:string}|string $config The condition class or configuration array
      * @throws InvalidArgumentException if the condition rule does not implement [[ConditionRuleInterface]]
      */
     public function createConditionRule(array|string $config): ConditionRuleInterface
@@ -106,7 +103,7 @@ class Conditions extends Component
                 // Is the type changing?
                 if ($class !== null && $newClass !== $class) {
                     // Remove any config attributes that aren't defined by the same class between both types
-                    $config = array_filter($config, function($attribute) use ($class, $newClass) {
+                    $config = array_filter($config, function($attribute) use ($class, $newClass): bool {
                         try {
                             $r1 = new ReflectionProperty($class, $attribute);
                             $r2 = new ReflectionProperty($newClass, $attribute);

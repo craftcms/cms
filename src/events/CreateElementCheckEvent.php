@@ -20,18 +20,10 @@ class CreateElementCheckEvent extends AuthorizationCheckEvent
     /**
      * Constructor
      *
-     * @param User $user
-     * @param array $attributes
-     * @param array $config
+     * @param array $attributes The attributes the new element would be created with.
      */
-    public function __construct(User $user, array $attributes, array $config = [])
+    public function __construct(User $user, public array $attributes, array $config = [])
     {
-        $this->attributes = $attributes;
         parent::__construct($user, $config);
     }
-
-    /**
-     * @var array The attributes the new element would be created with.
-     */
-    public array $attributes;
 }

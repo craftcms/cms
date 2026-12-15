@@ -73,7 +73,7 @@ class Resource extends BaseObject
     public function highestLevel(array $scopes): ?string
     {
         $levels = array_intersect($this->scopeLevels, $scopes);
-        return $levels ? end($levels) : null;
+        return $levels !== [] ? end($levels) : null;
     }
 
     /**
@@ -107,7 +107,7 @@ class Resource extends BaseObject
 
         return array_values(array_filter(
             $scopes,
-            fn(string $scope) => !in_array($scope, $this->scopeLevels, true) || in_array($scope, $granted, true),
+            fn(string $scope): bool => !in_array($scope, $this->scopeLevels, true) || in_array($scope, $granted, true),
         ));
     }
 
@@ -126,7 +126,7 @@ class Resource extends BaseObject
             return false;
         }
 
-        if (!$requestedLevels) {
+        if ($requestedLevels === []) {
             return true;
         }
 
