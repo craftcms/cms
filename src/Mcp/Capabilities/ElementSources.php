@@ -208,7 +208,7 @@ readonly class ElementSources
                 $pageIds[$nameId] = $name;
                 $pageSources = $page['sources'] ?? [];
 
-                if (! is_array($pageSources) || ! Arr::first($pageSources, fn (mixed $s) => ($s['type'] ?? null) !== ElementSourcesService::TYPE_HEADING)) {
+                if (! is_array($pageSources) || ! Arr::first($pageSources, fn (mixed $s): bool => ($s['type'] ?? null) !== ElementSourcesService::TYPE_HEADING)) {
                     throw new ToolCallException("Page “{$name}” needs at least one source. Pages with only headings don’t appear in the control panel.");
                 }
 
@@ -217,7 +217,7 @@ readonly class ElementSources
                 }
 
                 $icon = array_key_exists('icon', $page) ? $page['icon'] : ($storedPages[$name]['icon'] ?? null);
-                $pageSettings[$name] = array_filter(['icon' => $icon], fn ($value) => $value !== null && $value !== '');
+                $pageSettings[$name] = array_filter(['icon' => $icon], fn ($value): bool => $value !== null && $value !== '');
             }
         } else {
             foreach ($sources as $i => $source) {
@@ -244,7 +244,7 @@ readonly class ElementSources
         }
 
         $added = array_values(array_map(
-            fn (array $source) => ['key' => $source['key'], 'label' => (string) ($source['label'] ?? '')],
+            fn (array $source): array => ['key' => $source['key'], 'label' => (string) ($source['label'] ?? '')],
             array_diff_key($state['natives'], $seen),
         ));
 
@@ -286,7 +286,7 @@ readonly class ElementSources
             $key = $source['key'] ?? null;
 
             if ($source['type'] === ElementSourcesService::TYPE_HEADING) {
-                $item = array_filter(['type' => 'heading', 'key' => $key], fn ($value) => $value !== null) + ['heading' => $source['heading'] ?? ''];
+                $item = array_filter(['type' => 'heading', 'key' => $key], fn ($value): bool => $value !== null) + ['heading' => $source['heading'] ?? ''];
             } else {
                 $isCustom = $source['type'] === ElementSourcesService::TYPE_CUSTOM;
                 $raw = $stored[$key] ?? [];
@@ -297,7 +297,7 @@ readonly class ElementSources
                     'label' => (string) (($isCustom ? $raw['label'] ?? null : null) ?? $source['label'] ?? ''),
                     ...($isCustom ? [] : ['enabled' => ! ($source['disabled'] ?? false)]),
                     ...($type::sourceSupportsBadgeCount($source) ? ['showBadgeCount' => $service->showsBadgeCount($type, $source)] : []),
-                    'columns' => array_map(fn (array $attribute) => (string) $attribute[0], array_slice($service->getTableAttributes($type, $key)->all(), 1)),
+                    'columns' => array_map(fn (array $attribute): string => (string) $attribute[0], array_slice($service->getTableAttributes($type, $key)->all(), 1)),
                     'defaultSort' => $this->effectiveDefaultSort($source['defaultSort'] ?? null, $this->orderedSortOptions($source, [...$baseSortOptions, ...$sortOptions])),
                     'defaultViewMode' => $source['defaultViewMode'] ?? null,
                 ];
@@ -327,7 +327,7 @@ readonly class ElementSources
             'elementType' => $type,
             'multiPage' => $multiPage,
             ...($multiPage
-                ? ['pages' => array_map(fn (string $name, array $sources) => [
+                ? ['pages' => array_map(fn (string $name, array $sources): array => [
                     'name' => $name,
                     'icon' => $pageSettings[$name]['icon'] ?? null,
                     'sources' => $sources,
@@ -349,11 +349,11 @@ readonly class ElementSources
     private function available(ElementSourcesService $service, string $type, array $baseSortOptions, array $customSortOptions, array $nativeSources): array
     {
         return [
-            'viewModes' => array_map(fn (array $mode) => array_filter([
+            'viewModes' => array_map(fn (array $mode): array => array_filter([
                 'mode' => $mode['mode'],
                 'title' => $mode['title'] ?? null,
                 'structuresOnly' => $mode['structuresOnly'] ?? null,
-            ], fn ($value) => $value !== null), $type::indexViewModes()),
+            ], fn ($value): bool => $value !== null), $type::indexViewModes()),
             'columns' => $this->columnOptions($service->getAvailableTableAttributes($type)->all()),
             'sortOptions' => $baseSortOptions,
             'notes' => [
@@ -367,11 +367,11 @@ readonly class ElementSources
                 'sortOptions' => $customSortOptions,
             ],
             'sites' => $this->sites->getAllSites(true)
-                ->map(fn (Site $site) => ['uid' => $site->uid, 'name' => $site->getName(), 'handle' => $site->handle, 'language' => $site->language])
+                ->map(fn (Site $site): array => ['uid' => $site->uid, 'name' => $site->getName(), 'handle' => $site->handle, 'language' => $site->language])
                 ->values()
                 ->all(),
             'userGroups' => $this->userGroups->getAllGroups()
-                ->map(fn (UserGroup $group) => ['uid' => $group->uid, 'name' => $group->name, 'handle' => $group->handle])
+                ->map(fn (UserGroup $group): array => ['uid' => $group->uid, 'name' => $group->name, 'handle' => $group->handle])
                 ->values()
                 ->all(),
         ];
@@ -518,7 +518,7 @@ readonly class ElementSources
                     throw new ToolCallException("$path.defaultSort must be [attribute, direction], with direction asc or desc.");
                 }
 
-                if (! Arr::first($sortOptions, fn (array $option) => $option['attribute'] === $attribute)) {
+                if (! Arr::first($sortOptions, fn (array $option): bool => $option['attribute'] === $attribute)) {
                     throw new ToolCallException("$path.defaultSort attribute “{$attribute}” isn’t a sort option of this source. Read available in element_sources_get.");
                 }
 
@@ -606,9 +606,9 @@ readonly class ElementSources
     private function orderedSortOptions(array $source, array $options): array
     {
         $ordered = collect($options)
-            ->reject(fn (array $option) => $option['attribute'] === 'structure')
+            ->reject(fn (array $option): bool => $option['attribute'] === 'structure')
             ->sortBy('label', SORT_NATURAL | SORT_FLAG_CASE)
-            ->sortBy(fn (array $option) => str_starts_with($option['attribute'], 'field:') ? 1 : 0)
+            ->sortBy(fn (array $option): int => str_starts_with($option['attribute'], 'field:') ? 1 : 0)
             ->values()
             ->all();
 
@@ -628,7 +628,7 @@ readonly class ElementSources
     private function effectiveDefaultSort(mixed $stored, array $options): ?array
     {
         [$attribute, $direction] = is_array($stored) ? [$stored[0] ?? null, $stored[1] ?? null] : [$stored, null];
-        $option = Arr::first($options, fn (array $option) => $option['attribute'] === $attribute) ?? reset($options) ?: null;
+        $option = Arr::first($options, fn (array $option): bool => $option['attribute'] === $attribute) ?? reset($options) ?: null;
 
         if ($option === null) {
             return null;
@@ -644,7 +644,7 @@ readonly class ElementSources
     private function columnOptions(array $attributes): array
     {
         return array_map(
-            fn (string $key, array $info) => ['key' => $key, 'label' => (string) ($info['label'] ?? '')],
+            fn (string $key, array $info): array => ['key' => $key, 'label' => (string) ($info['label'] ?? '')],
             array_map(strval(...), array_keys($attributes)),
             array_values($attributes),
         );
@@ -667,7 +667,7 @@ readonly class ElementSources
         }
 
         return array_values(array_filter(array_map(
-            fn (mixed $value) => $setting === 'sites' && is_numeric($value) ? $this->sites->getSiteById((int) $value)?->uid : (string) $value,
+            fn (mixed $value): ?string => $setting === 'sites' && is_numeric($value) ? $this->sites->getSiteById((int) $value)?->uid : (string) $value,
             $source[$setting],
         )));
     }
@@ -700,13 +700,13 @@ readonly class ElementSources
     /** @return list<string> */
     private function siteUids(): array
     {
-        return $this->sites->getAllSites(true)->map(fn (Site $site) => (string) $site->uid)->values()->all();
+        return $this->sites->getAllSites(true)->map(fn (Site $site): string => (string) $site->uid)->values()->all();
     }
 
     /** @return list<string> */
     private function userGroupUids(): array
     {
-        return $this->userGroups->getAllGroups()->map(fn (UserGroup $group) => (string) $group->uid)->values()->all();
+        return $this->userGroups->getAllGroups()->map(fn (UserGroup $group): string => (string) $group->uid)->values()->all();
     }
 
     /**
@@ -733,7 +733,7 @@ readonly class ElementSources
     private function storedByKey(string $type): array
     {
         return collect($this->storedSources($type))
-            ->filter(fn (mixed $source) => is_array($source) && isset($source['key']))
+            ->filter(fn (mixed $source): bool => is_array($source) && isset($source['key']))
             ->keyBy('key')
             ->all();
     }
@@ -758,7 +758,7 @@ readonly class ElementSources
     {
         $paths = [ProjectConfig::PATH_ELEMENT_SOURCES.".$type", ProjectConfig::PATH_ELEMENT_SOURCE_PAGES.".$type"];
         // Saved config is reloaded with sorted keys and without empty values, so normalize it the same way first
-        $config = ProjectConfigHelper::cleanupConfig(array_combine($paths, array_map(fn (string $path) => $this->projectConfig->get($path), $paths)));
+        $config = ProjectConfigHelper::cleanupConfig(array_combine($paths, array_map(fn (string $path): mixed => $this->projectConfig->get($path), $paths)));
 
         return substr(hash('sha256', ProjectConfigHelper::encodeValueAsString(array_map(fn (string $path) => $config[$path] ?? null, $paths))), 0, 32);
     }

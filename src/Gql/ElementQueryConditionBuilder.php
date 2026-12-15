@@ -267,7 +267,7 @@ class ElementQueryConditionBuilder extends Component
             unset($arguments[$param]);
             $predicates = array_map(
                 QueryParam::parse(...),
-                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate) => $predicate !== null),
+                array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn (mixed $predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);
 
@@ -492,7 +492,7 @@ class ElementQueryConditionBuilder extends Component
                         $plan->alias = $alias ?: $nodeName;
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
-                            $plan->when = function (Element $element) use ($wrappingFragment) {
+                            $plan->when = function (Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
                                 if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
                                     return str_ends_with($element->getGqlTypeName(), "_{$match[1]}");
@@ -611,7 +611,7 @@ class ElementQueryConditionBuilder extends Component
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
-        $allowedSiteIds = array_map(fn (Site $site) => $site->id, GqlHelper::getAllowedSites());
+        $allowedSiteIds = array_map(fn (Site $site): ?int => $site->id, GqlHelper::getAllowedSites());
         foreach ($plans as $plan) {
             $plan->siteIds = is_array($plan->siteIds) ? array_intersect($plan->siteIds, $allowedSiteIds) : $allowedSiteIds;
         }

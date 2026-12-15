@@ -54,13 +54,13 @@ class SystemMessages extends Utility
         $systemMessages = app(SystemMessagesService::class);
         $messages = $systemMessages->getAllMessages();
 
-        $locales = I18N::getSiteLocales()->map(fn (Locale $locale) => [
+        $locales = I18N::getSiteLocales()->map(fn (Locale $locale): array => [
             'value' => $locale->id,
             'label' => $locale->getDisplayName(app()->getLocale()),
         ])->values()->all();
 
         return Html::tag('SystemMessages', attributes: [
-            ':messages' => $messages->map(fn ($m) => [
+            ':messages' => $messages->map(fn ($m): array => [
                 'key' => $m->key,
                 'heading' => $m->heading,
                 'subject' => $m->subject,

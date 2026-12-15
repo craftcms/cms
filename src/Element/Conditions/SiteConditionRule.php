@@ -40,7 +40,7 @@ class SiteConditionRule extends BaseMultiSelectConditionRule implements ElementC
     protected function options(): array
     {
         return Sites::getEditableSites()
-            ->map(fn (Site $site) => [
+            ->map(fn (Site $site): array => [
                 'label' => $site->getUiLabel(),
                 'value' => $site->uid,
             ])

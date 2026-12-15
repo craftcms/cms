@@ -15,14 +15,14 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::INFO, function (Blueprint $table) {
+        Schema::table(Table::INFO, function (Blueprint $table): void {
             $table->dropColumn('fieldVersion');
         });
     }
 
     public function down(): void
     {
-        Schema::table(Table::INFO, function (Blueprint $table) {
+        Schema::table(Table::INFO, function (Blueprint $table): void {
             $table->char('fieldVersion', 12)->default('000000000000')->after('configVersion');
         });
     }

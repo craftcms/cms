@@ -14,7 +14,7 @@ class HookDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftHook', fn (string $expression) => self::compileHook($expression));
+        $blade->directive('craftHook', fn (string $expression): string => self::compileHook($expression));
     }
 
     public static function compileHook(string $expression): string

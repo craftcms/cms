@@ -92,7 +92,7 @@ trait QueriesFields
 
     protected function initQueriesFields(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             if (! is_null($elementQuery->id)) {
                 throw_if(empty($elementQuery->id), QueryAbortedException::class);
 

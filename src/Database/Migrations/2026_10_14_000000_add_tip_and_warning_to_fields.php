@@ -13,13 +13,13 @@ return new class extends Migration
     {
         // Sites updating from Craft 5.12+ already have these columns.
         if (! Schema::hasColumn(Table::FIELDS, 'tip')) {
-            Schema::table(Table::FIELDS, function (Blueprint $table) {
+            Schema::table(Table::FIELDS, function (Blueprint $table): void {
                 $table->text('tip')->nullable()->after('instructions');
             });
         }
 
         if (! Schema::hasColumn(Table::FIELDS, 'warning')) {
-            Schema::table(Table::FIELDS, function (Blueprint $table) {
+            Schema::table(Table::FIELDS, function (Blueprint $table): void {
                 $table->text('warning')->nullable()->after('tip');
             });
         }

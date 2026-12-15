@@ -903,11 +903,11 @@ class Releases
             $errors = array_values(array_unique($errors));
 
             $target = $releases[$item->releaseId]->publishedAt ?? now();
-            $siteEntries = array_filter($siteDrafts, fn ($siteDraft) => $siteDraft instanceof Entry);
-            if (array_any($siteEntries, fn (Entry $entry) => $entry->postDate !== null && $entry->postDate > $target)) {
+            $siteEntries = array_filter($siteDrafts, fn ($siteDraft): bool => $siteDraft instanceof Entry);
+            if (array_any($siteEntries, fn (Entry $entry): bool => $entry->postDate !== null && $entry->postDate > $target)) {
                 $warnings[] = t('This entry will remain pending in at least one site at the release time.');
             }
-            if (array_any($siteEntries, fn (Entry $entry) => $entry->expiryDate !== null && $entry->expiryDate <= $target)) {
+            if (array_any($siteEntries, fn (Entry $entry): bool => $entry->expiryDate !== null && $entry->expiryDate <= $target)) {
                 $warnings[] = t('This entry will be expired in at least one site at the release time.');
             }
 
@@ -946,10 +946,10 @@ class Releases
 
         $unpublishedTargets = $targetsByDraft === [] ? collect() : DB::table(Table::ELEMENTS)
             ->whereIn('id', array_keys(array_replace(...array_values($targetsByDraft))))
-            ->where(function (Builder $query) {
+            ->where(function (Builder $query): void {
                 $query
                     ->where('enabled', false)
-                    ->orWhere(function (Builder $query) {
+                    ->orWhere(function (Builder $query): void {
                         $query->whereNotNull('draftId')->whereNull('canonicalId');
                     });
             })

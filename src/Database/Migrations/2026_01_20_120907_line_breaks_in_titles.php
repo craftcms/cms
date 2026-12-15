@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::ENTRYTYPES, function (Blueprint $table) {
+        Schema::table(Table::ENTRYTYPES, function (Blueprint $table): void {
             $table->boolean('allowLineBreaksInTitles')->default(false)->after('titleFormat');
         });
     }

@@ -94,7 +94,7 @@ class CheckboxGroup extends ChoiceGroup
         $id = $this->getId();
         $addButtonId = "$id-add-btn";
 
-        HtmlStack::jsWithVars(fn ($container, $button, $optionHtml) => <<<JS
+        HtmlStack::jsWithVars(fn ($container, $button, $optionHtml): string => <<<JS
             (() => {
               const container = document.querySelector($container);
               const button = document.querySelector($button);

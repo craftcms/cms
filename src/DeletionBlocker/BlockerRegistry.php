@@ -60,24 +60,24 @@ class BlockerRegistry
     public function __construct(
         private readonly SubjectTypeRegistry $subjectTypes,
     ) {
-        $this->register('entry-type', fn (EntryType $entryType) => [
+        $this->register('entry-type', fn (EntryType $entryType): array => [
             new EntryTypeUsageBlocker($entryType),
             new TrashedElementsBlocker(
                 Entry::class,
                 ['typeId' => $entryType->id],
-                fn (int $num) => t('{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
+                fn (int $num): string => t('{num, number} {num, plural, =1{entry uses} other{entries use}} the entry type.', ['num' => $num]),
             ),
             $this->conditionReferences('entry-type', $entryType, $entryType->getFieldLayout()->id),
         ]);
-        $this->register('field', fn (FieldInterface $field) => [
+        $this->register('field', fn (FieldInterface $field): array => [
             new FieldUsageBlocker($field),
             $this->conditionReferences('field', $field),
         ]);
-        $this->register('section', fn (Section $section) => [
+        $this->register('section', fn (Section $section): array => [
             new TrashedElementsBlocker(
                 Entry::class,
                 ['sectionId' => $section->id],
-                fn (int $num) => t('The section contains {num, number} {num, plural, =1{entry} other{entries}}.', ['num' => $num]),
+                fn (int $num): string => t('The section contains {num, number} {num, plural, =1{entry} other{entries}}.', ['num' => $num]),
                 ['additionalActions' => $this->moveEntriesActions($section)],
             ),
             new SourceUsageBlocker(
@@ -86,26 +86,26 @@ class BlockerRegistry
                 $section->name,
                 Table::ENTRIES,
                 ['sectionId' => $section->id],
-                fn (int $num) => t('The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
+                fn (int $num): string => t('The section is selected as a source for {num, number} {num, plural, =1{Entries field} other{Entries fields}}.', ['num' => $num]),
             ),
             $this->conditionReferences('section', $section),
         ]);
-        $this->register('site', fn (Site $site) => [
+        $this->register('site', fn (Site $site): array => [
             new SiteSectionsBlocker($site),
             $this->conditionReferences('site', $site),
         ]);
-        $this->register('site-group', fn (SiteGroup $group) => [
+        $this->register('site-group', fn (SiteGroup $group): array => [
             $this->conditionReferences('site-group', $group),
         ]);
-        $this->register('user-group', fn (UserGroup $group) => [
+        $this->register('user-group', fn (UserGroup $group): array => [
             new UserGroupUsageBlocker($group),
             $this->conditionReferences('user-group', $group),
         ]);
-        $this->register('volume', fn (Volume $volume) => [
+        $this->register('volume', fn (Volume $volume): array => [
             new TrashedElementsBlocker(
                 Asset::class,
                 ['volumeId' => $volume->id],
-                fn (int $num) => t('The volume contains {num, number} {num, plural, =1{asset} other{assets}}.', ['num' => $num]),
+                fn (int $num): string => t('The volume contains {num, number} {num, plural, =1{asset} other{assets}}.', ['num' => $num]),
             ),
             new SourceUsageBlocker(
                 AssetsField::class,
@@ -113,7 +113,7 @@ class BlockerRegistry
                 (string) $volume->name,
                 Table::ASSETS,
                 ['volumeId' => $volume->id],
-                fn (int $num) => t('The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
+                fn (int $num): string => t('The volume is selected as a source for {num, number} {num, plural, =1{Assets field} other{Assets fields}}.', ['num' => $num]),
             ),
             new UserPhotoVolumeBlocker($volume),
             $this->conditionReferences('volume', $volume, $volume->fieldLayoutId),
@@ -176,8 +176,8 @@ class BlockerRegistry
     public function blockerData(array $blockers): array
     {
         return collect($blockers)
-            ->filter(fn (DeletionBlockerInterface $blocker) => $blocker->isActive())
-            ->map(fn (DeletionBlockerInterface $blocker) => [
+            ->filter(fn (DeletionBlockerInterface $blocker): bool => $blocker->isActive())
+            ->map(fn (DeletionBlockerInterface $blocker): array => [
                 'summary' => $blocker->getSummary(),
                 'details' => $blocker->getDetails(),
                 'actions' => $blocker->getActions(),
@@ -222,7 +222,7 @@ class BlockerRegistry
             ->whereNull(['elements.canonicalId', 'elements.revisionId', 'elements.dateDeleted'])
             ->distinct()
             ->pluck('entries.typeId')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
         $siteId = array_key_first($section->getSiteSettings());
 
@@ -234,7 +234,7 @@ class BlockerRegistry
             [
                 'icon' => 'arrow-right',
                 'label' => t('Move entries'),
-                'callback' => Html::jsWithVars(fn ($sectionId, $siteId, $sectionUid) => <<<JS
+                'callback' => Html::jsWithVars(fn ($sectionId, $siteId, $sectionUid): string => <<<JS
 new Craft.EntryMover([], null, {
   sectionId: $sectionId,
   siteId: $siteId,

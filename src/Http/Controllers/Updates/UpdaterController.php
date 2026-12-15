@@ -121,7 +121,7 @@ class UpdaterController extends BaseUpdaterController
         $output = '';
 
         try {
-            $this->composer->install($this->data['current'], function ($type, $buffer) use (&$output) {
+            $this->composer->install($this->data['current'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }

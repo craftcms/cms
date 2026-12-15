@@ -49,9 +49,9 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     protected function options(): array
     {
         return $this->addressFields()
-            ->keyBy(fn (Addresses $field) => $field->uid)
+            ->keyBy(fn (Addresses $field): ?string => $field->uid)
             ->map(
-                fn (Addresses $field) => $field->getUiLabel().($this->showLabelHint() ? " ($field->handle)" : '')
+                fn (Addresses $field): string => $field->getUiLabel().($this->showLabelHint() ? " ($field->handle)" : '')
             )
             ->all();
     }
@@ -74,7 +74,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
             return;
         }
 
-        $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid) => Fields::getFieldByUid($uid)->id ?? null);
+        $fieldIds = $this->paramIds(Table::FIELDS, fn ($uid): int|string|null => Fields::getFieldByUid($uid)->id ?? null);
 
         if ($fieldIds === null) {
             return;

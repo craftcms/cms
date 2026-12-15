@@ -40,7 +40,7 @@ readonly class Update implements Arrayable
     {
         return array_any(
             $this->releases,
-            fn (UpdateRelease $release) => $release->isCritical($this),
+            fn (UpdateRelease $release): bool => $release->isCritical($this),
         );
     }
 
@@ -71,7 +71,7 @@ readonly class Update implements Arrayable
             'renewalPrice' => $this->renewalPrice,
             'renewalCurrency' => $this->renewalCurrency,
             'renewalUrl' => $this->renewalUrl,
-            'releases' => array_map(fn (UpdateRelease $release) => [
+            'releases' => array_map(fn (UpdateRelease $release): array => [
                 'version' => $release->version,
                 'date' => $release->date,
                 'critical' => $release->isCritical($this),

@@ -226,7 +226,7 @@ class QuickPost extends Widget
         if (! isset($this->_section)) {
             if (isset($this->section)) {
                 $section = Sections::getEditableSections()->first(
-                    fn (Section $section) => $section->id === $this->section,
+                    fn (Section $section): bool => $section->id === $this->section,
                 );
             } else {
                 $section = null;
@@ -244,7 +244,7 @@ class QuickPost extends Widget
             if ($section && isset($this->entryType)) {
                 $entryType = Arr::first(
                     $section->getEntryTypes(),
-                    fn (EntryType $entryType) => $entryType->id === $this->entryType,
+                    fn (EntryType $entryType): bool => $entryType->id === $this->entryType,
                 );
             } else {
                 $entryType = null;

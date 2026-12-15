@@ -83,7 +83,7 @@ readonly class SectionsController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No sections exist yet.'))
-            ->unless($this->readOnly, fn (UiTable $table) => $table
+            ->unless($this->readOnly, fn (UiTable $table): UiTable => $table
                 ->createAction(t('New section'), route('craft.cp.settings.sections.create'))
                 ->createActionInPageHeader()
                 ->deletable()
