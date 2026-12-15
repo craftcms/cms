@@ -210,6 +210,11 @@ class OauthController extends Controller
             if (($request->getQueryParams()['code_challenge_method'] ?? null) !== 'S256') {
                 throw OAuthServerException::invalidRequest('code_challenge_method', 'Only S256 PKCE is supported.');
             }
+            // League only requires a challenge from public clients, but confidential clients need one too.
+            $challenge = $request->getQueryParams()['code_challenge'] ?? null;
+            if (!is_string($challenge) || $challenge === '') {
+                throw OAuthServerException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.');
+            }
             $authorization = $oauth->server($resource)->validateAuthorizationRequest($request);
             if (!$authorization->getScopes()) {
                 throw OAuthServerException::invalidScope('(empty)');
@@ -326,6 +331,18 @@ class OauthController extends Controller
     {
         $this->requirePostRequest();
         try {
+            // Check confidential clients’ secrets before taking the lock, so slow hash checks for wrong secrets can’t
+            // hold up other clients’ token requests. Like League, prefer body params over HTTP basic auth.
+            [$authUser, $authPassword] = $this->request->getAuthCredentials();
+            $clientId = $this->request->getBodyParam('client_id', $authUser);
+            $secret = $this->request->getBodyParam('client_secret', $authPassword);
+            if (is_string($clientId) && is_string($secret) && $secret !== '') {
+                $client = (new Repositories(Craft::$app->getOAuth()->getResource($resource)))->getClientEntity($clientId);
+                if ($client instanceof Client && $client->isConfidential() && !$client->verifySecret($secret)) {
+                    throw OAuthServerException::invalidClient($this->psrRequest());
+                }
+            }
+
             // Serialize issuance so an authorization code or rotating refresh token cannot be redeemed twice concurrently.
             $mutex = Craft::$app->getMutex();
             $lock = 'oauth-token-' . $resource;

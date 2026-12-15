@@ -84,6 +84,16 @@ class OAuthRegistrationCest
         $I->assertNotSame($response['client_secret'], $hash);
         $I->assertTrue(password_verify($response['client_secret'], $hash));
 
+        $cpTrigger = Craft::$app->getConfig()->getGeneral()->cpTrigger;
+        $I->sendAjaxPostRequest("/$cpTrigger/oauth/mcp/token", [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => 'token',
+            'client_id' => $response['client_id'],
+            'client_secret' => 'wrong',
+        ]);
+        $I->seeResponseCodeIs(401);
+        $I->assertSame('invalid_client', json_decode($I->grabPageSource(), true)['error']);
+
         // Public clients don’t
         $this->register($I);
         $response = json_decode($I->grabPageSource(), true);

@@ -161,5 +161,6 @@
 
 ### Bug Fixes
 
+- Fixed a bug where request context logs included `Authorization` headers. ([#21759](https://github.com/craftcms/cms/pull/21759))
 - Fixed a bug where eager-loading a field handle used by multiple field layouts only loaded the first field’s elements. ([#20842](https://github.com/craftcms/cms/pull/20842))
 - Fixed a bug where `{% cache %}` tags didn’t include Link fields’ elements that were already fetched during the request. ([#20842](https://github.com/craftcms/cms/pull/20842))
