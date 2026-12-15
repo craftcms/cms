@@ -747,10 +747,7 @@ class App
         // If ini_set has been disabled in php.ini, the value will be null because of our muted error handler
         return (
             /** @phpstan-ignore-next-line */
-            $result !== null &&
-            $result !== false &&
-            $result !== '' &&
-            $result !== $newValue
+            !in_array($result, [null, false, '', $newValue], true)
         );
     }
 
