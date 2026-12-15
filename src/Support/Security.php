@@ -34,7 +34,7 @@ class Security
     ) {
         // normalize the sensitive keywords
         $this->sensitiveKeywords = array_map(
-            fn (string $word) => Str::camel2words($word, false),
+            fn (string $word): string => Str::camel2words($word, false),
             $this->sensitiveKeywords,
         );
     }
@@ -132,6 +132,6 @@ class Security
             ];
         }
 
-        return array_any($sensitiveDirs, fn ($dir) => $path === $dir || str_starts_with("$path/", "$dir/"));
+        return array_any($sensitiveDirs, fn ($dir): bool => $path === $dir || str_starts_with("$path/", "$dir/"));
     }
 }

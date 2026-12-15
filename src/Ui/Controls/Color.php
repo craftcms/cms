@@ -123,7 +123,7 @@ class Color extends Control implements ReadableValueControl, WritableValueContro
     {
         $color = ColorRule::normalizeColor($value);
 
-        return Arr::first($presets, fn (string $preset) => ColorRule::normalizeColor($preset) === $color) ?? $value;
+        return Arr::first($presets, fn (string $preset): bool => ColorRule::normalizeColor($preset) === $color) ?? $value;
     }
 
     public function component(): string
@@ -138,7 +138,7 @@ class Color extends Control implements ReadableValueControl, WritableValueContro
         // and without any that aren't colors, as the color input dropped them.
         $this->presets = array_values(array_unique(array_filter(
             array_map(self::normalizeColor(...), $presets),
-            fn (?string $color) => $color !== null,
+            fn (?string $color): bool => $color !== null,
         )));
 
         return $this;

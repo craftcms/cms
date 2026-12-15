@@ -92,7 +92,7 @@ class ConfigRebuilder
                     'schemaVersion' => $plugin->schemaVersion,
                     'migrationsHash' => $plugin->migrationsHash,
                 ]),
-                fn ($value) => $value !== null,
+                fn ($value): bool => $value !== null,
             );
         }
 

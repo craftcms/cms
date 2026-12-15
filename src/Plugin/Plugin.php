@@ -212,7 +212,7 @@ abstract class Plugin extends ServiceProvider implements PluginInterface
     #[Override]
     public function getBasePath(): string
     {
-        return once(function () {
+        return once(function (): string {
             $class = new ReflectionClass($this);
 
             return dirname($class->getFileName());

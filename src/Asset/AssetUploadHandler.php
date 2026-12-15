@@ -213,7 +213,7 @@ readonly class AssetUploadHandler
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 
-        if (! $this->saveUpload($asset, fn () => $this->elements->saveElement($asset))) {
+        if (! $this->saveUpload($asset, fn (): bool => $this->elements->saveElement($asset))) {
             return new AssetIngestResult(AssetIngestStatus::Invalid, $asset);
         }
 

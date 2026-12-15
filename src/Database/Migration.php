@@ -93,7 +93,7 @@ abstract class Migration extends LaravelMigration
         } while (Schema::hasTable($newName));
 
         if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            Schema::table($table, function (Blueprint $blueprint) use ($table) {
+            Schema::table($table, function (Blueprint $blueprint) use ($table): void {
                 foreach (Schema::getForeignKeys($table) as $foreignKey) {
                     $blueprint->dropForeign($foreignKey['name']);
                 }
@@ -105,7 +105,7 @@ abstract class Migration extends LaravelMigration
         $rawTable = $prefix.$table;
         $rawNewName = $prefix.$newName;
 
-        Schema::table($newName, function (Blueprint $blueprint) use ($newName, $rawTable, $rawNewName, $maxLength) {
+        Schema::table($newName, function (Blueprint $blueprint) use ($newName, $rawTable, $rawNewName, $maxLength): void {
             foreach (Schema::getIndexes($newName) as $index) {
                 if (strtolower($index['name']) === 'primary') {
                     continue;

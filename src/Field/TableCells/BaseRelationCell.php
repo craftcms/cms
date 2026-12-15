@@ -154,7 +154,7 @@ abstract class BaseRelationCell extends TableCell implements ElementAwareTableCe
         }
 
         $ids = array_values(array_unique(array_filter(
-            array_map(fn (mixed $id) => is_numeric($id) ? (int) $id : null, (array) $value),
+            array_map(fn (mixed $id): ?int => is_numeric($id) ? (int) $id : null, (array) $value),
         )));
 
         $query = static::fieldType()::elementType()::find()
@@ -260,7 +260,7 @@ abstract class BaseRelationCell extends TableCell implements ElementAwareTableCe
     public function searchKeywords(mixed $value): string
     {
         return implode(' ', array_map(
-            fn (ElementInterface $element) => (string) $element,
+            fn (ElementInterface $element): string => (string) $element,
             $this->all($this->normalizeValue($value))->all(),
         ));
     }
@@ -403,7 +403,7 @@ abstract class BaseRelationCell extends TableCell implements ElementAwareTableCe
         }
 
         return $this->normalizeValue(array_map(
-            fn (int $id) => in_array($id, $oldTargetIds, true) ? $newTargetId : $id,
+            fn (int $id): int => in_array($id, $oldTargetIds, true) ? $newTargetId : $id,
             $ids,
         ));
     }

@@ -31,7 +31,7 @@ trait QueriesAffiliatedSite
             return;
         }
 
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyAffiliatedSiteId($userQuery, $userQuery->affiliatedSiteId);
         });
     }

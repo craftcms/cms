@@ -162,7 +162,7 @@ class ActionItem extends Component
             // for an object, so a keyed subnav vanished on the client. Nothing
             // looks a child up by its key; selection is by path.
             $config['subnav'] = array_values(array_map(
-                fn ($item) => $item instanceof self ? $item : new static($item),
+                fn ($item): ActionItem => $item instanceof self ? $item : new static($item),
                 $config['subnav'],
             ));
         }

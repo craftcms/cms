@@ -110,7 +110,7 @@ class MigrateCommand extends Command implements Isolatable
         try {
             if ($this->option('pretend')) {
                 // Previews leave the project config as it was
-                $projectConfig->withoutSaving(function () use ($projectConfig) {
+                $projectConfig->withoutSaving(function () use ($projectConfig): void {
                     $this->prepareProjectConfig($projectConfig);
                     // Load the config now, as reads on a pretending connection return nothing
                     $projectConfig->get();
@@ -182,7 +182,7 @@ class MigrateCommand extends Command implements Isolatable
 
         $this->components->task(
             $message,
-            function () use (&$migrationsByTrack, &$plugins) {
+            function () use (&$migrationsByTrack, &$plugins): void {
                 $this->gatherMigrationsByTrack($migrationsByTrack, $plugins);
             },
         );
@@ -361,7 +361,7 @@ class MigrateCommand extends Command implements Isolatable
             return;
         }
 
-        PromptTask::run('Preparing database', function (Logger $logger) {
+        PromptTask::run('Preparing database', function (Logger $logger): void {
             $logger->subLabel('Creating migration table');
 
             // Use Craft's own repository, not `migrate:install`. They'er the same

@@ -58,6 +58,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\currentUser;
 use function CraftCms\Cms\t;
@@ -243,7 +244,7 @@ readonly class ElementHtml
                 $indicators = $component->getIndicators();
                 if (! empty($indicators)) {
                     $labelHtml .= Html::beginTag('div', ['class' => 'indicators']).
-                        implode('', array_map(function (array $indicator) {
+                        implode('', array_map(function (array $indicator): string {
                             $color = $indicator['iconColor'] ?? null;
                             if ($color instanceof Color) {
                                 $color = $color->value;
@@ -396,7 +397,7 @@ readonly class ElementHtml
                 $element,
                 $config,
                 $config['attributes'],
-                fn () => $element->getChipLabelHtml(),
+                fn (): string|\Stringable => $element->getChipLabelHtml(),
             );
         }
 
@@ -775,7 +776,7 @@ readonly class ElementHtml
     {
         $attributes = $this->cardAttributes($element, $config);
 
-        $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn () => Html::encode($element->getUiLabel()));
+        $headingContent = $this->elementLabelHtml($element, $config, $attributes, fn (): string => Html::encode($element->getUiLabel()));
         $bodyContent = $element->getCardBodyHtml() ?? '';
 
         $labels = array_filter([
@@ -785,7 +786,7 @@ readonly class ElementHtml
 
         if (! empty($labels)) {
             $bodyContent .= Html::ul()
-                ->items(...array_map(fn ($label) => Html::li($label)->encode(false), $labels))
+                ->items(...array_map(fn ($label): Li => Html::li($label)->encode(false), $labels))
                 ->class('flex gap-xs')
                 ->render();
         }
@@ -1234,7 +1235,7 @@ readonly class ElementHtml
             return false;
         }
 
-        return array_all($this->containerFields($element), fn ($field) => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
+        return array_all($this->containerFields($element), fn ($field): bool => ! (Json::encode($this->containerContent($field, $previous)) !== Json::encode($this->containerContent($field, $element))));
     }
 
     /**
@@ -1523,7 +1524,7 @@ readonly class ElementHtml
     private function elementLabelHtml(ElementInterface $element, array $config, array $attributes, callable $uiLabel): string
     {
         $content = implode('', array_map(
-            fn (string $segment) => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
+            fn (string $segment): string => Html::tag('span', Html::encode($segment), ['class' => 'segment']),
             $element->getUiLabelPath()
         )).
             $uiLabel();

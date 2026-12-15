@@ -69,7 +69,7 @@ class Settings extends Query
             $plural => [
                 'type' => Type::nonNull(Type::listOf(Type::nonNull($type))),
                 'args' => self::arguments(),
-                'resolve' => fn ($source, array $arguments) => self::filter($getAll(), $arguments),
+                'resolve' => fn ($source, array $arguments): array => self::filter($getAll(), $arguments),
                 'description' => "This query is used to query for $description.",
             ],
             $singular => [
@@ -91,7 +91,7 @@ class Settings extends Query
     private static function sites(): array
     {
         return Sites::getAllSites(true)
-            ->filter(fn (SiteData $site) => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"))
+            ->filter(fn (SiteData $site): bool => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"))
             ->values()
             ->all();
     }
@@ -130,7 +130,7 @@ class Settings extends Query
         foreach (['id', 'uid', 'handle'] as $name) {
             if (isset($arguments[$name])) {
                 $values = $arguments[$name];
-                $models = array_filter($models, fn (object $model) => in_array($model->$name, $values, true));
+                $models = array_filter($models, fn (object $model): bool => in_array($model->$name, $values, true));
             }
         }
 

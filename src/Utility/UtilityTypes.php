@@ -81,7 +81,7 @@ class UtilityTypes extends TypeRegistry
 
         return $types
             /** @var class-string<Utility> $class */
-            ->filter(fn (string $class) => ! isset($disabledUtilities[$class::id()]) && $class::isSelectable());
+            ->filter(fn (string $class): bool => ! isset($disabledUtilities[$class::id()]) && $class::isSelectable());
     }
 
     /** @param class-string<Utility> $type */

@@ -19,7 +19,7 @@ return new class extends Migration
 
     public function up(): void
     {
-        $this->changeProjectConfig(function (ProjectConfig $projectConfig) {
+        $this->changeProjectConfig(function (ProjectConfig $projectConfig): void {
             // Don’t grant them again if the incoming project config already has them from Craft 5.13, or from a
             // Craft 6 beta that recorded schema versions instead of migrations, as admins could have revoked them since.
             $schemaVersion = (string) $projectConfig->get('system.schemaVersion', true);
@@ -45,7 +45,7 @@ return new class extends Migration
                 $granted = array_map(Str::lower(...), $permissions);
                 $newPermissions = [
                     ...$permissions,
-                    ...array_filter(self::PERMISSIONS, fn (string $permission) => ! in_array(Str::lower($permission), $granted, true)),
+                    ...array_filter(self::PERMISSIONS, fn (string $permission): bool => ! in_array(Str::lower($permission), $granted, true)),
                 ];
                 sort($newPermissions);
 

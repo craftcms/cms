@@ -83,7 +83,7 @@ class ResaveElements extends BatchedElementJob
         if (isset($this->setEnabledForSite) && $this->selectionKey === null) {
             // A worker can retry even after handle() returns. Leave cleanup to DeleteStaleBulkOpData.
             $key = $this->job?->uuid() ?? (string) Str::uuid();
-            $initialized = Cache::lock("resave-selection:$key", $this->timeout)->get(function () use ($key) {
+            $initialized = Cache::lock("resave-selection:$key", $this->timeout)->get(function () use ($key): bool {
                 $rows = DB::table(Table::ELEMENTS_RESAVES)->where('key', $key);
                 $first = (clone $rows)->first();
                 if ($first !== null) {

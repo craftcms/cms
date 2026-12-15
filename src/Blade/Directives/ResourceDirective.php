@@ -17,14 +17,14 @@ class ResourceDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftCss', fn (string $expression) => self::compileResource('css', $expression));
-        $blade->directive('endCraftCss', fn (string $expression = '') => sprintf('<?php %s::end(%s); ?>', self::class, var_export('css', true)));
-        $blade->directive('craftJs', fn (string $expression) => self::compileResource('js', $expression));
-        $blade->directive('endCraftJs', fn (string $expression = '') => sprintf('<?php %s::end(%s); ?>', self::class, var_export('js', true)));
-        $blade->directive('craftHtml', fn (string $expression) => self::compileResource('html', $expression));
-        $blade->directive('endCraftHtml', fn (string $expression = '') => sprintf('<?php %s::end(%s); ?>', self::class, var_export('html', true)));
-        $blade->directive('craftScript', fn (string $expression) => self::compileResource('script', $expression));
-        $blade->directive('endCraftScript', fn (string $expression = '') => sprintf('<?php %s::end(%s); ?>', self::class, var_export('script', true)));
+        $blade->directive('craftCss', fn (string $expression): string => self::compileResource('css', $expression));
+        $blade->directive('endCraftCss', fn (string $expression = ''): string => sprintf('<?php %s::end(%s); ?>', self::class, var_export('css', true)));
+        $blade->directive('craftJs', fn (string $expression): string => self::compileResource('js', $expression));
+        $blade->directive('endCraftJs', fn (string $expression = ''): string => sprintf('<?php %s::end(%s); ?>', self::class, var_export('js', true)));
+        $blade->directive('craftHtml', fn (string $expression): string => self::compileResource('html', $expression));
+        $blade->directive('endCraftHtml', fn (string $expression = ''): string => sprintf('<?php %s::end(%s); ?>', self::class, var_export('html', true)));
+        $blade->directive('craftScript', fn (string $expression): string => self::compileResource('script', $expression));
+        $blade->directive('endCraftScript', fn (string $expression = ''): string => sprintf('<?php %s::end(%s); ?>', self::class, var_export('script', true)));
     }
 
     public static function compileResource(string $method, string $expression): string

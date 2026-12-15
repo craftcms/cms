@@ -19,7 +19,7 @@ trait StructureNode
 
     public static function bootStructureNode(): void
     {
-        static::creating(function (self $model) {
+        static::creating(function (self $model): void {
             $operation = $model->nestedSetOperation;
             $operation?->target?->refreshForUpdate();
 
@@ -33,7 +33,7 @@ trait StructureNode
             };
         });
 
-        static::created(function (self $model) {
+        static::created(function (self $model): void {
             if ($model->nestedSetOperation?->type === Operation::MakeRoot) {
                 $model->setAttribute('root', $model->getKey());
                 $primaryKey = $model->getKeyName();
@@ -53,7 +53,7 @@ trait StructureNode
             $model->nestedSetOperationHandledOnCreate = true;
         });
 
-        static::saving(function (self $model) {
+        static::saving(function (self $model): void {
             $operation = $model->nestedSetOperation;
 
             // Validate against current positions, which another operation may have shifted since they were loaded
@@ -90,7 +90,7 @@ trait StructureNode
             }
         });
 
-        static::saved(function (self $model) {
+        static::saved(function (self $model): void {
             if ($model->nestedSetOperationHandledOnCreate) {
                 $model->nestedSetOperationHandledOnCreate = false;
 
@@ -129,13 +129,13 @@ trait StructureNode
             $model->refreshForUpdate();
         });
 
-        static::deleting(function (self $model) {
+        static::deleting(function (self $model): void {
             if ($model->isRoot() && $model->nestedSetOperation?->type !== Operation::DeleteWithChildren) {
                 throw new RuntimeException('Can not delete the root node when "nestedSetOperation" is not "deleteWithChildren".');
             }
         });
 
-        static::deleted(function (self $model) {
+        static::deleted(function (self $model): void {
             $leftValue = $model->lft;
             $rightValue = $model->rgt;
 

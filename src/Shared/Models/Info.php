@@ -46,7 +46,7 @@ class Info extends BaseModel
     #[\Override]
     protected static function booted(): void
     {
-        self::saved(function ($model) {
+        self::saved(function ($model): void {
             Context::addHidden('craft.info', $model);
         });
     }

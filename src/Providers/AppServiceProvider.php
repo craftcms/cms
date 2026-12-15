@@ -47,6 +47,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\HtmlString;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\Rules\Password;
@@ -81,11 +82,11 @@ class AppServiceProvider extends ServiceProvider
         $this->registerThrottleExceptionHandler();
 
         // Every log channel runs this processor, so decorating it reaches all of them.
-        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor) => new RequestBodyLogProcessor($processor));
+        $this->app->extend(ContextLogProcessor::class, fn (ContextLogProcessor $processor): RequestBodyLogProcessor => new RequestBodyLogProcessor($processor));
 
         // Inertia DevTools records every request in local environments unless told otherwise, which adds hundreds of
         // milliseconds to control panel requests, so it's opt-in. Set before providers boot, when DevTools checks it.
-        $this->app->booting(function () {
+        $this->app->booting(function (): void {
             if (config('inertia.devtools.enabled') === null) {
                 config()->set('inertia.devtools.enabled', false);
             }
@@ -97,7 +98,7 @@ class AppServiceProvider extends ServiceProvider
         // The control panel sets these from JavaScript, so they can't be encrypted.
         EncryptCookies::except([Theme::COOKIE, Theme::PREFERENCE_COOKIE]);
 
-        AuthenticationException::redirectUsing(function (Request $request) {
+        AuthenticationException::redirectUsing(function (Request $request): ?string {
             if ($request->isCpRequest()) {
                 return Url::cpUrl(CpAuthPath::Login->value);
             }
@@ -114,7 +115,7 @@ class AppServiceProvider extends ServiceProvider
             PrepareCraftForNextOperation::class,
         ));
 
-        Event::listen(LocaleUpdated::class, function (LocaleUpdated $event) {
+        Event::listen(LocaleUpdated::class, function (LocaleUpdated $event): void {
             setlocale(
                 LC_COLLATE,
                 str_replace('-', '_', $event->locale), // target language
@@ -123,7 +124,7 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        AboutCommand::add('Craft CMS', fn () => [
+        AboutCommand::add('Craft CMS', fn (): array => [
             'Edition' => Edition::get()->name,
             'Version' => Cms::VERSION,
         ]);
@@ -132,7 +133,7 @@ class AppServiceProvider extends ServiceProvider
         $this->bootAliases();
         Cms::setDefaultTimezone();
 
-        $this->app->booted(function () {
+        $this->app->booted(function (): void {
             /**
              * Users can register their own password rules,
              * but we provide a sensible default.
@@ -168,7 +169,7 @@ class AppServiceProvider extends ServiceProvider
         Collection::macro('one', fn () => $this->first(...func_get_args()));
 
         // Register Collection::render() for rendering collections of Renderable objects
-        Collection::macro('render', fn (array $variables = []) => Template::render($this, $variables));
+        Collection::macro('render', fn (array $variables = []): HtmlString => Template::render($this, $variables));
 
         Collection::macro(
             'sentence',

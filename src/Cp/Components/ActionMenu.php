@@ -395,7 +395,7 @@ class ActionMenu extends ViewComponent
             'body' => $body ?: null,
             'confirm' => $item['confirm'] ?? null,
             'requireElevatedSession' => ($item['requireElevatedSession'] ?? false) ?: null,
-        ], fn ($value) => $value !== null);
+        ], fn ($value): bool => $value !== null);
     }
 
     /**

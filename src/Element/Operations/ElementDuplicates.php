@@ -161,7 +161,7 @@ readonly class ElementDuplicates
             $newAttributes,
             $siteAttributes,
             $asUnpublishedDraft,
-        ) {
+        ): void {
             DB::beginTransaction();
             try {
                 $savedSiteElements = [$mainClone->siteId => $mainClone];
