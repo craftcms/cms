@@ -248,6 +248,35 @@ it('keeps the structure lock for the rest of a callback after a nested move', fu
     expect($lockHeldAfterMove)->toBeTrue();
 });
 
+it('holds a structure lock taken inside a savepoint until the root transaction ends', function () {
+    $structures = app(Structures::class);
+    $lockAvailable = function (): bool {
+        $contender = Cache::lock('structure:123', 30);
+        $acquired = $contender->get();
+
+        if ($acquired) {
+            $contender->release();
+        }
+
+        return $acquired;
+    };
+
+    DB::transaction(function () use ($structures, $lockAvailable) {
+        try {
+            DB::transaction(function () use ($structures) {
+                $structures->withLock(123, fn () => null);
+
+                throw new RuntimeException('savepoint failure');
+            });
+        } catch (RuntimeException) {
+        }
+
+        expect($lockAvailable())->toBeFalse();
+    });
+
+    expect($lockAvailable())->toBeTrue();
+});
+
 it('holds the structure lock until the transaction commits', function () {
     [
         'structure' => $structure,
