@@ -193,7 +193,7 @@ class InstallController extends Controller
 
         // Try to save the site URL to a PRIMARY_SITE_URL environment variable
         // if it’s not already set to an alias or environment variable
-        if (!in_array($site->getBaseUrl(false)[0], ['@', '$'])) {
+        if (!in_array($site->getBaseUrl(false)[0], ['@', '$'], true)) {
             try {
                 $configService->setDotEnvVar('PRIMARY_SITE_URL', $site->baseUrl);
                 $site->baseUrl = '$PRIMARY_SITE_URL';

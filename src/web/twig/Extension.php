@@ -1486,7 +1486,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
         bool $encode = false,
     ): string {
         if ($encode) {
-            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'])) {
+            if ($flavor !== null && !in_array($flavor, ['original', 'pre-encoded'], true)) {
                 throw new InvalidArgumentException('The Markdown flavor cannot be specified when passing `encode=true`.');
             }
 

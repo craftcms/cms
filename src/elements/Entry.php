@@ -260,7 +260,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function defineSources(string $context): array
     {
-        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL])) {
+        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
             $sections = Craft::$app->getEntries()->getEditableSections();
             $editable = true;
         } else {

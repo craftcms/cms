@@ -561,7 +561,7 @@ class FieldLayout extends Model
     {
         $validOptions = ['start', 'end'];
 
-        if (!in_array($alignment, $validOptions)) {
+        if (!in_array($alignment, $validOptions, true)) {
             $alignment = null;
         }
 

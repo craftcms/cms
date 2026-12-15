@@ -109,7 +109,7 @@ class DateRange
             throw new InvalidArgumentException("Invalid period type: $periodType");
         }
 
-        if (in_array($periodType, [DateRange::PERIOD_SECONDS_AGO, DateRange::PERIOD_SECONDS_FROM_NOW])) {
+        if (in_array($periodType, [DateRange::PERIOD_SECONDS_AGO, DateRange::PERIOD_SECONDS_FROM_NOW], true)) {
             $length = round($length);
             $intLength = $length;
         } else {
@@ -122,7 +122,7 @@ class DateRange
             DateRange::PERIOD_HOURS_FROM_NOW,
             DateRange::PERIOD_MINUTES_FROM_NOW,
             DateRange::PERIOD_SECONDS_FROM_NOW,
-        ]);
+        ], true);
 
         $str = sprintf('%s%s %s', $pos ? '' : '-', $intLength, match ($periodType) {
             DateRange::PERIOD_WEEKS_AGO, DateRange::PERIOD_WEEKS_FROM_NOW => 'weeks',

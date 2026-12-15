@@ -417,7 +417,7 @@ MD, $infoByField->join("\n"))));
             ? "the `$providerHandle` $elementDisplayName layout"
             : sprintf(
                 "%s $elementDisplayName layout",
-                in_array(strtolower($elementDisplayName[0]), ['a', 'e', 'i', 'o', 'u']) ? 'an' : 'a',
+                in_array(strtolower($elementDisplayName[0]), ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a',
             );
     }
 

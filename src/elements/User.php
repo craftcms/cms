@@ -2065,7 +2065,7 @@ XML;
             }
 
             if (
-                in_array($status, [self::STATUS_PENDING, self::STATUS_ACTIVE]) &&
+                in_array($status, [self::STATUS_PENDING, self::STATUS_ACTIVE], true) &&
                 $canAdministrateUsers &&
                 !$isCurrentUser
             ) {
