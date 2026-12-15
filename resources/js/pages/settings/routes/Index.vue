@@ -127,12 +127,19 @@
         </div>
 
         <div class="route__template">
-          <craft-icon name="template"></craft-icon>
-          <span>{{ route.template }}</span>
+          <craft-icon
+            :name="route.route ? 'code' : 'template'"
+            :label="route.route ? t('Controller action') : t('Template')"
+          ></craft-icon>
+          <span>{{ route.route ?? route.template }}</span>
         </div>
 
         <div class="route__actions" v-if="!readOnly" @click.stop>
-          <CpButtonLink size="small" :href="edit({uid: route.uid})">
+          <CpButtonLink
+            variant="plain"
+            size="small"
+            :href="edit({uid: route.uid})"
+          >
             <craft-icon name="pencil" :label="t('Edit')"></craft-icon>
           </CpButtonLink>
           <craft-reorder-button

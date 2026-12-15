@@ -64,3 +64,43 @@ it.each([
     expect(container.querySelector('form')).toBeNull();
   }
 );
+
+it.each([
+  {severity: 'critical', marked: true},
+  {severity: 'high', marked: false},
+] as const)(
+  'marks a release that patches a $severity advisory: $marked',
+  async ({severity, marked}) => {
+    container = document.createElement('div');
+    document.body.append(container);
+    app = createApp(Update, {
+      name: 'Craft CMS',
+      releases: [
+        {
+          version: '6.0.1',
+          date: null,
+          critical: false,
+          notes: '<p>Fixed a vulnerability.</p>',
+          securityAdvisories: [
+            {
+              ghsaId: 'GHSA-aaaa-bbbb-cccc',
+              cveId: null,
+              severity,
+              summary: 'Stored XSS',
+              url: null,
+              affectedVersions: '>= 6.0.0, < 6.0.1',
+            },
+          ],
+        },
+      ],
+    });
+    app.mount(container);
+    await nextTick();
+
+    const release = container.querySelector('.release');
+    expect(release?.classList.contains('release--critical')).toBe(marked);
+    expect(release?.textContent?.includes('Fixed a vulnerability.')).toBe(
+      marked
+    );
+  }
+);

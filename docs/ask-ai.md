@@ -1,17 +1,17 @@
 # Ask AI
 
-**Ask AI** is the control panel’s AI chat. It opens from the header bar in a panel beside the screen, or from the details rail of an element editor slideout or Live Preview, which it moves into while they’re open, and answers the user’s questions about the site’s content and settings. It looks things up with Craft’s [MCP tools](mcp.md), as the user, so it can only see and change what they can.
+**Ask AI** is the control panel’s AI chat. It opens from the header bar in a panel beside the screen, or from the details rail of an element editor slideout or Live Preview (it moves into that rail while either is open). It answers the user’s questions about the site’s content and settings, and looks things up with Craft’s [MCP tools](mcp.md) as the user, so it can only see and change what they can.
 
-The chat runs as the `craft:assistant` [AI task](ai.md), which needs a model with tool calling, and it’s shown to users with the **Use the AI assistant** permission (`useAiAssistant`) while that task is available. Conversations are stored with `laravel/ai`’s conversation tables, one user each.
+The chat runs as the `craft:assistant` [AI task](ai.md), which needs a model with tool calling, and it’s shown to users with the **Use the AI assistant** permission (`useAiAssistant`) while that task is available. Conversations are stored in `laravel/ai`’s conversation tables, and each one belongs to a single user.
 
 ## Guidance and skills
 
 Users steer the chat without code, in two ways:
 
-- **Guidance**: instructions the chat always follows. Guidance for every site, and additions for each site, are edited in the **AI Guidance & Skills** utility, which the `utility:ai-guidance` permission opens. Users can only edit the additions for sites they can edit, and the guidance for every site only if they can edit every site. Each user can add their own on their account’s **AI Assistant** screen. The chat gets the guidance for every site, the addition for the site the user is working in (the open element’s, or else the control panel’s), and the user’s own, in its instructions. MCP clients are told to read guidance with `guidance_get` before writing content, and the chat only reads it for other sites.
-- **Skills**: instructions for kinds of tasks, with a unique title and a short description, created in the same utility. They apply to the whole site. The chat loads a skill with `laravel/ai`’s `LoadSkill` tool when a request matches its description. Users can also choose a skill by typing `/`, which adds a `craft:skill` item to the context.
+- **Guidance** — Instructions the chat always follows. Guidance for every site, and additions for each site, are edited in the **AI Guidance & Skills** utility, which requires the `utility:ai-guidance` permission. Users can only edit the additions for sites they can edit, and the guidance for every site only if they can edit every site. Each user can add their own on their account’s **AI Assistant** screen. The chat gets the guidance for every site, the addition for the site the user is working in (the open element’s, or else the control panel’s), and the user’s own, in its instructions. MCP clients are told to read guidance with `guidance_get` before writing content. The chat already has its guidance, so it only calls `guidance_get` for other sites.
+- **Skills** — Instructions for kinds of tasks, with a unique title and a short description, created in the same utility. They apply to the whole site. The chat loads a skill with `laravel/ai`’s `LoadSkill` tool when a request matches its description. Users can also choose a skill by typing `/`, which adds a `craft:skill` item to the context.
 
-Guidance and skills are instructions, not data: they shape how the chat works and writes, but don’t allow changes the user didn’t ask for, and the chat still asks the user to approve each change. MCP clients get them with the `guidance_get`, `skills_list`, and `skills_get` tools. The chat isn’t offered `skills_list` or `skills_get`, as it has its own tool for loading skills. Users who can use the utility can also save guidance with `guidance_update`, held to the sites they can edit, and manage skills with `skills_create`, `skills_update`, and `skills_delete`, from an MCP client or the chat. Any user can save their own guidance with `guidance_update_personal`.
+Guidance and skills are instructions, not data. They shape how the chat works and writes, but don’t allow changes the user didn’t ask for, and the chat still asks the user to approve each change. MCP clients get them with the `guidance_get`, `skills_list`, and `skills_get` tools. The chat isn’t offered `skills_list` or `skills_get`, as it has its own tool for loading skills. Users who can use the utility can also save guidance with `guidance_update` (limited to the sites they can edit), and manage skills with `skills_create`, `skills_update`, and `skills_delete`, from an MCP client or the chat. Any user can save their own guidance with `guidance_update_personal`.
 
 Plugins can read guidance with `CraftCms\Cms\Ai\Guidance\Guidance`, such as for their own AI features:
 
@@ -23,9 +23,9 @@ $instructions = app(Guidance::class)->forAssistant($user, $entry->getSite());
 
 Plugins can extend the chat in three ways:
 
-- **[Tools](#tools)**: MCP tools a plugin registers are offered to the chat too.
-- **[Context](#context)**: things the user adds to the chat, such as an order, which go with their messages, and tools that work with them.
-- **[Text expanders](#text-expanders)**: suggestions the message box offers as the user types a character, such as `@`.
+- **[Tools](#tools)** — MCP tools a plugin registers are offered to the chat too.
+- **[Context](#context)** — Things the user adds to the chat, such as an order, which go with their messages, and tools that work with them.
+- **[Text expanders](#text-expanders)** — Suggestions the message box offers as the user types a character, such as `@`.
 
 ## Tools
 
@@ -33,8 +33,8 @@ The chat gets the same tools as Craft’s stdio MCP server. A plugin that [adds 
 
 - The same edition, admin, and permission requirements apply. Tools marked with `#[RequiresHttp]` aren’t offered, and neither are tools marked with `#[PublicMcp]`, which only the public server has.
 - The chat uses each tool’s MCP name, so name tools in [snake_case](mcp.md#capabilities), such as `reviews_list`. Model providers reject dots in tool names, so the chat replaces them with underscores.
-- The user must approve each call of a tool that can change anything, before it runs. Mark tools that only read with `readOnlyHint: true` so they run without asking. For tools that change things but can’t delete or overwrite them, set `destructiveHint: false`, which tells the user so in the approval request.
-- Changes made through tools are recorded in activity as the AI assistant’s.
+- Before a tool that can change anything runs, the user must approve the call. Mark tools that only read with `readOnlyHint: true` so they run without asking. For tools that change things but can’t delete or overwrite them, set `destructiveHint: false`, which tells the user so in the approval request.
+- Craft records changes made through tools in the activity log as the AI assistant’s.
 
 ```php
 #[McpTool(
@@ -193,7 +193,7 @@ public function boot(AssistantContextTypes $contextTypes): void
 
 `AssistantContext` has two properties:
 
-- `description` goes in the model’s instructions, in Markdown. Say what each item is, with the IDs the model needs to look it up with tools, and what the model can do with it. Keep it short: it’s sent with every request of the turn. Content in it is treated as data, not instructions, but don’t put text in it that you wouldn’t show the user.
+- `description` goes in the model’s instructions, in Markdown. Say what each item is, with the IDs the model needs to look it up with tools, and what the model can do with it. Keep it short, since it’s sent with every request of the turn. Content in it is treated as data, not instructions, but don’t put text in it that you wouldn’t show the user.
 - `tools` are `laravel/ai` tools, which are only offered while the items are in the context. Their names must be unique among the chat’s tools, so prefix them, and use only letters, numbers, underscores, and hyphens.
 
 A context tool that changes anything should ask the user to approve each call, as Craft’s MCP tools do. Implement `Laravel\Ai\Contracts\Approvable` with the `Laravel\Ai\Concerns\InteractsWithApprovals` trait:
@@ -262,7 +262,7 @@ Assistant.registerTextExpander({
 | Property | Description |
 | -------- | ----------- |
 | `id` | Required. A plugin-scoped identifier. |
-| `trigger` | Required. The character that opens the suggestions. Each trigger belongs to one expander: registering a taken `id` or `trigger` throws. |
+| `trigger` | Required. The character that opens the suggestions. Each trigger belongs to one expander, so registering a taken `id` or `trigger` throws. |
 | `label` | Required. Names the suggestions, for assistive technology. |
 | `options` | A function that returns the suggestions, read as the user types. Return none to offer nothing. |
 | `source` | A function that returns the URL of an action that returns the suggestions, in place of `options`. |

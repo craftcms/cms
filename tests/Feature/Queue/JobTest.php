@@ -6,6 +6,8 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Queue\JobProgress;
 use CraftCms\Cms\Queue\Middleware\ShouldRun;
+use Illuminate\Contracts\Queue\Job as QueueJob;
+use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Queue;
 
 it('sets queue name from config', function () {
@@ -119,54 +121,20 @@ it('returns middleware array with CheckShouldRun', function () {
         ->and($middleware[0])->toBeInstanceOf(ShouldRun::class);
 });
 
-it('returns true from shouldStillRun when progress exists', function () {
+it('requires a progress entry to continue a tracked worker job', function () {
     $job = new class extends Job
     {
         public function handle(): void {}
     };
 
-    // Create a mock job object with uuid
-    $mockQueueJob = new class
-    {
-        public function uuid(): string
-        {
-            return 'test-job-uuid';
-        }
-    };
-
-    // Set the job property via reflection
-    $reflection = new ReflectionProperty($job, 'job');
-    $reflection->setValue($job, $mockQueueJob);
-
-    // Track the job so it exists
-    app(JobProgress::class)->queued('test-job-uuid', 'Test Job');
-
-    expect($job->shouldStillRun())->toBeTrue();
-});
-
-it('returns false from shouldStillRun when progress is deleted', function () {
-    $job = new class extends Job
-    {
-        public function handle(): void {}
-    };
-
-    // Create a mock job object with uuid
-    $mockQueueJob = new class
-    {
-        public function uuid(): string
-        {
-            return 'cancelled-job-uuid';
-        }
-    };
-
-    // Set the job property via reflection
-    $reflection = new ReflectionProperty($job, 'job');
-    $reflection->setValue($job, $mockQueueJob);
-
-    // Don't track the job - simulates it being cancelled/deleted
-    // so shouldStillRun should return false
+    $workerJob = Mockery::mock(QueueJob::class);
+    $workerJob->allows(['uuid' => 'test-job-uuid', 'getQueue' => 'default']);
+    $job->setJob($workerJob);
 
     expect($job->shouldStillRun())->toBeFalse();
+
+    app(JobProgress::class)->queued('test-job-uuid', 'Test Job');
+    expect($job->shouldStillRun())->toBeTrue();
 });
 
 it('returns true from shouldStillRun when no uuid available', function () {
@@ -185,21 +153,7 @@ it('returns true from shouldStillRun for sync jobs without progress', function (
         public function handle(): void {}
     };
 
-    $mockQueueJob = new class
-    {
-        public function uuid(): string
-        {
-            return 'sync-job-uuid';
-        }
-
-        public function getConnectionName(): string
-        {
-            return 'sync';
-        }
-    };
-
-    $reflection = new ReflectionProperty($job, 'job');
-    $reflection->setValue($job, $mockQueueJob);
+    $job->setJob(new SyncJob(app(), '{"uuid":"sync-job-uuid"}', 'sync', 'default'));
 
     expect($job->shouldStillRun())->toBeTrue();
 });

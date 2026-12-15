@@ -465,9 +465,12 @@ describe('iconSvg', function () {
         AssetsHelper::iconSvg('not/valid');
     })->throws(InvalidArgumentException::class);
 
-    test('throws on empty extension', function () {
-        AssetsHelper::iconSvg('');
-    })->throws(InvalidArgumentException::class);
+    test('returns an icon without a label for an empty extension', function () {
+        $svg = simplexml_load_string(AssetsHelper::iconSvg(''));
+
+        expect($svg)->not->toBeFalse()
+            ->and((string) $svg->svg->text)->toBe('');
+    });
 
     test('handles various extension lengths', function (string $extension) {
         $result = AssetsHelper::iconSvg($extension);

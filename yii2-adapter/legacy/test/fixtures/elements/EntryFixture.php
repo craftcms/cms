@@ -22,14 +22,8 @@ use CraftCms\Cms\Support\Facades\Sections;
  */
 abstract class EntryFixture extends BaseElementFixture
 {
-    /**
-     * @var array
-     */
     public array $sectionIds = [];
 
-    /**
-     * @var array
-     */
     public array $typeIds = [];
 
     /**

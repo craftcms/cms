@@ -238,7 +238,7 @@ class Icon extends Field implements InlineEditableFieldInterface, MergeableField
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size, ImageTransformMode $mode = ImageTransformMode::Fit): ?string
     {
         /** @var IconData|null $value */
-        return $value ? Html::tag('div', Icons::svg($value->serialize()), ['class' => 'cp-icon']) : null;
+        return $value ? Icons::thumbHtml($value->serialize()) : null;
     }
 
     #[Override]

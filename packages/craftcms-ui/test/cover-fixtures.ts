@@ -91,7 +91,7 @@ export const MANY_ATTRIBUTES = [
     '<craft-badge fill="teal"><craft-icon slot="prefix" name="check"></craft-icon>Featured</craft-badge>'
   ),
   attribute(
-    '<craft-badge fill="gray"><craft-icon slot="prefix" name="xmark-large"></craft-icon>Archived</craft-badge>'
+    '<craft-badge fill="gray"><craft-icon slot="prefix" name="xmark"></craft-icon>Archived</craft-badge>'
   ),
   attribute(
     colors

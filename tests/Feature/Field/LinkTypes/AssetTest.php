@@ -56,3 +56,12 @@ test('selection criteria no longer filters by kind or uploader directly', functi
 
     expect($selectionCriteria->call($asset))->toBe(['uploaderId' => null]);
 });
+
+test('the picker’s sources stay a list when unpermitted volumes are left out', function () {
+    $asset = new Asset([
+        'sources' => ['volume:unpermitted', 'folder:1'],
+        'showUnpermittedVolumes' => false,
+    ]);
+
+    expect($asset->pickerConfig()['elementSelectConfig']['sources'])->toBe(['folder:1']);
+});

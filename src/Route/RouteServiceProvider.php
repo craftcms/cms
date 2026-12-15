@@ -25,6 +25,7 @@ use CraftCms\Cms\Http\Middleware\HandleTokenRequest;
 use CraftCms\Cms\Http\Middleware\PreventRequestForgery as CraftPreventRequestForgery;
 use CraftCms\Cms\Http\Middleware\PreventRequestsDuringMaintenance as CraftMaintenanceMiddleware;
 use CraftCms\Cms\Http\Middleware\PreventStaleDatabaseReads;
+use CraftCms\Cms\Http\Middleware\RedirectPreviewParams;
 use CraftCms\Cms\Http\Middleware\RenderBridgedScreen;
 use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireCpRequest;
@@ -63,6 +64,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Override;
 
 /**
@@ -74,6 +76,7 @@ class RouteServiceProvider extends ServiceProvider
     public function register(): void
     {
         CraftMaintenanceMiddleware::registerRouteMacro();
+        Enforce2fa::registerRouteMacro();
         StartLazySession::registerRouteMacro();
         UrlGenerator::registerRouteMacro();
 
@@ -107,6 +110,10 @@ class RouteServiceProvider extends ServiceProvider
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, ResolveSite::class);
         $kernel->addToMiddlewarePriorityAfter(SubstituteBindings::class, ResolveElementRoute::class);
         $kernel->addToMiddlewarePriorityAfter([StartSession::class, StartSessionWithoutPersistence::class, StartLazySession::class], PreventStaleDatabaseReads::class);
+        $kernel->addToMiddlewarePriorityAfter(
+            [StartSession::class, StartSessionWithoutPersistence::class, StartLazySession::class, ShareErrorsFromSession::class],
+            PreventRequestForgery::class,
+        );
         $globalMiddleware = array_map(
             fn (string $middleware): string => $middleware === LaravelMaintenanceMiddleware::class
                 ? CraftMaintenanceMiddleware::class
@@ -232,9 +239,12 @@ class RouteServiceProvider extends ServiceProvider
             ResolveSite::class,
             UpdateLocale::class,
             CheckForUpdates::class,
+            // Outside `Enforce2fa`, so the two-step verification setup screen gets the control panel’s headers.
+            SetHeaders::class,
+            // Inside `SetHeaders`, so its redirects get the same headers as any other response.
+            RedirectPreviewParams::class,
             Enforce2fa::class,
             TrackSessionActivity::class,
-            SetHeaders::class,
             ShowBrokenImage::class,
             CraftMaintenanceMiddleware::class,
         ])->each(fn (string $middleware) => $router->pushMiddlewareToGroup('craft', $middleware));

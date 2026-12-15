@@ -76,6 +76,15 @@ describe('svg', function () {
             ->and($html)->toContain('Fallback Label');
     });
 
+    it('loads icons named with their folder', function (string $icon) {
+        $svg = Icons::svg($icon, fallbackLabel: 'Fallback Label');
+        preg_match_all('/<path\b[^>]*>/', $svg, $paths);
+        preg_match_all('/<path\b[^>]*>/', file_get_contents(CmsAssets::resourcesPath("icons/$icon.svg")), $filePaths);
+
+        expect($svg)->not->toContain('Fallback Label')
+            ->and($paths[0])->not->toBeEmpty()->toBe($filePaths[0]);
+    })->with(['custom-icons/craft-cms', 'custom-icons/graphql']);
+
     // An XML declaration is not valid HTML, and the CP feeds these straight to
     // Vue's runtime template compiler, which throws on it in a production
     // build — taking the surrounding subtree down. Several of the bundled

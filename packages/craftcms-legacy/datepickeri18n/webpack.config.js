@@ -3,7 +3,7 @@
 const {getConfig} = require('@craftcms/webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const path = require('path');
-const pkgDir = require('pkg-dir');
+const {packageDirectorySync} = require('package-directory');
 
 module.exports = getConfig({
   context: __dirname,
@@ -17,7 +17,7 @@ module.exports = getConfig({
         patterns: [
           {
             context: path.join(
-              pkgDir.sync(require.resolve('jquery-ui')),
+              packageDirectorySync({cwd: require.resolve('jquery-ui')}),
               'ui',
               'i18n'
             ),

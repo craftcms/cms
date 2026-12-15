@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Exceptions\ImageTransformException;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransformHelper;
@@ -526,6 +527,35 @@ describe('normalizeTransform', function () {
         'nested transform with __class' => [['width' => 800, 'transform' => ['class' => null, '__class' => stdClass::class]]],
     ]);
 
+    test('drops formats that aren’t image formats', function (mixed $format, ?string $expected) {
+        $result = ImageTransformHelper::normalizeTransform(['width' => 100, 'format' => $format]);
+
+        expect($result->format)->toBe($expected);
+    })->with([
+        'webp' => ['webp', 'webp'],
+        'uppercase' => ['PNG', 'PNG'],
+        'executable' => ['php', null],
+        'double extension' => ['png.php', null],
+        'path segment' => ['jpg/../x', null],
+        'imagemagick coder' => ['msl', null],
+        'non-string' => [['php'], null],
+        'empty array' => [[], null],
+        'zero string' => ['0', null],
+    ]);
+
+    test('drops invalid formats on extended transforms', function () {
+        $result = ImageTransformHelper::normalizeTransform([
+            'format' => 'phtml',
+            'transform' => [
+                'width' => '300',
+                'format' => 'png',
+            ],
+        ]);
+
+        expect($result->format)->toBeNull()
+            ->and($result->width)->toBe(300);
+    });
+
     test('creates transform from object', function () {
         $obj = (object) [
             'width' => 800,
@@ -782,5 +812,21 @@ describe('getTransformString and parseTransformString roundtrip', function () {
             'fill' => '#ff0000',
             'upscale' => true,
         ]],
+    ]);
+});
+
+describe('generateTransform', function () {
+    test('rejects transforms with formats that aren’t image formats', function (string $format) {
+        $asset = new Asset;
+        $asset->setFilename('test-image.jpg');
+
+        expect(fn () => ImageTransformHelper::generateTransform($asset, new ImageTransform(['width' => 50, 'format' => $format])))
+            ->toThrow(ImageTransformException::class, 'not a valid transform format');
+    })->with([
+        'php' => ['php'],
+        'uppercase php' => ['PHP'],
+        'double extension' => ['png.php'],
+        'path segment' => ['jpg/../x'],
+        'imagemagick coder' => ['msl'],
     ]);
 });

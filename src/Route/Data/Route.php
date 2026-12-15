@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Route\Data;
 
 use CraftCms\Cms\Route\Exceptions\InvalidRouteException;
+use CraftCms\Cms\Route\RouteDestination;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Html;
@@ -30,7 +31,7 @@ class Route implements ProvidesInertiaProperty
         public array $uriParts,
 
         /**
-         * @var string $template The template to route matching requests to
+         * @var string $template The template to route matching requests to, or an empty string if they’re routed to a controller action
          */
         public string $template,
 
@@ -45,6 +46,11 @@ class Route implements ProvidesInertiaProperty
         public ?string $uid = null,
 
         public ?int $sortOrder = null,
+
+        /**
+         * @var string|null The controller action to route matching requests to, such as `App\Http\Controllers\BlogController@archive`
+         */
+        public ?string $route = null,
     ) {}
 
     public function normalize(): void
@@ -78,15 +84,23 @@ class Route implements ProvidesInertiaProperty
         }
 
         $this->uriParts = $normalizedParts;
+
+        if ($this->route !== null) {
+            $this->route = RouteDestination::normalize($this->route) ?: null;
+        }
+
+        if ($this->route !== null) {
+            $this->template = '';
+        }
     }
 
     /**
-     * @return array{template: string, uriParts: list<string|array{0: string, 1: string}>, siteUid: string|null}
+     * @return array{template?: string, route?: string, uriParts: list<string|array{0: string, 1: string}>, siteUid: string|null}
      */
     public function configData(): array
     {
         return [
-            'template' => $this->template,
+            ...($this->route !== null ? ['route' => $this->route] : ['template' => $this->template]),
             'uriParts' => $this->uriParts,
             'siteUid' => $this->siteUid,
         ];
@@ -147,6 +161,7 @@ class Route implements ProvidesInertiaProperty
             'uriParts' => array_values($this->uriParts) ?: [''],
             'uriDisplayHtml' => $this->uriDisplayHtml(),
             'template' => $this->template,
+            'route' => $this->route,
             'sortOrder' => $this->sortOrder,
         ];
     }

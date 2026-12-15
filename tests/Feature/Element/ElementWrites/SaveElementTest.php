@@ -433,6 +433,10 @@ it('saves a new localized element across all supported sites', function (bool $r
     foreach (DB::table(Table::ELEMENTS_SITES)->where('elementId', $element->id)->get() as $record) {
         expect(json_decode($record->content, true)['generated'])->toBe("Localized element $record->siteId");
     }
+
+    expect(DB::table(Table::ELEMENTS_SITES)->where('elementId', $element->id)->pluck('uid')->unique())
+        ->toHaveCount(2)
+        ->each->toBeUuid();
 })->with(['ordinary' => false, 'reentrant' => true]);
 
 it('preserves the save exception when the database has rolled back the entire transaction', function () {

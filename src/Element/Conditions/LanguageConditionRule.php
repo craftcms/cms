@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Translation\Locale;
 use Illuminate\Database\Query\Builder;
+use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -36,7 +37,20 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        ElementQuery::applySiteId($query, ElementQuery::siteIdsFromLanguage($this->paramValue()));
+        $value = $this->paramValue();
+
+        if ($value === null) {
+            return;
+        }
+
+        try {
+            $siteIds = ElementQuery::siteIdsFromLanguage($value);
+        } catch (InvalidArgumentException) {
+            // No site uses the selected languages anymore, so the rule matches nothing.
+            $siteIds = [];
+        }
+
+        ElementQuery::applySiteId($query, $siteIds);
     }
 
     public function matchElement(ElementInterface $element): bool

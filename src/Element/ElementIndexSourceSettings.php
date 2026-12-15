@@ -217,7 +217,6 @@ readonly class ElementIndexSourceSettings
     {
         return [
             'showHeaderColumn' => $this->showHeaderColumn,
-            ...($this->owner !== null ? ['static' => $this->static] : []),
         ];
     }
 

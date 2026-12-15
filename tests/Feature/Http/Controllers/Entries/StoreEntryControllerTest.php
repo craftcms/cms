@@ -15,6 +15,7 @@ use CraftCms\Cms\Field\Entries as EntriesField;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\Field\Table;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Http\Controllers\Entries\StoreEntryController;
@@ -94,7 +95,7 @@ it('requires login', function () {
     Auth::logout();
 
     post(action(StoreEntryController::class))
-        ->assertRedirectContains('/login');
+        ->assertUnauthorized();
 });
 
 it('requires sectionId when creating a new entry', function () {
@@ -125,6 +126,36 @@ it('can create a new entry', function () {
         ->and($entry->title)->toBe('My New Entry')
         ->and($entry->sectionId)->toBe($this->section->id)
         ->and($entry->authorId)->toBe($this->user->id);
+});
+
+it('saves Table field values with a handleless row heading column', function () {
+    $field = Field::factory()->create([
+        'handle' => 'hours',
+        'type' => Table::class,
+        'settings' => [
+            'columns' => [
+                'col1' => ['heading' => '', 'type' => 'heading'],
+                'col2' => ['heading' => 'Opening time', 'handle' => 'opensAt', 'type' => 'singleline'],
+            ],
+            'defaults' => [['col1' => 'Monday']],
+        ],
+    ]);
+    $layout = FieldLayout::factory()->forField($field)->create();
+    $this->entryType->update(['fieldLayoutId' => $layout->id]);
+    EntryTypes::refreshEntryTypes();
+    Fields::invalidateCaches();
+    Fields::refreshFields();
+
+    $response = postJson(action(StoreEntryController::class), [
+        'sectionId' => $this->section->id,
+        'title' => 'Opening hours',
+        'fields' => ['hours' => [['col2' => '08:30']]],
+    ])->assertOk();
+
+    $entry = Entry::find()->id($response->json('id'))->status(null)->one();
+    expect($entry->getFieldValue('hours'))->toEqual([
+        ['col1' => 'Monday', 'col2' => '08:30', 'opensAt' => '08:30'],
+    ]);
 });
 
 it('can update an existing entry', function () {

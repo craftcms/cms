@@ -44,6 +44,8 @@ Do not toggle `selected` on a tab — the strip owns that attribute and will ove
 
 `appearance` is `line` by default, which rules the strip off from the panels and underlines the selected tab. `fill` sets the tabs on a quiet track and raises the selected one, for a short strip that sits among other controls, such as an edition picker beside a price. It's drawn for the block placements.
 
+A `line` strip along the block axis starts its first label at its leading edge, in line with the content above and below it. The first tab's hover fill hangs past that edge, so leave room for it rather than negating the tab's padding. Fill and `equal-width` tabs keep their padding.
+
 <Canvas of={TabsStories.Sizes} sourceState="shown" />
 
 `size` works by font size, and the tabs are padded in `em`, so the whole strip scales without the tabs being touched individually.

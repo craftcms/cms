@@ -18,6 +18,7 @@ use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
+use Illuminate\Notifications\Channels\MailChannel;
 use LogicException;
 
 /**
@@ -56,6 +57,7 @@ class ActivityMentionNotification extends CraftNotification implements ShouldQue
         return parent::shouldSend($notifiable, $channel)
             && $recipient !== null
             && $subject !== null
+            && ($channel !== MailChannel::class || $subject->getCpEditUrl() !== null)
             && app(ActivityComments::class)->canMention($recipient, $subject);
     }
 

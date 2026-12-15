@@ -231,7 +231,8 @@ class HandleInertiaRequests extends Middleware
                 return ! $generalConfig->allowAdminChanges && $request->is($settingsPath, "$settingsPath/*");
             },
             'locale' => fn () => app()->getLocale(),
-            ...($currentUser !== null ? [
+            // Alerts link to control panel pages, which site pages mustn't reveal.
+            ...($currentUser !== null && $request->isCpRequest() ? [
                 'alerts' => $this->alertsProp($request),
             ] : []),
             ...($currentUser !== null && $nav->hasSourceBadges() ? [
@@ -278,9 +279,10 @@ class HandleInertiaRequests extends Middleware
                     'elementIndexViewStatesSynced' => app(ElementIndexViewStates::class)->synced(),
                     'showPermissions' => app(EditUserScreens::class)->showPermissionsScreen(),
                     'showTokens' => app(EditUserScreens::class)->showTokensScreen($currentUser),
-                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to.
-                    'personalGuidanceUrl' => Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
-                    ...app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
+                    // Where the AI assistant’s guidance and skills are edited, for its chat to link to. Only on
+                    // control panel requests, since they're control panel URLs.
+                    'personalGuidanceUrl' => $request->isCpRequest() && Assistant::isAvailable() ? Url::cpUrl('myaccount/'.EditUserScreens::AI_ASSISTANT) : null,
+                    ...$request->isCpRequest() && app(Utilities::class)->checkAuthorization(AiGuidance::class) ? [
                         'aiGuidanceUrl' => Url::cpUrl('utilities/'.AiGuidance::id()),
                         'aiSkillsUrl' => AiGuidance::skillsUrl(),
                     ] : ['aiGuidanceUrl' => null, 'aiSkillsUrl' => null],
@@ -293,10 +295,11 @@ class HandleInertiaRequests extends Middleware
                 'devMode' => app()->hasDebugModeEnabled(),
                 'allowAdminChanges' => $generalConfig->allowAdminChanges,
                 'orientation' => I18N::getLocale()->getOrientation(),
-                'baseCpUrl' => cp_url(),
+                // Site pages, such as the front-end login fallback, mustn't reveal the `cpTrigger`.
+                'baseCpUrl' => $request->isCpRequest() ? cp_url() : null,
                 'actionUrl' => action_url(),
                 'baseApiUrl' => Api::craftApiEndpoint(),
-                'nav' => $this->navProp($nav, $updatePending),
+                'nav' => $request->isCpRequest() ? $this->navProp($nav, $updatePending) : [],
                 // The site switcher that leads the breadcrumbs. Per-request
                 // rather than `once`, since its links point at whichever page
                 // you're currently on.

@@ -7,7 +7,7 @@ import './action-item.js';
 const colors = Object.values(Color);
 
 it.each(['light', 'dark'])(
-  'sets a colored icon in the color’s loud tone, or black and white in the text color, at 3:1 against the surface in the %s theme',
+  'sets a colored icon in the color’s mark color, or black and white in the text color, at 3:1 against the surface in the %s theme',
   async (theme) => {
     await import('../../styles/cp.css');
     document.body.innerHTML = `
@@ -33,7 +33,7 @@ it.each(['light', 'dark'])(
       const reference = document.createElement('span');
       reference.style.color = ['black', 'white'].includes(color)
         ? 'var(--c-text-default)'
-        : `var(--c-color-${color}-fill-loud)`;
+        : `var(--c-color-${color}-border-normal)`;
       document.querySelector('[data-theme]')!.append(reference);
 
       expect(getComputedStyle(icon).color, color).toBe(

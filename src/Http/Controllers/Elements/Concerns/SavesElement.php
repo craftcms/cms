@@ -30,12 +30,19 @@ trait SavesElement
         return $user->can('save', $element);
     }
 
+    /**
+     * Whether the request's params should be applied to the element. A POST with `applyParams=0` reloads stored values.
+     */
+    protected function shouldApplyParams(): bool
+    {
+        return $this->request->boolean('applyParams', true) || ! $this->request->isMethod('POST');
+    }
+
     protected function applyParamsToElement(ElementInterface $element): void
     {
         $fieldsLocation = $this->request->input('fieldsLocation', 'fields');
-        $applyParams = $this->request->boolean('applyParams', true) || ! $this->request->isMethod('POST');
 
-        if (! $applyParams) {
+        if (! $this->shouldApplyParams()) {
             return;
         }
 
@@ -81,7 +88,7 @@ trait SavesElement
 
         if ($element->getIsDraft()) {
             /** @var ElementInterface $element */
-            if ($this->request->has('draftName')) {
+            if ($this->request->filled('draftName')) {
                 $element->draftName = $this->request->input('draftName');
             }
             if ($this->request->has('notes')) {

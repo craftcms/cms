@@ -12,8 +12,6 @@ async function mount(template: unknown) {
     updateComplete: Promise<unknown>;
   };
   await element.updateComplete;
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await element.updateComplete;
   return element;
 }
 
@@ -86,27 +84,36 @@ test('marks its own button as current, not just the host', async () => {
 });
 
 test('stops resetting its state once it is removed', async () => {
-  const item = (await mount(
-    html`<craft-action-item
-      .action=${{type: 'event', name: 'action-item-test'}}
-      .feedbackDuration=${10}
-    >
-      Duplicate
-    </craft-action-item>`
-  )) as unknown as HTMLElement & {feedbackDuration: number};
-  const states: string[] = [];
-  item.addEventListener('craft-state-change', (event) => {
-    states.push((event as CustomEvent<{state: string}>).detail.state);
-  });
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+  try {
+    const item = (await mount(
+      html`<craft-action-item
+        .action=${{type: 'event', name: 'action-item-test'}}
+        .feedbackDuration=${10}
+      >
+        Duplicate
+      </craft-action-item>`
+    )) as unknown as HTMLElement & {feedbackDuration: number};
+    const states: string[] = [];
+    item.addEventListener('craft-state-change', (event) => {
+      states.push((event as CustomEvent<{state: string}>).detail.state);
+    });
 
-  item.click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  item.remove();
-  await new Promise((resolve) =>
-    setTimeout(resolve, item.feedbackDuration * 3)
-  );
+    const succeeded = new Promise<void>((resolve) => {
+      item.addEventListener('craft-state-change', () => resolve(), {
+        once: true,
+      });
+    });
+    item.click();
+    await succeeded;
+    expect(states).toEqual(['success']);
+    item.remove();
+    await vi.advanceTimersByTimeAsync(item.feedbackDuration * 3);
 
-  expect(states).toEqual(['success']);
+    expect(states).toEqual(['success']);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('announces its shortcut on its control', async () => {

@@ -32,6 +32,11 @@ class GlobalSet extends ElementArguments
                 'type' => Type::listOf(Type::string()),
                 'description' => 'Narrows the query results based on the global sets’ handles.',
             ],
+            'ref' => [
+                'name' => 'ref',
+                'type' => Type::listOf(Type::string()),
+                'description' => 'Narrows the query results based on a reference string.',
+            ],
         ]);
     }
 

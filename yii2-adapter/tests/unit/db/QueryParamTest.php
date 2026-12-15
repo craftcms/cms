@@ -21,18 +21,12 @@ class QueryParamTest extends TestCase
 {
     /**
      * @dataProvider toArrayDataProvider
-     *
-     * @param array $expected
-     * @param mixed $value
      */
     public function testToArray(array $expected, mixed $value): void
     {
         self::assertEquals($expected, QueryParam::toArray($value));
     }
 
-    /**
-     * @return array
-     */
     public static function toArrayDataProvider(): array
     {
         $date = new DateTime();
@@ -52,10 +46,6 @@ class QueryParamTest extends TestCase
 
     /**
      * @dataProvider extractOperatorDataProvider
-     *
-     * @param string|null $expectedOperator
-     * @param array $expectedValues
-     * @param array $values
      */
     public function testExtractOperator(?string $expectedOperator, array $expectedValues, array $values): void
     {
@@ -64,9 +54,6 @@ class QueryParamTest extends TestCase
         self::assertEquals($expectedValues, $values);
     }
 
-    /**
-     * @return array
-     */
     public static function extractOperatorDataProvider(): array
     {
         return [

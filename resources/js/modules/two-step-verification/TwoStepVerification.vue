@@ -69,7 +69,11 @@
     removeRequest.method = method.type;
 
     const response = await elevatedSessionManager.run(() =>
-      removeRequest.post(removeMethodAction().url)
+      removeRequest.post(
+        removeMethodAction[
+          '/{cpTrigger?}/{actionTrigger?}/auth/remove-method'
+        ]().url
+      )
     );
 
     if (response !== undefined) {
@@ -182,7 +186,7 @@
             {
               type: 'button',
               label: t('Remove'),
-              icon: 'remove',
+              icon: 'xmark',
               variant: 'danger',
               onClick: () => removeMethod(method),
             },

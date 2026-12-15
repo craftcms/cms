@@ -17,7 +17,7 @@ const meta = {
         component:
           'An element status — a colored indicator dot with a label. Known ' +
           'statuses (`live`, `pending`, `expired`, `disabled`, `enabled`, …) ' +
-          'map to semantic colors automatically; pass `color` for anything ' +
+          'take the status colors automatically; pass `color` for anything ' +
           'custom. The label defaults to the capitalized value.',
       },
     },

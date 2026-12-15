@@ -722,7 +722,6 @@
             <craft-callout
               v-if="preview.error.value"
               variant="danger"
-              icon="triangle-exclamation"
               class="lp-preview__error"
             >
               {{ preview.error.value }}

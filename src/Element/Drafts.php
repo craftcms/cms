@@ -387,6 +387,10 @@ readonly class Drafts
             draft: $draft,
         ));
 
+        // Capture the draft metadata for DraftApplied, since removeDraftData() clears it
+        $creatorId = $draft->draftCreatorId;
+        $provisional = $draft->isProvisionalDraft;
+        $draftName = $draft->draftName;
         $draftNotes = $draft->draftNotes;
 
         DB::beginTransaction();
@@ -395,7 +399,7 @@ readonly class Drafts
 
             if ($canonical !== $draft) {
                 // Merge in any attribute & field values that were updated in the canonical element, but not the draft
-                if ($draft::trackChanges() && ElementHelper::isOutdated($draft)) {
+                if ($draft::trackChanges() && ElementHelper::needsMergeBeforePublishing($draft)) {
                     $this->elements->mergeCanonicalChanges($draft);
                 }
 
@@ -425,10 +429,10 @@ readonly class Drafts
 
             event(new DraftApplied(
                 canonical: $newCanonical,
-                creatorId: $draft->draftCreatorId,
-                provisional: $draft->isProvisionalDraft,
-                draftName: $draft->draftName,
-                draftNotes: $draft->draftNotes,
+                creatorId: $creatorId,
+                provisional: $provisional,
+                draftName: $draftName,
+                draftNotes: $draftNotes,
                 draft: $draft,
             ));
 
@@ -511,6 +515,10 @@ readonly class Drafts
         }
 
         $draft->firstSave = false;
+        $draft->isProvisionalDraft = false;
+        $draft->draftCreatorId = null;
+        $draft->draftName = null;
+        $draft->draftNotes = null;
     }
 
     /**

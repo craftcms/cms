@@ -3,17 +3,29 @@ import {css} from 'lit';
 export default css`
   :host {
     display: contents;
+    /* Padding is in em so it scales with the callout's text. Each value is
+       its spacing token at base text size (14px). The block padding is taller
+       than the gap between wrapped lines, so text doesn't crowd the border. */
+    --_callout-default-padding-block: calc(8em / 14);
+    --_callout-default-padding-inline: calc(4em / 14);
+    --_callout-default-inner-padding-inline: calc(4em / 14);
+  }
+
+  /* The pill's line height sets its height, so it needs no block padding. */
+  :host([inline]) {
+    --_callout-default-padding-block: 0;
+    --_callout-default-padding-inline: calc(2em / 14);
   }
 
   .callout {
     --_radius: var(--c-callout-radius, var(--c-radius-md));
     --_callout-padding-block: var(
       --c-callout-padding-block,
-      var(--c-spacing-sm)
+      var(--_callout-default-padding-block)
     );
     --_callout-padding-inline: var(
       --c-callout-padding-inline,
-      var(--c-spacing-sm)
+      var(--_callout-default-padding-inline)
     );
     display: flex;
     flex-wrap: wrap;
@@ -21,7 +33,9 @@ export default css`
     row-gap: var(--c-spacing-sm);
     padding-block: var(--_callout-padding-block);
     padding-inline: var(--_callout-padding-inline);
-    border: 1px solid transparent;
+    --c-border-current: var(--c-color-border-quiet);
+    border: 1px solid var(--c-border-current);
+    background-color: var(--c-surface-current);
     /* The display: contents host cannot take a grid span, so its rendered box does. */
     grid-column: 1 / -1;
   }
@@ -57,7 +71,10 @@ export default css`
 
   .callout__title,
   .callout__description {
-    padding-inline: var(--c-callout-text-padding-inline, var(--c-spacing-sm));
+    padding-inline: var(
+      --c-callout-text-padding-inline,
+      var(--_callout-default-inner-padding-inline)
+    );
     --c-link-decoration: underline;
     --c-link-decoration-hover: none;
   }
@@ -67,10 +84,39 @@ export default css`
     font-weight: bold;
   }
 
+  .callout--dismissible {
+    flex-wrap: nowrap;
+    column-gap: var(--c-spacing-xs);
+  }
+
+  .callout__content {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: start;
+    row-gap: var(--c-spacing-sm);
+    min-width: 0;
+  }
+
+  /* One line tall, so the button centers on the first line of text however
+     tall it is. */
+  .callout__dismiss {
+    display: flex;
+    flex: none;
+    align-items: center;
+    block-size: 1lh;
+  }
+
   .callout__action {
     flex: 0 1 auto;
     min-width: 0;
     margin-inline-start: auto;
+    /* Matches the block padding, so the action sits as far from the end edge
+       as from the top and bottom. */
+    margin-inline-end: max(
+      0px,
+      var(--_callout-padding-block) - var(--_callout-padding-inline)
+    );
   }
 
   /* The icon shares a grid cell with a zero-width strut: one line of text in
@@ -80,7 +126,10 @@ export default css`
   .callout__icon {
     display: grid;
     place-items: center;
-    padding-inline: var(--c-callout-icon-padding-inline, var(--c-spacing-sm));
+    padding-inline: var(
+      --c-callout-icon-padding-inline,
+      var(--_callout-default-inner-padding-inline)
+    );
   }
 
   .callout__strut,
@@ -92,22 +141,15 @@ export default css`
     display: flex;
   }
 
-  ::slotted(code) {
-    font-size: 0.9em;
+  :host([inline]) .callout {
     display: inline-flex;
-    padding-block: 0;
-    padding-inline: var(--c-spacing-sm);
-    border: 1px solid rgba(0, 0, 0, 0.2);
-    background-color: rgba(0, 0, 0, 0.05);
-    border-radius: var(--c-radius-sm);
-  }
-
-  :host([inline]) {
-    display: inline-flex;
-    padding-inline: var(--c-spacing-sm);
-    padding-block: 0;
+    row-gap: 0;
     line-height: 1.25rem;
     font-size: 0.9em;
+  }
+
+  :host([inline]) .callout__icon {
+    padding-inline: 0;
   }
 
   :host([rounded~='all']) .callout {
@@ -130,46 +172,38 @@ export default css`
 
   :host([appearance~='solid']) .callout {
     --c-text-link: var(--c-color-on-loud);
-    background-color: color-mix(
-      in oklab,
-      var(--c-color-fill-loud),
-      var(--c-surface-default) var(--c-callout-fill-mute, 0%)
-    );
+    /* Unmuted: blending a loud fill toward the surface would drop its text
+       below AA contrast. */
+    --c-surface-current: var(--c-color-fill-loud);
     color: var(--c-color-on-loud);
-    border-color: var(--c-color-border-loud);
+    --c-border-current: var(--c-color-border-loud);
   }
 
   :host([appearance~='fill']) .callout {
     --c-text-link: var(--c-color-on-normal);
+    /* Borderless, but keeps the default color for content to draw with. */
     border-color: transparent;
-    background-color: color-mix(
-      in oklab,
-      var(--c-color-fill-normal),
-      var(--c-surface-default) var(--c-callout-fill-mute, 0%)
-    );
+    --c-surface-current: var(--c-color-fill-normal);
     color: var(--c-color-on-normal);
   }
 
   :host([appearance~='outline-fill']) .callout {
     --c-text-link: var(--c-color-on-normal);
-    border-color: var(--c-color-border-normal);
-    background-color: color-mix(
-      in oklab,
-      var(--c-color-fill-normal),
-      var(--c-surface-default) var(--c-callout-fill-mute, 0%)
-    );
+    --c-surface-current: var(--c-color-fill-normal);
     color: var(--c-color-on-normal);
   }
 
   :host([appearance~='outline']) .callout {
     --c-text-link: var(--c-color-on-quiet);
-    border-color: var(--c-color-border-quiet);
+    /* No fill of its own: the surface stands in as what's behind it. */
+    --c-surface-current: var(--c-surface-default);
     background-color: transparent;
     color: var(--c-color-on-quiet);
   }
 
   :host([appearance~='plain']) .callout {
     --c-text-link: var(--c-color-on-quiet);
+    --c-surface-current: var(--c-surface-default);
     background-color: transparent;
     border-color: transparent;
     color: var(--c-color-on-quiet);

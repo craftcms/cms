@@ -209,8 +209,6 @@ class CategoryGroup extends Model implements
 
     /**
      * Use the translated category group's name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -273,7 +271,6 @@ class CategoryGroup extends Model implements
     /**
      * Returns the category group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

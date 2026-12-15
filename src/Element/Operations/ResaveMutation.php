@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Element\Operations;
 
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\Models\ElementSiteSettings;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Field\Contracts\DefaultableFieldInterface;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
@@ -20,6 +21,28 @@ use function CraftCms\Cms\renderObjectTemplate;
  */
 class ResaveMutation
 {
+    /** @param int[]|null $propagateTo */
+    public static function applySiteStatus(ElementInterface $element, ?array $propagateTo, ?bool $enabled): void
+    {
+        if ($propagateTo === null) {
+            if ($enabled !== null) {
+                $element->setEnabledForSite($enabled);
+            }
+
+            return;
+        }
+
+        $siteStatuses = ElementSiteSettings::query()
+            ->where('elementId', $element->id)
+            ->pluck('enabled', 'siteId')
+            ->all();
+        foreach ($propagateTo as $siteId) {
+            $siteStatuses[$siteId] = $enabled ?? $siteStatuses[$siteId] ?? $element->getEnabledForSite();
+        }
+
+        $element->setEnabledForSite($siteStatuses);
+    }
+
     /** @param FieldInterface[] $withFields */
     public static function apply(
         ElementInterface $element,

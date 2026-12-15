@@ -1,7 +1,7 @@
 # Editable tables
 
-Editable tables use the [Control Panel UI system](ui.md). PHP defines the columns and their controls; Vue renders
-the cells and manages row edits. The host form owns saving, authorization, and persistence.
+Editable tables use the [Control Panel UI system](ui.md). PHP defines the columns and their controls, and Vue renders
+the cells and manages row edits. The host form handles authorization and saving.
 
 There are two related APIs:
 
@@ -10,7 +10,7 @@ There are two related APIs:
 | `CraftCms\Cms\Field\Table` | A content field with configurable columns, cell normalization, validation, search, and GraphQL support. |
 | `CraftCms\Cms\Ui\Controls\Table` | A reusable table editor for a PHP-defined UI, including component settings. Its columns contain UI controls. |
 
-Register a **table cell type** to add an option to the Table field's column type selector. Supply a **UI control**
+Register a _table cell type_ to add an option to the Table field's column type selector. Supply a _UI control_
 directly when building a table inside your own settings UI.
 
 ## Rows and columns
@@ -39,9 +39,10 @@ $columns = [
 stores a row as `['col1' => 'Example', 'col2' => true]`. Its normalized value also exposes `name` and `available`.
 Renaming a handle does not change the column's storage ID.
 
-The built-in Table field types are `singleline`, `multiline`, `number`, `money`, `checkbox`, `lightswitch`, `color`, `date`,
-`time`, `email`, `url`, `link`, `entries`, `assets`, `users`, `select`, and `heading`. Heading cells display values from the field's default rows and are omitted from
-stored cell data. Dropdowns use the configured default option, or the first option when no default is selected.
+The built-in Table cell types are `singleline`, `multiline`, `number`, `money`, `checkbox`, `lightswitch`, `color`,
+`date`, `time`, `email`, `url`, `link`, `entries`, `assets`, `users`, `select`, and `heading`. Heading cells display
+values from the field's default rows and are omitted from stored cell data. Dropdowns use the configured default
+option, or the first option when no default is selected.
 
 ## Rendering and editing
 
@@ -49,8 +50,8 @@ The Table field asks each cell type for a UI control. The reusable Table control
 resolves a row template for rows added in the browser. Cells therefore use the same controls, modes, and error handling
 as other Control Panel fields.
 
-The current implementation adds, deletes, and reorders rows locally. These operations emit a UI mutation; they do not
-require a server request to construct every new row. A host can refresh a reactive UI after a mutation, but the table
+The current implementation adds, deletes, and reorders rows locally. These operations emit a UI mutation, and don't
+need a server request to build each new row. A host can refresh a reactive UI after a mutation, but the table
 does not provide a refresh endpoint of its own. Cell UIs are not independently refreshable.
 
 - Adding a row uses the configured default row values. The field's default rows separately define its initial value.
@@ -59,10 +60,11 @@ does not provide a refresh endpoint of its own. Cell UIs are not independently r
 - Reordering supports dragging and the handle's move-up/down menu. Values and input paths follow the new row order.
 - Adding, deleting, and reordering are blocked while submission or a UI refresh is pending. Changing row structure
   clears stale cell errors rather than moving index-addressed errors onto a different row.
-- Compatible text cells support tab-separated paste. Enter moves to the next row in the same column; Shift+Enter moves
-  back. In multiline cells, use Ctrl+Enter or Cmd+Enter. These features skip static or disabled cells and respect row limits.
+- Compatible text cells support tab-separated paste. Enter moves to the next row in the same column, and Shift+Enter
+  moves back. In multiline cells, use Ctrl+Enter or Cmd+Enter. These features skip static or disabled cells and respect
+  row limits.
 
-PHP-rendered UIs mount the same Vue editor through `<craft-table-ui>`, preserving namespaced input names for native
+PHP-rendered UIs mount the same Vue editor through `<craft-table-ui>`, which keeps namespaced input names for native
 form submission. The table-column settings editor also uses the shared table editor, with a Configure action for each
 column's cell-type settings.
 
@@ -137,16 +139,16 @@ class Quantity extends Number
 }
 ```
 
-`createControl()` supplies the editor. The base `uiControl()` binds the value through `controlValue()`; you do not need
-to call `value()` in every cell type. Use `$context->path` rather than constructing an input name. The context also
+`createControl()` supplies the editor. The base `uiControl()` binds the value through `controlValue()`, so you do not
+need to call `value()` in every cell type. Use `$context->path` rather than constructing an input name. The context also
 provides the current value and an optional locale for translated options or labels.
 
 Public properties declared on a concrete cell class become settings attributes. `settingsUi()` provides their editing
 controls in the column's Configure panel. Return `null` when the type has no settings. `getRules()` validates component
-settings; `getValueRules()` supplies rules for the cell content. Browser constraints such as `min()` and `step()` do not
-replace content validation.
+settings, and `getValueRules()` supplies rules for the cell content. Browser constraints such as `min()` and `step()` do
+not replace content validation.
 
-Register the class during your plugin service provider's boot:
+Register the class in your plugin's `boot()` method:
 
 ```php
 use Acme\Inventory\TableCells\Quantity;
@@ -158,9 +160,9 @@ public function boot(TableCellTypes $cellTypes): void
 }
 ```
 
-The selector uses `displayName()`. Built-ins retain their short identities, while plugin cell types use their fully
+The selector uses `displayName()`. Built-in types keep their short identifiers, while plugin cell types use their fully
 qualified class name. Keep that class identity stable across releases, or migrate existing column configuration when
-renaming it. A type returning `false` from `isSelectable()` is excluded from new column selections.
+renaming it. Types that return `false` from `isSelectable()` can't be selected for new columns.
 
 For programmatic Table field configuration, the custom column can be written as:
 
@@ -179,9 +181,9 @@ $columns = [
 
 Cell settings can also be stored directly on the column, such as `'minimum' => 1`. A top-level setting takes precedence
 over the corresponding value in `settings`. Only attributes declared by the component's `settingsAttributes()` are
-applied. Registration is required before Craft resolves the field's columns or their settings UIs.
+applied. The cell type must be registered before Craft resolves the field's columns or their settings UIs.
 
-## Value lifecycle
+## Value methods
 
 | Method | Responsibility |
 | --- | --- |
@@ -190,12 +192,12 @@ applied. Registration is required before Craft resolves the field's columns or t
 | `controlValue($context)` | Adapts the normalized value for the editing control. The default calls `serializeValue()`. |
 | `getValueRules()` | Returns Laravel validation rules for the serialized cell value. The Table field runs validation and attaches messages to the row and column. |
 | `searchKeywords($value)` | Returns searchable text. The default converts the serialized value to a string. |
-| `gqlType()` / `gqlInputType()` | Describes GraphQL output and mutation input. The base type is String; the default input type uses `gqlType()`. |
+| `gqlType()` / `gqlInputType()` | Describes GraphQL output and mutation input. The base type is String, and the default input type uses `gqlType()`. |
 
 PHP values may be richer than their stored representation. Date cells, for example, normalize to date objects, serialize
 to strings, and override `controlValue()` for the editor's date format. Link cells normalize to `LinkData` objects and
-serialize to arrays. A serialized cell value must be JSON-encodable; objects must be converted to arrays or scalars. The
-base `TableCell` class accepts only scalars and `null`, so cell types that store arrays override `serializeValue()`.
+serialize to arrays. A serialized cell value must be JSON-encodable, so convert objects to arrays or scalars. The base
+`TableCell` class accepts only scalars and `null`, so cell types that store arrays override `serializeValue()`.
 
 Rules validate the serialized value, not an arbitrary normalized object. Align rules with that representation, and keep
 normalization and serialization compatible so stored values can be read back without changing their meaning. If you
@@ -204,7 +206,7 @@ representation together.
 
 ## Custom editors and settings tables
 
-Reusing an existing UI control requires only PHP registration of the cell type. If it needs a new editor, return a
+A cell type that reuses an existing UI control only needs to be registered in PHP. If it needs a new editor, return a
 custom UI control and follow the [custom Node and Control registration](ui.md#custom-nodes-and-controls) guide.
 That includes registering the PHP control type and its Vue component, loading plugin assets before the UI mounts,
 and preserving editable, read-only, disabled, validation, and accessibility behavior.
@@ -232,10 +234,10 @@ $ui = Ui::make([
 ]);
 ```
 
-For this API, a column's `control` is rebound to its cell path. Its supported shorthand `type` values are resolved by
-`TableColumn`; registering a class in `TableCellTypes` does not add a shorthand to that resolver. Supply a control
-directly for custom editors. The settings UI's host owns normalization, validation, and saving; it does not run the
-Table content field's cell lifecycle automatically.
+For this API, a column's `control` is rebound to its cell path. `TableColumn` resolves its supported shorthand `type`
+values, and registering a class in `TableCellTypes` does not add a shorthand to that resolver. Supply a control
+directly for custom editors. The host of the settings UI handles normalization, validation, and saving. The cell
+value methods of the Table content field don't run for it.
 
 ## Element references
 
@@ -257,9 +259,9 @@ elements' IDs, normalize to element queries in the owner element's site, and use
 their settings (sources, selectable element condition, min/max relations, and the “Add” button label), editor, and
 GraphQL type. Their relations are stored in the `relations` table under the Table field's ID, one row per site and
 related element, so `relatedTo` finds them, including with `field` set to the Table field's handle. Relations aren't
-recorded per column, so `relatedTo` can't be narrowed to one column. Relation cells aren't recorded as field references. Assets cells relate
-existing assets only, since upload locations belong to fields. To add a relation cell for another element type, extend
-`BaseRelationCell` and return its relation field type from `fieldType()`.
+recorded per column, so `relatedTo` can't be narrowed to one column. Relation cells aren't recorded as field references.
+Assets cells relate existing assets only, since upload locations belong to fields. To add a relation cell for another
+element type, extend `BaseRelationCell` and return its relation field type from `fieldType()`.
 
 ## Unavailable plugins
 

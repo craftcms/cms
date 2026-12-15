@@ -24,13 +24,49 @@ beforeEach(() => {
 });
 
 describe('craft-indicator', () => {
-  /** A recognized variant resolves to that variant's fill token. */
-  it('resolves a status variant to its token', async () => {
-    const element = await createIndicator({fill: 'success'});
+  /** `getFill()` shipped as a protected hook that subclasses override. */
+  it('draws the fill an overriding getFill() returns', async () => {
+    const Base = customElements.get('craft-indicator') as unknown as {
+      new (): CraftIndicator;
+    };
+    class CustomIndicator extends Base {
+      protected override getFill(): string {
+        return 'rgb(1, 2, 3)';
+      }
+    }
+    customElements.define('custom-indicator', CustomIndicator);
+    const element = document.createElement(
+      'custom-indicator'
+    ) as CraftIndicator;
+    element.fill = 'red';
+    document.body.append(element);
+    await element.updateComplete;
 
     expect(dot(element).getAttribute('style')).toContain(
-      'var(--c-color-success-fill-loud)'
+      '--fill: rgb(1, 2, 3)'
     );
+  });
+
+  /** A recognized variant resolves to that variant's mark color. */
+  it('resolves a variant to its token', async () => {
+    const element = await createIndicator({fill: 'neutral'});
+
+    expect(dot(element).getAttribute('style')).toContain(
+      'var(--c-color-neutral-border-normal)'
+    );
+  });
+
+  /** A variant that shares a status's meaning draws that status's dot. */
+  it.each([
+    ['success', 'enabled'],
+    ['info', 'pending'],
+    ['danger', 'expired'],
+  ])('draws %s in the %s status colors', async (fill, status) => {
+    const element = await createIndicator({fill});
+    const style = dot(element).getAttribute('style');
+
+    expect(style).toContain(`var(--c-status-${status}-fill)`);
+    expect(style).toContain(`var(--c-status-${status}-border)`);
   });
 
   /** So does a palette swatch, which is the same lookup. */
@@ -38,8 +74,18 @@ describe('craft-indicator', () => {
     const element = await createIndicator({fill: 'red'});
 
     expect(dot(element).getAttribute('style')).toContain(
-      'var(--c-color-red-fill-loud)'
+      'var(--c-color-red-border-normal)'
     );
+  });
+
+  /** A status takes the colors craft-status draws it in. */
+  it('resolves a status to its status tokens', async () => {
+    const element = await createIndicator({fill: 'disabled'});
+    const style = dot(element).getAttribute('style');
+
+    expect(style).toContain('var(--c-status-disabled-fill)');
+    expect(style).toContain('var(--c-status-disabled-border)');
+    expect(dot(element).classList.contains('indicator--status')).toBe(true);
   });
 
   /** Anything else is passed through as a CSS color. */

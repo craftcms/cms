@@ -247,9 +247,9 @@ it('validates markdown link settings', function () {
     expect($field->validate())->toBeTrue()
         ->and($field->linkSettingsAdvancedFields)->toBe(['urlSuffix', 'title'])
         ->and($invalidTypeField->validate())->toBeFalse()
-        ->and($invalidTypeField->errors()->has('linkSettingsTypes'))->toBeTrue()
+        ->and($invalidTypeField->errors()->has('linkSettings.types'))->toBeTrue()
         ->and($invalidAdvancedField->validate())->toBeFalse()
-        ->and($invalidAdvancedField->errors()->has('linkSettingsAdvancedFields'))->toBeTrue();
+        ->and($invalidAdvancedField->errors()->has('linkSettings.advancedFields'))->toBeTrue();
 });
 
 it('maps shared link settings to markdown link settings', function () {
@@ -316,6 +316,22 @@ it('sanitizes rendered html with the configured html sanitizer', function () {
     expect($value->getHtml())->toBe("<p>Hi</p>\n")
         ->and($preview->filter('.markdown-field-preview > p')->text())->toBe('Hi')
         ->and($preview->filter('[onclick], h1')->count())->toBe(0);
+});
+
+it('falls back to the default html sanitizer when the configured one is not registered', function () {
+    $field = new MarkdownField([
+        'name' => 'Body',
+        'handle' => 'body',
+        'sanitizeHtml' => true,
+        'htmlSanitizer' => 'removed-plugin-sanitizer',
+    ]);
+
+    $value = $field->normalizeValue('<p onclick="bad()">Hi</p><script>alert(1)</script>', null);
+    $preview = new Crawler($field->getPreviewHtml($value, new Entry));
+
+    expect($value->getHtml())->toBe("<p>Hi</p>\n")
+        ->and($preview->filter('.markdown-field-preview > p')->text())->toBe('Hi')
+        ->and($preview->filter('[onclick], script')->count())->toBe(0);
 });
 
 it('preserves raw markdown syntax when html sanitization is enabled', function () {

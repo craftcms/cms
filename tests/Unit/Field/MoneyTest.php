@@ -50,6 +50,29 @@ test('construct', function (array $config, array $expected) {
     ],
 ]);
 
+test('construct rejects minor units it can’t store', function (string $min) {
+    $field = new Money(['min' => $min, 'max' => '-5']);
+
+    expect($field->validate(['min', 'max']))->toBeFalse()
+        ->and($field->errors()->get('min'))->toBe(['Min Value is invalid.'])
+        ->and($field->errors()->get('max'))->toBe([])
+        ->and($field->validate(['currency']))->toBeTrue();
+
+    $field->min = 525;
+
+    expect($field->validate(['min', 'max']))->toBeFalse()
+        ->and($field->errors()->get('min'))->toBe([])
+        ->and($field->errors()->get('max'))->toBe(['Max Value must be no less than $5.25.']);
+
+    $field->min = null;
+
+    expect($field->validate(['min', 'max']))->toBeTrue();
+})->with([
+    'fractional minor units' => ['5.25'],
+    'beyond the integer range' => ['100000000000000000000'],
+    'leading zeros' => ['007'],
+]);
+
 test('normalizeValue', function (mixed $money, string $value, ?string $defaultValue) {
     $this->field->defaultValue = $defaultValue !== null ? (float) $defaultValue : null;
     $normalized = $this->field->normalizeValue($money, null);

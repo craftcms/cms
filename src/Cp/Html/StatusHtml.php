@@ -39,7 +39,7 @@ readonly class StatusHtml
             ]);
         }
 
-        $color = Arr::get($attributes, 'color') ?? Color::tryFromStatus($status) ?? Color::Gray;
+        $color = Arr::get($attributes, 'color') ?? $this->indicatorFill($status);
         $attributes = [];
 
         if ($color instanceof Color) {
@@ -52,6 +52,40 @@ readonly class StatusHtml
         $attributes['shape'] = $this->statusShape($status);
 
         return Html::tag('craft-indicator', '', $attributes);
+    }
+
+    /**
+     * Returns the `craft-indicator` fill for a status's dot: its own status colors, or the warning
+     * variant for `warning`. Returns `null` for any other status.
+     *
+     * Mirrors `statusFill()` in `@craftcms/ui`.
+     *
+     * @return 'live'|'enabled'|'pending'|'expired'|'disabled'|'warning'|null
+     */
+    public function statusFill(string $status): ?string
+    {
+        return match ($status) {
+            'live' => 'live',
+            'on', 'active', 'enabled' => 'enabled',
+            'pending' => 'pending',
+            'off', 'suspended', 'expired' => 'expired',
+            'disabled', 'inactive' => 'disabled',
+            'warning' => 'warning',
+            default => null,
+        };
+    }
+
+    /**
+     * Returns the `craft-indicator` fill for any status: its {@see statusFill()}, the color it
+     * names, or gray.
+     */
+    public function indicatorFill(string $status): string
+    {
+        return $this->statusFill($status) ?? match ($status) {
+            'turquoise' => Color::Teal->value,
+            'grey' => Color::Gray->value,
+            default => (Color::tryFrom($status) ?? Color::Gray)->value,
+        };
     }
 
     /**
@@ -140,7 +174,7 @@ readonly class StatusHtml
         if (is_string($config)) {
             $config = ['label' => $config];
         }
-        $config['color'] ??= Color::tryFromStatus($status) ?? Color::Gray;
+        $config['color'] ??= $this->indicatorFill($status);
         $config['shape'] ??= $this->statusShape($status);
         $config['label'] ??= match ($status) {
             'draft' => t('Draft'),

@@ -108,7 +108,7 @@ class CustomFieldBehavior extends Behavior
     /**
      * {@inheritdoc}
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         if (isset(self::$fieldHandles[$name]) || isset(self::$generatedFieldHandles[$name])) {
             if (method_exists($this->owner, 'setCustomFieldRawValue')) {

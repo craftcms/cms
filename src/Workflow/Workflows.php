@@ -1061,11 +1061,11 @@ class Workflows
                 icon: match ($type) {
                     WorkflowActivityType::Submit => 'clipboard-list-check',
                     WorkflowActivityType::Comment => 'comment',
-                    WorkflowActivityType::Approve, WorkflowActivityType::StageApproved, WorkflowActivityType::Override => 'check',
+                    WorkflowActivityType::Approve, WorkflowActivityType::StageApproved, WorkflowActivityType::Override => 'circle-check',
                     WorkflowActivityType::Publish => 'arrow-up-from-bracket',
-                    WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark-large',
+                    WorkflowActivityType::Reject, WorkflowActivityType::StageFailed => 'xmark',
                     WorkflowActivityType::Edit => 'pencil',
-                    default => 'rotate',
+                    default => 'arrow-rotate-left',
                 },
                 description: match ($type) {
                     WorkflowActivityType::Submit => t('requested review'),

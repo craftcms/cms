@@ -17,6 +17,8 @@ use CraftCms\Cms\Http\Resources\ElementIndexResource;
 use CraftCms\Cms\Http\ViewModels\EmbeddedIndexViewModel;
 use CraftCms\Cms\Support\Facades\HtmlStack;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 use function CraftCms\Cms\t;
 
@@ -130,6 +132,14 @@ class ElementIndexController
         }
 
         $condition->setConditionRules($conditionConfig['conditionRules'] ?? []);
+
+        // The builder shows element select rules' elements, which evaluates their element IDs
+        try {
+            $this->conditions->requireNoElementIdTemplates($condition);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['conditionConfig' => $e->getMessage()]);
+        }
+
         $currentElementIndex->activate();
 
         return new JsonResponse([

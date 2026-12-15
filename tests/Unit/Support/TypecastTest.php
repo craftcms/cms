@@ -240,6 +240,18 @@ test('setters are used for private backing properties with the same name', funct
     expect($model->count)->toBe(42);
 });
 
+test('toIntOrFloat', function (int|float $expected, int|float|string $value) {
+    expect(Typecast::toIntOrFloat($value))->toBe($expected);
+})->with([
+    [5, 5.0],
+    [5.5, 5.5],
+    [PHP_INT_MAX, PHP_INT_MAX],
+    [PHP_INT_MAX, (string) PHP_INT_MAX],
+    [PHP_INT_MIN, PHP_INT_MIN],
+    [1e20, 1e20],
+    [1e20, '1e20'],
+]);
+
 test('isIntOrFloat', function (bool $expected, mixed $value) {
     expect(Typecast::isIntOrFloat($value))->toBe($expected);
 })->with([

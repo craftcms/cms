@@ -34,7 +34,7 @@ class PasswordResetUrlCommand extends Command implements PromptsForMissingInput
             return self::FAILURE;
         }
 
-        info("Password reset URL for “{$user->username}”:".$users->getPasswordResetUrl($user));
+        info("Password reset URL for “{$user->username}”: ".$users->getPasswordResetUrl($user));
 
         return self::SUCCESS;
     }
