@@ -168,7 +168,7 @@ trait FieldConditionRuleTrait
             $expectedType = $expectedType['class'];
         }
 
-        return is_a($this, $expectedType);
+        return $this instanceof $expectedType;
     }
 
     /**
