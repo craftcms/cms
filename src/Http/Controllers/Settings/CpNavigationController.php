@@ -113,7 +113,9 @@ class CpNavigationController
                 ->emptyMessage(t('No user groups have their own navigation yet.'))
                 ->appearance(TableAppearance::Aligned)
                 ->unless($this->readOnly, fn (Table $table) => $table
-                    ->when($newItems !== [], fn (Table $table) => $table->createActionMenu(t('New navigation'), $newItems))
+                    ->when($newItems !== [], fn (Table $table) => $table
+                        ->createActionMenu(t('New navigation'), $newItems)
+                        ->createActionBelowTable())
                     ->when(
                         $groupNavigations->count() > 1,
                         fn (Table $table) => $table->reorderable(route('craft.cp.settings.cp-nav.reorder'), t('New order saved.')),

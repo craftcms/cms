@@ -60,6 +60,8 @@ class Table implements Node
 
     private bool $createActionInPageHeader = false;
 
+    private bool $createActionBelowTable = false;
+
     private ?string $reorderUrl = null;
 
     private ?string $reorderSuccessMessage = null;
@@ -309,6 +311,17 @@ class Table implements Node
     public function createActionInPageHeader(bool $inPageHeader = true): static
     {
         $this->createActionInPageHeader = $inPageHeader;
+
+        return $this;
+    }
+
+    /**
+     * Render the {@see createAction()} or {@see createActionMenu()} button below the table instead of in its
+     * toolbar, for a table that lists things added one at a time, like the rows of a settings list.
+     */
+    public function createActionBelowTable(bool $belowTable = true): static
+    {
+        $this->createActionBelowTable = $belowTable;
 
         return $this;
     }
@@ -583,6 +596,7 @@ class Table implements Node
             'createSlideoutWidth' => $this->createSlideoutWidth,
             'createMenuItems' => $this->createMenuItems,
             'createActionInPageHeader' => $this->createActionInPageHeader,
+            'createActionBelowTable' => $this->createActionBelowTable,
             'reorderUrl' => $this->reorderUrl,
             'reorderSuccessMessage' => $this->reorderSuccessMessage,
             'reorderFailMessage' => $this->reorderFailMessage,

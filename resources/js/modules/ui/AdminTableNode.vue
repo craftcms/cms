@@ -67,6 +67,12 @@
      */
     onRefresh?: () => void;
   }>();
+  /** Whether the create button is in the table's toolbar, rather than the page header or below the table. */
+  const createActionInToolbar = computed(
+    () =>
+      !props.node.props.createActionInPageHeader &&
+      !props.node.props.createActionBelowTable
+  );
   const pageTableFlush = inject(UiTableFlush, ref(false));
   const onRefresh = props.onRefresh ?? inject(UiTableRefresh, undefined);
   provide(UiTableFlush, ref(false));
@@ -708,11 +714,9 @@
       :hidden-columns-by-default="node.props.hiddenColumnsByDefault"
       :empty-message="node.props.emptyMessage"
       :create-label="node.props.createLabel"
-      :create-url="
-        node.props.createActionInPageHeader ? null : node.props.createUrl
-      "
+      :create-url="createActionInToolbar ? node.props.createUrl : null"
       :create-menu-items="
-        node.props.createActionInPageHeader ? null : node.props.createMenuItems
+        createActionInToolbar ? node.props.createMenuItems : null
       "
       ids-field="ids"
       @action-error="onOrderFailed"
@@ -733,6 +737,17 @@
         />
       </template>
     </AdminTable>
+    <div
+      v-if="hasCreateAction && node.props.createActionBelowTable"
+      class="mt-lg"
+    >
+      <CreateActionButton
+        :label="node.props.createLabel"
+        :url="node.props.createUrl"
+        :menu-items="node.props.createMenuItems"
+        variant="dashed"
+      />
+    </div>
     <slot
       v-if="deletingRow"
       name="delete-modal"

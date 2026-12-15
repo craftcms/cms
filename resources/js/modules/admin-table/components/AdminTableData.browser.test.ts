@@ -309,6 +309,32 @@ it.each([false, true])(
   }
 );
 
+it('puts the create button below the table instead of in its toolbar', async () => {
+  const host = mountNode({
+    columns: [{key: 'name', label: 'Name'}],
+    rows: [{id: 1, name: 'Headless front end'}],
+    createLabel: 'New schema',
+    createUrl: '/settings/graphql/schemas/new',
+    createActionBelowTable: true,
+  });
+  await nextTick();
+
+  const buttons = [
+    ...host.querySelectorAll<HTMLElement>('craft-button[href]'),
+  ].filter((button) => button.textContent?.trim() === 'New schema');
+  const table = host.querySelector('.admin-table__body')!;
+
+  expect(buttons).toHaveLength(1);
+  expect(buttons[0]!.getAttribute('href')).toBe(
+    '/settings/graphql/schemas/new'
+  );
+  expect(
+    table.compareDocumentPosition(buttons[0]!) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(table.contains(buttons[0]!)).toBe(false);
+});
+
 it('shows the empty state right under the column headers, without an empty row', async () => {
   const host = mountNode({
     columns: [{key: 'name', label: 'Name'}],

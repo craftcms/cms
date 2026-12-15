@@ -110,6 +110,7 @@ export interface TableProps {
   createSlideoutWidth?: string | null;
   createMenuItems: Array<{label: string; url: string}> | null;
   createActionInPageHeader: boolean;
+  createActionBelowTable?: boolean;
   reorderUrl: string | null;
   reorderSuccessMessage: string | null;
   reorderFailMessage: string | null;
