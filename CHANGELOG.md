@@ -25,6 +25,7 @@
 - Removed `craft\base\ApplicationTrait::$schemaVersion`, `craft\base\ApplicationTrait::getInstalledSchemaVersion()`, `craft\models\Info::$schemaVersion`, and `craft\services\ProjectConfig::PATH_SCHEMA_VERSION`. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Deprecated `CraftCms\Cms\Plugin\Plugin::$schemaVersion` and `CraftCms\Cms\Plugin\Contracts\PluginInterface::$schemaVersion`. Craft detects plugins’ pending migrations from their migration files. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Deprecated `craft\services\ProjectConfig::getAreConfigSchemaVersionsCompatible()`. `CraftCms\Cms\ProjectConfig\ProjectConfig::getIsConfigCompatible()` should be used instead. ([#21739](https://github.com/craftcms/cms/pull/21739))
+- Fixed a PHP error that broke every Artisan command on Laravel 13.47 and later. ([#21756](https://github.com/craftcms/cms/pull/21756))
 - Fixed a bug where applying a draft could delete Matrix entries and addresses added to the live element in the same second the draft was created or last updated with live changes. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where saving a draft with the original Matrix entry IDs could delete entries edited in the draft. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
