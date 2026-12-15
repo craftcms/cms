@@ -78,7 +78,7 @@ trait QueriesCustomFields
 
     protected function initQueriesCustomFields(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->customFields = [];
             $elementQuery->generatedFields = [];
             $elementQuery->customFieldsPending = $elementQuery->withCustomFields;
@@ -275,9 +275,9 @@ trait QueriesCustomFields
                 ? QueryParam::AND
                 : QueryParam::OR;
 
-            $this->where(function (Builder $query) use ($fieldsByHandle, $glue, $handle, $value, $elementQuery) {
+            $this->where(function (Builder $query) use ($fieldsByHandle, $glue, $handle, $value, $elementQuery): void {
                 foreach ($fieldsByHandle[$handle] as $instances) {
-                    $query->where(function (Builder $query) use ($instances, $value, $elementQuery) {
+                    $query->where(function (Builder $query) use ($instances, $value, $elementQuery): void {
                         static::$activeQuery = $this;
                         try {
                             $instances[0]::modifyQuery($query, $instances, $value, $elementQuery);

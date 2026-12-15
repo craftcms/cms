@@ -112,7 +112,7 @@ class Structures
 
         // https://github.com/craftcms/cms/issues/16085
         // don't assume that elements are in the top to bottom order
-        usort($elements, fn (ElementInterface $a, ElementInterface $b) => $a->lft <=> $b->lft);
+        usort($elements, fn (ElementInterface $a, ElementInterface $b): int => $a->lft <=> $b->lft);
 
         foreach ($elements as $element) {
             // An element that isn’t in a structure has no ancestors to fill in
@@ -341,7 +341,7 @@ class Structures
      */
     public function remove(int $structureId, ElementInterface $element): bool
     {
-        $removed = $this->withLock($structureId, function () use ($structureId, $element) {
+        $removed = $this->withLock($structureId, function () use ($structureId, $element): bool {
             $elementRecord = $this->getElementModel($structureId, $element);
 
             return ! $elementRecord || $elementRecord->delete();
@@ -570,7 +570,7 @@ class Structures
             return $callback();
         } finally {
             // Only once the callback is done, so operations nested in it keep using the lock
-            $release = function () use ($structureId, $lock) {
+            $release = function () use ($structureId, $lock): void {
                 if (($this->locks[$structureId] ?? null) === $lock) {
                     $this->releaseLock($structureId);
                 }
@@ -623,7 +623,7 @@ class Structures
 
         return app('db.transactions')
             ->callbackApplicableTransactions()
-            ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
+            ->first(fn (DatabaseTransactionRecord $transaction): bool => $transaction->connection === $connection);
     }
 
     private function releaseLock(int $structureId): void

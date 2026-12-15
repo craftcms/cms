@@ -35,7 +35,7 @@ class TwigServiceProvider extends ServiceProvider
         $previous = set_error_handler(function (int $level, string $message) use (&$previous): bool {
             if ($level === E_USER_DEPRECATED && str_starts_with($message, 'Since twig/twig ')) {
                 $traces = debug_backtrace(DEBUG_BACKTRACE_PROVIDE_OBJECT);
-                $i = array_find_key($traces, fn (array $trace) => $trace['function'] === 'trigger_deprecation');
+                $i = array_find_key($traces, fn (array $trace): bool => $trace['function'] === 'trigger_deprecation');
                 app(Deprecator::class)->logTwigDeprecation($message, array_slice($traces, $i ?? 1));
             }
 

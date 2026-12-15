@@ -120,7 +120,7 @@ class SetHeaders
 
         return array_any(
             $response->headers->allPreserveCaseWithoutCookies(),
-            fn (array $values) => array_any($values, fn ($value) => is_string($value) && str_contains($value, $token)),
+            fn (array $values): bool => array_any($values, fn ($value): bool => is_string($value) && str_contains($value, $token)),
         );
     }
 

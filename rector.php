@@ -12,6 +12,13 @@ use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php74\Rector\Property\RestoreDefaultNullToNullableTypePropertyRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
+use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
 use RectorLaravel\Rector\Class_\AnonymousMigrationsRector;
@@ -70,6 +77,14 @@ return RectorConfig::configure()
             // constant expressions allow closures but not arrow functions
             __DIR__.'/src/Gql/Attributes/Gql.php',
         ],
+        // tests follow in a separate pull-request
+        AddArrowFunctionReturnTypeRector::class => [__DIR__.'/tests'],
+        NarrowObjectReturnTypeRector::class => [__DIR__.'/tests'],
+        ReturnTypeFromStrictNewArrayRector::class => [__DIR__.'/tests'],
+        AddClosureNeverReturnTypeRector::class => [__DIR__.'/tests'],
+        AddClosureVoidReturnTypeWhereNoReturnRector::class => [__DIR__.'/tests'],
+        ClosureReturnTypeRector::class => [__DIR__.'/tests'],
+        AddArrowFunctionParamArrayWhereDimFetchRector::class => [__DIR__.'/tests'],
         AppToResolveRector::class,
         RemoveDefaultValueFromAssignedPropertyRector::class,
         RemoveNullPropertyInitializationRector::class,
@@ -89,6 +104,13 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
     ])
     ->withRules([
+        AddArrowFunctionReturnTypeRector::class,
+        NarrowObjectReturnTypeRector::class,
+        ReturnTypeFromStrictNewArrayRector::class,
+        AddClosureNeverReturnTypeRector::class,
+        AddClosureVoidReturnTypeWhereNoReturnRector::class,
+        ClosureReturnTypeRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
         DeclareStrictTypesRector::class,
         ResponseHelperCallToJsonResponseRector::class,
         UseComponentPropertyWithinCommandsRector::class,

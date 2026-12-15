@@ -32,7 +32,7 @@ class Entry extends ElementResolver
                 return ElementCollection::empty();
             }
 
-            $query->where(function (Builder $query) use ($pairs) {
+            $query->where(function (Builder $query) use ($pairs): void {
                 if (isset($pairs['sections'])) {
                     $sectionIds = collect($pairs['sections'])
                         ->map(fn (string $uid) => Sections::getSectionByUid($uid)?->id)

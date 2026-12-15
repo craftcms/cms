@@ -91,6 +91,7 @@ use JsonSerializable;
 use LogicException;
 use Override;
 use Stringable;
+use Twig\Markup;
 
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUser;
@@ -792,19 +793,19 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return array_merge(parent::defineCardAttributes(), [
             'email' => [
                 'label' => t('Email'),
-                'placeholder' => fn () => 'test@example.com',
+                'placeholder' => fn (): string => 'test@example.com',
             ],
             'username' => [
                 'label' => t('Username'),
-                'placeholder' => fn () => t('Username'),
+                'placeholder' => fn (): string => t('Username'),
             ],
             'firstName' => [
                 'label' => t('First Name'),
-                'placeholder' => fn () => t('First Name'),
+                'placeholder' => fn (): string => t('First Name'),
             ],
             'lastName' => [
                 'label' => t('Last Name'),
-                'placeholder' => fn () => t('Last Name'),
+                'placeholder' => fn (): string => t('Last Name'),
             ],
             'fullName' => [
                 'label' => t('Full Name'),
@@ -812,11 +813,11 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'groups' => [
                 'label' => t('Groups'),
-                'placeholder' => fn () => t('Group Name'),
+                'placeholder' => fn (): string => t('Group Name'),
             ],
             'affiliatedSite' => [
                 'label' => t('Affiliated Site'),
-                'placeholder' => fn () => t('Site Name'),
+                'placeholder' => fn (): string => t('Site Name'),
             ],
             'preferredLanguage' => [
                 'label' => t('Preferred Language'),
@@ -828,7 +829,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'isCredentialed' => [
                 'label' => t('Credentialed'),
-                'placeholder' => fn () => Template::raw(app(StatusHtml::class)->statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(app(StatusHtml::class)->statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => t('Credentialed'),
                     'icon' => 'check',
@@ -840,7 +841,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'is2faEnabled' => [
                 'label' => t('Two-Step Verification'),
-                'placeholder' => fn () => Template::raw(app(StatusHtml::class)->statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(app(StatusHtml::class)->statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => t('Two-Step Verification'),
                     'icon' => 'check',
@@ -854,7 +855,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         if ($handle === 'addresses') {
             $map = DbFacade::table(Table::ADDRESSES)
@@ -865,13 +866,13 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                 ->whereIn('primaryOwnerId', $sourceElementIds)
                 ->whereNull('fieldId')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn (AddressQuery $query, array $result, self $source) =>
+                'createElement' => fn (AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                 $query->createElement(['owner' => $source] + $result),
@@ -884,7 +885,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                 ->whereIn('id', $sourceElementIds)
                 ->whereNotNull('photoId')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             return [
@@ -1147,7 +1148,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         return $this->_addressManager ??= new NestedElementManager(
             Address::class,
-            fn () => $this->createAddressQuery(),
+            fn (): AddressQuery => $this->createAddressQuery(),
             [
                 'attribute' => 'addresses',
                 'propagationMethod' => PropagationMethod::None,
@@ -1246,10 +1247,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function isInGroups(array $groups, bool $all = false): bool
     {
         if (! $all) {
-            return array_any($groups, fn ($group) => $this->isInGroup($group));
+            return array_any($groups, fn (int|string|UserGroup $group): bool => $this->isInGroup($group));
         }
 
-        return array_all($groups, fn ($group) => $this->isInGroup($group));
+        return array_all($groups, fn (int|string|UserGroup $group): bool => $this->isInGroup($group));
     }
 
     /**
@@ -1380,7 +1381,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn ($name) => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         [$color1, $color2] = $this->photoColors();
 
@@ -2118,7 +2119,7 @@ XML;
                 return $this->email ? Html::mailto(Html::encode($this->email)) : '';
 
             case 'groups':
-                return implode(', ', array_map(fn (UserGroup $group) => Html::encode(t($group->name, category: 'site')), $this->getGroups()));
+                return implode(', ', array_map(fn (UserGroup $group): string => Html::encode(t($group->name, category: 'site')), $this->getGroups()));
 
             case 'preferredLanguage':
                 $language = $this->getPreferredLanguage();
@@ -2207,7 +2208,7 @@ XML;
         return [
             // A brand-new account has no email yet, and the editor renders this
             // for unsaved drafts too.
-            t('Email') => fn () => $this->email
+            t('Email') => fn (): string|bool => $this->email
                 ? Html::a($this->email, "mailto:$this->email")
                 : false,
             t('Cooldown Time Remaining') => function () use ($formatter) {

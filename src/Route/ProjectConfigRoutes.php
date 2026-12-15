@@ -45,7 +45,7 @@ class ProjectConfigRoutes
      */
     public function register(): void
     {
-        if (! array_any(LaravelRoute::getValidators(), fn (object $validator) => $validator instanceof ProjectConfigRouteValidator)) {
+        if (! array_any(LaravelRoute::getValidators(), fn (object $validator): bool => $validator instanceof ProjectConfigRouteValidator)) {
             LaravelRoute::$validators[] = new ProjectConfigRouteValidator;
         }
 
@@ -132,6 +132,6 @@ class ProjectConfigRoutes
      */
     private function signature(Collection $routes): string
     {
-        return hash('xxh128', serialize($routes->map(fn (Route $route) => [$route->getUri(), $route->template, $route->route, $route->siteUid])->all()));
+        return hash('xxh128', serialize($routes->map(fn (Route $route): array => [$route->getUri(), $route->template, $route->route, $route->siteUid])->all()));
     }
 }

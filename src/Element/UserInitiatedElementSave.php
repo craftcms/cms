@@ -51,7 +51,7 @@ readonly class UserInitiatedElementSave
         }
 
         try {
-            $successful = app(ElementLocks::class)->withLock($element, function () use (&$element, $requiresApproval, $isNotNew, $actor, $crossSiteValidate) {
+            $successful = app(ElementLocks::class)->withLock($element, function () use (&$element, $requiresApproval, $isNotNew, $actor, $crossSiteValidate): bool {
                 if ($requiresApproval && ! $element->getIsDraft() && $isNotNew) {
                     $element = $this->drafts->createDraft($element, $actor->getCraftUserId());
 

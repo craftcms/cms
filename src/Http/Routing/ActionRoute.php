@@ -42,7 +42,7 @@ readonly class ActionRoute
             $isCp ? trim((string) Cms::config()->routing->cpTrigger, '/') : null,
             trim(Cms::config()->routing->actionTrigger, '/'),
             ...$segments,
-        ], fn (?string $value) => $value !== null && $value !== ''));
+        ], fn (?string $value): bool => $value !== null && $value !== ''));
     }
 
     public function matches(Request $request): bool

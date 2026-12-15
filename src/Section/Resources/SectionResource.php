@@ -57,7 +57,7 @@ class SectionResource extends JsonResource
             'entryTypes' => array_values($entryTypes),
             // An object, so resource filtering doesn't reindex the site IDs
             'entryTypeIdsBySite' => (object) array_map(
-                fn (array $siteEntryTypes) => array_map(fn (EntryType $entryType) => $entryType->id, $siteEntryTypes),
+                fn (array $siteEntryTypes): array => array_map(fn (EntryType $entryType): ?int => $entryType->id, $siteEntryTypes),
                 $entryTypesBySite,
             ),
             'canSave' => currentUser()?->can("saveEntries:$this->uid"),

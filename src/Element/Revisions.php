@@ -198,7 +198,7 @@ readonly class Revisions
      */
     public function revertToRevision(ElementInterface $revision, int $creatorId): ElementInterface
     {
-        return app(ElementLocks::class)->withLock($revision->getCanonicalId(), fn () => DB::transaction(function () use ($revision, $creatorId) {
+        return app(ElementLocks::class)->withLock($revision->getCanonicalId(), fn () => DB::transaction(function () use ($revision, $creatorId): ElementInterface {
             $canonical = $revision->getCanonical();
 
             event(new ElementRevertingToRevision(

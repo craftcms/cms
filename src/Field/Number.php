@@ -229,7 +229,7 @@ class Number extends Field implements DefaultableFieldInterface, InlineEditableF
     #[Override]
     public function getRules(): array
     {
-        $conditionalInteger = Rule::when(fn ($input) => ! $input->decimals, 'integer', 'numeric');
+        $conditionalInteger = Rule::when(fn ($input): bool => ! $input->decimals, 'integer', 'numeric');
 
         return array_merge(parent::getRules(), [
             'min' => ['nullable', $conditionalInteger],

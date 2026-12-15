@@ -51,7 +51,7 @@ readonly class ElementActivityController
         $this->elementActivity->trackActivity($element, ElementActivityType::View, $user->asElement());
 
         return new JsonResponse([
-            'activity' => $activity->map(fn (ElementActivityData $record) => $record->toActivityRow($element))->all(),
+            'activity' => $activity->map(fn (ElementActivityData $record): array => $record->toActivityRow($element))->all(),
             'updatedTimestamp' => $element->dateUpdated->getTimestamp(),
             'canonicalUpdatedTimestamp' => $element->getCanonical()->dateUpdated->getTimestamp(),
         ]);

@@ -17,7 +17,7 @@ class DeleteOrphanedDraftsAndRevisions extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting orphaned drafts and revisions',
-            function () {
+            function (): void {
                 $tables = [
                     'draftId' => Table::DRAFTS,
                     'revisionId' => Table::REVISIONS,
@@ -29,7 +29,7 @@ class DeleteOrphanedDraftsAndRevisions extends GarbageCollectionAction
                         ->whereNull('e.id')
                         ->pluck('t.id')
                         ->chunk($this->garbageCollection::CHUNK_SIZE)
-                        ->each(function (Collection $idsChunk) use ($table) {
+                        ->each(function (Collection $idsChunk) use ($table): void {
                             DB::table($table)
                                 ->whereIn('id', $idsChunk)
                                 ->delete();

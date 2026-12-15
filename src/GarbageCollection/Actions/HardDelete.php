@@ -36,7 +36,7 @@ class HardDelete extends GarbageCollectionAction
         foreach (Arr::wrap($this->tables) as $table) {
             $this->components->task(
                 "deleting trashed rows in the `$table` table",
-                function () use ($table) {
+                function () use ($table): void {
                     $this->hardDeleteQuery(DB::table($table))->delete();
                 },
             );

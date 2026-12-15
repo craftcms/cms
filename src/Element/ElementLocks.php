@@ -99,7 +99,7 @@ class ElementLocks
         try {
             return $callback();
         } finally {
-            $release = function () use ($name, $lock) {
+            $release = function () use ($name, $lock): void {
                 if (($this->locks[$name] ?? null) === $lock) {
                     $this->releaseLock($name);
                 }
@@ -200,7 +200,7 @@ class ElementLocks
 
         return app('db.transactions')
             ->callbackApplicableTransactions()
-            ->first(fn (DatabaseTransactionRecord $transaction) => $transaction->connection === $connection);
+            ->first(fn (DatabaseTransactionRecord $transaction): bool => $transaction->connection === $connection);
     }
 
     private function releaseLock(string $name): void

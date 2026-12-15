@@ -54,13 +54,13 @@ readonly class ElementCanonicalChanges
 
         try {
             // Keep the canonical element from changing between reading its values and stamping dateLastMerged
-            app(ElementLocks::class)->withLock($element->getCanonicalId(), fn () => $this->bulkOps->ensure(function () use ($element, $supportedSites) {
+            app(ElementLocks::class)->withLock($element->getCanonicalId(), fn (): mixed => $this->bulkOps->ensure(function () use ($element, $supportedSites): void {
                 // The canonical element may have been saved since the draft loaded it
                 if ($element instanceof Element) {
                     $element->forgetCanonicalState();
                 }
 
-                DB::transaction(function () use ($element, $supportedSites) {
+                DB::transaction(function () use ($element, $supportedSites): void {
                     $otherSiteIds = array_keys(Arr::except($supportedSites, $element->siteId));
                     if (! empty($otherSiteIds)) {
                         $siteElements = $element->getLocalizedQuery()
@@ -170,7 +170,7 @@ readonly class ElementCanonicalChanges
 
         if ($element->getIsRevision()) {
             $newAttributes['dirtyFields'] = array_map(
-                fn (FieldInterface $field) => $field->handle,
+                fn (FieldInterface $field): ?string => $field->handle,
                 $element->getFieldLayout()?->getCustomFields() ?? [],
             );
         }
@@ -184,7 +184,7 @@ readonly class ElementCanonicalChanges
             $updatedCanonical,
             $changedAttributes,
             $changedFields
-        ) {
+        ): void {
             foreach ($changedAttributes as $attribute) {
                 DB::table(Table::CHANGEDATTRIBUTES)
                     ->upsert([

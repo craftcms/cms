@@ -201,7 +201,7 @@ readonly class StoreEntryController
         }
 
         try {
-            $successful = app(ElementLocks::class)->withLock($entry, fn () => $this->elements->saveElement($entry));
+            $successful = app(ElementLocks::class)->withLock($entry, fn (): bool => $this->elements->saveElement($entry));
         } catch (InvalidElementException $exception) {
             /** @var Entry $entry */
             $entry = $exception->element;

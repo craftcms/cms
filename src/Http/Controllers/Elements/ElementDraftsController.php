@@ -114,7 +114,7 @@ class ElementDraftsController
         $draftElementIds = [];
         $draftElementUids = [];
 
-        Event::listen(function (DraftCreated $event) use (&$draftElementIds, &$draftElementUids) {
+        Event::listen(function (DraftCreated $event) use (&$draftElementIds, &$draftElementUids): void {
             $draftElementIds[$event->canonical->id] = $event->draft->id;
             $draftElementUids[$event->canonical->uid] = $event->draft->uid;
         });

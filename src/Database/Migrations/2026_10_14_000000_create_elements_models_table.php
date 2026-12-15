@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::ELEMENTS_MODELS, function (Blueprint $table) {
+        Schema::create(Table::ELEMENTS_MODELS, function (Blueprint $table): void {
             $table->integer('elementId')->primary();
             $table->string('modelType');
             $table->string('modelKey');
