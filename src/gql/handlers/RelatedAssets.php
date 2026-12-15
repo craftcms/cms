@@ -9,6 +9,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\Asset;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\Asset as AssetResolver;
 
 /**
  * Class RelatedAssets
@@ -27,5 +28,13 @@ class RelatedAssets extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Asset::class, $argumentValue);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return AssetResolver::class;
     }
 }
