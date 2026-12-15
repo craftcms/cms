@@ -116,7 +116,7 @@
 ### Assets
 - Assets in more than one site can be compared between sites from the Sites panel, on the Compare screen, where field values can be copied from one site to the other. ([#20384](https://github.com/craftcms/cms/pull/20384))
 - Added background uploads in the Assets index, which continue during control panel navigation, with persistent progress, retry, cancellation, and filename-conflict controls.
-- Images uploaded from the Assets index that look like copies of images that are already in the same volume, even resized or recompressed, now wait within their upload notification, which shows the existing images’ chips and offers to cancel the upload, keep both, or replace the existing image’s file, like filename conflicts. ([#20113](https://github.com/craftcms/cms/pull/20113), [#21151](https://github.com/craftcms/cms/pull/21151))
+- Images uploaded from the Assets index that look like copies of images that are already in the same volume, even resized or recompressed, now wait within their upload notification, which shows the existing images’ chips and offers to keep the upload or compare it with the existing images, where it can be discarded or replace one of them. ([#20113](https://github.com/craftcms/cms/pull/20113), [#21151](https://github.com/craftcms/cms/pull/21151), [#21159](https://github.com/craftcms/cms/pull/21159))
 - Added Undo/Redo support and a “Revert to original” button to the image editor. ([#19600](https://github.com/craftcms/cms/pull/19600))
 - The image editor now asks for confirmation in a dialog before discarding unsaved changes when it’s closed or reset to the original. ([#20466](https://github.com/craftcms/cms/pull/20466))
 - Image thumbnails and previews in the control panel now show a blurred placeholder based on the image’s colors while they load. ([#19750](https://github.com/craftcms/cms/pull/19750))
@@ -206,6 +206,7 @@
 - Menu buttons without text or a label, such as the arrow half of split Save buttons on plugin screens, are now named “More actions” for screen readers. ([#20576](https://github.com/craftcms/cms/pull/20576))
 - The current user’s own First Name and Last Name fields, and the Full Name, First Name, Last Name, and Organization fields of their own addresses, now have `autocomplete` tokens, so browsers and password managers can fill them in. ([#20407](https://github.com/craftcms/cms/pull/20407))
 - Dashboard widgets’ column counts and field layout elements’ widths are now changed from a larger slider in a popover, opened by a button that shows the current size, so they meet the minimum target size for pointer and touch input. ([#20681](https://github.com/craftcms/cms/pull/20681))
+- Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
 
 ### Administration
 

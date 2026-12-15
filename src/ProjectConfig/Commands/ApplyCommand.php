@@ -168,7 +168,7 @@ class ApplyCommand extends Command
         foreach ($handles as $handle) {
             $this->components->task(
                 "⇂ Installing plugin <fg=cyan>$handle</>",
-                fn () => $plugins->installPlugin($handle),
+                fn (): bool => $plugins->installPlugin($handle),
             );
         }
 
@@ -181,7 +181,7 @@ class ApplyCommand extends Command
         foreach ($handles as $handle) {
             $this->components->task(
                 "⇂ Uninstalling plugin <fg=cyan>$handle</>",
-                fn () => $plugins->uninstallPlugin($handle, true),
+                fn (): bool => $plugins->uninstallPlugin($handle, true),
             );
         }
 

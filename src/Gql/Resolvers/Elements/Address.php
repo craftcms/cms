@@ -36,7 +36,7 @@ class Address extends ElementResolver
                     $pairs['usergroups'],
                 ));
                 if (! empty($groupIds)) {
-                    $conditions[] = function (Builder $query) use ($groupIds) {
+                    $conditions[] = function (Builder $query) use ($groupIds): void {
                         $query->whereExists(
                             DB::table(Table::USERGROUPS_USERS, 'ugu')
                                 ->whereColumn('ugu.userId', 'addresses.primaryOwnerId')
@@ -50,7 +50,7 @@ class Address extends ElementResolver
                 return ElementCollection::empty();
             }
 
-            $query->where(function (Builder $query) use ($conditions) {
+            $query->where(function (Builder $query) use ($conditions): void {
                 foreach ($conditions as $condition) {
                     $query->orWhere($condition);
                 }

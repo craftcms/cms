@@ -110,13 +110,13 @@ class ConsoleServiceProvider extends ServiceProvider
             return;
         }
 
-        $this->app->terminating(function () {
+        $this->app->terminating(function (): void {
             $this->app->make(ProjectConfig::class)->flush();
         });
 
         $this->commands($this->commands);
 
-        $this->app->booted(function () {
+        $this->app->booted(function (): void {
             foreach (ClearCachesCommand::signatures() as $signature) {
                 $this->commands(new ClearCachesCommand(
                     signature: $signature['signature'],

@@ -83,7 +83,7 @@ class CustomNavigations
     /** @return GroupNavigation|null */
     public function getGroupNavigation(string $groupUid): ?array
     {
-        return $this->getGroupNavigations()->first(fn (array $navigation) => $navigation['userGroup']->uid === $groupUid);
+        return $this->getGroupNavigations()->first(fn (array $navigation): bool => $navigation['userGroup']->uid === $groupUid);
     }
 
     /** @param NavDiff $nav */
@@ -96,7 +96,7 @@ class CustomNavigations
         $this->projectConfig->set(sprintf('%s.%s', self::PATH_GROUPS, $group->uid), array_filter([
             'sortOrder' => $sortOrder,
             'nav' => $nav,
-        ], fn ($value) => $value !== []), "Save the CP navigation for “{$group->name}”");
+        ], fn ($value): bool => $value !== []), "Save the CP navigation for “{$group->name}”");
     }
 
     public function deleteGroupNavigation(string $groupUid): void
@@ -124,11 +124,11 @@ class CustomNavigations
     {
         $groupUids = $user === null || ! Edition::isAtLeast(Edition::Pro)
             ? []
-            : array_map(fn (UserGroup $group) => $group->uid, $user->asElement()->getGroups());
+            : array_map(fn (UserGroup $group): ?string => $group->uid, $user->asElement()->getGroups());
 
         if ($groupUids !== []) {
             $navigation = $this->getGroupNavigations()->first(
-                fn (array $navigation) => in_array($navigation['userGroup']->uid, $groupUids, true),
+                fn (array $navigation): bool => in_array($navigation['userGroup']->uid, $groupUids, true),
             );
 
             if ($navigation !== null) {

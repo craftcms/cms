@@ -60,7 +60,7 @@ class EloquentElementType extends Generator implements GeneratorInterface
     {
         $typeName = $elementType::gqlTypeName();
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new Element([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): Element => new Element([
             'name' => $typeName,
             'description' => "This is the type for {$elementType::pluralLowerDisplayName()}.",
             'fields' => function () use ($elementType, $typeName) {
@@ -101,7 +101,7 @@ class EloquentElementType extends Generator implements GeneratorInterface
                 'name' => $attribute,
                 'type' => self::attributeType($model, $attribute, $columns[$attribute] ?? null),
                 'description' => "The {$elementType::lowerDisplayName()}’s `$attribute` model attribute.",
-                'resolve' => fn (EloquentElement $source, array $arguments, mixed $context, ResolveInfo $resolveInfo) => GqlHelper::applyDirectives(
+                'resolve' => fn (EloquentElement $source, array $arguments, mixed $context, ResolveInfo $resolveInfo): mixed => GqlHelper::applyDirectives(
                     $source,
                     $resolveInfo,
                     self::attributeValue($source->getModel()->getAttribute($attribute)),

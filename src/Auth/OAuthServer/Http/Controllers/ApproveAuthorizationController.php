@@ -42,7 +42,7 @@ class ApproveAuthorizationController extends PassportApproveAuthorizationControl
 
         $authRequest->setAuthorizationApproved($approved);
 
-        return $this->withErrorHandling(fn () => $this->convertResponse(
+        return $this->withErrorHandling(fn (): Response => $this->convertResponse(
             $this->server->completeAuthorizationRequest($authRequest, $psrResponse)
         ), $authRequest->getGrantTypeId() === 'implicit');
     }

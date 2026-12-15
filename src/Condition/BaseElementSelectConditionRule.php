@@ -140,7 +140,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
             }
 
             return array_values(array_filter(array_map(
-                fn (string $elementId) => (int) trim($elementId),
+                fn (string $elementId): int => (int) trim($elementId),
                 explode(',', (string) $elementIds),
             )));
         }
@@ -154,7 +154,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     public function setElementIds(array|int|string|null $elementIds): void
     {
         if (is_array($elementIds)) {
-            $elementIds = array_map(fn ($id) => (int) $id, $elementIds);
+            $elementIds = array_map(fn ($id): int => (int) $id, $elementIds);
         } elseif (is_numeric($elementIds)) {
             $elementIds = [(int) $elementIds];
         }
@@ -202,7 +202,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
                     ->value(is_array($value) ? implode(',', $value) : $value)
                     ->monospace()
                     ->textExpanderTriggers(SelectOptions::getEnvTextExpanderTriggers(
-                        filter: fn ($value) => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value > 0,
+                        filter: fn ($value): bool => filter_var($value, FILTER_VALIDATE_INT) !== false && (int) $value > 0,
                     ))
                     ->placeholder($this->allowMultiple() ? t('{type} ID(s)', ['type' => $type]) : t('{type} ID', ['type' => $type])))
                     ->required()
@@ -230,7 +230,7 @@ abstract class BaseElementSelectConditionRule extends BaseConditionRule
     public function validationData(): array
     {
         return Arr::except(
-            Utils::getPublicProperties($this, fn (ReflectionProperty $property) => $property->getName() !== 'elementId'),
+            Utils::getPublicProperties($this, fn (ReflectionProperty $property): bool => $property->getName() !== 'elementId'),
             ['ruleset'],
         );
     }

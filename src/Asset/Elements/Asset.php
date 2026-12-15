@@ -134,6 +134,7 @@ use RuntimeException;
 use Stringable;
 use Throwable;
 use Twig\Markup;
+use Yiisoft\Html\Tag\Li;
 
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUser;
@@ -568,7 +569,7 @@ class Asset extends Element
                 ->all());
         }
 
-        return array_map(fn (int $siteId) => [
+        return array_map(fn (int $siteId): array => [
             'siteId' => $siteId,
             // Only actually propagate to this site if it's the current site, or the asset has been assigned
             // a status for this site, or the asset already exists for this site
@@ -602,14 +603,14 @@ class Asset extends Element
     {
         if ($handle === 'uploader') {
             // Get the source element IDs
-            $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+            $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
             $map = DB::table(Table::ASSETS)
                 ->select(['id as source', 'uploaderId as target'])
                 ->whereIn('id', $sourceElementIds)
                 ->whereNotNull('uploaderId')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             return [
@@ -789,7 +790,7 @@ class Asset extends Element
             $volumes = Volumes::getAllVolumes()->all();
         }
 
-        return array_map(fn (Volume $volume) => $volume->getFieldLayout(), $volumes);
+        return array_map(fn (Volume $volume): FieldLayout => $volume->getFieldLayout(), $volumes);
     }
 
     /** @return list<class-string|array{type: class-string, restorableElementsOnly?: bool}|ClientAction> */
@@ -1062,32 +1063,32 @@ class Asset extends Element
             ],
             'filename' => [
                 'label' => t('Filename'),
-                'placeholder' => fn () => t('placeholder').'.png',
+                'placeholder' => fn (): string => t('placeholder').'.png',
             ],
             'size' => [
                 'label' => t('File Size'),
-                'placeholder' => fn () => '2KB',
+                'placeholder' => fn (): string => '2KB',
             ],
             'kind' => [
                 'label' => t('File Kind'),
-                'placeholder' => fn () => t('Image'),
+                'placeholder' => fn (): string => t('Image'),
 
             ],
             'imageSize' => [
                 'label' => t('Dimensions'),
-                'placeholder' => fn () => '700x500',
+                'placeholder' => fn (): string => '700x500',
             ],
             'width' => [
                 'label' => t('Image Width'),
-                'placeholder' => fn () => '700px',
+                'placeholder' => fn (): string => '700px',
             ],
             'height' => [
                 'label' => t('Image Height'),
-                'placeholder' => fn () => '500px',
+                'placeholder' => fn (): string => '500px',
             ],
             'location' => [
                 'label' => t('Folder'),
-                'placeholder' => fn () => t('Volume'),
+                'placeholder' => fn (): string => t('Volume'),
             ],
             'link' => [
                 'label' => t('Link'),
@@ -1103,23 +1104,23 @@ class Asset extends Element
             ],
             'imageType' => [
                 'label' => t('Image Type'),
-                'placeholder' => fn () => ImageType::Photo->label(),
+                'placeholder' => fn (): string => ImageType::Photo->label(),
             ],
             'colors' => [
                 'label' => t('Colors'),
-                'placeholder' => fn () => self::colorBarHtml(['#c81e28', '#e8a33d', '#1e50c8'], [0.5, 0.3, 0.2]),
+                'placeholder' => fn (): string => self::colorBarHtml(['#c81e28', '#e8a33d', '#1e50c8'], [0.5, 0.3, 0.2]),
             ],
             'creator' => [
                 'label' => t('Creator'),
-                'placeholder' => fn () => t('Creator'),
+                'placeholder' => fn (): string => t('Creator'),
             ],
             'credit' => [
                 'label' => t('Credit'),
-                'placeholder' => fn () => t('Credit'),
+                'placeholder' => fn (): string => t('Credit'),
             ],
             'copyright' => [
                 'label' => t('Copyright'),
-                'placeholder' => fn () => '© '.now()->year,
+                'placeholder' => fn (): string => '© '.now()->year,
             ],
             'dateTaken' => [
                 'label' => t('Date Taken'),
@@ -1127,11 +1128,11 @@ class Asset extends Element
             ],
             'camera' => [
                 'label' => t('Camera'),
-                'placeholder' => fn () => t('Camera'),
+                'placeholder' => fn (): string => t('Camera'),
             ],
             'embeddedKeywords' => [
                 'label' => t('Embedded Keywords'),
-                'placeholder' => fn () => t('Embedded Keywords'),
+                'placeholder' => fn (): string => t('Embedded Keywords'),
             ],
         ]);
 
@@ -1178,9 +1179,9 @@ class Asset extends Element
                     ->when($elementQuery->getOffset(), fn ($query) => $query->offset($elementQuery->getOffset()))
                     ->when($elementQuery->getLimit(), fn ($query) => $query->limit($elementQuery->getLimit()));
 
-                $folders = $folderQuery->get()->map(fn (object $result) => new VolumeFolder((array) $result))->all();
+                $folders = $folderQuery->get()->map(fn (object $result): VolumeFolder => new VolumeFolder((array) $result))->all();
 
-                $foldersByPath = Arr::keyBy($folders, fn (VolumeFolder $folder) => rtrim((string) $folder->path, '/'));
+                $foldersByPath = Arr::keyBy($folders, fn (VolumeFolder $folder): string => rtrim((string) $folder->path, '/'));
 
                 foreach ($folders as $folder) {
                     $sourcePath = [$baseSourcePathStep];
@@ -1337,7 +1338,7 @@ class Asset extends Element
     private static function _validateSearchTermForIndex(SearchQueryTerm|SearchQueryTermGroup $token): bool
     {
         if ($token instanceof SearchQueryTermGroup) {
-            return array_all($token->terms, fn ($term) => self::_validateSearchTermForIndex($term));
+            return array_all($token->terms, fn ($term): bool => self::_validateSearchTermForIndex($term));
         }
 
         /** @var SearchQueryTerm $token */
@@ -1391,12 +1392,12 @@ class Asset extends Element
     private static function _applyFolderQuerySearchCondition(Builder $query, SearchQueryTerm|SearchQueryTermGroup $token): void
     {
         if ($token instanceof SearchQueryTermGroup) {
-            $query->where(function (Builder $q) use ($token) {
+            $query->where(function (Builder $q) use ($token): void {
                 foreach ($token->terms as $i => $term) {
                     if ($i === 0) {
                         self::_applyFolderQuerySearchCondition($q, $term);
                     } else {
-                        $q->orWhere(function (Builder $sub) use ($term) {
+                        $q->orWhere(function (Builder $sub) use ($term): void {
                             self::_applyFolderQuerySearchCondition($sub, $term);
                         });
                     }
@@ -1549,16 +1550,16 @@ class Asset extends Element
             // Filter out any volumes that don’t have an enabled source
             $sources = ElementSources::getSources(Asset::class);
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources->all())));
-            $volumes = $volumes->filter(fn (Volume $v) => isset($sourceKeys["volume:$v->uid"]));
+            $volumes = $volumes->filter(fn (Volume $v): bool => isset($sourceKeys["volume:$v->uid"]));
 
-            $volumeOptions = $volumes->map(fn (Volume $v) => [
+            $volumeOptions = $volumes->map(fn (Volume $v): array => [
                 'type' => 'link',
                 'label' => $v->getUiLabel(),
                 'href' => Url::cpUrl("assets/$v->handle"),
                 'selected' => $v->id === $volume->id,
             ]);
 
-            $current = $volumeOptions->first(fn (array $o) => $o['selected'])
+            $current = $volumeOptions->first(fn (array $o): bool => $o['selected'])
                 ?? $volumeOptions->first();
 
             // A crumb is an action item like the options are, so the current
@@ -1778,7 +1779,7 @@ class Asset extends Element
             ];
         }
 
-        $viewIndex = Collection::make($items)->search(fn (array $item) => str_starts_with($item['id'] ?? '', 'action-view-'));
+        $viewIndex = Collection::make($items)->search(fn (array $item): bool => str_starts_with($item['id'] ?? '', 'action-view-'));
         array_splice($items, $viewIndex !== false ? $viewIndex + 1 : 0, 0, $viewItems);
 
         $items[] = ['type' => MenuItemType::HR];
@@ -3260,7 +3261,7 @@ CSS,
     {
         return [
             t('Folder') => $this->locationHtml(...),
-            t('File size') => function () {
+            t('File size') => function (): false|string {
                 $size = $this->getFormattedSize(0);
                 if (! $size) {
                     return false;
@@ -3279,7 +3280,7 @@ CSS,
                     'appearance' => 'plain',
                 ]) : false;
             },
-            t('Dimensions') => function () {
+            t('Dimensions') => function (): false|string {
                 $dimensions = $this->getDimensions();
                 if (! $dimensions) {
                     return false;
@@ -3307,16 +3308,16 @@ CSS,
     private function analysisMetadata(): array
     {
         return [
-            t('Image type') => fn () => $this->imageTypeHtml() ?: false,
-            t('Colors') => fn () => $this->colorsHtml() ?: false,
+            t('Image type') => fn (): string|false => $this->imageTypeHtml() ?: false,
+            t('Colors') => fn (): string|false => $this->colorsHtml() ?: false,
             // What the file’s own metadata says, where the asset doesn’t say the same already
-            t('Embedded title') => fn () => $this->embeddedMetadataHtml('title') ?: false,
-            t('Embedded alt text') => fn () => $this->embeddedMetadataHtml('altText') ?: false,
-            t('Creator') => fn () => $this->embeddedMetadataHtml('creator') ?: false,
-            t('Credit') => fn () => $this->embeddedMetadataHtml('credit') ?: false,
-            t('Copyright') => fn () => $this->embeddedMetadataHtml('copyright') ?: false,
-            t('Date taken') => fn () => $this->embeddedMetadataHtml('dateTaken') ?: false,
-            t('Camera') => fn () => $this->embeddedMetadataHtml('camera') ?: false,
+            t('Embedded title') => fn (): string|false => $this->embeddedMetadataHtml('title') ?: false,
+            t('Embedded alt text') => fn (): string|false => $this->embeddedMetadataHtml('altText') ?: false,
+            t('Creator') => fn (): string|false => $this->embeddedMetadataHtml('creator') ?: false,
+            t('Credit') => fn (): string|false => $this->embeddedMetadataHtml('credit') ?: false,
+            t('Copyright') => fn (): string|false => $this->embeddedMetadataHtml('copyright') ?: false,
+            t('Date taken') => fn (): string|false => $this->embeddedMetadataHtml('dateTaken') ?: false,
+            t('Camera') => fn (): string|false => $this->embeddedMetadataHtml('camera') ?: false,
             t('Location') => fn () => $this->photoLocationHtml() ?: false,
         ];
     }
@@ -3551,7 +3552,7 @@ CSS,
             }
         }
 
-        $items = array_map(fn ($item) => Html::li($item)->encode(false), $items);
+        $items = array_map(fn ($item): Li => Html::li($item)->encode(false), $items);
 
         return Html::ul()->items(...$items)->class('path')->render();
     }
@@ -4006,7 +4007,7 @@ CSS,
         // The disks aren't part of the transaction, so the original only goes once the deletion is committed, and the
         // copy if it's rolled back
         DB::afterCommit(fn () => $sourceDisk->delete($path));
-        DB::afterRollBack(function () use ($trashDisk, $trashPath) {
+        DB::afterRollBack(function () use ($trashDisk, $trashPath): void {
             $trashDisk->delete($trashPath);
             $this->trashedFileExists = false;
         });
@@ -4036,7 +4037,7 @@ CSS,
         // As with trashing it, the trashed file only goes once the restoration is committed, and the copy if it's
         // rolled back
         DB::afterCommit(fn () => $trashedAssetDisk->delete($trashPath));
-        DB::afterRollBack(function () use ($volumeDisk, $path) {
+        DB::afterRollBack(function () use ($volumeDisk, $path): void {
             $volumeDisk->delete($path);
             $this->trashedFileExists = true;
         });
@@ -4487,9 +4488,9 @@ CSS,
         // Make sure it's *not* within a system directory though
         $systemDirs = Path::system();
         $systemDirs = array_map($this->_normalizeTempPath(...), $systemDirs);
-        $systemDirs = array_filter($systemDirs, fn ($value) => $value !== false);
+        $systemDirs = array_filter($systemDirs, fn ($value): bool => $value !== false);
 
-        return array_all($systemDirs, fn ($dir) => ! str_starts_with($tempFilePath, (string) $dir));
+        return array_all($systemDirs, fn ($dir): bool => ! str_starts_with($tempFilePath, (string) $dir));
     }
 
     /**

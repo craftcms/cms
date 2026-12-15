@@ -97,7 +97,7 @@ class EntryTypesController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No entry types exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New entry type'), route('craft.cp.settings.entry-types.create'))
                 ->createActionInPageHeader()
                 ->deletable()
@@ -355,7 +355,7 @@ class EntryTypesController
         $namespace = Str::random(10, extendedChars: false);
 
         $html = InputNamespace::namespaceInputs(
-            fn () => template('settings/entry-types/_selection-settings', [
+            fn (): string => template('settings/entry-types/_selection-settings', [
                 'entryType' => $entryType,
             ]),
             $namespace,

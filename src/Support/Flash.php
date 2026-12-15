@@ -116,7 +116,7 @@ class Flash
 
             $alreadyListed = array_any(
                 $messages,
-                fn (array $existing) => $existing['type'] === $type && $existing['message'] === $message,
+                fn (array $existing): bool => $existing['type'] === $type && $existing['message'] === $message,
             );
 
             if (! $alreadyListed) {
@@ -169,7 +169,7 @@ class Flash
             return is_string($message) ? $message : null;
         }
 
-        $matching = array_filter(self::all(), fn (array $flashed) => $flashed['type'] === $type);
+        $matching = array_filter(self::all(), fn (array $flashed): bool => $flashed['type'] === $type);
 
         return array_last($matching)['message'] ?? null;
     }

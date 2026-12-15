@@ -39,7 +39,7 @@ class UnsuspendUsers extends ElementAction
             return false;
         }
 
-        $successCount = count(array_filter($users, function (User $user) use ($currentUser) {
+        $successCount = count(array_filter($users, function (User $user) use ($currentUser): bool {
             if (! Users::canSuspend($currentUser, $user)) {
                 return false;
             }

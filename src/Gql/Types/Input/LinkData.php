@@ -18,7 +18,7 @@ class LinkData extends InputObjectType
         $typeName = 'LinkDataInput';
 
         /** @var InputObjectType $type */
-        $type = GqlEntityRegistry::getOrCreate($typeName, fn () => new InputObjectType([
+        $type = GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => [
                 'type' => Type::string(),

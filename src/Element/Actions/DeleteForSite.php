@@ -52,7 +52,7 @@ class DeleteForSite extends ElementAction
         // Ignore any elements the user doesn’t have permission to delete, or that only exist in this site
         $elements = array_filter(
             $query->all(),
-            fn (ElementInterface $element) => (
+            fn (ElementInterface $element): bool => (
                 Gate::check('view', $element) &&
                 Gate::check('deleteForSite', $element) &&
                 ElementHelper::isMultiSite($element)

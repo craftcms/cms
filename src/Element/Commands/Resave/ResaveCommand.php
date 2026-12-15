@@ -280,7 +280,7 @@ abstract class ResaveCommand extends Command
             dispatch(new ResaveElementsJob(
                 elementType: $elementType,
                 criteria: $criteria,
-                withFields: array_map(fn (FieldInterface $field) => $field->handle, $this->resolvedWithFields),
+                withFields: array_map(fn (FieldInterface $field): ?string => $field->handle, $this->resolvedWithFields),
                 updateSearchIndex: (bool) $this->option('update-search-index'),
                 set: $this->option('set'),
                 to: $this->option('to'),
@@ -316,7 +316,7 @@ abstract class ResaveCommand extends Command
             return true;
         }
 
-        return array_any($withFields, fn ($field) => (bool) $fieldLayout->getFieldByUid($field->uid));
+        return array_any($withFields, fn ($field): bool => (bool) $fieldLayout->getFieldByUid($field->uid));
     }
 
     /**
@@ -346,7 +346,7 @@ abstract class ResaveCommand extends Command
         $ifEmpty = (bool) $this->option('if-empty');
         $ifInvalid = (bool) $this->option('if-invalid');
 
-        $beforeCallback = function (ElementResaving|ElementPropagating $e) use ($count, $query, $to, $set, $ifEmpty, $ifInvalid, $setEnabledForSite) {
+        $beforeCallback = function (ElementResaving|ElementPropagating $e) use ($count, $query, $to, $set, $ifEmpty, $ifInvalid, $setEnabledForSite): void {
             if ($e->query !== $query) {
                 return;
             }
@@ -373,7 +373,7 @@ abstract class ResaveCommand extends Command
             }
         };
 
-        $afterCallback = function (ElementPropagated|ElementResaved $e) use ($query, &$fail) {
+        $afterCallback = function (ElementPropagated|ElementResaved $e) use ($query, &$fail): void {
             if ($e->query !== $query) {
                 return;
             }
@@ -438,8 +438,8 @@ abstract class ResaveCommand extends Command
                     ->explode(',')
                     ->all();
             })
-            ->filter(fn (mixed $item) => $item !== null && $item !== '')
-            ->map(fn (mixed $item) => (string) $item)
+            ->filter(fn (mixed $item): bool => $item !== null && $item !== '')
+            ->map(fn (mixed $item): string => (string) $item)
             ->values()
             ->all();
     }

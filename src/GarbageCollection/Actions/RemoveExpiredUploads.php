@@ -24,7 +24,7 @@ class RemoveExpiredUploads extends GarbageCollectionAction
 
     public function __invoke(): void
     {
-        $this->components->task('removing expired upload sessions', function () {
+        $this->components->task('removing expired upload sessions', function (): void {
             $result = $this->uploads->cleanupExpired();
 
             if ($result['failed'] > 0) {

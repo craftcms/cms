@@ -167,7 +167,7 @@ trait ProvidesAssetSettings
     protected function assetSourceKeys(): array
     {
         return $this->availableAssetVolumes()
-            ->map(fn (Volume $volume) => "volume:$volume->uid")
+            ->map(fn (Volume $volume): string => "volume:$volume->uid")
             ->all();
     }
 
@@ -195,7 +195,7 @@ trait ProvidesAssetSettings
         $volumes = Volumes::getAllVolumes();
 
         if ($this->availableVolumes !== '*') {
-            $volumes = $volumes->filter(fn (Volume $volume) => in_array($volume->uid, $this->availableVolumes, true));
+            $volumes = $volumes->filter(fn (Volume $volume): bool => in_array($volume->uid, $this->availableVolumes, true));
         }
 
         if (! $this->showUnpermittedVolumes) {
@@ -209,7 +209,7 @@ trait ProvidesAssetSettings
     public function volumeOptions(): array
     {
         return Volumes::getAllVolumes()
-            ->map(fn (Volume $volume) => [
+            ->map(fn (Volume $volume): array => [
                 'label' => $volume->name,
                 'value' => $volume->uid,
             ])
@@ -264,7 +264,7 @@ trait ProvidesAssetSettings
         return [
             'uploadVolume' => ['nullable', Rule::in($volumeUids())],
             'availableVolumes' => [
-                function ($attribute, mixed $value, Closure $fail) use ($volumeUids) {
+                function ($attribute, mixed $value, Closure $fail) use ($volumeUids): void {
                     if ($value === '*') {
                         return;
                     }

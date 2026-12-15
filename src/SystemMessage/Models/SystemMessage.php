@@ -24,7 +24,7 @@ class SystemMessage extends BaseModel
     #[\Override]
     protected static function booted(): void
     {
-        self::saving(function (self $model) {
+        self::saving(function (self $model): void {
             unset($model->attributes['heading'], $model->attributes['variables']);
         });
     }
