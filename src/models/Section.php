@@ -24,6 +24,7 @@ use craft\helpers\UrlHelper;
 use craft\records\Section as SectionRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
+use Stringable;
 use yii\db\Schema;
 
 /**
@@ -35,7 +36,7 @@ use yii\db\Schema;
  * @property EntryType[] $entryTypes Entry types
  * @property bool $hasMultiSiteEntries Whether entries in this section support multiple sites
  */
-class Section extends Model implements Chippable, CpEditable, Iconic
+class Section extends Model implements Chippable, CpEditable, Iconic, Stringable
 {
     public const TYPE_SINGLE = 'single';
     public const TYPE_CHANNEL = 'channel';
@@ -161,16 +162,14 @@ class Section extends Model implements Chippable, CpEditable, Iconic
      */
     public function init(): void
     {
-        if (!isset($this->previewTargets)) {
-            $this->previewTargets = [
-                [
-                    'label' => Craft::t('app', 'Primary {type} page', [
-                        'type' => Entry::lowerDisplayName(),
-                    ]),
-                    'urlFormat' => '{url}',
-                ],
-            ];
-        }
+        $this->previewTargets ??= [
+            [
+                'label' => Craft::t('app', 'Primary {type} page', [
+                    'type' => Entry::lowerDisplayName(),
+                ]),
+                'urlFormat' => '{url}',
+            ],
+        ];
 
         parent::init();
     }
@@ -245,9 +244,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         return $rules;
     }
 
-    /**
-     * Validates the site settings.
-     */
     public function validateSiteSettings(): void
     {
         // If this is an existing section, make sure they aren't moving it to a
@@ -271,9 +267,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
         }
     }
 
-    /**
-     * Validates the preview targets.
-     */
     public function validatePreviewTargets(): void
     {
         $hasErrors = false;
@@ -296,8 +289,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
 
     /**
      * Use the translated section name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -334,7 +325,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(Section_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(Section_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -354,9 +345,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
 
     /**
      * Adds site-specific errors to the model.
-     *
-     * @param array $errors
-     * @param int $siteId
      */
     public function addSiteSettingsErrors(array $errors, int $siteId): void
     {
@@ -406,7 +394,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns whether entries in this section support multiple sites.
      *
-     * @return bool
      * @since 3.0.35
      */
     public function getHasMultiSiteEntries(): bool
@@ -432,7 +419,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns the section’s control panel index page URI.
      *
-     * @return string
      * @since 5.9.0
      */
     public function getCpIndexUri(): string
@@ -448,7 +434,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns the page name this section belongs to.
      *
-     * @return string|null
      * @since 5.9.0
      */
     public function getPage(): ?string
@@ -473,7 +458,6 @@ class Section extends Model implements Chippable, CpEditable, Iconic
     /**
      * Returns the section’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array
@@ -482,7 +466,7 @@ class Section extends Model implements Chippable, CpEditable, Iconic
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type,
-            'entryTypes' => array_map(fn(EntryType $entryType) => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn(EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,
             'maxAuthors' => $this->maxAuthors,

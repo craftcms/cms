@@ -337,7 +337,7 @@ class Application extends \yii\web\Application
         }
     }
 
-    private function _showLicensingIssuesScreen(string $hash = null): bool
+    private function _showLicensingIssuesScreen(?string $hash = null): bool
     {
         $cookie = $this->request->getCookies()->get(App::licenseShunCookieName());
         if (!$cookie) {
@@ -540,8 +540,6 @@ class Application extends \yii\web\Application
     /**
      * Processes install requests.
      *
-     * @param Request $request
-     * @return null|BaseResponse
      * @throws NotFoundHttpException
      * @throws ServiceUnavailableHttpException
      * @throws YiiExitException
@@ -599,8 +597,6 @@ class Application extends \yii\web\Application
     /**
      * Processes action requests.
      *
-     * @param Request $request
-     * @return BaseResponse|null
      * @throws Throwable if reasons
      */
     private function _processActionRequest(Request $request): ?BaseResponse
@@ -635,8 +631,6 @@ class Application extends \yii\web\Application
      * requirement checker again. This should catch the case where an install is deployed to another server that doesn’t
      * meet Craft’s minimum requirements.
      *
-     * @param Request $request
-     * @return BaseResponse|null
      */
     private function _processRequirementsCheck(Request $request): ?BaseResponse
     {
@@ -662,8 +656,6 @@ class Application extends \yii\web\Application
     }
 
     /**
-     * @param Request $request
-     * @return BaseResponse|null
      * @throws HttpException
      * @throws ServiceUnavailableHttpException
      */

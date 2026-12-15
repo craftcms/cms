@@ -456,14 +456,15 @@ class UserQuery extends ElementQuery
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->groupId = $value;
         } else {
-            $operator = QueryParam::extractOperator($value);
+            $values = QueryParam::toArray($value);
+            $operator = QueryParam::extractOperator($values);
             $this->groupId = (new Query())
                 ->select(['id'])
                 ->from([Table::USERGROUPS])
-                ->where(Db::parseParam('handle', $value))
+                ->where(Db::parseParam('handle', $values))
                 ->column();
             if ($this->groupId && $operator !== null) {
                 array_unshift($this->groupId, $operator);
@@ -861,7 +862,6 @@ class UserQuery extends ElementQuery
     /**
      * Narrows the query results to users who are the author of the given entry.
      *
-     * @param Entry|null $value
      * @return static self reference
      * @uses $authorOf
      * @since 5.0.0

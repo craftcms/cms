@@ -79,13 +79,9 @@ class AssetLocationValidator extends Validator
             $this->allowedExtensions = Craft::$app->getConfig()->getGeneral()->allowedFileExtensions;
         }
 
-        if (!isset($this->disallowedExtension)) {
-            $this->disallowedExtension = Craft::t('app', '“{extension}” is not an allowed file extension.');
-        }
+        $this->disallowedExtension ??= Craft::t('app', '“{extension}” is not an allowed file extension.');
 
-        if (!isset($this->filenameConflict)) {
-            $this->filenameConflict = Craft::t('app', 'A file with the name “{filename}” already exists.');
-        }
+        $this->filenameConflict ??= Craft::t('app', 'A file with the name “{filename}” already exists.');
     }
 
     /**
@@ -141,12 +137,6 @@ class AssetLocationValidator extends Validator
 
     /**
      * Adds a location error to the model.
-     *
-     * @param Model $model
-     * @param string $attribute
-     * @param string $errorCode
-     * @param string $message
-     * @param array $params
      */
     public function addLocationError(Model $model, string $attribute, string $errorCode, string $message, array $params = []): void
     {

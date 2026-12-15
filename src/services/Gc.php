@@ -87,9 +87,6 @@ class Gc extends Component
      */
     public bool $silent = false;
 
-    /**
-     * @var GeneralConfig
-     */
     private GeneralConfig $_generalConfig;
 
     /**
@@ -203,7 +200,7 @@ class Gc extends Component
         }
 
         $folders = (new Query())->select(['id', 'path'])->from([Table::VOLUMEFOLDERS])->where(['volumeId' => $volumeIds])->all();
-        usort($folders, fn($a, $b) => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
+        usort($folders, fn(array $a, array $b): bool => substr_count($a['path'], '/') < substr_count($b['path'], '/'));
 
         foreach ($folders as $folder) {
             VolumeFolder::deleteAll(['id' => $folder['id']]);
@@ -248,6 +245,27 @@ class Gc extends Component
         }
 
         if (!empty($nestedElementTypes)) {
+            // section entries aren't nested, so their revisions can't hold them back
+            $ids = (new Query())
+                ->select('e.id')
+                ->from(['e' => Table::ELEMENTS])
+                ->innerJoin(['en' => Table::ENTRIES], '[[en.id]] = [[e.id]]')
+                ->where([
+                    'and',
+                    $this->_hardDeleteCondition('e'),
+                    [
+                        'e.type' => $nestedElementTypes,
+                        'en.fieldId' => null,
+                    ],
+                ])
+                ->column();
+
+            foreach (array_chunk($ids, self::CHUNK_SIZE) as $idsChunk) {
+                // delete drafts and revisions first, as PostgreSQL may not be able to cascade-delete them
+                Db::delete(Table::ELEMENTS, ['canonicalId' => $idsChunk]);
+                Db::delete(Table::ELEMENTS, ['id' => $idsChunk]);
+            }
+
             // first get nested elements which are not nested (owned) and that don't have any revisions
             $ids1 = (new Query())
                 ->select('e.id')
@@ -347,7 +365,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgeUnsavedDrafts()
+    private function _purgeUnsavedDrafts(): void
     {
         if ($this->_generalConfig->purgeUnsavedDraftsDuration === 0) {
             return;
@@ -358,7 +376,7 @@ class Gc extends Component
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    private function _purgePendingUsers()
+    private function _purgePendingUsers(): void
     {
         if ($this->_generalConfig->purgePendingUsersDuration === 0) {
             return;
@@ -402,8 +420,6 @@ class Gc extends Component
 
     /**
      * Returns whether we should be hard-deleting soft-deleted objects.
-     *
-     * @return bool
      */
     private function _shouldHardDelete(): bool
     {
@@ -700,7 +716,7 @@ class Gc extends Component
                         // (tables without one fall back to the FK value, which may match more rows).
                         // Including the FK value means a row whose FK changed since the SELECT won't be deleted.
                         $keyColumns = array_values(array_unique([...$table->primaryKey, $fkColumn]));
-                        $qualifiedKeyColumns = array_map(fn(string $column) => "t.$column", $keyColumns);
+                        $qualifiedKeyColumns = array_map(fn(string $column): string => "t.$column", $keyColumns);
                         $quotedKeyColumns = implode(', ', array_map(fn(string $column) => $this->db->quoteColumnName($column), $qualifiedKeyColumns));
 
                         $query = (new Query())
@@ -815,7 +831,6 @@ class Gc extends Component
      * Hard delete structures data
      * Any soft-deleted structure elements which have revisions will be skipped, as their revisions may still be needed by the owner element.
      *
-     * @return void
      * @throws \yii\db\Exception
      */
     private function _hardDeleteStructures(): void
@@ -831,17 +846,15 @@ class Gc extends Component
 
         $structureIds = (new Query())
             ->select('[[s.id]]')
-            ->distinct()
             ->from(['s' => $structuresTable])
-            ->leftJoin(['se' => $structureElementsTable], '[[s.id]] = [[se.structureId]]')
-            ->leftJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
-            ->leftJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
             ->where([
                 'and',
-                ['not', ['se.elementId' => null]],
                 $this->_hardDeleteCondition('s'),
-                [
-                    'r.canonicalId' => null,
+                ['not exists', (new Query())
+                    ->from(['se' => $structureElementsTable])
+                    ->innerJoin(['e' => $elementsTable], '[[e.id]] = [[se.elementId]]')
+                    ->innerJoin(['r' => $revisionsTable], '[[r.canonicalId]] = coalesce([[e.canonicalId]],[[e.id]])')
+                    ->where('[[se.structureId]] = [[s.id]]'),
                 ],
             ])
             ->column();
@@ -907,10 +920,6 @@ SQL;
         $this->_stdout("done\n", Console::FG_GREEN);
     }
 
-    /**
-     * @param string|null $tableAlias
-     * @return array
-     */
     private function _hardDeleteCondition(?string $tableAlias = null): array
     {
         $tableAlias = $tableAlias ? "$tableAlias." : '';

@@ -15,7 +15,9 @@ use craft\helpers\App;
 use craft\helpers\ArrayHelper;
 use craft\helpers\FileHelper;
 use craft\models\Updates as UpdatesModel;
+use craft\web\Response as WebResponse;
 use Throwable;
+use yii\base\Application;
 use yii\base\Component;
 use yii\base\ErrorException;
 use yii\base\InvalidArgumentException;
@@ -37,26 +39,23 @@ use yii\base\InvalidArgumentException;
  */
 class Updates extends Component
 {
-    /**
-     * @var string
-     */
     public string $cacheKey = 'updates';
 
-    /**
-     * @var UpdatesModel|null
-     */
     private ?UpdatesModel $_updates = null;
 
     /**
-     * @var bool|null
      * @see getIsCraftUpdatePending()
      */
     private ?bool $_isCraftUpdatePending = null;
 
     /**
+     * @var bool Whether the license info should be refreshed at the end of the request
+     * @see markLicenseInfoRefreshPending()
+     */
+    private bool $_isLicenseInfoRefreshPending = false;
+
+    /**
      * Returns whether the update info is cached.
-     *
-     * @return bool
      */
     public function getIsUpdateInfoCached(): bool
     {
@@ -65,7 +64,6 @@ class Updates extends Component
 
     /**
      * @param bool $check Whether to check for updates if they aren't cached already
-     * @return int
      */
     public function getTotalAvailableUpdates(bool $check = false): int
     {
@@ -79,7 +77,6 @@ class Updates extends Component
      * Returns whether a critical update is available.
      *
      * @param bool $check Whether to check for updates if they aren't cached already
-     * @return bool
      */
     public function getIsCriticalUpdateAvailable(bool $check = false): bool
     {
@@ -89,10 +86,6 @@ class Updates extends Component
         return $this->getUpdates()->getHasCritical();
     }
 
-    /**
-     * @param bool $refresh
-     * @return UpdatesModel
-     */
     public function getUpdates(bool $refresh = false): UpdatesModel
     {
         if (!$refresh) {
@@ -118,8 +111,6 @@ class Updates extends Component
     /**
      * Caches new update info.
      *
-     * @param array $updateData
-     * @return UpdatesModel
      * @since 3.3.16
      */
     public function cacheUpdates(array $updateData): UpdatesModel
@@ -133,8 +124,6 @@ class Updates extends Component
     }
 
     /**
-     * @param PluginInterface $plugin
-     * @return bool
      * @deprecated in 3.7.13. Use [[\craft\services\Plugins::updatePluginVersionInfo()]] instead.
      */
     public function setNewPluginInfo(PluginInterface $plugin): bool
@@ -154,7 +143,6 @@ class Updates extends Component
      * Returns whether there are any pending migrations.
      *
      * @param bool $includeContent Whether pending content migrations should be considered
-     * @return bool
      * @since 3.5.15
      */
     public function getAreMigrationsPending(bool $includeContent = false): bool
@@ -261,6 +249,8 @@ class Updates extends Component
             throw new MigrateException($name, $handle, null, 0, $e);
         }
 
+        $this->markLicenseInfoRefreshPending();
+
         // Delete all compiled templates
         try {
             FileHelper::clearDirectory(Craft::$app->getPath()->getCompiledTemplatesPath(false));
@@ -275,7 +265,6 @@ class Updates extends Component
     /**
      * Returns whether any Craft or plugin updates are pending.
      *
-     * @return bool
      * @since 3.6.15
      */
     public function getIsUpdatePending(): bool
@@ -286,7 +275,6 @@ class Updates extends Component
     /**
      * Returns whether a plugin needs to run a database update.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsPluginUpdatePending(): bool
@@ -304,8 +292,6 @@ class Updates extends Component
 
     /**
      * Returns whether a different Craft version has been uploaded.
-     *
-     * @return bool
      */
     public function getHasCraftVersionChanged(): bool
     {
@@ -315,8 +301,6 @@ class Updates extends Component
     /**
      * Returns true if the version stored in craft_info is less than the minimum required version on the file system.
      * This effectively makes sure that a user cannot manually update past a manual breakpoint.
-     *
-     * @return bool
      */
     public function getWasCraftBreakpointSkipped(): bool
     {
@@ -325,8 +309,6 @@ class Updates extends Component
 
     /**
      * Returns whether the uploaded DB schema is equal to or greater than the installed schema.
-     *
-     * @return bool
      */
     public function getIsCraftSchemaVersionCompatible(): bool
     {
@@ -338,7 +320,6 @@ class Updates extends Component
     /**
      * Returns whether Craft needs to run any database migrations.
      *
-     * @return bool
      * @since 4.0.0
      */
     public function getIsCraftUpdatePending(): bool
@@ -353,8 +334,6 @@ class Updates extends Component
 
     /**
      * Updates the Craft version info in the craft_info table.
-     *
-     * @return bool
      */
     public function updateCraftVersionInfo(): bool
     {
@@ -374,7 +353,147 @@ class Updates extends Component
 
         // Clear the license info cache
         Craft::$app->getCache()->delete(App::CACHE_KEY_LICENSE_INFO);
+        $this->markLicenseInfoRefreshPending();
 
         return true;
+    }
+
+    /**
+     * Marks the license info as needing a refresh.
+     *
+     * Craft refreshes it once at the end of the request, after the response has been sent on web requests,
+     * unless [[refreshLicenseInfo()]] is called first.
+     *
+     * @since 5.12.6
+     */
+    public function markLicenseInfoRefreshPending(): void
+    {
+        if ($this->_isLicenseInfoRefreshPending) {
+            return;
+        }
+
+        $this->_isLicenseInfoRefreshPending = true;
+
+        // Run after the other EVENT_AFTER_REQUEST handlers, such as the project config flush,
+        // unless the request is already ending
+        if (in_array(Craft::$app->state, [
+            Application::STATE_AFTER_REQUEST,
+            Application::STATE_SENDING_RESPONSE,
+            Application::STATE_END,
+        ], true)) {
+            Craft::$app->onAfterRequest(fn() => $this->_refreshPendingLicenseInfo());
+        } else {
+            Craft::$app->on(Application::EVENT_AFTER_REQUEST, fn() => $this->_refreshPendingLicenseInfo());
+        }
+
+        // Error responses, such as 404s, end the request without triggering EVENT_AFTER_REQUEST
+        register_shutdown_function(fn() => $this->_refreshPendingLicenseInfo());
+    }
+
+    /**
+     * Returns whether the license info is waiting to be refreshed at the end of the request.
+     *
+     * @since 5.12.6
+     */
+    public function getIsLicenseInfoRefreshPending(): bool
+    {
+        return $this->_isLicenseInfoRefreshPending;
+    }
+
+    /**
+     * Cancels a pending license info refresh, such as when a later request will refresh it.
+     *
+     * @since 5.12.6
+     */
+    public function cancelPendingLicenseInfoRefresh(): void
+    {
+        $this->_isLicenseInfoRefreshPending = false;
+    }
+
+    /**
+     * Sends a request to the Craft API, so it has the current Craft and plugin versions,
+     * and caches the license info and updates it returns.
+     *
+     * Failed requests are logged as warnings.
+     *
+     * @since 5.12.6
+     */
+    public function refreshLicenseInfo(): void
+    {
+        $this->_isLicenseInfoRefreshPending = false;
+
+        // Tests shouldn’t call the Craft API
+        if (YII_ENV_TEST) {
+            return;
+        }
+
+        $this->getUpdates(true);
+    }
+
+    /**
+     * Refreshes the license info at the end of the request, if it’s still pending.
+     */
+    private function _refreshPendingLicenseInfo(): void
+    {
+        if (!$this->_isLicenseInfoRefreshPending) {
+            return;
+        }
+
+        // Tests shouldn’t call the Craft API
+        if (YII_ENV_TEST) {
+            $this->_isLicenseInfoRefreshPending = false;
+            return;
+        }
+
+        // Send the response first. Errors from rendering it go to the error handler as usual.
+        $response = Craft::$app->getResponse();
+        if ($response instanceof WebResponse) {
+            if (!$response->isSent && $response->stream !== null) {
+                // Leave streamed responses, such as downloads, to Yii, and refresh on shutdown
+                return;
+            }
+            if (!$response->isSent) {
+                // Match the state Yii sends responses in, so a bare {% exit %} stops rendering instead of sending again
+                $app = Craft::$app;
+                $state = $app->state;
+                $app->state = Application::STATE_SENDING_RESPONSE;
+                try {
+                    $response->sendAndClose();
+                } finally {
+                    $app->state = $state;
+                }
+            } elseif (function_exists('fastcgi_finish_request')) {
+                fastcgi_finish_request();
+            }
+        }
+
+        $this->_isLicenseInfoRefreshPending = false;
+
+        // On shutdown after an error, such as a 404, the request never reached EVENT_AFTER_REQUEST.
+        // Mark it as ending, so project config changes from the refresh, such as plugin license keys, save immediately.
+        if (Craft::$app->state < Application::STATE_AFTER_REQUEST) {
+            Craft::$app->state = Application::STATE_END;
+        }
+
+        try {
+            if (!Craft::$app->getIsInstalled()) {
+                return;
+            }
+
+            // Concurrent requests, such as the first few after a deploy, only need to send one
+            $mutex = Craft::$app->getMutex();
+            $lockName = 'license-info-refresh';
+            if (!$mutex->acquire($lockName)) {
+                return;
+            }
+
+            try {
+                $this->refreshLicenseInfo();
+            } finally {
+                $mutex->release($lockName);
+            }
+        } catch (Throwable $e) {
+            Craft::warning("Couldn’t refresh the license info: {$e->getMessage()}", __METHOD__);
+        }
     }
 }

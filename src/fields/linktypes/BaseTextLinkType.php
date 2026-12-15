@@ -77,7 +77,7 @@ abstract class BaseTextLinkType extends BaseLinkType
         ], $this->inputAttributes());
 
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
 (() => {
   new Craft.LinkInput('#' + $id, $settings);
 })();
@@ -129,8 +129,6 @@ JS, [
 
     /**
      * Returns any additional attributes that should be set ot the text input.
-     *
-     * @return array
      */
     protected function inputAttributes(): array
     {
@@ -145,12 +143,10 @@ JS, [
 
     /**
      * Returns the regular expression pattern (sans delimiters) that should be used to validate link values.
-     *
-     * @return string
      */
     protected function pattern(): string
     {
-        $prefixes = array_map(fn(string $prefix) => preg_quote($prefix, '/'), (array)$this->urlPrefix());
+        $prefixes = array_map(fn(string $prefix): string => preg_quote($prefix, '/'), (array)$this->urlPrefix());
         return sprintf('^(%s)', implode('|', $prefixes));
     }
 }

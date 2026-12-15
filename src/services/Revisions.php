@@ -123,10 +123,8 @@ class Revisions extends Component
                 }
             }
 
-            if ($creatorId === null) {
-                // Default to the logged-in user ID if there is one
-                $creatorId = Craft::$app->getUser()->getId();
-            }
+            // Default to the logged-in user ID if there is one
+            $creatorId ??= Craft::$app->getUser()->getId();
 
             // Fire a 'beforeCreateRevision' event
             if ($this->hasEventHandlers(self::EVENT_BEFORE_CREATE_REVISION)) {
@@ -176,9 +174,7 @@ class Revisions extends Component
                     'revisionNotes' => $notes,
                 ];
 
-                if (!isset($newAttributes['dateCreated'])) {
-                    $newAttributes['dateCreated'] = $canonical->dateUpdated;
-                }
+                $newAttributes['dateCreated'] ??= $canonical->dateUpdated;
 
                 $revision = $elementsService->duplicateElement(
                     $canonical,
@@ -209,7 +205,7 @@ class Revisions extends Component
         // Prune any excess revisions
         if (Craft::$app->getConfig()->getGeneral()->maxRevisions) {
             Queue::push(new PruneRevisions([
-                'elementType' => get_class($canonical),
+                'elementType' => $canonical::class,
                 'canonicalId' => $canonical->id,
                 'siteId' => $canonical->siteId,
             ]), 2049);

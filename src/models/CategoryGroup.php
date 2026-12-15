@@ -23,6 +23,7 @@ use craft\records\CategoryGroup as CategoryGroupRecord;
 use craft\validators\HandleValidator;
 use craft\validators\UniqueValidator;
 use DateTime;
+use Stringable;
 
 /**
  * CategoryGroup model.
@@ -35,7 +36,8 @@ use DateTime;
 class CategoryGroup extends Model implements
     Chippable,
     CpEditable,
-    FieldLayoutProviderInterface
+    FieldLayoutProviderInterface,
+    Stringable
 {
     /** @since 3.7.0 */
     public const DEFAULT_PLACEMENT_BEGINNING = 'beginning';
@@ -174,8 +176,6 @@ class CategoryGroup extends Model implements
     }
 
     /**
-     * Validates the field layout.
-     *
      * @since 3.7.0
      */
     public function validateFieldLayout(): void
@@ -190,9 +190,6 @@ class CategoryGroup extends Model implements
         }
     }
 
-    /**
-     * Validates the site settings.
-     */
     public function validateSiteSettings(): void
     {
         foreach ($this->getSiteSettings() as $i => $siteSettings) {
@@ -204,8 +201,6 @@ class CategoryGroup extends Model implements
 
     /**
      * Use the translated category group's name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {
@@ -260,7 +255,7 @@ class CategoryGroup extends Model implements
     {
         $this->_siteSettings = ArrayHelper::index(
             $siteSettings,
-            fn(CategoryGroup_SiteSettings $siteSettings) => $siteSettings->siteId,
+            fn(CategoryGroup_SiteSettings $siteSettings): ?int => $siteSettings->siteId,
         );
 
         foreach ($this->_siteSettings as $settings) {
@@ -271,7 +266,6 @@ class CategoryGroup extends Model implements
     /**
      * Returns the category group’s config.
      *
-     * @return array
      * @since 3.5.0
      */
     public function getConfig(): array

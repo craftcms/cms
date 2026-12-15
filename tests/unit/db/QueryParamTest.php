@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\db;
 
+use Codeception\Attribute\DataProvider;
 use craft\db\QueryParam;
 use craft\test\TestCase;
 use DateTime;
@@ -19,20 +20,12 @@ use DateTime;
  */
 class QueryParamTest extends TestCase
 {
-    /**
-     * @dataProvider toArrayDataProvider
-     *
-     * @param array $expected
-     * @param mixed $value
-     */
+    #[DataProvider('toArrayDataProvider')]
     public function testToArray(array $expected, mixed $value): void
     {
         self::assertEquals($expected, QueryParam::toArray($value));
     }
 
-    /**
-     * @return array
-     */
     public static function toArrayDataProvider(): array
     {
         $date = new DateTime();
@@ -50,13 +43,7 @@ class QueryParamTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider extractOperatorDataProvider
-     *
-     * @param string|null $expectedOperator
-     * @param array $expectedValues
-     * @param array $values
-     */
+    #[DataProvider('extractOperatorDataProvider')]
     public function testExtractOperator(?string $expectedOperator, array $expectedValues, array $values): void
     {
         $glue = QueryParam::extractOperator($values);
@@ -64,9 +51,6 @@ class QueryParamTest extends TestCase
         self::assertEquals($expectedValues, $values);
     }
 
-    /**
-     * @return array
-     */
     public static function extractOperatorDataProvider(): array
     {
         return [

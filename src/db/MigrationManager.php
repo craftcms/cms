@@ -428,7 +428,6 @@ class MigrationManager extends Component
      * Normalizes the $migration argument passed to [[migrateUp()]] and [[migrateDown()]].
      *
      * @param \yii\db\Migration|string|MigrationInterface $migration The name of the migration to apply, or the migration itself
-     * @return array
      */
     private function _normalizeMigration(\yii\db\Migration|string|MigrationInterface $migration): array
     {
@@ -436,7 +435,7 @@ class MigrationManager extends Component
             $migrationName = $migration;
             $migration = $this->createMigration($migration);
         } else {
-            $classParts = explode('\\', get_class($migration));
+            $classParts = explode('\\', $migration::class);
             $migrationName = array_pop($classParts);
         }
 

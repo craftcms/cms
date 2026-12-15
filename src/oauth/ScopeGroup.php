@@ -16,7 +16,6 @@ use craft\elements\User;
 class ScopeGroup
 {
     /**
-     * @param string $handle
      * @param string $label The API name, shown when more than one group is available.
      * @param array<string,string> $scopes Scope IDs and their descriptions.
      * @param Closure|null $userScopes Returns the scope IDs, out of those given, that a user may grant. All of them by

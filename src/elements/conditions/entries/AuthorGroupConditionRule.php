@@ -70,7 +70,7 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
     {
         /** @var Entry $element */
         $groups = $element->getAuthor()?->getGroups() ?? [];
-        $groupUids = array_map(fn(UserGroup $group) => $group->uid, $groups);
+        $groupUids = array_map(fn(UserGroup $group): ?string => $group->uid, $groups);
         return $this->matchValue($groupUids);
     }
 }

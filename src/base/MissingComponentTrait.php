@@ -39,7 +39,6 @@ trait MissingComponentTrait
      * Creates a new component of a given type based on this one’s properties.
      *
      * @param class-string<ComponentInterface> $type The component class that should be used as the fallback
-     * @return ComponentInterface
      */
     public function createFallback(string $type): ComponentInterface
     {
@@ -55,7 +54,6 @@ trait MissingComponentTrait
     /**
      * Displays an error message (and possibly a plugin install button) in place of the normal component UI.
      *
-     * @return string
      * @since 3.0.6
      */
     public function getPlaceholderHtml(): string

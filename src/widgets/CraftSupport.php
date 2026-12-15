@@ -110,7 +110,7 @@ class CraftSupport extends Widget
 
 EOD;
 
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
 new Craft.CraftSupportWidget($id, $settings);
 JS, [
             $this->id,

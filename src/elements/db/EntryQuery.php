@@ -219,11 +219,9 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     public function __construct($elementType, array $config = [])
     {
         // Default status
-        if (!isset($config['status'])) {
-            $config['status'] = [
-                Entry::STATUS_LIVE,
-            ];
-        }
+        $config['status'] ??= [
+            Entry::STATUS_LIVE,
+        ];
 
         parent::__construct($elementType, $config);
     }
@@ -233,19 +231,12 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      */
     public function __set($name, $value)
     {
-        switch ($name) {
-            case 'section':
-                $this->section($value);
-                break;
-            case 'type':
-                $this->type($value);
-                break;
-            case 'authorGroup':
-                $this->authorGroup($value);
-                break;
-            default:
-                $this->nestedTraitSet($name, $value);
-        }
+        match ($name) {
+            'section' => $this->section($value),
+            'type' => $this->type($value),
+            'authorGroup' => $this->authorGroup($value),
+            default => $this->nestedTraitSet($name, $value),
+        };
     }
 
     /**
@@ -567,7 +558,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item) => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->authorGroupId = $value;
         } else {
             $operator = QueryParam::extractOperator($value);
@@ -899,7 +890,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
                     $authorIdChecks = [$this->authorId];
                 }
 
-                foreach ($authorIdChecks as $i => $authorIdCheck) {
+                foreach ($authorIdChecks as $authorIdCheck) {
                     if (
                         is_array($authorIdCheck) &&
                         is_string(reset($authorIdCheck)) &&
@@ -1037,10 +1028,6 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     }
 
     /**
-     * @param bool|null $value
-     * @param string $permissionPrefix
-     * @param string $peerPermissionPrefix
-     * @param string $peerDraftPermissionPrefix
      * @throws QueryAbortedException
      */
     private function _applyAuthParam(

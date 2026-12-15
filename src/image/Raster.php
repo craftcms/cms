@@ -39,49 +39,22 @@ use Throwable;
  */
 class Raster extends Image
 {
-    /**
-     * @var string|null
-     */
     private ?string $_imageSourcePath = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $_extension = null;
 
-    /**
-     * @var bool
-     */
     private bool $_isAnimated = false;
 
-    /**
-     * @var int
-     */
     private int $_quality = 0;
 
-    /**
-     * @var ImageInterface|null
-     */
     private ?ImageInterface $_image = null;
 
-    /**
-     * @var AbstractImagine|null
-     */
     private ?AbstractImagine $_instance = null;
 
-    /**
-     * @var RGB|null
-     */
     private ?RGB $_palette = null;
 
-    /**
-     * @var Font|null
-     */
     private ?Font $_font = null;
 
-    /**
-     * @var ColorInterface|null
-     */
     private ?ColorInterface $_fill = null;
 
     /**
@@ -116,8 +89,6 @@ class Raster extends Image
 
     /**
      * Return the Imagine Image instance
-     *
-     * @return AbstractImage|null
      */
     public function getImagineImage(): ?AbstractImage
     {
@@ -250,7 +221,7 @@ class Raster extends Image
     /**
      * @inheritdoc
      */
-    public function scaleToFit(?int $targetWidth, ?int $targetHeight, bool $scaleIfSmaller = null): self
+    public function scaleToFit(?int $targetWidth, ?int $targetHeight, ?bool $scaleIfSmaller = null): self
     {
         $this->normalizeDimensions($targetWidth, $targetHeight);
         $width = $this->getWidth();
@@ -278,15 +249,9 @@ class Raster extends Image
     /**
      * Scales an image to the target size and fills empty pixels with color.
      *
-     * @param int|null $targetWidth
-     * @param int|null $targetHeight
-     * @param string|null $fill
-     * @param string|array $position
-     * @param bool|null $upscale
-     * @return Raster
      * @since 4.4.0
      */
-    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, string $fill = null, string|array $position = 'center-center', bool $upscale = null): static
+    public function scaleToFitAndFill(?int $targetWidth, ?int $targetHeight, ?string $fill = null, string|array $position = 'center-center', ?bool $upscale = null): static
     {
         $upscale ??= Craft::$app->getConfig()->getGeneral()->upscaleImages;
 
@@ -485,7 +450,6 @@ class Raster extends Image
     /**
      * Rotates the image by the given degrees.
      *
-     * @param float $degrees
      * @return self Self reference
      */
     public function rotate(float $degrees): self
@@ -524,7 +488,6 @@ class Raster extends Image
     /**
      * Sets the image quality.
      *
-     * @param int $quality
      * @return self Self reference
      */
     public function setQuality(int $quality): self
@@ -536,7 +499,6 @@ class Raster extends Image
     /**
      * Sets the interlace setting.
      *
-     * @param string $interlace
      * @return self Self reference
      */
     public function setInterlace(string $interlace): self
@@ -553,7 +515,7 @@ class Raster extends Image
      * @return $this Self reference
      * @since 4.4.0
      */
-    public function setFill(string $fill = null): self
+    public function setFill(?string $fill = null): self
     {
         $fill ??= 'transparent';
         if ($fill === 'transparent') {
@@ -615,7 +577,6 @@ class Raster extends Image
     /**
      * Loads an image from an SVG string.
      *
-     * @param string $svgContent
      * @return self Self reference
      * @throws ImageException if the SVG string cannot be loaded.
      */
@@ -659,8 +620,6 @@ class Raster extends Image
     /**
      * Returns EXIF metadata for a file by its path.
      *
-     * @param string $filePath
-     * @return array
      */
     public function getExifMetadata(string $filePath): array
     {
@@ -686,9 +645,7 @@ class Raster extends Image
      */
     public function setFontProperties(string $fontFile, int $size, string $color): void
     {
-        if (!isset($this->_palette)) {
-            $this->_palette = new RGB();
-        }
+        $this->_palette ??= new RGB();
 
         $this->_font = $this->_instance->font($fontFile, $size, $this->_palette->color($color));
     }
@@ -696,9 +653,6 @@ class Raster extends Image
     /**
      * Returns the bounding text box for a text string and an angle
      *
-     * @param string $text
-     * @param int $angle
-     * @return BoxInterface
      * @throws ImageException if attempting to create text box with no font properties
      */
     public function getTextBox(string $text, int $angle = 0): BoxInterface
@@ -713,10 +667,6 @@ class Raster extends Image
     /**
      * Writes text on an image.
      *
-     * @param string $text
-     * @param int $x
-     * @param int $y
-     * @param int $angle
      * @throws ImageException If attempting to create text box with no font properties et.
      */
     public function writeText(string $text, int $x, int $y, int $angle = 0): void
@@ -749,12 +699,6 @@ class Raster extends Image
     }
 
     /**
-     * @param string $tempFileName
-     * @param int $originalSize
-     * @param string $extension
-     * @param int $minQuality
-     * @param int $maxQuality
-     * @param int $step
      * @return string the resulting file path
      */
     private function _autoGuessImageQuality(string $tempFileName, int $originalSize, string $extension, int $minQuality, int $maxQuality, int $step = 0): string
@@ -802,9 +746,6 @@ class Raster extends Image
         return $this->_autoGuessImageQuality($tempFileName, $originalSize, $extension, $midQuality, $maxQuality, $step);
     }
 
-    /**
-     * @return string
-     */
     private function _getResizeFilter(): string
     {
         return (Craft::$app->getImages()->getIsGd() ? ImageInterface::FILTER_UNDEFINED : ImageInterface::FILTER_LANCZOS);
@@ -813,9 +754,6 @@ class Raster extends Image
     /**
      * Returns save options.
      *
-     * @param int|null $quality
-     * @param string|null $extension
-     * @return array
      */
     private function _getSaveOptions(?int $quality, ?string $extension = null): array
     {

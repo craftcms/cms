@@ -40,8 +40,6 @@ class Yii extends BaseYii
     /**
      * Swaps the beginning of a path with the most specific alias we can find, if any.
      *
-     * @param string $path
-     * @return string
      * @since 3.0.3
      */
     public static function alias(string $path): string

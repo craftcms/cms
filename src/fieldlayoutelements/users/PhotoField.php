@@ -95,7 +95,7 @@ class PhotoField extends BaseNativeField
         $view->registerAssetBundle(UserPhotoAsset::class);
         $inputId = sprintf('user-photo-%s', mt_rand());
 
-        $view->registerJsWithVars(fn($userId, $inputId, $isCurrentUser) => <<<JS
+        $view->registerJsWithVars(fn($userId, $inputId, $isCurrentUser): string => <<<JS
 new Craft.UserPhotoInput($userId, '#' + $inputId, {
   isCurrentUser: $isCurrentUser,
 });

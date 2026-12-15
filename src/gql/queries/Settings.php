@@ -47,7 +47,7 @@ class Settings extends Query
             $queries[$plural] = [
                 'type' => Type::nonNull(Type::listOf(Type::nonNull($type))),
                 'args' => self::arguments(),
-                'resolve' => fn($source, array $arguments) => self::filter($getAll(), $arguments),
+                'resolve' => fn($source, array $arguments): array => self::filter($getAll(), $arguments),
                 'description' => "This query is used to query for $description.",
             ];
 
@@ -67,13 +67,11 @@ class Settings extends Query
      *
      * Each definition is an array containing the plural query name, the singular query name, the GraphQL type,
      * a description of what’s being queried, and a callable that returns all of the models.
-     *
-     * @return array
      */
     private static function definitions(): array
     {
         return [
-            'sites' => ['sites', 'site', Site::getType(), 'sites', fn() => self::sites()],
+            'sites' => ['sites', 'site', Site::getType(), 'sites', fn(): array => self::sites()],
             'sections' => ['sections', 'section', Section::getType(), 'sections', fn() => Craft::$app->getEntries()->getAllSections()],
             'entrytypes' => ['entryTypes', 'entryType', EntryType::getType(), 'entry types', fn() => Craft::$app->getEntries()->getAllEntryTypes()],
             'volumes' => ['volumes', 'volume', Volume::getType(), 'volumes', fn() => Craft::$app->getVolumes()->getAllVolumes()],
@@ -94,14 +92,12 @@ class Settings extends Query
     {
         return array_values(array_filter(
             Craft::$app->getSites()->getAllSites(true),
-            fn(SiteModel $site) => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
+            fn(SiteModel $site): bool => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
         ));
     }
 
     /**
      * Returns the arguments that the queries accept.
-     *
-     * @return array
      */
     private static function arguments(): array
     {
@@ -128,7 +124,6 @@ class Settings extends Query
      * Filters the given models by the query arguments.
      *
      * @param Model[] $models
-     * @param array $arguments
      * @return Model[]
      */
     private static function filter(array $models, array $arguments): array
@@ -136,7 +131,7 @@ class Settings extends Query
         foreach (['id', 'uid', 'handle'] as $name) {
             if (isset($arguments[$name])) {
                 $values = $arguments[$name];
-                $models = array_filter($models, fn(Model $model) => in_array(ArrayHelper::getValue($model, $name), $values, true));
+                $models = array_filter($models, fn(Model $model): bool => in_array(ArrayHelper::getValue($model, $name), $values, true));
             }
         }
 

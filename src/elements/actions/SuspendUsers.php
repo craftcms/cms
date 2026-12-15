@@ -36,7 +36,7 @@ class SuspendUsers extends ElementAction
      */
     public function getTriggerHtml(): ?string
     {
-        Craft::$app->getView()->registerJsWithVars(fn($type, $userId) => <<<JS
+        Craft::$app->getView()->registerJsWithVars(fn($type, $userId): string => <<<JS
 (() => {
     new Craft.ElementActionTrigger({
         type: $type,
@@ -79,7 +79,7 @@ JS, [
         $usersService = Craft::$app->getUsers();
         $currentUser = Craft::$app->getUser()->getIdentity();
 
-        $successCount = count(array_filter($users, function(User $user) use ($usersService, $currentUser) {
+        $successCount = count(array_filter($users, function(User $user) use ($usersService, $currentUser): bool {
             try {
                 if (!$usersService->canSuspend($currentUser, $user)) {
                     return false;

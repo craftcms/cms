@@ -58,7 +58,7 @@ class AssetUploads
      */
     public function consumeFile(array $file, ?string $filename, Closure $callback): mixed
     {
-        $sources = array_values(array_intersect(['download_url', 'data', 'path', 'upload_id'], array_keys(array_filter($file, static fn($value) => $value !== null))));
+        $sources = array_values(array_intersect(['download_url', 'data', 'path', 'upload_id'], array_keys(array_filter($file, static fn($value): bool => $value !== null))));
 
         if (count($sources) !== 1 || !is_string($file[$sources[0]]) || $file[$sources[0]] === '') {
             throw new ToolCallException('Provide a file reference with exactly one of: download_url, data, path, upload_id.');

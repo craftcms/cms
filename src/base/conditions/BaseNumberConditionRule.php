@@ -21,7 +21,6 @@ abstract class BaseNumberConditionRule extends BaseTextConditionRule
     protected const OPERATOR_BETWEEN = 'between';
 
     /**
-     * @var string
      * @since 4.3.0
      */
     public string $maxValue = '';

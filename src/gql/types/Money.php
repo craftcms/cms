@@ -37,17 +37,12 @@ class Money extends ScalarType implements SingularTypeInterface
 
     /**
      * Returns a singleton instance to ensure one type per schema.
-     *
-     * @return Money
      */
     public static function getType(): Money
     {
-        return GqlEntityRegistry::getOrCreate(static::getName(), fn() => new self());
+        return GqlEntityRegistry::getOrCreate(static::getName(), fn(): self => new self());
     }
 
-    /**
-     * @return string
-     */
     public static function getName(): string
     {
         return 'Money';

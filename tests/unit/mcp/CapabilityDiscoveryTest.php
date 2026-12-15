@@ -2,6 +2,7 @@
 
 namespace crafttests\unit\mcp;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\config\GeneralConfig;
 use craft\db\Connection;
@@ -92,9 +93,7 @@ class CapabilityDiscoveryTest extends TestCase
         self::assertSame(['plugin_configure', 'plugin_edit', 'plugin_read'], $this->toolNames($this->discovery->discover(__DIR__, [])));
     }
 
-    /**
-     * @dataProvider tokenScopeProvider
-     */
+    #[DataProvider('tokenScopeProvider')]
     public function testTokenScopeControlsDiscovery(?array $scopes, array $expected): void
     {
         $this->app->identity->admin = true;
@@ -132,7 +131,7 @@ class CapabilityDiscoveryTest extends TestCase
     {
         $this->app->identity->allowed = ['editContent'];
         $users = [];
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) use (&$users) {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) use (&$users): void {
             $users[] = $event->user;
             if ($event->reference instanceof ToolReference && $event->reference->tool->name === 'plugin_edit' && !$event->user?->can('accessCp')) {
                 $event->allowed = false;
@@ -150,7 +149,7 @@ class CapabilityDiscoveryTest extends TestCase
 
     public function testPluginsCannotHideApprovedPublicCapabilities(): void
     {
-        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event) {
+        Event::on(McpService::class, McpService::EVENT_DISCOVERING_CAPABILITY, function(DiscoveringCapability $event): void {
             $event->allowed = false;
         });
         $settings = new Settings(['publicEnabled' => true, 'publicTools' => ['plugin_public']]);
@@ -165,7 +164,7 @@ class CapabilityDiscoveryTest extends TestCase
             new ElementQueryFactory(new Elements(['bulkOpDb' => new Connection()])),
             new EditionFeatures(new Users()),
         );
-        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event) {
+        Event::on(AdminInstructions::class, AdminInstructions::EVENT_COLLECT_SERVER_INSTRUCTIONS, function(CollectingServerInstructions $event): void {
             $event->instructions[] = 'Start with account.get.';
         });
 

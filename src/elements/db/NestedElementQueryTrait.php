@@ -75,19 +75,13 @@ trait NestedElementQueryTrait
      */
     public function __set($name, $value)
     {
-        switch ($name) {
-            case 'field':
-                $this->field($value);
-                break;
-            case 'owner':
-                $this->owner($value);
-                break;
-            case 'primaryOwner':
-                $this->primaryOwner($value);
-                break;
-            default:
-                parent::__set($name, $value);
-        }
+        match ($name) {
+            'field' => $this->field($value),
+            'owner' => $this->owner($value),
+            'primaryOwner' => $this->primaryOwner($value),
+            'language' => $this->language($value),
+            default => parent::__set($name, $value),
+        };
     }
 
     /**
@@ -180,7 +174,7 @@ trait NestedElementQueryTrait
         }
         $this->ownerId = array_keys($this->_owners);
         if ($this->elementType::isLocalized()) {
-            $siteIds = array_values(array_unique(array_map(fn(ElementInterface $o) => $o->siteId, $owners)));
+            $siteIds = array_values(array_unique(array_map(fn(ElementInterface $o): ?int => $o->siteId, $owners)));
             $this->siteId = count($siteIds) === 1 ? $siteIds[0] : $siteIds;
         }
         return $this;
@@ -337,7 +331,6 @@ trait NestedElementQueryTrait
     /**
      * Normalizes the primaryOwnerId param to an array of IDs, false, or null
      *
-     * @param mixed $value
      * @return int[]|null|false
      */
     private function normalizeOwnerId(mixed $value): array|null|false
@@ -391,6 +384,7 @@ trait NestedElementQueryTrait
 
     /**
      * @inheritdoc
+     * @return string[]
      */
     protected function cacheTags(): array
     {

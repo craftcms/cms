@@ -54,7 +54,6 @@ class IpRateLimitIdentity extends BaseObject implements RateLimitInterface
      * <config5:defaultRateLimit> is disabled.
      *
      * @param string $keyPrefix The cache key prefix for storing allowance data
-     * @return self|null
      * @since 5.12.0
      */
     public static function createDefault(string $keyPrefix): ?self

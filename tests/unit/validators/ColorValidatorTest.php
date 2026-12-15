@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\validators;
 
+use Codeception\Attribute\DataProvider;
 use craft\test\mockclasses\models\ExampleModel;
 use craft\test\TestCase;
 use craft\validators\ColorValidator;
@@ -22,19 +23,10 @@ use UnitTester;
  */
 class ColorValidatorTest extends TestCase
 {
-    /**
-     * @var ColorValidator
-     */
     protected ColorValidator $colorValidator;
 
-    /**
-     * @var ExampleModel
-     */
     protected ExampleModel $model;
 
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     /**
@@ -45,11 +37,7 @@ class ColorValidatorTest extends TestCase
         self::assertSame('/^(?:#[0-9a-f]{6}|transparent)$/', $this->colorValidator->pattern);
     }
 
-    /**
-     * @dataProvider normalizeColorDataProvider
-     * @param string $expected
-     * @param string $color
-     */
+    #[DataProvider('normalizeColorDataProvider')]
     public function testNormalizeColor(string $expected, string $color): void
     {
         self::assertSame($expected, ColorValidator::normalizeColor($color));
@@ -60,16 +48,12 @@ class ColorValidatorTest extends TestCase
      */
     public function testNormalizeColorException(): void
     {
-        $this->tester->expectThrowable(ErrorException::class, function() {
+        $this->tester->expectThrowable(ErrorException::class, function(): void {
             ColorValidator::normalizeColor('');
         });
     }
 
-    /**
-     * @dataProvider colorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
-     */
+    #[DataProvider('colorValidatorAttributesDataProvider')]
     public function testAttributeValidation(string $input, bool $mustValidate): void
     {
         $this->model->exampleParam = $input;
@@ -78,11 +62,7 @@ class ColorValidatorTest extends TestCase
         $this->_assertValidation($mustValidate);
     }
 
-    /**
-     * @dataProvider alphaColorValidatorAttributesDataProvider
-     * @param string $input
-     * @param bool $mustValidate
-     */
+    #[DataProvider('alphaColorValidatorAttributesDataProvider')]
     public function testAlphaAttributeValidation(string $input, bool $mustValidate): void
     {
         $this->model->exampleParam = $input;
@@ -102,9 +82,6 @@ class ColorValidatorTest extends TestCase
         $this->model->exampleParam = null;
     }
 
-    /**
-     * @return array
-     */
     public static function normalizeColorDataProvider(): array
     {
         return [
@@ -122,9 +99,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function colorValidatorAttributesDataProvider(): array
     {
         return [
@@ -146,9 +120,6 @@ class ColorValidatorTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function alphaColorValidatorAttributesDataProvider(): array
     {
         return [

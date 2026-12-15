@@ -59,7 +59,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns the indent string that should be appended to output lines.
      *
-     * @return string
      * @since 5.5.0
      */
     public static function indentStr(): string
@@ -82,7 +81,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $lines = StringHelper::lines($string);
-                $lines = array_map(fn(string $line) => static::indentStr() . $line, $lines);
+                $lines = array_map(fn(string $line): string => static::indentStr() . $line, $lines);
                 $string = implode("\n", $lines);
             }
         }
@@ -127,7 +126,6 @@ class Console extends \yii\helpers\Console
     /**
      * Returns whether color is enabled.
      *
-     * @return bool
      * @since 3.0.38
      */
     public static function isColorEnabled(): bool
@@ -171,10 +169,6 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * Outputs a warning.
-     *
-     * @param string $text
-     * @param bool $center
      * @since 3.0.38
      */
     public static function outputWarning(string $text, bool $center = true): void
@@ -232,7 +226,6 @@ class Console extends \yii\helpers\Console
      *
      * @param string[]|array[] $headers The table headers
      * @param array[] $data The table data
-     * @param array $options
      * @throws InvalidValueException if an `align` value is invalid
      * @since 3.7.23
      */
@@ -272,9 +265,7 @@ class Console extends \yii\helpers\Console
     }
 
     /**
-     * @param array $row
      * @param int[] $sizes
-     * @param array $options
      * @throws InvalidValueException
      */
     private static function _tableRow(array $row, array $sizes, array $options): void

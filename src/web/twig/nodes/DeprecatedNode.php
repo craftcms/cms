@@ -25,9 +25,6 @@ class DeprecatedNode extends Node
 {
     /**
      * Constructor
-     *
-     * @param AbstractExpression $expr
-     * @param int $lineno
      */
     public function __construct(AbstractExpression $expr, int $lineno)
     {
@@ -36,8 +33,6 @@ class DeprecatedNode extends Node
 
     /**
      * Compiles the node.
-     *
-     * @param Compiler $compiler
      */
     public function compile(Compiler $compiler): void
     {

@@ -9,6 +9,7 @@ namespace craft\gql\queries;
 
 use Craft;
 use craft\gql\arguments\elements\Entry as EntryArguments;
+use craft\gql\base\ObjectType;
 use craft\gql\base\Query;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\interfaces\elements\Entry as EntryInterface;
@@ -42,10 +43,10 @@ class Entry extends Query
 
         /** @var EntryGqlType[] $entryTypeGqlTypes */
         $entryTypeGqlTypes = array_map(
-            fn(EntryType $entryType) => EntryTypeGenerator::generateType($entryType),
+            fn(EntryType $entryType): ObjectType => EntryTypeGenerator::generateType($entryType),
             ArrayHelper::index(
                 GqlHelper::getSchemaContainedEntryTypes(),
-                fn(EntryType $entryType) => $entryType->id
+                fn(EntryType $entryType): ?int => $entryType->id
             ),
         );
 
@@ -89,7 +90,6 @@ class Entry extends Query
      * Return the query fields for section level queries.
      *
      * @param EntryGqlType[] $entryTypeGqlTypes
-     * @return array
      * @throws InvalidConfigException
      */
     private static function sectionLevelFields(array $entryTypeGqlTypes): array
@@ -136,7 +136,7 @@ class Entry extends Query
                 'description' => sprintf('Entries within the “%s” section.', $section->name),
                 'type' => Type::listOf($unionType),
                 // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo) =>
+                'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed =>
                 EntryResolver::resolve(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
             ];
 
@@ -148,7 +148,7 @@ class Entry extends Query
                     'description' => sprintf('Single entry within the “%s” section.', $section->name),
                     'type' => $unionType,
                     // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                    'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo) =>
+                    'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed =>
                     EntryResolver::resolveOne(null, $arguments + ['section' => $section->handle], $context, $resolveInfo),
                 ];
             }
@@ -161,7 +161,6 @@ class Entry extends Query
      * Return the query fields for nested entry field queries.
      *
      * @param EntryGqlType[] $entryTypeGqlTypes
-     * @return array
      * @throws InvalidConfigException
      */
     private static function nestedEntryFieldLevelFields(array $entryTypeGqlTypes): array
@@ -211,7 +210,7 @@ class Entry extends Query
                     'description' => sprintf('Entries within the “%s” %s field.', $field->name, $field::displayName()),
                     'type' => Type::listOf(GqlHelper::getUnionType("{$field->handle}FieldEntryUnion", $entryTypeGqlTypesInField)),
                     // Enforce the section argument and set the source to `null`, to enforce a new element query.
-                    'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo) =>
+                    'resolve' => fn($source, array $arguments, $context, ResolveInfo $resolveInfo): mixed =>
                     EntryResolver::resolve(null, $arguments + ['field' => $field->handle], $context, $resolveInfo),
                 ];
             }

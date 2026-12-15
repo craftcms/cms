@@ -61,8 +61,6 @@ class VolumesController extends Controller
 
     /**
      * Shows the asset volume list.
-     *
-     * @return Response
      */
     public function actionVolumeIndex(): Response
     {
@@ -78,7 +76,6 @@ class VolumesController extends Controller
      *
      * @param int|null $volumeId The volume’s ID, if editing an existing volume.
      * @param Volume|null $volume The volume being edited, if there were any validation errors.
-     * @return Response
      * @throws ForbiddenHttpException if the user is not an admin
      * @throws NotFoundHttpException if the requested volume cannot be found
      */
@@ -114,15 +111,15 @@ class VolumesController extends Controller
         $allVolumes = $volumesServices->getAllVolumes();
         /** @var Collection<string> $takenFsHandles */
         $takenFsHandles = Collection::make($allVolumes)
-            ->filter(fn(Volume $volume) => !$volume->getSubpath())
-            ->map(fn(Volume $volume) => $volume->getFsHandle());
+            ->filter(fn(Volume $volume): bool => !$volume->getSubpath())
+            ->map(fn(Volume $volume): ?string => $volume->getFsHandle());
         $fsOptions = Collection::make(Craft::$app->getFs()->getAllFilesystems())
-            ->map(fn(FsInterface $fs) => [
+            ->map(fn(FsInterface $fs): array => [
                 'label' => Craft::t('site', $fs->name),
                 'value' => $fs->handle,
                 'disabled' => Assets::isTempUploadFs($fs) || ($takenFsHandles->contains($fs->handle) && $fs->handle !== $fsHandle),
             ])
-            ->sortBy(fn(array $option) => $option['label'])
+            ->sortBy(fn(array $option): string => $option['label'])
             ->all();
         array_unshift($fsOptions, ['label' => Craft::t('app', 'Select a filesystem'), 'value' => '']);
 
@@ -162,7 +159,6 @@ class VolumesController extends Controller
     /**
      * Saves an asset volume.
      *
-     * @return Response|null
      * @throws BadRequestHttpException
      */
     public function actionSaveVolume(): ?Response
@@ -216,8 +212,6 @@ class VolumesController extends Controller
 
     /**
      * Reorders asset volumes.
-     *
-     * @return Response
      */
     public function actionReorderVolumes(): Response
     {
@@ -232,8 +226,6 @@ class VolumesController extends Controller
 
     /**
      * Deletes an asset volume.
-     *
-     * @return Response
      */
     public function actionDeleteVolume(): Response
     {

@@ -22,7 +22,6 @@ class UrlRule extends \yii\web\UrlRule
     /**
      * Returns an array of regex tokens supported by URL rules.
      *
-     * @return array
      * @since 5.6.0
      */
     public static function regexTokens(): array
@@ -36,7 +35,7 @@ class UrlRule extends \yii\web\UrlRule
         return [
             '{handle}' => sprintf('(?:%s)', HandleValidator::$handlePattern),
             // Reference: http://www.regular-expressions.info/unicode.html
-            '{slug}' => sprintf('(?:[\p{L}\p{N}\p{M}%s]+)', preg_quote(implode($slugChars), '/')),
+            '{slug}' => sprintf('(?:[\p{L}\p{N}\p{M}%s]+)', preg_quote(implode('', $slugChars), '/')),
             '{uid}' => sprintf('(?:%s)', StringHelper::UUID_PATTERN),
         ];
     }
@@ -53,8 +52,6 @@ class UrlRule extends \yii\web\UrlRule
 
     /**
      * Constructor.
-     *
-     * @param array $config
      */
     public function __construct(array $config = [])
     {

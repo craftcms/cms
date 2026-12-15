@@ -56,7 +56,6 @@ class Announcements extends Component
     /**
      * Returns any announcements for the logged-in user.
      *
-     * @return array
      * @since 3.7.0
      */
     public function get(): array
@@ -80,7 +79,7 @@ class Announcements extends Component
         // Any enabled plugins?
         $pluginsService = Craft::$app->getPlugins();
         $enabledPluginHandles = array_map(
-            fn(PluginInterface $plugin) => $plugin->getHandle(),
+            fn(PluginInterface $plugin): string => $plugin->getHandle(),
             $pluginsService->getAllPlugins(),
         );
         if (!empty($enabledPluginHandles)) {
@@ -96,7 +95,7 @@ class Announcements extends Component
             $query->andWhere(['a.pluginId' => null]);
         }
 
-        return array_map(function(array $result) use ($pluginsService) {
+        return array_map(function(array $result) use ($pluginsService): array {
             $plugin = !empty($result['pluginHandle']) ? $pluginsService->getPlugin($result['pluginHandle']) : null;
             if ($plugin) {
                 $icon = $pluginsService->getPluginIconSvg($plugin->getHandle());

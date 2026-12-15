@@ -9,6 +9,7 @@ namespace craft\models;
 
 use craft\base\Model;
 use DateTime;
+use Stringable;
 
 /**
  * AssetIndexData model class.
@@ -16,7 +17,7 @@ use DateTime;
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0
  */
-class AssetIndexData extends Model
+class AssetIndexData extends Model implements Stringable
 {
     /**
      * @var int|null ID
@@ -87,8 +88,6 @@ class AssetIndexData extends Model
 
     /**
      * Use the translated volume name as the string representation.
-     *
-     * @return string
      */
     public function __toString(): string
     {

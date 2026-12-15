@@ -139,7 +139,6 @@ class ProjectConfigController extends Controller
      * The “path” syntax used here may be composed of directory and filenames (within your `config/project` folder), YAML object keys (including UUIDs for many Craft resources), and integers (referencing numerically-indexed arrays), joined by a dot (`.`): `path.to.nested.array.0.property`.
      *
      * @param string $path The config item path
-     * @return int
      * @since 4.1.0
      */
     public function actionGet(string $path): int
@@ -169,14 +168,13 @@ class ProjectConfigController extends Controller
      *
      * @param string $path The config item path
      * @param string $value The config item value as a valid YAML string
-     * @return int
      * @since 4.1.0
      */
     public function actionSet(string $path, string $value): int
     {
         try {
             $parsedValue = Yaml::parse($value);
-        } catch (ParseException $e) {
+        } catch (ParseException) {
             $this->stderr('Input value must be valid YAML.' . PHP_EOL, Console::FG_RED);
             return ExitCode::USAGE;
         }
@@ -223,7 +221,6 @@ class ProjectConfigController extends Controller
      * As with [set](#project-config-set), removing values only updates the root `dateModified` key when using the [`--update-timestamp` flag](#project-config-set-options). If you do not include this flag, you must run `project-config/touch` before changes will be detected or applied in other environments!
      *
      * @param string $path The config item path
-     * @return int
      * @since 4.1.0
      */
     public function actionRemove(string $path): int
@@ -234,7 +231,6 @@ class ProjectConfigController extends Controller
     /**
      * Outputs a diff of the pending project config YAML changes.
      *
-     * @return int
      * @since 3.5.6
      */
     public function actionDiff(): int
@@ -253,17 +249,11 @@ class ProjectConfigController extends Controller
 
         foreach (explode("\n", $diff) as $line) {
             $firstChar = $line[0] ?? '';
-            switch ($firstChar) {
-                case '-':
-                    $this->stdout($line . PHP_EOL, Console::FG_RED);
-                    break;
-                case '+':
-                    $this->stdout($line . PHP_EOL, Console::FG_GREEN);
-                    break;
-                default:
-                    $this->stdout($line . PHP_EOL);
-                    break;
-            }
+            match ($firstChar) {
+                '-' => $this->stdout($line . PHP_EOL, Console::FG_RED),
+                '+' => $this->stdout($line . PHP_EOL, Console::FG_GREEN),
+                default => $this->stdout($line . PHP_EOL),
+            };
         }
 
         $this->stdout(PHP_EOL);
@@ -276,7 +266,6 @@ class ProjectConfigController extends Controller
      * Requires database access to an existing Craft installation, even when `--require-yaml=0` is passed. Does not apply project config or migrations.
      * Pass `--require-yaml=0` to skip the check successfully if `project.yaml` is missing.
      *
-     * @return int
      * @since 5.12.0
      */
     public function actionCheck(): int
@@ -320,8 +309,6 @@ class ProjectConfigController extends Controller
 
     /**
      * Applies project config file changes.
-     *
-     * @return int
      */
     public function actionApply(): int
     {
@@ -397,7 +384,6 @@ class ProjectConfigController extends Controller
     /**
      * Called when a project config item has started getting processed.
      *
-     * @param ConfigEvent $event
      * @since 3.6.10
      */
     public function onStartProcessingItem(ConfigEvent $event): void
@@ -424,7 +410,6 @@ class ProjectConfigController extends Controller
     /**
      * Called when a project config item has finished getting processed.
      *
-     * @param ConfigEvent $event
      * @since 3.6.10
      */
     public function onFinishProcessingItem(ConfigEvent $event): void
@@ -447,7 +432,6 @@ class ProjectConfigController extends Controller
     /**
      * DEPRECATED. Use `project-config/apply` instead.
      *
-     * @return int
      * @deprecated in 3.5.0. Use [[actionApply()]] instead.
      */
     public function actionSync(): int
@@ -459,7 +443,6 @@ class ProjectConfigController extends Controller
     /**
      * Writes out the currently-loaded project config as YAML files to the `config/project/` folder, discarding any pending YAML changes.
      *
-     * @return int
      * @since 3.5.13
      */
     public function actionWrite(): int
@@ -473,7 +456,6 @@ class ProjectConfigController extends Controller
     /**
      * Rebuilds the project config.
      *
-     * @return int
      * @since 3.1.20
      */
     public function actionRebuild(): int
@@ -501,8 +483,6 @@ class ProjectConfigController extends Controller
 
     /**
      * Updates the `dateModified` value in `config/project/project.yaml`, attempting to resolve a Git conflict for it.
-     *
-     * @return int
      */
     public function actionTouch(): int
     {
@@ -621,7 +601,6 @@ class ProjectConfigController extends Controller
      * Installs plugins.
      *
      * @param string[] $handles
-     * @return bool
      */
     private function _installPlugins(array $handles): bool
     {

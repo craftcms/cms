@@ -51,7 +51,7 @@ class OauthController extends Controller
                 'class' => RateLimiter::class,
                 'only' => ['register', 'authorize', 'token'],
                 'enableRateLimitHeaders' => false,
-                'user' => fn() => new IpRateLimitIdentity([
+                'user' => fn(): IpRateLimitIdentity => new IpRateLimitIdentity([
                     'limit' => 60,
                     'window' => 60,
                     'keyPrefix' => 'oauth',
@@ -262,14 +262,14 @@ class OauthController extends Controller
 
             $authToken = Craft::$app->getSecurity()->generateRandomString(40);
             $pending = $session->get('oauthPending', []);
-            $pending = array_filter($pending, fn(array $item) => $item['expires'] > time());
+            $pending = array_filter($pending, fn(array $item): bool => $item['expires'] > time());
             if (count($pending) >= 10) {
                 array_shift($pending);
             }
             $pending[$authToken] = ['request' => serialize($authorization), 'expires' => time() + 600, 'userId' => $user->id, 'resourceId' => $definition->id];
             $session->set('oauthPending', $pending);
 
-            $requested = array_map(fn(ScopeEntityInterface $scope) => $scope->getIdentifier(), $authorization->getScopes());
+            $requested = array_map(fn(ScopeEntityInterface $scope): string => $scope->getIdentifier(), $authorization->getScopes());
             $choices = $definition->levelChoices($requested, $user);
             if ($choices) {
                 $requested = array_diff($requested, $definition->scopeLevels);
@@ -288,7 +288,7 @@ class OauthController extends Controller
                 'redirectHost' => $redirectUri ? $this->redirectHost($redirectUri) : null,
                 'authToken' => $authToken,
                 'consentDescription' => $definition->consentDescription,
-                'accessOptions' => array_map(fn(string $level) => [
+                'accessOptions' => array_map(fn(string $level): array => [
                     'value' => $level,
                     'label' => $definition->scopeLabels[$level] ?? $level,
                     'description' => $definition->scopes[$level],
@@ -420,7 +420,7 @@ class OauthController extends Controller
     {
         $brandNames = [
             Craft::$app->getSystemName(),
-            ...array_map(fn(Site $site) => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
+            ...array_map(fn(Site $site): string => $site->getName(), Craft::$app->getSites()->getAllSites(true)),
         ];
 
         // The consent screen translates the system name, and could be shown in any app or site language, regardless

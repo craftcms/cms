@@ -174,7 +174,6 @@ trait FieldConditionRuleTrait
     /**
      * Returns the first custom field instance associated with this rule.
      *
-     * @return FieldInterface
      * @throws InvalidConfigException if [[fieldUid]] or [[layoutElementUid]] are invalid
      */
     protected function field(): FieldInterface
@@ -290,14 +289,8 @@ trait FieldConditionRuleTrait
         return false;
     }
 
-    /**
-     * @return mixed
-     */
     abstract protected function elementQueryParam(): mixed;
 
-    /**
-     * @return mixed
-     */
     abstract protected function matchFieldValue($value): bool;
 
     /**

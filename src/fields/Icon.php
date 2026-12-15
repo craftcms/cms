@@ -73,7 +73,6 @@ class Icon extends Field implements InlineEditableFieldInterface, ThumbableField
     /**
      * Returns a list of Font Awesome icon styles supported by the given icon.
      *
-     * @param string $name
      * @return string[]
      */
     private static function iconStyles(string $name): array

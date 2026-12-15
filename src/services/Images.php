@@ -74,8 +74,6 @@ class Images extends Component
 
     /**
      * Returns whether image manipulations will be performed using GD or not.
-     *
-     * @return bool
      */
     public function getIsGd(): bool
     {
@@ -84,8 +82,6 @@ class Images extends Component
 
     /**
      * Returns whether image manipulations will be performed using Imagick or not.
-     *
-     * @return bool
      */
     public function getIsImagick(): bool
     {
@@ -94,8 +90,6 @@ class Images extends Component
 
     /**
      * Returns the version of the image driver.
-     *
-     * @return string
      */
     public function getVersion(): string
     {
@@ -113,8 +107,6 @@ class Images extends Component
 
     /**
      * Returns a list of all supported image formats.
-     *
-     * @return array
      */
     public function getSupportedImageFormats(): array
     {
@@ -146,7 +138,6 @@ class Images extends Component
     /**
      * Returns the installed ImageMagick API version.
      *
-     * @return string
      * @throws Exception if the Imagick extension isn’t installed
      */
     public function getImageMagickApiVersion(): string
@@ -169,8 +160,6 @@ class Images extends Component
 
     /**
      * Returns whether Imagick is installed and meets version requirements
-     *
-     * @return bool
      */
     public function getCanUseImagick(): bool
     {
@@ -194,7 +183,6 @@ class Images extends Component
     /**
      * Returns whether the BMP image format is supported.
      *
-     * @return bool
      * @since 5.12.0
      */
     public function getSupportsBmp(): bool
@@ -206,7 +194,6 @@ class Images extends Component
     /**
      * Returns whether the WebP image format is supported.
      *
-     * @return bool
      * @since 3.5.0
      */
     public function getSupportsWebP(): bool
@@ -218,7 +205,6 @@ class Images extends Component
     /**
      * Returns whether the AVIF image format is supported.
      *
-     * @return bool
      * @since 3.7.26
      */
     public function getSupportsAvif(): bool
@@ -230,7 +216,6 @@ class Images extends Component
     /**
      * Returns whether the HEIC/HEIF image format is supported.
      *
-     * @return bool
      * @since 4.3.6
      */
     public function getSupportsHeic(): bool
@@ -242,7 +227,6 @@ class Images extends Component
     /**
      * Returns whether the JPEG XL image format is supported.
      *
-     * @return bool
      * @since 5.12.0
      */
     public function getSupportsJxl(): bool
@@ -254,10 +238,8 @@ class Images extends Component
     /**
      * Loads an image from a file system path.
      *
-     * @param string $path
      * @param bool $rasterize Whether the image should be rasterized if it's an SVG
      * @param int $svgSize The size SVG should be scaled up to, if rasterized
-     * @return Image
      */
     public function loadImage(string $path, bool $rasterize = false, int $svgSize = 1000): Image
     {
@@ -289,7 +271,6 @@ class Images extends Component
      *
      * @param string $filePath The path to the image file.
      * @param bool $toTheMax If set to true, will set the PHP memory to the config setting phpMaxMemoryLimit.
-     * @return bool
      */
     public function checkMemoryForImage(string $filePath, bool $toTheMax = false): bool
     {
@@ -343,7 +324,6 @@ class Images extends Component
     /**
      * Cleans an image by its path, clearing embedded potentially malicious embedded code.
      *
-     * @param string $filePath
      * @throws Exception if $filePath is a malformed SVG image
      */
     public function cleanImage(string $filePath): void
@@ -395,8 +375,6 @@ class Images extends Component
     /**
      * Rotate image according to it's EXIF data.
      *
-     * @param string $filePath
-     * @return bool
      */
     public function rotateImageByExifData(string $filePath): bool
     {
@@ -446,8 +424,6 @@ class Images extends Component
     /**
      * Get EXIF metadata for a file by it's path.
      *
-     * @param string $filePath
-     * @return array|null
      */
     public function getExifData(string $filePath): ?array
     {
@@ -463,8 +439,6 @@ class Images extends Component
     /**
      * Strip orientation from EXIF data for an image at a path.
      *
-     * @param string $filePath
-     * @return bool
      */
     public function stripOrientationFromExifData(string $filePath): bool
     {

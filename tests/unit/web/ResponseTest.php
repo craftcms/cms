@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use craft\helpers\DateTimeHelper;
 use craft\test\TestCase;
@@ -21,17 +22,9 @@ use craft\web\Response;
  */
 class ResponseTest extends TestCase
 {
-    /**
-     * @var Response
-     */
     public Response $response;
 
-    /**
-     * @dataProvider getContentTypeDataProvider
-     * @param string|null $expected
-     * @param string|null $format
-     * @param string|null $contentType
-     */
+    #[DataProvider('getContentTypeDataProvider')]
     public function testGetContentType(?string $expected, ?string $format = null, ?string $contentType = null): void
     {
         $this->response->format = $format ?? Response::FORMAT_RAW;
@@ -74,19 +67,12 @@ class ResponseTest extends TestCase
         self::assertSame(gmdate('D, d M Y H:i:s', $modifiedTime) . ' GMT', $this->response->getHeaders()->get('Last-Modified'));
     }
 
-    /**
-     * @param string $expected
-     * @param mixed $url
-     * @dataProvider testRedirectDataProvider
-     */
+    #[DataProvider('redirectDataProvider')]
     public function testRedirect(string $expected, mixed $url): void
     {
         self::assertEquals($expected, $this->response->redirect($url)->headers->get('location'));
     }
 
-    /**
-     * @return array
-     */
     public static function getContentTypeDataProvider(): array
     {
         return [
@@ -109,10 +95,7 @@ class ResponseTest extends TestCase
         $this->response = new Response();
     }
 
-    /**
-     * @return array
-     */
-    public static function testRedirectDataProvider(): array
+    public static function redirectDataProvider(): array
     {
         return [
             ['https://test.craftcms.test/', ''],

@@ -114,9 +114,6 @@ JS;
         $view->registerJs($js, View::POS_HEAD);
     }
 
-    /**
-     * @param View $view
-     */
     private function _registerTranslations(View $view): void
     {
         $view->registerTranslations('app', [
@@ -127,6 +124,7 @@ JS;
             'Add Group',
             'Add',
             'Add…',
+            'Affects {versions}',
             'All',
             'Announcements',
             'Another page already has that name.',
@@ -190,6 +188,7 @@ JS;
             'Couldn’t save new order.',
             'Create {type}',
             'Create',
+            'Critical',
             'Custom',
             'Customize sources',
             'Default Sort',
@@ -244,6 +243,7 @@ JS;
             'Folder renamed.',
             'Folder renamed.',
             'Format',
+            'Found errors in other tabs.',
             'Found {num, number} {num, plural, =1{error} other{errors}} in this tab.',
             'From {date}',
             'From',
@@ -255,6 +255,7 @@ JS;
             'Height unit',
             'Hide sidebar',
             'Hide',
+            'High',
             'Incorrect password.',
             'Indexing assets: {progress}',
             'Information',
@@ -272,6 +273,7 @@ JS;
             'Limit',
             'Loading complete',
             'Loading',
+            'Low',
             'Make not required',
             'Make optional',
             'Make required',
@@ -279,6 +281,7 @@ JS;
             'Missing or empty {items}',
             'Missing {items}',
             'Mobile',
+            'Moderate',
             'More info',
             'More items',
             'More',
@@ -410,6 +413,7 @@ JS;
             'This can be left blank if you just want an unlabeled separator.',
             'This field has been modified.',
             'This month',
+            'This tab contains errors',
             'This tab is conditional',
             'This week',
             'This year',
@@ -473,6 +477,7 @@ JS;
             '{num, number} {num, plural, =1{degree} other{degrees}}',
             '{num, number} {num, plural, =1{notification} other{notifications}}',
             '{num, number} {num, plural, =1{result} other{results}}',
+            '{num, number} {num, plural, =1{security fix} other{security fixes}} in {version}',
             '{num} percent complete',
             '{pct} width',
             '{total, number} {total, plural, =1{error} other{errors}} found in {num, number} {num, plural, =1{tab} other{tabs}}.',
@@ -543,7 +548,7 @@ JS;
             'baseSiteUrl' => UrlHelper::siteUrl(),
             'baseUrl' => UrlHelper::url(),
             'clientOs' => $request->getClientOs(),
-            'datepickerOptions' => $this->_datepickerOptions($formattingLocale, $locale, $currentUser, $generalConfig),
+            'datepickerOptions' => $this->_datepickerOptions($formattingLocale, $locale),
             'defaultCookieOptions' => $this->_defaultCookieOptions(),
             'fileKinds' => Assets::getFileKinds(),
             'language' => Craft::$app->language,
@@ -621,7 +626,7 @@ JS;
             'edition' => Craft::$app->edition->value,
             'elementTypeNames' => $elementTypeNames,
             'elevatedSessionDuration' => $generalConfig->elevatedSessionDuration,
-            'fieldsWithoutContent' => array_map(fn(FieldInterface $field) => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
+            'fieldsWithoutContent' => array_map(fn(FieldInterface $field): ?string => $field->handle, Craft::$app->getFields()->getFieldsWithoutContent(false)),
             'handleCasing' => $generalConfig->handleCasing,
             'httpProxy' => $this->_httpProxy($generalConfig),
             'isImagick' => Craft::$app->getImages()->getIsImagick(),
@@ -659,7 +664,7 @@ JS;
         return $data;
     }
 
-    private function _datepickerOptions(Locale $formattingLocale, Locale $locale, ?User $currentUser, GeneralConfig $generalConfig): array
+    private function _datepickerOptions(Locale $formattingLocale, Locale $locale): array
     {
         return [
             'constrainInput' => false,
@@ -704,10 +709,6 @@ JS;
         return $groups;
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null
-     */
     private function _httpProxy(GeneralConfig $generalConfig): ?array
     {
         if (!$generalConfig->httpProxy) {
@@ -727,10 +728,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param GeneralConfig $generalConfig
-     * @return array|null|false
-     */
     private function _previewIframeResizerOptions(GeneralConfig $generalConfig): array|null|false
     {
         if (!$generalConfig->useIframeResizer) {
@@ -754,7 +751,7 @@ JS;
             if ($section->type !== Section::TYPE_SINGLE && $currentUser->can("createEntries:$section->uid")) {
                 // Only include the sites where some entry types are available
                 $entryTypesBySite = array_filter(array_map(
-                    fn(int $siteId) => $this->_entryTypes($section, $siteId, $currentUser),
+                    fn(int $siteId): array => $this->_entryTypes($section, $siteId, $currentUser),
                     array_combine($section->getSiteIds(), $section->getSiteIds()),
                 ));
                 if (empty($entryTypesBySite)) {

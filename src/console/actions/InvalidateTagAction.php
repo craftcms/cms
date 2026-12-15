@@ -22,20 +22,12 @@ use yii\helpers\Console;
  */
 class InvalidateTagAction extends Action
 {
-    /**
-     * @var string
-     */
     public string $tag;
 
-    /**
-     * @var string
-     */
     public string $label;
 
     /**
      * Invalidates caches with the configured tag.
-     *
-     * @return int
      */
     public function run(): int
     {

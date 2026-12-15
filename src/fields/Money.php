@@ -118,9 +118,6 @@ class Money extends Field implements
      */
     public ?int $size = null;
 
-    /**
-     * @var ISOCurrencies
-     */
     private ISOCurrencies $_isoCurrencies;
 
     /**
@@ -287,12 +284,7 @@ class Money extends Field implements
         return new MoneyLibrary($value, new Currency($this->currency));
     }
 
-    /**
-     * @param mixed $value
-     * @param ElementInterface|null $element
-     * @return string|null
-     */
-    public function serializeValue(mixed $value, ElementInterface $element = null): ?string
+    public function serializeValue(mixed $value, ?ElementInterface $element = null): ?string
     {
         if (!$value) {
             return null;
@@ -302,11 +294,6 @@ class Money extends Field implements
         return $value->getAmount();
     }
 
-    /**
-     * @param mixed $value
-     * @param string|null $currency
-     * @return string|null
-     */
     private function _normalizeNumber(mixed $value, ?string $currency = null): ?string
     {
         if ($value === '') {
@@ -375,7 +362,6 @@ class Money extends Field implements
     }
 
     /**
-     * @return string
      * @since 5.0.0
      */
     public function currencyLabel(): string
@@ -387,8 +373,6 @@ class Money extends Field implements
     }
 
     /**
-     * @param Currency|null $currency
-     * @return int
      * @since 5.0.0
      */
     public function subunits(?Currency $currency = null): int

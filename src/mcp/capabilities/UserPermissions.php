@@ -301,11 +301,28 @@ class UserPermissions
     private function authorizeAssignablePermissions(array $permissions, User|UserGroup $target): void
     {
         $actor = $this->actor->user();
+        // Admins have every permission, but their clients without full access may only keep what the target has
+        $limited = $actor->admin && !$this->actor->hasFullAccess();
+        if ($limited && $target instanceof User) {
+            // Only the target's direct grants: an admin target has every permission, and group grants shouldn't
+            // become direct ones that outlast the group
+            $direct = array_map('strtolower', $this->userPermissions($target->id)['directPermissions']);
+            $targetHas = static fn(string $permission): bool => in_array(strtolower($permission), $direct, true);
+        } else {
+            $targetHas = static fn(string $permission): bool => $target->can($permission);
+        }
 
         $unauthorized = array_values(array_filter(
             $permissions,
-            static fn(string $permission): bool => !$target->can($permission) && !$actor->can($permission),
+            static fn(string $permission): bool => !$targetHas($permission) && ($limited || !$actor->can($permission)),
         ));
+
+        if ($unauthorized !== [] && $limited) {
+            throw new ToolCallException(sprintf(
+                'Assigning permissions as an admin requires full access: %s.',
+                implode(', ', $unauthorized),
+            ));
+        }
 
         if ($unauthorized !== []) {
             throw new ToolCallException(sprintf(
@@ -367,7 +384,10 @@ class UserPermissions
         ];
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     * @param array<string, mixed> $group
+     */
     private function serializePermissionGroup(array $group): array
     {
         return [

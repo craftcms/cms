@@ -90,6 +90,6 @@ abstract class ConfigurableComponent extends Component implements ConfigurableCo
     public function getReadOnlySettingsHtml(): ?string
     {
         // Just return the settings HTML with disabled inputs by default
-        return Html::disableInputs(fn() => $this->getSettingsHtml());
+        return Html::disableInputs(fn(): ?string => $this->getSettingsHtml());
     }
 }

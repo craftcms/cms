@@ -30,8 +30,6 @@ class ElementSearchController extends Controller
 {
     /**
      * Searches for elements.
-     *
-     * @return Response
      */
     public function actionSearch(): Response
     {

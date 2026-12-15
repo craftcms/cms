@@ -82,9 +82,9 @@ abstract class ElementArguments extends Arguments
             ],
             'searchTermOptions' => [
                 'name' => 'searchTermOptions',
-                'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn() => new InputObjectType([
+                'type' => GqlEntityRegistry::getOrCreate('SearchTermOptions', fn(): InputObjectType => new InputObjectType([
                     'name' => 'SearchTermOptions',
-                    'fields' => fn() => [
+                    'fields' => fn(): array => [
                         'subLeft' => [
                             'name' => 'subLeft',
                             'type' => Type::boolean(),
@@ -214,7 +214,6 @@ abstract class ElementArguments extends Arguments
     /**
      * Return the various status arguments.
      *
-     * @return array
      * @since 3.6.7
      */
     public static function getStatusArguments(): array
@@ -244,8 +243,6 @@ abstract class ElementArguments extends Arguments
 
     /**
      * Return the arguments used for elements that support drafts.
-     *
-     * @return array
      */
     public static function getDraftArguments(): array
     {
@@ -290,7 +287,6 @@ abstract class ElementArguments extends Arguments
     /**
      * Return the arguments used for elements that support revisions.
      *
-     * @return array
      * @since 3.6.8
      */
     public static function getRevisionArguments(): array
