@@ -365,6 +365,26 @@ it('records Craft’s migrations hash when its migration files changed without a
         ->and(ProjectConfigFacade::get(ProjectConfig::PATH_MIGRATIONS_HASH))->toBe($hash);
 });
 
+it('leaves the migration info of a database that ran newer migrations than the codebase has', function () {
+    // Like after downgrading Craft, when every migration the older codebase has already ran
+    $staleHash = sha1('newer migrations');
+    Info::fetch()->update([
+        'migrationsHash' => $staleHash,
+        'newestMigration' => '2099_01_01_000000_from_the_future',
+    ]);
+    app()->forgetInstance(Updates::class);
+
+    artisan('craft:migrate:all', [
+        '--force' => true,
+        '--no-backup' => true,
+        '--noContent' => true,
+    ])->assertSuccessful();
+
+    expect(Info::fetch()->migrationsHash)->toBe($staleHash)
+        ->and(Info::fetch()->newestMigration)->toBe('2099_01_01_000000_from_the_future')
+        ->and(app(Updates::class)->isCraftDatabaseCompatible())->toBeFalse();
+});
+
 it('writes out the project config YAML before migrating if it does not exist', function () {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->readOnly = true;

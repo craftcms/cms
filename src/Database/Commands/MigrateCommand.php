@@ -187,12 +187,14 @@ class MigrateCommand extends Command implements Isolatable
             },
         );
 
-        // Craft’s migration files can change with nothing to migrate, such as when ones that already ran are removed
+        // Craft’s migration files can change with nothing to migrate, such as when ones that already ran are removed.
+        // A database that ran newer migrations than the codebase has keeps its info, so it stays incompatible.
         if (
             ! isset($migrationsByTrack['craft']) &&
             in_array($this->option('track'), [null, 'craft'], true) &&
             ! $this->option('pretend') &&
-            $this->updates->hasCraftVersionChanged()
+            $this->updates->hasCraftVersionChanged() &&
+            $this->updates->isCraftDatabaseCompatible()
         ) {
             $this->updates->updateCraftVersionInfo();
         }
