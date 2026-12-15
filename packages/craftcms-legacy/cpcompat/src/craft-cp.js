@@ -1872,14 +1872,14 @@ Craft.CP.Notification = Garnish.Base.extend(
     },
 
     /**
-     * The live region to add the notification to: errors are announced
-     * assertively, everything else politely. Falls back to the container
-     * itself for layouts that don't provide the regions.
+     * The region to add the notification to: errors in one, everything else
+     * in the other. `cp-messages` announces what's added to either. Falls
+     * back to the container itself for layouts that don't provide them.
      */
     _region: function () {
       const $container = Craft.cp.$notificationContainer;
       const $region = $container.find(
-        `.message-region[role="${this.type === 'error' ? 'alert' : 'status'}"]`
+        `.message-region[data-type="${this.type === 'error' ? 'error' : 'notice'}"]`
       );
 
       return $region.length ? $region : $container;

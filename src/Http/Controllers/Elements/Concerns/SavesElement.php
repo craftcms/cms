@@ -104,7 +104,7 @@ trait SavesElement
 
         $element->ruleset->withScenario(
             ElementRules::SCENARIO_LIVE,
-            function () use ($element) {
+            function () use ($element): void {
                 $values = $this->request->validated() + array_filter(['fieldId' => $this->request->input('fieldId')]);
 
                 if ($element instanceof User) {

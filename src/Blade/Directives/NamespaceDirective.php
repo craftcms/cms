@@ -16,8 +16,8 @@ class NamespaceDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftNamespace', fn (string $expression) => sprintf('<?php %s::start(%s); ?>', self::class, $expression));
-        $blade->directive('endCraftNamespace', fn (string $expression = '') => '<?php echo '.self::class.'::end(); ?>');
+        $blade->directive('craftNamespace', fn (string $expression): string => sprintf('<?php %s::start(%s); ?>', self::class, $expression));
+        $blade->directive('endCraftNamespace', fn (string $expression = ''): string => '<?php echo '.self::class.'::end(); ?>');
     }
 
     public static function start(?string $namespace, bool $withClasses = false): void

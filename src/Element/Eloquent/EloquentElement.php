@@ -250,7 +250,7 @@ abstract class EloquentElement extends Element
     {
         $hidden = static::newModel()->getHidden();
 
-        return array_find(['name', 'title'], fn (string $column) => in_array($column, self::modelColumns(), true) && ! in_array($column, $hidden, true));
+        return array_find(['name', 'title'], fn (string $column): bool => in_array($column, self::modelColumns(), true) && ! in_array($column, $hidden, true));
     }
 
     /**
@@ -268,10 +268,10 @@ abstract class EloquentElement extends Element
         return self::$modelAttributes[static::class] ??= (function (): array {
             $model = static::newModel();
             $elementProperties = array_map(
-                fn (ReflectionProperty $property) => $property->getName(),
+                fn (ReflectionProperty $property): string => $property->getName(),
                 array_filter(
                     new ReflectionClass(static::class)->getProperties(ReflectionProperty::IS_PUBLIC),
-                    fn (ReflectionProperty $property) => ! $property->isStatic(),
+                    fn (ReflectionProperty $property): bool => ! $property->isStatic(),
                 ),
             );
             $excluded = [
@@ -354,7 +354,7 @@ abstract class EloquentElement extends Element
     {
         $keys = app(ModelLinks::class)->modelKeys($elementIds);
         $models = static::newModel()->newQueryWithoutScopes()->whereKey(array_values($keys))->get()
-            ->keyBy(fn (Model $model) => (string) $model->getKey());
+            ->keyBy(fn (Model $model): string => (string) $model->getKey());
 
         return array_values(array_filter($elementIds, function (int $elementId) use ($keys, $models): bool {
             $model = isset($keys[$elementId]) ? $models->get($keys[$elementId]) : null;
@@ -637,7 +637,7 @@ abstract class EloquentElement extends Element
         return collect($model->getDirty())
             ->only(static::modelAttributes())
             ->except($model->getHidden())
-            ->map(fn (mixed $new, string $attribute) => new ActivityChange(
+            ->map(fn (mixed $new, string $attribute): ActivityChange => new ActivityChange(
                 Str::headline($attribute),
                 $model->getRawOriginal($attribute),
                 $new,
@@ -708,6 +708,17 @@ abstract class EloquentElement extends Element
             : Url::cpUrl("$uri/{$this->getCanonicalId()}");
     }
 
+    /**
+     * The element type's index, or `null` to fall back to the post-login redirect when it has none.
+     */
+    #[Override]
+    public function getPostEditUrl(): ?string
+    {
+        $uri = static::cpIndexUri();
+
+        return $uri === null ? null : Url::cpUrl($uri);
+    }
+
     #[Override]
     protected function crumbs(): array
     {
@@ -769,12 +780,12 @@ abstract class EloquentElement extends Element
      */
     public static function defineFieldLayout(FieldLayout $layout): FieldLayout
     {
-        $fields = array_map(fn (string $attribute) => new TextField([
+        $fields = array_map(fn (string $attribute): TextField => new TextField([
             'attribute' => $attribute,
             'label' => Str::headline($attribute),
         ]), static::modelAttributes());
 
-        return $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab) => $tab->add(...$fields));
+        return $layout->tab(FieldLayout::defaultTabName(), fn (FieldLayoutTab $tab): FieldLayoutTab => $tab->add(...$fields));
     }
 
     /**
@@ -787,7 +798,7 @@ abstract class EloquentElement extends Element
         return once(function () use ($elementType): FieldLayout {
             $layout = $elementType::defineFieldLayout(FieldLayout::make($elementType));
             $namespace = Uuid::uuid5(Uuid::NAMESPACE_URL, "craftcms:eloquent-element:$elementType");
-            $uid = fn (string $name) => Uuid::uuid5($namespace, $name)->toString();
+            $uid = fn (string $name): string => Uuid::uuid5($namespace, $name)->toString();
 
             $layout->uid ??= $uid('layout');
 

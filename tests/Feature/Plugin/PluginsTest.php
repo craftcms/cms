@@ -680,6 +680,72 @@ it('can determine if a plugin update is pending', function () {
     expect($this->plugins->isPluginUpdatePending($plugin))->toBeTrue();
 });
 
+it('reports a plugin update when one of its migration files hasn’t run, without a schema version change', function () {
+    /** @var TestPlugin $plugin */
+    $plugin = $this->plugins->getPlugin('test-plugin');
+    $schemaVersion = $plugin->schemaVersion;
+
+    // Other parallel test processes would see a migration in the test plugin’s folder
+    $path = sys_get_temp_dir().'/'.uniqid('craft-plugin-migrations-test-');
+    File::ensureDirectoryExists($path);
+    File::put("$path/2026_01_01_000000_test_plugin_migration.php", '<?php return new class extends Illuminate\Database\Migrations\Migration {};');
+    $migrator = $plugin->getMigrator()->setPaths([$path]);
+
+    try {
+        expect($this->plugins->isPluginUpdatePending($plugin))->toBeTrue();
+
+        $migrator->getRepository()->log('2026_01_01_000000_test_plugin_migration', 1);
+        $this->plugins->updatePluginVersionInfo($plugin);
+
+        expect($this->plugins->isPluginUpdatePending($plugin))->toBeFalse()
+            ->and($plugin->schemaVersion)->toBe($schemaVersion)
+            ->and($this->plugins->getStoredPluginInfo('test-plugin')['migrationsHash'])->toBe($migrator->getMigrationsHash())
+            ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_PLUGINS.'.test-plugin.migrationsHash'))->toBe($migrator->getMigrationsHash());
+    } finally {
+        File::deleteDirectory($path);
+    }
+});
+
+it('records project config changes from plugin migrations under the plugin', function (bool $alreadyRecorded) {
+    /** @var TestPlugin $plugin */
+    $plugin = $this->plugins->getPlugin('test-plugin');
+    $name = '2026_01_01_000000_test_plugin_config_change';
+    $path = ProjectConfig::PATH_PLUGINS.'.test-plugin.configMigrations';
+
+    // Other parallel test processes would see a migration in the test plugin’s folder
+    $basePath = sys_get_temp_dir().'/'.uniqid('craft-plugin-config-migration-test-');
+    File::ensureDirectoryExists("$basePath/src");
+    File::ensureDirectoryExists("$basePath/database/migrations");
+    File::put("$basePath/database/migrations/$name.php", '<?php return new class extends CraftCms\Cms\Database\Migration {
+        public function up(): void
+        {
+            $this->changeProjectConfig(fn ($projectConfig) => $projectConfig->set("testPluginConfigChange", true));
+        }
+    };');
+    $plugin->useBasePath("$basePath/src");
+
+    $projectConfig = app(ProjectConfig::class);
+
+    if ($alreadyRecorded) {
+        $projectConfig->muteEvents = true;
+        $projectConfig->set($path, [$name]);
+        $projectConfig->muteEvents = false;
+    }
+
+    try {
+        (require "$basePath/database/migrations/$name.php")->up();
+    } finally {
+        File::deleteDirectory($basePath);
+    }
+
+    expect($projectConfig->get('testPluginConfigChange'))->toBe($alreadyRecorded ? null : true)
+        ->and($projectConfig->get($path))->toBe([$name])
+        ->and($projectConfig->get(ProjectConfig::PATH_CONFIG_MIGRATIONS))->toBeNull();
+})->with([
+    'not recorded yet' => [false],
+    'already recorded' => [true],
+]);
+
 it('can update version info', function () {
     /** @var TestPlugin $plugin */
     $plugin = $this->plugins->getPlugin('test-plugin');

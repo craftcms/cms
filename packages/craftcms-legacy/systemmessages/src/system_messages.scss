@@ -11,7 +11,7 @@
     &::after {
       position: absolute;
       inset-block-start: 18px;
-      @include right(15px);
+      inset-inline-end: 15px;
       @include icon;
       content: 'edit';
       color: var(--link-color);

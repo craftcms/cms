@@ -18,7 +18,7 @@ use CraftCms\Cms\View\LegacyAssets\InternalAssetRegistry;
  */
 class FieldSettingsAsset extends AssetBundle
 {
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         app(InternalAssetRegistry::class)->register(\CraftCms\Cms\View\LegacyAssets\FieldSettingsAsset::class);
     }

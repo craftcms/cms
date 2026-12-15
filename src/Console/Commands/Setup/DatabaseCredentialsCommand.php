@@ -137,7 +137,7 @@ class DatabaseCredentialsCommand extends Command
 
         startTest:
 
-        $result = PromptTask::run('Testing database credentials...', function (Logger $logger) use (&$config) {
+        $result = PromptTask::run('Testing database credentials...', function (Logger $logger) use (&$config): string|bool {
             test:
 
             $config = ConnectionConfig::normalize(array_filter([
@@ -149,7 +149,7 @@ class DatabaseCredentialsCommand extends Command
                 'database' => $this->database,
                 'prefix' => $this->prefix,
                 'schema' => $this->schema ?? null,
-            ], fn (mixed $value) => ! is_null($value) && $value !== ''));
+            ], fn (mixed $value): bool => ! is_null($value) && $value !== ''));
 
             if ($this->driver === 'sqlite') {
                 $this->database = $config['database'];
@@ -229,7 +229,7 @@ class DatabaseCredentialsCommand extends Command
             goto top;
         }
 
-        PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger) {
+        PromptTask::run('Saving database credentials to your .env file...', function (Logger $logger): void {
             $path = app()->environmentFilePath();
 
             if (! is_null(Env::get('DB_URL'))) {

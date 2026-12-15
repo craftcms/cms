@@ -8,7 +8,7 @@ import {
   shallowRef,
   type Component,
 } from 'vue';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {computeAccessibleName} from 'dom-accessibility-api';
 import type {ScreenPageProps} from '@/common/composables/screen';
 import type {UiPayload} from '@/modules/ui/types';
@@ -115,6 +115,8 @@ function openerInPanel(panelId: string): HTMLElement {
 }
 
 describe('slideout store', () => {
+  standInCheckVisibility();
+
   it('nests a panel opened from inside another', async () => {
     fetchSlideoutPage.mockResolvedValue({
       component: defineComponent({render: () => h('div')}),
@@ -988,6 +990,7 @@ describe('SlideoutPanel', () => {
     );
 
     expect(region?.getAttribute('role')).toBe('status');
+    expect(region?.getAttribute('aria-atomic')).toBe('false');
   });
 
   it('keeps the page component out of the reactive store', async () => {

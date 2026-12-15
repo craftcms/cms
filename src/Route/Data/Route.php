@@ -108,7 +108,7 @@ class Route implements ProvidesInertiaProperty
 
     public function getUri(): string
     {
-        return collect($this->uriParts)->map(function (string|array|null $part) {
+        return collect($this->uriParts)->map(function (string|array|null $part): string {
             if (is_string($part)) {
                 return $part;
             }

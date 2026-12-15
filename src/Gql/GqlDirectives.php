@@ -54,7 +54,7 @@ class GqlDirectives extends TypeRegistry
     {
         $scope = $schema === null ? [] : $schema->scope;
 
-        return parent::types()->reject(fn (string $directive) => match ($directive) {
+        return parent::types()->reject(fn (string $directive): bool => match ($directive) {
             ParseRefs::class => ! in_array('directive:parseRefs', $scope, true),
             Transform::class => ! in_array('directive:transform', $scope, true),
             default => false,
@@ -72,7 +72,7 @@ class GqlDirectives extends TypeRegistry
     protected function reservedIdentities(): array
     {
         return array_values(array_map(
-            fn (GqlDirective $directive) => $directive->name,
+            fn (GqlDirective $directive): string => $directive->name,
             GqlDirective::builtInDirectives(),
         ));
     }

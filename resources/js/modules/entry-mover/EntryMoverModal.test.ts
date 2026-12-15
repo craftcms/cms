@@ -1,4 +1,5 @@
 import {actionClient} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {createApp, defineComponent, h, nextTick} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import EntryMoverModal from './EntryMoverModal.vue';
@@ -34,10 +35,8 @@ vi.mock('@/common/components/ModalForm.vue', () => ({
 }));
 
 const flush = async () => {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 describe('EntryMoverModal', () => {

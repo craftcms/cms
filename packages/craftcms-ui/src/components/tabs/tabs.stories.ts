@@ -1,9 +1,9 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 import {expect, waitFor} from 'storybook/test';
 
 import {html} from 'lit';
+import {renderWithContent} from '../../../.storybook/render.js';
 
 import {sizes} from '@src/constants/size';
 
@@ -15,56 +15,48 @@ import {tabsPlacements} from './tabs.js';
 import '../icon/icon.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `tabs.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `tabs.ts` surfaces it here without touching this file.
  */
-const {args, argTypes} = getStorybookHelpers<CraftTabs>('craft-tabs');
-
-type CraftTabsArgs = CraftTabs & typeof args;
+type CraftTabsArgs = Partial<CraftTabs>;
 
 const meta = {
   title: 'Components/Tabs',
   component: 'craft-tabs',
   // Declared by hand for the number control's minimum.
   argTypes: {
-    ...argTypes,
     selectedIndex: {
       name: 'selected-index',
       control: {type: 'number', min: 0},
       description: 'Index of the selected tab.',
     },
-    // A strip with no selected tab isn't a tab pattern; nothing uses it.
-    collapsible: {table: {disable: true}},
   },
   args: {
-    ...args,
+    label: 'Example',
     placement: 'block-start',
     size: 'medium',
     selectedIndex: 0,
   },
-  render: (args) => html`
-    <craft-tabs
-      label="${args.label ?? 'Example'}"
-      placement="${args.placement}"
-      size="${args.size}"
-      selected-index="${args.selectedIndex}"
-      ?equal-width="${args.equalWidth}"
-    >
-      <craft-tab slot="tab">Tab One</craft-tab>
-      <div slot="panel">
-        <p>Some content for the first tab</p>
-      </div>
-      <craft-tab slot="tab">Tab Two</craft-tab>
-      <div slot="panel">
-        <p>Some content for the second tab</p>
-      </div>
-      <craft-tab slot="tab">Tab Three</craft-tab>
-      <div slot="panel">
-        <p>Some content for the third tab</p>
-      </div>
-    </craft-tabs>
-  `,
+  render: (args, context) =>
+    renderWithContent(
+      args,
+      context,
+      html`
+        <craft-tab slot="tab">Tab One</craft-tab>
+        <div slot="panel">
+          <p>Some content for the first tab</p>
+        </div>
+        <craft-tab slot="tab">Tab Two</craft-tab>
+        <div slot="panel">
+          <p>Some content for the second tab</p>
+        </div>
+        <craft-tab slot="tab">Tab Three</craft-tab>
+        <div slot="panel">
+          <p>Some content for the third tab</p>
+        </div>
+      `
+    ),
 } satisfies Meta<CraftTabsArgs>;
 
 export default meta;

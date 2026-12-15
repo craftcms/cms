@@ -236,7 +236,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
      */
     $idSlugParams = [
         'id' => '\d+',
-        'slug' => '(?:-[^\/]*)',
+        'slug' => '(?:-[^\/]*)?',
     ];
 
     Route::get('preview/{id}{slug?}', PreviewElementController::class)->where($idSlugParams);
@@ -617,6 +617,9 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
             });
             Route::get('settings/users/groups/{userGroup}', [UserGroupsController::class, 'edit'])
                 ->name('settings.users.groups.edit');
+            Route::middleware(RequireAdminChanges::class)
+                ->post('settings/users/groups/{groupId}', [UserGroupsController::class, 'updateTeam'])
+                ->whereNumber('groupId');
         });
 
         // User settings

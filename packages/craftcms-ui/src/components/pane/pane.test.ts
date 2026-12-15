@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftPane from './pane.js';
 import styles from './pane.styles.js';
 import './pane.js';
+import {mutate} from '../../../test/mutations';
 
 async function createPane(
   attrs: Record<string, string> = {},
@@ -23,14 +24,6 @@ function shadow(element: CraftPane, selector: string): HTMLElement | null {
 
 function spacing(element: CraftPane): string | undefined {
   return shadow(element, '.cp-pane')?.style.getPropertyValue('--_pane-spacing');
-}
-
-/**
- * Settle the light-DOM MutationObserver and the re-render it queues.
- */
-async function settle(element: CraftPane): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve));
-  await element.updateComplete;
 }
 
 /** The component's own stylesheet, comments stripped, for structural checks. */
@@ -89,8 +82,9 @@ async function setOverflow(
     Object.defineProperty(scroller, property, {value, configurable: true});
   }
 
-  element.append(document.createComment('re-measure'));
-  await settle(element);
+  await mutate(element, () =>
+    element.append(document.createComment('re-measure'))
+  );
 }
 
 beforeEach(() => {
@@ -130,7 +124,6 @@ describe('craft-pane header/footer presence', () => {
       {},
       '<span slot="header-actions">Action</span>Body'
     );
-    await settle(element);
 
     expect(shadow(element, '.cp-pane__header')).not.toBeNull();
     expect(shadow(element, '.cp-pane__title')).toBeNull();
@@ -148,7 +141,6 @@ describe('craft-pane header/footer presence', () => {
       {},
       `Body<div slot="${slotName}">Footer bit</div>`
     );
-    await settle(element);
 
     expect(shadow(element, '.cp-pane__footer')).not.toBeNull();
   });
@@ -160,13 +152,11 @@ describe('craft-pane header/footer presence', () => {
     const action = document.createElement('button');
     action.slot = 'primary-action';
     action.textContent = 'Save';
-    element.append(action);
-    await settle(element);
+    await mutate(element, () => element.append(action));
 
     expect(shadow(element, '.cp-pane__footer')).not.toBeNull();
 
-    action.remove();
-    await settle(element);
+    await mutate(element, () => action.remove());
 
     expect(shadow(element, '.cp-pane__footer')).toBeNull();
   });
@@ -176,14 +166,12 @@ describe('craft-pane header/footer presence', () => {
       {},
       '<div><span slot="footer">Nested card footer</span></div>'
     );
-    await settle(element);
 
     expect(shadow(element, '.cp-pane__footer')).toBeNull();
   });
 
   it('nests the default footer layout inside footer-content and actions', async () => {
     const element = await createPane({}, '<span slot="feedback">Saved</span>');
-    await settle(element);
 
     const footerContent = shadow(element, 'slot[name="footer-content"]');
     expect(footerContent).not.toBeNull();

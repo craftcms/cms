@@ -65,7 +65,7 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     /**
      * @inheritdoc
      */
-    public function __set($name, $value)
+    public function __set($name, $value): void
     {
         $this->ensureConfigKeyIsSafe($name);
 
@@ -90,9 +90,15 @@ class Query extends \yii\db\Query implements ArrayAccess, IteratorAggregate
     public function offsetExists(mixed $offset): bool
     {
         if (is_numeric($offset)) {
+            $n = (int)$offset;
             $offset = $this->offset;
             $limit = $this->limit;
-            $this->offset = $offset;
+
+            if ($n < 0 || (is_numeric($limit) && $limit >= 0 && $n >= $limit)) {
+                return false;
+            }
+
+            $this->offset = ($offset ?: 0) + $n;
             $this->limit = 1;
             $exists = $this->exists();
             $this->offset = $offset;

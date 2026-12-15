@@ -117,7 +117,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
     {
         $this->_contentBlockManager ??= new NestedElementManager(
             ContentBlockElement::class,
-            fn (ElementInterface $owner) => $this->createContentBlockQuery($owner),
+            fn (ElementInterface $owner): ContentBlockQuery => $this->createContentBlockQuery($owner),
             [
                 'field' => $this,
                 'criteria' => [
@@ -529,7 +529,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         if (isset($element->elementQueryResult) && count($element->elementQueryResult) > 1) {
             /** @var ElementInterface[] $sameSiteElements */
             $sameSiteElements = Collection::make($element->elementQueryResult)
-                ->filter(fn (ElementInterface $e) => $e->siteId === $element->siteId)
+                ->filter(fn (ElementInterface $e): bool => $e->siteId === $element->siteId)
                 ->all();
 
             if (count($sameSiteElements) > 1) {
@@ -598,17 +598,18 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                 ->owner($owner)
                 ->excludeEagerLoadCriteria(['ownerId', 'primaryOwnerId']);
 
-            $query->beforeQuery(function (ContentBlockQuery $query) use ($owner) {
+            // If the owner is a revision, allow revision elements to be returned as well. (Set before the query is
+            // prepared, as its revision and trashed conditions are in place by the time beforeQuery() callbacks run.)
+            if ($owner->getIsRevision()) {
+                $query
+                    ->revisions(null)
+                    ->trashed(null);
+            }
+
+            $query->beforeQuery(function (ContentBlockQuery $query): void {
                 // Clear out id=false if this query was populated previously
                 if ($query->id === false) {
                     $query->id = null;
-                }
-
-                // If the owner is a revision, allow revision elements to be returned as well
-                if ($owner->getIsRevision()) {
-                    $query
-                        ->revisions(null)
-                        ->trashed(null);
                 }
             });
 

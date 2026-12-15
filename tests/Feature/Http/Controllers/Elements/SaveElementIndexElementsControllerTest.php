@@ -166,6 +166,49 @@ it('aggregates validation errors when saving inline-edited elements', function (
         ->assertJsonPath("errors.$secondEntry->id.requiredField.0", fn (string $message) => $message !== '');
 });
 
+it('keys validation errors for drafts to their own rows', function () {
+    $entry = EntryModel::factory()->createElement();
+    $firstDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'First draft');
+    $secondDraft = app(Drafts::class)->createDraft($entry, auth()->id(), 'Second draft');
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$firstDraft->id" => ['title' => str_repeat('a', 256)],
+            "element-$secondDraft->id" => ['title' => str_repeat('b', 256)],
+        ],
+    ])->assertOk()
+        ->assertJsonMissingPath("errors.$entry->id")
+        ->assertJsonPath("errors.$firstDraft->id.title.0", fn (string $message) => $message !== '')
+        ->assertJsonPath("errors.$secondDraft->id.title.0", fn (string $message) => $message !== '');
+});
+
+it('returns save-time validation errors and rolls back the batch', function () {
+    $entry = EntryModel::factory()->createElement(['slug' => 'entry-before']);
+    $canonical = EntryModel::factory()->createElement();
+    $draft = app(Drafts::class)->createDraft($canonical, auth()->id(), 'Draft');
+    DB::table(Table::ENTRIES)->where('id', $draft->id)->update([
+        'postDate' => '2026-01-01 00:00:00',
+        'expiryDate' => '2025-01-01 00:00:00',
+    ]);
+    // Entries save newest first, so the valid entry is saved before the draft fails
+    DB::table(Table::ENTRIES)->where('id', $entry->id)->update(['postDate' => '2026-06-01 00:00:00']);
+
+    ($this->postSaveElements)([
+        'siteId' => $entry->siteId,
+        'namespace' => 'elementindex-test',
+        'elementindex-test' => [
+            "element-$entry->id" => ['slug' => 'entry-after'],
+            "element-$draft->id" => ['slug' => 'draft-after'],
+        ],
+    ])->assertOk()
+        ->assertJsonMissingPath("errors.$entry->id")
+        ->assertJsonPath("errors.$draft->id.postDate.0", fn (string $message) => $message !== '');
+
+    expect(Entry::find()->id($entry->id)->status(null)->one()?->slug)->toBe('entry-before');
+});
+
 it('saves inline-edited elements in a batch', function () {
     $firstEntry = EntryModel::factory()->createElement([
         'title' => 'First Before Save',

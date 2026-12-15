@@ -29,7 +29,7 @@ class ElementType implements GeneratorInterface, SingleGeneratorInterface
     {
         $typeName = 'Element';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn () => new Element([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): Element => new Element([
             'name' => $typeName,
             'fields' => function () use ($typeName) {
                 $elementFields = ElementInterface::getFieldDefinitions();

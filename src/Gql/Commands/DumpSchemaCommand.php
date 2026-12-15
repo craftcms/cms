@@ -49,7 +49,7 @@ class DumpSchemaCommand extends Command
 
         $this->components->task(
             "Dumping GraphQL schema to $filename",
-            fn () => file_put_contents($filename, $schemaDump),
+            fn (): int|false => file_put_contents($filename, $schemaDump),
         );
 
         return self::SUCCESS;

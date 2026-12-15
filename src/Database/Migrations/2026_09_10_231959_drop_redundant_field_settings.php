@@ -85,7 +85,7 @@ return new class extends Migration
      */
     private function findFields(ProjectConfig $projectConfig, string $type): array
     {
-        $fields = $projectConfig->find(fn (array $config) => isset($config['type']) && $config['type'] === $type);
+        $fields = $projectConfig->find(fn (array $config): bool => isset($config['type']) && $config['type'] === $type);
 
         foreach ($fields as &$config) {
             if (isset($config['settings'])) {

@@ -69,7 +69,7 @@ class AsciiFilenamesCommand extends Command
         $this->components->info("$total assets found with non-ASCII filenames:");
 
         $this->components->bulletList($assets->map(
-            fn (Asset $asset) => $asset->getFilename(),
+            fn (Asset $asset): string => $asset->getFilename(),
         )->all());
 
         if (! confirm('Ready to rename these filenames as ASCII?')) {
@@ -86,7 +86,7 @@ class AsciiFilenamesCommand extends Command
 
             $this->components->task(
                 "Renaming {$asset->getFilename()} to $asset->newFilename",
-                function () use ($elements, &$failCount, &$successCount, $asset) {
+                function () use ($elements, &$failCount, &$successCount, $asset): void {
                     try {
                         if (! $elements->saveElement($asset)) {
                             throw new InvalidElementException($asset, implode(', ', $asset->getFirstErrors()));

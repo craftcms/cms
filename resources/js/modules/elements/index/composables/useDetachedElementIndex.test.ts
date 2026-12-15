@@ -1,4 +1,6 @@
 import {effectScope, nextTick} from 'vue';
+import {onBroadcast} from '@/common/craft/broadcast';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {afterEach, expect, it, vi} from 'vite-plus/test';
 import type {ContentIndexData} from './useContentIndexData';
 import {indexData} from '../fixtures/indexData';
@@ -314,6 +316,7 @@ it('selects every result, counting pages not loaded, less those deselected', asy
 });
 
 it('reloads rows saved in another tab in place, once inline editing ends', async () => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
   vi.stubGlobal('Craft', {systemUid: 'test'});
   const response = deferred<ContentIndexData>();
   const fetch = vi.fn().mockReturnValueOnce(response.promise);
@@ -328,18 +331,25 @@ it('reloads rows saved in another tab in place, once inline editing ends', async
   const otherTab = new BroadcastChannel('CraftCMS:');
   index.view.inlineEditing!.active.value = true;
 
+  const received = new Promise<void>((resolve) => {
+    const stop = onBroadcast('saveElement', () => {
+      stop();
+      resolve();
+    });
+  });
   otherTab.postMessage({event: 'saveElement', id: 1});
-  await new Promise((resolve) => setTimeout(resolve, 150));
+  await received;
+  await vi.runOnlyPendingTimersAsync();
   expect(fetch).not.toHaveBeenCalled();
 
   index.view.inlineEditing!.active.value = false;
-  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  await nextTick();
+  expect(fetch).toHaveBeenCalledTimes(1);
   // Without the loading state, the rows aren't swapped for placeholders.
   expect(index.view.loading.value).toBe(false);
   response.resolve(indexData(2));
-  await vi.waitFor(() =>
-    expect(index.view.elementIndex.data.map(({id}) => id)).toEqual([2])
-  );
+  await flushPromises();
+  expect(index.view.elementIndex.data.map(({id}) => id)).toEqual([2]);
   otherTab.close();
 });
 

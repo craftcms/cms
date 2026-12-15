@@ -10,6 +10,9 @@ use Override;
 /**
  * @method static array validate(\CraftCms\Cms\Condition\Contracts\ConditionInterface $condition)
  * @method static \CraftCms\Cms\Condition\Contracts\ConditionInterface createCondition(array|string $config)
+ * @method static array configForRequest(\CraftCms\Cms\Condition\Contracts\ConditionInterface $condition)
+ * @method static \CraftCms\Cms\Condition\Contracts\ConditionInterface createConditionFromRequest(array|string $config)
+ * @method static void requireNoElementIdTemplates(\CraftCms\Cms\Condition\Contracts\ConditionInterface $condition)
  * @method static \CraftCms\Cms\Condition\Contracts\ConditionRuleInterface createConditionRule(array|string $config)
  *
  * @see \CraftCms\Cms\Condition\Conditions

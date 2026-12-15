@@ -9,6 +9,7 @@ use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Exceptions\UnsupportedSiteException;
+use CraftCms\Cms\Element\Jobs\UpdateElementSlugsAndUris;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Events\EntryMovedToSection;
@@ -16,6 +17,7 @@ use CraftCms\Cms\Entry\Events\EntryMovingToSection;
 use CraftCms\Cms\Section\Data\Section;
 use CraftCms\Cms\Section\Enums\DefaultPlacement;
 use CraftCms\Cms\Section\Enums\SectionType;
+use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\BulkOps;
@@ -123,7 +125,7 @@ class Entries
                 ->all();
 
             /** @var array<string,Entry> $fetchedEntries */
-            $fetchedEntries = Arr::keyBy($fetchedEntries, fn (Entry $entry) => $entry->getSection()->handle);
+            $fetchedEntries = Arr::keyBy($fetchedEntries, fn (Entry $entry): ?string => $entry->getSection()->handle);
 
             foreach ($fetchSectionHandles as $handle) {
                 if (isset($fetchedEntries[$handle])) {
@@ -209,7 +211,7 @@ class Entries
             $entry,
             $section,
             $oldSection,
-        ) {
+        ): void {
             DB::beginTransaction();
             try {
                 // Start with $entry’s site
@@ -237,16 +239,52 @@ class Entries
                 ) {
                     // if we're moving it from a Structure section, remove it from the structure
                     if ($oldSection->type === SectionType::Structure) {
+                        // Find the entry’s children in each site, which may differ with custom propagation
+                        $structuredEntry = Entry::find()
+                            ->id($entry->id)
+                            ->siteId($entry->siteId)
+                            ->structureId($oldSection->structureId)
+                            ->status(null)
+                            ->one();
+                        $childIdsBySite = [];
+
+                        if ($structuredEntry) {
+                            foreach ($oldSection->getSiteIds() as $siteId) {
+                                $childIds = Entry::find()
+                                    ->structureId($oldSection->structureId)
+                                    ->descendantOf($structuredEntry)
+                                    ->descendantDist(1)
+                                    ->siteId($siteId)
+                                    ->status(null)
+                                    ->ids();
+
+                                if (! empty($childIds)) {
+                                    $childIdsBySite[$siteId] = $childIds;
+                                }
+                            }
+                        }
+
                         Structures::remove($oldSection->structureId, $entry);
 
+                        // The children move up a level, so their URIs may no longer reference the entry.
+                        // Each site gets its own job, so descendants are updated wherever their parent’s URI changes.
+                        foreach ($childIdsBySite as $siteId => $childIds) {
+                            dispatch(new UpdateElementSlugsAndUris(
+                                elementType: Entry::class,
+                                elementId: $childIds,
+                                siteId: $siteId,
+                                updateOtherSites: false,
+                            ))->afterCommit();
+                        }
+
                         // remove drafts and revisions from the structure, too
-                        $draftsQuery->cursor()->each(function (Entry $draft) use ($oldSection) {
+                        $draftsQuery->cursor()->each(function (Entry $draft) use ($oldSection): void {
                             if ($draft->lft) {
                                 Structures::remove($oldSection->structureId, $draft);
                             }
                         });
 
-                        $revisionsQuery->cursor()->each(function (Entry $revision) use ($oldSection) {
+                        $revisionsQuery->cursor()->each(function (Entry $revision) use ($oldSection): void {
                             if ($revision->lft) {
                                 Structures::remove($oldSection->structureId, $revision);
                             }
@@ -260,6 +298,24 @@ class Entries
                         } else {
                             Structures::appendToRoot($section->structureId, $entry, Mode::Insert);
                         }
+                    }
+                }
+
+                // Give the entry’s other sites the new section’s URI formats, without propagating its content
+                $localizedEntries = Entry::find()
+                    ->id($entry->id)
+                    ->siteId(['not', $entry->siteId])
+                    ->drafts($entry->getIsDraft())
+                    ->provisionalDrafts($entry->isProvisionalDraft)
+                    ->status(null)
+                    ->archived($entry->archived)
+                    ->all();
+
+                foreach ($localizedEntries as $localized) {
+                    try {
+                        $this->elements->updateElementSlugAndUri($localized, false, false);
+                    } catch (OperationAbortedException) {
+                        // Keep the site’s current URI, as propagation does
                     }
                 }
 
@@ -309,10 +365,10 @@ class Entries
 
         $count = DB::table(Table::ENTRIES_AUTHORS)
             ->whereIn('authorId', $oldUserIds)
-            ->whereNotIn('entryId', function (Builder $query) use ($newUserId) {
+            ->whereNotIn('entryId', function (Builder $query) use ($newUserId): void {
                 // Wrap the subquery in an extra derived table so MySQL doesn't
                 // treat it as selecting from the table being updated.
-                $query->fromSub(function (Builder $query) use ($newUserId) {
+                $query->fromSub(function (Builder $query) use ($newUserId): void {
                     $query->select('entryId')
                         ->from(Table::ENTRIES_AUTHORS, 'ea2')
                         ->where('authorId', $newUserId);

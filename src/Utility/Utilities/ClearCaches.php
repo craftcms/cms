@@ -133,7 +133,7 @@ class ClearCaches extends Utility
             $options = app()->call(self::$optionTransformer, ['options' => $options]);
         }
 
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $options;
     }
@@ -235,7 +235,7 @@ class ClearCaches extends Utility
                 'key' => 'asset',
                 'label' => t('Asset caches'),
                 'info' => t('Local copies of remote images, generated thumbnails'),
-                'action' => function () use ($pathService) {
+                'action' => function () use ($pathService): void {
                     $dirs = [
                         $pathService->assetSources(create: false),
                         $pathService->assetsIcons(create: false),
@@ -282,14 +282,14 @@ class ClearCaches extends Utility
                 'key' => 'transform-indexes',
                 'label' => t('Asset transform index'),
                 'info' => t('Record of generated image transforms'),
-                'action' => function () {
+                'action' => function (): void {
                     DB::table(Table::IMAGETRANSFORMINDEX)->truncate();
                 },
             ],
             [
                 'key' => 'asset-indexing-data',
                 'label' => t('Asset indexing data'),
-                'action' => function () {
+                'action' => function (): void {
                     DB::table(Table::ASSETINDEXDATA)->truncate();
                 },
             ],
@@ -299,7 +299,7 @@ class ClearCaches extends Utility
                 'info' => t('Contents of {path}', [
                     'path' => sprintf('`%s/`', Cms::config()->ideHelperPath),
                 ]),
-                'action' => function () {
+                'action' => function (): void {
                     $configPath = Cms::config()->ideHelperPath;
                     $path = Path::isAbsolute($configPath) ? $configPath : base_path($configPath);
                     if (File::isDirectory($path)) {
@@ -335,7 +335,7 @@ class ClearCaches extends Utility
         }
 
         $options = collect($options)
-            ->map(fn (string $label, string $tag) => compact('tag', 'label'))
+            ->map(fn (string $label, string $tag): array => compact('tag', 'label'))
             ->values()
             ->all();
 
@@ -343,7 +343,7 @@ class ClearCaches extends Utility
             $options = app()->call(self::$tagTransformer, ['options' => $options]);
         }
 
-        usort($options, fn (array $a, array $b) => $a['label'] <=> $b['label']);
+        usort($options, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $options;
     }

@@ -40,7 +40,7 @@ trait QueriesRelatedElements
 
     protected function initQueriesRelatedElements(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             static::applyRelatedTo($elementQuery, $elementQuery->relatedTo, $elementQuery);
             static::applyNotRelatedTo($elementQuery, $elementQuery->notRelatedTo, $elementQuery);
         });
@@ -57,7 +57,7 @@ trait QueriesRelatedElements
             fields: $elementQuery->customFields
                 ? Arr::keyBy(
                     $elementQuery->customFields,
-                    fn (FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                    fn (FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
                 )
                 : []
         )->apply(
@@ -80,12 +80,12 @@ trait QueriesRelatedElements
             return;
         }
 
-        $query->whereNot(function (Builder $q) use ($elementQuery, $value) {
+        $query->whereNot(function (Builder $q) use ($elementQuery, $value): void {
             new ElementRelationParamFilter(
                 fields: $elementQuery->customFields
                     ? Arr::keyBy(
                         $elementQuery->customFields,
-                        fn (FieldInterface $field) => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
+                        fn (FieldInterface $field): ?string => $field->layoutElement?->getOriginalHandle() ?? $field->handle,
                     )
                     : []
             )->apply(

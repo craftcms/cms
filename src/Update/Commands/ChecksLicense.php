@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Update\Commands;
 
 use CraftCms\Cms\License\License;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Env;
 
 use function Laravel\Prompts\spin;
 use function Laravel\Prompts\text;
@@ -17,6 +18,11 @@ trait ChecksLicense
 {
     protected function checkLicense(): ?int
     {
+        // Craft Cloud projects don't need a license key
+        if (Env::get('CRAFT_CLOUD_PROJECT_ID')) {
+            return null;
+        }
+
         $license = app(License::class);
 
         if ($license->key()) {

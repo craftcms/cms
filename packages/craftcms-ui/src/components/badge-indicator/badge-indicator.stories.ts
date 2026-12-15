@@ -1,30 +1,29 @@
 import type {Meta, StoryObj} from '@storybook/web-components-vite';
 
 import {html} from 'lit';
-import {getStorybookHelpers} from '@wc-toolkit/storybook-helpers';
 
 import './badge-indicator.js';
 import type CraftBadgeIndicator from './badge-indicator.js';
 
 /**
- * `args` and `argTypes` are derived from the custom elements manifest, so the
- * controls and the API tables follow the component's JSDoc. Adding a property
- * to `badge-indicator.ts` surfaces it here without touching this file.
+ * Storybook derives the controls and the API tables from the custom elements
+ * manifest, so they follow the component's JSDoc. Adding a property to
+ * `badge-indicator.ts` surfaces it here without touching this file.
+ *
+ * The args are keyed by attribute name, as the controls are.
  */
-const {args, argTypes, template} = getStorybookHelpers<CraftBadgeIndicator>(
-  'craft-badge-indicator'
-);
-
-type BadgeIndicatorArgs = CraftBadgeIndicator & typeof args;
+type BadgeIndicatorArgs = Partial<CraftBadgeIndicator> & {
+  'alt-text'?: string | null;
+  'badge-count'?: number;
+  'badge-count-suffix'?: string;
+};
 
 const meta = {
   title: 'Components/Badge Indicator',
   component: 'craft-badge-indicator',
-  args: {...args, variant: 'primary', 'alt-text': 'Has notifications'},
-  argTypes,
-  // Render from args alone so every control drives the story. Stories below
-  // vary the args, not the template.
-  render: (args) => template(args),
+  // The default render binds every arg, so every control drives the story.
+  // Stories below vary the args, not the render.
+  args: {variant: 'primary', 'alt-text': 'Has notifications'},
 } satisfies Meta<BadgeIndicatorArgs>;
 
 export default meta;

@@ -291,3 +291,23 @@ it('rejects a concurrent save of the same existing element', function () {
 
     expect(Entry::find()->id($entry->id)->status(null)->one()->title)->toBe('Canonical title');
 });
+
+it('saves a draft while another process holds the canonical element’s lock', function () {
+    $entry = EntryModel::factory()
+        ->forSection($this->section)
+        ->forEntryType($this->entryType)
+        ->createElement(['title' => 'Canonical title']);
+    $draft = app(Drafts::class)->createDraft($entry, $this->actor->id, provisional: true);
+    $draft->title = 'Draft title';
+    $lock = Cache::lock("element:{$entry->id}", 15, 'other-process');
+    expect($lock->get())->toBeTrue();
+
+    try {
+        $result = app(UserInitiatedElementSave::class)->save($draft, $this->actor);
+    } finally {
+        $lock->release();
+    }
+
+    expect($result->successful)->toBeTrue()
+        ->and(Entry::find()->drafts()->provisionalDrafts()->id($draft->id)->status(null)->one()->title)->toBe('Draft title');
+});
