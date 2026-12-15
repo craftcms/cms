@@ -62,7 +62,7 @@ class FsListing extends Model
             $this->{$property} = $value;
         }
 
-        parent::__construct([]);
+        parent::__construct();
     }
 
     public function getType(): string

@@ -268,10 +268,6 @@ class Cp
         $style = [];
         switch ($tagInfo['type']) {
             case 'h2':
-                $style = array_merge($style, [
-                    'display' => 'block',
-                ]);
-                break;
             case 'ul':
             case 'p':
                 $style = array_merge($style, [
