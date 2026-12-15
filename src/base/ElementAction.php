@@ -39,9 +39,6 @@ abstract class ElementAction extends ConfigurableComponent implements ElementAct
      */
     protected string $elementType;
 
-    /**
-     * @var string|null
-     */
     private ?string $_message = null;
 
     /**

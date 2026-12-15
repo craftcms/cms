@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\db\mysql;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\db\mysql\Schema;
 use craft\test\TestCase;
@@ -19,11 +20,7 @@ use craft\test\TestCase;
  */
 class SchemaTest extends TestCase
 {
-    /**
-     * @dataProvider sslDirectivesFromPrintDefaultsDataProvider
-     * @param string $expected
-     * @param string $output
-     */
+    #[DataProvider('sslDirectivesFromPrintDefaultsDataProvider')]
     public function testSslDirectivesFromPrintDefaults(string $expected, string $output): void
     {
         $schema = Craft::$app->getDb()->getSchema();

@@ -156,8 +156,6 @@ class Element extends InterfaceType implements SingularTypeInterface
 
     /**
      * List the draft field definitions.
-     *
-     * @return array
      */
     public static function getDraftFieldDefinitions(): array
     {

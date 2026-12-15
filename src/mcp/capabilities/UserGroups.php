@@ -24,7 +24,7 @@ use Mcp\Server\RequestContext;
  */
 class UserGroups
 {
-    public function __construct(private UserGroupService $userGroups)
+    public function __construct(private readonly UserGroupService $userGroups)
     {
     }
 

@@ -314,6 +314,12 @@ import './updates.scss';
       init: function (update, releaseInfo) {
         this.update = update;
         this.releaseInfo = releaseInfo;
+        // A release that patches a critical advisory is critical, too
+        this.critical =
+          !!releaseInfo.critical ||
+          (releaseInfo.securityAdvisories || []).some(
+            (advisory) => advisory.severity === 'critical'
+          );
         this.notesId = 'notes-' + Math.floor(Math.random() * 1000000);
         this.triggerId = `${this.notesId}-trigger`;
 
@@ -331,7 +337,7 @@ import './updates.scss';
           this.update.$releaseContainer
         );
 
-        if (this.releaseInfo.critical) {
+        if (this.critical) {
           this.$container.addClass('release--critical');
         }
       },
@@ -362,17 +368,17 @@ import './updates.scss';
         const accordionTitle = $('<span/>', {
           text: this.releaseInfo.version,
         }).appendTo($headingContents);
-        if (this.releaseInfo.critical) {
-          $('<strong/>', {
-            class: 'release-badge',
-            text: Craft.t('app', 'Critical'),
-          }).appendTo($headingContents);
-        }
         if (this.releaseInfo.date) {
           $('<span/>', {
             class: 'release-date',
             text: Craft.formatDate(this.releaseInfo.date),
           }).appendTo($headingContents);
+        }
+
+        // Keep the badge out of the accordion trigger, since it may be a button itself
+        const $badge = Craft.ui.createReleaseBadge(this.releaseInfo);
+        if ($badge) {
+          $badge.appendTo($headingContainer);
         }
       },
 
@@ -393,7 +399,7 @@ import './updates.scss';
           );
 
         // Auto-expand if this is a critical release, or there are any tips/warnings in the release notes
-        if (this.releaseInfo.critical || $notes.find('blockquote').length) {
+        if (this.critical || $notes.find('blockquote').length) {
           if (!this.$accordionTrigger) return;
 
           this.$accordionTrigger

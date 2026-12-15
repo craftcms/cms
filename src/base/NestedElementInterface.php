@@ -26,7 +26,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the primary owner element’s ID, if the element has one.
      *
-     * @return int|null
      * @throws InvalidConfigException if the element is misconfigured
      * @phpstan-impure
      */
@@ -35,15 +34,12 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the primary owner element’s ID, if the element has one.
-     *
-     * @param int|null $id
      */
     public function setPrimaryOwnerId(?int $id): void;
 
     /**
      * Returns the primary owner element, if the element has one.
      *
-     * @return ElementInterface|null
      * @throws InvalidConfigException if the element is misconfigured
      */
     #[AllowedInSandbox]
@@ -51,15 +47,12 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the primary owner element, if the element has one.
-     *
-     * @param ElementInterface|null $owner
      */
     public function setPrimaryOwner(?ElementInterface $owner): void;
 
     /**
      * Returns the owner element’s ID, if the element has one.
      *
-     * @return int|null
      * @throws InvalidConfigException if the element is misconfigured
      * @phpstan-impure
      */
@@ -68,15 +61,12 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the owner element’s ID, if the element has one.
-     *
-     * @param int|null $id
      */
     public function setOwnerId(?int $id): void;
 
     /**
      * Returns the owner element, if the element has one.
      *
-     * @return ElementInterface|null
      * @throws InvalidConfigException if the element is misconfigured
      */
     #[AllowedInSandbox]
@@ -84,15 +74,12 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Sets the owner element, if the element has one.
-     *
-     * @param ElementInterface|null $owner
      */
     public function setOwner(?ElementInterface $owner): void;
 
     /**
      * Returns each of the element’s owners
      *
-     * @param array $criteria
      * @return ElementInterface[]
      * @throws InvalidConfigException if the element is misconfigured
      * @since 5.8.17
@@ -103,7 +90,6 @@ interface NestedElementInterface extends ElementInterface
     /**
      * Returns the field that contains the element.
      *
-     * @return ElementContainerFieldInterface|null
      * @throws InvalidConfigException if the element is misconfigured
      */
     #[AllowedInSandbox]
@@ -111,23 +97,17 @@ interface NestedElementInterface extends ElementInterface
 
     /**
      * Returns the element’s sort order, if it has one.
-     *
-     * @return int|null
      */
     #[AllowedInSandbox]
     public function getSortOrder(): ?int;
 
     /**
      * Sets the element’s sort order.
-     *
-     * @param int|null $sortOrder
      */
     public function setSortOrder(?int $sortOrder): void;
 
     /**
      * Sets whether the element’s ownership should be saved when the element is saved.
-     *
-     * @param bool $saveOwnership
      */
     public function setSaveOwnership(bool $saveOwnership): void;
 }

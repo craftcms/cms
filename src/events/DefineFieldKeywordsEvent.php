@@ -28,8 +28,5 @@ class DefineFieldKeywordsEvent extends Event
      */
     public ElementInterface $element;
 
-    /**
-     * @var string $keywords
-     */
     public string $keywords = '';
 }

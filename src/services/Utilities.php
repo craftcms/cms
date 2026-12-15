@@ -61,8 +61,7 @@ class Utilities extends Component
     /**
      * Returns all available utility type classes.
      *
-     * @return string[]
-     * @phpstan-return class-string<UtilityInterface>[]
+     * @return class-string<UtilityInterface>[]
      */
     public function getAllUtilityTypes(): array
     {
@@ -106,7 +105,7 @@ class Utilities extends Component
 
         $disabledUtilities = array_flip($generalConfig->disabledUtilities);
 
-        return array_values(array_filter($utilityTypes, fn(string $class) =>
+        return array_values(array_filter($utilityTypes, fn(string $class): bool =>
             /** @var class-string<UtilityInterface> $class */
             !isset($disabledUtilities[$class::id()]) && $class::isSelectable()));
     }
@@ -114,8 +113,7 @@ class Utilities extends Component
     /**
      * Returns all utility type classes that the user has permission to use.
      *
-     * @return string[]
-     * @phpstan-return class-string<UtilityInterface>[]
+     * @return class-string<UtilityInterface>[]
      */
     public function getAuthorizedUtilityTypes(): array
     {
@@ -134,7 +132,6 @@ class Utilities extends Component
      * Returns whether the current user is authorized to use a given utility.
      *
      * @param class-string<UtilityInterface> $class The utility class
-     * @return bool
      */
     public function checkAuthorization(string $class): bool
     {
@@ -150,17 +147,12 @@ class Utilities extends Component
         }
 
         // Make sure the utility isn't disabled
-        if (in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities)) {
-            return false;
-        }
-
-        return true;
+        return !in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities);
     }
 
     /**
      * Returns a utility class by its ID
      *
-     * @param string $id
      * @return class-string<UtilityInterface>|null
      */
     public function getUtilityTypeById(string $id): ?string

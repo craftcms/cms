@@ -55,7 +55,7 @@ class AssetManager extends \yii\web\AssetManager
      */
     public function getPublishedUrl($path, bool $publish = false, ?string $filePath = null): string|false
     {
-        if ($publish === true && !App::isEphemeral()) {
+        if ($publish && !App::isEphemeral()) {
             [, $url] = $this->publish($path);
         } else {
             $url = parent::getPublishedUrl($path);
@@ -87,7 +87,7 @@ class AssetManager extends \yii\web\AssetManager
 
         if ($this->cacheSourcePaths) {
             // Store the hash for later
-            Craft::$app->onAfterRequest(function() use ($hash, $alias) {
+            Craft::$app->onAfterRequest(function() use ($hash, $alias): void {
                 try {
                     Db::upsert(Table::RESOURCEPATHS, [
                         'hash' => $hash,
@@ -122,8 +122,6 @@ class AssetManager extends \yii\web\AssetManager
     /**
      * Get the cache key for a given asset hash
      *
-     * @param string $hash
-     * @return string
      */
     public function getCacheKeyForPathHash(string $hash): string
     {

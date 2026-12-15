@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\services;
 
+use Codeception\Attribute\DataProvider;
 use Codeception\Test\Unit;
 use Craft;
 use craft\db\Query;
@@ -33,9 +34,6 @@ use crafttests\fixtures\UserFixture;
  */
 class SearchTest extends TestCase
 {
-    /**
-     * @var Search
-     */
     protected Search $search;
 
     public function _fixtures(): array
@@ -47,17 +45,12 @@ class SearchTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider searchElementsDataProvider
-     * @param array $usernameOrEmailsForResult
-     * @param array $usernameOrEmailsForQuery
-     * @param string|array $searchQuery
-     */
+    #[DataProvider('searchElementsDataProvider')]
     public function testSearchElements(array $usernameOrEmailsForResult, array $usernameOrEmailsForQuery, string|array $searchQuery): void
     {
         // Repackage the dataProvider data into something that can be used by the filter function
         $result = $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForResult);
-        $elementIds = array_map(fn(string $key) => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
+        $elementIds = array_map(fn(string $key): string => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
         $elementQuery = User::find()
             ->id($elementIds ?: null)
             ->search($searchQuery);
@@ -103,8 +96,8 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(2);
 
         $inserts = array_filter(
-            $this->_recordStatements(fn() => $this->search->indexElementAttributes($user)),
-            fn(string $sql) => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            $this->_recordStatements(fn(): bool => $this->search->indexElementAttributes($user)),
+            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
         self::assertCount(1, $inserts);
 
@@ -126,7 +119,7 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(3);
         $firedFor = [];
 
-        $handler = function(IndexKeywordsEvent $event) use (&$firedFor) {
+        $handler = function(IndexKeywordsEvent $event) use (&$firedFor): void {
             $firedFor[] = $event->attribute;
             if ($event->attribute === 'lastname') {
                 $event->isValid = false;
@@ -157,7 +150,7 @@ class SearchTest extends TestCase
         $this->search->indexElementAttributes($user);
         self::assertNotEmpty($this->_searchIndexRows($user->id));
 
-        $handler = fn(IndexKeywordsEvent $event) => $event->isValid = false;
+        $handler = fn(IndexKeywordsEvent $event): false => $event->isValid = false;
         $this->search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $handler);
         try {
             $this->search->indexElementAttributes($user);
@@ -185,12 +178,12 @@ class SearchTest extends TestCase
             ];
         }
         if (Craft::$app->getDb()->getIsPgsql()) {
-            $rows = array_map(fn(array $row) => $row + ['keywords_vector' => $keywords], $rows);
+            $rows = array_map(fn(array $row): array => $row + ['keywords_vector' => $keywords], $rows);
         }
 
         $inserts = array_filter(
-            $this->_recordStatements(fn() => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
-            fn(string $sql) => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            $this->_recordStatements(fn(): mixed => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
+            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
 
         // 20 rows × ~60KB should be split into two statements, to stay under ~1MB each
@@ -204,8 +197,6 @@ class SearchTest extends TestCase
 
     /**
      * Provide an array with input user names
-     *
-     * @return array
      */
     public static function searchElementsDataProvider(): array
     {
@@ -234,6 +225,13 @@ class SearchTest extends TestCase
                 ['user1', 'user2', 'user3', 'user4'],
                 ['query' => 'username:*', 'subLeft' => true],
             ],
+
+            'exact attribute phrase' => [['user1'], ['user1', 'user2', 'user3', 'user4'], 'email::"user1 crafttest com"'],
+            'partial exact attribute phrase' => [[], ['user1', 'user2', 'user3', 'user4'], 'email::"user1"'],
+            'exact attribute wildcard' => [['user1', 'user2', 'user3', 'user4'], ['user1', 'user2', 'user3', 'user4'], 'email::*'],
+            'quoted exact attribute wildcard' => [['user1', 'user2', 'user3', 'user4'], ['user1', 'user2', 'user3', 'user4'], 'email::"*"'],
+            'quoted exact attribute prefix wildcard' => [['user1'], ['user1', 'user2', 'user3', 'user4'], 'email::"user1*"'],
+            'quoted exact attribute suffix wildcard' => [['user1', 'user2', 'user3'], ['user1', 'user2', 'user3', 'user4'], 'email::"*crafttest com"'],
         ];
     }
 
@@ -247,11 +245,6 @@ class SearchTest extends TestCase
         $this->search = Craft::$app->getSearch();
     }
 
-    /**
-     * @param mixed $attributeName
-     * @param iterable $searchIndex
-     * @return string
-     */
     private function _getSearchIndexValueByAttribute(mixed $attributeName, iterable $searchIndex): string
     {
         foreach (ArrayHelper::where($searchIndex, 'attribute', $attributeName) as $array) {
@@ -264,7 +257,6 @@ class SearchTest extends TestCase
     }
 
     /**
-     * @param array $usernameOrEmails
      * @return string[]
      */
     private function _usernameEmailArrayToScoreKeyList(array $usernameOrEmails): array

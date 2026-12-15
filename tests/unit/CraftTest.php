@@ -7,6 +7,7 @@
 
 namespace crafttests\unit;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\test\TestCase;
 use stdClass;
@@ -20,9 +21,7 @@ use yii\base\InvalidConfigException;
  */
 class CraftTest extends TestCase
 {
-    /**
-     * @dataProvider createObjectDualClassProvider
-     */
+    #[DataProvider('createObjectDualClassProvider')]
     public function testCreateObjectDualClass(array $config): void
     {
         $this->expectException(InvalidConfigException::class);

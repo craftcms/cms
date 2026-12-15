@@ -59,11 +59,9 @@ class Search
         }
 
         // Remove ignore-words?
-        if (!empty($ignore)) {
-            foreach ($ignore as $word) {
-                $word = preg_quote(static::normalizeKeywords($word, [], true, $language), '/');
-                $str = preg_replace("/\b$word\b/u", '', $str);
-            }
+        foreach ($ignore as $word) {
+            $word = preg_quote(static::normalizeKeywords($word, [], true, $language), '/');
+            $str = preg_replace("/\b$word\b/u", '', $str);
         }
 
         // Get rid of invisible Unicode special characters
@@ -76,8 +74,6 @@ class Search
 
     /**
      * Returns a regex pattern for elisions.
-     *
-     * @return string
      */
     private static function _getElisionsRegex(): string
     {
@@ -107,8 +103,6 @@ class Search
 
     /**
      * Returns the asciiPunctuation array.
-     *
-     * @return array
      */
     private static function _getPunctuation(): array
     {

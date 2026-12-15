@@ -110,7 +110,7 @@ class CraftSupport extends Widget
 
 EOD;
 
-        $view->registerJsWithVars(fn($id, $settings) => <<<JS
+        $view->registerJsWithVars(fn($id, $settings): string => <<<JS
 new Craft.CraftSupportWidget($id, $settings);
 JS, [
             $this->id,
@@ -129,8 +129,6 @@ JS, [
                 ],
             ],
         ]);
-
-        $iconsDir = Craft::getAlias('@appicons');
 
         // Only show the DB backup option if DB backups haven't been disabled
         $showBackupOption = (Craft::$app->getConfig()->getGeneral()->backupCommand !== false);

@@ -60,9 +60,7 @@ class TimeValidator extends Validator
     {
         parent::init();
 
-        if (!isset($this->message)) {
-            $this->message = Craft::t('app', '{attribute} must be a time.');
-        }
+        $this->message ??= Craft::t('app', '{attribute} must be a time.');
 
         if (isset($this->min) && !isset($this->tooEarly)) {
             $this->tooEarly = Craft::t('app', '{attribute} must be no earlier than {min}.');

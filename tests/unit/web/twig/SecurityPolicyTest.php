@@ -7,6 +7,7 @@
 
 namespace crafttests\unit\web\twig;
 
+use Codeception\Attribute\DataProvider;
 use Craft;
 use craft\base\Renderable;
 use craft\elements\Entry;
@@ -30,14 +31,9 @@ use UnitTester;
  */
 class SecurityPolicyTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
-    /**
-     * @dataProvider historicallyAllowedFunctionsDataProvider
-     */
+    #[DataProvider('historicallyAllowedFunctionsDataProvider')]
     public function testHistoricallyAllowedFunctionsAreRejected(string $function): void
     {
         $policy = new SecurityPolicy();
@@ -99,9 +95,7 @@ class SecurityPolicyTest extends TestCase
         ]);
     }
 
-    /**
-     * @dataProvider markupContentReplacementDataProvider
-     */
+    #[DataProvider('markupContentReplacementDataProvider')]
     public function testMarkupContentCantBeReplacedWithinSandbox(string $template): void
     {
         self::expectException(SecurityNotAllowedMethodError::class);
@@ -116,9 +110,7 @@ class SecurityPolicyTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider nonStringCoercingTestsDataProvider
-     */
+    #[DataProvider('nonStringCoercingTestsDataProvider')]
     public function testTestsThatDontConvertValuesToStringsAreAllowedWithinSandbox(string $template, string $expected): void
     {
         self::assertSame($expected, $this->renderSandboxedString($template, [
@@ -147,7 +139,7 @@ class SecurityPolicyTest extends TestCase
     private function stringable(string $value): Stringable
     {
         return new class($value) implements Stringable {
-            public function __construct(private string $value)
+            public function __construct(private readonly string $value)
             {
             }
 
@@ -175,7 +167,7 @@ class SecurityPolicyTest extends TestCase
     {
         return new class($name) implements Renderable {
             public function __construct(
-                private string $name,
+                private readonly string $name,
             ) {
             }
 
