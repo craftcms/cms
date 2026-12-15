@@ -1961,7 +1961,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
@@ -2101,7 +2101,7 @@ class StringHelper extends \yii\helpers\StringHelper
         }
 
         $smallWordsRx = implode('|', $smallWords);
-        $apostropheRx = '(?x: [\'’] [[:lower:]]* )?';
+        $apostropheRx = "(?x: ['’] [[:lower:]]* )?";
 
         $str = trim($str);
 
