@@ -100,6 +100,7 @@ class MonologTarget extends PsrTarget
 
     public function getLogger(): Logger
     {
+        /** @var Logger */
         return $this->logger ?? $this->_createDefaultLogger();
     }
 

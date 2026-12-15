@@ -12,6 +12,7 @@ use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
 use Rector\DeadCode\Rector\If_\RemoveDeadIfBlockRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullArgOnNullDefaultParamRector;
 use Rector\DeadCode\Rector\MethodCall\RemoveNullNamedArgOnNullDefaultParamRector;
+use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
 use Rector\DeadCode\Rector\Plus\RemoveDeadZeroAndOneOperationRector;
 use Rector\DeadCode\Rector\Return_\RemoveDeadConditionAboveReturnRector;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
@@ -89,6 +90,12 @@ return RectorConfig::configure()
         // keeps explicit null args
         RemoveNullArgOnNullDefaultParamRector::class,
         RemoveNullNamedArgOnNullDefaultParamRector::class,
+
+        // PHPStan needs the @var hint above the return
+        RemoveNonExistingVarAnnotationRector::class => [
+            __DIR__ . '/src/elements/db/ElementQuery.php',
+            __DIR__ . '/src/log/MonologTarget.php',
+        ],
 
         // PHPStan needs the @var hint inside the case
         ChangeSwitchToMatchRector::class => [

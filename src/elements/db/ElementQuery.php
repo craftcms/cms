@@ -2198,6 +2198,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     {
         $builder ??= Craft::$app->getDb()->getQueryBuilder();
 
+        /** @var Query */
         return $this->prepare($builder)->from['subquery'];
     }
 
