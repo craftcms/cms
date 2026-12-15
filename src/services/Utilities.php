@@ -147,11 +147,7 @@ class Utilities extends Component
         }
 
         // Make sure the utility isn't disabled
-        if (in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities)) {
-            return false;
-        }
-
-        return true;
+        return !in_array($utilityId, Craft::$app->getConfig()->getGeneral()->disabledUtilities);
     }
 
     /**

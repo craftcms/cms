@@ -157,11 +157,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
             return false;
         }
 
-        if ($this->forProjectConfig && !$rule::supportsProjectConfig()) {
-            return false;
-        }
-
-        return true;
+        return !$this->forProjectConfig || $rule::supportsProjectConfig();
     }
 
     /**

@@ -504,12 +504,9 @@ class ElementQueryConditionBuilder extends Component
                 $isSpecialField = (
                     $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
                     // Custom fields named like element attributes are only told apart within a fragment whose layout has them
-                    !($craftContentField && $fragmentEntity instanceof FieldLayoutProviderInterface) &&
+                    (!$craftContentField || !$fragmentEntity instanceof FieldLayoutProviderInterface) &&
                     // Generated fields named like element attributes resolve to their own values
-                    !(
-                        $fragmentEntity instanceof FieldLayoutProviderInterface &&
-                        ArrayHelper::contains($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle', $nodeName, true)
-                    )
+                    (!$fragmentEntity instanceof FieldLayoutProviderInterface || !ArrayHelper::contains($fragmentEntity->getFieldLayout()->getGeneratedFields(), 'handle', $nodeName, true))
                 );
                 $canBeAliased = !$isSpecialField || $this->_canSpecialFieldBeAliased($nodeName);
 

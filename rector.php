@@ -6,6 +6,7 @@ use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\FunctionLike\SimplifyUselessVariableRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
+use Rector\DeadCode\Rector\Class_\RemoveParentDelegatingClassMethodRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessParamTagRector;
@@ -34,6 +35,7 @@ use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTest
 use Rector\PHPUnit\PHPUnit100\Rector\Class_\StaticDataProviderClassMethodRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\AddParamArrayDocblockBasedOnCallableNativeFuncCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\BoolReturnTypeFromBooleanConstReturnsRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclarationDocblocks\Rector\ClassMethod\AddParamArrayDocblockFromDimFetchAccessRector;
 use Rector\TypeDeclarationDocblocks\Rector\Property\MergePhpstanDocTagIntoNativeRector;
@@ -90,6 +92,11 @@ return RectorConfig::configure()
         AssertEqualsToSameRector::class => [
             __DIR__ . '/tests/unit/services/GcTest.php',
             __DIR__ . '/tests/unit/web/UserTest.php',
+        ],
+
+        // the parent method has no return type
+        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class => [
+            __DIR__ . '/src/controllers/GraphqlController.php',
         ],
 
         // keeps explicit null args
@@ -149,12 +156,52 @@ return RectorConfig::configure()
             __DIR__ . '/src/test/console/CommandTest.php',
             __DIR__ . '/src/test/mockclasses/ToString.php',
         ],
+
+        // the overrides document the supported statuses
+        RemoveParentDelegatingClassMethodRector::class => [
+            __DIR__ . '/src/elements/db/EntryQuery.php',
+            __DIR__ . '/src/elements/db/UserQuery.php',
+        ],
+
+        // a return type on hasSettings() would break plugin classes that override it without one
+        BoolReturnTypeFromBooleanConstReturnsRector::class => [
+            __DIR__ . '/src/fieldlayoutelements/Heading.php',
+            __DIR__ . '/src/fieldlayoutelements/Markdown.php',
+            __DIR__ . '/src/fieldlayoutelements/Template.php',
+            __DIR__ . '/src/fieldlayoutelements/Tip.php',
+            __DIR__ . '/src/models/FieldLayoutTab.php',
+        ],
     ])
     // Rector caches in memory on CI by default. A file cache lets the CI workflow restore it between runs.
     ->withCache(cacheClass: FileCacheStorage::class)
     ->withPhpSets(php80: true)
+    ->withRules([
+        \Rector\CodeQuality\Rector\FuncCall\ArrayMergeOfNonArraysToSimpleArrayRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector::class,
+        \Rector\CodeQuality\Rector\Assign\CombinedAssignRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\CompactToVariablesRector::class,
+        \Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector::class,
+        \Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector::class,
+        \Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector::class,
+    ])
+    ->withConfiguredRule(\Rector\Renaming\Rector\FuncCall\RenameFunctionRector::class, [
+        'join' => 'implode',
+    ])
     ->withTypeCoverageLevel(6)
     ->withPreparedSets(deadCode: true, phpunitCodeQuality: true)
+    ->withRules([
+        \Rector\Instanceof_\Rector\Ternary\FlipNegatedTernaryInstanceofRector::class,
+        \Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector::class,
+        \Rector\CodeQuality\Rector\FuncCall\InlineIsAInstanceOfRector::class,
+        \Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector::class,
+        \Rector\CodeQuality\Rector\BooleanNot\NegatedAndsToPositiveOrsRector::class,
+        \Rector\CodeQuality\Rector\BooleanAnd\RemoveUselessIsObjectCheckRector::class,
+        \Rector\CodeQuality\Rector\BooleanAnd\RepeatedAndNotEqualToNotInArrayRector::class,
+        \Rector\CodeQuality\Rector\BooleanOr\RepeatedOrEqualToInArrayRector::class,
+        \Rector\CodeQuality\Rector\BooleanNot\SimplifyDeMorganBinaryRector::class,
+        \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class,
+        \Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector::class,
+    ])
     ->withRules([
         AddParamArrayDocblockBasedOnCallableNativeFuncCallRector::class,
         AddParamArrayDocblockFromDimFetchAccessRector::class,

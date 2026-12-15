@@ -822,7 +822,7 @@ class Assets
     public static function parseSrcsetSize(mixed $size): array
     {
         if (is_numeric($size)) {
-            $size = $size . 'w';
+            $size .= 'w';
         }
         if (!is_string($size)) {
             throw new InvalidArgumentException('Invalid srcset size');

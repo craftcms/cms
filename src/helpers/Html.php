@@ -364,7 +364,15 @@ class Html extends \yii\helpers\Html
             }
         }
 
-        return compact('type', 'attributes', 'children', 'start', 'htmlStart', 'htmlEnd', 'end');
+        return [
+            'type' => $type,
+            'attributes' => $attributes,
+            'children' => $children,
+            'start' => $start,
+            'htmlStart' => $htmlStart,
+            'htmlEnd' => $htmlEnd,
+            'end' => $end,
+        ];
     }
 
     /**

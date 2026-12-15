@@ -1227,7 +1227,7 @@ class Plugins extends Component
         $licenseKey = mb_strtoupper($licenseKey);
         $licenseKey = preg_replace('/[^A-Z0-9]/', '', $licenseKey);
 
-        if (strlen($licenseKey) != 24) {
+        if (strlen($licenseKey) !== 24) {
             // Invalid key
             throw new InvalidLicenseKeyException($licenseKey);
         }

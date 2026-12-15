@@ -574,7 +574,7 @@ class User extends Element implements IdentityInterface
         // Get the source element IDs
         $sourceElementIds = array_map(fn(ElementInterface $element): ?int => $element->id, $sourceElements);
 
-        if ($handle == 'addresses') {
+        if ($handle === 'addresses') {
             $map = (new Query())
                 ->select([
                     'source' => 'primaryOwnerId',
@@ -999,7 +999,7 @@ class User extends Element implements IdentityInterface
             $generalConfig->showFirstAndLastNameFields ? ['firstName', 'lastName'] : ['fullName'],
             'required',
             'on' => [self::SCENARIO_LIVE],
-            'when' => fn() => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
+            'when' => fn(): bool => $this->getFieldLayout()->getFirstVisibleElementByType(FullNameField::class, $this)->required ?? false,
         ];
 
         if (Craft::$app->getIsInstalled()) {

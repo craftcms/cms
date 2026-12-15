@@ -154,7 +154,7 @@ class FixFieldLayoutUidsController extends Controller
     private function fixFieldLayoutUids(int &$count): void
     {
         foreach ($this->topLevelUids as $fieldLayoutUid => $paths) {
-            if (count($paths) == 1) {
+            if (count($paths) === 1) {
                 unset($this->topLevelUids[$fieldLayoutUid]);
             }
         }

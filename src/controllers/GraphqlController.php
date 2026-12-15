@@ -554,12 +554,12 @@ class GraphqlController extends Controller
             ]);
         }
 
-        return $this->renderTemplate('graphql/tokens/_edit.twig', compact(
-            'token',
-            'title',
-            'accessToken',
-            'schemaOptions'
-        ));
+        return $this->renderTemplate('graphql/tokens/_edit.twig', [
+            'token' => $token,
+            'title' => $title,
+            'accessToken' => $accessToken,
+            'schemaOptions' => $schemaOptions,
+        ]);
     }
 
     /**
@@ -664,10 +664,7 @@ class GraphqlController extends Controller
             $title = trim($schema->name) ?: Craft::t('app', 'Create a new GraphQL Schema');
         }
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', ['schema' => $schema, 'title' => $title]);
     }
 
     /**
@@ -688,11 +685,11 @@ class GraphqlController extends Controller
         $token = $gqlService->getPublicToken();
         $title = Craft::t('app', 'Edit the public GraphQL schema');
 
-        return $this->renderTemplate('graphql/schemas/_edit.twig', compact(
-            'schema',
-            'token',
-            'title'
-        ));
+        return $this->renderTemplate('graphql/schemas/_edit.twig', [
+            'schema' => $schema,
+            'token' => $token,
+            'title' => $title,
+        ]);
     }
 
     /**

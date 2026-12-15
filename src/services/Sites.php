@@ -1000,7 +1000,7 @@ class Sites extends Component
         foreach ($sectionIds as $sectionId) {
             $sectionSiteSettings = Craft::$app->getEntries()->getSectionSiteSettings($sectionId);
 
-            if (count($sectionSiteSettings) == 1 && $sectionSiteSettings[0]->siteId == $site->id) {
+            if (count($sectionSiteSettings) === 1 && $sectionSiteSettings[0]->siteId == $site->id) {
                 $soloSectionIds[] = $sectionId;
             }
         }
