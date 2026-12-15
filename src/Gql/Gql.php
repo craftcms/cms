@@ -7,7 +7,7 @@ namespace CraftCms\Cms\Gql;
 use BadMethodCallException;
 use Closure;
 use CraftCms\Cms\Asset\Volumes;
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -346,13 +346,13 @@ class Gql
                 $isIntrospectionQuery = GqlHelper::isIntrospectionQuery($query);
                 $prebuildSchema = $isIntrospectionQuery || ! Cms::config()->gql->lazyTypes;
                 $schemaDef = $this->getSchemaDef($schema, $prebuildSchema);
-                $cacheContext = app(CacheContext::class);
-                $dependencies = $cacheContext->startCollecting(withNextStatusChange: $cacheKey !== null);
+                $dependencyCollector = app(CacheDependencyCollector::class);
+                $dependencies = $dependencyCollector->start(withNextStatusChange: $cacheKey !== null);
 
                 try {
                     // Field layout conditions can depend on the schema user's content.
                     if ($schema->user) {
-                        $cacheContext->addTags("element::{$schema->user->id}");
+                        $dependencyCollector->addTags("element::{$schema->user->id}");
                     }
 
                     $result = GraphQL::executeQuery(
@@ -370,10 +370,10 @@ class Gql
 
                     // Cache hits replay the GraphQL tag. Add it to enclosing collections on misses too.
                     if ($cacheKey) {
-                        $cacheContext->addTags(self::CACHE_TAG);
+                        $dependencyCollector->addTags(self::CACHE_TAG);
                     }
                 } finally {
-                    $cacheContext->stopCollecting($dependencies);
+                    $dependencyCollector->stop($dependencies);
                 }
 
                 $dep = $dependencies->getTagDependency();
@@ -414,12 +414,14 @@ class Gql
 
         if (
             ! isset($data['result'], $data['tags']) ||
+            ! array_key_exists('expiryTimestamp', $data) ||
+            ($data['expiryTimestamp'] !== null && ! is_int($data['expiryTimestamp'])) ||
             app(CacheInvalidator::class)->hasPending($data['tags'])
         ) {
             return null;
         }
 
-        app(CacheContext::class)->apply($data['tags'], $data['expiryDate'] ?? null);
+        app(CacheDependencyCollector::class)->apply($data['tags'], $data['expiryTimestamp']);
 
         return $data['result'];
     }
@@ -443,8 +445,7 @@ class Gql
         DependencyCache::put($cacheKey, [
             'result' => $result,
             'tags' => $dependency->tags,
-            // An ISO 8601 string, as `{% cache %}` stores it
-            'expiryDate' => $duration ? DateTimeHelper::toIso8601(now()->addSeconds($duration)) : null,
+            'expiryTimestamp' => $duration ? now()->getTimestamp() + $duration : null,
         ], $duration, $dependency);
     }
 

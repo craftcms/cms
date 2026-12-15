@@ -8,17 +8,17 @@ use Illuminate\Support\Facades\Facade;
 use Override;
 
 /**
- * @method static \CraftCms\Cms\Cache\CacheDependencies startCollecting(bool $withNextStatusChange = true)
- * @method static void stopCollecting(\CraftCms\Cms\Cache\CacheDependencies $dependencies)
+ * @method static \CraftCms\Cms\Cache\CacheDependencies start(bool $withNextStatusChange = true)
+ * @method static void stop(\CraftCms\Cms\Cache\CacheDependencies $dependencies)
  * @method static bool isCollecting()
  * @method static void addTags(string|string[] $tags)
  * @method static void addElement(\CraftCms\Cms\Element\Contracts\ElementInterface $element)
  * @method static void addExpiryDate(\DateTimeInterface $expiryDate)
  * @method static void noCache()
  *
- * @see \CraftCms\Cms\Cache\CacheContext
+ * @see \CraftCms\Cms\Cache\CacheDependencyCollector
  */
-class CacheContext extends Facade
+class CacheDependencyCollector extends Facade
 {
     #[Override]
     protected static $cached = false;
@@ -26,6 +26,6 @@ class CacheContext extends Facade
     #[Override]
     protected static function getFacadeAccessor(): string
     {
-        return \CraftCms\Cms\Cache\CacheContext::class;
+        return \CraftCms\Cms\Cache\CacheDependencyCollector::class;
     }
 }

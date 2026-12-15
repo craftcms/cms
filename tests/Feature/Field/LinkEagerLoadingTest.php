@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Events\ElementsEagerLoading;
@@ -264,9 +264,9 @@ it('collects the query tags of a previously missing link without fetching it aga
     expect($type->element($value))->toBeNull();
 
     DB::enableQueryLog();
-    $dependencies = app(CacheContext::class)->startCollecting();
+    $dependencies = app(CacheDependencyCollector::class)->start();
     $element = $type->element($value);
-    app(CacheContext::class)->stopCollecting($dependencies);
+    app(CacheDependencyCollector::class)->stop($dependencies);
 
     expect($element)->toBeNull()
         ->and($dependencies->getTags())->toContain("element::$target->id")
@@ -281,9 +281,9 @@ it('collects each cache block’s linked element', function (array $with) {
 
     foreach ($owners as $i => $owner) {
         foreach ([fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getElement()] as $read) {
-            $dependencies = app(CacheContext::class)->startCollecting();
+            $dependencies = app(CacheDependencyCollector::class)->start();
             $read($owner->link);
-            app(CacheContext::class)->stopCollecting($dependencies);
+            app(CacheDependencyCollector::class)->stop($dependencies);
             $collected[] = in_array("element::{$targets[$i]->id}", $dependencies->getTags(), true);
         }
     }

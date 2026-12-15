@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Invalidates caches by tag. Use {@see CacheContext::addTags()} to tag content as it renders.
+ * Invalidates caches by tag. Use {@see CacheDependencyCollector::addTags()} to tag content as it renders.
  *
  * {@see ElementCaches} invalidates element tags when elements change. Integrations can listen for
  * {@see CacheTagsInvalidated} to purge their own caches.

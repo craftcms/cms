@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http;
 
-use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Cache\CacheDependencies;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use DateTimeImmutable;
@@ -40,12 +40,12 @@ class ResponseCacheability
     private ?CacheDependencies $dependencies = null;
 
     public function __construct(
-        private readonly CacheContext $cacheContext,
+        private readonly CacheDependencyCollector $dependencyCollector,
     ) {}
 
     /**
      * Returns the response's cache tags: those of the elements it queried, plus those added with
-     * {@see CacheContext::addTags()}.
+     * {@see CacheDependencyCollector::addTags()}.
      *
      * @return list<string>
      */
@@ -55,7 +55,7 @@ class ResponseCacheability
     }
 
     /**
-     * Returns the earliest expiry date collected for the response, including any set with {@see CacheContext::addExpiryDate()}.
+     * Returns the earliest expiry date collected for the response, including any set with {@see CacheDependencyCollector::addExpiryDate()}.
      *
      * On Craft routes, {@see RestrictCacheControl} limits how long the response stays fresh. Caches may still
      * serve it after expiry if `stale-while-revalidate` or `stale-if-error` allows it.
@@ -109,7 +109,7 @@ class ResponseCacheability
     public function start(): void
     {
         // Looking up when entries go live or expire costs queries on every page. `{% cache %}` blocks still do it.
-        $this->dependencies ??= $this->cacheContext->startCollecting(withNextStatusChange: false);
+        $this->dependencies ??= $this->dependencyCollector->start(withNextStatusChange: false);
     }
 
     /**
@@ -120,7 +120,7 @@ class ResponseCacheability
     public function stop(): void
     {
         if ($this->dependencies !== null) {
-            $this->cacheContext->stopCollecting($this->dependencies);
+            $this->dependencyCollector->stop($this->dependencies);
             $this->dependencies = null;
         }
     }

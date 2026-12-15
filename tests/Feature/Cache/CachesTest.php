@@ -5,7 +5,7 @@ declare(strict_types=1);
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Support\Facades\CacheContext;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 
@@ -33,16 +33,16 @@ it('collects tags, elements and the earliest expiry date', function () {
     $element = new Entry;
     $element->id = 123;
 
-    $dependencies = CacheContext::startCollecting();
-    expect(CacheContext::isCollecting())->toBeTrue();
-    CacheContext::addTags('foo');
-    CacheContext::addElement($element);
-    CacheContext::addExpiryDate(now()->addMinutes(10));
-    CacheContext::addExpiryDate(now()->addMinutes(5));
-    CacheContext::stopCollecting($dependencies);
+    $dependencies = CacheDependencyCollector::start();
+    expect(CacheDependencyCollector::isCollecting())->toBeTrue();
+    CacheDependencyCollector::addTags('foo');
+    CacheDependencyCollector::addElement($element);
+    CacheDependencyCollector::addExpiryDate(now()->addMinutes(10));
+    CacheDependencyCollector::addExpiryDate(now()->addMinutes(5));
+    CacheDependencyCollector::stop($dependencies);
 
     $this->travel(20)->seconds();
-    expect(CacheContext::isCollecting())->toBeFalse()
+    expect(CacheDependencyCollector::isCollecting())->toBeFalse()
         ->and($dependencies->getTags())->toBe(['foo', 'element', 'element::'.Entry::class, 'element::123'])
         ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe(now()->addSeconds(280)->getTimestamp())
         ->and($dependencies->getDuration())->toBe(280);
@@ -52,18 +52,18 @@ it('expires the collection even when the clock ticks during noCache()', function
     $clock = now()->toMutable();
     Date::setTestNow(fn () => $clock->addSecond());
 
-    $dependencies = CacheContext::startCollecting();
-    CacheContext::addExpiryDate(now()->addHour());
-    CacheContext::noCache();
-    CacheContext::stopCollecting($dependencies);
+    $dependencies = CacheDependencyCollector::start();
+    CacheDependencyCollector::addExpiryDate(now()->addHour());
+    CacheDependencyCollector::noCache();
+    CacheDependencyCollector::stop($dependencies);
 
     expect($dependencies->getExpiryDate())->not->toBeNull()->toBeLessThanOrEqual(now())
         ->and($dependencies->getDuration())->toBe(0);
 });
 
 it('returns no tags or expiry date when nothing was collected', function () {
-    $dependencies = CacheContext::startCollecting();
-    CacheContext::stopCollecting($dependencies);
+    $dependencies = CacheDependencyCollector::start();
+    CacheDependencyCollector::stop($dependencies);
 
     expect($dependencies->getTags())->toBe([])
         ->and($dependencies->getExpiryDate())->toBeNull()
@@ -71,15 +71,15 @@ it('returns no tags or expiry date when nothing was collected', function () {
 });
 
 it('stops the specified collection and its children but keeps the parent open', function () {
-    $outer = CacheContext::startCollecting();
-    $inner = CacheContext::startCollecting();
-    $child = CacheContext::startCollecting();
-    CacheContext::addTags('inner');
-    CacheContext::stopCollecting($inner);
-    CacheContext::addTags('outer');
-    CacheContext::stopCollecting($outer);
+    $outer = CacheDependencyCollector::start();
+    $inner = CacheDependencyCollector::start();
+    $child = CacheDependencyCollector::start();
+    CacheDependencyCollector::addTags('inner');
+    CacheDependencyCollector::stop($inner);
+    CacheDependencyCollector::addTags('outer');
+    CacheDependencyCollector::stop($outer);
 
-    expect(CacheContext::isCollecting())->toBeFalse()
+    expect(CacheDependencyCollector::isCollecting())->toBeFalse()
         ->and($outer->getTags())->toBe(['inner', 'outer'])
         ->and($inner->getTags())->toBe(['inner'])
         ->and($child->getTags())->toBe(['inner']);

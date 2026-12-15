@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Data\EagerLoadInfo;
@@ -198,9 +198,9 @@ readonly class ElementEagerLoader
      */
     private function eagerLoadElementsInternal(string $elementType, array $elementsBySite, array $with): void
     {
-        // CacheContext is scoped, so it can't be injected into this singleton
-        $cacheContext = app(CacheContext::class);
-        $cacheContext = $cacheContext->isCollecting() ? $cacheContext : null;
+        // CacheDependencyCollector is scoped, so it can't be injected into this singleton
+        $dependencyCollector = app(CacheDependencyCollector::class);
+        $dependencyCollector = $dependencyCollector->isCollecting() ? $dependencyCollector : null;
 
         foreach ($elementsBySite as $siteId => $elements) {
             $elements = array_values($elements);
@@ -438,7 +438,7 @@ readonly class ElementEagerLoader
                                     $targetElementsForSource[] = $element = $targetElements[$targetSiteId][$elementId];
                                     $positionsForSource[] = $targetElementIdsBySourceIds[$sourceElement->id][$elementId];
 
-                                    $cacheContext?->addElementExpiry($element);
+                                    $dependencyCollector?->addElementExpiry($element);
 
                                     if ($limit && ++$count === $limit) {
                                         break 2;

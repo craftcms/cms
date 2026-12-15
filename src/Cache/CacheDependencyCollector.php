@@ -8,7 +8,6 @@ use Closure;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\ExpirableElementInterface;
 use CraftCms\Cms\Http\ResponseCacheability;
-use CraftCms\Cms\Support\DateTimeHelper;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Date;
@@ -18,7 +17,7 @@ use RuntimeException;
  * Tracks cache tags and expiry dates across open collections.
  *
  * ```php
- * CacheContext::addTags('my-plugin:nav');
+ * CacheDependencyCollector::addTags('my-plugin:nav');
  * ```
  *
  * Element queries add tags and expiry dates to every open collection. Template blocks and GraphQL results
@@ -30,7 +29,7 @@ use RuntimeException;
  * @since 6.0.0
  */
 #[Scoped]
-class CacheContext
+class CacheDependencyCollector
 {
     /** @var list<CacheDependencies> */
     private array $collections = [];
@@ -39,11 +38,11 @@ class CacheContext
      * Starts collecting cache dependencies. Enclosing collections also receive them.
      *
      * ```php
-     * $dependencies = CacheContext::startCollecting();
+     * $dependencies = CacheDependencyCollector::start();
      * try {
      *     $html = $this->render();
      * } finally {
-     *     CacheContext::stopCollecting($dependencies);
+     *     CacheDependencyCollector::stop($dependencies);
      * }
      * ```
      *
@@ -51,15 +50,15 @@ class CacheContext
      *                                      Pass `false` to skip the lookup unless an enclosing collection needs it.
      *                                      Expiry dates on loaded elements still count.
      */
-    public function startCollecting(bool $withNextStatusChange = true): CacheDependencies
+    public function start(bool $withNextStatusChange = true): CacheDependencies
     {
-        return $this->begin(null, $withNextStatusChange);
+        return $this->push(null, $withNextStatusChange);
     }
 
     /**
      * Stops collecting for these dependencies and any nested collections left open.
      */
-    public function stopCollecting(CacheDependencies $dependencies): void
+    public function stop(CacheDependencies $dependencies): void
     {
         $index = array_search($dependencies, $this->collections, true);
         if ($index !== false) {
@@ -130,10 +129,10 @@ class CacheContext
     /** @internal */
     public function startFor(object $owner, bool $withNextStatusChange = true): void
     {
-        $this->begin($owner, $withNextStatusChange);
+        $this->push($owner, $withNextStatusChange);
     }
 
-    private function begin(?object $owner, bool $withNextStatusChange): CacheDependencies
+    private function push(?object $owner, bool $withNextStatusChange): CacheDependencies
     {
         return $this->collections[] = new CacheDependencies(
             $withNextStatusChange || $this->collectsNextStatusChange(),
@@ -148,11 +147,11 @@ class CacheContext
     }
 
     /** @internal */
-    public function endFor(object $owner): CacheDependencies
+    public function stopFor(object $owner): CacheDependencies
     {
         for ($i = count($this->collections) - 1; $i >= 0; $i--) {
             $collection = $this->collections[$i];
-            // Only stopCollecting() can unwind a collection opened by reference.
+            // Only stop() can unwind a collection opened by reference.
             if ($collection->owner === null) {
                 break;
             }
@@ -192,16 +191,12 @@ class CacheContext
      *
      * @param  list<string>  $tags
      */
-    public function apply(array $tags, ?string $expiryDate): void
+    public function apply(array $tags, ?int $expiryTimestamp): void
     {
-        if (! $this->isCollecting()) {
-            return;
-        }
-
         $this->addTags($tags);
-        if ($expiryDate && ($date = DateTimeHelper::toDateTime($expiryDate))) {
+        if ($expiryTimestamp !== null) {
             // An expired dependency must also expire the enclosing caches.
-            $this->expireAt($date->getTimestamp());
+            $this->expireAt($expiryTimestamp);
         }
     }
 

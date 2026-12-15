@@ -6,7 +6,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Http\ResponseCacheability;
-use CraftCms\Cms\Support\Facades\CacheContext;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -83,11 +83,11 @@ it('doesn’t look up when pending entries go live, unless a cached block does',
     expect($this->collected['expiry'])->toBe(now()->addMinutes(10)->getTimestamp());
 });
 
-it('collects tags added through the CacheContext façade in PHP and Twig', function () {
+it('collects tags added through the CacheDependencyCollector façade in PHP and Twig', function () {
     Route::get('/page', function () {
-        CacheContext::addTags(['from-php']);
+        CacheDependencyCollector::addTags(['from-php']);
 
-        return response(renderString("{% do CacheContext.addTags(['from-twig']) %}ok"));
+        return response(renderString("{% do CacheDependencyCollector.addTags(['from-twig']) %}ok"));
     });
 
     $this->get('/page');
@@ -100,7 +100,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
     $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(10)]);
 
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'nav' %}{% do CacheContext.addTags(['nav']) %}"
+        "{% cache globally using key 'nav' %}{% do CacheDependencyCollector.addTags(['nav']) %}"
         ."{{ craft.entries.id({$entry->id}).one().id }}-{{ random() }}{% endcache %}",
     )));
 
@@ -117,7 +117,7 @@ it('keeps tags and element expiry dates from inside a cached block on a cache hi
 
 it('clears cached blocks that added a tag when the tag is invalidated', function () {
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'nav' %}{% do CacheContext.addTags(['nav']) %}{{ random() }}{% endcache %}",
+        "{% cache globally using key 'nav' %}{% do CacheDependencyCollector.addTags(['nav']) %}{{ random() }}{% endcache %}",
     )));
 
     $first = $this->get('/page')->getContent();
@@ -132,7 +132,7 @@ it('clears cached blocks that added a tag when the tag is invalidated', function
 
 it('keeps numeric tags added inside a cached block', function () {
     Route::get('/page', fn () => response(renderString(
-        "{% cache globally using key 'year' %}{% do CacheContext.addTags([2024]) %}{{ random() }}{% endcache %}",
+        "{% cache globally using key 'year' %}{% do CacheDependencyCollector.addTags([2024]) %}{{ random() }}{% endcache %}",
     )));
 
     $first = $this->get('/page')->getContent();

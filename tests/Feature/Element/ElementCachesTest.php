@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -19,6 +19,7 @@ use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\ElementCaches as ElementCachesFacade;
+use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Events\TagsInvalidated;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobProcessed;
@@ -166,15 +167,16 @@ it('keeps the deprecated collection methods working and logs their deprecation',
             'ElementCaches::startCollectingCacheInfo()',
             'ElementCaches::collectCacheTags()',
             'ElementCaches::stopCollectingCacheInfo()',
-        );
+        )->not->toContain(DependencyCollector::class);
 });
 
 it('keeps the response’s collection out of the deprecated collection methods, as in beta.3', function () {
     app(ResponseCacheability::class)->start();
-    app(CacheContext::class)->addTags('page');
+    app(CacheDependencyCollector::class)->addTags('page');
 
     try {
         expect($this->elementCaches->isCollectingCacheInfo())->toBeFalse()
+            ->and(app(DependencyCollector::class)->isCollecting())->toBeFalse()
             ->and(fn () => $this->elementCaches->stopCollectingCacheInfo())
             ->toThrow(RuntimeException::class, 'Element cache invalidation tags are not currently being collected.');
 
@@ -194,9 +196,9 @@ it('collects an element into a nested collection when the outer one already has 
     $element = elementCachesTestElement(123);
 
     startCacheCollection();
-    app(CacheContext::class)->addElement($element);
+    app(CacheDependencyCollector::class)->addElement($element);
     startCacheCollection();
-    app(CacheContext::class)->addElement($element);
+    app(CacheDependencyCollector::class)->addElement($element);
     [$inner] = stopCacheCollection();
     stopCacheCollection();
 
@@ -216,10 +218,10 @@ it('keeps the earlier expiry when the same element is collected twice', function
     $element = new TestExpirableElementCachesElement;
     $element->id = 123;
     $element->expiryDate = now()->addMinutes(10);
-    app(CacheContext::class)->addElement($element);
+    app(CacheDependencyCollector::class)->addElement($element);
 
     $element->expiryDate = now()->addMinutes(5);
-    app(CacheContext::class)->addElement($element);
+    app(CacheDependencyCollector::class)->addElement($element);
 
     [$dependency, $duration] = stopCacheCollection();
 
@@ -240,7 +242,7 @@ it('expires caches at the start of the minute an element expires', function (str
     $element->id = 123;
     $element->expiryDate = new DateTime($expiryDate);
 
-    app(CacheContext::class)->addElement($element);
+    app(CacheDependencyCollector::class)->addElement($element);
 
     expect(stopCacheCollection()[1])->toBe($expected);
 })->with([

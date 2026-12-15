@@ -210,7 +210,7 @@
         "Assets": "CraftCms\\Cms\\Support\\Facades\\Assets",
         "AuthMethods": "CraftCms\\Cms\\Support\\Facades\\AuthMethods",
         "BulkOps": "CraftCms\\Cms\\Support\\Facades\\BulkOps",
-        "CacheContext": "CraftCms\\Cms\\Support\\Facades\\CacheContext",
+        "CacheDependencyCollector": "CraftCms\\Cms\\Support\\Facades\\CacheDependencyCollector",
         "CacheInvalidator": "CraftCms\\Cms\\Support\\Facades\\CacheInvalidator",
         "Conditions": "CraftCms\\Cms\\Support\\Facades\\Conditions",
         "DeltaRegistry": "CraftCms\\Cms\\Support\\Facades\\DeltaRegistry",

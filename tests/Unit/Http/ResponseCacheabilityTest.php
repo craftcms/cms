@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Http\ResponseCacheability;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
@@ -10,8 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 it('has no tags or expiry date until it starts collecting', function () {
     startCacheCollection();
-    app(CacheContext::class)->addTags('a');
-    app(CacheContext::class)->addExpiryDate(now()->addHour());
+    app(CacheDependencyCollector::class)->addTags('a');
+    app(CacheDependencyCollector::class)->addExpiryDate(now()->addHour());
 
     expect(app(ResponseCacheability::class)->getTags())->toBe([])
         ->and(app(ResponseCacheability::class)->getExpiryDate())->toBeNull();
@@ -24,10 +24,10 @@ it('reports the tags and earliest expiry date collected until it stops', functio
     $cacheability = app(ResponseCacheability::class);
     $cacheability->start();
 
-    app(CacheContext::class)->addTags(['a', '', 'b']);
-    app(CacheContext::class)->addTags('a');
-    app(CacheContext::class)->addExpiryDate(now()->addMinutes(20));
-    app(CacheContext::class)->addExpiryDate(now()->addMinutes(10));
+    app(CacheDependencyCollector::class)->addTags(['a', '', 'b']);
+    app(CacheDependencyCollector::class)->addTags('a');
+    app(CacheDependencyCollector::class)->addExpiryDate(now()->addMinutes(20));
+    app(CacheDependencyCollector::class)->addExpiryDate(now()->addMinutes(10));
 
     expect($cacheability->getTags())->toBe(['a', 'b'])
         ->and($cacheability->getExpiryDate()?->getTimestamp())->toBe(now()->addMinutes(10)->getTimestamp());
@@ -41,10 +41,10 @@ it('reports the tags and earliest expiry date collected until it stops', functio
 it('includes tags from collections still open inside the response', function () {
     $cacheability = app(ResponseCacheability::class);
     $cacheability->start();
-    app(CacheContext::class)->addTags('page');
+    app(CacheDependencyCollector::class)->addTags('page');
 
     startCacheCollection();
-    app(CacheContext::class)->addTags('inner');
+    app(CacheDependencyCollector::class)->addTags('inner');
 
     expect($cacheability->getTags())->toEqualCanonicalizing(['page', 'inner']);
 
@@ -56,15 +56,15 @@ it('includes tags from collections still open inside the response', function () 
 });
 
 it('keeps the response separate from a collection opened while dependency tracking is suspended', function () {
-    $cacheContext = app(CacheContext::class);
+    $dependencyCollector = app(CacheDependencyCollector::class);
     $response = app(ResponseCacheability::class);
     $response->start();
-    $cacheContext->addTags('page');
+    $dependencyCollector->addTags('page');
 
-    app(CacheContext::class)->withoutCollecting(function () use ($cacheContext, $response) {
+    app(CacheDependencyCollector::class)->withoutCollecting(function () use ($dependencyCollector, $response) {
         startCacheCollection();
-        $cacheContext->addTags('lookup');
-        $cacheContext->noCache();
+        $dependencyCollector->addTags('lookup');
+        $dependencyCollector->noCache();
         expect($response->getTags())->toBe(['page'])
             ->and($response->getExpiryDate())->toBeNull();
         stopCacheCollection();
@@ -75,15 +75,15 @@ it('keeps the response separate from a collection opened while dependency tracki
 });
 
 it('leaves the enclosing collection open when the response stops', function () {
-    $cacheContext = app(CacheContext::class);
+    $dependencyCollector = app(CacheDependencyCollector::class);
     $response = app(ResponseCacheability::class);
     startCacheCollection();
-    $cacheContext->addTags('outer');
+    $dependencyCollector->addTags('outer');
     $response->start();
-    $cacheContext->addTags('page');
+    $dependencyCollector->addTags('page');
     $response->stop();
 
-    expect($cacheContext->isCollecting())->toBeTrue();
+    expect($dependencyCollector->isCollecting())->toBeTrue();
     [$dependency] = stopCacheCollection();
     expect($dependency->tags)->toBe(['outer', 'page']);
 });
@@ -94,7 +94,7 @@ it('closes collections left open inside it when it stops', function () {
 
     app(ResponseCacheability::class)->stop();
 
-    expect(app(CacheContext::class)->isCollecting())->toBeFalse();
+    expect(app(CacheDependencyCollector::class)->isCollecting())->toBeFalse();
 });
 
 it('decides whether a shared cache may store a response', function (string $method, Closure $configure, bool $cacheable) {
@@ -117,8 +117,8 @@ it('decides whether a shared cache may store a response', function (string $meth
     'public HEAD' => ['HEAD', fn () => null, true],
     'POST' => ['POST', fn () => null, false],
     'QUERY' => ['QUERY', fn () => null, false],
-    'expires later' => ['GET', fn () => app(CacheContext::class)->addExpiryDate(now()->addMinute()), true],
-    'already expired' => ['GET', fn () => app(CacheContext::class)->addExpiryDate(now()), false],
+    'expires later' => ['GET', fn () => app(CacheDependencyCollector::class)->addExpiryDate(now()->addMinute()), true],
+    'already expired' => ['GET', fn () => app(CacheDependencyCollector::class)->addExpiryDate(now()), false],
     'no-cache' => ['GET', fn (Response $response) => $response->headers->set('Cache-Control', 'no-cache'), false],
     'private' => ['GET', fn (Response $response) => $response->setPrivate(), false],
     'no-store' => ['GET', fn (Response $response) => $response->headers->addCacheControlDirective('no-store'), false],

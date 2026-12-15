@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\View;
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
@@ -39,7 +38,7 @@ class TemplateCaches
     private ?array $collectors = null;
 
     public function __construct(
-        private readonly DependencyCollector $dependencyCollector,
+        private readonly CacheDependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
         private readonly CacheInvalidator $cacheInvalidator,
     ) {}
@@ -57,7 +56,8 @@ class TemplateCaches
             return null;
         }
 
-        $this->applyCachedPayload($data, $context);
+        $this->dependencyCollector->apply($data['tags'], $data['expiryTimestamp']);
+        $this->applyCollectorPayloads($data['collectors'], $context);
 
         return $data['result'];
     }
@@ -74,7 +74,9 @@ class TemplateCaches
             resources: $withResources,
         );
 
-        foreach ($this->collectors() as $collector) {
+        $collectors = $this->collectors();
+        $this->dependencyCollector->startFor($this);
+        foreach ($collectors as $collector) {
             $collector->begin($context);
         }
     }
@@ -95,6 +97,7 @@ class TemplateCaches
             resources: true,
         );
 
+        $this->dependencyCollector->stopFor($this);
         foreach ($this->collectors() as $collector) {
             $collector->end($context);
         }
@@ -107,38 +110,27 @@ class TemplateCaches
         }
 
         $context = $this->context($key, $global, $withResources);
-        $tags = [];
-        $expiryDate = null;
-        $collectorPayloads = [];
 
         // Cache hits replay the template tag. Add it to enclosing collections on misses too.
-        $this->dependencyCollector->collectTags(['template']);
+        $this->dependencyCollector->addTags('template');
+        $dependencies = $this->dependencyCollector->stopFor($this);
 
+        $collectorPayloads = [];
         foreach ($this->collectors() as $collector) {
             $payload = $collector->end($context);
 
-            if ($collector instanceof DependencyCollector) {
-                ['tags' => $tags, 'expiryDate' => $expiryDate] = DependencyCollector::normalizePayload($payload);
-
-                continue;
-            }
-            if ($payload === null) {
-                continue;
-            }
-            if ($payload === []) {
-                continue;
-            }
-            if ($payload === false) {
+            if ($payload === null || $payload === [] || $payload === false) {
                 continue;
             }
 
             $collectorPayloads[$collector::key()] = $payload;
         }
 
-        $this->applyNonDependencyCollectorPayloads($collectorPayloads, $context);
+        $this->applyCollectorPayloads($collectorPayloads, $context);
 
+        $tags = $dependencies->getTags();
         $duration = $this->normalizeDuration($duration, $expiration);
-        $maxDuration = $this->durationUntil($expiryDate);
+        $maxDuration = $dependencies->getDuration();
 
         if ($maxDuration === 0 || $this->cacheInvalidator->hasPending($tags)) {
             return;
@@ -153,7 +145,7 @@ class TemplateCaches
             [
                 'result' => $body,
                 'tags' => $tags,
-                'expiryDate' => $expiryDate,
+                'expiryTimestamp' => $dependencies->expiryTimestamp,
                 'collectors' => $collectorPayloads,
             ],
             $duration,
@@ -166,11 +158,7 @@ class TemplateCaches
      */
     private function collectors(): array
     {
-        if (isset($this->collectors)) {
-            return $this->collectors;
-        }
-
-        $this->collectors = array_map(
+        return $this->collectors ??= array_map(
             function (string $type): CacheCollectorInterface {
                 $collector = app($type);
 
@@ -182,31 +170,12 @@ class TemplateCaches
             },
             $this->cacheCollectors->types()->all(),
         );
-
-        return $this->collectors;
-    }
-
-    /**
-     * Applies everything that was stored with a cached fragment.
-     *
-     * Tags and expiry live outside the collector payloads because they also determine when the fragment expires.
-     *
-     * @param  array{result: string, tags: list<string>, expiryDate: string|null, collectors: array<string, mixed>}  $data
-     */
-    private function applyCachedPayload(array $data, TemplateCacheContext $context): void
-    {
-        app(CacheContext::class)->apply($data['tags'], $data['expiryDate']);
-        $this->applyNonDependencyCollectorPayloads($data['collectors'], $context);
     }
 
     /** @param array<string, mixed> $payloads */
-    private function applyNonDependencyCollectorPayloads(array $payloads, TemplateCacheContext $context): void
+    private function applyCollectorPayloads(array $payloads, TemplateCacheContext $context): void
     {
         foreach ($this->collectors() as $collector) {
-            if ($collector instanceof DependencyCollector) {
-                continue;
-            }
-
             if (! array_key_exists($collector::key(), $payloads)) {
                 continue;
             }
@@ -279,20 +248,24 @@ class TemplateCaches
     }
 
     /**
-     * Returns the stored fragment or `null` on a miss. Rebuild older `body` and `cacheInfo` entries rather
-     * than serving a fragment without passing its dependencies to enclosing collections.
+     * Rebuild older fragments so enclosing collections never miss their tags or expiry.
      *
-     * @return array{result: string, tags: list<string>, expiryDate: string|null, collectors: array<string, mixed>}|null
+     * @return array{result: string, tags: list<string>, expiryTimestamp: int|null, collectors: array<string, mixed>}|null
      */
     private function normalizeCachedValue(mixed $data): ?array
     {
-        if (! is_array($data) || ! array_key_exists('result', $data) || ! array_key_exists('tags', $data)) {
+        if (
+            ! is_array($data) || ! array_key_exists('result', $data) || ! is_array($data['tags'] ?? null) ||
+            ! array_key_exists('expiryTimestamp', $data) ||
+            ($data['expiryTimestamp'] !== null && ! is_int($data['expiryTimestamp']))
+        ) {
             return null;
         }
 
         return [
             'result' => (string) $data['result'],
-            ...DependencyCollector::normalizePayload($data),
+            'tags' => array_values(array_filter($data['tags'], is_string(...))),
+            'expiryTimestamp' => $data['expiryTimestamp'],
             'collectors' => is_array($data['collectors'] ?? null) ? $data['collectors'] : [],
         ];
     }
@@ -314,16 +287,5 @@ class TemplateCaches
         }
 
         return $duration;
-    }
-
-    private function durationUntil(?string $expiryDate): ?int
-    {
-        if (! $expiryDate) {
-            return null;
-        }
-
-        $duration = DateTimeHelper::toDateTime($expiryDate)->getTimestamp() - now()->getTimestamp();
-
-        return max(0, $duration);
     }
 }

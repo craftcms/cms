@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Composer\InstalledVersions;
 use CraftCms\Cms\Asset\AssetTransformers;
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
@@ -417,7 +417,7 @@ function failCacheStore(): void
  */
 function startCacheCollection(bool $withNextStatusChange = true): void
 {
-    app(CacheContext::class)->startFor(test()->target, $withNextStatusChange);
+    app(CacheDependencyCollector::class)->startFor(test()->target, $withNextStatusChange);
 }
 
 /**
@@ -425,7 +425,7 @@ function startCacheCollection(bool $withNextStatusChange = true): void
  */
 function stopCacheCollection(): array
 {
-    $dependencies = app(CacheContext::class)->endFor(test()->target);
+    $dependencies = app(CacheDependencyCollector::class)->stopFor(test()->target);
 
     return [$dependencies->getTagDependency(), $dependencies->getDuration()];
 }

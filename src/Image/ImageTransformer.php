@@ -23,7 +23,7 @@ use CraftCms\Cms\Image\Jobs\GenerateImageTransform;
 use CraftCms\Cms\Shared\Exceptions\NotSupportedException;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
-use CraftCms\Cms\Support\Facades\CacheContext;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\File;
@@ -132,7 +132,7 @@ class ImageTransformer
 
                 // Only temporary URLs need a fresh render. Private transform URLs are permanent.
                 if ($transformHasUrls) {
-                    CacheContext::noCache();
+                    CacheDependencyCollector::noCache();
                 }
 
                 // Return the temporary transform URL

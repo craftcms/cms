@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\CacheContext;
 use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
+use CraftCms\Cms\View\TemplateCaches;
 
 beforeEach(function () {
     $this->freezeSecond();
@@ -21,39 +21,33 @@ beforeEach(function () {
     );
 });
 
-it('lets legacy callers see a template collection without stopping it', function () {
-    $legacy = app(ElementCaches::class);
-    $legacy->startCollectingCacheInfo();
+it('lets either legacy API finish a collection started by the other', function () {
+    $elements = app(ElementCaches::class);
+    $elements->startCollectingCacheInfo();
+    $elements->collectCacheTags(['outer']);
     $this->collector->begin($this->context);
-    expect($legacy->isCollectingCacheInfo())->toBeTrue()
-        ->and(fn () => $legacy->stopCollectingCacheInfo())->toThrow(RuntimeException::class);
-
-    $legacy->collectCacheTags(['block']);
-    expect($this->collector->end($this->context)['tags'])->toBe(['block']);
-    [$dependency] = $legacy->stopCollectingCacheInfo();
-    expect($dependency->tags)->toBe(['block']);
-});
-
-it('ends the template collection even if a legacy child was left open', function () {
-    $this->collector->begin($this->context);
-    $this->collector->collectTags(['block']);
-    app(ElementCaches::class)->startCollectingCacheInfo();
-    $this->collector->collectTags(['child']);
-
-    expect($this->collector->end($this->context)['tags'])->toBe(['block', 'child'])
-        ->and($this->collector->isCollecting())->toBeFalse();
-});
-
-it('cannot end a template collection across an explicit collection', function () {
-    $this->collector->begin($this->context);
-    $dependencies = app(CacheContext::class)->startCollecting();
-    app(ElementCaches::class)->startCollectingCacheInfo();
-    expect(fn () => $this->collector->stop())->toThrow(RuntimeException::class);
     $this->collector->collectTags(['inner']);
-    app(CacheContext::class)->stopCollecting($dependencies);
 
-    [$dependency] = $this->collector->stop();
-    expect($dependency->tags)->toBe(['inner']);
+    [$inner] = $elements->stopCollectingCacheInfo();
+    expect($inner->tags)->toBe(['inner'])
+        ->and($this->collector->end($this->context)['tags'])->toBe(['outer', 'inner'])
+        ->and($elements->isCollectingCacheInfo())->toBeFalse();
+});
+
+it('lets both legacy APIs see a template collection without stopping it', function () {
+    $elements = app(ElementCaches::class);
+    $templates = app(TemplateCaches::class);
+    $this->collector->begin($this->context);
+    $templates->startTemplateCache(global: true);
+    expect($elements->isCollectingCacheInfo())->toBeTrue()
+        ->and($this->collector->isCollecting())->toBeTrue()
+        ->and(fn () => $elements->stopCollectingCacheInfo())->toThrow(RuntimeException::class)
+        ->and(fn () => $this->collector->stop())->toThrow(RuntimeException::class)
+        ->and(fn () => $this->collector->end($this->context))->toThrow(RuntimeException::class);
+
+    $elements->collectCacheTags(['block']);
+    $templates->abortTemplateCache(global: true);
+    expect($this->collector->end($this->context)['tags'])->toBe(['block']);
 });
 
 it('merges nested dependency payloads into the outer collection', function (int $outerExpiry, int $remaining) {
@@ -114,7 +108,7 @@ it('leaves collections without a deadline unconstrained', function () {
 });
 
 it('collects an element’s expiry when its tag was added first', function () {
-    // An ID query or CacheContext::addTags() can add the element's tag before Twig reads the element.
+    // An ID query or CacheDependencyCollector::addTags() can add the element's tag before Twig reads the element.
     $expiryDate = now()->addMinutes(10);
     $entry = new Entry(['id' => 5, 'expiryDate' => $expiryDate]);
 

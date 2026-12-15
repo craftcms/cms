@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cache\Events\CacheTagsInvalidated;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Events\ElementCachesInvalidated;
-use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\Facades\Deprecator;
+use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Singleton;
@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * Invalidates element tags such as `element::5` when elements change.
- * Use {@see CacheContext} to collect dependencies and {@see CacheInvalidator} to invalidate custom tags.
+ * Use {@see CacheDependencyCollector} to collect dependencies and {@see CacheInvalidator} to invalidate custom tags.
  *
  * @since 6.0.0
  */
@@ -136,77 +136,67 @@ class ElementCaches
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see CacheContext::isCollecting()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::isCollecting()} instead.
      */
     public function isCollectingCacheInfo(): bool
     {
-        self::deprecated('isCollectingCacheInfo()', 'CacheContext::isCollecting()');
+        self::deprecated('isCollectingCacheInfo()', 'CacheDependencyCollector::isCollecting()');
 
-        // Legacy callers saw template and GraphQL collections, but not the response itself.
-        $current = app(CacheContext::class)->current();
-
-        return $current !== null && ! app(ResponseCacheability::class)->isResponseCollection($current);
+        return app(DependencyCollector::class)->isCollecting();
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see CacheContext::startCollecting()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::start()} instead.
      */
     public function startCollectingCacheInfo(bool $withStatusChanges = true): void
     {
-        self::deprecated('startCollectingCacheInfo()', 'CacheContext::startCollecting()');
+        self::deprecated('startCollectingCacheInfo()', 'CacheDependencyCollector::start()');
 
-        app(CacheContext::class)->startFor($this, $withStatusChanges);
+        app(DependencyCollector::class)->start($withStatusChanges);
     }
 
     /**
      * @param  list<string>  $tags
      *
-     * @deprecated in 6.0.0. Use {@see CacheContext::addTags()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::addTags()} instead.
      */
     public function collectCacheTags(array $tags): void
     {
-        self::deprecated('collectCacheTags()', 'CacheContext::addTags()');
+        self::deprecated('collectCacheTags()', 'CacheDependencyCollector::addTags()');
 
-        app(CacheContext::class)->addTags($tags);
+        app(CacheDependencyCollector::class)->addTags($tags);
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see CacheContext::addExpiryDate()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::addExpiryDate()} instead.
      */
     public function setCacheExpiryDate(DateTimeInterface $expiryDate): void
     {
-        self::deprecated('setCacheExpiryDate()', 'CacheContext::addExpiryDate()');
+        self::deprecated('setCacheExpiryDate()', 'CacheDependencyCollector::addExpiryDate()');
 
-        app(CacheContext::class)->addExpiryDate($expiryDate);
+        app(CacheDependencyCollector::class)->addExpiryDate($expiryDate);
     }
 
     /**
-     * @deprecated in 6.0.0. Use {@see CacheContext::addElement()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::addElement()} instead.
      */
     public function collectCacheInfoForElement(ElementInterface $element): void
     {
-        self::deprecated('collectCacheInfoForElement()', 'CacheContext::addElement()');
+        self::deprecated('collectCacheInfoForElement()', 'CacheDependencyCollector::addElement()');
 
-        app(CacheContext::class)->addElement($element);
+        app(CacheDependencyCollector::class)->addElement($element);
     }
 
     /**
      * @return array{TagDependency|null, int|null}
      *
-     * @deprecated in 6.0.0. Use {@see CacheContext::stopCollecting()} instead.
+     * @deprecated in 6.0.0. Use {@see CacheDependencyCollector::stop()} instead.
      */
     public function stopCollectingCacheInfo(): array
     {
-        self::deprecated('stopCollectingCacheInfo()', 'CacheContext::stopCollecting()');
+        self::deprecated('stopCollectingCacheInfo()', 'CacheDependencyCollector::stop()');
 
-        $cacheContext = app(CacheContext::class);
-        if ($cacheContext->current()?->owner !== $this) {
-            throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
-        }
-
-        $dependencies = $cacheContext->endFor($this);
-
-        return [$dependencies->getTagDependency(), $dependencies->getDuration()];
+        return app(DependencyCollector::class)->stop();
     }
 
     /**

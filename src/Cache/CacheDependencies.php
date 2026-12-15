@@ -8,7 +8,7 @@ use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeImmutable;
 
 /**
- * Cache tags and the earliest expiry date collected by {@see CacheContext::startCollecting()}.
+ * Cache tags and the earliest expiry date collected by {@see CacheDependencyCollector::start()}.
  *
  * @since 6.0.0
  */
@@ -17,7 +17,8 @@ class CacheDependencies
     /** @var array<array-key, true> */
     private array $tags = [];
 
-    private ?int $expiryTimestamp = null;
+    /** @internal */
+    public private(set) ?int $expiryTimestamp = null;
 
     /** @internal */
     public function __construct(

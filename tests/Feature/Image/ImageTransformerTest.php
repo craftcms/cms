@@ -15,7 +15,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\AssetIndexData;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder as VolumeFolderModel;
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Filesystem\Exceptions\FilesystemException;
@@ -363,9 +363,9 @@ it('expires what links to a transform that hasn’t been generated yet, but not 
     $asset->getVolume()->sourceDisk()->put($asset->getPath(), file_get_contents(dirname(__DIR__, 2).'/_data/assets/files/background.jpg'));
     Queue::fake();
 
-    $dependencies = app(CacheContext::class)->startCollecting();
+    $dependencies = app(CacheDependencyCollector::class)->start();
     $url = app(AssetTransformers::class)->transform($asset, ['width' => 100])->url;
-    app(CacheContext::class)->stopCollecting($dependencies);
+    app(CacheDependencyCollector::class)->stop($dependencies);
 
     expect($url)->toContain($volumeHasUrls ? 'transformId=' : 'transformToken=')
         ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($volumeHasUrls ? now()->getTimestamp() : null);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
@@ -91,7 +91,7 @@ it('prevents caching responses that contain the CSRF token', function (string $t
 it('prevents caching responses that have already expired, whatever cache headers they set', function () {
     // Craft's transformer expires the collection when it generates a temporary URL.
     Route::middleware(['web', 'craft'])->get('expired-page', function () {
-        app(CacheContext::class)->noCache();
+        app(CacheDependencyCollector::class)->noCache();
         ResponseHeaders::setCache(3600);
 
         return 'page';
@@ -161,7 +161,7 @@ it('treats routes that use the craft group through another group as Craft’s', 
     Route::middlewareGroup('site-pages', ['web', 'craft']);
     Route::middleware('site-pages')->get('test-page', function () {
         ResponseHeaders::setCache(3600);
-        app(CacheContext::class)->noCache();
+        app(CacheDependencyCollector::class)->noCache();
 
         return 'page';
     });
@@ -225,11 +225,11 @@ it('keeps a private response private when capping its lifetimes', function () {
         ->and($response->headers->getCacheControlDirective('s-maxage'))->toBe('600');
 });
 
-it('caps lifetimes at expiry dates added through CacheContext', function () {
+it('caps lifetimes at expiry dates added through CacheDependencyCollector', function () {
     $this->travelTo(now()->startOfMinute());
 
     Route::middleware(['web', 'craft'])->get('/page', function () {
-        app(CacheContext::class)->addExpiryDate(now()->addMinutes(5));
+        app(CacheDependencyCollector::class)->addExpiryDate(now()->addMinutes(5));
 
         return response('ok')->setPublic()->setMaxAge(3600);
     });

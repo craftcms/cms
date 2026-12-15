@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\View\CacheCollectors;
 
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencies;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
@@ -13,20 +15,20 @@ use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Scoped;
+use RuntimeException;
 
 /**
- * Stores and replays the dependencies of a `{% cache %}` block.
- *
  * @since 6.0.0
+ * @deprecated in 6.0.0. Use {@see CacheDependencyCollector} instead.
  */
 #[Scoped]
 class DependencyCollector implements CacheCollectorInterface
 {
-    private readonly CacheContext $cacheContext;
+    private readonly CacheDependencyCollector $dependencyCollector;
 
     public function __construct()
     {
-        $this->cacheContext = app(CacheContext::class);
+        $this->dependencyCollector = app(CacheDependencyCollector::class);
     }
 
     public static function key(): string
@@ -36,13 +38,21 @@ class DependencyCollector implements CacheCollectorInterface
 
     public function begin(TemplateCacheContext $context): void
     {
-        $this->cacheContext->startFor($this);
+        self::deprecated();
+        $this->start(true);
+    }
+
+    /** @internal */
+    public function start(bool $withStatusChanges): void
+    {
+        $this->dependencyCollector->startFor($this, $withStatusChanges);
     }
 
     /** @return array{tags: list<string>, expiryDate: string|null} */
     public function end(TemplateCacheContext $context): array
     {
-        $dependencies = $this->cacheContext->endFor($this);
+        self::deprecated();
+        $dependencies = $this->finish();
         $expiry = $dependencies->getExpiryDate();
 
         return [
@@ -53,44 +63,63 @@ class DependencyCollector implements CacheCollectorInterface
 
     public function apply(mixed $payload, TemplateCacheContext $context): void
     {
-        $this->cacheContext->apply(...self::normalizePayload($payload));
+        self::deprecated();
+        ['tags' => $tags, 'expiryDate' => $expiryDate] = self::normalizePayload($payload);
+        $expiry = DateTimeHelper::toDateTime($expiryDate);
+        $this->dependencyCollector->apply($tags, $expiry ? $expiry->getTimestamp() : null);
     }
 
     public function isCollecting(): bool
     {
-        return $this->cacheContext->isCollecting();
+        // Legacy callers saw template and GraphQL collections, but not the response itself.
+        $current = $this->dependencyCollector->current();
+
+        return $current !== null && ! app(ResponseCacheability::class)->isResponseCollection($current);
     }
 
     /** @param list<string> $tags */
     public function collectTags(array $tags): void
     {
-        $this->cacheContext->addTags($tags);
+        self::deprecated();
+        $this->dependencyCollector->addTags($tags);
     }
 
     public function setExpiryDate(DateTimeInterface $expiryDate): void
     {
-        $this->cacheContext->addExpiryDate($expiryDate);
+        self::deprecated();
+        $this->dependencyCollector->addExpiryDate($expiryDate);
     }
 
     public function collectElement(ElementInterface $element): void
     {
-        $this->cacheContext->addElement($element);
+        self::deprecated();
+        $this->dependencyCollector->addElement($element);
     }
 
     /** @return array{TagDependency|null, int|null} */
     public function stop(): array
     {
-        $dependencies = $this->cacheContext->endFor($this);
+        $dependencies = $this->finish();
 
         return [$dependencies->getTagDependency(), $dependencies->getDuration()];
     }
 
-    /**
-     * @internal
-     *
-     * @return array{tags: list<string>, expiryDate: string|null}
-     */
-    public static function normalizePayload(mixed $payload): array
+    private function finish(): CacheDependencies
+    {
+        if ($this->dependencyCollector->current()?->owner !== $this) {
+            throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
+        }
+
+        return $this->dependencyCollector->stopFor($this);
+    }
+
+    private static function deprecated(): void
+    {
+        Deprecator::log(self::class, '`View\CacheCollectors\DependencyCollector` has been deprecated. Use `Cache\CacheDependencyCollector` instead.');
+    }
+
+    /** @return array{tags: list<string>, expiryDate: string|null} */
+    private static function normalizePayload(mixed $payload): array
     {
         if (! is_array($payload)) {
             return ['tags' => [], 'expiryDate' => null];
@@ -107,14 +136,14 @@ class DependencyCollector implements CacheCollectorInterface
     /**
      * @return array{tags: list<string>, expiryDate: string|null}
      *
-     * @deprecated in 6.0.0. {@see CacheContext::startCollecting()} collects tags and expiry dates even on cache hits.
+     * @deprecated in 6.0.0. {@see CacheDependencyCollector::start()} collects tags and expiry dates even on cache hits.
      */
     public static function normalizeCacheInfo(mixed $payload): array
     {
         Deprecator::log(
             'DependencyCollector::normalizeCacheInfo',
             '`DependencyCollector::normalizeCacheInfo()` has been deprecated. '
-            .'`CacheContext::startCollecting()` collects tags and expiry dates even on cache hits. '
+            .'`CacheDependencyCollector::start()` collects tags and expiry dates even on cache hits. '
             .'Use `getTags()` and `getExpiryDate()` on the returned `CacheDependencies` object.',
         );
 

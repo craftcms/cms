@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Asset\Models\Volume;
-use CraftCms\Cms\Cache\CacheContext;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
@@ -168,7 +168,7 @@ it('stops collecting dependencies when GraphQL validation setup throws', functio
     Event::listen(GqlValidationRulesResolving::class, fn () => throw new RuntimeException('Invalid rules'));
 
     expect(fn () => $gql->executeQuery($schema, '{ping}'))->toThrow(RuntimeException::class, 'Invalid rules')
-        ->and(app(CacheContext::class)->isCollecting())->toBeFalse();
+        ->and(app(CacheDependencyCollector::class)->isCollecting())->toBeFalse();
 });
 
 it('shows resolver error details only when debug mode is enabled', function () {
@@ -394,26 +394,34 @@ it('invalidates cached results when schemas change', function () {
 });
 
 it('preserves cache dependencies when a result is served from cache', function () {
+    $this->freezeSecond();
     $gql = app(Gql::class);
     $cacheKey = 'testCachedResultCollectsTags';
     $cacheValue = ['testValue'];
 
     $gql->setCachedResult($cacheKey, $cacheValue, new TagDependency(['testTag']), 60);
 
+    $this->travel(17)->seconds();
     startCacheCollection();
     $cachedResult = $gql->getCachedResult($cacheKey);
     /** @var TagDependency $dependency */
     [$dependency, $duration] = stopCacheCollection();
 
-    expect(DependencyCache::get($cacheKey)['expiryDate'])->toBeString()
-        ->and($cachedResult)->toBe($cacheValue)
+    expect($cachedResult)->toBe($cacheValue)
         ->and($dependency)->toBeInstanceOf(TagDependency::class)
         ->and($dependency->tags)->toContain('testTag')
         ->and($dependency->tags)->toContain(Gql::CACHE_TAG)
-        ->and($duration)->not->toBeNull()
-        ->and($duration)->toBeGreaterThan(0)
-        ->and($duration)->toBeLessThanOrEqual(60);
+        ->and($duration)->toBe(43);
 });
+
+it('treats GraphQL results with incompatible expiry data as misses', function (array $expiry) {
+    DependencyCache::put('old-result', ['result' => ['data' => 'cached'], 'tags' => ['article']] + $expiry);
+
+    expect(app(Gql::class)->getCachedResult('old-result'))->toBeNull();
+})->with([
+    'ISO expiry' => [['expiryDate' => '2026-01-01T12:00:00+00:00']],
+    'invalid timestamp' => [['expiryTimestamp' => 'invalid']],
+]);
 
 it('keeps an expired GraphQL dependency from extending the enclosing cache lifetime', function () {
     $this->freezeSecond();
@@ -421,12 +429,12 @@ it('keeps an expired GraphQL dependency from extending the enclosing cache lifet
     DependencyCache::put('expired-dependency', [
         'result' => ['data' => 'cached'],
         'tags' => ['article'],
-        'expiryDate' => $expiry->toAtomString(),
+        'expiryTimestamp' => $expiry->getTimestamp(),
     ], null, new TagDependency(['article']));
 
-    $dependencies = app(CacheContext::class)->startCollecting();
+    $dependencies = app(CacheDependencyCollector::class)->start();
     app(Gql::class)->getCachedResult('expired-dependency');
-    app(CacheContext::class)->stopCollecting($dependencies);
+    app(CacheDependencyCollector::class)->stop($dependencies);
 
     expect($dependencies->getTags())->toBe(['article'])
         ->and($dependencies->getExpiryDate()?->getTimestamp())->toBe($expiry->getTimestamp());

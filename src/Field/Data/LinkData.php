@@ -12,7 +12,7 @@ use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\LinkTypes\BaseElementLinkType;
 use CraftCms\Cms\Field\LinkTypes\BaseLinkType;
 use CraftCms\Cms\Shared\Contracts\Serializable;
-use CraftCms\Cms\Support\Facades\CacheContext;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\Twig\Attributes\AllowedInSandbox;
@@ -265,7 +265,7 @@ class LinkData implements Arrayable, Serializable, Stringable
 
         if (isset($this->eagerLoadState->element)) {
             // Include it in any active caches, as fetching it would have
-            CacheContext::addElement($this->eagerLoadState->element);
+            CacheDependencyCollector::addElement($this->eagerLoadState->element);
 
             return $this->eagerLoadState->element;
         }
