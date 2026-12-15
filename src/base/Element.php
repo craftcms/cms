@@ -1866,7 +1866,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                 return $results[0];
             }
 
-            if (!empty($results)) {
+            if ($results !== []) {
                 // Each element has one layout, so the fields' source elements don't overlap
                 $maps = [];
                 foreach ($results as $result) {

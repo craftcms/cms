@@ -56,7 +56,7 @@ class Composer extends Component
         // Cache an array so an unavailable result isn't mistaken for a cache miss.
         $result = Craft::$app->getCache()->getOrSet(
             [__METHOD__, self::MIN_VERSION, PHP_BINARY, getenv('PATH')],
-            fn() => [$this->getIsAvailable()],
+            fn(): array => [$this->getIsAvailable()],
             60,
         );
 

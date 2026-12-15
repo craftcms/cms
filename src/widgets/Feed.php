@@ -112,7 +112,7 @@ class Feed extends Widget
         }
 
         // Feeds cached before the proxy sent summaries and images are shown, then fetched again
-        $stale = $data && !empty($data['items']) && !ArrayHelper::contains($data['items'], fn($item) => is_array($item) && (array_key_exists('summary', $item) || array_key_exists('image', $item)));
+        $stale = $data && !empty($data['items']) && !ArrayHelper::contains($data['items'], fn($item): bool => is_array($item) && (array_key_exists('summary', $item) || array_key_exists('image', $item)));
 
         $view = Craft::$app->getView();
         $view->registerAssetBundle(FeedAsset::class);

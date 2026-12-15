@@ -230,7 +230,7 @@ class UrlHelperTest extends TestCase
         $this->tester->mockCraftMethods('request', [
             'getToken' => 't0k3n',
             'getIsPreview' => true,
-            'getQueryParam' => fn(string $name) => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
+            'getQueryParam' => fn(string $name): ?string => $name === 'x-craft-live-preview' ? 'p4r4m' : null,
         ]);
         $this->tester->mockCraftMethods('tokens', [
             'getRemainingTokenUsages' => 1,

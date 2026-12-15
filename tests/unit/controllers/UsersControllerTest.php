@@ -361,6 +361,7 @@ class UsersControllerTest extends TestCase
 
         // No passkey request options in the session, so it fails before looking up a user
         $response = (new UsersController('users', Craft::$app))->actionLoginWithPasskey();
+        $this->assertInstanceOf(\yii\web\Response::class, $response);
 
         self::assertSame(400, $response->getStatusCode());
         self::assertGreaterThanOrEqual(1.0, microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);

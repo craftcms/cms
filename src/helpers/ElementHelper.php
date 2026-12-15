@@ -1164,7 +1164,6 @@ class ElementHelper
     /**
      * Returns the user set by [[setProvisionalDraftUser()]], if any.
      *
-     * @return UserElement|null
      * @since 5.13.0
      */
     public static function getProvisionalDraftUser(): ?UserElement

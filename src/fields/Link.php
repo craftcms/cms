@@ -688,7 +688,6 @@ class Link extends Field implements InlineEditableFieldInterface, RelationalFiel
      * Aliased plans are left alone, so the elements are stored under the alias, as they are for other fields. Plans
      * that could load other elements than the links resolve to are discarded, see loadsLinkedElement().
      *
-     * @param SetEagerLoadedElementsEvent $event
      * @internal
      */
     public static function handleSetEagerLoadedElements(SetEagerLoadedElementsEvent $event): void

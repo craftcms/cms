@@ -373,12 +373,6 @@ class RequestTest extends TestCase
         self::assertTrue($this->_isCsrfValidForUser('RANDOM'));
     }
 
-    /**
-     * @param bool $expected
-     * @param bool $originOnly
-     * @param array $headers
-     * @param bool $withToken
-     */
     #[DataProvider('validateCsrfTokenDataProvider')]
     public function testValidateCsrfToken(bool $expected, bool $originOnly, array $headers, bool $withToken = false): void
     {
@@ -625,9 +619,6 @@ class RequestTest extends TestCase
         ];
     }
 
-    /**
-     * @return array
-     */
     public static function validateCsrfTokenDataProvider(): array
     {
         return [

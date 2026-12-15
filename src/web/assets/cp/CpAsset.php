@@ -644,7 +644,7 @@ JS;
             'maxUploadSessionSize' => ConfigHelper::sizeInBytes($generalConfig->maxUploadFileSize),
             'uploadSessionFsTypes' => array_values(array_filter(
                 Craft::$app->getFs()->getAllFilesystemTypes(),
-                fn(string $class) => is_subclass_of($class, TemporaryUploadUrlInterface::class),
+                fn(string $class): bool => is_subclass_of($class, TemporaryUploadUrlInterface::class),
             )),
             'notificationDuration' => (int)(
                 $currentUser->getPreference('notificationDuration')

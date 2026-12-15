@@ -99,11 +99,11 @@ class UploadsTest extends TestCase
     {
         $upload = $this->start('notes.txt', 3);
         $path = $this->send($upload, 'one');
-        self::assertSame('one', Craft::$app->getUploads()->claim($upload['id'], fn(StagedUpload $file) => stream_get_contents($file->fs->getFileStream($file->path))));
+        self::assertSame('one', Craft::$app->getUploads()->claim($upload['id'], fn(StagedUpload $file): string|false => stream_get_contents($file->fs->getFileStream($file->path))));
         self::assertFileDoesNotExist($path);
 
         try {
-            Craft::$app->getUploads()->claim($upload['id'], fn() => null);
+            Craft::$app->getUploads()->claim($upload['id'], fn(): null => null);
             self::fail('Claiming again must fail.');
         } catch (NotFoundHttpException) {
         }
@@ -182,8 +182,8 @@ class UploadsTest extends TestCase
 
         $asset = Asset::find()->id($result['assetId'])->one();
         $stored = file_get_contents("$this->root/{$asset->getPath()}");
-        self::assertStringContainsString('<rect', $stored);
-        self::assertStringNotContainsString('<script', $stored);
+        self::assertStringContainsString('<rect', (string) $stored);
+        self::assertStringNotContainsString('<script', (string) $stored);
     }
 
     public function testSvgsAreStagedAsBinaryDataAndKeepTheirDimensions(): void
@@ -352,7 +352,10 @@ class UploadsTest extends TestCase
         ]);
     }
 
-    /** Sends a file to a direct upload URL, as a client would, and returns where it was stored. */
+    /**
+     * Sends a file to a direct upload URL, as a client would, and returns where it was stored.
+     * @param array<string, mixed> $upload
+     */
     private function send(array $upload, string $contents): string
     {
         $path = "$this->root/" . substr($upload['url'], strlen('https://storage.test/'));

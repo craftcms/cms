@@ -112,12 +112,12 @@ class ChangeWarningsTest extends TestCase
             return $field;
         };
         $related = $relationField('warningRelated');
-        $selectionItem = fn(EntriesField $field) => [
+        $selectionItem = fn(EntriesField $field): array => [
             'label' => $field->name,
             'description' => 'The field’s selection condition will no longer limit entries to Warning Blog.',
             'fix' => ['tool' => 'configuration_update', 'type' => 'fields', 'identifier' => ['uid' => $field->uid]],
         ];
-        $delete = fn(string $type, string $handle, ?string $acknowledgement = null) => $this->structured('configuration_delete', array_filter([
+        $delete = fn(string $type, string $handle, ?string $acknowledgement = null): array => $this->structured('configuration_delete', array_filter([
             'type' => $type,
             'identifier' => ['handle' => $handle],
             'acknowledgement' => $acknowledgement,
@@ -233,7 +233,7 @@ class ChangeWarningsTest extends TestCase
             // As in the control panel, the replacement must be an element the user can edit
             $editor = new User(['username' => 'warningEditor', 'email' => 'warning-editor@example.com']);
             self::assertTrue(Craft::$app->getElements()->saveElement($editor), json_encode($editor->getErrors()));
-            Craft::$app->getUserPermissions()->saveUserPermissions($editor->id, ['accessCp', ...array_map(fn($permission) => "$permission:$section->uid", ['viewEntries', 'viewPeerEntries', 'saveEntries', 'deleteEntries'])]);
+            Craft::$app->getUserPermissions()->saveUserPermissions($editor->id, ['accessCp', ...array_map(fn($permission): string => "$permission:$section->uid", ['viewEntries', 'viewPeerEntries', 'saveEntries', 'deleteEntries'])]);
             $own = $entry('Warning Own', ['authorId' => $editor->id]);
             $ownReplacement = $entry('Warning Own Replacement', ['authorId' => $editor->id]);
             Craft::$app->getUser()->setIdentity($editor);

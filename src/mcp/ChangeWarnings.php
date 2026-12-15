@@ -63,7 +63,7 @@ class ChangeWarnings
     {
         return $this->format(array_filter(
             $this->deletionBlockers->getElementBlockers($element::class, ElementCollection::make([$element]), $hardDelete),
-            fn(DeletionBlockerInterface $blocker) => (
+            fn(DeletionBlockerInterface $blocker): bool => (
                 (!$transfersContent || !$blocker instanceof EntryAuthorsBlocker) &&
                 (!$replacesRelations || !$blocker instanceof ReplaceableDeletionBlockerInterface)
             ),
@@ -119,10 +119,10 @@ class ChangeWarnings
                     'label' => $item['label'],
                     'count' => $item['count'],
                     'description' => $item['description'],
-                ], fn($value) => $value !== null), $blocker->getItems()),
+                ], fn($value): bool => $value !== null), $blocker->getItems()),
                 default => null,
             },
-        ], fn($value) => $value !== null), array_filter($blockers, fn(DeletionBlockerInterface $blocker) => $blocker->isActive())));
+        ], fn($value): bool => $value !== null), array_filter($blockers, fn(DeletionBlockerInterface $blocker): bool => $blocker->isActive())));
     }
 
     /**

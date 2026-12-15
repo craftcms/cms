@@ -888,7 +888,6 @@ class App
     /**
      * Returns whether Craft is running in a [DDEV](https://ddev.com) project.
      *
-     * @return bool
      * @since 5.13.0
      */
     public static function isDdev(): bool
@@ -904,7 +903,6 @@ class App
      * ```
      *
      * @param string $command The command and its arguments, without the `craft` executable
-     * @return string
      * @since 5.13.0
      */
     public static function craftCommand(string $command): string
@@ -920,7 +918,6 @@ class App
      * ```
      *
      * @param string $command The command and its arguments, without the `composer` executable
-     * @return string
      * @since 5.13.0
      */
     public static function composerCommand(string $command): string

@@ -926,7 +926,7 @@ class Gql extends Component
                 self::SCOPE_WRITE => Craft::t('app', 'Read and write'),
             ],
             'permissions' => ['accessGraphql'],
-            'resourceUrl' => function() {
+            'resourceUrl' => function(): string {
                 $baseUrl = Craft::$app->getSites()->getPrimarySite()->getBaseUrl() ?? UrlHelper::baseUrl();
                 $request = Craft::$app->getRequest();
                 if (!$request->getIsConsoleRequest()) {
@@ -1774,7 +1774,7 @@ class Gql extends Component
                 'label' => Craft::t('app', 'Query for elements in the “{site}” site', [
                     'site' => $site->name,
                 ]),
-                'authenticated' => fn(User $user) => !$isMultiSite || $user->can("editSite:$site->uid"),
+                'authenticated' => fn(User $user): bool => !$isMultiSite || $user->can("editSite:$site->uid"),
             ];
         }
 
@@ -1868,7 +1868,7 @@ class Gql extends Component
 
             $mutationComponents["$prefix:edit"] = [
                 'label' => Craft::t('app', 'Edit entries in the “{name}” section', ['name' => $name]),
-                'authenticated' => fn(User $user) => (
+                'authenticated' => fn(User $user): bool => (
                     $user->can("createEntries:$section->uid") ||
                     $user->can("saveEntries:$section->uid") ||
                     $user->can("deleteEntries:$section->uid")
@@ -1897,7 +1897,7 @@ class Gql extends Component
             fn(string $type) => $fieldsService->getFieldsByType($type),
             $fieldsService->getNestedEntryFieldTypes(),
         ));
-        usort($fields, fn(ElementContainerFieldInterface $a, ElementContainerFieldInterface $b) =>
+        usort($fields, fn(ElementContainerFieldInterface $a, ElementContainerFieldInterface $b): int =>
             $a::displayName() <=> $b::displayName());
 
         foreach ($fields as $field) {
@@ -1978,7 +1978,7 @@ class Gql extends Component
                 ];
                 $mutationComponents["$prefix:edit"] = [
                     'label' => Craft::t('app', 'Edit assets in the “{volume}” volume', ['volume' => $name]),
-                    'authenticated' => fn(User $user) => (
+                    'authenticated' => fn(User $user): bool => (
                         $user->can("saveAssets:$volume->uid") ||
                         $user->can("deleteAssets:$volume->uid")
                     ),

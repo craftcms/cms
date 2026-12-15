@@ -4173,8 +4173,6 @@ class GeneralConfig extends BaseConfig
      * ```
      *
      * @group Security
-     * @param bool $value
-     * @return self
      * @see $csrfOriginOnly
      * @see enableCsrfProtection
      * @since 5.13.0

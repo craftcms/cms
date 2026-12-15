@@ -256,8 +256,6 @@ class EagerLoadingTest extends TestCase
 
     /**
      * Test that every map returned for a handle gets loaded, when the maps cover more than one element type
-     *
-     * @return void
      */
     public function testEagerLoadingMapsWithMultipleElementTypes(): void
     {
@@ -305,8 +303,8 @@ class EagerLoadingTest extends TestCase
                 ['path' => 'mixed as otherMixed', 'criteria' => ['offset' => 1]],
             ]);
 
-            $ids = fn(ElementInterface $source, string $alias = 'mixed') => array_map(
-                fn(ElementInterface $element) => [$element::class, $element->id],
+            $ids = fn(ElementInterface $source, string $alias = 'mixed'): array => array_map(
+                fn(ElementInterface $element): array => [$element::class, $element->id],
                 $source->getEagerLoadedElements($alias)->all(),
             );
 
@@ -325,8 +323,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test that each map keeps its own limit when several maps are combined, and that the plan's limit
      * can be a numeric string
-     *
-     * @return void
      */
     public function testEagerLoadingMapsWithOwnLimits(): void
     {
@@ -360,8 +356,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as limited', 'criteria' => ['limit' => '2']],
         ]);
 
-        $ids = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => $element->id,
+        $ids = fn(string $alias): array => array_map(
+            fn(ElementInterface $element): ?int => $element->id,
             $source->getEagerLoadedElements($alias)->all(),
         );
 
@@ -372,8 +368,6 @@ class EagerLoadingTest extends TestCase
     /**
      * Test that a map split up by element type keeps its mapping order, and that the plan's `inReverse`
      * applies to each source's combined elements
-     *
-     * @return void
      */
     public function testEagerLoadingMapsKeepMappingOrder(): void
     {
@@ -404,8 +398,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as negativeOffset', 'criteria' => ['offset' => -1]],
         ]);
 
-        $ids = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $ids = fn(string $alias): array => array_map(
+            fn(ElementInterface $element): array => [$element::class, $element->id],
             $source->getEagerLoadedElements($alias)->all(),
         );
 
@@ -449,8 +443,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as firstMixed', 'criteria' => ['limit' => 1]],
         ]);
 
-        $ids = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $ids = fn(string $alias): array => array_map(
+            fn(ElementInterface $element): array => [$element::class, $element->id],
             $source->getEagerLoadedElements($alias)->all(),
         );
 
@@ -483,8 +477,8 @@ class EagerLoadingTest extends TestCase
             'mixed',
         ]);
 
-        $sourceIds = fn(ElementInterface $source) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $sourceIds = fn(ElementInterface $source): array => array_map(
+            fn(ElementInterface $element): array => [$element::class, $element->id],
             $source->getEagerLoadedElements('mixed')->all(),
         );
 
@@ -521,8 +515,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as page', 'criteria' => ['offset' => 2, 'limit' => 2]],
         ]);
 
-        $sourceIds = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $sourceIds = fn(string $alias): array => array_map(
+            fn(ElementInterface $element): array => [$element::class, $element->id],
             $sourceA->getEagerLoadedElements($alias)->all(),
         );
 
@@ -545,8 +539,8 @@ class EagerLoadingTest extends TestCase
             ['path' => 'mixed as firstMixed', 'criteria' => ['limit' => 1]],
         ]);
 
-        $sourceIds = fn(string $alias) => array_map(
-            fn(ElementInterface $element) => [$element::class, $element->id],
+        $sourceIds = fn(string $alias): array => array_map(
+            fn(ElementInterface $element): array => [$element::class, $element->id],
             $sourceA->getEagerLoadedElements($alias)->all(),
         );
 

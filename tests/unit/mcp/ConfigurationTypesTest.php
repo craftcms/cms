@@ -105,7 +105,7 @@ class ConfigurationTypesTest extends TestCase
         self::assertFalse(McpTestNotes::$locked, 'The type’s lock is released after the change.');
 
         // Another writer that was waiting on the lock changes the record as soon as it's released.
-        McpTestNotes::$onRelease = fn() => McpTestNotes::$notes[1][$identifier['uid']]['body'] = 'E';
+        McpTestNotes::$onRelease = fn(): string => McpTestNotes::$notes[1][$identifier['uid']]['body'] = 'E';
         $racing = $this->callTool('configuration_update', ['type' => 'test-notes', 'scope' => $scope, 'identifier' => $identifier, 'attributes' => ['body' => 'D'], 'expectedRevision' => $updated['structuredContent']['revision']])['structuredContent'];
         self::assertSame('D', $racing['item']['body']);
         McpTestNotes::$onRelease = null;
@@ -209,10 +209,13 @@ class ConfigurationTypesTest extends TestCase
         self::assertSame('string', $update['properties']['attributes']['properties']['attributes']['type']);
     }
 
+    /**
+     * @param array<string, mixed> $result
+     */
     private function assertToolError(array $result, string $message): void
     {
         self::assertTrue($result['isError'] ?? false, json_encode($result));
-        self::assertStringContainsString($message, $result['content'][0]['text']);
+        self::assertStringContainsString($message, (string) $result['content'][0]['text']);
     }
 
     private function callTool(string $name, array $arguments): array
@@ -342,7 +345,7 @@ class McpTestNotes
     public static bool $locked = false;
     public static ?bool $lockedDuringUpdate = null;
     /** @var callable|null */
-    public static $onRelease = null;
+    public static $onRelease;
 
     public function list(int $storeId): array
     {
@@ -368,7 +371,7 @@ class McpTestNotes
     {
         $note = $this->get($storeId, $uid)['note'];
         self::$lockedDuringUpdate = self::$locked;
-        self::$notes[$storeId][$uid] = [...$note, ...array_filter(['name' => $name, 'body' => $body], fn($value) => $value !== null)];
+        self::$notes[$storeId][$uid] = [...$note, ...array_filter(['name' => $name, 'body' => $body], fn($value): bool => $value !== null)];
 
         return $this->get($storeId, $uid);
     }

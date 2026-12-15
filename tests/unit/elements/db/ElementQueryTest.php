@@ -28,9 +28,6 @@ use yii\db\Expression;
  */
 class ElementQueryTest extends TestCase
 {
-    /**
-     * @var UnitTester
-     */
     protected UnitTester $tester;
 
     public function _fixtures(): array
@@ -94,7 +91,7 @@ class ElementQueryTest extends TestCase
             ->orderBy(['id' => SORT_ASC])
             ->scalar();
 
-        $query = fn() => Asset::find()
+        $query = fn(): \craft\elements\db\AssetQuery => Asset::find()
             ->id($assetIds)
             ->site('*')
             ->unique()
@@ -102,7 +99,7 @@ class ElementQueryTest extends TestCase
             ->orderBy(['elements.id' => SORT_ASC])
             ->title('not Excluded');
 
-        $sitesById = fn(array $assets) => array_map(fn(Asset $asset) => [$asset->id, $asset->siteId], $assets);
+        $sitesById = fn(array $assets): array => array_map(fn(Asset $asset): array => [$asset->id, $asset->siteId], $assets);
 
         self::assertSame([[$assetA, 1001], [$assetB, $fallbackSiteId]], $sitesById($query()->all()));
         self::assertSame(2, (int)$query()->count());

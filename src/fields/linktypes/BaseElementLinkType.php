@@ -336,8 +336,6 @@ JS, [
     /**
      * Returns whether the element linked by the given value has been fetched.
      *
-     * @param string $value
-     * @return bool
      * @internal
      */
     public static function hasFetchedElement(string $value): bool
@@ -352,8 +350,6 @@ JS, [
      * The element is only weakly referenced: the link it was eager-loaded for keeps it, and it keeps the elements it was
      * eager-loaded for through its eager-loading info.
      *
-     * @param string $value
-     * @param ElementInterface|null $element
      * @internal
      */
     public static function rememberElement(string $value, ?ElementInterface $element): void
@@ -383,7 +379,6 @@ JS, [
     /**
      * Parses a link value into the linked element’s ID and site ID.
      *
-     * @param string|null $value
      * @return array{id:int,siteId:int|null}|null
      * @since 5.13.0
      */
@@ -405,8 +400,6 @@ JS, [
     /**
      * Returns the criteria for fetching linked elements, which ignore their status and include drafts and revisions.
      *
-     * @param int|null $siteId
-     * @return array
      * @since 5.13.0
      */
     protected static function referencedElementsCriteria(?int $siteId): array

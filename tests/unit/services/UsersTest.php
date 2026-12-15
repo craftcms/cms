@@ -400,9 +400,9 @@ class UsersTest extends TestCase
             self::assertSame([$this->activeUser->email => $this->activeUser->getName()], $email->getTo());
             self::assertSame('Your account has been locked', $email->getSubject());
             $body = $email->getSymfonyEmail()->getTextBody();
-            self::assertStringContainsString('You can try signing in again in 5 minutes, or [reset your password](', $body);
+            self::assertStringContainsString('You can try signing in again in 5 minutes, or [reset your password](', (string) $body);
             // Users without control panel access get the setPasswordRequestPath page
-            self::assertStringContainsString('/request-password', $body);
+            self::assertStringContainsString('/request-password', (string) $body);
             // The email doesn't replace any reset or activation code the user already has
             self::assertNull($this->getUserQuery($this->activeUser->id)['verificationCode']);
 
@@ -436,8 +436,8 @@ class UsersTest extends TestCase
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
         $body = $email->getSymfonyEmail()->getTextBody();
-        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again, or [reset your password](', $body);
-        self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', $body);
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again, or [reset your password](', (string) $body);
+        self::assertStringContainsString('/adminustriggerus/login?resetPassword=1', (string) $body);
     }
 
     public function testAccountLockedEmailUsesAffiliatedSite(): void
@@ -462,7 +462,7 @@ class UsersTest extends TestCase
 
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
-        self::assertStringContainsString('(https://domain.com/request-password)', $email->getSymfonyEmail()->getTextBody());
+        self::assertStringContainsString('(https://domain.com/request-password)', (string) $email->getSymfonyEmail()->getTextBody());
     }
 
     public function testAccountLockedEmailFormatsCooldownInRecipientLanguage(): void
@@ -479,7 +479,7 @@ class UsersTest extends TestCase
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
         self::assertSame('de', $email->language);
-        self::assertStringContainsString('5 Minuten', $email->getSymfonyEmail()->getTextBody());
+        self::assertStringContainsString('5 Minuten', (string) $email->getSymfonyEmail()->getTextBody());
     }
 
     public function testAccountLockedEmailWithoutLink(): void
@@ -490,8 +490,8 @@ class UsersTest extends TestCase
         /** @var Message $email */
         $email = $this->tester->grabLastSentEmail();
         $body = $email->getSymfonyEmail()->getTextBody();
-        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again.', $body);
-        self::assertStringNotContainsString('reset your password', $body);
+        self::assertStringContainsString('An administrator will need to unlock your account before you can sign in again.', (string) $body);
+        self::assertStringNotContainsString('reset your password', (string) $body);
     }
 
     /**

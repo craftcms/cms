@@ -369,8 +369,7 @@ class ProjectConfig extends Component
     private ?array $_storedConfig = null;
 
     /**
-     * @var array|null The cached index this request checked, with its version, top-level keys, and boot keys’ values.
-     * @phpstan-var array{version:string,roots:string[],boot:array}|null
+     * @var array{version: string, roots: string[], boot: array}|null The cached index this request checked, with its version, top-level keys, and boot keys’ values.
      */
     private ?array $_storedIndex = null;
 
@@ -2026,7 +2025,7 @@ class ProjectConfig extends Component
         }
 
         $roots = array_values(array_diff($index['roots'], array_keys($index['boot'])));
-        $entries = $roots ? $cache->multiGet(array_map(fn(string $root) => $this->_storedRootCacheKey($root), $roots)) : [];
+        $entries = $roots !== [] ? $cache->multiGet(array_map(fn(string $root): string => $this->_storedRootCacheKey($root), $roots)) : [];
         $data = [];
 
         foreach ($index['roots'] as $root) {

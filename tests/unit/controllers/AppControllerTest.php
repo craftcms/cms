@@ -80,7 +80,10 @@ class AppControllerTest extends TestCase
 
     public static function composerAvailabilityDataProvider(): array
     {
-        return [[true], [false]];
+        return [
+            [true],
+            [false],
+        ];
     }
 
     #[DataProvider('processApiResponseHeadersDataProvider')]

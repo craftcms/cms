@@ -428,7 +428,6 @@ class Image
      * the same as for uploaded images. Other formats return `null`, since their metadata can follow the image data.
      *
      * @param resource $stream
-     * @return string|null
      * @internal
      */
     public static function altTextByStream($stream): ?string
@@ -495,8 +494,6 @@ class Image
     /**
      * Returns alt text from an XMP packet: `Iptc4xmpCore:AltTextAccessibility`, then `dc:description`.
      *
-     * @param string $xmp
-     * @return string|null
      * @internal
      */
     public static function altTextFromXmp(string $xmp): ?string
@@ -545,8 +542,6 @@ class Image
     /**
      * Returns the Caption/Abstract (field 2:120) from IPTC data, such as a JPEG’s APP13 segment.
      *
-     * @param string $iptc
-     * @return string|null
      * @internal
      */
     public static function altTextFromIptc(string $iptc): ?string

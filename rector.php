@@ -111,6 +111,11 @@ return RectorConfig::configure()
             __DIR__ . '/tests/unit/web/UserTest.php',
         ],
 
+        // the anonymous adapter mirrors the private helpers that adapters written before 5.13 copied from EntryAdapter
+        RemoveUnusedPrivateMethodParameterRector::class => [
+            __DIR__ . '/tests/unit/mcp/EntryAdapterTest.php',
+        ],
+
         // the parent method has no return type
         \Rector\CodeQuality\Rector\If_\SimplifyIfReturnBoolRector::class => [
             __DIR__ . '/src/controllers/GraphqlController.php',

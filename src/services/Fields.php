@@ -866,7 +866,7 @@ class Fields extends Component
         }
 
         // Sorted by ID, since the layouts query doesn’t order its rows
-        usort($layouts, fn(FieldLayout $a, FieldLayout $b) => $a->id <=> $b->id);
+        usort($layouts, fn(FieldLayout $a, FieldLayout $b): int => $a->id <=> $b->id);
 
         return $layouts;
     }
@@ -879,12 +879,11 @@ class Fields extends Component
      *
      * @param FieldLayout $layout The field layout
      * @param FieldInterface[] $fields Field instances from the layout, as returned by [[FieldLayout::getCustomFields()]]
-     * @return int|null
      * @since 5.13.0
      */
     public function countElementsWithValues(FieldLayout $layout, array $fields): ?int
     {
-        if (!isset($layout->id) || empty($fields)) {
+        if (!isset($layout->id) || $fields === []) {
             return 0;
         }
 
@@ -904,7 +903,7 @@ class Fields extends Component
             }
         }
 
-        if (!empty($nestedFieldIds)) {
+        if ($nestedFieldIds !== []) {
             $conditions[] = ['exists', (new Query())
                 ->from(['owners' => Table::ELEMENTS_OWNERS])
                 ->innerJoin(['nested' => Table::ENTRIES], '[[nested.id]] = [[owners.elementId]]')

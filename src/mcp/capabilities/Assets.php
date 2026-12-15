@@ -391,7 +391,7 @@ readonly class Assets
             $assets[] = $asset;
         }
 
-        $data = ['assets' => array_map(fn(Asset $asset) => [
+        $data = ['assets' => array_map(fn(Asset $asset): array => [
             'id' => $asset->id,
             'title' => $asset->title,
             'alt' => $asset->alt,

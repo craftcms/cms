@@ -159,7 +159,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     /**
      * Returns the link type.
      *
-     * @return BaseLinkType
      * @internal
      */
     public function getLinkType(): BaseLinkType
@@ -346,7 +345,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
      * Sets the callback that eager-loads this link’s element, together with the elements of the same field on other
      * elements, the first time it’s needed.
      *
-     * @param Closure $eagerLoader
      * @internal
      */
     public function setEagerLoader(Closure $eagerLoader): void
@@ -357,7 +355,6 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
     /**
      * Sets the element that was eager-loaded for this link.
      *
-     * @param ElementInterface $element
      * @internal
      */
     public function setEagerLoadedElement(ElementInterface $element): void

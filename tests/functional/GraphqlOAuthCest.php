@@ -379,7 +379,7 @@ class GraphqlOAuthCest
         $tokens = Craft::$app->getPersonalAccessTokens();
         $I->assertSame([], $tokens->scopeGroupsFor($user));
         $I->expectThrowable(InvalidArgumentException::class, fn() => $tokens->create($user, 'Script', [Gql::SCOPE_READ], new DateInterval('P7D')));
-        $I->expectThrowable(OAuthServerException::class, fn() => $this->token($user));
+        $I->expectThrowable(OAuthServerException::class, fn(): string => $this->token($user));
 
         // Admins don't need it
         $I->assertSame(['ping' => 'pong'], $this->graphql($I, '{ ping }', $this->token(User::find()->admin()->one()))['data']);
