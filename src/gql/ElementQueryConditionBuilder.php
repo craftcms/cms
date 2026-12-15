@@ -692,9 +692,10 @@ class ElementQueryConditionBuilder extends Component
         foreach ($countedHandles as $countedHandle) {
             $foundPlan = false;
 
-            // Check if we can just flag an existing plan to load the count as well
+            // Check if we can just flag an existing plan to load the count as well.
+            // Counts are stored by alias and read by the field handle, so aliased plans need their own count plan.
             foreach ($plans as $plan) {
-                if ($plan->handle === $countedHandle) {
+                if ($plan->handle === $countedHandle && $plan->alias === $countedHandle) {
                     $plan->count = true;
                     $foundPlan = true;
                 }

@@ -670,6 +670,15 @@ GQL;
                 '[EntryInterface]',
             ],
             [
+                '{ entries { _count(field: "image") im: image { filename }}}',
+                [],
+                ['with' => [
+                    new EagerLoadPlan(['handle' => 'image', 'alias' => 'im', 'siteIds' => []]),
+                    new EagerLoadPlan(['handle' => 'image', 'count' => true, 'alias' => 'image', 'siteIds' => []]),
+                ]],
+                '[EntryInterface]',
+            ],
+            [
                 '{ entries { assetField { filename }}}',
                 [],
                 [
