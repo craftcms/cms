@@ -23,6 +23,7 @@ use Rector\Php80\Rector\Catch_\RemoveUnusedVariableInCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php80\Rector\Switch_\ChangeSwitchToMatchRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
+use Rector\Php81\Rector\Property\ReadOnlyPropertyRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
@@ -252,6 +253,11 @@ return RectorConfig::configure()
         // prompt validators get 2 arguments, is_numeric() accepts only 1
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
             __DIR__ . '/src/console/controllers/SetupController.php',
+        ],
+
+        // the constructor sets the properties by a dynamic name
+        ReadOnlyPropertyRector::class => [
+            __DIR__ . '/src/models/FsListing.php',
         ],
 
         // never on public methods would break plugin classes that override them

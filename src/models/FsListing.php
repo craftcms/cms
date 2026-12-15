@@ -28,17 +28,17 @@ class FsListing extends Model
     /**
      * @var string The path for the listing
      */
-    private readonly string $dirname;
+    private string $dirname;
 
     /**
      * @var string The filename of the listing
      */
-    private readonly string $basename;
+    private string $basename;
 
     /**
      * @var 'file'|'dir' Type of listing. Can be "file" or "dir".
      */
-    private readonly string $type;
+    private string $type;
 
     /**
      * @var int|null The filesize.
