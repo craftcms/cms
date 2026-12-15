@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * Applies robots and control panel security headers, followed by queued {@see ResponseHeaders} and `X-Powered-By`.
  *
  * {@see StartLazySession} needs the queued headers to check for the CSRF token.
- * {@see RestrictCacheControl} runs after the session middleware finishes.
+ * {@see CollectCacheDependencies} runs after the session middleware finishes.
  *
  * @since 6.0.0
  */

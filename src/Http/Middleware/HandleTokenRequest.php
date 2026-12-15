@@ -7,10 +7,12 @@ namespace CraftCms\Cms\Http\Middleware;
 use Closure;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Http\PreviewRequestPreparer;
+use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Http\Routing\ActionRoute;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * @since 6.0.0
@@ -50,7 +52,6 @@ readonly class HandleTokenRequest
         abort_if($tokenRoute === false, 400, 'Invalid token');
 
         Context::addHidden(self::TOKEN_KEY, $token);
-        // RestrictCacheControl must recognize token requests even after the rewrite removes the token.
         Context::addHidden(self::HAD_TOKEN_KEY, true);
 
         $originalUri = $request->uri()->withoutQuery([
@@ -74,8 +75,16 @@ readonly class HandleTokenRequest
         }
 
         app()->instance('request', $newRequest);
+        $response = $next($newRequest);
 
-        return $next($newRequest);
+        // Without these, a cache could serve a token's response to requests for the same URL without the token,
+        // such as when the token came in a header. SetHeaders can't set them, as token routes can be outside the
+        // `craft` group.
+        if ($response instanceof Response) {
+            ResponseHeaders::setNoCacheHeaders($response);
+        }
+
+        return $response;
     }
 
     private function isPreviewRoute(string $route): bool

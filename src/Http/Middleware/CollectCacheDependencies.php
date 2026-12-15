@@ -8,68 +8,45 @@ use Closure;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Route;
-use Illuminate\Routing\Router;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Restricts caching after the session middleware runs and before HTTP cache integrations read the response.
- * It never makes a response cacheable.
+ * Collects tags and expiry dates for GET and HEAD responses outside the control panel, including actions.
+ * Routes outside the `craft` group can opt in with `->middleware(CollectCacheDependencies::class)`.
  *
- * On any route, Craft sends no-cache headers if a token or site token selected the content, or if Craft saved
- * or refreshed the session. This covers previews, even when a request rewrite removed the token.
- *
- * Routes in the `craft` middleware group also get no-cache headers for:
- *
- * - Control panel responses unless they explicitly allow private caching.
- * - Responses that contain the session's CSRF token.
- * - Responses whose collected expiry date has passed.
- *
- * On those routes, Craft caps existing lifetimes at {@see ResponseCacheability::getExpiryDate()}.
+ * Caps existing lifetimes at the earliest expiry. Control panel responses must explicitly allow private
+ * caching. Responses containing the session's CSRF token must never be cached.
  *
  * Integrations that supply a default lifetime should take care with actions. An action can return personal
  * content without setting a cookie.
  *
  * @since 6.0.0
  */
-readonly class RestrictCacheControl
+readonly class CollectCacheDependencies
 {
     public function __construct(
         private ResponseCacheability $cacheability,
-        private Router $router,
     ) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
-        $response = $next($request);
+        $isCpRequest = $request->isCpRequest();
+        if (! $isCpRequest && in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true)) {
+            $this->cacheability->start();
+        }
 
+        $response = $next($request);
         if (! $response instanceof Response) {
             return $response;
         }
 
-        $isCraftRoute = $this->usesCraftMiddleware($request->route());
-
-        if ($this->needsNoCacheHeaders($request, $response, $isCraftRoute)) {
+        if (($isCpRequest && ! $this->isPrivatelyCacheable($response)) || $this->containsCsrfToken($request, $response)) {
             ResponseHeaders::setNoCacheHeaders($response);
-        } elseif ($isCraftRoute) {
+        } else {
             $this->restrictLifetime($response);
         }
 
         return $response;
-    }
-
-    private function needsNoCacheHeaders(Request $request, Response $response, bool $isCraftRoute): bool
-    {
-        if ($request->getHadToken() || $request->getHadSiteToken() || $request->getSavedLazySession()) {
-            return true;
-        }
-
-        if (! $isCraftRoute) {
-            return false;
-        }
-
-        return ($request->isCpRequest() && ! $this->isPrivatelyCacheable($response))
-            || $this->containsCsrfToken($request, $response);
     }
 
     /**
@@ -81,26 +58,6 @@ readonly class RestrictCacheControl
         return $response->headers->getCacheControlDirective('private') === true
             && ! $response->headers->hasCacheControlDirective('public')
             && $response->headers->hasCacheControlDirective('max-age');
-    }
-
-    /**
-     * Whether the route uses the `craft` middleware group, directly or through another group.
-     */
-    private function usesCraftMiddleware(mixed $route): bool
-    {
-        return $route instanceof Route && $this->includesCraftGroup($route->gatherMiddleware());
-    }
-
-    /**
-     * @param  array<mixed>  $middleware
-     */
-    private function includesCraftGroup(array $middleware): bool
-    {
-        $groups = $this->router->getMiddlewareGroups();
-
-        // Laravel rejects middleware groups that include themselves, so this always ends.
-        return array_any($middleware, fn (mixed $name): bool => $name === 'craft' ||
-            (is_string($name) && isset($groups[$name]) && $this->includesCraftGroup($groups[$name])));
     }
 
     /**

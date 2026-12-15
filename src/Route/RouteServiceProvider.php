@@ -13,6 +13,7 @@ use CraftCms\Cms\Http\Middleware\AddLogContext;
 use CraftCms\Cms\Http\Middleware\AuthenticateCraftSession;
 use CraftCms\Cms\Http\Middleware\CheckForUpdates;
 use CraftCms\Cms\Http\Middleware\CheckRequirements;
+use CraftCms\Cms\Http\Middleware\CollectCacheDependencies;
 use CraftCms\Cms\Http\Middleware\Enforce2fa;
 use CraftCms\Cms\Http\Middleware\EnforceLicenses;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
@@ -31,18 +32,17 @@ use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireCpRequest;
 use CraftCms\Cms\Http\Middleware\ResolveElementRoute;
 use CraftCms\Cms\Http\Middleware\ResolveSite;
-use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Http\Middleware\SendBroadcasts;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Http\Middleware\ShowBrokenImage;
 use CraftCms\Cms\Http\Middleware\StartLazySession;
-use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use CraftCms\Cms\Http\Middleware\StartSessionWithoutPersistence;
 use CraftCms\Cms\Http\Middleware\StripSiteBasePath;
 use CraftCms\Cms\Http\Middleware\TrackSessionActivity;
 use CraftCms\Cms\Http\Middleware\UpdateLocale;
 use CraftCms\Cms\Http\Middleware\UseCraftAuthGuard;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\Routing\UrlGenerator;
 use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Site\Events\SiteDeleted;
@@ -53,6 +53,7 @@ use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Events\Terminating;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance as LaravelMaintenanceMiddleware;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as LaravelRouteServiceProvider;
@@ -100,11 +101,9 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->app->bind(PreventRequestForgery::class, CraftPreventRequestForgery::class);
 
-        /**
-         * These middleware must run before all others
-         * as they rewrite the incoming request.
-         */
         $kernel = $this->app->get(HttpKernel::class);
+        // Collect dependencies from route bindings and cap lifetimes after the session middleware finishes.
+        $kernel->addToMiddlewarePriorityBefore(StartSession::class, CollectCacheDependencies::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartSessionWithoutPersistence::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartLazySession::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, UseCraftAuthGuard::class);
@@ -130,10 +129,6 @@ class RouteServiceProvider extends ServiceProvider
             HandleTokenRequest::class,
             StripSiteBasePath::class,
             HandleActionRequest::class,
-            // Start collection after request rewrites. Wrap sessions and exception rendering so cache integrations
-            // see the final headers after RestrictCacheControl runs.
-            StartResponseCacheCollection::class,
-            RestrictCacheControl::class,
             ...array_filter($globalMiddleware, fn (string $middleware): bool => ! $trustsProxies($middleware)),
         ]);
 
@@ -147,6 +142,13 @@ class RouteServiceProvider extends ServiceProvider
 
     public function boot(Router $router, Routes $routes): void
     {
+        // Laravel terminates the original request, which has no matched route after a request rewrite.
+        Event::listen(Terminating::class, static function (): void {
+            if (app()->resolved(ResponseCacheability::class)) {
+                app(ResponseCacheability::class)->stop();
+            }
+        });
+
         Event::listen(RouteMatched::class, function (RouteMatched $event): void {
             MatchedElement::set(null);
             StartLazySession::applyTo($event->route);
@@ -256,6 +258,7 @@ class RouteServiceProvider extends ServiceProvider
         ])->each(fn (string $middleware) => $router->pushMiddlewareToGroup('craft', $middleware));
 
         $router->prependMiddlewareToGroup('craft', UseCraftAuthGuard::class);
+        $router->prependMiddlewareToGroup('craft', CollectCacheDependencies::class);
 
         collect([
             RequireCpRequest::class,

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Http\Middleware;
 
 use Closure;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\ResponseHeaders;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Site\Sites;
 use CraftCms\Cms\Support\Config as ConfigHelper;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -40,13 +42,20 @@ readonly class ResolveSite
         if (($site = $this->requestedSite($request)) !== null) {
             $this->sites->setCurrentSite($site);
 
-            // A valid token can select a disabled site. Never serve that response to visitors without the token.
+            // requestedSite() rejects invalid site tokens, so a token selected this site
             if (filled($request->siteToken())) {
                 Context::addHidden(self::HAD_SITE_TOKEN_KEY, true);
             }
         }
 
-        return $next($request);
+        $response = $next($request);
+
+        // A site token can select a disabled site, so caches must not serve its response to visitors without the token.
+        if ($response instanceof Response && Context::getHidden(self::HAD_SITE_TOKEN_KEY) === true) {
+            ResponseHeaders::setNoCacheHeaders($response);
+        }
+
+        return $response;
     }
 
     /**

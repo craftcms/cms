@@ -6,10 +6,7 @@ use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Entry\Elements\Entry;
-use CraftCms\Cms\Http\Middleware\HandleActionRequest;
-use CraftCms\Cms\Http\Middleware\RestrictCacheControl;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
-use CraftCms\Cms\Http\Middleware\StartResponseCacheCollection;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
@@ -17,24 +14,12 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Url as UrlHelper;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
-use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 
 // Freeze time on minute boundaries because Craft rounds element expiry dates down to the minute.
-
-it('runs after the request is rewritten, outside Craft’s route middleware', function () {
-    $global = app(Kernel::class)->getGlobalMiddleware();
-    $position = array_search(RestrictCacheControl::class, $global, true);
-
-    expect($position)->toBeGreaterThan(array_search(HandleActionRequest::class, $global, true))
-        ->toBeGreaterThan(array_search(StartResponseCacheCollection::class, $global, true))
-        ->and(app(Router::class)->getMiddlewareGroups()['craft'])->toContain(SetHeaders::class)
-        ->not->toContain(RestrictCacheControl::class);
-});
 
 it('prevents caching control panel responses on Craft’s routes', function () {
     $uri = '/'.Cms::config()->routing->cpTrigger.'/test-page';
