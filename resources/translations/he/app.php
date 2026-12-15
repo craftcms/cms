@@ -2106,6 +2106,7 @@ return [
     'Job restarted.' => 'עבודה הופעלה מחדש.',
     'Job retried.' => 'עבודה נוסתה מחדש.',
     'Job' => 'עבודה',
+    'Keep' => 'השאר',
     'Keep all' => 'שמור הכל',
     'Keep both' => 'השאר את שניהם',
     'Keep me signed in' => 'השאר אותי מחובר',

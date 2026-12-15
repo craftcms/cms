@@ -65,7 +65,7 @@ class ReplaceReferences extends BatchedElementJob
     protected function processElement(ElementInterface $element): void
     {
         $fieldInstanceUids = Collection::make($this->refs)
-            ->filter(fn (array $ref) => $ref['sourceId'] === $element->id)
+            ->filter(fn (array $ref): bool => $ref['sourceId'] === $element->id)
             ->pluck('fieldInstanceUid')
             ->unique();
 

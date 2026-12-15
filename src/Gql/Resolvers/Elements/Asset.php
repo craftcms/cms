@@ -52,7 +52,7 @@ class Asset extends ElementResolver
 
         $volumeIds = collect($pairs['volumes'])
             ->map(fn (string $uid) => Volumes::getVolumeByUid($uid)?->id)
-            ->filter(fn (?int $id) => $id !== null)
+            ->filter(fn (?int $id): bool => $id !== null)
             ->all();
 
         $query->whereIn('assets.volumeId', $volumeIds);

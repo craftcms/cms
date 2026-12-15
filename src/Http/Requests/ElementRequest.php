@@ -252,7 +252,7 @@ class ElementRequest extends FormRequest
         $provisional = Arr::get($this->overrides, 'isProvisionalDraft', $this->input('provisional'));
         [$siteId, $preferSites] = $this->site();
 
-        $createQuery = function (bool $withNestedContext = true) use ($draftId, $revisionId, $hasExplicitProvisional, $provisional, $siteId, $preferSites) {
+        $createQuery = function (bool $withNestedContext = true) use ($draftId, $revisionId, $hasExplicitProvisional, $provisional, $siteId, $preferSites): ElementQueryInterface {
             $elementQuery = $this->elementQuery($withNestedContext)
                 ->draftId($draftId ? (int) $draftId : null)
                 ->revisionId($revisionId ? (int) $revisionId : null)

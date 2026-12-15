@@ -990,6 +990,7 @@ describe('SlideoutPanel', () => {
     );
 
     expect(region?.getAttribute('role')).toBe('status');
+    expect(region?.getAttribute('aria-atomic')).toBe('false');
   });
 
   it('keeps the page component out of the reactive store', async () => {

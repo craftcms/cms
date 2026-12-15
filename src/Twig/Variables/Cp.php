@@ -226,7 +226,7 @@ class Cp extends Component
         bool $showLocalizedNames = false,
         bool $appLocales = false,
     ): array {
-        return array_map(fn ($locale) => [
+        return array_map(fn (array $locale): array => [
             'label' => $locale['label'],
             'value' => $locale['value'],
             'data' => [
@@ -597,9 +597,9 @@ class Cp extends Component
      */
     private function formatLegacySuggestions(array $options): array
     {
-        return array_map(fn ($group) => [
+        return array_map(fn (array $group): array => [
             'label' => $group['label'],
-            'data' => array_map(fn (array $option) => [
+            'data' => array_map(fn (array $option): array => [
                 'name' => $option['label'],
                 'hint' => $option['data']['hint'] ?? null,
             ], $group['options']),

@@ -21,7 +21,7 @@ class StructurePolicy
         }
 
         $section = Sections::getAllSections()
-            ->first(fn ($section) => $section->type === SectionType::Structure && $section->structureId === $structure->id);
+            ->first(fn ($section): bool => $section->type === SectionType::Structure && $section->structureId === $structure->id);
 
         if (! $section) {
             return false;

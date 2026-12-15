@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
 - Link fields can now be eager-loaded. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - Link fields now fetch the linked elements of all elements from the same query together. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
 - `CraftCms\Cms\Field\Link` now implements `CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface`. ([#20150](https://github.com/craftcms/cms/issues/20150), [#20841](https://github.com/craftcms/cms/pull/20841))
@@ -10,6 +11,7 @@
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- Upload notifications for images that look like copies of existing ones now offer to keep the upload or compare it with the existing images, where it can be discarded or replace one of them. ([#21159](https://github.com/craftcms/cms/pull/21159))
 - The `assets.maxUploadFileSize` config setting now throws an exception for values that aren’t a number of bytes or a whole number followed by `K`, `M`, or `G`, rather than reading them incorrectly. ([#21707](https://github.com/craftcms/cms/pull/21707))
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
@@ -33,6 +35,8 @@
 - Fixed an error that occurred when `craft:up` listed licensing issues. ([#21667](https://github.com/craftcms/cms/pull/21667))
 - Fixed a bug where `craft:up --noBackup` backed up the database before running content migrations. ([#21693](https://github.com/craftcms/cms/pull/21693))
 - Fixed a bug where `craft:migrate:all` and `craft:up` exited successfully when the database backup failed, and `craft:up` continued with its remaining tasks. ([#21691](https://github.com/craftcms/cms/pull/21691))
+- Fixed an error that occurred when running `craft\db\Migration` migrations that changed the database schema on MySQL. ([#21746](https://github.com/craftcms/cms/pull/21746))
+- Fixed a bug where `craft:migrate:migration-table` and `craft:migrate:sessions-table` couldn’t run when `allowAdminChanges` was disabled. ([#21746](https://github.com/craftcms/cms/pull/21746))
 - Fixed a bug where `craft:resave:entries --queue` ignored `--propagate-to` and `--set-enabled-for-site`. ([#21710](https://github.com/craftcms/cms/pull/21710))
 - Fixed an error that occurred on control panel pages and the licensing issues screen if the cookie that dismisses that screen was malformed. ([#21668](https://github.com/craftcms/cms/pull/21668))
 - Fixed a bug where HTML tags in control panel alerts lost their inline styles. ([#21665](https://github.com/craftcms/cms/pull/21665))
@@ -81,6 +85,9 @@
 - Fixed a bug where nested entries that failed validation when saved to a draft reported the draft as their owner. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where saving an element as a new one didn’t report the new draft’s creator. ([#21724](https://github.com/craftcms/cms/pull/21724))
 - Fixed a bug where the Yii2 adapter logged a deprecation warning for the `cpTrigger` config setting on every request. ([#21733](https://github.com/craftcms/cms/pull/21733))
+- Fixed a bug where volume names with `&`, `<`, `>`, or quotes were shown HTML-encoded in the Assets index’s folder breadcrumbs and upload notifications. ([#21159](https://github.com/craftcms/cms/pull/21159))
+- Fixed a bug where applying the project config could invalidate pending and approved workflow runs on MySQL and PostgreSQL, even if their workflow hadn’t changed. ([#21741](https://github.com/craftcms/cms/issues/21741), [#21745](https://github.com/craftcms/cms/pull/21745))
+- Fixed a bug where applying the project config could regenerate image transforms with custom parameters on MySQL and PostgreSQL, even if the transforms hadn’t changed. ([#21745](https://github.com/craftcms/cms/pull/21745))
 - Fixed a bug where `srcset` URLs for assets with a transform set by `setTransform()` were sized from the original image. ([#21734](https://github.com/craftcms/cms/pull/21734))
 
 ## 6.0.0-beta.4 - 2026-12-10

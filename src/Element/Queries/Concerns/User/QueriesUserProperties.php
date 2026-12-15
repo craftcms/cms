@@ -67,7 +67,7 @@ trait QueriesUserProperties
 
     protected function initQueriesUserProperties(): void
     {
-        $this->beforeQuery(static function (UserQuery $userQuery) {
+        $this->beforeQuery(static function (UserQuery $userQuery): void {
             static::applyUsername($userQuery, $userQuery->username);
             static::applyEmail($userQuery, $userQuery->email);
             static::applyFullName($userQuery, $userQuery->fullName);

@@ -55,7 +55,7 @@ final class UpdateStatusesCommand extends Command implements Isolatable
         foreach ($this->conditions($now) as $status => $condition) {
             $this->components->task(
                 "Updating $status entries",
-                function () use ($condition, $status) {
+                function () use ($condition, $status): void {
                     $query = Entry::find()
                         ->site('*')
                         ->unique()
@@ -83,18 +83,18 @@ final class UpdateStatusesCommand extends Command implements Isolatable
     {
         // An entry without a post date is pending, whatever its expiry date, as in Entry::getStatus()
         return [
-            Entry::STATUS_LIVE => function (Builder $query) use ($now) {
+            Entry::STATUS_LIVE => function (Builder $query) use ($now): void {
                 $query->where('entries.postDate', '<=', $now)
-                    ->where(function (Builder $query) use ($now) {
+                    ->where(function (Builder $query) use ($now): void {
                         $query->whereNull('entries.expiryDate')
                             ->orWhere('entries.expiryDate', '>', $now);
                     });
             },
-            Entry::STATUS_PENDING => function (Builder $query) use ($now) {
+            Entry::STATUS_PENDING => function (Builder $query) use ($now): void {
                 $query->whereNull('entries.postDate')
                     ->orWhere('entries.postDate', '>', $now);
             },
-            Entry::STATUS_EXPIRED => function (Builder $query) use ($now) {
+            Entry::STATUS_EXPIRED => function (Builder $query) use ($now): void {
                 $query->where('entries.postDate', '<=', $now)
                     ->where('entries.expiryDate', '<=', $now);
             },
@@ -106,7 +106,7 @@ final class UpdateStatusesCommand extends Command implements Isolatable
     {
         $count = $query->count();
 
-        $beforeCallback = function (ElementResaving $event) use ($count, $query) {
+        $beforeCallback = function (ElementResaving $event) use ($count, $query): void {
             if ($event->query !== $query) {
                 return;
             }
@@ -114,7 +114,7 @@ final class UpdateStatusesCommand extends Command implements Isolatable
             $this->output->write("    - [$event->position/$count] Updating entry ({$event->element->id}) ... ");
         };
 
-        $afterCallback = function (ElementResaved $event) use ($query) {
+        $afterCallback = function (ElementResaved $event) use ($query): void {
             if ($event->query !== $query) {
                 return;
             }

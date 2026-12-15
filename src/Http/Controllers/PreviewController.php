@@ -133,7 +133,7 @@ readonly class PreviewController
                     try {
                         // In its own transaction, so a conflict only rolls back to a savepoint when nested,
                         // rather than aborting an enclosing Postgres transaction
-                        return DB::transaction(fn () => $tokens->createPreviewToken($route, token: $token));
+                        return DB::transaction(fn (): string|false => $tokens->createPreviewToken($route, token: $token));
                     } catch (UniqueConstraintViolationException) {
                         // Another request created it after this one's lock expired
                         $existing = RouteTokenModel::where('token', $token)->firstOrFail();

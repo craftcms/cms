@@ -298,7 +298,7 @@ class Section extends Component implements Chippable, CpEditable, Iconic, String
 
             $sectionRules = array_filter(
                 $rules->getRules(),
-                fn ($rule) => $rule instanceof SectionConditionRule || $rule instanceof SectionTypeConditionRule,
+                fn ($rule): bool => $rule instanceof SectionConditionRule || $rule instanceof SectionTypeConditionRule,
             );
 
             if ($sectionRules !== [] && array_all($sectionRules, fn ($rule) => $rule->matchElement($entry))) {
@@ -321,7 +321,7 @@ class Section extends Component implements Chippable, CpEditable, Iconic, String
             'name' => $this->name,
             'handle' => $this->handle,
             'type' => $this->type->value,
-            'entryTypes' => array_map(fn (EntryType $entryType) => $entryType->getUsageConfig(), $this->getEntryTypes()),
+            'entryTypes' => array_map(fn (EntryType $entryType): array => $entryType->getUsageConfig(), $this->getEntryTypes()),
             'workflow' => Workflow::find($this->workflowId)?->uid,
             'enableVersioning' => $this->enableVersioning,
             'minAuthors' => $this->minAuthors,

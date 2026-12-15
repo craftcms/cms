@@ -246,7 +246,7 @@ readonly class CompareElementsController
      */
     private function hasLegacyNodes(array $nodes): bool
     {
-        return array_any($nodes, fn ($node) => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
+        return array_any($nodes, fn (NodePayload $node): bool => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
         $this->hasLegacyNodes($node->children ?? []) ||
         array_any($node->control->uis ?? [], fn (NestedUiPayload $ui): bool => $this->hasLegacyNodes($ui->nodes)));
     }

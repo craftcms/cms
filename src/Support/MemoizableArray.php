@@ -108,7 +108,7 @@ class MemoizableArray implements Countable, IteratorAggregate
 
         return $this->memoized[$memKey] = new self(
             $filtered,
-            isset($this->normalizer) ? fn ($element, $key) => $this->normalizeByKey($key) : null,
+            isset($this->normalizer) ? fn ($element, $key): mixed => $this->normalizeByKey($key) : null,
         );
     }
 
@@ -143,7 +143,7 @@ class MemoizableArray implements Countable, IteratorAggregate
 
         return $this->memoized[$memKey] = new self(
             $filtered,
-            isset($this->normalizer) ? fn ($element, $key) => $this->normalizeByKey($key) : null,
+            isset($this->normalizer) ? fn ($element, $key): mixed => $this->normalizeByKey($key) : null,
         );
     }
 

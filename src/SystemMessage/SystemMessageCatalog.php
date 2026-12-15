@@ -32,7 +32,7 @@ class SystemMessageCatalog
         private readonly Container $container,
     ) {
         foreach (['account_activation', 'comment_mention', 'verify_new_email', 'forgot_password', 'account_locked', 'test_email'] as $key) {
-            $this->register($key, fn () => new SystemMessage([
+            $this->register($key, fn (): SystemMessage => new SystemMessage([
                 'key' => $key,
                 'heading' => t("{$key}_heading"),
                 'subject' => t("{$key}_subject"),

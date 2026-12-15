@@ -347,7 +347,7 @@ class Assets
         $volume = $folder->getVolume();
         $extension = pathinfo($originalFilename, PATHINFO_EXTENSION);
 
-        $buildFilename = function (string $name, string $suffix = '') use ($extension) {
+        $buildFilename = function (string $name, string $suffix = '') use ($extension): string {
             $maxLength = 255 - strlen($suffix);
             if ($extension !== '') {
                 $maxLength -= strlen($extension) + 1;
@@ -374,7 +374,7 @@ class Assets
             $potentialConflicts[mb_strtolower((string) $filename)] = true;
         }
 
-        $canUse = static fn ($filenameToTest) => ! isset($potentialConflicts[mb_strtolower((string) $filenameToTest)])
+        $canUse = static fn ($filenameToTest): bool => ! isset($potentialConflicts[mb_strtolower((string) $filenameToTest)])
             && ! $volume->sourceDisk()->exists($folder->path.$filenameToTest);
 
         if ($canUse($originalFilename)) {
