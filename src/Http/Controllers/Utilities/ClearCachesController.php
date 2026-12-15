@@ -57,7 +57,7 @@ readonly class ClearCachesController
     /**
      * Invalidates the given `tags`: a list of tags, or `*` for all of them.
      */
-    public function invalidateTags(Request $request, CacheInvalidator $cacheInvalidator): Response
+    public function invalidateTags(Request $request): Response
     {
         $tags = self::selection($request->input('tags'));
 
@@ -67,12 +67,10 @@ readonly class ClearCachesController
             ]);
         }
 
-        if ($tags === '*') {
-            $tags = array_column(ClearCaches::tagOptions(), 'tag');
-        }
-
         try {
-            $cacheInvalidator->invalidateTagsOrFail(array_values($tags));
+            app(CacheInvalidator::class)->invalidateTagsOrFail(
+                $tags === '*' ? array_column(ClearCaches::tagOptions(), 'tag') : $tags,
+            );
         } catch (Throwable $e) {
             report($e);
             $message = t('Couldn’t invalidate the caches.');

@@ -55,6 +55,30 @@ it('collects dependencies from route bindings until the request terminates', fun
         ->and(app(ResponseCacheability::class)->getTags())->toBe([]);
 });
 
+it('limits response freshness to the expiry of entries read with a cursor', function () {
+    $this->travelTo(now()->startOfMinute());
+    $entry = EntryFactory::new()->create(['expiryDate' => now()->addMinutes(5)]);
+    Route::middleware(['web', 'craft'])->get('cursor', function () use ($entry) {
+        $result = Entry::find()->id($entry->id)->cursor()->first();
+
+        return response((string) $result->id)->setPublic()->setMaxAge(3600);
+    });
+
+    $this->get('/cursor')->assertOk()->assertContent((string) $entry->id)->assertHeader('Cache-Control', 'max-age=300, public');
+});
+
+it('keeps the original block deadline on a miss and a hit', function () {
+    $this->freezeSecond();
+    Route::middleware(['web', 'craft'])->get('fragment', fn () => response(renderString(
+        "{% cache globally using key 'offers' for 5 minutes %}{{ now.timestamp }}{% endcache %}",
+    ))->setPublic()->setMaxAge(3600));
+
+    $first = $this->get('/fragment')->assertOk()->assertHeader('Cache-Control', 'max-age=300, public');
+    $this->travel(1)->minute();
+    app()->forgetScopedInstances();
+    $this->get('/fragment')->assertOk()->assertContent($first->getContent())->assertHeader('Cache-Control', 'max-age=240, public');
+});
+
 it('leaves host routes out of response collection unless they opt in', function (bool $optIn) {
     $this->freezeSecond();
     $route = Route::middleware('web')->get('host', function () {

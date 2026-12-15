@@ -157,7 +157,7 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
             Route::post('users/set-password', [SetPasswordController::class, 'store']);
             Route::post('users/verify-email', [VerifyEmailController::class, 'store']);
             Route::any('users/session-info', [SessionInfoController::class, 'show'])
-                ->middleware(StartSessionWithoutPersistence::class.':lazy')
+                ->middleware(StartSessionWithoutPersistence::class)
                 ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
             Route::post('users/renew-session', [SessionInfoController::class, 'renew'])
                 ->middleware('auth');
@@ -179,7 +179,9 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::post('users/save-user', SaveUserController::class);
 
         // Asset Transforms (anonymous access)
+        // Transforms are streamed, so a lazy session would always be saved and make them uncacheable.
         Route::any('assets/generate-transform', [TransformController::class, 'generate'])
+            ->metadata([StartSessionWithoutPersistence::NEVER_SAVE => true])
             ->middleware(StartSessionWithoutPersistence::class)
             ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class]);
 

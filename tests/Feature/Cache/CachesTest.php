@@ -20,7 +20,7 @@ it('invalidates tags, skipping empty ones', function () {
 
 it('keeps tags it failed to invalidate right away pending, unless there are too many', function () {
     failCacheStore();
-    $many = array_map(fn (int $i) => "many-$i", range(1, 1001));
+    $many = array_map(fn (int $i) => "many-$i", range(1, 1000));
 
     expect(fn () => app(CacheInvalidator::class)->invalidateTagsOrFail(['nav']))->toThrow(RuntimeException::class)
         ->and(fn () => app(CacheInvalidator::class)->invalidateTagsOrFail($many))->toThrow(RuntimeException::class)

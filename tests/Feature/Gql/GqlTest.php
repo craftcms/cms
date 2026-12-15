@@ -414,13 +414,14 @@ it('preserves cache dependencies when a result is served from cache', function (
         ->and($duration)->toBe(43);
 });
 
-it('treats GraphQL results with incompatible expiry data as misses', function (array $expiry) {
-    DependencyCache::put('old-result', ['result' => ['data' => 'cached'], 'tags' => ['article']] + $expiry);
+it('treats GraphQL results with incompatible dependencies as misses', function (array $metadata) {
+    DependencyCache::put('old-result', $metadata + ['result' => ['data' => 'cached'], 'tags' => ['article']]);
 
     expect(app(Gql::class)->getCachedResult('old-result'))->toBeNull();
 })->with([
     'ISO expiry' => [['expiryDate' => '2026-01-01T12:00:00+00:00']],
     'invalid timestamp' => [['expiryTimestamp' => 'invalid']],
+    'invalid tags' => [['tags' => 'article', 'expiryTimestamp' => null]],
 ]);
 
 it('keeps an expired GraphQL dependency from extending the enclosing cache lifetime', function () {

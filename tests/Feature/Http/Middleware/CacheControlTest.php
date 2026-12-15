@@ -11,11 +11,11 @@ use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\RouteToken\RouteTokens;
 use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Facades\Sites;
-use CraftCms\Cms\Support\Url as UrlHelper;
 use CraftCms\Cms\View\TemplateManager;
 use CraftCms\Cms\View\TemplateMode;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Route;
 
@@ -49,17 +49,37 @@ it('lets the browser cache control panel responses that only it may store', func
 it('keeps the cache headers of site and action responses on Craft’s routes', function (string $uri) {
     $uri = str_replace('{actionTrigger}', Cms::config()->routing->actionTrigger, $uri);
 
-    Route::middleware(['web', 'craft'])->get($uri, function () {
+    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () {
         ResponseHeaders::setCache(3600);
 
         return 'page';
     });
 
-    expect($this->get($uri)->assertOk()->headers->get('Cache-Control'))->toBe('max-age=3600, public');
+    $this->get($uri)->assertOk()->assertHeaderMissing('Set-Cookie')->assertHeader('Cache-Control', 'max-age=3600, public');
 })->with([
     'site' => '/test-page',
     'action' => '/{actionTrigger}/test/page',
 ]);
+
+it('prevents shared caching of actions that set a session cookie', function () {
+    $uri = '/'.Cms::config()->routing->actionTrigger.'/test/session';
+    Route::middleware(['web', 'craft'])->get($uri, fn () => response('page')->setPublic()->setMaxAge(3600));
+
+    $this->get($uri)->assertOk()->assertCookie(config('session.cookie'))
+        ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+});
+
+it('checks action cookies after Laravel attaches queued cookies', function () {
+    $uri = '/'.Cms::config()->routing->actionTrigger.'/test/queued-cookie';
+    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () {
+        Cookie::queue('visitor', '123');
+
+        return response('page')->setPublic()->setMaxAge(3600);
+    });
+
+    $this->get($uri)->assertOk()->assertCookie('visitor', '123')->assertCookieMissing(config('session.cookie'))
+        ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+});
 
 it('prevents caching responses that contain the CSRF token', function (string $template) {
     TemplateMode::set(TemplateMode::Site);
@@ -85,18 +105,16 @@ it('prevents caching responses that have already expired, whatever cache headers
     expect($this->get('/expired-page')->assertOk()->headers->get('Cache-Control'))->toBe('must-revalidate, no-cache, no-store, private');
 });
 
-it('keeps cache headers for responses that link to private transforms', function () {
-    // A private transform's URL stays the same once it's generated
-    $url = UrlHelper::actionUrl('assets/generate-transform', ['transformToken' => 'token']);
+it('requires a lifetime for action downloads that Symfony makes public by default', function (bool $explicit) {
+    $uri = '/'.Cms::config()->routing->actionTrigger.'/test/download';
+    Route::middleware(['web', 'craft'])->withLazySession()->get($uri, function () use ($explicit) {
+        $response = response()->download(__FILE__);
 
-    Route::middleware(['web', 'craft'])->get('transform-page', function () use ($url) {
-        ResponseHeaders::setCache(3600);
-
-        return "<img src=\"$url\">";
+        return $explicit ? $response->setMaxAge(300) : $response;
     });
 
-    expect($this->get('/transform-page')->assertOk()->headers->get('Cache-Control'))->toBe('max-age=3600, public');
-});
+    $this->get($uri)->assertOk()->assertHeader('Cache-Control', $explicit ? 'max-age=300, public' : 'must-revalidate, no-cache, no-store, private');
+})->with([false, true]);
 
 it('keeps cache headers for responses without the CSRF token', function () {
     TemplateMode::set(TemplateMode::Site);

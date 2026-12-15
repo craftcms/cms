@@ -52,6 +52,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Events\Terminating;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -102,8 +103,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->app->bind(PreventRequestForgery::class, CraftPreventRequestForgery::class);
 
         $kernel = $this->app->get(HttpKernel::class);
-        // Collect dependencies from route bindings and cap lifetimes after the session middleware finishes.
-        $kernel->addToMiddlewarePriorityBefore(StartSession::class, CollectCacheDependencies::class);
+        // Check cache headers after Laravel adds session and queued cookies.
+        $kernel->addToMiddlewarePriorityBefore([AddQueuedCookiesToResponse::class, StartSession::class], CollectCacheDependencies::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartSessionWithoutPersistence::class);
         $kernel->addToMiddlewarePriorityAfter(StartSession::class, StartLazySession::class);
         $kernel->addToMiddlewarePriorityBefore(AuthenticatesRequests::class, UseCraftAuthGuard::class);

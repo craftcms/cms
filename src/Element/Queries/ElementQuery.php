@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element\Queries;
 
 use Closure;
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -1245,6 +1246,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         return $this->query->cursor()->map(function ($record) {
             $model = $this->createElement((array) $record);
+            app(CacheDependencyCollector::class)->addElementExpiry($model);
 
             if ($this->with) {
                 Elements::eagerLoadElements($this->elementType, [$model], $this->with);

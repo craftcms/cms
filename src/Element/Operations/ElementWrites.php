@@ -293,8 +293,8 @@ readonly class ElementWrites
 
             try {
                 // A regular closure, so the inner closure's &$position refers to the shared counter rather than a copy
-                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds) {
-                    app(CacheInvalidator::class)->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds) {
+                $query->cursor()->each(function (ElementInterface $element) use ($continueOnError, $query, &$position, $siteIds): void {
+                    app(CacheInvalidator::class)->deferInvalidations(function () use ($element, $continueOnError, $query, &$position, $siteIds): void {
                         $position++;
 
                         event(new ElementPropagating($query, $element, $position));

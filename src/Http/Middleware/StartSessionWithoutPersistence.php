@@ -10,8 +10,9 @@ use Illuminate\Session\SessionManager;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Reads the session without extending it. Use `:lazy` on routes that return a CSRF token
- * to first-time visitors so the token has a saved session.
+ * Reads the session without extending it.
+ *
+ * Safe requests without a session cookie start a lazy session so first-time visitors can use the CSRF token.
  *
  * @since 6.0.0
  */
@@ -22,7 +23,15 @@ readonly class StartSessionWithoutPersistence
         private StartLazySession $startLazySession,
     ) {}
 
-    public function handle(Request $request, Closure $next, ?string $mode = null): mixed
+    /**
+     * Route metadata that keeps first-time visitors' sessions from being saved, for streamed responses that can't
+     * be scanned for a CSRF token.
+     *
+     * @internal
+     */
+    public const string NEVER_SAVE = 'craft.sessionWithoutPersistence.neverSave';
+
+    public function handle(Request $request, Closure $next): mixed
     {
         $config = $this->manager->getSessionConfig();
 
@@ -30,7 +39,14 @@ readonly class StartSessionWithoutPersistence
             return $next($request);
         }
 
-        if ($mode === 'lazy' && $request->isMethodSafe() && $request->cookies->get($config['cookie']) === null) {
+        // Without a session cookie there's no session to keep from being extended, and a CSRF token
+        // returned to the visitor (such as by `users/session-info`) only works if its session is saved.
+        // Unsafe requests, such as polling, never persist a session.
+        if (
+            $request->isMethodSafe() &&
+            $request->cookies->get($config['cookie']) === null &&
+            $request->route()?->getMetadata(self::NEVER_SAVE) !== true
+        ) {
             return $this->startLazySession->handle($request, $next);
         }
 

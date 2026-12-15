@@ -14,8 +14,11 @@ use CraftCms\Cms\Http\Controllers\Assets\TransformController;
 use CraftCms\Cms\Image\Data\ImageTransform;
 use CraftCms\Cms\Image\ImageTransformer;
 use CraftCms\Cms\Image\ImageTransforms;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use CraftCms\Cms\Support\Url;
 use CraftCms\Cms\User\Elements\User;
+use CraftCms\Cms\Utility\Utilities\ClearCaches;
+use CraftCms\Cms\View\TemplateCaches;
 use Illuminate\Support\Facades\Queue;
 
 use function Pest\Laravel\actingAs;
@@ -54,17 +57,26 @@ describe('generate', function () {
             ->assertOk()
             ->assertHeaderMissing('Set-Cookie')
             ->assertHeader('Content-Type', 'image/jpeg')
-            ->assertHeader('Cache-Control', 'max-age=31536000, public');
+            ->assertHeader('Cache-Control', 'max-age=86400, public');
 
         $this->withCookie(config('session.cookie'), session()->getId())->head($result->url)
             ->assertOk()
             ->assertHeaderMissing('Set-Cookie');
+
+        parse_str((string) parse_url($result->url, PHP_URL_QUERY), $params);
+        $this->json('GET', Url::actionUrl('assets/generate-transform'), ['transformToken' => $params['transformToken']])
+            ->assertOk()->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
+        app()->forgetScopedInstances();
+        $this->json('GET', '/?'.http_build_query($params), ['action' => 'assets/generate-transform'])
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
 
         $index = app(ImageTransformer::class)->getTransformIndex($asset, ['width' => 100]);
         $url = Url::actionUrl('assets/generate-transform', ['transformId' => $index->id]);
         get($url)->assertForbidden();
 
         actingAs(User::findOne());
+        ResponseHeaders::setCache(3600);
         get($url)->assertOk()->assertHeader('Cache-Control', 'must-revalidate, no-cache, no-store, private');
     });
 
@@ -118,7 +130,7 @@ describe('generate', function () {
         get(action([TransformController::class, 'generate'], ['transformToken' => 'invalid']))->assertBadRequest();
     });
 
-    it('generates Craft driver transform results from private sources', function () {
+    it('invalidates cached private URLs without reassigning them when clearing transforms', function (bool $all) {
         $asset = AssetModel::factory()->createElement([
             'volumeId' => test()->volume->id,
             'folderId' => test()->folder->id,
@@ -132,10 +144,29 @@ describe('generate', function () {
             $asset->getPath(),
             file_get_contents(dirname(__DIR__, 4).'/_data/assets/files/background.jpg'),
         );
+        $templates = app(TemplateCaches::class);
+        $templates->startTemplateCache(global: true);
         $result = app(AssetTransformers::class)->transform($asset, ['width' => 100]);
+        $templates->endTemplateCache('private-image', true, null, null, $result->url);
 
+        expect($templates->getTemplateCache('private-image', true))->toBe($result->url);
         get($result->url)->assertOk();
-    });
+        app(AssetTransformers::class)->preload([$asset], [['width' => 100]]);
+
+        if ($all) {
+            // The utility hides its built-in options during tests.
+            $this->app->instance('env', 'local');
+            expect(ClearCaches::clear(['transform-indexes']))->toBe(['transform-indexes']);
+            $this->app->instance('env', 'testing');
+        } else {
+            app(AssetTransformers::class)->invalidate($asset);
+        }
+
+        $replacement = app(AssetTransformers::class)->transform($asset, ['width' => 100]);
+        get($replacement->url)->assertOk();
+        get($result->url)->assertBadRequest();
+        expect($templates->getTemplateCache('private-image', true))->toBeNull();
+    })->with(['whole index' => true, 'one asset' => false]);
 
     it('forbids anonymous access', function () {
         $asset = AssetModel::factory()->create([

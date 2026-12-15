@@ -54,7 +54,7 @@ class ElementServiceProvider extends ServiceProvider
         // one sandbox creating its own and losing its pending tags when Octane discards it
         app(CacheInvalidator::class);
 
-        app()->terminating(function () {
+        app()->terminating(function (): void {
             app(CacheInvalidator::class)->invalidatePendingTags();
             app(BulkOpDeferrals::class)->persistPending();
         });

@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -40,13 +41,34 @@ readonly class CollectCacheDependencies
             return $response;
         }
 
-        if (($isCpRequest && ! $this->isPrivatelyCacheable($response)) || $this->containsCsrfToken($request, $response)) {
+        if (
+            ($isCpRequest && ! $this->isPrivatelyCacheable($response)) ||
+            ($request->isActionRequest() && $this->needsActionRestriction($request, $response)) ||
+            $this->containsCsrfToken($request, $response)
+        ) {
             ResponseHeaders::setNoCacheHeaders($response);
         } else {
             $this->restrictLifetime($response);
         }
 
         return $response;
+    }
+
+    private function needsActionRestriction(Request $request, Response $response): bool
+    {
+        // The body can select a different action for the same URL.
+        if (in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true) && $request->getContent() !== '') {
+            return true;
+        }
+
+        // Symfony makes file downloads public even when the action never opted into caching.
+        if ($response instanceof BinaryFileResponse && $response->getMaxAge() === null) {
+            return true;
+        }
+
+        // A shared cache could replay the session cookie to another visitor.
+        return $response->headers->getCookies() !== []
+            && $response->headers->getCacheControlDirective('private') !== true;
     }
 
     /**
@@ -83,7 +105,7 @@ readonly class CollectCacheDependencies
 
         return array_any(
             $response->headers->allPreserveCaseWithoutCookies(),
-            fn (array $values) => array_any($values, fn ($value) => is_string($value) && str_contains($value, $token)),
+            fn (array $values): bool => array_any($values, fn ($value): bool => is_string($value) && str_contains($value, $token)),
         );
     }
 

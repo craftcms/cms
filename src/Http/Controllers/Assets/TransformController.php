@@ -9,8 +9,10 @@ use CraftCms\Cms\Asset\AssetTransformers;
 use CraftCms\Cms\Auth\Concerns\EnforcesPermissions;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Http\RespondsWithFlash;
-use CraftCms\Cms\Http\ResponseHeaders;
+use CraftCms\Cms\Http\ResponseCacheability;
 use CraftCms\Cms\Image\ImageTransformer;
+use CraftCms\Cms\Support\Facades\CacheDependencyCollector;
+use CraftCms\Cms\Support\Facades\ResponseHeaders;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,7 +36,7 @@ readonly class TransformController
 
     public function generate(Request $request): Response
     {
-        $hasPrivateToken = false;
+        $privateToken = null;
         $handle = '';
         $transformer = $this->imageTransformer;
         $transformIndexModel = null;
@@ -42,8 +44,8 @@ readonly class TransformController
 
         if (! $transformId && $request->filled('transformToken')) {
             try {
-                $transformId = (int) Crypt::decryptString((string) $request->input('transformToken'));
-                $hasPrivateToken = true;
+                $privateToken = (string) $request->input('transformToken');
+                $transformId = (int) Crypt::decryptString($privateToken);
             } catch (DecryptException) {
                 abort(400, 'Invalid transform token.');
             }
@@ -74,7 +76,7 @@ readonly class TransformController
             isset($transformIndexModel) &&
             ! $transformer->transformHasUrlsForIndex($asset, $transformIndexModel)
         ) {
-            if (! $hasPrivateToken) {
+            if ($privateToken === null) {
                 $this->requirePermission('accessCp');
             }
 
@@ -84,8 +86,15 @@ readonly class TransformController
                 return $this->asBrokenImage($e);
             }
 
-            if (! $hasPrivateToken) {
-                ResponseHeaders::setNoCacheHeaders($response);
+            // Shared caches key on the URL, not the session or request body.
+            if (
+                $privateToken === null ||
+                ! in_array($request->method(), ResponseCacheability::CACHEABLE_METHODS, true) ||
+                $request->query('transformToken') !== $privateToken ||
+                $request->query->has('transformId')
+            ) {
+                CacheDependencyCollector::noCache();
+                ResponseHeaders::noCache();
             }
 
             return $response;

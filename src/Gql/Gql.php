@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Gql;
 use BadMethodCallException;
 use Closure;
 use CraftCms\Cms\Asset\Volumes;
+use CraftCms\Cms\Cache\CacheDependencies;
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
@@ -54,6 +55,7 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserPermissions;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
+use DateTimeInterface;
 use Exception;
 use GraphQL\Error\ClientAware;
 use GraphQL\Error\DebugFlag;
@@ -381,7 +383,7 @@ class Gql
 
                 // A temporary transform URL can expire the result during the query.
                 if (empty($result['errors']) && $cacheKey && $duration !== 0) {
-                    $this->setCachedResult($cacheKey, $result, $dep, $duration);
+                    $this->storeResult($cacheKey, $result, $dep, $dependencies->getExpiryDate());
                 }
             }
         }
@@ -413,9 +415,8 @@ class Gql
         $data = DependencyCache::get($cacheKey);
 
         if (
-            ! isset($data['result'], $data['tags']) ||
-            ! array_key_exists('expiryTimestamp', $data) ||
-            ($data['expiryTimestamp'] !== null && ! is_int($data['expiryTimestamp'])) ||
+            ! CacheDependencies::hasValidMetadata($data) ||
+            ! is_array($data['result'] ?? null) ||
             app(CacheInvalidator::class)->hasPending($data['tags'])
         ) {
             return null;
@@ -433,6 +434,12 @@ class Gql
         ?TagDependency $dependency = null,
         ?int $duration = null,
     ): void {
+        $this->storeResult($cacheKey, $result, $dependency, $duration === null ? null : now()->addSeconds($duration));
+    }
+
+    /** @param array<string, mixed> $result */
+    private function storeResult(string $cacheKey, array $result, ?TagDependency $dependency, ?DateTimeInterface $expiry): void
+    {
         $dependency ??= new TagDependency;
 
         // Add the global graphql cache tag
@@ -445,8 +452,8 @@ class Gql
         DependencyCache::put($cacheKey, [
             'result' => $result,
             'tags' => $dependency->tags,
-            'expiryTimestamp' => $duration ? now()->getTimestamp() + $duration : null,
-        ], $duration, $dependency);
+            'expiryTimestamp' => $expiry?->getTimestamp(),
+        ], $expiry, $dependency);
     }
 
     /**

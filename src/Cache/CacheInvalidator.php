@@ -66,7 +66,7 @@ class CacheInvalidator
      * Clears tagged entries immediately, even inside a transaction or {@see deferInvalidations()}.
      * Use this instead of {@see invalidateTags()} when the caller needs to report a failure to the user.
      *
-     * If the cache store fails, the tags stay pending for the next flush, unless there were more than 1,000.
+     * If the cache store fails, the tags stay pending unless they would push the queue past 1,000 tags.
      *
      * @param  string|list<string>  $tags
      *
@@ -132,7 +132,7 @@ class CacheInvalidator
             return false;
         }
 
-        return $tags === null || array_any($tags, fn ($tag) => isset($this->pendingTags[$tag]));
+        return $tags === null || array_any($tags, fn ($tag): bool => isset($this->pendingTags[$tag]));
     }
 
     /**
@@ -219,7 +219,11 @@ class CacheInvalidator
      */
     private function retryLater(array $tags): void
     {
-        if (count($tags) <= self::MAX_RETRIED_TAGS) {
+        if (count($tags) > self::MAX_RETRIED_TAGS) {
+            return;
+        }
+
+        if (count($this->pendingTags + array_fill_keys($tags, true)) <= self::MAX_RETRIED_TAGS) {
             $this->markPending($tags);
         }
     }
@@ -252,6 +256,6 @@ class CacheInvalidator
      */
     private static function normalizeTags(array $tags): array
     {
-        return array_values(array_unique(array_filter(array_map(strval(...), $tags), fn (string $tag) => $tag !== '')));
+        return array_values(array_unique(array_filter(array_map(strval(...), $tags), fn (string $tag): bool => $tag !== '')));
     }
 }

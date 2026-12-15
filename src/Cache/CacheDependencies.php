@@ -29,6 +29,21 @@ class CacheDependencies
     ) {}
 
     /**
+     * Rebuild older template and GraphQL caches rather than replaying incomplete dependencies.
+     *
+     * @internal
+     */
+    public static function hasValidMetadata(mixed $data): bool
+    {
+        return is_array($data)
+            && is_array($data['tags'] ?? null)
+            && array_is_list($data['tags'])
+            && array_all($data['tags'], fn ($tag): bool => is_string($tag))
+            && array_key_exists('expiryTimestamp', $data)
+            && ($data['expiryTimestamp'] === null || is_int($data['expiryTimestamp']));
+    }
+
+    /**
      * @internal
      *
      * @param  list<string>  $tags

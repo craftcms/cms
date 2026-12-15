@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\View;
 
+use CraftCms\Cms\Cache\CacheDependencies;
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Element\ElementCaches;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use CraftCms\Cms\View\Contracts\CacheCollectorInterface;
 use CraftCms\Cms\View\Data\TemplateCacheContext;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use CraftCms\DependencyAwareCache\Facades\DependencyCache;
+use Illuminate\Container\Attributes\Give;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Facades\Date;
@@ -37,11 +41,28 @@ class TemplateCaches
      */
     private ?array $collectors = null;
 
+    private readonly CacheDependencyCollector $dependencyCollector;
+
+    private readonly CacheInvalidator $cacheInvalidator;
+
+    /**
+     * Beta.4 took a {@see DependencyCollector} and {@see ElementCaches}. Code that still passes them gets the
+     * new services instead.
+     */
     public function __construct(
-        private readonly CacheDependencyCollector $dependencyCollector,
+        #[Give(CacheDependencyCollector::class)]
+        CacheDependencyCollector|DependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
-        private readonly CacheInvalidator $cacheInvalidator,
-    ) {}
+        #[Give(CacheInvalidator::class)]
+        CacheInvalidator|ElementCaches $elementCaches,
+    ) {
+        $this->dependencyCollector = $dependencyCollector instanceof CacheDependencyCollector
+            ? $dependencyCollector
+            : app(CacheDependencyCollector::class);
+        $this->cacheInvalidator = $elementCaches instanceof CacheInvalidator
+            ? $elementCaches
+            : app(CacheInvalidator::class);
+    }
 
     public function getTemplateCache(string $key, bool $global, bool $registerResources = false): ?string
     {
@@ -50,14 +71,19 @@ class TemplateCaches
         }
 
         $context = $this->context($key, $global, $registerResources);
-        $data = $this->normalizeCachedValue(DependencyCache::get($context->cacheKey));
+        $data = DependencyCache::get($context->cacheKey);
 
-        if ($data === null || $this->cacheInvalidator->hasPending($data['tags'])) {
+        if (
+            ! CacheDependencies::hasValidMetadata($data) ||
+            ! is_string($data['result'] ?? null) ||
+            ! is_array($data['collectorPayloads'] ?? null) ||
+            $this->cacheInvalidator->hasPending($data['tags'])
+        ) {
             return null;
         }
 
         $this->dependencyCollector->apply($data['tags'], $data['expiryTimestamp']);
-        $this->applyCollectorPayloads($data['collectors'], $context);
+        $this->applyCollectorPayloads($data['collectorPayloads'], $context);
 
         return $data['result'];
     }
@@ -111,8 +137,6 @@ class TemplateCaches
 
         $context = $this->context($key, $global, $withResources);
 
-        // Cache hits replay the template tag. Add it to enclosing collections on misses too.
-        $this->dependencyCollector->addTags('template');
         $dependencies = $this->dependencyCollector->stopFor($this);
 
         $collectorPayloads = [];
@@ -128,16 +152,18 @@ class TemplateCaches
 
         $this->applyCollectorPayloads($collectorPayloads, $context);
 
-        $tags = $dependencies->getTags();
-        $duration = $this->normalizeDuration($duration, $expiration);
-        $maxDuration = $dependencies->getDuration();
-
-        if ($maxDuration === 0 || $this->cacheInvalidator->hasPending($tags)) {
-            return;
+        $expiry = $duration !== null ? Date::parse($duration) : DateTimeHelper::toDateTime($expiration);
+        $dependencies->addTags(['template']);
+        if ($expiry && $expiry->getTimestamp() > now()->getTimestamp()) {
+            $dependencies->expireAt($expiry->getTimestamp());
         }
 
-        if ($maxDuration !== null) {
-            $duration = $duration ? min($duration, $maxDuration) : $maxDuration;
+        // Enclosing caches need the block's own tag and deadline on misses as well as hits.
+        $this->dependencyCollector->apply(['template'], $dependencies->expiryTimestamp);
+
+        $tags = $dependencies->getTags();
+        if ($dependencies->getDuration() === 0 || $this->cacheInvalidator->hasPending($tags)) {
+            return;
         }
 
         DependencyCache::put(
@@ -146,9 +172,10 @@ class TemplateCaches
                 'result' => $body,
                 'tags' => $tags,
                 'expiryTimestamp' => $dependencies->expiryTimestamp,
-                'collectors' => $collectorPayloads,
+                // Beta.4 treats any entry with a `collectors` key and no `body` as an empty fragment.
+                'collectorPayloads' => $collectorPayloads,
             ],
-            $duration,
+            $dependencies->getExpiryDate(),
             new TagDependency($tags),
         );
     }
@@ -213,7 +240,9 @@ class TemplateCaches
 
     private function cacheKey(string $key, bool $global): string
     {
-        $cacheKey = sprintf('template::%s::%s', $key, Sites::getCurrentSite()->id);
+        // Global fragments can contain control panel URLs, even when the block didn't generate them.
+        $prefix = $global && request()->isCpRequest() ? 'cp-template' : 'template';
+        $cacheKey = sprintf('%s::%s::%s', $prefix, $key, Sites::getCurrentSite()->id);
 
         if (! $global) {
             $cacheKey .= '::'.$this->path();
@@ -245,47 +274,5 @@ class TemplateCaches
         }
 
         return $this->path;
-    }
-
-    /**
-     * Rebuild older fragments so enclosing collections never miss their tags or expiry.
-     *
-     * @return array{result: string, tags: list<string>, expiryTimestamp: int|null, collectors: array<string, mixed>}|null
-     */
-    private function normalizeCachedValue(mixed $data): ?array
-    {
-        if (
-            ! is_array($data) || ! array_key_exists('result', $data) || ! is_array($data['tags'] ?? null) ||
-            ! array_key_exists('expiryTimestamp', $data) ||
-            ($data['expiryTimestamp'] !== null && ! is_int($data['expiryTimestamp']))
-        ) {
-            return null;
-        }
-
-        return [
-            'result' => (string) $data['result'],
-            'tags' => array_values(array_filter($data['tags'], is_string(...))),
-            'expiryTimestamp' => $data['expiryTimestamp'],
-            'collectors' => is_array($data['collectors'] ?? null) ? $data['collectors'] : [],
-        ];
-    }
-
-    private function normalizeDuration(?string $duration, mixed $expiration): ?int
-    {
-        if ($duration !== null) {
-            $expiration = Date::parse($duration);
-        }
-
-        if ($expiration !== null) {
-            $duration = DateTimeHelper::toDateTime($expiration)->getTimestamp() - now()->getTimestamp();
-        } else {
-            $duration = null;
-        }
-
-        if ($duration !== null && $duration <= 0) {
-            return null;
-        }
-
-        return $duration;
     }
 }

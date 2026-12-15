@@ -62,7 +62,7 @@ trait HydratesElements
 
                 $allElements = $elements->all();
 
-                $elements = $elements->map(function (ElementInterface $element) use ($allElements, $dependencyCollector) {
+                $elements = $elements->map(function (ElementInterface $element) use ($allElements, $dependencyCollector): ElementInterface {
                     // Set the full query result on the element, in case it's needed for lazy eager loading
                     $element->elementQueryResult = $allElements;
 

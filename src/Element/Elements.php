@@ -61,6 +61,8 @@ class Elements
      */
     private int $saveDepth = 0;
 
+    private readonly CacheInvalidator $cacheInvalidator;
+
     /**
      * Element types memoized by element ID, while element saves are in progress.
      *
@@ -72,8 +74,11 @@ class Elements
         private readonly ElementTypes $elementTypes,
         private readonly ElementCaches $elementCaches,
         private readonly Releases $releases,
-        private readonly CacheInvalidator $cacheInvalidator,
-    ) {}
+        ?CacheInvalidator $cacheInvalidator = null,
+    ) {
+        // Optional so code that constructs this with beta.4's three arguments keeps working.
+        $this->cacheInvalidator = $cacheInvalidator ?? app(CacheInvalidator::class);
+    }
 
     /**
      * Placeholder elements are request-scoped, so they're resolved for each call rather than injected into this

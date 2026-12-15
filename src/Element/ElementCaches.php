@@ -28,9 +28,13 @@ use Throwable;
 #[Singleton]
 class ElementCaches
 {
-    public function __construct(
-        private readonly CacheInvalidator $cacheInvalidator,
-    ) {}
+    private readonly CacheInvalidator $cacheInvalidator;
+
+    /** Manual construction without arguments, as in beta.4, resolves the invalidator from the container. */
+    public function __construct(?CacheInvalidator $cacheInvalidator = null)
+    {
+        $this->cacheInvalidator = $cacheInvalidator ?? app(CacheInvalidator::class);
+    }
 
     /**
      * Invalidates the caches of every element.
