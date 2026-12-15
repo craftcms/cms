@@ -155,7 +155,7 @@ class ContentBlock extends Field implements
     {
         return [
             ...parent::defineRules(),
-            [['fieldLayout'], fn() => $this->validateFieldLayout()],
+            [['fieldLayout'], $this->validateFieldLayout(...)],
         ];
     }
 
