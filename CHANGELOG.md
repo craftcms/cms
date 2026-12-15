@@ -221,6 +221,7 @@
 - Fixed the closing quotation mark in cross-site validation errors. ([#21482](https://github.com/craftcms/cms/pull/21482))
 - Fixed a [critical-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) SQL injection vulnerability. (GHSA-vr5f-x4ch-vcpx)
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-22p4-p6jv-gwjj)
+- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement. (GHSA-22p4-p6jv-gwjj)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-3qc6-j4vq-qfwm)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) open redirect vulnerability. (GHSA-xcpj-88wj-gg24)
 - Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-g3hv-9wcw-43qj)
