@@ -1504,7 +1504,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             return parent::previewTargets();
         }
 
-        return array_map(function ($previewTarget) {
+        return array_map(function (array $previewTarget): array {
             $previewTarget['label'] = t($previewTarget['label'], category: 'site');
 
             return $previewTarget;

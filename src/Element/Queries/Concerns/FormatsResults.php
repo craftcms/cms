@@ -308,7 +308,7 @@ trait FormatsResults
             return;
         }
 
-        $query->orders = array_map(function ($order) use ($elementQuery) {
+        $query->orders = array_map(function (array $order) use ($elementQuery) {
             if (! isset($order['column'])) {
                 return $order;
             }

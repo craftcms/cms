@@ -163,7 +163,7 @@ class CpExtension extends AbstractExtension implements GlobalsInterface
      */
     private function formatLegacySuggestions(array $options): array
     {
-        return array_map(fn ($group): array => [
+        return array_map(fn (array $group): array => [
             'label' => $group['label'],
             'data' => array_map(fn (array $option): array => [
                 'name' => $option['label'],

@@ -141,7 +141,7 @@ readonly class License
      */
     public function issuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn ($issue): string|false => JsonHelper::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn (array|string $issue): string|false => JsonHelper::encode($issue[2]), $issues);
 
         sort($resolveItems);
 
