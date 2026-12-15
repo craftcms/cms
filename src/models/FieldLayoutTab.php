@@ -56,7 +56,7 @@ class FieldLayoutTab extends FieldLayoutComponent
                 'class' => 'fld-tab__name',
             ]) .
             ($this->hasConditions() ? Html::tag('div', Cp::iconSvg('diamond'), [
-                'class' => array_filter(array_merge(['cp-icon', 'puny', 'orange'])),
+                'class' => array_filter(['cp-icon', 'puny', 'orange']),
                 'title' => Craft::t('app', 'This tab is conditional'),
                 'aria' => ['label' => Craft::t('app', 'This tab is conditional')],
             ]) : '');
