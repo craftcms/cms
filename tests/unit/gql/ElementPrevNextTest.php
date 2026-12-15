@@ -18,6 +18,7 @@ use craft\models\GqlSchema;
 use craft\models\Section;
 use craft\models\Section_SiteSettings;
 use craft\test\TestCase;
+use crafttests\fixtures\SitesFixture;
 use RuntimeException;
 
 /**
@@ -32,6 +33,15 @@ class ElementPrevNextTest extends TestCase
     private Section $sectionB;
     private Entry $entryA1;
     private Entry $entryA2;
+
+    public function _fixtures(): array
+    {
+        return [
+            'sites' => [
+                'class' => SitesFixture::class,
+            ],
+        ];
+    }
 
     protected function _before(): void
     {
