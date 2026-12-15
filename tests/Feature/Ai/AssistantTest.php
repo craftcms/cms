@@ -20,6 +20,7 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Matrix;
 use CraftCms\Cms\Mcp\CapabilityRegistry;
+use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Search;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
@@ -552,11 +553,28 @@ it('lists the user’s own conversations, grouped by the day of their latest mes
     getJson(action([AssistantController::class, 'conversations']))
         ->assertOk()
         ->assertJsonPath('groups.*.heading', ['Today', 'Yesterday', 'October 21, 2026'])
+        ->assertJsonPath('groups.*.lang', [null, null, null])
         ->assertJsonPath('groups.*.conversations.*.id', [$today, $yesterday, $older]);
 
     actingAs(UserModel::factory()->withPermissions(['accessCp', Assistant::PERMISSION])->createElement());
 
     getJson(action([AssistantController::class, 'conversations']))->assertJsonPath('groups', []);
+});
+
+it('marks dated chat history headings with the formatting locale’s language when it isn’t the control panel’s', function () {
+    AssistantAgent::fake(['Hello there.', 'Hi again.']);
+    $older = (string) Str::uuid();
+    $today = (string) Str::uuid();
+
+    $this->travelTo(Date::parse('2026-11-04 12:00', 'UTC'));
+    chat($older, 'Find the lighthouses')->assertOk()->streamedContent();
+    $this->travelTo(Date::parse('2026-11-12 12:00', 'UTC'));
+    chat($today, 'Draft a post')->assertOk()->streamedContent();
+
+    I18N::withLocale('en', 'ro-MD', fn () => getJson(action([AssistantController::class, 'conversations'])))
+        ->assertOk()
+        ->assertJsonPath('groups.*.heading', ['Today', '4 noiembrie 2026'])
+        ->assertJsonPath('groups.*.lang', [null, 'ro-MD']);
 });
 
 it('logs an error the provider ends a reply with, which the chat only shows as a message', function () {

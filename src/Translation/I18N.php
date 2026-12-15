@@ -82,9 +82,16 @@ class I18N
         private readonly Translator $translator,
     ) {}
 
+    /**
+     * Returns a formatter for the formatting locale, which writes words such as “Today” or “2 hours ago” in the
+     * user’s language, as the rest of the control panel is.
+     */
     public function getFormatter(): Formatter
     {
-        return $this->getFormattingLocale()->getFormatter();
+        $formatter = $this->getFormattingLocale()->getFormatter();
+        $formatter->textLocale = $this->getLocale()->id;
+
+        return $formatter;
     }
 
     public function getLocale(): Locale

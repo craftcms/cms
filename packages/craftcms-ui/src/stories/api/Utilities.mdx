@@ -90,7 +90,7 @@ emitChange(this); // the value was committed
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `cookies`          | A cookie manager. `new Cookies(defaults)`, then `get`/`set`/`remove`.                                                                                |
 | `create`           | `create()`, which builds an element typed by its tag. See [Factory](?path=/docs/javascript-api-factory--docs).                                       |
-| `format`           | `formatNumber()`, plus `cpHumanizer` for durations.                                                                                                  |
+| `format`           | `formatNumber()`, plus `cpHumanizer` for durations, and `interfaceLanguage()` for words such as “2 hours ago”, which aren't in the formatting locale. |
 | `escapeHtml`       | Escapes HTML special characters in a string.                                                                                                         |
 | `thumbnail-loader` | `ThumbnailLoader` and `ThumbnailWorker`, which fetch and swap element thumbnails.                                                                    |
 | `overlay-events`   | `announceOverlayState()` — see below.                                                                                                                |

@@ -38,6 +38,15 @@ class Formatter
         get => $this->locale ?? app()->getLocale();
     }
 
+    /**
+     * The locale that words are written in, such as “Today”, “on Monday” or “2 hours ago”. The control panel sets
+     * it to the user’s language, as their formatting locale only picks the conventions dates and numbers follow.
+     * Defaults to {@see self::$locale}.
+     */
+    public ?string $textLocale {
+        get => $this->textLocale ?? $this->locale;
+    }
+
     public string $timeZone {
         get => $this->timeZone ?? Cms::timezone();
     }
@@ -235,25 +244,25 @@ class Formatter
 
         $parts = [];
         if ($interval->y > 0) {
-            $parts[] = t('{delta, plural, =1{1 year} other{# years}}', ['delta' => $interval->y], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 year} other{# years}}', ['delta' => $interval->y], locale: $this->textLocale);
         }
         if ($interval->m > 0) {
-            $parts[] = t('{delta, plural, =1{1 month} other{# months}}', ['delta' => $interval->m], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 month} other{# months}}', ['delta' => $interval->m], locale: $this->textLocale);
         }
         if ($interval->d > 0) {
-            $parts[] = t('{delta, plural, =1{1 day} other{# days}}', ['delta' => $interval->d], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 day} other{# days}}', ['delta' => $interval->d], locale: $this->textLocale);
         }
         if ($interval->h > 0) {
-            $parts[] = t('{delta, plural, =1{1 hour} other{# hours}}', ['delta' => $interval->h], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 hour} other{# hours}}', ['delta' => $interval->h], locale: $this->textLocale);
         }
         if ($interval->i > 0) {
-            $parts[] = t('{delta, plural, =1{1 minute} other{# minutes}}', ['delta' => $interval->i], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 minute} other{# minutes}}', ['delta' => $interval->i], locale: $this->textLocale);
         }
         if ($interval->s > 0) {
-            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->textLocale);
         }
         if ($interval->s === 0 && empty($parts)) {
-            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->locale);
+            $parts[] = t('{delta, plural, =1{1 second} other{# seconds}}', ['delta' => $interval->s], locale: $this->textLocale);
             $isNegative = false;
         }
 
@@ -318,7 +327,7 @@ class Formatter
 
         if ($value instanceof DateInterval) {
             return CarbonInterval::instance($value)
-                ->locale($this->locale)
+                ->locale($this->textLocale)
                 ->forHumans(CarbonInterface::DIFF_RELATIVE_TO_NOW, false, 1);
         }
 
@@ -341,7 +350,7 @@ class Formatter
         $dateNow = Date::instance($dateNow)->setTimezone($this->timeZone);
 
         return $dateThen
-            ->locale($this->locale)
+            ->locale($this->textLocale)
             ->diffForHumans($dateNow, CarbonInterface::DIFF_RELATIVE_TO_NOW);
     }
 
@@ -357,7 +366,7 @@ class Formatter
             return t('{nFormatted} {n, plural, =1{byte} other{bytes}}', [
                 'n' => $bytes,
                 'nFormatted' => $this->asDecimal($bytes, 0),
-            ], locale: $this->locale);
+            ], locale: $this->textLocale);
         }
 
         $units = $this->sizeFormatBase === 1024
@@ -371,7 +380,7 @@ class Formatter
         return t("{nFormatted} {n, plural, =1{{$unit[0]}} other{{$unit[1]}}}", [
             'n' => abs($value),
             'nFormatted' => $this->asDecimal($value, $decimals),
-        ], locale: $this->locale);
+        ], locale: $this->textLocale);
     }
 
     public function asShortSize(string|int|float|null $bytes, ?int $decimals = null): string
@@ -385,7 +394,7 @@ class Formatter
         if ($bytes < $this->sizeFormatBase) {
             return t('{nFormatted} B', [
                 'nFormatted' => $this->asDecimal($bytes, 0),
-            ], locale: $this->locale);
+            ], locale: $this->textLocale);
         }
 
         $units = $this->sizeFormatBase === 1024
@@ -397,7 +406,7 @@ class Formatter
 
         return t("{nFormatted} {$units[(int) $index]}", [
             'nFormatted' => $this->asDecimal($value, $decimals),
-        ], locale: $this->locale);
+        ], locale: $this->textLocale);
     }
 
     public function asTime(int|string|DateTimeInterface $value, ?string $format = null, bool $withTimeZone = false): string
@@ -484,21 +493,21 @@ class Formatter
         if ($dateTime->isToday()) {
             if (! $hasTimeInfo) {
                 return $withPreposition
-                    ? t('today', locale: $this->locale)
-                    : t('Today', locale: $this->locale);
+                    ? t('today', locale: $this->textLocale)
+                    : t('Today', locale: $this->textLocale);
             }
 
             $time = $this->asTime($dateTime, $format);
 
             return $withPreposition
-                ? t('at {time}', ['time' => $time], locale: $this->locale)
+                ? t('at {time}', ['time' => $time], locale: $this->textLocale)
                 : $time;
         }
 
         if ($dateTime->isYesterday()) {
             return $withPreposition
-                ? t('yesterday', locale: $this->locale)
-                : t('Yesterday', locale: $this->locale);
+                ? t('yesterday', locale: $this->textLocale)
+                : t('Yesterday', locale: $this->textLocale);
         }
 
         if (
@@ -506,18 +515,44 @@ class Formatter
             && $dateTime->isBefore(Date::now($this->timeZone)->addDays(6)->endOfDay())
         ) {
             $day = (int) $dateTime->format('w');
-            $dayName = new Locale($this->locale)->getWeekDayName($day);
+            $dayName = new Locale($this->textLocale)->getWeekDayName($day);
 
             return $withPreposition
-                ? t('on {day}', ['day' => $dayName], locale: $this->locale)
+                ? t('on {day}', ['day' => $dayName], locale: $this->textLocale)
                 : $dayName;
         }
 
         $date = $this->asDate($dateTime, $format);
 
         return $withPreposition
-            ? t('on {date}', ['date' => $date], locale: $this->locale)
+            ? t('on {date}', ['date' => $date], locale: $this->textLocale)
             : $date;
+    }
+
+    /**
+     * Returns the language tag to mark a date or time written from one of this formatter’s patterns with, such as
+     * “4 noiembrie 2026”, so screen readers read it in that language: the formatting locale’s, when its language
+     * differs from the one words are written in and the text has letters. Numeric dates and times, such as
+     * “04.11.2026”, read the same either way, so they get none.
+     */
+    public function patternLang(string $formatted): ?string
+    {
+        $tag = self::languageTag($this->locale);
+
+        if (
+            Locale::languageId($tag) === Locale::languageId(self::languageTag($this->textLocale))
+            || ! preg_match('/\p{L}/u', $formatted)
+        ) {
+            return null;
+        }
+
+        return $tag;
+    }
+
+    /** A locale ID as a plain BCP 47 language tag, without keywords such as `@calendar=persian`. */
+    private static function languageTag(string $locale): string
+    {
+        return str_replace('_', '-', explode('@', $locale, 2)[0]);
     }
 
     public function willBeMisrepresented(mixed $value): bool

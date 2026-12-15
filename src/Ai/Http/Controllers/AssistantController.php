@@ -339,7 +339,8 @@ readonly class AssistantController
 
     /**
      * Returns the user’s conversations, latest first, for the chat history, grouped by the day of their latest message
-     * in the user’s time zone: “Today”, “Yesterday”, and then each earlier date.
+     * in the user’s time zone: “Today”, “Yesterday”, and then each earlier date, with the language to mark a date
+     * with when it’s written in another language than the control panel’s.
      */
     public function conversations(Request $request): JsonResponse
     {
@@ -358,13 +359,18 @@ readonly class AssistantController
         foreach ($conversations as $conversation) {
             $item = $this->historyItem($conversation);
             $date = Date::parse($item['updatedAt'])->setTimezone(Cms::timezone());
-            $heading = match (true) {
-                $date->isToday() => t('Today'),
-                $date->isYesterday() => t('Yesterday'),
-                default => $formatter->asDate($date, Locale::LENGTH_LONG),
-            };
+            $lang = null;
 
-            $groups[$heading] ??= ['heading' => $heading, 'conversations' => []];
+            if ($date->isToday()) {
+                $heading = t('Today');
+            } elseif ($date->isYesterday()) {
+                $heading = t('Yesterday');
+            } else {
+                $heading = $formatter->asDate($date, Locale::LENGTH_LONG);
+                $lang = $formatter->patternLang($heading);
+            }
+
+            $groups[$heading] ??= ['heading' => $heading, 'lang' => $lang, 'conversations' => []];
             $groups[$heading]['conversations'][] = $item;
         }
 
