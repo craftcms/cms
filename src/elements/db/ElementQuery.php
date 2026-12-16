@@ -118,7 +118,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * The current element query instance being prepared, for reference by fields’ `queryCondition()` methods.
      *
-     * @var self<array-key, ElementInterface>|null
+     * @var self<covariant array-key, covariant ElementInterface>|null
      * @since 5.10.0
      */
     public static ?self $activeQuery = null;
