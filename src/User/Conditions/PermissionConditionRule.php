@@ -11,12 +11,15 @@ use CraftCms\Cms\Element\Conditions\Contracts\ElementQueryConditionRuleInterface
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\UserQuery;
+use CraftCms\Cms\Ui\Controls\Combobox;
+use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\User\Data\Permission;
 use CraftCms\Cms\User\Data\PermissionGroup;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Override;
 
 use function CraftCms\Cms\t;
 
@@ -60,6 +63,20 @@ class PermissionConditionRule extends BaseSelectConditionRule implements Element
         }
 
         return $options;
+    }
+
+    /**
+     * Uses a searchable combobox, since there are many permissions and their labels are too long for a select to fit
+     * beside the rule picker.
+     */
+    #[Override]
+    protected function inputNodes(): array
+    {
+        return [Field::make($this->getLabel(), Combobox::make('value')
+            ->options($this->uiOptions($this->options()))
+            ->requireOptionMatch()
+            ->showAllOnEmpty()
+            ->value($this->value))];
     }
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
