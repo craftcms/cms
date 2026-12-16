@@ -26,7 +26,7 @@
     useSectionHeadingLevel,
   } from '@/common/composables/useHeadingLevel';
   import {isRtl} from '@/common/craft/direction';
-  import {prefersFieldFocus} from '@/common/utils/dialog-focus';
+  import {shortFormFocusesField} from '@/common/utils/dialog-focus';
   import type {DashboardWidget, WidgetPreview} from './types';
   import WidgetManager from './WidgetManager.vue';
   import WidgetSettings from './WidgetSettings.vue';
@@ -173,8 +173,9 @@
     await nextTick();
     heading.value?.scrollIntoView({block: 'nearest'});
 
-    // The settings focus their first field themselves when that's preferred.
-    if (!prefersFieldFocus()) {
+    // The settings focus their first field themselves, other than on phones
+    // and tablets.
+    if (!shortFormFocusesField()) {
       heading.value?.focus();
     }
   }

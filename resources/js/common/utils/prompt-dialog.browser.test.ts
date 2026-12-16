@@ -1,14 +1,20 @@
 import '@craftcms/ui/components/button/button';
 import '@craftcms/ui/components/dialog/dialog';
 import '@craftcms/ui/components/input/input';
-import {afterEach, expect, it} from 'vite-plus/test';
+import {afterEach, expect, it, vi} from 'vite-plus/test';
 import {page} from 'vite-plus/test/browser/context';
 import {promptInDialog} from './prompt-dialog';
 
 const craft = window.Craft;
+const browser = vi.hoisted(() => ({mobile: false}));
+vi.mock('@craftcms/garnish', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@craftcms/garnish')>()),
+  isMobileBrowser: () => browser.mobile,
+}));
 
 afterEach(() => {
   window.Craft = craft;
+  browser.mobile = false;
   document.body.innerHTML = '';
 });
 
@@ -33,15 +39,16 @@ function ask(): void {
   });
 }
 
-it('focuses the field for users who want autofocus', async () => {
-  preferAutofocus(true);
+it('focuses the field, even when autofocus is turned off', async () => {
+  preferAutofocus(false);
   ask();
 
   await expect.element(page.getByRole('textbox', {name: 'Name'})).toHaveFocus();
 });
 
-it('focuses the title when autofocus is turned off', async () => {
-  preferAutofocus(false);
+it('focuses the title on phones and tablets', async () => {
+  preferAutofocus(true);
+  browser.mobile = true;
   ask();
 
   await expect

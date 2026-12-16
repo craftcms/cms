@@ -2,14 +2,15 @@ import {
   promptInDialog as promptInCraftDialog,
   type PromptDialogConfig,
 } from '@craftcms/ui/utilities/prompt-dialog';
-import {prefersFieldFocus} from './dialog-focus';
+import {shortFormFocusesField} from './dialog-focus';
 
 /**
- * `promptInDialog()` from `@craftcms/ui`, with the field focused on open only
- * for users who want autofocus. Everyone else starts on the dialog's title.
+ * `promptInDialog()` from `@craftcms/ui`, with the field focused on open, as
+ * a prompt is a short form. Phones and tablets start on the dialog's title,
+ * so no on-screen keyboard pops up.
  */
 export function promptInDialog(
   config: PromptDialogConfig
 ): Promise<string | null> {
-  return promptInCraftDialog({autofocus: prefersFieldFocus(), ...config});
+  return promptInCraftDialog({autofocus: shortFormFocusesField(), ...config});
 }

@@ -155,13 +155,26 @@ function focusIsWithin(container: HTMLElement): boolean {
 }
 
 /**
- * Whether a dialog or screen should focus a field rather than its heading: the
- * user hasn't turned on "Disable autofocus" (`Craft.autofocusPreferred`), and
- * this isn't a mobile or tablet browser, where focusing a field pops up the
- * on-screen keyboard. Use it for any screen that focuses a field on open.
+ * Whether {@link focusDialogStart} focuses a field rather than the heading:
+ * the user hasn't turned on "Disable autofocus" (`Craft.autofocusPreferred`),
+ * and this isn't a mobile or tablet browser, where focusing a field pops up
+ * the on-screen keyboard.
  */
-export function prefersFieldFocus(): boolean {
+function prefersFieldFocus(): boolean {
   return autofocusPreferred() && !isMobileBrowser(true);
+}
+
+/**
+ * Whether a short form focuses its first field on open, whatever the
+ * autofocus preference: one whose first field comes straight after its
+ * heading, with nothing to read in between, such as a prompt or a widget's
+ * settings. Screen readers announce the heading with the field's label, so
+ * nothing is skipped. Not on mobile and tablet browsers, where the heading
+ * takes focus instead, so no on-screen keyboard pops up. A screen that opens
+ * with instructions or other context uses {@link focusDialogStart} instead.
+ */
+export function shortFormFocusesField(): boolean {
+  return !isMobileBrowser(true);
 }
 
 function autofocusPreferred(): boolean {

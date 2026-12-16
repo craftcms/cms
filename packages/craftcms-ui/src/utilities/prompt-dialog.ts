@@ -19,9 +19,9 @@ export interface PromptDialogConfig {
   /** Where focus goes once the dialog closes. See `CraftDialog.returnFocus`. */
   returnFocus?: CraftDialog['returnFocus'];
   /**
-   * Whether the field takes focus on open. Otherwise the dialog's title does,
-   * so screen reader users hear what's being asked first. Pass the user's
-   * autofocus preference.
+   * Whether the field takes focus on open. Otherwise the dialog's title does.
+   * A prompt is a short form, so pass `true`, other than on phones and
+   * tablets, where focusing the field pops up the on-screen keyboard.
    */
   autofocus?: boolean;
 }

@@ -22,7 +22,7 @@
   import type {DashboardWidget, WidgetPreview} from './types';
   import {loadSettingsUi} from './settingsUi';
   import {firstFocusableWithin} from '@/common/utils/dom';
-  import {prefersFieldFocus} from '@/common/utils/dialog-focus';
+  import {shortFormFocusesField} from '@/common/utils/dialog-focus';
 
   const messages = useMessages();
 
@@ -35,9 +35,8 @@
     /** Sends the settings here, unsaved, rather than saving them. */
     preview?: WidgetPreview;
     /**
-     * Whether to focus the first field once the settings show, for users who
-     * haven't turned on "Disable autofocus". Otherwise the host focuses the
-     * heading.
+     * Whether to focus the first field once the settings show, except on
+     * phones and tablets, where the host focuses the heading.
      */
     autofocus?: boolean;
     /** Shows the settings without letting them be changed or saved. */
@@ -93,8 +92,7 @@
       }
     }
 
-    // Otherwise the heading its host focused keeps focus.
-    if (props.autofocus && prefersFieldFocus()) {
+    if (props.autofocus && shortFormFocusesField()) {
       await nextTick();
       focusFirstField();
     }

@@ -43,6 +43,12 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+const browser = vi.hoisted(() => ({mobile: false}));
+vi.mock('@craftcms/garnish', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@craftcms/garnish')>()),
+  isMobileBrowser: () => browser.mobile,
+}));
+
 function widget(id: number, title: string): DashboardWidget {
   return {id, title, name: title, colspan: 1, maxColspan: 2} as DashboardWidget;
 }
@@ -886,47 +892,38 @@ it('leaves focus alone when nothing was moved or removed', async () => {
   await expectFocusOn('Actions Feed');
 });
 
-describe('a widget’s settings', () => {
-  const craft = window.Craft;
-
-  afterEach(() => {
-    window.Craft = craft;
+it('focuses a widget’s settings heading on phones and tablets', async () => {
+  browser.mobile = true;
+  const container = document.createElement('div');
+  document.body.append(container);
+  const settings = ref<{openWidget: (id: number) => Promise<void>}>();
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        ref: settings,
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [{...widget(2, 'Updates'), hasSettings: true}],
+          },
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
   });
+  app.mount(container);
+  await nextTick();
 
-  function mountWithSettings() {
-    const settings = ref<{openWidget: (id: number) => Promise<void>}>();
-    const container = document.createElement('div');
-    document.body.append(container);
-    app = createApp({
-      setup: () => () =>
-        h(DashboardSettings, {
-          ref: settings,
-          tabs: [
-            {
-              key: 'main',
-              name: 'General',
-              widgets: [{...widget(2, 'Updates'), hasSettings: true}],
-            },
-          ],
-          selectedTab: 'main',
-          columns: 2,
-          busy: false,
-          colors: ['red'],
-        }),
-    });
-    app.mount(container);
-    return settings;
-  }
-
-  it('focus their heading when autofocus is turned off', async () => {
-    window.Craft = {...craft, autofocusPreferred: false} as typeof craft;
-    const settings = mountWithSettings();
-    await nextTick();
-
+  try {
     await settings.value!.openWidget(2);
 
     await expect
       .element(page.getByRole('heading', {name: 'Updates'}))
       .toHaveFocus();
-  });
+  } finally {
+    browser.mobile = false;
+  }
 });

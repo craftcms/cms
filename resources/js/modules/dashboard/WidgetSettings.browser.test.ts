@@ -25,6 +25,12 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
   }),
 }));
 
+const browser = vi.hoisted(() => ({mobile: false}));
+vi.mock('@craftcms/garnish', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@craftcms/garnish')>()),
+  isMobileBrowser: () => browser.mobile,
+}));
+
 let app: App | undefined;
 const craft = window.Craft;
 
@@ -32,6 +38,7 @@ afterEach(() => {
   app?.unmount();
   document.body.innerHTML = '';
   window.Craft = craft;
+  browser.mobile = false;
 });
 
 function preferAutofocus(preferred: boolean) {
@@ -61,8 +68,31 @@ it('focuses the first field once its control loads', async () => {
     .toHaveFocus();
 });
 
-it('leaves focus where it was when autofocus is turned off', async () => {
+it('focuses the first field even when autofocus is turned off', async () => {
   preferAutofocus(false);
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(WidgetSettings, {
+        widget: {
+          id: 1,
+          type: 'Example',
+          settings: {},
+          settingsUi: {scope: ['settings'], nodes: [], values: {}},
+        } as unknown as DashboardWidget,
+        autofocus: true,
+      }),
+  });
+  app.mount(container);
+
+  await expect
+    .element(page.getByRole('combobox', {name: 'Where'}))
+    .toHaveFocus();
+});
+
+it('leaves focus where it was on phones and tablets', async () => {
+  browser.mobile = true;
   const before = document.createElement('button');
   before.textContent = 'Before';
   document.body.append(before);
