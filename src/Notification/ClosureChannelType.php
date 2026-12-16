@@ -86,7 +86,7 @@ class ClosureChannelType extends Component implements ChannelTypeInterface
     public function settingsUi(UiContext $context = new UiContext): Ui
     {
         return Ui::make(array_map(
-            fn (string $label, string $name) => Field::make($label, Text::make($name)
+            fn (string $label, string $name): Field => Field::make($label, Text::make($name)
                 ->value(is_string($this->settings[$name] ?? null) ? $this->settings[$name] : null)
                 ->suggestEnvVars())
                 ->tip(t('Type <kbd>$</kbd> to choose an environment variable.'))

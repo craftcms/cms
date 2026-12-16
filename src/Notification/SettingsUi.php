@@ -292,7 +292,7 @@ readonly class SettingsUi
                 ]),
             ])->values())
             ->emptyMessage(t('No channels exist yet.'))
-            ->unless($readOnly, fn (Table $table) => $table
+            ->unless($readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New channel'), route('craft.cp.settings.notifications.channels.create'))
                 ->createActionInPageHeader()
                 ->deletable()
