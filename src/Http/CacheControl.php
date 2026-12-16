@@ -152,7 +152,8 @@ readonly class CacheControl
 
         return $this->queue(
             fn (Response $response): Response => $response->setCache($options),
-            setsCachePolicy: array_diff_key($options, ['etag' => true, 'last_modified' => true]) !== [],
+            // Symfony ignores null options. False ones still remove directives, so they count.
+            setsCachePolicy: array_diff_key(array_filter($options, fn (mixed $value): bool => $value !== null), ['etag' => true, 'last_modified' => true]) !== [],
         );
     }
 

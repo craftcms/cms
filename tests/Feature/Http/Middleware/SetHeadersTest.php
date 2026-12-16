@@ -237,7 +237,7 @@ it('applies default cache directives only when nothing else sets a cache policy'
         'no-cache, private',
     ],
     'only validators passed to setCache()' => [
-        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setCache(['etag' => 'abc']),
+        fn (ResponseHeaderAccumulator $headers) => $headers->cacheControl()->setCache(['etag' => 'abc', 'max_age' => null]),
         fn () => new Response,
         'public, s-maxage=600',
     ],
