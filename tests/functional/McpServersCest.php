@@ -89,7 +89,8 @@ class McpServersCest
             $I->assertStringContainsString('/.well-known/oauth-protected-resource/mcp/auth"', Craft::$app->getResponse()->getHeaders()->get('WWW-Authenticate'));
         }
 
-        $config->privateKey = $config->publicKey = null;
+        $config->privateKey = null;
+        $config->publicKey = null;
     }
 
     public function testDisabledServers(FunctionalTester $I): void

@@ -141,7 +141,9 @@ class GraphqlController extends Controller
 
         $this->_enforceSiteAccess($schema);
 
-        $query = $operationName = $variables = null;
+        $query = null;
+        $operationName = null;
+        $variables = null;
 
         // Check the body if it's a POST request
         if ($this->request->getIsPost()) {

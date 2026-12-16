@@ -98,7 +98,7 @@ class Diff
         foreach ($from as $key => $value) {
             // Do both arrays have this key?
             if (array_key_exists($key, $to)) {
-                $toPos = array_search($key, $toKeys);
+                $toPos = array_search($key, $toKeys, true);
 
                 // Output any keys in $to that come before this one
                 if ($toPos > $toCursor) {

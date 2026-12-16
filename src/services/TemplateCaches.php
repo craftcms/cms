@@ -363,12 +363,14 @@ class TemplateCaches extends Component
     {
         if (!isset($this->_enabled)) {
             if (!Craft::$app->getConfig()->getGeneral()->enableTemplateCaching) {
-                $this->_enabled = $this->_enabledGlobally = false;
+                $this->_enabled = false;
+                $this->_enabledGlobally = false;
             } else {
                 // Don't enable template caches for Live Preview/tokenized requests
                 $request = Craft::$app->getRequest();
                 if ($request->getIsPreview() || $request->getHadToken() || $request->getSiteToken() !== null) {
-                    $this->_enabled = $this->_enabledGlobally = false;
+                    $this->_enabled = false;
+                    $this->_enabledGlobally = false;
                 } else {
                     $this->_enabled = !$request->getIsConsoleRequest();
                     $this->_enabledGlobally = true;
