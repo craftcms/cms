@@ -307,7 +307,7 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
 
       if (
         !(await confirmInDialog({
-          label: t('Undo'),
+          label: t('Undo move'),
           message: t('Are you sure you want to undo the move?'),
           confirmLabel: t('Undo'),
           variant: 'primary',
@@ -356,7 +356,7 @@ export function useAssetMoveDrag(index: ElementIndexOperations) {
     if (
       largeMove &&
       !(await confirmInDialog({
-        label: t('Move'),
+        label: t('Move items'),
         message: t('Are you sure you want to move the selected items?'),
         confirmLabel: t('Move'),
         variant: 'primary',

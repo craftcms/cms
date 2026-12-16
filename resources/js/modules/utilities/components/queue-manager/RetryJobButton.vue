@@ -21,7 +21,7 @@
   async function retryJob() {
     if (
       !(await confirmInDialog({
-        label: t('Retry'),
+        label: t('Retry job'),
         message: t(
           'Are you sure you want to restart the job “{description}”? Any progress could be lost.',
           {

@@ -66,7 +66,7 @@ export class AssetMover extends Base {
       response.data.totalSize > AssetMover.sizeLimit
     ) {
       proceed = await confirmInDialog({
-        label: t('Move'),
+        label: t('Move items'),
         message: t('Are you sure you want to move the selected items?'),
         confirmLabel: t('Move'),
         variant: 'primary',
@@ -98,7 +98,7 @@ export class AssetMover extends Base {
         // ask to confirm if they want to undo
         if (
           await confirmInDialog({
-            label: t('Undo'),
+            label: t('Undo move'),
             message: t('Are you sure you want to undo the move?'),
             confirmLabel: t('Undo'),
             variant: 'primary',

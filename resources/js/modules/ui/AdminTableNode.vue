@@ -583,7 +583,7 @@
 
     if (
       !(await confirmInDialog({
-        label: t('Delete'),
+        label: t('Delete items'),
         message,
         confirmLabel: t('Delete'),
       }))

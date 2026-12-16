@@ -210,6 +210,10 @@ const title = await promptInDialog({
 });
 ```
 
+Title each dialog with the action and what it applies to, such as “Delete
+exhibit”, never a bare verb such as “Delete”: screen readers announce the
+title before the question.
+
 `confirmInDialog()` resolves with `true` only when the confirm button is
 pressed. Cancel takes focus first, so pressing Enter straight away changes
 nothing. Name the confirm button for the action, such as “Delete” or
@@ -218,8 +222,9 @@ discarding something; pass `variant: 'primary'` for an action that can be
 taken back.
 
 `promptInDialog()` resolves with the trimmed text, or `null` when the dialog
-is canceled or the field is left blank. It focuses the dialog's title on
-open, or the field for users who haven't turned on “Disable autofocus”.
+is canceled. Submitting it blank keeps it open, with an error on the field.
+It focuses the dialog's title on open, or the field for users who haven't
+turned on “Disable autofocus”.
 
 ## Custom elements around server-rendered markup
 

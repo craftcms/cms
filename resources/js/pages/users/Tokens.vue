@@ -191,7 +191,7 @@
   async function revoke(grant: Grant) {
     if (
       !(await confirmInDialog({
-        label: t('Revoke'),
+        label: t('Revoke {name}', {name: grant.name}),
         message: t(
           'Are you sure you want to revoke “{name}”? Anything using it will lose access.',
           {name: grant.name}

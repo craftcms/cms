@@ -2,7 +2,11 @@ import type CraftDialog from '../components/dialog/dialog.js';
 import {t} from './translate.js';
 
 export interface ConfirmDialogConfig {
-  /** The dialog's title and accessible name, such as “Delete entry”. */
+  /**
+   * The dialog's title and accessible name. Name the action and what it
+   * applies to, such as “Delete entry” or “Revoke Zapier”, never a bare verb
+   * such as “Delete”: screen readers announce it before the question.
+   */
   label: string;
   /** The question to ask. */
   message: string;

@@ -40,7 +40,7 @@ The dialog renders inside a native `<dialog>`, so the browser supplies the modal
 
 Four things stay with you:
 
-- **Name it.** Set `label`. It renders as the header's heading and names the dialog, which is otherwise announced only as "dialog".
+- **Name it.** Set `label`. It renders as the header's heading and names the dialog, which is otherwise announced only as "dialog". Name the action and what it applies to, such as "Delete route" or "Revoke Zapier", never a bare verb such as "Delete" or "Are you sure?": screen readers announce the name before anything in the dialog.
 
   When the content draws its own title, set `no-header` and keep `label` matching that title. The dialog is still named by it. `no-header` removes the close button too, so give the dialog a visible way out, such as a footer Cancel button.
 

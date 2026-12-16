@@ -115,7 +115,7 @@
       !result ||
       (result === true &&
         !(await confirmInDialog({
-          label: t('Delete'),
+          label: t('Delete route'),
           message: t('Are you sure you want to delete this route?'),
           confirmLabel: t('Delete'),
         })))
