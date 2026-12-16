@@ -145,6 +145,9 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where the `migrate` action returned a 419 error when called as a post-deploy webhook. ([#21774](https://github.com/craftcms/cms/pull/21774))
+- Fixed a bug where MCP settings could fail to save without showing a validation error. ([#21753](https://github.com/craftcms/cms/pull/21753))
+- Fixed a bug where MCP settings changes didn’t take effect in Laravel Octane workers until they restarted. ([#21753](https://github.com/craftcms/cms/pull/21753))
+- Fixed a bug where the MCP server’s OAuth routes could replace existing routes at the same paths. ([#21753](https://github.com/craftcms/cms/pull/21753))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

@@ -123,6 +123,51 @@ class OAuthResources
             });
     }
 
+    /**
+     * Returns a message if an existing route has the path and a method of one of the resource’s OAuth routes, which
+     * {@see routes()} would replace, or null if there are none.
+     *
+     * @param  string|null  $marker  The route default that marks routes of the API the resource protects, which don’t conflict with its OAuth routes.
+     */
+    public function conflict(OAuthResource $resource, ?string $marker = null): ?string
+    {
+        $prefix = trim($resource->authorizationRoute, '/').'/oauth';
+        $paths = [
+            $this->wellKnownPath($resource->resourceMetadataUrl()) => ['GET', 'HEAD'],
+            $this->wellKnownPath($resource->authorizationServerMetadataUrl()) => ['GET', 'HEAD'],
+            "$prefix/register" => ['POST'],
+            "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
+        ];
+
+        // Control panel and action routes begin with placeholders for their fixed triggers
+        $triggers = [
+            '{cpTrigger}' => trim((string) Cms::config()->routing->cpTrigger, '/'),
+            '{actionTrigger}' => trim(Cms::config()->routing->actionTrigger, '/'),
+        ];
+
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            $path = strtr($route->uri(), $triggers);
+
+            if (
+                ! isset($paths[$path])
+                || $route->isFallback
+                || $route->getDomain() !== null
+                || ($route->defaults['oauthResource'] ?? null) === $resource->handle
+                || ($marker !== null && ($route->defaults[$marker] ?? false) === true)
+            ) {
+                continue;
+            }
+
+            $methods = array_values(array_intersect($paths[$path], $route->methods()));
+
+            if ($methods !== []) {
+                return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
+            }
+        }
+
+        return null;
+    }
+
     public function isCpPath(string $path): bool
     {
         $cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
