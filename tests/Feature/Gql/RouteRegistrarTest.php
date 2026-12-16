@@ -9,7 +9,11 @@ use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
+use Laravel\Octane\Events\TickReceived;
 
 use function Pest\Laravel\postJson;
 
@@ -64,6 +68,57 @@ it('moves the OAuth routes with the endpoint in an Octane sandbox', function () 
     expect(route('craft.graphql.api', absolute: false))->toBe('/api/graphql')
         ->and(route('craft.graphql.oauth.register', absolute: false))->toBe('/api/graphql/oauth/register');
 });
+
+it('moves the endpoint and OAuth routes for every later Octane operation', function () {
+    $projectConfig = app(ProjectConfig::class);
+    $projectConfig->saveModifiedConfigData();
+    $worker = app();
+    $router = $worker->make(Router::class);
+
+    // Like Octane, each operation runs in a clone of the worker's app, with its own URL generator, while the router
+    // and the service providers stay the worker's
+    $operation = function () use ($worker, $router): array {
+        $sandbox = clone $worker;
+        $sandbox->instance('url', clone $sandbox->make(UrlGenerator::class));
+        $router->setContainer($sandbox);
+        Container::setInstance($sandbox);
+
+        try {
+            app(PrepareCraftForNextOperation::class)->handle(new TickReceived($worker, $sandbox));
+
+            return [
+                $router->getRoutes()->match(Request::create('/api/graphql', 'POST'))->getName(),
+                route('craft.graphql.api', absolute: false),
+                route('craft.graphql.oauth.register', absolute: false),
+            ];
+        } finally {
+            Container::setInstance($worker);
+            $router->setContainer($worker);
+        }
+    };
+
+    $projectConfig->set(ProjectConfig::PATH_GRAPHQL.'.route', '/api/graphql');
+    $projectConfig->saveModifiedConfigData();
+
+    $expected = ['craft.graphql.api', '/api/graphql', '/api/graphql/oauth/register'];
+    expect($operation())->toBe($expected)
+        ->and($operation())->toBe($expected);
+});
+
+it('leaves existing routes at its OAuth paths alone', function (string $method, string $uri) {
+    Route::match([$method], $uri, fn () => 'custom')->name('custom-oauth');
+    enableGql(['route' => '/api']);
+
+    expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull()
+        ->and(Route::getRoutes()->getByName('craft.graphql.oauth.authorize'))->toBeNull()
+        ->and(Route::getRoutes()->match(Request::create("/$uri", $method))->getName())->toBe('custom-oauth')
+        ->and(new Settings(['enabled' => true, 'route' => '/api'])->validate())->toBeFalse()
+        ->and(new Settings(['enabled' => false, 'route' => '/api'])->validate())->toBeTrue();
+})->with([
+    'authorization' => ['GET', 'api/oauth/authorize'],
+    'registration' => ['POST', 'api/oauth/register'],
+    'metadata' => ['GET', '.well-known/oauth-protected-resource/api'],
+]);
 
 it('leaves an existing route at its endpoint alone, whichever methods it takes', function (string $method) {
     Route::match([$method], 'custom-endpoint', fn () => 'custom')->name('custom-endpoint');

@@ -44,7 +44,24 @@ class RouteRegistrar
 
         $path = trim($settings->route, '/');
 
-        if ($path !== '' && $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null) {
+        if ($path === '') {
+            return;
+        }
+
+        $endpointIsFree = $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
+        $customRoute = ! $endpointIsFree && $this->hasCustomRoute($path);
+
+        // Without its own route or a custom route to the API, the endpoint has nothing for OAuth clients to access.
+        // The API is unusable without its OAuth routes, so an existing route at one of their paths keeps it unregistered
+        // rather than being replaced.
+        if (
+            (! $endpointIsFree && ! $customRoute) ||
+            $this->resources->conflict($settings->oauthResource(), Settings::ROUTE_MARKER) !== null
+        ) {
+            return;
+        }
+
+        if ($endpointIsFree) {
             // Without a control panel trigger, every request is a control panel request
             $cp = $settings->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
@@ -56,7 +73,7 @@ class RouteRegistrar
                 ->middleware(['web', 'craft', $cp ? 'craft.cp' : 'craft.web', AuthenticateAccessToken::class])
                 ->withoutMiddleware(PreventRequestForgery::class)
                 ->defaults(Settings::ROUTE_MARKER, true);
-        } elseif ($path !== '' && $this->hasCustomRoute($path)) {
+        } else {
             Deprecator::log(
                 'graphql.customRoute',
                 "The GraphQL API’s endpoint, `/$path`, is routed to `".ApiController::class.'` by a custom route. Remove it, as Craft registers the endpoint itself.',

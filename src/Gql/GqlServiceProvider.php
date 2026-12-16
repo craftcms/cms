@@ -48,14 +48,9 @@ class GqlServiceProvider extends ServiceProvider
             CreateTokenCommand::class,
         ]);
 
-        $scopes = fn (): array => [
-            Gql::SCOPE_READ => t('Query content you have access to.'),
-            Gql::SCOPE_WRITE => t('Create, edit, and delete content you have access to.'),
-        ];
-
         // Passport only issues tokens with known scopes, and the API can be enabled after the app boots
         $this->app->booted(fn () => Passport::tokensCan([
-            ...$scopes(),
+            ...Settings::scopes(),
             ...Passport::scopes()->mapWithKeys(fn (Scope $scope): array => [$scope->id => $scope->description])->all(),
         ]));
 
@@ -65,30 +60,15 @@ class GqlServiceProvider extends ServiceProvider
         $personalAccessTokens->registerScopeGroup('graphql', fn (): ?ScopeGroup => app(Settings::class)->enabled ? new ScopeGroup(
             handle: 'graphql',
             label: t('GraphQL API'),
-            scopes: $scopes(),
+            scopes: Settings::scopes(),
             userScopes: fn (User $user, array $scopes): array => $oauthResources->get('graphql')?->allows($user) ? $scopes : [],
         ) : null);
 
         // …and authorize OAuth clients to access it on their behalf
-        $oauthResources->register('graphql', function () use ($scopes): ?OAuthResource {
+        $oauthResources->register('graphql', function (): ?OAuthResource {
             $settings = app(Settings::class);
 
-            if (! $settings->enabled) {
-                return null;
-            }
-
-            return new OAuthResource(
-                handle: 'graphql',
-                levels: [
-                    Gql::SCOPE_READ => ['label' => t('Read only'), 'description' => $scopes()[Gql::SCOPE_READ]],
-                    Gql::SCOPE_WRITE => ['label' => t('Read and write'), 'description' => $scopes()[Gql::SCOPE_WRITE]],
-                ],
-                resourceUrl: $settings->url(),
-                authorizationRoute: trim($settings->route, '/'),
-                baseUrl: $settings->baseUrl(),
-                routeName: 'craft.graphql.oauth',
-                permissions: ['accessGraphql'],
-            );
+            return $settings->enabled ? $settings->oauthResource() : null;
         });
 
         $setting = static fn (): array => [

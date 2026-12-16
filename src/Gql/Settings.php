@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Gql;
 
+use CraftCms\Cms\Auth\OAuthServer\OAuthResource;
+use CraftCms\Cms\Auth\OAuthServer\OAuthResources;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Mcp\Validation\EndpointRule;
 use CraftCms\Cms\Support\Env;
 use Illuminate\Routing\Router;
+use Illuminate\Validation\Validator;
+
+use function CraftCms\Cms\t;
 
 /**
  * The GraphQL API’s status and endpoint, stored in the project config’s `graphql` key.
@@ -40,6 +45,52 @@ class Settings extends Component
                 controller: ApiController::class,
             )],
         ];
+    }
+
+    public function afterValidate(?Validator $validator = null): void
+    {
+        // The OAuth routes are only registered while the API is enabled
+        if (! $this->enabled || $this->errors()->has('route')) {
+            return;
+        }
+
+        $conflict = app(OAuthResources::class)->conflict($this->oauthResource(), self::ROUTE_MARKER);
+
+        if ($conflict !== null) {
+            $this->errors()->add('route', $conflict);
+        }
+    }
+
+    /**
+     * Returns the scopes that tokens for the API can have, with their descriptions.
+     *
+     * @return array<string, string>
+     */
+    public static function scopes(): array
+    {
+        return [
+            Gql::SCOPE_READ => t('Query content you have access to.'),
+            Gql::SCOPE_WRITE => t('Create, edit, and delete content you have access to.'),
+        ];
+    }
+
+    /** Returns the OAuth resource that clients authorize to access the API. */
+    public function oauthResource(): OAuthResource
+    {
+        $scopes = self::scopes();
+
+        return new OAuthResource(
+            handle: 'graphql',
+            levels: [
+                Gql::SCOPE_READ => ['label' => t('Read only'), 'description' => $scopes[Gql::SCOPE_READ]],
+                Gql::SCOPE_WRITE => ['label' => t('Read and write'), 'description' => $scopes[Gql::SCOPE_WRITE]],
+            ],
+            resourceUrl: $this->url(),
+            authorizationRoute: trim($this->route, '/'),
+            baseUrl: $this->baseUrl(),
+            routeName: 'craft.graphql.oauth',
+            permissions: ['accessGraphql'],
+        );
     }
 
     /** @return array<string, string> */
