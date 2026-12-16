@@ -76,8 +76,8 @@ class ResponseHeaders
      * ResponseHeaders::cacheControl()->setPublic()->setSharedMaxAge(86400)->setStaleWhileRevalidate(3600);
      * ```
      *
-     * With `default`, the directives only apply to successful responses that nothing else sets a cache policy for:
-     * no `Cache-Control` or `Expires` header set with {@see set()} or with `cacheControl()` without `default`, and
+     * With `default`, the directives only apply when `Response::isSuccessful()` is `true` and nothing else sets a
+     * cache policy for the response: no `Cache-Control` or `Expires` header set with {@see set()} or with `cacheControl()` without `default`, and
      * none on the response once everything is applied, such as headers a controller or a {@see modify()} callback
      * set. ETags, `Last-Modified` and `Vary` don’t count as a policy.
      * A layout template can use them to cache pages that don’t choose their own policy, without caching redirects
@@ -184,7 +184,7 @@ class ResponseHeaders
 
     /**
      * Applies everything queued to the response, in the order it was queued, and then the default cache directives
-     * if the response is successful and nothing else set a cache policy.
+     * if `Response::isSuccessful()` is `true` and nothing else set a cache policy.
      *
      * @internal
      */
