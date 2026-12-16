@@ -111,8 +111,8 @@ class Users
      */
     public function ensureUserByEmail(string $email): User
     {
-        // Validate the email before looking it up, so it can only match an address exactly,
-        // and not be used as a query param pattern (e.g. `*`, `not`, or `:notempty:`)
+        // Validate the email before looking it up, and match it exactly rather than through the
+        // `email()` query param, which reads `*`, `not`, `:notempty:` and escapes as syntax
         $newUser = new User;
         $newUser->email = trim($email);
 
@@ -122,7 +122,7 @@ class Users
 
         /** @var User|null $user */
         $user = User::find()
-            ->email(Query::escapeParam($newUser->email))
+            ->where(new Lower('email'), mb_strtolower($newUser->email))
             ->status([UserQuery::STATUS_CREDENTIALED, User::STATUS_INACTIVE])
             ->first();
 

@@ -108,6 +108,21 @@ test('ensureUserByEmail treats wildcards in a valid address literally', function
         ->and($this->users->ensureUserByEmail('*@user.com')->id)->toBe($user->id);
 });
 
+test('ensureUserByEmail keeps escaped characters in a quoted address', function () {
+    $existing = UserModel::factory()->createElement([
+        'id' => null,
+        'active' => true,
+        'email' => '"a*b"@user.com',
+    ]);
+
+    $user = $this->users->ensureUserByEmail('"a\*b"@user.com');
+
+    expect($user->id)->not->toBe($existing->id)
+        ->and($user->email)->toBe('"a\*b"@user.com')
+        ->and($this->users->ensureUserByEmail('"a\*b"@user.com')->id)->toBe($user->id)
+        ->and($this->users->ensureUserByEmail('"A*B"@user.com')->id)->toBe($existing->id);
+});
+
 test('retrieval', function () {
     $user = UserModel::factory()->pending()->createElement();
 
