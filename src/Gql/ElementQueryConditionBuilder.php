@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Gql;
 
 use ArrayObject;
-use CraftCms\Cms\Component\Component;
-use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Database\QueryParam;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
