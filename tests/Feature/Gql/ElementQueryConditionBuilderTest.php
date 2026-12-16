@@ -38,9 +38,11 @@ use CraftCms\Cms\User\Users as UsersService;
 use GraphQL\Language\AST\FragmentDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Type\Definition\FieldDefinition;
+use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Schema;
 
 beforeEach(function () {
@@ -179,7 +181,9 @@ function eagerLoadPlansForMatrixQuery(
     EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect(array_values($entryTypes)));
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
-    Fields::shouldReceive('getAllLayouts')->andReturn(collect(array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), array_values($entryTypes))));
+    // Until an entry type loads its field layout, the layout has no provider, so handles are resolved through the entry
+    // types' field layouts, as the eager-loader resolves them
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect());
 
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
@@ -539,6 +543,55 @@ it('eager-loads custom fields named like built-in relations of other element typ
         '{ entry { images { _count(field: "uploader") uploader(id: 1) { id } } } }',
         [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => []]],
     ],
+]);
+
+it('resolves fields queried on a union of entry types as entry fields', function (Type $memberType) {
+    $contacts = new class(['id' => 110, 'handle' => 'contacts', 'context' => 'global']) extends Users
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['groupId' => [5]];
+        }
+    };
+    $fieldLayout = Mockery::mock(FieldLayout::class);
+    $fieldLayout->shouldReceive('getFieldByHandle')->andReturnUsing(fn (string $handle) => $handle === 'addresses' ? $contacts : null);
+    $fieldLayout->shouldReceive('getGeneratedFields')->andReturn([]);
+    $entryType = new EntryType(['handle' => 'news']);
+    $entryType->setFieldLayout($fieldLayout);
+    $fieldLayout->provider = $entryType;
+
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => ['usergroups.everyone:read']]));
+    EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect([$entryType]));
+    Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect());
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+
+    $document = Parser::parse('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id } } }');
+    $operation = $document->definitions[0];
+    $resolveInfo = new ResolveInfo(
+        new FieldDefinition(['name' => 'newsEntries', 'type' => Type::listOf(new UnionType(['name' => 'news_SectionEntryUnion', 'types' => [$memberType]]))]),
+        new ArrayObject([$operation->selectionSet->selections[0]]),
+        new ObjectType(['name' => 'Query', 'fields' => []]),
+        ['newsEntries'],
+        new Schema([]),
+        [],
+        null,
+        $operation,
+        [],
+    );
+
+    $builder = new ElementQueryConditionBuilder(['resolveInfo' => $resolveInfo]);
+    $builder->setArgumentManager(new ArgumentManager);
+
+    expect(summarizeEagerLoadPlans($builder->extractQueryConditions()['with']))->toBe([
+        ['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'nested' => [], 'count' => true],
+    ]);
+})->with([
+    'entry type' => fn () => new ObjectType(['name' => 'news_Entry', 'fields' => []]),
+    'type implementing the entry interface' => fn () => new ObjectType([
+        'name' => 'other_Thing',
+        'fields' => [],
+        'interfaces' => [new InterfaceType(['name' => 'EntryInterface', 'fields' => []])],
+    ]),
 ]);
 
 it('limits counts of unselected fields to what the schema allows', function () {
