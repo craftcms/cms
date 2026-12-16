@@ -25,6 +25,7 @@ use craft\elements\GlobalSet;
 use craft\elements\Tag;
 use craft\elements\User;
 use craft\events\RegisterGqlEagerLoadableFields;
+use craft\fields\Addresses as AddressesField;
 use craft\fields\Assets as AssetField;
 use craft\fields\BaseRelationField;
 use craft\fields\Categories as CategoryField;
@@ -292,6 +293,7 @@ class ElementQueryConditionBuilder extends Component
             'revisionCreator' => GqlHelper::canQueryRevisions() && GqlHelper::canQueryAllUsers(),
             'drafts' => GqlHelper::canQueryDrafts(),
             'currentRevision', 'revisions' => GqlHelper::canQueryRevisions(),
+            'photo' => GqlHelper::isSchemaAwareOf('volumes.' . Craft::$app->getProjectConfig()->get('users.photoVolumeUid')),
             default => true,
         };
     }
@@ -353,6 +355,10 @@ class ElementQueryConditionBuilder extends Component
 
         if ($parentField instanceof Matrix) {
             return Entry::class;
+        }
+
+        if ($parentField instanceof AddressesField) {
+            return Address::class;
         }
 
         if ($parentField !== null) {
@@ -687,6 +693,16 @@ class ElementQueryConditionBuilder extends Component
                     } elseif ($layoutField !== null) {
                         $craftContentField = null;
                     }
+                }
+
+                // Outside the fragment's layout, the eager-loader resolves a handle named like another element type's built-in
+                // relation, such as `photo` on entries, through the field layouts
+                if ($layoutField === null && isset($this->_getKnownSpecialEagerLoadNodes()[$nodeName]) && !$this->_isBuiltInRelation($nodeName, $elementType)) {
+                    $resolvedField = $this->_resolveFieldByLayoutHandle($nodeName);
+                    if ($resolvedField === false) {
+                        continue;
+                    }
+                    $craftContentField = $resolvedField ?? $craftContentField;
                 }
 
                 // Unless it's prefixed for a field in the fragment's layout, a plan named like a special node such as

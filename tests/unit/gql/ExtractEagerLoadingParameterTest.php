@@ -14,6 +14,7 @@ use craft\elements\Asset;
 use craft\elements\db\EagerLoadPlan;
 use craft\elements\Entry;
 use craft\elements\User;
+use craft\fields\Addresses;
 use craft\fields\Assets;
 use craft\fields\Entries;
 use craft\fields\Matrix;
@@ -209,6 +210,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $scopedField->handle = 'scopedItems';
         $shadowField = clone $draftsField;
         $shadowField->handle = 'shadow';
+        $photoField = clone $draftsField;
+        $photoField->handle = 'relatedPhotos';
         $layoutFields = [
             'custom' => ['drafts' => $draftsField],
             'override' => ['drafts' => $overriddenField],
@@ -217,6 +220,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
             // `related` is another field's global handle
             'shadow' => ['related' => $shadowField],
+            // No field has `photo` as its global handle
+            'photo' => ['photo' => $photoField],
             'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
             'plain' => [],
             'generated' => [],
@@ -536,6 +541,11 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 '{ entry { _count(field: "related") }}',
                 [],
                 [new EagerLoadPlan(['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [5]], 'count' => true, 'siteIds' => []])],
+            ],
+            'layout handle named like a built-in relation of another element type' => [
+                '{ entry { _count(field: "photo") photo(id: 1) { id } }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'photo', 'alias' => 'photo', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'siteIds' => []])],
             ],
             'count of a layout handle that different fields have' => [
                 '{ entry { _count(field: "relatedItems") }}',
@@ -874,9 +884,11 @@ GQL;
     #[DataProvider('customFieldsNamedLikeBuiltInRelationsProvider')]
     public function testCustomFieldsNamedLikeBuiltInRelations(string $query, array $expectedParameters, string $returnType): void
     {
-        // Schema 1001 can't query users
+        // The schema can't query users, but it can query the user photo volume
         $gqlService = Craft::$app->getGql();
-        $gqlService->setActiveSchema($gqlService->getSchemaById(1001));
+        $gqlService->setActiveSchema(new GqlSchema([
+            'scope' => [...$gqlService->getSchemaById(1001)->scope, 'volumes.' . Craft::$app->getProjectConfig()->get('users.photoVolumeUid') . ':read'],
+        ]));
 
         $this->tester->mockMethods(Craft::$app, 'fields', [
             'getAllLayouts' => [],
@@ -885,6 +897,7 @@ GQL;
                 $this->make(Entries::class, ['id' => 102, 'handle' => 'uploader', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5]]]),
                 $this->make(Assets::class, ['id' => 103, 'handle' => 'images', 'context' => 'global', 'getEagerLoadingGqlConditions' => []]),
                 $this->make(Entries::class, ['id' => 104, 'handle' => 'relatedEntries', 'context' => 'global', 'getEagerLoadingGqlConditions' => []]),
+                $this->make(Addresses::class, ['id' => 105, 'handle' => 'contactAddresses', 'context' => 'global', 'getEagerLoadingGqlConditions' => []]),
             ],
         ]);
 
@@ -913,6 +926,11 @@ GQL;
                 ['with' => [new EagerLoadPlan(['handle' => 'images', 'alias' => 'images', 'nested' => [
                     new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'nested' => [$plan('author')], 'siteIds' => []]),
                 ], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            'author on addresses' => [
+                '{ entries { contactAddresses { _count(field: "author") author(id: 1) { id }}}}',
+                ['with' => [new EagerLoadPlan(['handle' => 'contactAddresses', 'alias' => 'contactAddresses', 'nested' => [$plan('author')], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
             'uploader on entries' => [
@@ -976,6 +994,12 @@ GQL;
                 '{ entries { _count(field: "drafts") drafts(title: "x*") { id draftCreator(email: "x*") { id }} revisions(title: "x*") { id revisionCreator(email: "x*") { id }} currentRevision(title: "x*") { id }}}',
                 ['with' => []],
                 '[EntryInterface]',
+            ],
+            [
+                // `photo` is only defined for schemas that can query the user photo volume
+                '{ users { _count(field: "photo") photo(filename: "x*") { id }}}',
+                ['with' => []],
+                '[UserInterface]',
             ],
             [
                 // Special nodes that every schema defines are still eager-loaded and counted
