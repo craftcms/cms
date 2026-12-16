@@ -103,6 +103,20 @@ class PublicNestedEntryOwnersTest extends TestCase
         }
     }
 
+    public function testOwnersExpiringThisMinuteAreHidden(): void
+    {
+        // Entry queries treat "now" as the end of the current minute
+        $expiryDate = new DateTime();
+        $expiryDate->setTime((int)$expiryDate->format('H'), (int)$expiryDate->format('i'), 59);
+        $owner = $this->makeOwner('Expiring', ['postDate' => new DateTime('-1 week')]);
+        $nested = $this->nestedIds($owner)[0];
+        Db::update(Table::ENTRIES, ['expiryDate' => Db::prepareDateForDb($expiryDate)], ['id' => $owner->id]);
+
+        self::assertNull(Entry::find()->id($owner->id)->one());
+        self::assertNotContains($nested, $this->mcpIds([]));
+        self::assertNotContains($nested, $this->gqlIds([]));
+    }
+
     public function testAllowedStatesStillExposeNestedEntries(): void
     {
         $disabled = $this->nestedIds($this->makeOwner('Disabled', ['enabled' => false]))[0];

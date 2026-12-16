@@ -1315,7 +1315,10 @@ class ElementHelper
         }
 
         if (!$allowInactive) {
-            $now = Db::prepareDateForDb(new DateTime());
+            // Round "now" up to the end of the minute, as EntryQuery::statusCondition() does
+            $now = new DateTime();
+            $now->setTime((int)$now->format('H'), (int)$now->format('i'), 59);
+            $now = Db::prepareDateForDb($now);
             $query
                 ->innerJoin([$ownerSites => Table::ELEMENTS_SITES], "[[$ownerSites.elementId]] = [[$owners.id]] AND [[$ownerSites.siteId]] = [[elements_sites.siteId]]")
                 ->leftJoin([$ownerEntries => Table::ENTRIES], "[[$ownerEntries.id]] = [[$owners.id]]")
