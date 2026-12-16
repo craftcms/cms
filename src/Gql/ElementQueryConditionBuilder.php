@@ -7,6 +7,8 @@ namespace CraftCms\Cms\Gql;
 use ArrayObject;
 use CraftCms\Cms\Component\Component;
 use CraftCms\Cms\Database\QueryParam;
+use CraftCms\Cms\Address\Elements\Address;
+use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
@@ -31,6 +33,7 @@ use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Str;
+use CraftCms\Cms\User\Elements\User;
 use GraphQL\Language\AST\ArgumentNode;
 use GraphQL\Language\AST\FieldNode;
 use GraphQL\Language\AST\FragmentDefinitionNode;
@@ -182,9 +185,16 @@ class ElementQueryConditionBuilder extends Component
      * Unknown fields aren’t rejected outside of debug mode, so without this, arguments on a node that the schema
      * leaves out would still filter the eager-loaded (and counted) elements. This mirrors the conditional fields
      * defined by the element interfaces.
+     *
+     * @param  string|null  $elementType  The type of the elements the node is on, if it's known
      */
-    private function _isSpecialNodeInSchema(string $nodeName): bool
+    private function _isSpecialNodeInSchema(string $nodeName, ?string $elementType): bool
     {
+        // On element types that don't have it, a node named like a built-in relation is a custom field
+        if (! $this->_isBuiltInRelation($nodeName, $elementType)) {
+            return true;
+        }
+
         return match ($nodeName) {
             'author', 'authors', 'uploader' => GqlHelper::canQueryAllUsers(),
             'draftCreator' => GqlHelper::canQueryDrafts() && GqlHelper::canQueryAllUsers(),
@@ -192,6 +202,56 @@ class ElementQueryConditionBuilder extends Component
             'drafts' => GqlHelper::canQueryDrafts(),
             'currentRevision', 'revisions' => GqlHelper::canQueryRevisions(),
             default => true,
+        };
+    }
+
+    /**
+     * Returns whether the eager-loader resolves a handle to a built-in relation, rather than a custom field, for
+     * elements of a type.
+     *
+     * `author` and `authors` are only built-in relations on entries, and `uploader` on assets. Unknown element types
+     * are treated as having them.
+     *
+     * @param  string|null  $elementType  The type of the elements, if it's known
+     */
+    private function _isBuiltInRelation(string $handle, ?string $elementType): bool
+    {
+        $ownerType = match ($handle) {
+            'author', 'authors' => Entry::class,
+            'uploader' => Asset::class,
+            default => null,
+        };
+
+        if ($ownerType !== null) {
+            return $elementType === null || is_a($elementType, $ownerType, true);
+        }
+
+        return isset($this->_getKnownSpecialEagerLoadNodes()[$handle]);
+    }
+
+    /**
+     * Returns the type of the elements whose nodes are being traversed, if it's known.
+     */
+    private function _sourceElementType(?FieldInterface $parentField): ?string
+    {
+        if ($parentField instanceof BaseRelationField) {
+            return $parentField::elementType();
+        }
+
+        if ($parentField instanceof Matrix) {
+            return Entry::class;
+        }
+
+        if ($parentField !== null) {
+            return null;
+        }
+
+        return match (Type::getNamedType($this->_resolveInfo->returnType)?->name()) {
+            'EntryInterface' => Entry::class,
+            'AssetInterface' => Asset::class,
+            'UserInterface' => User::class,
+            'AddressInterface' => Address::class,
+            default => null,
         };
     }
 
@@ -462,6 +522,7 @@ class ElementQueryConditionBuilder extends Component
         $plans = [];
 
         $rootOfAssetQuery = $parentField === null && $this->_isInsideAssetQuery();
+        $elementType = $this->_sourceElementType($parentField);
 
         if ($rootOfAssetQuery) {
             // If this is a root asset query that has transform directive defined
@@ -499,7 +560,7 @@ class ElementQueryConditionBuilder extends Component
                 // Unless it's prefixed for a field in the fragment's layout, a plan named like a special node such as
                 // `drafts` loads that node, even if a custom field has the same handle. Nodes the schema leaves out must
                 // not filter (or count) anything.
-                if (! $layoutField instanceof EagerLoadingFieldInterface && ! $this->_isSpecialNodeInSchema((string) $nodeName)) {
+                if (! $layoutField instanceof EagerLoadingFieldInterface && ! $this->_isSpecialNodeInSchema((string) $nodeName, $elementType)) {
                     continue;
                 }
 
@@ -691,16 +752,18 @@ class ElementQueryConditionBuilder extends Component
                 }
             }
 
-            // Handles with a provider prefix, and layout handles that no field has globally, are resolved through the
-            // field layouts, as the eager-loader resolves them. It resolves special nodes such as `children` first.
-            if ($craftContentField === null && $layoutField === null && ! isset($this->_getKnownSpecialEagerLoadNodes()[$countedHandle])) {
-                $craftContentField = $this->_resolveFieldByLayoutHandle($countedHandle);
-                if ($craftContentField === false) {
+            // Outside the fragment's layout, the eager-loader resolves custom field handles, including ones with a provider
+            // prefix such as `news:relatedEntries`, through the field layouts once it rules out built-in relations. So the
+            // field it counts can differ from the global field with the handle.
+            if ($layoutField === null && ! $this->_isBuiltInRelation($countedHandle, $elementType)) {
+                $resolvedField = $this->_resolveFieldByLayoutHandle($countedHandle);
+                if ($resolvedField === false) {
                     continue;
                 }
+                $craftContentField = $resolvedField ?? $craftContentField;
             }
 
-            if (! $layoutField instanceof EagerLoadingFieldInterface && ! $this->_isSpecialNodeInSchema($countedHandle)) {
+            if (! $layoutField instanceof EagerLoadingFieldInterface && ! $this->_isSpecialNodeInSchema($countedHandle, $elementType)) {
                 continue;
             }
 

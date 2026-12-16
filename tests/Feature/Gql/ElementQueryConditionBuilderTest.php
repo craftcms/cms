@@ -399,11 +399,20 @@ it('limits counts of handles resolved through field layouts to what the schema a
     $scopedField = draftsNamedEntriesField(105, 'scopedItems');
     $renamedField = clone $relatedField;
     $renamedField->handle = 'relatedItems';
+    $shadowField = new class(['id' => 106, 'handle' => 'shadow', 'context' => 'global']) extends Entries
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return ['sectionId' => [6]];
+        }
+    };
 
     $plans = eagerLoadPlansForMatrixQuery($query, [
         'rename' => ['relatedItems' => $renamedField],
         // `relatedItems` is another field's handle in the `rename` layout
         'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
+        // `related` is another field's global handle
+        'shadow' => ['related' => $shadowField],
     ], fields: [$relatedField]);
 
     expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
@@ -416,9 +425,52 @@ it('limits counts of handles resolved through field layouts to what the schema a
         '{ entry { _count(field: "scoped:relatedItems") } }',
         [['handle' => 'scoped:relatedItems', 'alias' => 'scoped:relatedItems', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true]],
     ],
+    'global handle that a field layout gives another field' => [
+        '{ entry { _count(field: "related") } }',
+        [['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [6]], 'nested' => [], 'count' => true]],
+    ],
     'layout handle that different fields have' => [
         '{ entry { _count(field: "relatedItems") } }',
         [],
+    ],
+]);
+
+it('eager-loads custom fields named like built-in relations of other element types', function (string $query, array $expectedPlans) {
+    $images = new class(['id' => 103, 'handle' => 'images', 'context' => 'global']) extends Assets
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    // The schema can't query users
+    $plans = eagerLoadPlansForMatrixQuery($query, [], fields: [
+        draftsNamedEntriesField(101, 'author'),
+        draftsNamedEntriesField(102, 'uploader'),
+        $images,
+    ], scope: []);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'author on related assets' => [
+        '{ entry { images { _count(field: "author") author(id: 1) { id } } } }',
+        [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => [
+            ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ]]],
+    ],
+    'uploader on entries' => [
+        '{ entry { _count(field: "uploader") uploader(id: 1) { id } } }',
+        [['handle' => 'uploader', 'alias' => 'uploader', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true]],
+    ],
+    // On the element types that have them, the built-in relations are still left out
+    'author on entries' => [
+        '{ entry { _count(field: "author") author(id: 1) { id } } }',
+        [],
+    ],
+    'uploader on related assets' => [
+        '{ entry { images { _count(field: "uploader") uploader(id: 1) { id } } } }',
+        [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => []]],
     ],
 ]);
 
