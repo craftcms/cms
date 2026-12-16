@@ -233,7 +233,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'getAllEntryTypes' => array_values($entryTypes),
         ]);
         $this->tester->mockMethods(Craft::$app, 'fields', [
-            'getAllLayouts' => array_values(array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes)),
+            'getAllLayouts' => array_values(array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes)),
             'getAllFields' => [
                 $draftsField,
                 $relatedField,
@@ -494,19 +494,19 @@ class ExtractEagerLoadingParameterTest extends TestCase
                 ],
             ],
             // A custom field with the handle doesn't make a schema that can't query drafts eager-load (or count) them
-            'drafts attribute beside a custom field elsewhere, for a schema that can\'t query drafts' => [
+            "drafts attribute beside a custom field elsewhere, for a schema that can't query drafts" => [
                 '{ entry { _count(field: "drafts") drafts(title: "x*") { id } }}',
                 [],
                 [],
                 false,
             ],
-            'drafts attribute beside a custom field elsewhere in a fragment, for a schema that can\'t query drafts' => [
+            "drafts attribute beside a custom field elsewhere in a fragment, for a schema that can't query drafts" => [
                 '{ entry { blocks { ... on plain_Entry { _count(field: "drafts") drafts(title: "x*") { id } }}}}',
                 [],
                 null,
                 false,
             ],
-            'custom field named like an attribute, for a schema that can\'t query drafts' => [
+            "custom field named like an attribute, for a schema that can't query drafts" => [
                 '{ entry { blocks { ... on custom_Entry { _count(field: "drafts") drafts(id: 1) { id } }}}}',
                 [
                     new EagerLoadPlan([
