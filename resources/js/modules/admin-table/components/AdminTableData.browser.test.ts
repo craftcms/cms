@@ -134,7 +134,7 @@ function mountNode(
           createLabel: null,
           createUrl: null,
           createMenuItems: null,
-          createActionInPageHeader: false,
+          createActionPosition: 'toolbar',
           reorderUrl: null,
           reorderSuccessMessage: null,
           reorderFailMessage: null,
@@ -284,9 +284,9 @@ it('makes a row header column’s cells headers for their rows', async () => {
     .toBeInTheDocument();
 });
 
-it.each([false, true])(
-  'offers creation in the empty state with page-header placement %s',
-  async (createActionInPageHeader) => {
+it.each(['toolbar', 'header'] as const)(
+  'offers creation in the empty state with the create action in the %s',
+  async (createActionPosition) => {
     const host = mountNode({
       columns: [
         'Name',
@@ -300,7 +300,7 @@ it.each([false, true])(
       emptyMessage: 'No image transforms exist yet.',
       createLabel: 'New image transform',
       createUrl: '/settings/assets/transforms/new',
-      createActionInPageHeader,
+      createActionPosition,
     });
     host.style.width = '320px';
     await nextTick();
@@ -331,6 +331,32 @@ it.each([false, true])(
     expect(link.shadowRoot!.activeElement).toBe(anchor);
   }
 );
+
+it('puts the create button below the table instead of in its toolbar', async () => {
+  const host = mountNode({
+    columns: [{key: 'name', label: 'Name'}],
+    rows: [{id: 1, name: 'Headless front end'}],
+    createLabel: 'New schema',
+    createUrl: '/settings/graphql/schemas/new',
+    createActionPosition: 'end',
+  });
+  await nextTick();
+
+  const buttons = [
+    ...host.querySelectorAll<HTMLElement>('craft-button[href]'),
+  ].filter((button) => button.textContent?.trim() === 'New schema');
+  const table = host.querySelector('.admin-table__body')!;
+
+  expect(buttons).toHaveLength(1);
+  expect(buttons[0]!.getAttribute('href')).toBe(
+    '/settings/graphql/schemas/new'
+  );
+  expect(
+    table.compareDocumentPosition(buttons[0]!) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(table.contains(buttons[0]!)).toBe(false);
+});
 
 it('shows the empty state right under the column headers, without an empty row', async () => {
   const host = mountNode({

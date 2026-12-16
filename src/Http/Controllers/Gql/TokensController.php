@@ -12,6 +12,7 @@ use CraftCms\Cms\Http\RespondsWithFlash;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use DateTimeInterface;
@@ -60,7 +61,7 @@ readonly class TokensController extends GqlController
             ], $this->gql->getTokens()))
             ->emptyMessage(t('No GraphQL tokens exist yet.'))
             ->createAction(t('New token'), route('craft.cp.graphql.tokens.create'))
-            ->createActionInPageHeader()
+            ->createActionPosition(CreateActionPosition::Header)
             ->when($allowDeletion, fn (Table $table): Table => $table->deletable()
                 ->deletionBlockers('graphql-token'));
 
