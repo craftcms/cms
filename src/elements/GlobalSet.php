@@ -97,7 +97,7 @@ class GlobalSet extends Element implements FieldLayoutProviderInterface
     }
 
     /**
-     * @return GlobalSetQuery<array-key, static> The newly created [[GlobalSetQuery]] instance.
+     * @return GlobalSetQuery The newly created [[GlobalSetQuery]] instance.
      */
     public static function find(): GlobalSetQuery
     {

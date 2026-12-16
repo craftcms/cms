@@ -20,9 +20,7 @@ use craft\models\TagGroup;
 /**
  * TagQuery represents a SELECT SQL statement for tags in a way that is independent of DBMS.
  *
- * @template TKey of array-key = array-key
- * @template TElement of Tag = Tag
- * @extends ElementQuery<TKey,TElement>
+ * @extends ElementQuery<array-key,Tag>
  *
  * @property-write string|string[]|TagGroup|null $group The tag group(s) that resulting tags must belong to
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>

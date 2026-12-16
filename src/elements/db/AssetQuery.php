@@ -25,9 +25,7 @@ use yii\db\Schema;
 /**
  * AssetQuery represents a SELECT SQL statement for assets in a way that is independent of DBMS.
  *
- * @template TKey of array-key = array-key
- * @template TElement of Asset = Asset
- * @extends ElementQuery<TKey,TElement>
+ * @extends ElementQuery<array-key,Asset>
  *
  * @property-write string|string[]|Volume|null $volume The volume(s) that resulting assets must belong to
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
@@ -249,7 +247,7 @@ class AssetQuery extends ElementQuery
      * Sets the [[$editable]] property.
      *
      * @param bool|null $value The property value (defaults to true)
-     * @return self<TKey, TElement> self reference
+     * @return self self reference
      * @uses $editable
      * @since 4.4.0
      */
@@ -263,7 +261,7 @@ class AssetQuery extends ElementQuery
      * Sets the [[$savable]] property.
      *
      * @param bool|null $value The property value (defaults to true)
-     * @return self<TKey, TElement> self reference
+     * @return self self reference
      * @uses $savable
      * @since 4.4.0
      */

@@ -265,7 +265,7 @@ class Asset extends Element
     }
 
     /**
-     * @return AssetQuery<array-key, static> The newly created [[AssetQuery]] instance.
+     * @return AssetQuery The newly created [[AssetQuery]] instance.
      */
     public static function find(): AssetQuery
     {

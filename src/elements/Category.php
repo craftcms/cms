@@ -107,7 +107,7 @@ class Category extends Element
     }
 
     /**
-     * @return CategoryQuery<array-key, static> The newly created [[CategoryQuery]] instance.
+     * @return CategoryQuery The newly created [[CategoryQuery]] instance.
      */
     public static function find(): CategoryQuery
     {

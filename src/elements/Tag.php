@@ -74,7 +74,7 @@ class Tag extends Element
     }
 
     /**
-     * @return TagQuery<array-key, static> The newly created [[TagQuery]] instance.
+     * @return TagQuery The newly created [[TagQuery]] instance.
      */
     public static function find(): TagQuery
     {

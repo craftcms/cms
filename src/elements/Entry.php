@@ -196,7 +196,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @return EntryQuery<array-key, static> The newly created [[EntryQuery]] instance.
+     * @return EntryQuery The newly created [[EntryQuery]] instance.
      */
     public static function find(): EntryQuery
     {

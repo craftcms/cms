@@ -247,7 +247,7 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @return UserQuery<array-key, static> The newly created [[UserQuery]] instance.
+     * @return UserQuery The newly created [[UserQuery]] instance.
      */
     public static function find(): UserQuery
     {

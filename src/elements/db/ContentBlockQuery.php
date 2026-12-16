@@ -14,9 +14,7 @@ use craft\elements\ContentBlock;
 /**
  * ContentBlockQuery represents a SELECT SQL statement for content blocks in a way that is independent of DBMS.
  *
- * @template TKey of array-key = array-key
- * @template TElement of ContentBlock = ContentBlock
- * @extends ElementQuery<TKey,TElement>
+ * @extends ElementQuery<array-key,ContentBlock>
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.8.0
