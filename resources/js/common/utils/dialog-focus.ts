@@ -161,7 +161,7 @@ function focusIsWithin(container: HTMLElement): boolean {
  * the on-screen keyboard.
  */
 function prefersFieldFocus(): boolean {
-  return autofocusPreferred() && !isMobileBrowser(true);
+  return autofocusPreferred() && !isPhoneOrTablet();
 }
 
 /**
@@ -174,7 +174,19 @@ function prefersFieldFocus(): boolean {
  * with instructions or other context uses {@link focusDialogStart} instead.
  */
 export function shortFormFocusesField(): boolean {
-  return !isMobileBrowser(true);
+  return !isPhoneOrTablet();
+}
+
+/**
+ * Whether this is a phone or tablet, counting an iPad, whose Safari says
+ * it's a Mac unless the mobile site is asked for: a Mac doesn't have a
+ * touch screen.
+ */
+function isPhoneOrTablet(): boolean {
+  return (
+    isMobileBrowser(true) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
 }
 
 function autofocusPreferred(): boolean {
