@@ -135,7 +135,7 @@ class SecurityPolicy implements SecurityPolicyInterface
     {
         $this->allowedMethods = [];
         foreach ($methods as $class => $m) {
-            $this->allowedMethods[$class] = array_map('strtolower', $m);
+            $this->allowedMethods[$class] = array_map(strtolower(...), $m);
         }
     }
 

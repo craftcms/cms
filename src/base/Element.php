@@ -2991,7 +2991,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             ['title'],
             'required',
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
-            'when' => fn(): bool => $this->shouldValidateTitle(),
+            'when' => $this->shouldValidateTitle(...),
         ];
         $rules[] = [
             ['title'],

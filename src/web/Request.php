@@ -1303,7 +1303,7 @@ class Request extends \yii\web\Request
             ?? [];
 
         foreach ($authHeaders as $authHeader) {
-            $authValues = array_map('trim', explode(',', $authHeader));
+            $authValues = array_map(trim(...), explode(',', $authHeader));
 
             foreach ($authValues as $authValue) {
                 if (preg_match('/^Bearer\s+(.+)$/i', $authValue, $matches)) {
@@ -1964,7 +1964,7 @@ class Request extends \yii\web\Request
             }
             $validator->setRanges($cidr);
             if ($validator->validate($ip)) {
-                return $headers === null || in_array(strtolower($header), array_map('strtolower', $headers), true);
+                return $headers === null || in_array(strtolower($header), array_map(strtolower(...), $headers), true);
             }
         }
 

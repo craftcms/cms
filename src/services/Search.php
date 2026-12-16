@@ -718,7 +718,7 @@ SQL;
     private function _insertKeywordsBatch(array $rows): void
     {
         $columns = array_keys($rows[0]);
-        $values = array_map(fn(array $row): array => array_values($row), $rows);
+        $values = array_map(array_values(...), $rows);
 
         for ($try = 0; $try < 3; $try++) {
             try {

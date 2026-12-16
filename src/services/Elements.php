@@ -3821,7 +3821,7 @@ class Elements extends Component
                     if (!empty($map['map']) && $plan->nested !== []) {
                         $this->_eagerLoadElementsInternal(
                             $map['elementType'],
-                            array_map('array_values', $targetElements),
+                            array_map(array_values(...), $targetElements),
                             $plan->nested,
                         );
                     }

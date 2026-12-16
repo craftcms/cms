@@ -25,7 +25,7 @@ class Category extends InputObjectType
 
         return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn(): array => CategoryArguments::getArguments(),
+            'fields' => CategoryArguments::getArguments(...),
         ]));
     }
 }

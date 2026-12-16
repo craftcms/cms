@@ -149,7 +149,7 @@ class OauthController extends Controller
         if (isset($data['grant_types']) && (
             !is_array($data['grant_types']) ||
             !array_is_list($data['grant_types']) ||
-            array_filter($data['grant_types'], 'is_string') !== $data['grant_types'] ||
+            array_filter($data['grant_types'], is_string(...)) !== $data['grant_types'] ||
             !in_array('authorization_code', $data['grant_types'], true) ||
             array_diff($data['grant_types'], ['authorization_code', 'refresh_token'])
         )) {

@@ -1391,7 +1391,7 @@ SQL)->execute();
         }
 
         return array_values(array_filter(
-            array_map(fn($entryType): ?EntryType => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
+            array_map($this->getEntryType(...), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 

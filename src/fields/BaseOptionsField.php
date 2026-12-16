@@ -772,7 +772,7 @@ abstract class BaseOptionsField extends Field implements
         if ($value instanceof MultiOptionsFieldData) {
             /** @var OptionData[] $options */
             $options = (array)$value;
-            return array_map(fn(OptionData $value): string|array|null => $this->encodeValue($value), $options);
+            return array_map($this->encodeValue(...), $options);
         }
 
         if ($value instanceof OptionData) {

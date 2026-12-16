@@ -9,7 +9,6 @@ namespace craft\gql\queries;
 
 use Craft;
 use craft\gql\arguments\elements\Entry as EntryArguments;
-use craft\gql\base\ObjectType;
 use craft\gql\base\Query;
 use craft\gql\GqlEntityRegistry;
 use craft\gql\interfaces\elements\Entry as EntryInterface;
@@ -43,7 +42,7 @@ class Entry extends Query
 
         /** @var EntryGqlType[] $entryTypeGqlTypes */
         $entryTypeGqlTypes = array_map(
-            fn(EntryType $entryType): ObjectType => EntryTypeGenerator::generateType($entryType),
+            EntryTypeGenerator::generateType(...),
             ArrayHelper::index(
                 GqlHelper::getSchemaContainedEntryTypes(),
                 fn(EntryType $entryType): ?int => $entryType->id

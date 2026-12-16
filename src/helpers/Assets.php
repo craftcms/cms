@@ -94,7 +94,7 @@ class Assets
     {
         $volume = $asset->getVolume();
         $pathParts = explode('/', $asset->folderPath . ($uri ?? $asset->getFilename()));
-        $path = implode('/', array_map('rawurlencode', $pathParts));
+        $path = implode('/', array_map(rawurlencode(...), $pathParts));
         $rootUrl = $volume->getRootUrl() ?? '';
         $url = $rootUrl . $path;
 

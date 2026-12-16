@@ -155,7 +155,7 @@ class ContentBlock extends Field implements
     {
         return [
             ...parent::defineRules(),
-            [['fieldLayout'], fn() => $this->validateFieldLayout()],
+            [['fieldLayout'], $this->validateFieldLayout(...)],
         ];
     }
 
@@ -731,7 +731,7 @@ JS, [
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateContentBlock($element),
+                $this->validateContentBlock(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],

@@ -3219,7 +3219,7 @@ JS;
     protected function metadata(): array
     {
         return [
-            Craft::t('app', 'Location') => fn(): string => $this->locationHtml(),
+            Craft::t('app', 'Location') => $this->locationHtml(...),
             Craft::t('app', 'File size') => function() {
                 $size = $this->getFormattedSize(0);
                 if (!$size) {
