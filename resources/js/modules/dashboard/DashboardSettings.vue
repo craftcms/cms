@@ -811,6 +811,14 @@
     background-color: var(--c-color-accent-fill-quiet);
   }
 
+  /* Forced colors drops the fill, so the tab's outline marks it instead. */
+  @media (forced-colors: active) {
+    .dashboard-settings__tab--drop-target .tab::before,
+    .dashboard-settings__tab--drop-target .fld-tabcontent {
+      outline: 2px solid Highlight;
+    }
+  }
+
   .dashboard-settings__new-widget {
     display: block;
     margin-block-start: var(--c-spacing-sm);

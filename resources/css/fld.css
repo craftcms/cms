@@ -397,6 +397,17 @@ body:not(.dragging) .fld-tab .tab.draggable {
   box-shadow: var(--fld-surface-shadow);
 }
 
+/* Forced colors drops shadows, and with them the rings that outline a tab
+   and its contents as one card. Outlines stay, drawn where the rings were:
+   the tab's stops short of its bottom edge, as its ring does, so it opens
+   onto its contents. */
+@media (forced-colors: active) {
+  .fld-tab .tab::before,
+  .fld-tabcontent {
+    outline: 1px solid CanvasText;
+  }
+}
+
 /* At least five grid cells tall, less a pixel, so the outer ring lands on a
    grid line (a sidebar tab's contents are then taller than the tab beside
    them), without stretching what's in them (an empty tab's Add button) to

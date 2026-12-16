@@ -52,6 +52,24 @@
     background-color: var(--c-color-accent-fill-loud, #2563eb);
   }
 
+  /* Forced colors turns a background into the page's own color, which would
+     leave the line white on white, showing only where it cuts through a
+     border. Draw it in the system's highlight color instead. */
+  @media (forced-colors: active) {
+    .drop-indicator {
+      forced-color-adjust: none;
+      background-color: Highlight;
+    }
+
+    .drop-indicator--inline {
+      background-color: transparent;
+    }
+
+    .drop-indicator--active {
+      background-color: Highlight;
+    }
+  }
+
   .drop-indicator--top {
     inset-block-start: -1px; // Account for border-collapse in tables
 

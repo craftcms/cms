@@ -8,6 +8,9 @@ import '@craftcms/ui/components/dialog/dialog';
 import {createApp, h, nextTick, ref} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
+import {cdp} from 'vite-plus/test/browser';
+import {contrast} from '../../../../packages/craftcms-ui/test/contrast';
+import {pixels} from '../../../../packages/craftcms-ui/test/pixels';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {composedContains} from '@craftcms/ui/utilities/focus-out';
 import {expectOwnTarget} from '@/test/expect-own-target';
@@ -190,6 +193,76 @@ it('puts each name before its handle, which is still drawn first', async () => {
       `${handleName} is drawn first`
     ).toBeLessThanOrEqual(heading.getBoundingClientRect().left);
   }
+});
+
+describe('in forced colors', () => {
+  afterEach(async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {features: []});
+  });
+
+  /**
+   * How well the outline just outside `box`'s start edge stands out from
+   * the inside of the box, halfway down it.
+   */
+  async function startEdgeContrast(root: Element, box: Element) {
+    const rect = box.getBoundingClientRect();
+    const middle = rect.top + rect.height / 2;
+    const shot = await pixels(root);
+
+    return {
+      edge: shot.atPoint(rect.left - 0.5, middle),
+      contrast: contrast(
+        shot.atPoint(rect.left - 0.5, middle),
+        shot.atPoint(rect.left + 4, middle)
+      ),
+    };
+  }
+
+  it('outline each tab and its widgets, and mark a tab a widget would move onto', async () => {
+    // Small enough that the test frame isn't scaled to fit, which pixels() needs.
+    await page.viewport(414, 720);
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{name: 'forced-colors', value: 'active'}],
+    });
+    const container = document.createElement('div');
+    container.style.padding = '16px';
+    document.body.append(container);
+    app = createApp({
+      setup: () => () =>
+        h(DashboardSettings, {
+          tabs: [
+            {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+            {key: 'news', name: 'News', widgets: []},
+          ],
+          selectedTab: 'main',
+          columns: 2,
+          busy: false,
+          colors: ['red'] as CraftCms.Cms.Shared.Enums.Color[],
+        }),
+    });
+    app.mount(container);
+    await nextTick();
+
+    const [general, news] = [
+      ...container.querySelectorAll<HTMLElement>('[data-tab-key]'),
+    ];
+    // The expanded tab's widget list, and the collapsed tab on its own.
+    const content = general!.querySelector('.fld-tabcontent')!;
+    const collapsed = news!.querySelector('.tab')!;
+    for (const box of [content, collapsed]) {
+      expect(
+        (await startEdgeContrast(container, box)).contrast
+      ).toBeGreaterThanOrEqual(3);
+    }
+
+    // What a widget dragged over the tab sets (see getDropIntoId()). A real
+    // drag can't be held mid-way here.
+    const before = (await startEdgeContrast(container, collapsed)).edge;
+    news!.classList.add('dashboard-settings__tab--drop-target');
+    const marked = await startEdgeContrast(container, collapsed);
+    expect(marked.contrast).toBeGreaterThanOrEqual(3);
+    expect(marked.edge, 'drawn apart from an unmarked tab').not.toBe(before);
+  });
 });
 
 it('points out the widget whose row has focus, as it does on hover', async () => {
