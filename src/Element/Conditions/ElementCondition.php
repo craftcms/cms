@@ -346,7 +346,7 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
         $config['sourceKey'] = $this->sourceKey;
 
         if (isset($this->_fieldLayouts)) {
-            $config['fieldLayouts'] = array_map(fn (FieldLayout $layout) => $layout->getConfig(), $this->_fieldLayouts);
+            $config['fieldLayouts'] = array_map(fn (FieldLayout $layout): ?array => $layout->getConfig(), $this->_fieldLayouts);
         }
 
         return $config;
@@ -364,8 +364,8 @@ class ElementCondition extends BaseCondition implements ElementConditionInterfac
 
     public function modifyQuery(ElementQueryInterface $elementQuery): void
     {
-        $elementQuery->beforeQuery(function (ElementQueryInterface $elementQuery) {
-            $elementQuery->where(function (Builder $query) use ($elementQuery) {
+        $elementQuery->beforeQuery(function (ElementQueryInterface $elementQuery): void {
+            $elementQuery->where(function (Builder $query) use ($elementQuery): void {
                 /** @var ElementConditionGroup $group */
                 $group = $this->getConditionRules();
                 $group->modifyQuery($query, $elementQuery);

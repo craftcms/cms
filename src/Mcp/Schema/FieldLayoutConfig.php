@@ -125,7 +125,7 @@ readonly class FieldLayoutConfig
     private function keepCustomFieldUids(FieldLayout $layout, FieldLayout $existing): void
     {
         $takenUids = array_flip(array_filter(array_map(
-            fn (FieldLayoutElement $element) => $element->uid,
+            fn (FieldLayoutElement $element): ?string => $element->uid,
             $layout->getAllElements(),
         )));
         $existingUids = [];

@@ -39,7 +39,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
     protected function options(): array
     {
         return Sites::getAllSites()
-            ->map(fn (Site $site) => [
+            ->map(fn (Site $site): array => [
                 'label' => $site->getUiLabel(),
                 'value' => $site->uid,
             ])

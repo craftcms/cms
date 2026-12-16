@@ -126,7 +126,7 @@ readonly class EmailSettings
         ]);
 
         $siteOverrides = array_filter(array_map(
-            fn (MailSettings $override) => $override->toArray(),
+            fn (MailSettings $override): array => $override->toArray(),
             $this->siteOverrides,
         ));
 

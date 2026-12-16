@@ -89,7 +89,7 @@ class ArgumentManager extends Component
 
         if (isset($arguments['relatedToAll'])) {
             Deprecator::log('graphql.arguments.relatedToAll', 'The `relatedToAll` argument has been deprecated. Use the `relatedTo` argument with the `["and", ...ids]` syntax instead.');
-            $ids = array_map(fn (mixed $value) => ['element' => $value], (array) $arguments['relatedToAll']);
+            $ids = array_map(fn (mixed $value): array => ['element' => $value], (array) $arguments['relatedToAll']);
             $arguments['relatedTo'] = ['and', ...$ids];
             unset($arguments['relatedToAll']);
         }

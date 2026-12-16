@@ -76,7 +76,7 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
  * are cached. The site fallback route comes first and matches every path, so
  * it's kept off control panel paths.
  */
-$cpTrigger = trim((string) Cms::config()->cpTrigger, '/');
+$cpTrigger = trim((string) Cms::config()->routing->cpTrigger, '/');
 Route::middleware([
     'web',
     'craft',

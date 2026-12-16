@@ -116,12 +116,16 @@ export function useElementIndexColumns(
     ...(pinned ? [columnHelper.html(pinned.key, {header: pinned.label})] : []),
     ...visibleOrderedColumns.value.map((column) =>
       // Read the key as-is: Content Block keys such as `contentBlock:X.field:Y`
-      // contain dots, which TanStack would treat as a nested path.
-      columnHelper.html((row) => row[column.value], {
-        id: column.value,
-        header: column.label,
-        meta: {align: column.align ?? 'start'},
-      })
+      // contain dots, which TanStack would treat as a nested path. A cell whose
+      // key the row also uses for its own data, like `id`, comes in `cells`.
+      columnHelper.html(
+        (row) => row.cells?.[column.value] ?? row[column.value],
+        {
+          id: column.value,
+          header: column.label,
+          meta: {align: column.align ?? 'start'},
+        }
+      )
     ),
   ]);
 

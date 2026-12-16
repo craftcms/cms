@@ -16,7 +16,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::table(Table::SECTIONS, function (Blueprint $table) {
+        Schema::table(Table::SECTIONS, function (Blueprint $table): void {
             $table->unsignedSmallInteger('minAuthors')->default(1)->after('enableVersioning');
         });
 

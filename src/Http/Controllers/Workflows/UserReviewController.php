@@ -12,6 +12,7 @@ use CraftCms\Cms\Http\Requests\ElementRequest;
 use CraftCms\Cms\Http\ViewModels\EntryEditViewModel;
 use CraftCms\Cms\Release\Data\ReleaseSummaryData;
 use CraftCms\Cms\Workflow\Data\WorkflowStageContext;
+use CraftCms\Cms\Workflow\Data\WorkflowStageResult;
 use CraftCms\Cms\Workflow\Enums\WorkflowTransition;
 use CraftCms\Cms\Workflow\Exceptions\WorkflowException;
 use CraftCms\Cms\Workflow\Models\WorkflowRun;
@@ -52,7 +53,7 @@ class UserReviewController
         $this->workflows->reportStageResult(
             runId: $workflowRun->id,
             stageUid: $stage,
-            result: function (WorkflowStageContext $context) {
+            result: function (WorkflowStageContext $context): WorkflowStageResult {
                 $component = $context->stage->component();
                 if (! $component instanceof UserReviewStage) {
                     throw new WorkflowException('The current workflow stage does not accept user reviews.');
@@ -87,7 +88,7 @@ class UserReviewController
         $this->workflows->reportStageResult(
             runId: $workflowRun->id,
             stageUid: $stage,
-            result: function (WorkflowStageContext $context) use ($decision, $message) {
+            result: function (WorkflowStageContext $context) use ($decision, $message): WorkflowStageResult {
                 $component = $context->stage->component();
                 if (! $component instanceof UserReviewStage) {
                     throw new WorkflowException('The current workflow stage does not accept user reviews.');

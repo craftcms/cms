@@ -14,6 +14,11 @@ import {
   watch,
   type App,
 } from 'vue';
+import {nothing} from 'lit';
+import {setIconResolver} from '@craftcms/ui/utilities/icons';
+import {isModalLayerOpen} from '@/common/announcer';
+import {registerShortcut} from '@/common/shortcuts';
+import {GO_TO_MESSAGES} from '@/modules/messages/components/cp-messages';
 import {
   installCommandPaletteShortcut,
   isCommandPaletteOpen,
@@ -1183,6 +1188,70 @@ describe('CommandPalette', () => {
     );
     document.body.dispatchEvent(handled);
     expect(isCommandPaletteOpen.value).toBe(true);
+  });
+
+  describe('Go to messages', () => {
+    let cleanups: Array<() => void> = [];
+
+    beforeEach(() => {
+      get.mockResolvedValue({
+        data: {providers: [{handle: 'actions', label: 'Actions'}], actions: []},
+      } as never);
+      setIconResolver(() => nothing);
+      document.documentElement.setAttribute('data-cp-messages', '');
+      const shortcut = registerShortcut(GO_TO_MESSAGES, () => {}, {
+        description: 'Go to messages',
+        isAvailable: () => !isModalLayerOpen(),
+      });
+      cleanups = [
+        () => document.documentElement.removeAttribute('data-cp-messages'),
+        shortcut.unregister,
+      ];
+    });
+
+    afterEach(() => {
+      cleanups.splice(0).forEach((cleanup) => cleanup());
+    });
+
+    function openModal(): void {
+      const dialog = document.createElement('craft-dialog');
+      dialog.setAttribute('open', '');
+      document.body.append(dialog);
+    }
+
+    /** What each row of the Keyboard shortcuts view says its shortcut does. */
+    async function shortcutsListed(input: HTMLInputElement): Promise<string[]> {
+      await type(input, 'Keyboard shortcuts');
+      press(input, 'Enter');
+      await flush();
+
+      return [...document.querySelectorAll('table tbody td')].map((cell) =>
+        cell.textContent!.trim()
+      );
+    }
+
+    it('is offered, and its shortcut listed, when the messages could be reached as the palette opened', async () => {
+      const input = await open();
+      await type(input, 'Go to messages');
+      expect(option('Go to messages')).toBeDefined();
+
+      openModal();
+
+      expect(await shortcutsListed(input)).toContain('Go to messages');
+    });
+
+    it('is left out when the palette opens over another modal, which hides the messages', async () => {
+      openModal();
+      const input = await open();
+      await type(input, 'Keyboard shortcuts');
+      expect(option('Keyboard shortcuts')).toBeDefined();
+      await type(input, 'Go to messages');
+
+      expect(option('Go to messages')).toBeUndefined();
+      const listed = await shortcutsListed(input);
+      expect(listed).toContain('Close the current modal or slideout');
+      expect(listed).not.toContain('Go to messages');
+    });
   });
 
   it('opens with / unless something that takes typing has focus', async () => {

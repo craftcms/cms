@@ -46,13 +46,13 @@ class FixElementUidsCommand extends Command
         $duplicateUidRowsQuery
             ->orderBy('id')
             ->cursor()
-            ->each(function (object $row) use (&$seenUids, $connection) {
+            ->each(function (object $row) use (&$seenUids, $connection): void {
                 if (isset($seenUids[$row->uid])) {
                     $newUid = Str::uuid();
 
                     $this->components->task(
                         "Changing {$row->uid} ({$row->id}) to $newUid",
-                        function () use ($connection, $newUid, $row) {
+                        function () use ($connection, $newUid, $row): void {
                             $connection->table(Table::ELEMENTS)
                                 ->where('id', $row->id)
                                 ->update(['uid' => $newUid]);
@@ -72,7 +72,7 @@ class FixElementUidsCommand extends Command
     {
         return $connection->table(Table::ELEMENTS)
             ->select('id', 'uid')
-            ->whereIn('uid', function (Builder $query) {
+            ->whereIn('uid', function (Builder $query): void {
                 $query->from(Table::ELEMENTS)
                     ->select('uid')
                     ->groupBy('uid')

@@ -99,7 +99,7 @@ class Dashboard
     public function isWidgetTypeAvailable(string $type): bool
     {
         /** @var class-string<WidgetInterface>|null $widgetType */
-        $widgetType = $this->widgetTypes->types()->first(fn (string $registered) => $registered === $type);
+        $widgetType = $this->widgetTypes->types()->first(fn (string $registered): bool => $registered === $type);
 
         if ($widgetType === null) {
             return false;
@@ -132,7 +132,7 @@ class Dashboard
             return false;
         }
 
-        return $widgets->contains(fn (WidgetInterface $widget) => $widget::class === $type);
+        return $widgets->contains(fn (WidgetInterface $widget): bool => $widget::class === $type);
     }
 
     /**
@@ -330,7 +330,7 @@ class Dashboard
     {
         $user = currentUser();
         $customWidgets = $this->customWidgets->all()
-            ->filter(fn (CustomWidgetDefinition $definition) => $definition->showByDefault);
+            ->filter(fn (CustomWidgetDefinition $definition): bool => $definition->showByDefault);
 
         // Recent Entries widget
         $this->saveWidget($this->createWidget(RecentEntriesWidget::class));
@@ -349,7 +349,7 @@ class Dashboard
             ],
         ]));
 
-        $customWidgets->each(function (CustomWidgetDefinition $definition) {
+        $customWidgets->each(function (CustomWidgetDefinition $definition): void {
             $this->saveWidget($this->createWidget([
                 'type' => CustomWidget::class,
                 'settings' => [
@@ -408,6 +408,6 @@ class Dashboard
             ->where('userId', $user->getCraftUserId())
             ->orderBy('sortOrder')
             ->get()
-            ->map(fn (Models\Widget $widget) => Widget::fromConfig($widget)));
+            ->map(fn (Models\Widget $widget): WidgetInterface => Widget::fromConfig($widget)));
     }
 }

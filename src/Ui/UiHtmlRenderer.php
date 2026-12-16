@@ -148,7 +148,7 @@ class UiHtmlRenderer
             return true;
         }
 
-        return array_any($node->control->uis ?? [], fn ($ui) => array_any($ui->nodes, fn (NodePayload $child): bool => $this->nodeHasErrors($child, $payload)));
+        return array_any($node->control->uis ?? [], fn ($ui): bool => array_any($ui->nodes, fn (NodePayload $child): bool => $this->nodeHasErrors($child, $payload)));
     }
 
     public function renderNestedUi(NestedUiPayload $ui): string

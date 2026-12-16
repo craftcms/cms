@@ -67,7 +67,7 @@ class VolumesController extends BaseAssetSettingsController
                 ]),
             ]))
             ->emptyMessage(t('No volumes exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New volume'), route('craft.cp.settings.assets.volumes.create'))
                 ->createActionInPageHeader()
                 ->deletable()
@@ -217,7 +217,7 @@ class VolumesController extends BaseAssetSettingsController
             ))
             ->unless(
                 $this->readOnly,
-                function (CpScreenResponse $response) use ($volume) {
+                function (CpScreenResponse $response) use ($volume): void {
                     $response
                         ->formAttributes([
                             'action' => Url::cpUrl('settings/assets/volumes'),
@@ -231,7 +231,7 @@ class VolumesController extends BaseAssetSettingsController
                         ])
                         ->editUrl($volume->getCpEditUrl());
                 },
-                function (CpScreenResponse $response) {
+                function (CpScreenResponse $response): void {
                     $response->noticeHtml(app(ContentHtml::class)->readOnlyNoticeHtml());
                 },
             );

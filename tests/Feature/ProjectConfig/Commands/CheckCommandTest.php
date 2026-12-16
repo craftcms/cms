@@ -21,7 +21,7 @@ it('requires an existing Craft installation', function () {
 
 it('fails when project.yaml is missing', function () {
     $this->artisan('craft:project-config:check')
-        ->expectsOutputToContain('Project config file `project.yaml` was not found. Schema compatibility could not be checked.')
+        ->expectsOutputToContain('Project config file `project.yaml` was not found. Compatibility could not be checked.')
         ->assertFailed();
 });
 
@@ -38,7 +38,7 @@ it('fails when there were file write issues', function () {
     Cache::put(ProjectConfig::FILE_ISSUES_CACHE_KEY, true);
 
     $this->artisan('craft:project-config:check')
-        ->expectsOutputToContain('Resolve project config file-write errors before checking schema compatibility.')
+        ->expectsOutputToContain('Resolve project config file-write errors before checking compatibility.')
         ->assertFailed();
 });
 
@@ -70,12 +70,12 @@ it('fails when an enabled plugin cannot be loaded', function () {
         ->assertFailed();
 });
 
-it('fails when schema versions are incompatible', function () {
+it('fails when the project config was saved with different migrations', function () {
     $projectConfig = app(ProjectConfig::class);
     $projectConfig->regenerateExternalConfig();
 
     $projectConfig->muteEvents = true;
-    $projectConfig->set(ProjectConfig::PATH_SCHEMA_VERSION, '0.0.0.1');
+    $projectConfig->set(ProjectConfig::PATH_MIGRATIONS_HASH, sha1('other migrations'));
     $projectConfig->muteEvents = false;
     $projectConfig->writeYamlFiles(true);
 
@@ -84,11 +84,11 @@ it('fails when schema versions are incompatible', function () {
         ->assertFailed();
 });
 
-it('passes when schema versions are compatible', function () {
+it('passes when the project config is compatible', function () {
     app(ProjectConfig::class)->regenerateExternalConfig();
 
     $exitCode = Artisan::call('craft:project-config:check');
 
-    expect(Artisan::output())->toContain('Project config schema versions are compatible with installed Craft and enabled plugins.')
+    expect(Artisan::output())->toContain('Project config is compatible with installed Craft and enabled plugins.')
         ->and($exitCode)->toBe(0);
 });

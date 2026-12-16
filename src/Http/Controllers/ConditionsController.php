@@ -67,7 +67,7 @@ readonly class ConditionsController
 
         if ($errors !== []) {
             throw ValidationException::withMessages(
-                collect($errors)->mapWithKeys(fn (array $messages, string $path) => ["_conditionRules.$path" => $messages])->all(),
+                collect($errors)->mapWithKeys(fn (array $messages, string $path): array => ["_conditionRules.$path" => $messages])->all(),
             );
         }
 

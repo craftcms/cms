@@ -367,10 +367,10 @@ class ReleaseViewModel extends ViewModel
     {
         $release = $this->release;
         $dates = app(ContentHtml::class)->metadataHtml([
-            t('Scheduled for') => fn () => $release->status === ReleaseStatus::Scheduled && $release->publishedAt !== null
+            t('Scheduled for') => fn (): string|false => $release->status === ReleaseStatus::Scheduled && $release->publishedAt !== null
                 ? Html::encode($this->formatDate($release->publishedAt))
                 : false,
-            t('Published') => fn () => $release->status === ReleaseStatus::Published && $release->publishedAt !== null
+            t('Published') => fn (): string|false => $release->status === ReleaseStatus::Published && $release->publishedAt !== null
                 ? Html::encode($this->formatDate($release->publishedAt))
                 : false,
         ]);

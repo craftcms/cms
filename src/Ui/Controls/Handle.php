@@ -29,7 +29,7 @@ class Handle extends Control
 
         if ($source !== null && $attributes['name'] !== null) {
             $sourcePath = [...array_slice($control->path, 0, -1), ...$source];
-            HtmlStack::jsWithVars(fn ($sourceId, $targetId) => <<<JS
+            HtmlStack::jsWithVars(fn ($sourceId, $targetId): string => <<<JS
 new Craft.HandleGenerator('#' + $sourceId, '#' + $targetId)
 JS, [$renderer->inputId($sourcePath), $attributes['id']]);
         }

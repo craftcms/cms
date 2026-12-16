@@ -61,7 +61,7 @@ class ResaveEntriesCommand extends ResaveCommand
         if ($this->option('owner-id')) {
             $criteria['ownerId'] = str($this->option('owner-id'))
                 ->explode(',')
-                ->map(intval(...))
+                ->map(fn (string $id): int => (int) $id)
                 ->all();
         }
 
@@ -75,7 +75,7 @@ class ResaveEntriesCommand extends ResaveCommand
 
         if (! empty($withFields)) {
             $handles = $entryTypes->getAllEntryTypes()
-                ->filter(fn (EntryType $entryType) => $this->hasTheFields($entryType->getFieldLayout()))
+                ->filter(fn (EntryType $entryType): bool => $this->hasTheFields($entryType->getFieldLayout()))
                 ->pluck('handle')
                 ->all();
 

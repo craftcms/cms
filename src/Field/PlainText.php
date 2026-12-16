@@ -164,13 +164,15 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
                 ->label(t('Field Limit'))
                 ->instructions(t('The maximum number of characters or bytes the field is allowed to have.'))
                 ->asField(),
-            UiField::make(t('Use a monospaced font'))
-                ->control(Lightswitch::make('code')->value($this->code)),
-            UiField::make(t('Allow line breaks'))
-                ->control(Lightswitch::make(['multiline'])
-                    ->value($this->multiline)
-                    ->reactive()),
-        ])->when($this->multiline, fn (Ui $ui) => $ui->add(
+            Group::make('plain-text-behavior', [
+                UiField::make(t('Use a monospaced font'))
+                    ->control(Lightswitch::make('code')->value($this->code)),
+                UiField::make(t('Allow line breaks'))
+                    ->control(Lightswitch::make(['multiline'])
+                        ->value($this->multiline)
+                        ->reactive()),
+            ]),
+        ])->when($this->multiline, fn (Ui $ui): Ui => $ui->add(
             Group::make('plain-text-multiline-settings', [
                 UiField::make(t('Initial Rows'))
                     ->control(Number::make('initialRows')
@@ -228,7 +230,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
         $rules = ['string'];
 
         if ($this->byteLimit) {
-            $rules[] = function ($attribute, $value, $fail) {
+            $rules[] = function ($attribute, $value, $fail): void {
                 if (mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
                         'attribute' => ':attribute',

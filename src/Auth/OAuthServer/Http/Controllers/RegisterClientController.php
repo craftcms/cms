@@ -180,7 +180,7 @@ readonly class RegisterClientController
             }
         }
 
-        return array_any(array_unique($reserved), fn ($value) => $value !== '' && Str::areConfusable($name, $value));
+        return array_any(array_unique($reserved), fn ($value): bool => $value !== '' && Str::areConfusable($name, $value));
     }
 
     /** @param array<string, mixed> $validated */

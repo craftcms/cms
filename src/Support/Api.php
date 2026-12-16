@@ -98,7 +98,7 @@ class Api
 
         if ($maxVersions) {
             $query['maxVersions'] = Collection::make($maxVersions)
-                ->map(fn ($version, $name) => "$name:$version")
+                ->map(fn ($version, $name): string => "$name:$version")
                 ->join(',');
         }
 
@@ -148,7 +148,7 @@ class Api
 
         // platform
         $headers['X-Craft-Platform'] = $this->platformVersions()
-            ->map(fn ($version, $name) => "$name:$version")
+            ->map(fn ($version, $name): string => "$name:$version")
             ->join(',');
 
         // request info

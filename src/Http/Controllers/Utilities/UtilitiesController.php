@@ -52,7 +52,7 @@ readonly class UtilitiesController
         }
 
         // Don’t go to the Updates or Upgrade utilities by default if there are any others
-        $firstUtility = $utilities->first(fn (string $utility) => $utility !== Updates::class) ?? $utilities->first();
+        $firstUtility = $utilities->first(fn (string $utility): bool => $utility !== Updates::class) ?? $utilities->first();
 
         /** @var class-string<Utility> $firstUtility */
         return cp_redirect('utilities/'.$firstUtility::id());
@@ -117,6 +117,6 @@ readonly class UtilitiesController
      */
     private static function join(string ...$parts): string
     {
-        return implode(PHP_EOL, array_filter($parts, fn (string $part) => $part !== ''));
+        return implode(PHP_EOL, array_filter($parts, fn (string $part): bool => $part !== ''));
     }
 }

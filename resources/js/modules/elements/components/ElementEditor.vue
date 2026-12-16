@@ -113,7 +113,6 @@
     addToRelease,
     discardDraft,
     errorPaths,
-    errors,
     form,
     uiPayload,
     onMutation,
@@ -123,9 +122,10 @@
     refreshUi,
     refreshLayout,
     save,
-    sidebarErrors,
     sidebarPayload,
     sidebarRenderer,
+    fieldErrors,
+    sidebarFieldErrors,
     startEditingDraft,
     releaseDraftLocked,
     submitAction,
@@ -939,7 +939,7 @@
             <UiRenderer
               ref="renderer"
               :payload="uiPayload"
-              :errors="errors"
+              :errors="fieldErrors"
               :refresh="uiPayload.refreshable ? refreshLayout : undefined"
               :modified="autosave.modified.value"
               :read-only="fieldsLocked"
@@ -1043,7 +1043,7 @@
                 <UiRenderer
                   ref="sidebarRenderer"
                   :payload="sidebarPayload"
-                  :errors="sidebarErrors"
+                  :errors="sidebarFieldErrors"
                   :modified="autosave.modified.value"
                   :read-only="fieldsLocked"
                   @update:mutation="onSidebarMutation"

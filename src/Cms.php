@@ -32,8 +32,6 @@ readonly class Cms
 
     public const string VERSION = '6.0.0-beta.4';
 
-    public const string SCHEMA_VERSION = '6.0.0.50';
-
     public const string MIN_VERSION_REQUIRED = '5.9.0';
 
     private const string TIMEZONE_ATTRIBUTE = 'craft.timezone';
@@ -51,11 +49,6 @@ readonly class Cms
     public static function version(): string
     {
         return self::VERSION;
-    }
-
-    public static function schemaVersion(): string
-    {
-        return self::SCHEMA_VERSION;
     }
 
     public static function minVersionRequired(): string
