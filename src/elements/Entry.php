@@ -1396,7 +1396,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 return isset($sourceKeys[$key]);
             });
 
-            /** @var Collection $sectionOptions */
+            /** @var Collection<int,array{label:string,url:string|null,selected:bool}> $sectionOptions */
             $sectionOptions = $sections
                 ->filter(fn(Section $s): bool => $s->type !== Section::TYPE_SINGLE)
                 ->map(fn(Section $s): array => [

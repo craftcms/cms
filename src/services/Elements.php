@@ -3017,7 +3017,7 @@ class Elements extends Component
             ->indexBy('id')
             ->all();
 
-        /** @var Collection<ElementActivity> $activity */
+        /** @var Collection<int,ElementActivity> $activity */
         $activity = Collection::make();
         /** @var ElementActivity[] $activityByUserId */
         $activityByUserId = [];

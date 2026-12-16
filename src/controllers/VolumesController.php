@@ -109,7 +109,7 @@ class VolumesController extends Controller
 
         $fsHandle = $volume->getFsHandle();
         $allVolumes = $volumesServices->getAllVolumes();
-        /** @var Collection<string> $takenFsHandles */
+        /** @var Collection<int,string|null> $takenFsHandles */
         $takenFsHandles = Collection::make($allVolumes)
             ->filter(fn(Volume $volume): bool => !$volume->getSubpath())
             ->map(fn(Volume $volume): ?string => $volume->getFsHandle());

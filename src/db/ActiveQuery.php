@@ -24,7 +24,7 @@ class ActiveQuery extends \yii\db\ActiveQuery
      *
      * @param YiiConnection|null $db The database connection used to generate the SQL statement.
      * If null, the DB connection returned by [[modelClass]] will be used.
-     * @return Collection A collection of the resulting records.
+     * @return Collection<array-key,\yii\db\ActiveRecord|array<string,mixed>> A collection of the resulting records.
      * @since 4.3.0
      */
     public function collect(?YiiConnection $db = null): Collection

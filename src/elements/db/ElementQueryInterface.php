@@ -1658,7 +1658,7 @@ interface ElementQueryInterface extends QueryInterface, Arrayable
      *
      * @param Connection|null $db The database connection used to generate the SQL statement.
      * If this parameter is not given, the `db` application component will be used.
-     * @return Collection<int> The resulting element IDs as a collection.
+     * @return Collection<int,int> The resulting element IDs as a collection.
      * @since 5.10.0
      */
     public function collectIds(?Connection $db = null): Collection;

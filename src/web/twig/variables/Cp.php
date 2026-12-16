@@ -554,7 +554,7 @@ class Cp extends Component
 
         $names = $cmsIssues->map(fn($issue): string => $issue[0])->all();
         foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {
-            /** @var Collection $group */
+            /** @var Collection<int,array{0:string,1:string,2:array<string,mixed>}> $group */
             $count = $group->count();
             if ($count === 1) {
                 $names[] = $group->first()[0];

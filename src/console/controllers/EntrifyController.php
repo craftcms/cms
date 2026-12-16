@@ -117,7 +117,7 @@ class EntrifyController extends Controller
                 throw new InvalidConfigException('A category group handle is required when this command is run non-interactively.');
             }
 
-            /** @var Collection<CategoryGroup> $categoryGroups */
+            /** @var Collection<string,CategoryGroup> $categoryGroups */
             $categoryGroups = Collection::make($categoriesService->getAllGroups())
                 ->keyBy(fn(CategoryGroup $group): ?string => $group->handle);
 
@@ -347,7 +347,7 @@ class EntrifyController extends Controller
                 throw new InvalidConfigException('A tag group handle is required when this command is run non-interactively.');
             }
 
-            /** @var Collection<TagGroup> $tagGroups */
+            /** @var Collection<string,TagGroup> $tagGroups */
             $tagGroups = Collection::make($tagsService->getAllTagGroups())
                 ->keyBy(fn(TagGroup $group): ?string => $group->handle);
 
@@ -514,7 +514,7 @@ class EntrifyController extends Controller
                 throw new InvalidConfigException('A global set handle is required when this command is run non-interactively.');
             }
 
-            /** @var Collection<GlobalSet> $globalSets */
+            /** @var Collection<string,GlobalSet> $globalSets */
             $globalSets = Collection::make($globalsService->getAllSets())
                 ->keyBy(fn(GlobalSet $globalSet): ?string => $globalSet->handle);
 

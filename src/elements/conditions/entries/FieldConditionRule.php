@@ -88,7 +88,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
     }
 
     /**
-     * @return Collection<ElementContainerFieldInterface>
+     * @return Collection<int,ElementContainerFieldInterface>
      */
     private function nestedEntryFields(): Collection
     {

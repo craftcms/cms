@@ -367,7 +367,7 @@ class ElementCollection extends Collection
 
     /**
      * @inheritdoc
-     * @return Collection
+     * @return Collection<array-key,int>
      */
     public function countBy($countBy = null)
     {
@@ -376,7 +376,7 @@ class ElementCollection extends Collection
 
     /**
      * @inheritdoc
-     * @return Collection
+     * @return Collection<int,mixed>
      */
     public function collapse()
     {
@@ -386,7 +386,7 @@ class ElementCollection extends Collection
     /**
      * @inheritdoc
      * @param int|float $depth
-     * @return Collection
+     * @return Collection<int,mixed>
      */
     public function flatten($depth = INF)
     {
@@ -404,7 +404,7 @@ class ElementCollection extends Collection
 
     /**
      * @inheritdoc
-     * @return Collection
+     * @return Collection<int,TKey>
      */
     public function keys()
     {
@@ -413,7 +413,10 @@ class ElementCollection extends Collection
 
     /**
      * @inheritdoc
-     * @return Collection
+     * @template TPadValue
+     * @param int $size
+     * @param TPadValue $value
+     * @return Collection<int,TElement|TPadValue>
      */
     public function pad($size, $value)
     {
@@ -422,7 +425,7 @@ class ElementCollection extends Collection
 
     /**
      * @inheritdoc
-     * @return Collection
+     * @return Collection<array-key,mixed>
      */
     public function pluck($value, $key = null)
     {
@@ -431,7 +434,9 @@ class ElementCollection extends Collection
 
     /**
      * @inheritdoc
-     * @return Collection
+     * @template TZipValue
+     * @param Arrayable<array-key,TZipValue>|iterable<array-key,TZipValue> $items
+     * @return Collection<int,Collection<int,TElement|TZipValue>>
      */
     public function zip($items)
     {

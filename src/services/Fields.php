@@ -1562,7 +1562,7 @@ class Fields extends Component
             ->andWhere(['context' => 'global']);
 
         if ($orderBy === 'type') {
-            /** @var Collection<class-string<FieldInterface>> $types */
+            /** @var Collection<int,class-string<FieldInterface>> $types */
             $types = Collection::make($this->getAllFieldTypes())
                 ->sortBy(fn(string $class) => $class::displayName());
             if ($sortDir === SORT_DESC) {

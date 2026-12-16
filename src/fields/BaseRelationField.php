@@ -941,7 +941,7 @@ JS, [
         }
 
         // Get all the instances of this field
-        /** @var Collection<CustomField> $fieldInstances */
+        /** @var Collection<int,CustomField> $fieldInstances */
         $fieldInstances = Collection::make($element?->getFieldLayout()?->getCustomFieldElements())
             ->filter(fn(CustomField $layoutElement): bool => $layoutElement->getField()->id === $this->id)
             ->sortBy(fn(CustomField $layoutElement): ?DateTime => $layoutElement->dateAdded);

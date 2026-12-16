@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
 class EntryAuthorsBlocker extends BaseDeletionBlocker
 {
     /**
-     * @var Collection<int>
+     * @var Collection<int,int>
      */
     private Collection $entryIds;
 

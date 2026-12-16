@@ -1663,6 +1663,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Returns a new collection.
      *
+     * @return Collection<array-key,mixed>
      * @since 4.0.0
      */
     public function collectFunction(bool $isSandboxed, mixed $var): Collection

@@ -85,14 +85,14 @@ class ReplaceRelations extends BaseBatchedElementJob
         /** @var ElementInterface $item */
         $customFields = Collection::make($item->getFieldLayout()?->getCustomFields());
 
-        /** @var Collection<BaseRelationField> $relationFields */
+        /** @var Collection<int,BaseRelationField> $relationFields */
         $relationFields = $customFields->filter(fn($field): bool => (
             $field instanceof BaseRelationField &&
             $field::elementType() === $this->targetElementType
         ));
 
         $targetRefHandle = $this->targetElementType::refHandle();
-        /** @var Collection<Link> $linkFields */
+        /** @var Collection<int,Link> $linkFields */
         $linkFields = $customFields->filter(fn($field): bool => (
             $field instanceof Link &&
             Collection::make($field->getLinkTypes())->contains(fn(BaseLinkType $linkType): bool => (

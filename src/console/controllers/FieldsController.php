@@ -84,7 +84,7 @@ class FieldsController extends Controller
 
         /** @var Collection<string,FieldLayout[]> $layoutsByField */
         $layoutsByField = $fields->map(fn(FieldInterface $field) => $fieldsService->findFieldUsages($field));
-        /** @var Collection<FieldLayout> $layouts */
+        /** @var Collection<int,FieldLayout> $layouts */
         $layouts = $layoutsByField->values()->flatten(1)->unique();
 
         // Make sure all the layouts either have an ID or UUID; otherwise we wouldn't know what to do with it
@@ -219,7 +219,7 @@ MD, $fields->keys()->join(',')));
 
         $fieldsService = Craft::$app->getFields();
 
-        /** @var Collection<Collection<FieldInterface>> $groups */
+        /** @var Collection<string,Collection<int,FieldInterface>> $groups */
         $groups = Collection::make($fieldsService->getAllFields())
             ->filter(fn($field): bool => $field instanceof MergeableFieldInterface)
             ->groupBy(fn(FieldInterface $field): string => implode(',', [
@@ -255,7 +255,7 @@ MD, $fields->keys()->join(',')));
         $relationFieldHandles = [];
 
         foreach ($groups as $group) {
-            /** @var Collection<FieldInterface> $group */
+            /** @var Collection<int,FieldInterface> $group */
             /** @var FieldInterface $first */
             $first = $group->first();
 

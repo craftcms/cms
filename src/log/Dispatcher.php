@@ -61,7 +61,7 @@ class Dispatcher extends \yii\log\Dispatcher
     }
 
     /**
-     * @return Collection<MonologTarget>
+     * @return Collection<string,MonologTarget>
      */
     public function getDefaultTargets(): Collection
     {

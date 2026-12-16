@@ -36,6 +36,10 @@ class MessageProcessor implements ProcessorInterface
         );
     }
 
+    /**
+     * @param Collection<string,mixed> $record
+     * @return Collection<string,mixed>
+     */
     private function _extractCategory(Collection $record): Collection
     {
         $category = $record->pull('context.category');
@@ -46,6 +50,10 @@ class MessageProcessor implements ProcessorInterface
         return $record;
     }
 
+    /**
+     * @param Collection<string,mixed> $record
+     * @return Collection<string,mixed>
+     */
     private function _filterEmptyContext(Collection $record, ?string $key = null): Collection
     {
         $context = Collection::make($record->get('context'))
