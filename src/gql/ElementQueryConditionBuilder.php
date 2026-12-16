@@ -377,7 +377,7 @@ class ElementQueryConditionBuilder extends Component
             $query = $field::elementType()::find();
             $query->$param(ArrayHelper::remove($arguments, $param));
             $predicates = array_map(
-                fn($predicate): \craft\db\QueryParam => QueryParam::parse($predicate),
+                QueryParam::parse(...),
                 array_filter([$query->$idParam, $arguments[$idParam] ?? null], fn($predicate): bool => $predicate !== null),
             );
             unset($conditions[$idParam]);

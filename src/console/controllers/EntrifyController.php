@@ -708,8 +708,8 @@ class EntrifyController extends Controller
     {
         // Normalize the permission map
         $map = array_combine(
-            array_map('strtolower', array_keys($map)),
-            array_map(fn($newPermissions): array => array_map('strtolower', (array)$newPermissions), $map)
+            array_map(strtolower(...), array_keys($map)),
+            array_map(fn($newPermissions): array => array_map(strtolower(...), (array)$newPermissions), $map)
         );
 
         $this->do('Updating user permissions', function() use ($map, $updateUserGroups): void {

@@ -73,7 +73,7 @@ class MemoizableArray implements IteratorAggregate, Countable
             return $elements;
         }
 
-        return array_values(array_map(fn($key): mixed => $this->normalizeByKey($key), array_keys($elements)));
+        return array_values(array_map($this->normalizeByKey(...), array_keys($elements)));
     }
 
     private function normalizeByKey(int|string|null $key): mixed

@@ -35,7 +35,7 @@ class Localization
         $language = strtolower(str_replace('_', '-', $language));
 
         $allLanguages = Craft::$app->getI18n()->getAllLocaleIds();
-        $lcLanguages = array_map('strtolower', $allLanguages);
+        $lcLanguages = array_map(strtolower(...), $allLanguages);
         $allLanguages = array_combine($lcLanguages, $allLanguages);
 
         if (!isset($allLanguages[$language])) {

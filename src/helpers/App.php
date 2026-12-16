@@ -1532,8 +1532,8 @@ class App
                     'licenseEdition' => $licenseEditionName,
                     'currentEdition' => $currentEditionName,
                 ]);
-                $currentEditionIdx = array_search($currentEdition, $editions);
-                $licenseEditionIdx = array_search($licenseInfo['edition'], $editions);
+                $currentEditionIdx = array_search($currentEdition, $editions, true);
+                $licenseEditionIdx = array_search($licenseInfo['edition'], $editions, true);
                 if ($currentEditionIdx !== false && $licenseEditionIdx !== false && $currentEditionIdx > $licenseEditionIdx) {
                     $issues[] = [
                         $isMultiEdition ? sprintf('%s %s', $name, $currentEditionName) : $name,

@@ -8,7 +8,7 @@
 namespace crafttests\unit\gql;
 
 use Codeception\Attribute\DataProvider;
-use Craft as Craft;
+use Craft;
 use craft\elements\Entry;
 use craft\errors\GqlException;
 use craft\fields\Date;

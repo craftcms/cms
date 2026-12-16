@@ -642,7 +642,7 @@ class ElementIndexesController extends BaseElementsController
      */
     protected function isAdministrative(): bool
     {
-        return in_array($this->context, ['index', 'embedded-index']);
+        return in_array($this->context, ['index', 'embedded-index'], true);
     }
 
     /**
@@ -684,7 +684,7 @@ class ElementIndexesController extends BaseElementsController
         }
 
         return array_map(
-            fn(array $config): FieldLayout => FieldLayout::createFromConfig($config),
+            FieldLayout::createFromConfig(...),
             Component::cleanseConfig($fieldLayouts),
         );
     }

@@ -713,7 +713,7 @@ class UsersTest extends TestCase
                 ->where(['userId' => $this->activeUser->id])
                 ->column();
 
-            self::assertSame(['token-current'], array_map('trim', $tokens));
+            self::assertSame(['token-current'], array_map(trim(...), $tokens));
         } finally {
             $userSession->setIdentity(null);
             Session::reset();

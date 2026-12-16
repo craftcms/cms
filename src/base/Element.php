@@ -1333,7 +1333,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
                     $variables['structure'] = Craft::$app->getStructures()->getStructureById($source['structureId']);
 
                     // Are they allowed to make changes to this structure?
-                    if (in_array($context, ['index', 'embedded-index']) && $variables['structure'] && !empty($source['structureEditable'])) {
+                    if (in_array($context, ['index', 'embedded-index'], true) && $variables['structure'] && !empty($source['structureEditable'])) {
                         $variables['structureEditable'] = true;
 
                         // Let StructuresController know that this user can make changes to the structure
@@ -3024,7 +3024,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
             ['title'],
             'required',
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
-            'when' => fn(): bool => $this->shouldValidateTitle(),
+            'when' => $this->shouldValidateTitle(...),
         ];
         $rules[] = [
             ['title'],

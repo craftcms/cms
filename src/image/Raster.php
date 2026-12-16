@@ -177,7 +177,7 @@ class Raster extends Image
         $this->_imageSourcePath = $path;
         $this->_extension = pathinfo($path, PATHINFO_EXTENSION);
 
-        if (in_array($this->_extension, ['gif', 'webp'])) {
+        if (in_array($this->_extension, ['gif', 'webp'], true)) {
             if (!$imageService->getIsGd() && $this->_image->layers()) {
                 $this->_isAnimated = true;
             }

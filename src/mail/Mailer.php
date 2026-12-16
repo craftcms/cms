@@ -106,7 +106,9 @@ class Mailer extends \yii\symfonymailer\Mailer
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         $sitesService = Craft::$app->getSites();
         $view = Craft::$app->getView();
-        $currentSite = $messageSite = $twig = null;
+        $currentSite = null;
+        $messageSite = null;
+        $twig = null;
         $language = Craft::$app->language;
         $generateTransformsBeforePageLoad = $generalConfig->generateTransformsBeforePageLoad;
         $originalSettings = [];

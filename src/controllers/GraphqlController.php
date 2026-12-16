@@ -115,7 +115,7 @@ class GraphqlController extends Controller
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if (is_array($generalConfig->allowedGraphqlOrigins)) {
             if (($origins = $this->request->getOrigin()) !== null) {
-                $origins = ArrayHelper::filterEmptyStringsFromArray(array_map('trim', explode(',', $origins)));
+                $origins = ArrayHelper::filterEmptyStringsFromArray(array_map(trim(...), explode(',', $origins)));
                 foreach ($origins as $origin) {
                     if (in_array($origin, $generalConfig->allowedGraphqlOrigins)) {
                         $headers->setDefault('Access-Control-Allow-Origin', $origin);
@@ -141,7 +141,9 @@ class GraphqlController extends Controller
 
         $this->_enforceSiteAccess($schema);
 
-        $query = $operationName = $variables = null;
+        $query = null;
+        $operationName = null;
+        $variables = null;
 
         // Check the body if it's a POST request
         if ($this->request->getIsPost()) {

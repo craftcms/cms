@@ -2143,7 +2143,8 @@ class ElementQuery extends Query implements ElementQueryInterface
      */
     public function clearCachedResult(): void
     {
-        $this->_result = $this->_resultCriteria = null;
+        $this->_result = null;
+        $this->_resultCriteria = null;
     }
 
     /**
@@ -2956,7 +2957,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         $statuses = array_merge($this->status);
 
         $firstVal = strtolower(reset($statuses));
-        if (in_array($firstVal, ['not', 'or'])) {
+        if (in_array($firstVal, ['not', 'or'], true)) {
             $glue = $firstVal;
             array_shift($statuses);
             if ($statuses === []) {
@@ -3847,7 +3848,7 @@ class ElementQuery extends Query implements ElementQueryInterface
         if (isset($condition[0])) {
             // Operator format: [operator, ...operands]
             $operator = $parsed[] = strtoupper(array_shift($condition));
-            if (in_array($operator, ['NOT', 'AND', 'OR'])) {
+            if (in_array($operator, ['NOT', 'AND', 'OR'], true)) {
                 foreach ($condition as $value) {
                     if (is_string($value)) {
                         $value = $this->_parseStrForColumnMappings($value);

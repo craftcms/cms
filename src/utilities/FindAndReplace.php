@@ -51,7 +51,7 @@ class FindAndReplace extends Utility
         $view = Craft::$app->getView();
 
         $view->registerAssetBundle(FindReplaceAsset::class);
-        $view->registerJs('new Craft.FindAndReplaceUtility(\'find-replace\');');
+        $view->registerJs("new Craft.FindAndReplaceUtility('find-replace');");
 
         return $view->renderTemplate('_components/utilities/FindAndReplace.twig');
     }

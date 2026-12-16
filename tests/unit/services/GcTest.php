@@ -229,7 +229,7 @@ class GcTest extends TestCase
         $this->gc->run(true);
 
         // PostgreSQL pads fixed-length IDs with spaces
-        $remaining = fn(string $table, array $ids): array => array_map('rtrim', (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
+        $remaining = fn(string $table, array $ids): array => array_map(rtrim(...), (new Query())->select('id')->from($table)->where(['id' => $ids])->orderBy('id')->column());
 
         self::assertSame(['code-live'], $remaining(Table::OAUTH_AUTH_CODES, array_keys($authCodes)));
         self::assertSame(
@@ -317,7 +317,7 @@ class GcTest extends TestCase
             ->where(['id' => [$empty, $unrevised, $mixed, $revised]])
             ->column();
 
-        self::assertEqualsCanonicalizing([$mixed, $revised], array_map('intval', $remaining));
+        self::assertEqualsCanonicalizing([$mixed, $revised], array_map(intval(...), $remaining));
     }
 
     public function testHardDeletesTrashedSectionEntriesWithRevisions(): void

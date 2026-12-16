@@ -1237,7 +1237,7 @@ class ElementHelper
             }
         } while ($processedAnyFields && $values !== []);
 
-        return array_map('strval', array_keys($values));
+        return array_map(strval(...), array_keys($values));
     }
 
     /**

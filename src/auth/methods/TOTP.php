@@ -256,7 +256,7 @@ JS, [
 
         if (!$record) {
             // you shouldn't be able to get here without having a record, so let's throw an exception
-            throw new Exception('Couldn\'t find authenticator record.');
+            throw new Exception("Couldn't find authenticator record.");
         }
 
         $record->oldTimestamp = $timestamp;

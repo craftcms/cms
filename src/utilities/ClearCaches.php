@@ -106,7 +106,7 @@ class ClearCaches extends Utility
         $view = Craft::$app->getView();
 
         $view->registerAssetBundle(ClearCachesAsset::class);
-        $view->registerJs('new Craft.ClearCachesUtility(\'clear-caches\');');
+        $view->registerJs("new Craft.ClearCachesUtility('clear-caches');");
 
         return $view->renderTemplate('_components/utilities/ClearCaches.twig', [
             'cacheOptions' => $cacheOptions,

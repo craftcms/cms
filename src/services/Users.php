@@ -351,8 +351,10 @@ class Users extends Component
         // Make sure it’s not expired
         if ($user->verificationCodeIssuedDate < $minCodeIssueDate) {
             $userRecord ??= $this->_getUserRecordById($user->id);
-            $userRecord->verificationCode = $user->verificationCode = null;
-            $userRecord->verificationCodeIssuedDate = $user->verificationCodeIssuedDate = null;
+            $userRecord->verificationCode = null;
+            $user->verificationCode = null;
+            $userRecord->verificationCodeIssuedDate = null;
+            $user->verificationCodeIssuedDate = null;
             $userRecord->save();
 
             Craft::warning('The verification code (' . $code . ') given for userId: ' . $user->id . ' is expired.', __METHOD__);

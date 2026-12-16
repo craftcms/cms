@@ -1544,7 +1544,7 @@ class ExtensionTest extends TestCase
     public function testCreateFunction(bool $allowed, string $class): void
     {
         if (!class_exists($class) && !interface_exists($class)) {
-            self::markTestSkipped(sprintf('%s isn\'t available in this environment.', $class));
+            self::markTestSkipped(sprintf("%s isn't available in this environment.", $class));
         }
 
         if (!$allowed) {
@@ -1697,7 +1697,7 @@ class ExtensionTest extends TestCase
         $valueSql = $field->getValueSql();
         $this->testRenderResult(
             $valueSql,
-            '{{ fieldValueSql(entryType(\'test1\'), \'plainTextField\') }}'
+            "{{ fieldValueSql(entryType('test1'), 'plainTextField') }}"
         );
     }
 
@@ -1800,7 +1800,7 @@ class ExtensionTest extends TestCase
         );
 
         $this->testRenderResult(
-            '<p><script>alert(\'Hello\');</script></p>',
+            "<p><script>alert('Hello');</script></p>",
             '{{ tag("p", {html: "<script>alert(\'Hello\');</script>"}) }}'
         );
     }
@@ -1841,7 +1841,7 @@ class ExtensionTest extends TestCase
         );
 
         $this->testRenderResult(
-            '<h1><script>alert(\'Hello\');</script></h1>',
+            "<h1><script>alert('Hello');</script></h1>",
             '{{ h1({html: "<script>alert(\'Hello\');</script>"}) }}'
         );
 

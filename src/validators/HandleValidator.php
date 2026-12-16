@@ -56,7 +56,7 @@ class HandleValidator extends Validator
             $message = $this->message ?? Craft::t('app', '“{handle}” isn’t a valid handle.');
         } else {
             $reservedWords = array_merge($this->reservedWords, static::$baseReservedWords);
-            $reservedWords = array_map('strtolower', $reservedWords);
+            $reservedWords = array_map(strtolower(...), $reservedWords);
             if (in_array(strtolower($value), $reservedWords, true)) {
                 $message = Craft::t('app', '“{handle}” is a reserved word.');
             }

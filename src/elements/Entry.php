@@ -260,7 +260,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
      */
     protected static function defineSources(string $context): array
     {
-        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL])) {
+        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
             $sections = Craft::$app->getEntries()->getEditableSections();
             $editable = true;
         } else {
@@ -1042,7 +1042,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                 }
             },
             'skipOnEmpty' => false,
-            'when' => fn(): bool => $this->getIsCanonical(),
+            'when' => $this->getIsCanonical(...),
             'on' => self::SCENARIO_LIVE,
         ];
         $rules[] = [['fieldId'], function(string $attribute): void {
@@ -1260,7 +1260,8 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
                     );
                     break;
                 default:
-                    $include = $propagate = true;
+                    $include = true;
+                    $propagate = true;
                     break;
             }
 

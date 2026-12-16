@@ -1391,7 +1391,7 @@ SQL)->execute();
         }
 
         return array_values(array_filter(
-            array_map(fn($entryType): ?EntryType => $this->getEntryType($entryType), $this->_sectionEntryTypes[$sectionId] ?? []),
+            array_map($this->getEntryType(...), $this->_sectionEntryTypes[$sectionId] ?? []),
         ));
     }
 
@@ -2201,7 +2201,7 @@ SQL)->execute();
         }
 
         if ($entry->hasErrors()) {
-            throw new InvalidElementException($entry, 'Element ' . $entry->id . ' could not be moved because it doesn\'t validate.');
+            throw new InvalidElementException($entry, 'Element ' . $entry->id . " could not be moved because it doesn't validate.");
         }
 
         // prevents revision from being created

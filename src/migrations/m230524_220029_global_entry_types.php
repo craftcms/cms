@@ -148,7 +148,7 @@ class m230524_220029_global_entry_types extends Migration
                 continue;
             }
 
-            $scope = array_flip(array_map('strtolower', $schemaConfig['scope']));
+            $scope = array_flip(array_map(strtolower(...), $schemaConfig['scope']));
 
             foreach ($sectionConfigs as $sectionUid => $sectionConfig) {
                 if (empty($sectionConfig['entryTypes'])) {

@@ -394,7 +394,7 @@ abstract class BaseUpdaterController extends Controller
     {
         return [
             'error' => Craft::t('app', 'Your composer.json file could not be located. Try setting the CRAFT_COMPOSER_PATH constant in index.php to its location on the server.'),
-            'errorDetails' => 'define(\'CRAFT_COMPOSER_PATH\', \'path/to/composer.json\');',
+            'errorDetails' => "define('CRAFT_COMPOSER_PATH', 'path/to/composer.json');",
             'options' => [
                 $this->actionOption(Craft::t('app', 'Try again'), self::ACTION_RECHECK_COMPOSER, ['submit' => true]),
             ],
@@ -563,7 +563,8 @@ abstract class BaseUpdaterController extends Controller
                 $error = $migration::class . ' migration failed' . ($previous ? ': ' . $previous->getMessage() : '.');
                 $e = $previous ?? $e;
             } else {
-                $migration = $output = null;
+                $migration = null;
+                $output = null;
                 $error = 'Migration failed: ' . $e->getMessage();
             }
 
@@ -623,7 +624,8 @@ abstract class BaseUpdaterController extends Controller
             $success = false;
             Craft::$app->set('response', $response);
             $this->response = $response;
-            $migration = $output = null;
+            $migration = null;
+            $output = null;
 
             if ($e instanceof MigrateException) {
                 /** @var Throwable $e */

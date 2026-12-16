@@ -542,7 +542,7 @@ readonly class Elements
             return $result;
         }
 
-        $handles = array_map('strval', array_keys($fields));
+        $handles = array_map(strval(...), array_keys($fields));
 
         try {
             $serialized = $this->elementSerializer->serialize($element, data: [], nestedPaths: $handles);

@@ -400,7 +400,7 @@ class Matrix extends Field implements
     {
         $rules = parent::defineRules();
         $rules[] = [['entryTypes'], ArrayValidator::class, 'min' => 1, 'skipOnEmpty' => false];
-        $rules[] = [['siteSettings'], fn() => $this->validateSiteSettings()];
+        $rules[] = [['siteSettings'], $this->validateSiteSettings(...)];
         $rules[] = [['minEntries', 'maxEntries'], 'integer', 'min' => 0];
         $rules[] = [['viewMode'], 'in', 'range' => [
             self::VIEW_MODE_CARDS,
@@ -1258,7 +1258,7 @@ JS,
             }
         }
 
-        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID])) {
+        if (in_array($this->viewMode, [self::VIEW_MODE_CARDS, self::VIEW_MODE_CARDS_GRID], true)) {
             return $this->entryManager()->getCardsHtml($owner, $config);
         }
 
@@ -1306,7 +1306,7 @@ JS,
     {
         return [
             [
-                fn(ElementInterface $element) => $this->validateEntries($element),
+                $this->validateEntries(...),
                 'on' => [Element::SCENARIO_ESSENTIALS, Element::SCENARIO_DEFAULT, Element::SCENARIO_LIVE],
                 'skipOnEmpty' => false,
             ],

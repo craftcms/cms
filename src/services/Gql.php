@@ -559,7 +559,8 @@ class Gql extends Component
             $context = $event->context;
             $result = $event->result;
         } else {
-            $result = $rootValue = null;
+            $result = null;
+            $rootValue = null;
         }
 
         if ($result === null) {
@@ -1499,7 +1500,8 @@ class Gql extends Component
         $devMode = Craft::$app->getConfig()->getGeneral()->devMode;
 
         foreach ($errors as &$error) {
-            $originException = $nextException = $error;
+            $originException = $error;
+            $nextException = $error;
 
             // Get the origin exception.
             while ($nextException = $nextException->getPrevious()) {

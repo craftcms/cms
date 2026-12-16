@@ -93,7 +93,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             return '';
         }
 
-        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             return Cp::selectizeHtml($this->inputOptions());
         }
 
@@ -115,7 +115,7 @@ abstract class BaseTextConditionRule extends BaseConditionRule
             'class' => 'flex-grow flex-shrink',
         ];
 
-        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN])) {
+        if (in_array($this->operator, [self::OPERATOR_IN, self::OPERATOR_NOT_IN], true)) {
             $values = Json::decodeIfJson($this->value);
             $values = is_array($values) ? array_values($values) : [];
 

@@ -330,10 +330,12 @@ class Html extends \yii\helpers\Html
 
         // If this is a void element, we're done here
         if ($isVoid) {
-            $htmlStart = $htmlEnd = null;
+            $htmlStart = null;
+            $htmlEnd = null;
         } else {
             // Otherwise look for nested tags
-            $htmlStart = $cursor = $end;
+            $htmlStart = $end;
+            $cursor = $end;
 
             if (!in_array($type, ['script', 'style'])) {
                 do {
@@ -490,7 +492,7 @@ class Html extends \yii\helpers\Html
             $offset += strlen($m[0]);
 
             // Wrapped in quotes?
-            if (isset($html[$offset]) && in_array($html[$offset], ['\'', '"'])) {
+            if (isset($html[$offset]) && in_array($html[$offset], ["'", '"'], true)) {
                 $q = preg_quote($html[$offset], '/');
                 if (!preg_match("/$q(.*?)$q/sA", $html, $m, 0, $offset)) {
                     // No matching end quote

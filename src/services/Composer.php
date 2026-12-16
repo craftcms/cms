@@ -226,7 +226,7 @@ class Composer extends Component
 
         $this->backupComposerFiles();
 
-        $packages = array_map('strtolower', $packages);
+        $packages = array_map(strtolower(...), $packages);
 
         // Get composer.json
         $jsonPath = $this->getJsonPath();

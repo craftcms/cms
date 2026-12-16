@@ -196,7 +196,7 @@ class TemplateCaches extends Component
 
         if ($withResources) {
             // Parse the JS/CSS code and tag attributes out of the <script> and <style> tags
-            $bufferedScripts = array_map(fn(array $tags): array => $this->_parseInlineResourceTags($tags), $bufferedScripts);
+            $bufferedScripts = array_map($this->_parseInlineResourceTags(...), $bufferedScripts);
             $bufferedCss = $this->_parseInlineResourceTags($bufferedCss);
             $bufferedJsFiles = array_map(fn(array $tags): array => $this->_parseExternalResourceTags($tags, 'src'), $bufferedJsFiles);
             $bufferedCssFiles = $this->_parseExternalResourceTags($bufferedCssFiles, 'href');
@@ -363,12 +363,14 @@ class TemplateCaches extends Component
     {
         if (!isset($this->_enabled)) {
             if (!Craft::$app->getConfig()->getGeneral()->enableTemplateCaching) {
-                $this->_enabled = $this->_enabledGlobally = false;
+                $this->_enabled = false;
+                $this->_enabledGlobally = false;
             } else {
                 // Don't enable template caches for Live Preview/tokenized requests
                 $request = Craft::$app->getRequest();
                 if ($request->getIsPreview() || $request->getHadToken() || $request->getSiteToken() !== null) {
-                    $this->_enabled = $this->_enabledGlobally = false;
+                    $this->_enabled = false;
+                    $this->_enabledGlobally = false;
                 } else {
                     $this->_enabled = !$request->getIsConsoleRequest();
                     $this->_enabledGlobally = true;

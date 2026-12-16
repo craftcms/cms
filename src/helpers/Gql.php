@@ -230,7 +230,7 @@ class Gql
             return $fields;
         }
 
-        return array_values(array_filter($fields, fn(FieldInterface $field): bool => self::isFieldEditableByUser($field)));
+        return array_values(array_filter($fields, self::isFieldEditableByUser(...)));
     }
 
     /**
@@ -892,7 +892,7 @@ class Gql
             return false;
         }
         $tok = trim($tok);
-        return in_array($tok, ['__schema', '__type']);
+        return in_array($tok, ['__schema', '__type'], true);
     }
 
     /**

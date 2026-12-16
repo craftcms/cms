@@ -544,7 +544,7 @@ class AssetIndexer extends Component
     public function indexFile(Volume $volume, string $path, int $sessionId, bool $cacheImages = false, bool $createIfMissing = true): Asset
     {
         $dirname = dirname($path);
-        if (in_array($dirname, ['.', '/', '\\'])) {
+        if (in_array($dirname, ['.', '/', '\\'], true)) {
             $dirname = '';
         }
 

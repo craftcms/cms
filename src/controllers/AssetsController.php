@@ -479,7 +479,7 @@ class AssetsController extends Controller
             if ($assetToReplace === null) {
                 // Make sure the extension didn't change
                 if (pathinfo($targetFilename, PATHINFO_EXTENSION) !== $sourceAsset->getExtension()) {
-                    throw new Exception($targetFilename . ' doesn\'t have the original file extension.');
+                    throw new Exception($targetFilename . " doesn't have the original file extension.");
                 }
 
                 /** @var Asset|null $assetToReplace */
