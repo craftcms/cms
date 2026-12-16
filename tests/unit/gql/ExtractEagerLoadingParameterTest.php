@@ -39,9 +39,11 @@ use GraphQL\Language\AST\NodeKind;
 use GraphQL\Language\AST\OperationDefinitionNode;
 use GraphQL\Language\Parser;
 use GraphQL\Language\Source;
+use GraphQL\Type\Definition\InterfaceType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\UnionType;
 use UnitTester;
 use yii\base\InvalidArgumentException;
 
@@ -242,7 +244,9 @@ class ExtractEagerLoadingParameterTest extends TestCase
             'getAllEntryTypes' => array_values($entryTypes),
         ]);
         $this->tester->mockMethods(Craft::$app, 'fields', [
-            'getAllLayouts' => array_values(array_map(fn(EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes)),
+            // Until an entry type loads its field layout, the layout has no provider, so handles are resolved through
+            // the entry types' field layouts, as the eager-loader resolves them
+            'getAllLayouts' => [],
             'getAllFields' => [
                 $draftsField,
                 $relatedField,
@@ -874,6 +878,55 @@ GQL;
         return [
             ['{ entry { blocksField { ... on EntryInterface { drafts { id } revisions { id } }}}}'],
             ['{ entry { blocksField { ... on block_Entry { drafts { id } revisions { id } }}}}'],
+        ];
+    }
+
+    /**
+     * Test that fields queried on a union of entry types, such as a section's entries query, are resolved as entries'
+     * fields, so a custom field named like a built-in relation of another element type gets the field's schema scope.
+     */
+    #[DataProvider('unionOfEntryTypesProvider')]
+    public function testUnionOfEntryTypes(Type $memberType): void
+    {
+        $usersField = $this->make(Users::class, ['id' => 110, 'handle' => 'contacts', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['groupId' => [5]]]);
+        $fieldLayout = $this->make(FieldLayout::class, [
+            'getFieldByHandle' => fn(string $handle) => $handle === 'addresses' ? $usersField : null,
+            'getGeneratedFields' => [],
+        ]);
+        $fieldLayout->provider = $this->make(EntryType::class, ['handle' => 'news', 'getFieldLayout' => $fieldLayout]);
+
+        $this->tester->mockMethods(Craft::$app, 'entries', [
+            'getAllEntryTypes' => [$fieldLayout->provider],
+        ]);
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllLayouts' => [],
+            'getAllFields' => [],
+        ]);
+
+        $documentNode = Parser::parse(new Source('{ newsEntries { _count(field: "addresses") addresses(email: "x*") { id }}}', 'GraphQL'));
+        $resolveInfo = $this->_buildResolveInfo($documentNode, [], 'EntryInterface');
+        $resolveInfo->returnType = Type::listOf(new UnionType(['name' => 'news_SectionEntryUnion', 'types' => [$memberType]]));
+
+        $conditionBuilder = Craft::createObject([
+            'class' => ElementQueryConditionBuilder::class,
+            'resolveInfo' => $resolveInfo,
+            'argumentManager' => new ArgumentManager(),
+        ]);
+
+        self::assertEquals([
+            'with' => [new EagerLoadPlan(['handle' => 'addresses', 'alias' => 'addresses', 'criteria' => ['email' => 'x*', 'groupId' => [5]], 'count' => true, 'siteIds' => []])],
+        ], $conditionBuilder->extractQueryConditions());
+    }
+
+    public static function unionOfEntryTypesProvider(): array
+    {
+        return [
+            'entry type' => [new ObjectType(['name' => 'news_Entry', 'fields' => []])],
+            'type implementing the entry interface' => [new ObjectType([
+                'name' => 'other_Thing',
+                'fields' => [],
+                'interfaces' => [new InterfaceType(['name' => 'EntryInterface', 'fields' => []])],
+            ])],
         ];
     }
 

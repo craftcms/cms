@@ -11,6 +11,7 @@ use Craft;
 use craft\base\Component;
 use craft\base\EagerLoadingFieldInterface;
 use craft\base\Element;
+use craft\base\ElementInterface;
 use craft\base\FieldInterface;
 use craft\base\FieldLayoutProviderInterface;
 use craft\base\GqlInlineFragmentFieldInterface;
@@ -50,8 +51,10 @@ use GraphQL\Language\AST\NodeList;
 use GraphQL\Language\AST\ObjectFieldNode;
 use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
+use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\UnionType;
 use GraphQL\Type\Definition\WrappingType;
 use yii\base\InvalidArgumentException;
 
@@ -365,7 +368,41 @@ class ElementQueryConditionBuilder extends Component
             return null;
         }
 
-        return match (Type::getNamedType($this->_resolveInfo->returnType)?->name) {
+        return $this->_elementTypeByGqlType(Type::getNamedType($this->_resolveInfo->returnType));
+    }
+
+    /**
+     * Returns the type of the elements a GraphQL type is for, if it's known.
+     *
+     * A union, such as the one a section's entries query returns, is for an element type if all its types are.
+     */
+    private function _elementTypeByGqlType(?Type $type): ?string
+    {
+        if ($type instanceof UnionType) {
+            $elementTypes = array_unique(array_map(fn(ObjectType $memberType): ?string => $this->_elementTypeByGqlType($memberType), $type->getTypes()));
+            return count($elementTypes) === 1 ? $elementTypes[array_key_first($elementTypes)] : null;
+        }
+
+        if ($type === null) {
+            return null;
+        }
+
+        $elementType = $this->_elementTypeByGqlTypeName($type->name);
+        if ($elementType === null && $type instanceof ObjectType) {
+            foreach ($type->getInterfaces() as $interface) {
+                $elementType ??= $this->_elementTypeByGqlTypeName($interface->name);
+            }
+        }
+
+        return $elementType;
+    }
+
+    /**
+     * Returns the type of the elements a GraphQL type is for, by the type's name, if it's known.
+     */
+    private function _elementTypeByGqlTypeName(string $name): ?string
+    {
+        return match ($name) {
             'EntryInterface' => Entry::class,
             'AssetInterface' => Asset::class,
             'UserInterface' => User::class,
@@ -373,7 +410,7 @@ class ElementQueryConditionBuilder extends Component
             'TagInterface' => Tag::class,
             'GlobalSetInterface' => GlobalSet::class,
             'AddressInterface' => Address::class,
-            default => null,
+            default => $this->_entryTypeByGqlTypeName($name) ? Entry::class : null,
         };
     }
 
@@ -382,10 +419,12 @@ class ElementQueryConditionBuilder extends Component
      *
      * The handle can have a field layout provider’s handle as a prefix, such as `news:relatedEntries`.
      *
+     * @param string|null $elementType The type of the elements the handle is on, if it's known
+     *
      * @return (FieldInterface&EagerLoadingFieldInterface)|false|null The field, `null` if no field layout has an
      * eager-loadable field with the handle, or `false` if different fields have it
      */
-    private function _resolveFieldByLayoutHandle(string $handle): FieldInterface|false|null
+    private function _resolveFieldByLayoutHandle(string $handle, ?string $elementType): FieldInterface|false|null
     {
         if (str_contains($handle, ':')) {
             [$providerHandle, $fieldHandle] = explode(':', $handle, 2);
@@ -395,7 +434,12 @@ class ElementQueryConditionBuilder extends Component
         }
 
         $field = null;
-        foreach (Craft::$app->getFields()->getAllLayouts() as $fieldLayout) {
+        // The eager-loader resolves handles through the element type's field layouts, which have their providers set
+        $fieldLayouts = $elementType !== null && is_subclass_of($elementType, ElementInterface::class)
+            ? $elementType::fieldLayouts(null)
+            : Craft::$app->getFields()->getAllLayouts();
+
+        foreach ($fieldLayouts as $fieldLayout) {
             if ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle) {
                 continue;
             }
@@ -698,7 +742,7 @@ class ElementQueryConditionBuilder extends Component
                 // Outside the fragment's layout, the eager-loader resolves a handle named like another element type's built-in
                 // relation, such as `photo` on entries, through the field layouts
                 if ($layoutField === null && isset($this->_getKnownSpecialEagerLoadNodes()[$nodeName]) && !$this->_isBuiltInRelation($nodeName, $elementType)) {
-                    $resolvedField = $this->_resolveFieldByLayoutHandle($nodeName);
+                    $resolvedField = $this->_resolveFieldByLayoutHandle($nodeName, $elementType);
                     if ($resolvedField === false) {
                         continue;
                     }
@@ -899,7 +943,7 @@ class ElementQueryConditionBuilder extends Component
             // prefix such as `news:relatedEntries`, through the field layouts once it rules out built-in relations. So the
             // field it counts can differ from the global field with the handle.
             if ($layoutField === null && !$this->_isBuiltInRelation($countedHandle, $elementType)) {
-                $resolvedField = $this->_resolveFieldByLayoutHandle($countedHandle);
+                $resolvedField = $this->_resolveFieldByLayoutHandle($countedHandle, $elementType);
                 if ($resolvedField === false) {
                     continue;
                 }
