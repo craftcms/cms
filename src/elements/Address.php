@@ -154,7 +154,7 @@ class Address extends Element implements AddressInterface, NestedElementInterfac
     }
 
     /**
-     * @return AddressQuery<array-key, static> The newly created [[AddressQuery]] instance.
+     * @return AddressQuery The newly created [[AddressQuery]] instance.
      */
     public static function find(): AddressQuery
     {
