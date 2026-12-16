@@ -188,8 +188,17 @@ it('returns the settings’ own validation errors to the form', function (): voi
     expect(app(ProjectConfig::class)->get('mcp.publicSiteHandles'))->toBeNull();
 });
 
+it('rejects an endpoint that a control panel route with a wildcard would match', function (): void {
+    actingAs(User::find()->one());
+
+    // GET requests would reach the entries index at `{cpTrigger}/entries/{sectionHandle}` instead of the endpoint
+    post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'route' => '/admin/entries/mcp-probe'])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasErrors(['route' => 'The MCP endpoint [/admin/entries/mcp-probe] conflicts with an existing [GET, HEAD] route.']);
+});
+
 it('rejects an authorization endpoint whose OAuth routes would replace existing ones', function (): void {
-    Route::get('api/oauth/authorize', fn () => 'custom');
+    Route::get('api/oauth/{action}', fn () => 'custom');
     actingAs(User::find()->one());
 
     post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'authorizationRoute' => '/api'])->toArray())
