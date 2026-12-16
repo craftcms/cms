@@ -150,9 +150,9 @@ class PublicNestedEntryOwnersTest extends TestCase
             'sectionId' => 3000,
             'typeId' => 3000,
             'title' => "$text owner " . mt_rand(),
-            'nemMatrix' => ['new1' => ['type' => 'nemBlock', 'fields' => $fields]],
             ...$attributes,
         ]);
+        $entry->setFieldValue('nemMatrix', ['new1' => ['type' => 'nemBlock', 'fields' => $fields]]);
 
         if (!Craft::$app->getElements()->saveElement($entry)) {
             throw new InvalidElementException($entry);
