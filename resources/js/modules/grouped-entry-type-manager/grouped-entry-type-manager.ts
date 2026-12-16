@@ -4,24 +4,24 @@ import {
   closestRegistered,
   nearestSibling,
   type GarnishBaseSettings,
-} from "@craftcms/garnish";
-import { create } from "@craftcms/ui/utilities/create";
-import { promptInDialog } from "@/common/utils/prompt-dialog";
-import { isRtl } from "@/common/craft/direction";
-import { toHtmlElement } from "@craftcms/garnish/compat";
-import type { ReorderDirection } from "@craftcms/ui";
-import { html, render, type TemplateResult } from "lit";
-import { unsafeHTML } from "lit/directives/unsafe-html.js";
+} from '@craftcms/garnish';
+import {create} from '@craftcms/ui/utilities/create';
+import {promptInDialog} from '@/common/utils/prompt-dialog';
+import {isRtl} from '@/common/craft/direction';
+import {toHtmlElement} from '@craftcms/garnish/compat';
+import type {ReorderDirection} from '@craftcms/ui';
+import {html, render, type TemplateResult} from 'lit';
+import {unsafeHTML} from 'lit/directives/unsafe-html.js';
 import type {
   CraftComponentSelect,
   DefineChipActionsEventDetail,
-} from "@/modules/component-select";
-import { editEntryTypeOverrides } from "./entry-type-override-settings";
-import { groupedEntryTypeManagerData } from "./support";
-import { namespaceId, namespaceInputName } from "@/common/craft/namespace";
-import { t } from "@craftcms/ui/utilities/translate";
-import { actionClient } from "@craftcms/ui/utilities/api/actionClient";
-import { hasMousePointerEvents } from "@/common/craft/pointer";
+} from '@/modules/component-select';
+import {editEntryTypeOverrides} from './entry-type-override-settings';
+import {groupedEntryTypeManagerData} from './support';
+import {namespaceId, namespaceInputName} from '@/common/craft/namespace';
+import {t} from '@craftcms/ui/utilities/translate';
+import {actionClient} from '@craftcms/ui/utilities/api/actionClient';
+import {hasMousePointerEvents} from '@/common/craft/pointer';
 
 declare const Craft: any;
 /** `$defaultColumnsContainer` is accepted as a jQuery alias. */
@@ -41,13 +41,13 @@ const groupData = new WeakMap<Element, Group>();
 
 const chipActionsAttached = new WeakSet<Element>();
 
-const GROUP_SELECTOR = "li.entry-type-group";
+const GROUP_SELECTOR = 'li.entry-type-group';
 
 /**
  * An empty last item in each chip list, so a chip can be dropped at the end
  * of a group, even an empty one.
  */
-const CABOOSE_CLASS = "entry-type-group--caboose";
+const CABOOSE_CLASS = 'entry-type-group--caboose';
 
 /**
  * Render a template into a fresh fragment. Lit keeps one render per container,
@@ -59,7 +59,10 @@ function renderFragment(template: TemplateResult): DocumentFragment {
   return fragment;
 }
 
-function siblingGroup(group: HTMLElement, direction: "previous" | "next"): HTMLElement | null {
+function siblingGroup(
+  group: HTMLElement,
+  direction: 'previous' | 'next'
+): HTMLElement | null {
   return nearestSibling(group, GROUP_SELECTOR, direction);
 }
 
@@ -69,15 +72,15 @@ function managerFor(el: Element): GroupedEntryTypeManager | null {
 
 /** Reads the attribute, since chips can be wired before the manager boots. */
 function overridesAllowed(chip: HTMLElement): boolean {
-  const el = chip.closest<HTMLElement>("craft-entry-type-manager");
+  const el = chip.closest<HTMLElement>('craft-entry-type-manager');
   if (el) {
-    return el.hasAttribute("allow-overrides");
+    return el.hasAttribute('allow-overrides');
   }
   return !!managerFor(chip)?.settings.allowOverrides;
 }
 
 function setChipGroupValue(chip: HTMLElement, name: string): void {
-  const input = chip.querySelector("input");
+  const input = chip.querySelector('input');
   if (!input) {
     return;
   }
@@ -91,9 +94,11 @@ function setChipGroupValue(chip: HTMLElement, name: string): void {
 }
 
 /** Stateless, so it works before the manager boots and survives a re-boot. */
-function handleDefineChipActions(ev: CustomEvent<DefineChipActionsEventDetail>): void {
-  const { chip, actions } = ev.detail;
-  const group = chip.closest<HTMLElement>("li.entry-type-group");
+function handleDefineChipActions(
+  ev: CustomEvent<DefineChipActionsEventDetail>
+): void {
+  const {chip, actions} = ev.detail;
+  const group = chip.closest<HTMLElement>('li.entry-type-group');
   if (!group) {
     return;
   }
@@ -101,10 +106,10 @@ function handleDefineChipActions(ev: CustomEvent<DefineChipActionsEventDetail>):
   if (overridesAllowed(chip)) {
     // The built-in edit action changes the shared entry type; overrides apply
     // to this field only.
-    chip.querySelector("[data-edit-action]")?.setAttribute("hidden", "");
+    chip.querySelector('[data-edit-action]')?.setAttribute('hidden', '');
     actions.push({
-      icon: "gear",
-      label: t("Settings"),
+      icon: 'gear',
+      label: t('Settings'),
       onActivate: () => void editEntryTypeOverrides(chip),
     });
   }
@@ -113,23 +118,23 @@ function handleDefineChipActions(ev: CustomEvent<DefineChipActionsEventDetail>):
 
   actions.push(
     {
-      icon: ltr ? "arrow-left" : "arrow-right",
-      label: t("Move to previous group"),
-      onActivate: () => managerFor(chip)?.moveChipToGroup(chip, "previous"),
+      icon: ltr ? 'arrow-left' : 'arrow-right',
+      label: t('Move to previous group'),
+      onActivate: () => managerFor(chip)?.moveChipToGroup(chip, 'previous'),
       attributes: {
-        "data-move-to-previous-group": true,
-        hidden: !siblingGroup(group, "previous") || null,
+        'data-move-to-previous-group': true,
+        hidden: !siblingGroup(group, 'previous') || null,
       },
     },
     {
-      icon: ltr ? "arrow-right" : "arrow-left",
-      label: t("Move to next group"),
-      onActivate: () => managerFor(chip)?.moveChipToGroup(chip, "next"),
+      icon: ltr ? 'arrow-right' : 'arrow-left',
+      label: t('Move to next group'),
+      onActivate: () => managerFor(chip)?.moveChipToGroup(chip, 'next'),
       attributes: {
-        "data-move-to-next-group": true,
-        hidden: !siblingGroup(group, "next") || null,
+        'data-move-to-next-group': true,
+        hidden: !siblingGroup(group, 'next') || null,
       },
-    },
+    }
   );
 }
 
@@ -140,7 +145,10 @@ export function attachChipMoveActions(container: Element): void {
   }
   chipActionsAttached.add(container);
   // SAFETY: This named handler implements EventListener's single Event parameter contract.
-  container.addEventListener("define-chip-actions", handleDefineChipActions as EventListener);
+  container.addEventListener(
+    'define-chip-actions',
+    handleDefineChipActions as EventListener
+  );
 }
 
 /**
@@ -168,7 +176,8 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       namespace: settings?.namespace ?? null,
       entryTypeSelectHtml: settings?.entryTypeSelectHtml ?? null,
       defaultColumnsContainer:
-        settings?.defaultColumnsContainer ?? toHtmlElement(settings?.$defaultColumnsContainer),
+        settings?.defaultColumnsContainer ??
+        toHtmlElement(settings?.$defaultColumnsContainer),
       allowOverrides: settings?.allowOverrides ?? false,
     };
 
@@ -176,7 +185,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       return;
     }
 
-    this.groupsList = this.container.querySelector("ul.entry-type-groups");
+    this.groupsList = this.container.querySelector('ul.entry-type-groups');
     if (!this.groupsList) {
       return;
     }
@@ -186,7 +195,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     // The element attaches this earlier; needed for standalone construction.
     attachChipMoveActions(this.container);
 
-    this.container.addEventListener("change", this.handleChange);
+    this.container.addEventListener('change', this.handleChange);
 
     this.initAddGroupBtn();
     this.initGroupSort();
@@ -204,8 +213,8 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
   /** Titlebar wiring stays in the DOM and resolves the live Group. */
   override destroy(): void {
-    this.container?.removeEventListener("change", this.handleChange);
-    this.addGroupBtn?.removeEventListener("click", this.handleAddGroupClick);
+    this.container?.removeEventListener('change', this.handleChange);
+    this.addGroupBtn?.removeEventListener('click', this.handleAddGroupClick);
 
     this.groupSort?.destroy?.();
     this.groupSort = null;
@@ -229,7 +238,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       return [];
     }
     return Array.from(
-      this.groupsList.querySelectorAll<HTMLElement>(":scope > li.entry-type-group"),
+      this.groupsList.querySelectorAll<HTMLElement>(
+        ':scope > li.entry-type-group'
+      )
     );
   }
 
@@ -250,7 +261,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       return;
     }
 
-    let btn = this.container.querySelector<HTMLElement>(":scope > .add-group-btn");
+    let btn = this.container.querySelector<HTMLElement>(
+      ':scope > .add-group-btn'
+    );
     if (!btn) {
       btn = renderFragment(html`
         <craft-button
@@ -259,16 +272,19 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
           icon="plus"
           variant="dashed"
           --command="add-group"
-          >${t("Add Group")}</craft-button
+          >${t('Add Group')}</craft-button
         >
-      `).querySelector<HTMLElement>("craft-button")!;
+      `).querySelector<HTMLElement>('craft-button')!;
       this.container.append(btn);
     }
     // The button survives a re-boot, but destroy removed its listener.
-    btn.addEventListener("click", this.handleAddGroupClick);
+    btn.addEventListener('click', this.handleAddGroupClick);
     this.addGroupBtn = btn;
 
-    this.addGroupBtn.classList.toggle("hidden", !this.settings.entryTypeSelectHtml);
+    this.addGroupBtn.classList.toggle(
+      'hidden',
+      !this.settings.entryTypeSelectHtml
+    );
   }
 
   handleAddGroupClick = (): void => {
@@ -285,12 +301,12 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       container: this.groupsList,
       // Scoped so the chips' reorder buttons can't grab a whole group.
       handle:
-        ":scope > .entry-type-group--titlebar > .entry-type-group--actions > craft-reorder-button",
+        ':scope > .entry-type-group--titlebar > .entry-type-group--actions > craft-reorder-button',
       ignoreHandleSelector: null,
       magnetStrength: 4,
       helperLagBase: 1.5,
     });
-    this.groupSort.on("sortChange", () => this.refresh());
+    this.groupSort.on('sortChange', () => this.refresh());
   }
 
   /** No axis lock: groups flow horizontally while chips stack vertically. */
@@ -301,14 +317,15 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     this.chipSort = new DragSort({
       container: this.groupsList,
-      handle: "craft-reorder-button",
+      handle: 'craft-reorder-button',
       collapseDraggees: true,
       magnetStrength: 4,
       helperLagBase: 1.5,
       // Chips land before a caboose, keeping them inside the group.
-      canInsertAfter: (item: HTMLElement) => !item.classList.contains(CABOOSE_CLASS),
+      canInsertAfter: (item: HTMLElement) =>
+        !item.classList.contains(CABOOSE_CLASS),
     });
-    this.chipSort.on("sortChange", () => this.refresh());
+    this.chipSort.on('sortChange', () => this.refresh());
   }
 
   async addGroup(): Promise<void> {
@@ -317,9 +334,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     }
 
     const name = await promptInDialog({
-      label: t("New group"),
-      inputLabel: t("Group Name"),
-      submitLabel: t("Add"),
+      label: t('New group'),
+      inputLabel: t('Group Name'),
+      submitLabel: t('Add'),
     });
     if (!name) {
       return;
@@ -327,8 +344,11 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     // Each cloned select needs its own id in place of TEMP_ID.
     const namespace = this.settings.namespace ?? null;
-    const tempId = namespaceId("TEMP_ID", namespace);
-    const id = namespaceId(`entry-type-select-${Math.floor(Math.random() * 1000000)}`, namespace);
+    const tempId = namespaceId('TEMP_ID', namespace);
+    const id = namespaceId(
+      `entry-type-select-${Math.floor(Math.random() * 1000000)}`,
+      namespace
+    );
     const selectHtml = this.settings.entryTypeSelectHtml.replaceAll(tempId, id);
 
     const el = renderFragment(html`
@@ -336,7 +356,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
         <div class="entry-type-group--titlebar"><span>${name}</span></div>
         ${unsafeHTML(selectHtml)}
       </li>
-    `).querySelector<HTMLElement>("li")!;
+    `).querySelector<HTMLElement>('li')!;
 
     this.groupsList.append(el);
     this.initGroup(el);
@@ -346,9 +366,9 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     this.whenSelectsReady(() => this.refresh());
   }
 
-  moveChipToGroup(chip: HTMLElement, direction: "previous" | "next"): void {
-    const li = chip.closest("li");
-    const groupEl = chip.closest<HTMLElement>("li.entry-type-group");
+  moveChipToGroup(chip: HTMLElement, direction: 'previous' | 'next'): void {
+    const li = chip.closest('li');
+    const groupEl = chip.closest<HTMLElement>('li.entry-type-group');
     if (!li || !groupEl) {
       return;
     }
@@ -360,13 +380,16 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     }
 
     targetSelect.adoptChip(li);
-    setChipGroupValue(chip, target.dataset.name ?? "");
+    setChipGroupValue(chip, target.dataset.name ?? '');
     this.refresh();
   }
 
   /** Ignores native `change` events, such as from the menu's search input. */
   handleChange = (ev: Event): void => {
-    if (!(ev.target instanceof Element) || !ev.target.matches("craft-component-select")) {
+    if (
+      !(ev.target instanceof Element) ||
+      !ev.target.matches('craft-component-select')
+    ) {
       return;
     }
     this.refresh();
@@ -386,14 +409,16 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     // Toggled through the select so its Choose button visibility stays in sync.
     const selects = this.selects();
-    const selected = new Set(selects.flatMap((select) => select.selectedIds.map(String)));
+    const selected = new Set(
+      selects.flatMap((select) => select.selectedIds.map(String))
+    );
     for (const select of selects) {
       // Skip the chips' own action menu items.
       const options = Array.from(
-        select.querySelectorAll<HTMLElement>("craft-action-item[data-id]"),
-      ).filter((option) => !option.closest("craft-chip"));
+        select.querySelectorAll<HTMLElement>('craft-action-item[data-id]')
+      ).filter((option) => !option.closest('craft-chip'));
       for (const option of options) {
-        const id = option.dataset.id ?? "";
+        const id = option.dataset.id ?? '';
         if (selected.has(id)) {
           select.hideOption(id);
         } else {
@@ -409,7 +434,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
   /** Chip values are rewritten in place, which fires no event of its own. */
   announceChange(): void {
-    this.container?.dispatchEvent(new Event("change", { bubbles: true }));
+    this.container?.dispatchEvent(new Event('change', {bubbles: true}));
   }
 
   syncChipSort(): void {
@@ -421,7 +446,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
 
     for (const group of this.groups) {
       const select = group.select;
-      const list = select?.querySelector<HTMLElement>(":scope > ul");
+      const list = select?.querySelector<HTMLElement>(':scope > ul');
       if (!select || !list) {
         continue;
       }
@@ -430,7 +455,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       select.releaseSort();
 
       for (const chip of group.chips()) {
-        const li = chip.closest<HTMLElement>("li");
+        const li = chip.closest<HTMLElement>('li');
         if (li) {
           wanted.push(li);
         }
@@ -452,16 +477,18 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
     // `addItems` appends, but the sorter walks items in DOM order.
     // SAFETY: chipSort is initialized only with HTMLElement chip items.
     (this.chipSort.$items as HTMLElement[]).sort((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
     );
   }
 
   /** Kept last, since chips added from the Choose menu are appended. */
   ensureCaboose(list: HTMLElement): HTMLElement {
-    let caboose = list.querySelector<HTMLElement>(`:scope > li.${CABOOSE_CLASS}`);
+    let caboose = list.querySelector<HTMLElement>(
+      `:scope > li.${CABOOSE_CLASS}`
+    );
     caboose ??= renderFragment(
-      html`<li class=${CABOOSE_CLASS} aria-hidden="true"></li>`,
-    ).querySelector<HTMLElement>("li")!;
+      html`<li class=${CABOOSE_CLASS} aria-hidden="true"></li>`
+    ).querySelector<HTMLElement>('li')!;
     if (caboose !== list.lastElementChild) {
       list.append(caboose);
     }
@@ -469,7 +496,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
   }
 
   async updateDefaultColumns(): Promise<void> {
-    const { defaultColumnsContainer } = this.settings;
+    const {defaultColumnsContainer} = this.settings;
     const container =
       defaultColumnsContainer instanceof Function
         ? defaultColumnsContainer()
@@ -478,14 +505,14 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
       return;
     }
 
-    const values = Array.from(container.querySelectorAll<HTMLInputElement>("input:checked")).map(
-      (input) => input.value,
-    );
+    const values = Array.from(
+      container.querySelectorAll<HTMLInputElement>('input:checked')
+    ).map((input) => input.value);
 
     try {
-      const { data } = await actionClient.post<{
-        options: { value: string; label: string }[];
-      }>("matrix/default-table-column-options", {
+      const {data} = await actionClient.post<{
+        options: {value: string; label: string}[];
+      }>('matrix/default-table-column-options', {
         entryTypeIds: this.selects().flatMap((select) => select.selectedIds),
       });
       // Checked columns first, in their current order
@@ -494,7 +521,7 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
         return index === -1 ? values.length : index;
       };
       const options = data.options
-        .map(({ value, label }) => ({
+        .map(({value, label}) => ({
           value: String(value),
           label,
           checked: values.includes(String(value)),
@@ -502,13 +529,16 @@ export class GroupedEntryTypeManager extends Base<GroupedEntryTypeManagerSetting
         .sort((a, b) => position(a.value) - position(b.value));
 
       container.replaceChildren(
-        create("craft-checkbox-select", {
-          name: namespaceInputName("defaultTableColumns", this.settings.namespace ?? null),
+        create('craft-checkbox-select', {
+          name: namespaceInputName(
+            'defaultTableColumns',
+            this.settings.namespace ?? null
+          ),
           sortable: true,
-          presentation: "add-menu",
+          presentation: 'add-menu',
           options,
-          attrs: { class: "cp-checkbox-select" },
-        }),
+          attrs: {class: 'cp-checkbox-select'},
+        })
       );
     } catch {
       // The next membership change retries.
@@ -556,15 +586,15 @@ export class Group extends Base {
     groupData.set(this.container, this);
 
     const titlebar = this.container.querySelector<HTMLElement>(
-      ":scope > .entry-type-group--titlebar",
+      ':scope > .entry-type-group--titlebar'
     );
-    if (titlebar && !titlebar.querySelector(".entry-type-group--actions")) {
+    if (titlebar && !titlebar.querySelector('.entry-type-group--actions')) {
       titlebar.append(
         renderFragment(html`
           <div class="entry-type-group--actions">
             ${this.actionMenuTemplate()} ${this.reorderButtonTemplate()}
           </div>
-        `),
+        `)
       );
     }
 
@@ -574,19 +604,19 @@ export class Group extends Base {
       select.getInputValue = (id) => {
         const numeric = Number(id);
         return JSON.stringify({
-          id: id !== "" && !Number.isNaN(numeric) ? numeric : id,
-          group: this.container.dataset.name ?? "",
+          id: id !== '' && !Number.isNaN(numeric) ? numeric : id,
+          group: this.container.dataset.name ?? '',
         });
       };
     }
   }
 
   get name(): string {
-    return this.container.dataset.name ?? "";
+    return this.container.dataset.name ?? '';
   }
 
   get select(): CraftComponentSelect | null {
-    return this.container.querySelector("craft-component-select");
+    return this.container.querySelector('craft-component-select');
   }
 
   chips(): HTMLElement[] {
@@ -601,25 +631,25 @@ export class Group extends Base {
       if (!(ev.target instanceof Element)) {
         return;
       }
-      ev.target.dispatchEvent(new Event("close-overlay", { bubbles: true }));
+      ev.target.dispatchEvent(new Event('close-overlay', {bubbles: true}));
     };
 
     return html`
       <craft-action-menu
         .actions=${[
           {
-            icon: "pencil",
-            label: t("Rename"),
+            icon: 'pencil',
+            label: t('Rename'),
             onClick: (ev: Event) => {
               close(ev);
               void groupData.get(container)?.rename();
             },
           },
-          { type: "hr" },
+          {type: 'hr'},
           {
-            icon: "xmark",
-            label: t("Remove"),
-            variant: "danger",
+            icon: 'xmark',
+            label: t('Remove'),
+            variant: 'danger',
             onClick: (ev: Event) => {
               close(ev);
               groupData.get(container)?.remove();
@@ -637,7 +667,7 @@ export class Group extends Base {
     return html`
       <craft-reorder-button
         orientation="horizontal"
-        @craft-reorder=${(event: CustomEvent<{ direction: ReorderDirection }>) =>
+        @craft-reorder=${(event: CustomEvent<{direction: ReorderDirection}>) =>
           groupData.get(container)?.move(event.detail.direction)}
       ></craft-reorder-button>
     `;
@@ -645,10 +675,10 @@ export class Group extends Base {
 
   async rename(): Promise<void> {
     const name = await promptInDialog({
-      label: t("Rename group"),
-      inputLabel: t("Group Name"),
+      label: t('Rename group'),
+      inputLabel: t('Group Name'),
       value: this.name,
-      submitLabel: t("Save"),
+      submitLabel: t('Save'),
     });
     if (!name) {
       return;
@@ -656,7 +686,9 @@ export class Group extends Base {
 
     this.container.dataset.name = name;
 
-    const heading = this.container.querySelector(":scope > .entry-type-group--titlebar > span");
+    const heading = this.container.querySelector(
+      ':scope > .entry-type-group--titlebar > span'
+    );
     if (heading) {
       heading.textContent = name;
     }
@@ -678,12 +710,15 @@ export class Group extends Base {
   }
 
   move(direction: ReorderDirection): void {
-    const sibling = siblingGroup(this.container, direction === "up" ? "previous" : "next");
+    const sibling = siblingGroup(
+      this.container,
+      direction === 'up' ? 'previous' : 'next'
+    );
     if (!sibling) {
       return;
     }
 
-    if (direction === "up") {
+    if (direction === 'up') {
       sibling.before(this.container);
     } else {
       sibling.after(this.container);
@@ -695,17 +730,22 @@ export class Group extends Base {
   /** Also re-stamps group values on chips dragged in from another group. */
   refresh(index: number, total: number): void {
     const btn = this.container.querySelector(
-      ":scope > .entry-type-group--titlebar craft-reorder-button",
+      ':scope > .entry-type-group--titlebar craft-reorder-button'
     );
-    btn?.toggleAttribute("disabled", total < 2);
-    btn?.setAttribute("position", index === 0 ? "first" : index === total - 1 ? "last" : "middle");
+    btn?.toggleAttribute('disabled', total < 2);
+    btn?.setAttribute(
+      'position',
+      index === 0 ? 'first' : index === total - 1 ? 'last' : 'middle'
+    );
 
     for (const chip of this.chips()) {
       setChipGroupValue(chip, this.name);
-      chip.querySelector("[data-move-to-previous-group]")?.toggleAttribute("hidden", index === 0);
       chip
-        .querySelector("[data-move-to-next-group]")
-        ?.toggleAttribute("hidden", index === total - 1);
+        .querySelector('[data-move-to-previous-group]')
+        ?.toggleAttribute('hidden', index === 0);
+      chip
+        .querySelector('[data-move-to-next-group]')
+        ?.toggleAttribute('hidden', index === total - 1);
     }
   }
 }

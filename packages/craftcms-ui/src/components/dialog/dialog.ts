@@ -1,21 +1,21 @@
-import type { PropertyValues, TemplateResult } from "lit";
-import { html, LitElement, nothing } from "lit";
-import { property, state } from "lit/decorators.js";
-import { styleMap } from "lit/directives/style-map.js";
-import hostStyles from "@src/styles/host.styles.js";
-import { t } from "@src/utilities/translate.js";
-import { trapFocus } from "@src/utilities/focus-trap.js";
+import type {PropertyValues, TemplateResult} from 'lit';
+import {html, LitElement, nothing} from 'lit';
+import {property, state} from 'lit/decorators.js';
+import {styleMap} from 'lit/directives/style-map.js';
+import hostStyles from '@src/styles/host.styles.js';
+import {t} from '@src/utilities/translate.js';
+import {trapFocus} from '@src/utilities/focus-trap.js';
 import {
   focusReturnFor,
   isFocusable,
   type FocusReturnResolver,
-} from "@src/utilities/focus-return.js";
-import { swallowHeldEnterKeyup } from "@src/utilities/enter-keyup.js";
-import styles from "./dialog.styles.js";
-import "../button/button.js";
-import "../icon/icon.js";
-import "../resize-grips/resize-grips.js";
-import type { ResizeGripsSize } from "../resize-grips/resize-grips.js";
+} from '@src/utilities/focus-return.js';
+import {swallowHeldEnterKeyup} from '@src/utilities/enter-keyup.js';
+import styles from './dialog.styles.js';
+import '../button/button.js';
+import '../icon/icon.js';
+import '../resize-grips/resize-grips.js';
+import type {ResizeGripsSize} from '../resize-grips/resize-grips.js';
 
 let nextId = 0;
 
@@ -32,13 +32,13 @@ let scrollLocks = 0;
 
 function lockPageScroll(): void {
   if (scrollLocks++ === 0) {
-    document.body.classList.add("no-scroll");
+    document.body.classList.add('no-scroll');
   }
 }
 
 function releasePageScroll(): void {
   if (scrollLocks > 0 && --scrollLocks === 0) {
-    document.body.classList.remove("no-scroll");
+    document.body.classList.remove('no-scroll');
   }
 }
 
@@ -105,10 +105,10 @@ export default class CraftDialog extends LitElement {
   static override styles = [hostStyles, styles];
 
   /** Whether the dialog is showing. */
-  @property({ type: Boolean, reflect: true }) open = false;
+  @property({type: Boolean, reflect: true}) open = false;
 
   /** Title shown in the dialog header. */
-  @property() label = "";
+  @property() label = '';
 
   /**
    * Open with `show()` instead of `showModal()`, keeping the dialog out of the
@@ -120,14 +120,14 @@ export default class CraftDialog extends LitElement {
    * The platform stops managing the backdrop, Escape and focus containment in
    * this mode, so the component supplies all three.
    */
-  @property({ type: Boolean, attribute: "non-modal", reflect: true })
+  @property({type: Boolean, attribute: 'non-modal', reflect: true})
   nonModal = false;
 
   /** Fill the viewport. */
-  @property({ type: Boolean, reflect: true }) fullscreen = false;
+  @property({type: Boolean, reflect: true}) fullscreen = false;
 
   /** Close when the backdrop is clicked. Off by default. */
-  @property({ type: Boolean, attribute: "close-on-outside-click" })
+  @property({type: Boolean, attribute: 'close-on-outside-click'})
   closeOnOutsideClick = false;
 
   /**
@@ -138,7 +138,7 @@ export default class CraftDialog extends LitElement {
    * a Cancel button in the footer, say — so the header isn't kept alive by a
    * control that isn't there.
    */
-  @property({ type: Boolean, attribute: "no-close", reflect: true })
+  @property({type: Boolean, attribute: 'no-close', reflect: true})
   noClose = false;
 
   /**
@@ -149,7 +149,7 @@ export default class CraftDialog extends LitElement {
    * dialog a visible way out — a Cancel button in the footer, say — since the
    * close button goes too.
    */
-  @property({ type: Boolean, attribute: "no-header", reflect: true })
+  @property({type: Boolean, attribute: 'no-header', reflect: true})
   noHeader = false;
 
   /**
@@ -166,7 +166,7 @@ export default class CraftDialog extends LitElement {
    * any other target, and look it up when it's called rather than holding on
    * to an element.
    */
-  @property({ attribute: false })
+  @property({attribute: false})
   returnFocus?: (opener: HTMLElement | null) => HTMLElement | null | undefined;
 
   #opener: HTMLElement | null = null;
@@ -179,17 +179,17 @@ export default class CraftDialog extends LitElement {
    * their corner, for resizing it. It stays centered as it's resized. Not
    * offered while `fullscreen`.
    */
-  @property({ type: Boolean, reflect: true }) resizable = false;
+  @property({type: Boolean, reflect: true}) resizable = false;
 
   /**
    * Remembers a `resizable` dialog's size in local storage under this key, so
    * the next dialog with the same key opens at it. Give each kind of dialog
    * its own key.
    */
-  @property({ attribute: "storage-key" }) storageKey = "";
+  @property({attribute: 'storage-key'}) storageKey = '';
 
   /** The size the grips last reported, or `null`s for the surface's own. */
-  @state() private resizedSize: ResizeGripsSize = { width: null, height: null };
+  @state() private resizedSize: ResizeGripsSize = {width: null, height: null};
 
   protected readonly titleId = `craft-dialog-title-${++nextId}`;
 
@@ -215,18 +215,18 @@ export default class CraftDialog extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
 
-    this.addEventListener("click", this.#onHostClick);
-    this.addEventListener("keydown", this.#onHostKeydown);
+    this.addEventListener('click', this.#onHostClick);
+    this.addEventListener('keydown', this.#onHostKeydown);
 
     this.#childObserver = new MutationObserver(() => this.requestUpdate());
-    this.#childObserver.observe(this, { childList: true });
+    this.#childObserver.observe(this, {childList: true});
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
 
-    this.removeEventListener("click", this.#onHostClick);
-    this.removeEventListener("keydown", this.#onHostKeydown);
+    this.removeEventListener('click', this.#onHostClick);
+    this.removeEventListener('keydown', this.#onHostKeydown);
 
     this.#childObserver?.disconnect();
     this.#childObserver = null;
@@ -245,7 +245,7 @@ export default class CraftDialog extends LitElement {
 
   /** The native element, once rendered. */
   protected get dialogElement(): HTMLDialogElement | null {
-    return this.shadowRoot?.querySelector("dialog") ?? null;
+    return this.shadowRoot?.querySelector('dialog') ?? null;
   }
 
   protected get hasFooter(): boolean {
@@ -255,11 +255,15 @@ export default class CraftDialog extends LitElement {
   override render(): TemplateResult {
     return html`
       ${this.nonModal && this.open
-        ? html`<div class="backdrop" part="backdrop" @click=${this.#onBackdropClick}></div>`
+        ? html`<div
+            class="backdrop"
+            part="backdrop"
+            @click=${this.#onBackdropClick}
+          ></div>`
         : nothing}
       <dialog
         part="dialog"
-        aria-labelledby=${this.label !== "" ? this.titleId : nothing}
+        aria-labelledby=${this.label !== '' ? this.titleId : nothing}
         @cancel=${this.#onNativeCancel}
         @close=${this.#onNativeClose}
         @click=${this.#onDialogClick}
@@ -278,19 +282,19 @@ export default class CraftDialog extends LitElement {
   }
 
   #renderSurface(): TemplateResult {
-    const { width, height } = this.resizedSize;
+    const {width, height} = this.resizedSize;
     const resizing = this.resizable && !this.fullscreen;
 
     return html`<div
       class="surface"
       part="surface"
       style=${styleMap({
-        "inline-size": resizing && width !== null ? `${width}px` : undefined,
-        "block-size": resizing && height !== null ? `${height}px` : undefined,
+        'inline-size': resizing && width !== null ? `${width}px` : undefined,
+        'block-size': resizing && height !== null ? `${height}px` : undefined,
       })}
     >
-      ${this.hasHeader ? this.renderHeader() : this.renderHiddenTitle()} ${this.renderBody()}
-      ${this.renderFooter()}
+      ${this.hasHeader ? this.renderHeader() : this.renderHiddenTitle()}
+      ${this.renderBody()} ${this.renderFooter()}
     </div>`;
   }
 
@@ -308,7 +312,7 @@ export default class CraftDialog extends LitElement {
    * it; it needs somewhere to live.
    */
   protected get hasHeader(): boolean {
-    return !this.noHeader && (this.label !== "" || !this.noClose);
+    return !this.noHeader && (this.label !== '' || !this.noClose);
   }
 
   /**
@@ -319,7 +323,7 @@ export default class CraftDialog extends LitElement {
    * A hidden element still supplies the name it is referenced for.
    */
   protected renderHiddenTitle(): TemplateResult | typeof nothing {
-    return this.label === ""
+    return this.label === ''
       ? nothing
       : html`<h2 part="title" id=${this.titleId} hidden>${this.label}</h2>`;
   }
@@ -327,9 +331,11 @@ export default class CraftDialog extends LitElement {
   protected renderHeader(): TemplateResult {
     return html`
       <header class="header" part="header">
-        ${this.label === ""
+        ${this.label === ''
           ? html`<div></div>`
-          : html`<h2 class="title" part="title" id=${this.titleId}>${this.label}</h2>`}
+          : html`<h2 class="title" part="title" id=${this.titleId}>
+              ${this.label}
+            </h2>`}
         ${this.noClose
           ? nothing
           : html`<craft-button
@@ -341,7 +347,7 @@ export default class CraftDialog extends LitElement {
               class="close"
               part="close"
               tabindex="0"
-              aria-label=${t("Close")}
+              aria-label=${t('Close')}
               @click=${() => this.requestClose()}
             ></craft-button>`}
       </header>
@@ -364,8 +370,8 @@ export default class CraftDialog extends LitElement {
     super.updated(changed);
 
     // The grips measure the surface, not the frame around it, for its max size.
-    const grips = this.shadowRoot?.querySelector("craft-resize-grips");
-    const surface = this.shadowRoot?.querySelector<HTMLElement>(".surface");
+    const grips = this.shadowRoot?.querySelector('craft-resize-grips');
+    const surface = this.shadowRoot?.querySelector<HTMLElement>('.surface');
     if (grips && surface && grips.target !== surface) {
       grips.target = surface;
     }
@@ -386,7 +392,9 @@ export default class CraftDialog extends LitElement {
    * dialog has no visible title.
    */
   focusTitle(): void {
-    const title = this.renderRoot.querySelector<HTMLElement>(`#${this.titleId}`);
+    const title = this.renderRoot.querySelector<HTMLElement>(
+      `#${this.titleId}`
+    );
     if (!title || title.hidden) {
       return;
     }
@@ -428,7 +436,7 @@ export default class CraftDialog extends LitElement {
     let focusWasInside = false;
 
     if (dialog?.open) {
-      focusWasInside = this.matches(":focus-within");
+      focusWasInside = this.matches(':focus-within');
       dialog.close();
     }
 
@@ -454,7 +462,7 @@ export default class CraftDialog extends LitElement {
   #returnFocusToTarget(
     opener: HTMLElement | null,
     defaultReturn: FocusReturnResolver | null,
-    focusIsLost: boolean,
+    focusIsLost: boolean
   ): void {
     const target = this.returnFocus?.(opener);
 
@@ -482,19 +490,19 @@ export default class CraftDialog extends LitElement {
    * listeners outside the host's shadow root receive them.
    */
   #emitLifecycle(opened: boolean): void {
-    this.#dispatch(opened ? "craft-show" : "craft-hide");
+    this.#dispatch(opened ? 'craft-show' : 'craft-hide');
 
     void this.updateComplete.then(() => {
       if (this.open !== opened) {
         return;
       }
 
-      this.#dispatch(opened ? "craft-after-show" : "craft-after-hide");
+      this.#dispatch(opened ? 'craft-after-show' : 'craft-after-hide');
     });
   }
 
   #dispatch(name: string): void {
-    this.dispatchEvent(new CustomEvent(name, { bubbles: true, composed: true }));
+    this.dispatchEvent(new CustomEvent(name, {bubbles: true, composed: true}));
   }
 
   /**
@@ -510,11 +518,11 @@ export default class CraftDialog extends LitElement {
     // here, so asking once covers all of them. Cancelable, for a dialog holding
     // work that would be lost.
     const allowed = this.dispatchEvent(
-      new CustomEvent("craft-before-hide", {
+      new CustomEvent('craft-before-hide', {
         bubbles: true,
         composed: true,
         cancelable: true,
-      }),
+      })
     );
 
     if (allowed) {
@@ -552,7 +560,12 @@ export default class CraftDialog extends LitElement {
    * covers Escape pressed with focus outside the dialog.
    */
   #onHostKeydown = (event: KeyboardEvent): void => {
-    if (!this.open || event.key !== "Escape" || event.defaultPrevented || event.isComposing) {
+    if (
+      !this.open ||
+      event.key !== 'Escape' ||
+      event.defaultPrevented ||
+      event.isComposing
+    ) {
       return;
     }
 
@@ -587,6 +600,6 @@ export default class CraftDialog extends LitElement {
   };
 }
 
-if (!customElements.get("craft-dialog")) {
-  customElements.define("craft-dialog", CraftDialog);
+if (!customElements.get('craft-dialog')) {
+  customElements.define('craft-dialog', CraftDialog);
 }

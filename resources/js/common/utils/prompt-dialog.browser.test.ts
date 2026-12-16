@@ -1,19 +1,19 @@
-import "@craftcms/ui/components/button/button";
-import "@craftcms/ui/components/dialog/dialog";
-import "@craftcms/ui/components/input/input";
-import { afterEach, expect, it } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
-import { promptInDialog } from "./prompt-dialog";
+import '@craftcms/ui/components/button/button';
+import '@craftcms/ui/components/dialog/dialog';
+import '@craftcms/ui/components/input/input';
+import {afterEach, expect, it} from 'vite-plus/test';
+import {page} from 'vite-plus/test/browser/context';
+import {promptInDialog} from './prompt-dialog';
 
 const craft = window.Craft;
 
 afterEach(() => {
   window.Craft = craft;
-  document.body.innerHTML = "";
+  document.body.innerHTML = '';
 });
 
 function preferAutofocus(preferred: boolean) {
-  window.Craft = { ...craft, autofocusPreferred: preferred } as typeof craft;
+  window.Craft = {...craft, autofocusPreferred: preferred} as typeof craft;
 }
 
 /** The focused element, looking inside shadow roots. */
@@ -27,28 +27,30 @@ function deepActiveElement(): Element | null {
 
 function ask(): void {
   void promptInDialog({
-    label: "New tab",
-    inputLabel: "Name",
-    submitLabel: "Add",
+    label: 'New tab',
+    inputLabel: 'Name',
+    submitLabel: 'Add',
   });
 }
 
-it("focuses the field for users who want autofocus", async () => {
+it('focuses the field for users who want autofocus', async () => {
   preferAutofocus(true);
   ask();
 
-  await expect.element(page.getByRole("textbox", { name: "Name" })).toHaveFocus();
+  await expect.element(page.getByRole('textbox', {name: 'Name'})).toHaveFocus();
 });
 
-it("focuses the title when autofocus is turned off", async () => {
+it('focuses the title when autofocus is turned off', async () => {
   preferAutofocus(false);
   ask();
 
-  await expect.element(page.getByRole("dialog", { name: "New tab" })).toBeVisible();
+  await expect
+    .element(page.getByRole('dialog', {name: 'New tab'}))
+    .toBeVisible();
   await expect
     .poll(() => {
       const active = deepActiveElement();
       return `${active?.localName} ${active?.textContent?.trim()}`;
     })
-    .toBe("h2 New tab");
+    .toBe('h2 New tab');
 });
