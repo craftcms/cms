@@ -91,6 +91,21 @@ it('announces the blank error when Enter is pressed in the field', async () => {
   await expect.poll(statusText).toBe('');
 });
 
+it('clears the announcement after a few seconds, keeping the field’s error', async () => {
+  void ask('General');
+  const field = page.getByRole('textbox', {name: 'Group name'});
+
+  await field.fill('');
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(statusText).toBe('Group name cannot be blank.');
+
+  await expect.poll(statusText, {timeout: 7000}).toBe('');
+  await expect
+    .element(field)
+    .toHaveAccessibleDescription('Group name cannot be blank.');
+  await expect.element(field).toHaveAttribute('aria-invalid', 'true');
+});
+
 it('leaves the blank error to the field’s description when focus moves there', async () => {
   void ask('General');
   const field = page.getByRole('textbox', {name: 'Group name'});

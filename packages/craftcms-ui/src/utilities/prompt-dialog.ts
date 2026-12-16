@@ -26,6 +26,9 @@ export interface PromptDialogConfig {
   autofocus?: boolean;
 }
 
+/** How long the blank error's announcement stays, as the control panel's own announcements do. */
+const STATUS_CLEAR_DELAY = 5000;
+
 /**
  * Asks for a line of text in a modal `craft-dialog`, in place of the
  * browser's `prompt()`. Resolves with the trimmed text, or `null` if the
@@ -99,10 +102,29 @@ export function promptInDialog({
       'overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
     status.setAttribute('role', 'status');
     form.append(status);
+    // The announcement only says what the field's error already does, so it
+    // goes once it's been read, rather than staying as a second copy.
+    let statusFrame: number | undefined;
+    let statusTimer: ReturnType<typeof setTimeout> | undefined;
+    const clearStatus = () => {
+      if (statusFrame !== undefined) cancelAnimationFrame(statusFrame);
+      clearTimeout(statusTimer);
+      statusFrame = statusTimer = undefined;
+      status.textContent = '';
+    };
+    const announceError = (text: string) => {
+      clearStatus();
+      // A frame later, so a repeat of the same message is announced again.
+      statusFrame = requestAnimationFrame(() => {
+        statusFrame = undefined;
+        status.textContent = text;
+        statusTimer = setTimeout(clearStatus, STATUS_CLEAR_DELAY);
+      });
+    };
     const clearError = () => {
       input.invalid = false;
       error.remove();
-      status.textContent = '';
+      clearStatus();
     };
 
     form.addEventListener('submit', (event) => {
@@ -116,12 +138,9 @@ export function promptInDialog({
         error.replaceChildren(message);
         input.append(error);
         input.invalid = true;
-        status.textContent = '';
+        clearStatus();
         if (input.matches(':focus-within')) {
-          // A frame later, so a repeat of the same message is announced again.
-          requestAnimationFrame(() => {
-            status.textContent = message.textContent;
-          });
+          announceError(message.textContent ?? '');
         } else {
           input.focus();
         }
@@ -151,6 +170,7 @@ export function promptInDialog({
     // skips the same event bubbling up from an overlay inside it.
     dialog.addEventListener('craft-after-hide', (event) => {
       if (event.target === dialog) {
+        clearStatus();
         dialog.remove();
         resolve(result);
       }
