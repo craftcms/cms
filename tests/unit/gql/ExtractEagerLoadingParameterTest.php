@@ -23,6 +23,7 @@ use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
 use craft\models\EntryType;
 use craft\models\FieldLayout;
+use craft\models\GqlSchema;
 use craft\test\TestCase;
 use crafttests\fixtures\GqlSchemasFixture;
 use crafttests\fixtures\SectionsFixture;
@@ -180,6 +181,12 @@ class ExtractEagerLoadingParameterTest extends TestCase
      */
     public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null): void
     {
+        // The `drafts` attribute is only eager-loaded for schemas that can query drafts
+        $gqlService = Craft::$app->getGql();
+        $gqlService->setActiveSchema(new GqlSchema([
+            'scope' => [...$gqlService->getSchemaById(1000)->scope, 'elements.drafts:read'],
+        ]));
+
         $draftsField = $this->make(Entries::class, [
             'id' => 101,
             'handle' => 'drafts',
@@ -734,6 +741,19 @@ GQL;
                 '[EntryInterface]',
             ],
             [
+                // Counting a field without selecting it is still limited to what the schema allows
+                '{ entries { _count(field: "entryField") id }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'entryField', 'count' => true, 'alias' => 'entryField', 'criteria' => ['sectionId' => [5], 'typeId' => [2]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
+                '{ entries { _count(field: "neverAllowed") id }}',
+                [],
+                ['with' => [new EagerLoadPlan(['handle' => 'neverAllowed', 'count' => true, 'alias' => 'neverAllowed', 'criteria' => ['id' => ['and', 1, 2]], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
+            [
                 '{ entries { assetField { filename }}}',
                 [],
                 [
@@ -756,7 +776,8 @@ GQL;
                 }',
                 ['childSlug' => ['slugslug', 'slugger']],
                 [
-                    'with' => [new EagerLoadPlan(['handle' => 'drafts', 'alias' => 'drafts', 'criteria' => ['orderBy' => 'desc'], 'siteIds' => []]), new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['type' => 'child', 'slug' => ['slugslug', 'slugger']], 'siteIds' => []])],
+                    // The schema can't query drafts, so `drafts` isn't eager-loaded
+                    'with' => [new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['type' => 'child', 'slug' => ['slugslug', 'slugger']], 'siteIds' => []])],
                 ],
                 '[EntryInterface]',
             ],
@@ -774,6 +795,46 @@ GQL;
             ],
             [$complexGql, [], $complexResult, 'EntryInterface'],
             [$assetGql, [], $assetResult, 'AssetInterface'],
+        ];
+    }
+
+    /**
+     * Test that arguments on special nodes that the schema doesn’t define don’t filter the eager-loaded or counted elements.
+     */
+    #[DataProvider('specialNodesOutsideSchemaProvider')]
+    public function testSpecialNodesOutsideSchema(string $query, array $expectedParameters, string $returnType): void
+    {
+        // Schema 1001 can't query users, drafts, or revisions
+        $gqlService = Craft::$app->getGql();
+        $gqlService->setActiveSchema($gqlService->getSchemaById(1001));
+
+        $this->testEagerLoadingParameterExtraction($query, [], $expectedParameters, $returnType);
+    }
+
+    public static function specialNodesOutsideSchemaProvider(): array
+    {
+        return [
+            [
+                '{ entries { _count(field: "author") authorsCount: _count(field: "authors") author(email: "x*", admin: true) { id }}}',
+                ['with' => []],
+                '[EntryInterface]',
+            ],
+            [
+                '{ assets { _count(field: "uploader") uploader(email: "x*") { id }}}',
+                ['with' => []],
+                '[AssetInterface]',
+            ],
+            [
+                '{ entries { _count(field: "drafts") drafts(title: "x*") { id draftCreator(email: "x*") { id }} revisions(title: "x*") { id revisionCreator(email: "x*") { id }} currentRevision(title: "x*") { id }}}',
+                ['with' => []],
+                '[EntryInterface]',
+            ],
+            [
+                // Special nodes that every schema defines are still eager-loaded and counted
+                '{ entries { _count(field: "children") children(title: "x*") { id }}}',
+                ['with' => [new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'count' => true, 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
         ];
     }
 

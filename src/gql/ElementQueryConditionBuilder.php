@@ -264,6 +264,81 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
+     * Returns whether the active schema defines a special eager-loadable node.
+     *
+     * Unknown fields aren’t rejected outside of debug mode, so without this, arguments on a node that the schema
+     * leaves out would still filter the eager-loaded (and counted) elements. This mirrors the conditional fields
+     * defined by the element interfaces.
+     */
+    private function _isSpecialNodeInSchema(string $nodeName): bool
+    {
+        return match ($nodeName) {
+            'author', 'authors', 'uploader' => GqlHelper::canQueryAllUsers(),
+            'draftCreator' => GqlHelper::canQueryDrafts() && GqlHelper::canQueryAllUsers(),
+            'revisionCreator' => GqlHelper::canQueryRevisions() && GqlHelper::canQueryAllUsers(),
+            'drafts' => GqlHelper::canQueryDrafts(),
+            'currentRevision', 'revisions' => GqlHelper::canQueryRevisions(),
+            default => true,
+        };
+    }
+
+    /**
+     * Limits a custom field’s eager-loading arguments to what the active schema allows.
+     */
+    private function _applySchemaConditions(FieldInterface $craftContentField, array $arguments): array
+    {
+        /** @var FieldInterface|EagerLoadingFieldInterface $craftContentField */
+        $additionalArguments = $craftContentField->getEagerLoadingGqlConditions();
+
+        // Load additional requirements enforced by schema, enforcing permissions to see content
+        if ($additionalArguments === null) {
+            // If `false` was returned, make sure nothing is returned by setting a constraint that always fails.
+            $arguments = ['id' => ['and', 1, 2]];
+        } else {
+            if ($craftContentField instanceof BaseRelationField) {
+                $this->_resolveScopedHandleArguments($craftContentField, $arguments, $additionalArguments);
+            }
+
+            // Loop through what schema allows for this content type.
+            // Enforced arguments are always (re)added at the end, so they're applied after any
+            // client-supplied arguments that set the same query param (e.g. `section` → `sectionId`).
+            foreach ($additionalArguments as $argumentName => $argumentValue) {
+                // If they also want to filter by field that is enforced by schema.
+                // (Non-array values, such as `editable`, are always enforced as-is.)
+                if (isset($arguments[$argumentName]) && is_array($argumentValue)) {
+                    if (!is_array($arguments[$argumentName])) {
+                        $arguments[$argumentName] = [$arguments[$argumentName]];
+                    }
+
+                    // See what remains after we enforce the scope by schema.
+                    $allowed = array_intersect($arguments[$argumentName], $argumentValue);
+
+                    // If they wanted to filter by values that were not allowed by schema, make it impossible
+                    if ($allowed === []) {
+                        $arguments = ['id' => ['and', 1, 2]];
+                        break;
+                    }
+
+                    // Otherwise, allow the overlapping things.
+                    unset($arguments[$argumentName]);
+                    $arguments[$argumentName] = $allowed;
+                } else {
+                    // Otherwise, just add their filters to the list.
+                    unset($arguments[$argumentName]);
+                    $arguments[$argumentName] = $argumentValue;
+                }
+            }
+        }
+
+        // For relational fields, prepare the arguments.
+        if ($craftContentField instanceof EagerLoadingFieldInterface) {
+            $arguments = $this->_argumentManager->prepareArguments($arguments);
+        }
+
+        return $arguments;
+    }
+
+    /**
      * Return true if the special field can be aliased when eager-loading.
      *
      */
@@ -503,6 +578,8 @@ class ElementQueryConditionBuilder extends Component
                 $isAssetField = $craftContentField instanceof AssetField;
                 $isSpecialField = (
                     $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
+                    // Nodes the schema leaves out must not filter (or count) anything
+                    $this->_isSpecialNodeInSchema($nodeName) &&
                     // Custom fields named like element attributes are only told apart within a fragment whose layout has them
                     (!$craftContentField || !$fragmentEntity instanceof FieldLayoutProviderInterface) &&
                     // Generated fields named like element attributes resolve to their own values
@@ -545,55 +622,9 @@ class ElementQueryConditionBuilder extends Component
                         }
                     }
 
-                    // If this a custom Craft content field
+                    // If this a custom Craft content field, enforce the schema's scope
                     if ($craftContentField) {
-                        /** @var FieldInterface|EagerLoadingFieldInterface $craftContentField */
-                        $additionalArguments = $craftContentField->getEagerLoadingGqlConditions();
-
-                        // Load additional requirements enforced by schema, enforcing permissions to see content
-                        if ($additionalArguments === null) {
-                            // If `false` was returned, make sure nothing is returned by setting a constraint that always fails.
-                            $arguments = ['id' => ['and', 1, 2]];
-                        } else {
-                            if ($craftContentField instanceof BaseRelationField) {
-                                $this->_resolveScopedHandleArguments($craftContentField, $arguments, $additionalArguments);
-                            }
-
-                            // Loop through what schema allows for this content type.
-                            // Enforced arguments are always (re)added at the end, so they're applied after any
-                            // client-supplied arguments that set the same query param (e.g. `section` → `sectionId`).
-                            foreach ($additionalArguments as $argumentName => $argumentValue) {
-                                // If they also want to filter by field that is enforced by schema.
-                                // (Non-array values, such as `editable`, are always enforced as-is.)
-                                if (isset($arguments[$argumentName]) && is_array($argumentValue)) {
-                                    if (!is_array($arguments[$argumentName])) {
-                                        $arguments[$argumentName] = [$arguments[$argumentName]];
-                                    }
-
-                                    // See what remains after we enforce the scope by schema.
-                                    $allowed = array_intersect($arguments[$argumentName], $argumentValue);
-
-                                    // If they wanted to filter by values that were not allowed by schema, make it impossible
-                                    if ($allowed === []) {
-                                        $arguments = ['id' => ['and', 1, 2]];
-                                        break;
-                                    }
-
-                                    // Otherwise, allow the overlapping things.
-                                    unset($arguments[$argumentName]);
-                                    $arguments[$argumentName] = $allowed;
-                                } else {
-                                    // Otherwise, just add their filters to the list.
-                                    unset($arguments[$argumentName]);
-                                    $arguments[$argumentName] = $argumentValue;
-                                }
-                            }
-                        }
-
-                        // For relational fields, prepare the arguments.
-                        if ($craftContentField instanceof EagerLoadingFieldInterface) {
-                            $arguments = $this->_argumentManager->prepareArguments($arguments);
-                        }
+                        $arguments = $this->_applySchemaConditions($craftContentField, $arguments);
                     }
 
                     // See if the field was aliased in the query
@@ -698,14 +729,31 @@ class ElementQueryConditionBuilder extends Component
                 }
             }
 
-            // If not, create a new plan.
-            if (!$foundPlan) {
-                $plans[] = new EagerLoadPlan([
-                    'handle' => $countedHandle,
-                    'alias' => $countedHandle,
-                    'count' => true,
-                ]);
+            if ($foundPlan) {
+                continue;
             }
+
+            // If not, create a new plan, limited to what the schema allows, as if the field were selected
+            $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$countedHandle] ?? null;
+            if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
+                $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($countedHandle);
+                if ($layoutField instanceof EagerLoadingFieldInterface) {
+                    $craftContentField = $layoutField;
+                } elseif ($layoutField !== null) {
+                    $craftContentField = null;
+                }
+            }
+
+            if (!$craftContentField && !$this->_isSpecialNodeInSchema($countedHandle)) {
+                continue;
+            }
+
+            $plans[] = new EagerLoadPlan([
+                'handle' => $countedHandle,
+                'alias' => $countedHandle,
+                'count' => true,
+                'criteria' => $craftContentField ? $this->_applySchemaConditions($craftContentField, []) : [],
+            ]);
         }
 
         // Ensure each eager-loading plan is limited to fetching elements enabled by the current schema
