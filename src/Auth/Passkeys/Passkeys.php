@@ -13,6 +13,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
+use InvalidArgumentException;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Throwable;
 use Webauthn\AuthenticatorAssertionResponse;
@@ -169,8 +170,13 @@ class Passkeys
             return false;
         }
 
-        $credentialRepository = $this->webauthnServer()->getCredentialRepository();
-        $credentialRepository->savedNamedCredentialSource($credentialRecord, $credentialName);
+        try {
+            $this->webauthnServer()->getCredentialRepository()->savedNamedCredentialSource($credentialRecord, $credentialName);
+        } catch (InvalidArgumentException $e) {
+            Log::warning('Passkey registration failed: '.$e->getMessage());
+
+            return false;
+        }
 
         return true;
     }

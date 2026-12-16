@@ -358,13 +358,18 @@ it('returns same result for copy as view', function () {
     expect($copyResult)->toBe($viewResult);
 });
 
-it('create drafts always returns true', function () {
-    $user = createEntryTestUser([]);
-    $entry = createEntryTestEntry($this->channelSection);
+it('allows creating drafts of entries the user can view', function () {
+    $user = createEntryTestUser(['viewEntries:channel-section-uid']);
+    $entry = createEntryTestEntry($this->channelSection, authorIds: [$user->id]);
 
-    $result = $this->policy->createDrafts($user, $entry);
+    expect($this->policy->createDrafts($user, $entry))->toBeTrue();
+});
 
-    expect($result)->toBeTrue();
+it('denies creating drafts of entries the user can’t view', function () {
+    $user = createEntryTestUser(['viewEntries:channel-section-uid', 'saveEntries:channel-section-uid']);
+    $entry = createEntryTestEntry($this->channelSection, authorIds: [999]);
+
+    expect($this->policy->createDrafts($user, $entry))->toBeFalse();
 });
 
 it('returns false for delete for site with non-custom propagation', function () {

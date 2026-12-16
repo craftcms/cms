@@ -120,6 +120,9 @@ class ElementLocks
     /**
      * Restarts the 60 seconds before a lock held by [[withLock()]] expires.
      *
+     * Laravel’s own cache stores can all extend locks. With a cache store that can’t, this only checks that
+     * the lock is still held, without extending it.
+     *
      * @param  ElementInterface|int  $element  The element or element ID passed to [[withLock()]]
      *
      * @throws LockTimeoutException if this process doesn’t hold the element’s lock, or it expired

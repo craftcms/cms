@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCollection;
 use CraftCms\Cms\Element\Queries\EntryQuery;
@@ -21,6 +22,7 @@ use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Tests\TestClasses\Release\ReleaseQueryFixture;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\DB;
 
 use function Pest\Laravel\actingAs;
 
@@ -198,3 +200,38 @@ it('narrows entries to those related to all relatedToAll ids', function () {
     expect($result['errors'] ?? null)->toBeNull()
         ->and(array_column($result['data']['entries'], 'id'))->toBe([(string) $a->id]);
 });
+
+it('only matches relatedToEntries criteria against entries the schema can read', function (bool $canReadTarget, bool $expectMatch) {
+    $articles = createResolverEntryFixture('articles');
+    $secret = createResolverEntryFixture('secret');
+    $field = Field::factory()->create(['type' => Entries::class]);
+
+    $article = EntryModel::factory()->forSection($articles['section'])->forEntryType($articles['entryType'])->createElement();
+    $secretEntry = EntryModel::factory()->forSection($secret['section'])->forEntryType($secret['entryType'])->createElement();
+
+    DB::table(Table::RELATIONS)->insert([
+        'fieldId' => $field->id,
+        'sourceId' => $article->id,
+        'targetId' => $secretEntry->id,
+        'sortOrder' => 1,
+        'dateCreated' => now(),
+        'dateUpdated' => now(),
+        'uid' => fake()->uuid(),
+    ]);
+
+    $scope = ["sections.{$articles['section']->uid}:read"];
+    if ($canReadTarget) {
+        $scope[] = "sections.{$secret['section']->uid}:read";
+    }
+
+    $gql = app(Gql::class);
+    $gql->setActiveSchema(new GqlSchema(['scope' => $scope]));
+
+    $result = $gql->executeQuery($gql->getActiveSchema(), '{ entries(section: "articles", relatedToEntries: [{ section: "secret" }]) { id } }', debugMode: true);
+
+    expect($result['errors'] ?? null)->toBeNull()
+        ->and(array_column($result['data']['entries'], 'id'))->toBe($expectMatch ? [(string) $article->id] : []);
+})->with([
+    'target section readable' => [true, true],
+    'target section outside the schema' => [false, false],
+]);
