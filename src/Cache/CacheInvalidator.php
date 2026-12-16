@@ -219,10 +219,6 @@ class CacheInvalidator
      */
     private function retryLater(array $tags): void
     {
-        if (count($tags) > self::MAX_RETRIED_TAGS) {
-            return;
-        }
-
         if (count($this->pendingTags + array_fill_keys($tags, true)) <= self::MAX_RETRIED_TAGS) {
             $this->markPending($tags);
         }

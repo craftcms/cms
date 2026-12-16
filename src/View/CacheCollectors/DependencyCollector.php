@@ -24,12 +24,16 @@ use RuntimeException;
 #[Scoped]
 class DependencyCollector implements CacheCollectorInterface
 {
-    private readonly CacheDependencyCollector $dependencyCollector;
+    /**
+     * Collections started through this class, innermost last.
+     *
+     * @var list<CacheDependencies>
+     */
+    private array $collections = [];
 
-    public function __construct()
-    {
-        $this->dependencyCollector = app(CacheDependencyCollector::class);
-    }
+    public function __construct(
+        private readonly CacheDependencyCollector $dependencyCollector,
+    ) {}
 
     public static function key(): string
     {
@@ -45,7 +49,7 @@ class DependencyCollector implements CacheCollectorInterface
     /** @internal */
     public function start(bool $withStatusChanges): void
     {
-        $this->dependencyCollector->startFor($this, $withStatusChanges);
+        $this->collections[] = $this->dependencyCollector->start($withStatusChanges);
     }
 
     /** @return array{tags: list<string>, expiryDate: string|null} */
@@ -106,11 +110,17 @@ class DependencyCollector implements CacheCollectorInterface
 
     private function finish(): CacheDependencies
     {
-        if ($this->dependencyCollector->current()?->owner !== $this) {
+        $dependencies = array_last($this->collections);
+
+        // Legacy callers can only stop the innermost collection, and only one they started.
+        if ($dependencies === null || $this->dependencyCollector->current() !== $dependencies) {
             throw new RuntimeException('Element cache invalidation tags are not currently being collected.');
         }
 
-        return $this->dependencyCollector->stopFor($this);
+        array_pop($this->collections);
+        $this->dependencyCollector->stop($dependencies);
+
+        return $dependencies;
     }
 
     private static function deprecated(): void

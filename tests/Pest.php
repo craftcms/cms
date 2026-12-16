@@ -413,11 +413,11 @@ function failCacheStore(): void
 }
 
 /**
- * Starts a collection owned by the current test until {@see stopCacheCollection()}.
+ * Starts a collection that {@see stopCacheCollection()} stops.
  */
 function startCacheCollection(bool $withNextStatusChange = true): void
 {
-    app(CacheDependencyCollector::class)->startFor(test()->target, $withNextStatusChange);
+    app(CacheDependencyCollector::class)->start($withNextStatusChange);
 }
 
 /**
@@ -425,7 +425,9 @@ function startCacheCollection(bool $withNextStatusChange = true): void
  */
 function stopCacheCollection(): array
 {
-    $dependencies = app(CacheDependencyCollector::class)->stopFor(test()->target);
+    $dependencyCollector = app(CacheDependencyCollector::class);
+    $dependencies = $dependencyCollector->current() ?? throw new RuntimeException('No collection is open.');
+    $dependencyCollector->stop($dependencies);
 
     return [$dependencies->getTagDependency(), $dependencies->getDuration()];
 }

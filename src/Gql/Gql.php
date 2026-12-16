@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Gql;
 use BadMethodCallException;
 use Closure;
 use CraftCms\Cms\Asset\Volumes;
-use CraftCms\Cms\Cache\CacheDependencies;
 use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
@@ -383,7 +382,7 @@ class Gql
 
                 // A temporary transform URL can expire the result during the query.
                 if (empty($result['errors']) && $cacheKey && $duration !== 0) {
-                    $this->storeResult($cacheKey, $result, $dep, $dependencies->getExpiryDate());
+                    $this->storeResult($cacheKey, $result, $dependencies->getTags(), $dependencies->getExpiryDate());
                 }
             }
         }
@@ -414,11 +413,7 @@ class Gql
     {
         $data = DependencyCache::get($cacheKey);
 
-        if (
-            ! CacheDependencies::hasValidMetadata($data) ||
-            ! is_array($data['result'] ?? null) ||
-            app(CacheInvalidator::class)->hasPending($data['tags'])
-        ) {
+        if (! is_array($data) || app(CacheInvalidator::class)->hasPending($data['tags'])) {
             return null;
         }
 
@@ -434,26 +429,29 @@ class Gql
         ?TagDependency $dependency = null,
         ?int $duration = null,
     ): void {
-        $this->storeResult($cacheKey, $result, $dependency, $duration === null ? null : now()->addSeconds($duration));
+        $this->storeResult(
+            $cacheKey,
+            $result,
+            array_values(array_unique([...($dependency->tags ?? []), self::CACHE_TAG])),
+            $duration === null ? null : now()->addSeconds($duration),
+        );
     }
 
-    /** @param array<string, mixed> $result */
-    private function storeResult(string $cacheKey, array $result, ?TagDependency $dependency, ?DateTimeInterface $expiry): void
+    /**
+     * @param  array<string, mixed>  $result
+     * @param  list<string>  $tags  The result's tags, including {@see CACHE_TAG}
+     */
+    private function storeResult(string $cacheKey, array $result, array $tags, ?DateTimeInterface $expiry): void
     {
-        $dependency ??= new TagDependency;
-
-        // Add the global graphql cache tag
-        $dependency->tags = array_values(array_unique([...$dependency->tags, self::CACHE_TAG]));
-
-        if (app(CacheInvalidator::class)->hasPending($dependency->tags)) {
+        if (app(CacheInvalidator::class)->hasPending($tags)) {
             return;
         }
 
         DependencyCache::put($cacheKey, [
             'result' => $result,
-            'tags' => $dependency->tags,
+            'tags' => $tags,
             'expiryTimestamp' => $expiry?->getTimestamp(),
-        ], $expiry, $dependency);
+        ], $expiry, new TagDependency($tags));
     }
 
     /**

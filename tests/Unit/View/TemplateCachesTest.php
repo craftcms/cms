@@ -91,21 +91,6 @@ it('closes a template block even if a legacy collection was left open', function
     expect($dependencies->getTags())->toEqualCanonicalizing(['block', 'child', 'template']);
 });
 
-it('cannot abort a template block across an explicit collection', function () {
-    $templates = app(TemplateCaches::class);
-    $collector = app(CacheDependencyCollector::class);
-    $templates->startTemplateCache(global: true);
-    $dependencies = $collector->start();
-    app(ElementCaches::class)->startCollectingCacheInfo();
-    expect(fn () => $templates->abortTemplateCache(global: true))->toThrow(RuntimeException::class);
-
-    $collector->addTags('inner');
-    $collector->stop($dependencies);
-    $templates->abortTemplateCache(global: true);
-    expect($dependencies->getTags())->toBe(['inner'])
-        ->and($collector->isCollecting())->toBeFalse();
-});
-
 it('applies cached dependency info on cache hits', function (int $expiry) {
     $this->freezeSecond();
     Cache::put('template::dependency-cache::1', [
@@ -130,18 +115,6 @@ it('applies cached dependency info on cache hits', function (int $expiry) {
         ->and($dependency?->tags)->toContain('cached-tag')
         ->and($duration)->toBe(max(0, $expiry - 10));
 })->with([30, -10]);
-
-it('treats fragments with incompatible dependencies as misses', function (mixed $payload) {
-    Cache::put('template::old-format-cache::1', $payload);
-
-    expect(app(TemplateCaches::class)->getTemplateCache('old-format-cache', true))->toBeNull();
-})->with([
-    'object' => [new stdClass],
-    'earlier beta' => [['body' => 'cached body', 'cacheInfo' => ['tags' => ['cached-tag'], 'expiryDate' => null], 'collectors' => []]],
-    'ISO expiry' => [['result' => 'cached body', 'tags' => ['cached-tag'], 'expiryDate' => '2026-01-01T12:00:00+00:00', 'collectorPayloads' => []]],
-    'invalid timestamp' => [['result' => 'cached body', 'tags' => ['cached-tag'], 'expiryTimestamp' => 'invalid', 'collectorPayloads' => []]],
-    'invalid tag' => [['result' => 'cached body', 'tags' => ['cached-tag', null], 'expiryTimestamp' => null, 'collectorPayloads' => []]],
-]);
 
 it('keeps global control panel fragments out of site templates', function () {
     $service = app(TemplateCaches::class);

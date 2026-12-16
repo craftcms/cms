@@ -11,7 +11,6 @@ use CraftCms\Cms\Http\ResponseCacheability;
 use DateTimeInterface;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Facades\Date;
-use RuntimeException;
 
 /**
  * Tracks cache tags and expiry dates across open collections.
@@ -52,7 +51,9 @@ class CacheDependencyCollector
      */
     public function start(bool $withNextStatusChange = true): CacheDependencies
     {
-        return $this->push(null, $withNextStatusChange);
+        return $this->collections[] = new CacheDependencies(
+            $withNextStatusChange || $this->collectsNextStatusChange(),
+        );
     }
 
     /**
@@ -127,43 +128,9 @@ class CacheDependencyCollector
     }
 
     /** @internal */
-    public function startFor(object $owner, bool $withNextStatusChange = true): void
-    {
-        $this->push($owner, $withNextStatusChange);
-    }
-
-    private function push(?object $owner, bool $withNextStatusChange): CacheDependencies
-    {
-        return $this->collections[] = new CacheDependencies(
-            $withNextStatusChange || $this->collectsNextStatusChange(),
-            $owner,
-        );
-    }
-
-    /** @internal */
     public function current(): ?CacheDependencies
     {
         return array_last($this->collections);
-    }
-
-    /** @internal */
-    public function stopFor(object $owner): CacheDependencies
-    {
-        for ($i = count($this->collections) - 1; $i >= 0; $i--) {
-            $collection = $this->collections[$i];
-            // Only stop() can unwind a collection opened by reference.
-            if ($collection->owner === null) {
-                break;
-            }
-
-            if ($collection->owner === $owner) {
-                array_splice($this->collections, $i);
-
-                return $collection;
-            }
-        }
-
-        throw new RuntimeException('No active dependency collection for this owner.');
     }
 
     /**

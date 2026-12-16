@@ -18,6 +18,7 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Pagination\AbstractPaginator;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
+use RuntimeException;
 
 use function request;
 
@@ -38,6 +39,13 @@ class TemplateCaches
      */
     private ?array $collectors = null;
 
+    /**
+     * Dependencies of the template blocks being rendered, innermost last.
+     *
+     * @var list<CacheDependencies>
+     */
+    private array $openBlocks = [];
+
     public function __construct(
         private readonly CacheDependencyCollector $dependencyCollector,
         private readonly TemplateCacheCollectors $cacheCollectors,
@@ -53,12 +61,7 @@ class TemplateCaches
         $context = $this->context($key, $global, $registerResources);
         $data = DependencyCache::get($context->cacheKey);
 
-        if (
-            ! CacheDependencies::hasValidMetadata($data) ||
-            ! is_string($data['result'] ?? null) ||
-            ! is_array($data['collectorPayloads'] ?? null) ||
-            $this->cacheInvalidator->hasPending($data['tags'])
-        ) {
+        if (! is_array($data) || $this->cacheInvalidator->hasPending($data['tags'])) {
             return null;
         }
 
@@ -81,7 +84,7 @@ class TemplateCaches
         );
 
         $collectors = $this->collectors();
-        $this->dependencyCollector->startFor($this);
+        $this->openBlocks[] = $this->dependencyCollector->start();
         foreach ($collectors as $collector) {
             $collector->begin($context);
         }
@@ -103,7 +106,7 @@ class TemplateCaches
             resources: true,
         );
 
-        $this->dependencyCollector->stopFor($this);
+        $this->dependencyCollector->stop($this->popBlock());
         foreach ($this->collectors() as $collector) {
             $collector->end($context);
         }
@@ -117,7 +120,15 @@ class TemplateCaches
 
         $context = $this->context($key, $global, $withResources);
 
-        $dependencies = $this->dependencyCollector->stopFor($this);
+        // Enclosing caches get the block's own tag and deadline too, on misses as well as hits.
+        $this->dependencyCollector->addTags('template');
+        $expiry = $duration !== null ? Date::parse($duration) : DateTimeHelper::toDateTime($expiration);
+        if ($expiry && $expiry->getTimestamp() > now()->getTimestamp()) {
+            $this->dependencyCollector->addExpiryDate($expiry);
+        }
+
+        $dependencies = $this->popBlock();
+        $this->dependencyCollector->stop($dependencies);
 
         $collectorPayloads = [];
         foreach ($this->collectors() as $collector) {
@@ -132,15 +143,6 @@ class TemplateCaches
 
         $this->applyCollectorPayloads($collectorPayloads, $context);
 
-        $expiry = $duration !== null ? Date::parse($duration) : DateTimeHelper::toDateTime($expiration);
-        $dependencies->addTags(['template']);
-        if ($expiry && $expiry->getTimestamp() > now()->getTimestamp()) {
-            $dependencies->expireAt($expiry->getTimestamp());
-        }
-
-        // Enclosing caches need the block's own tag and deadline on misses as well as hits.
-        $this->dependencyCollector->apply(['template'], $dependencies->expiryTimestamp);
-
         $tags = $dependencies->getTags();
         if ($dependencies->getDuration() === 0 || $this->cacheInvalidator->hasPending($tags)) {
             return;
@@ -152,12 +154,16 @@ class TemplateCaches
                 'result' => $body,
                 'tags' => $tags,
                 'expiryTimestamp' => $dependencies->expiryTimestamp,
-                // Beta.4 treats any entry with a `collectors` key and no `body` as an empty fragment.
                 'collectorPayloads' => $collectorPayloads,
             ],
             $dependencies->getExpiryDate(),
             new TagDependency($tags),
         );
+    }
+
+    private function popBlock(): CacheDependencies
+    {
+        return array_pop($this->openBlocks) ?? throw new RuntimeException('No template cache block is open.');
     }
 
     /**

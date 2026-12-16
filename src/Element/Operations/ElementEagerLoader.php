@@ -200,7 +200,6 @@ readonly class ElementEagerLoader
     {
         // CacheDependencyCollector is scoped, so it can't be injected into this singleton
         $dependencyCollector = app(CacheDependencyCollector::class);
-        $dependencyCollector = $dependencyCollector->isCollecting() ? $dependencyCollector : null;
 
         foreach ($elementsBySite as $siteId => $elements) {
             $elements = array_values($elements);
@@ -438,7 +437,7 @@ readonly class ElementEagerLoader
                                     $targetElementsForSource[] = $element = $targetElements[$targetSiteId][$elementId];
                                     $positionsForSource[] = $targetElementIdsBySourceIds[$sourceElement->id][$elementId];
 
-                                    $dependencyCollector?->addElementExpiry($element);
+                                    $dependencyCollector->addElementExpiry($element);
 
                                     if ($limit && ++$count === $limit) {
                                         break 2;

@@ -218,7 +218,7 @@ class ImageTransformer
 
     public function invalidateAssetTransforms(Asset $asset): void
     {
-        $this->deleteTransformIndexes($this->getAllCreatedTransformsForAsset($asset), deleteFilesFor: $asset);
+        $this->deleteTransformIndexes($this->getAllCreatedTransformsForAsset($asset), $asset);
     }
 
     public function handleAssetTransformsInvalidating(AssetTransformsInvalidating $event): void
@@ -527,7 +527,7 @@ class ImageTransformer
                 return $existingIndex;
             }
 
-            $this->deleteTransformIndexes([$existingIndex], deleteFilesFor: $asset);
+            $this->deleteTransformIndexes([$existingIndex], $asset);
         }
 
         $detectedFormat = $transform->format ?: ImageTransformHelper::detectTransformFormat($asset);
@@ -805,8 +805,13 @@ class ImageTransformer
         return $diskName;
     }
 
-    /** @param ImageTransformIndex[] $indexes */
-    private function deleteTransformIndexes(array $indexes, ?Asset $deleteFilesFor = null): void
+    /**
+     * Deletes transform indexes and invalidates the caches that used their URLs.
+     *
+     * @param  ImageTransformIndex[]  $indexes
+     * @param  Asset|null  $asset  The asset the indexes belong to. Pass it to delete their generated files too.
+     */
+    private function deleteTransformIndexes(array $indexes, ?Asset $asset = null): void
     {
         if ($indexes === []) {
             return;
@@ -824,9 +829,9 @@ class ImageTransformer
             CacheInvalidator::invalidateTags($tags);
         } finally {
             // Once the indexes are gone, a retry can't find these files if a listener throws.
-            if ($deleteFilesFor !== null) {
+            if ($asset !== null) {
                 foreach ($indexes as $index) {
-                    $this->deleteImageTransformFile($deleteFilesFor, $index);
+                    $this->deleteImageTransformFile($asset, $index);
                 }
             }
         }

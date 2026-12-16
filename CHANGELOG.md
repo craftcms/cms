@@ -56,7 +56,7 @@
 - Craft now marks responses on Craft’s and plugins’ routes `no-cache` when the `craft` driver generates a temporary transform URL. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Changed `{% cache %}` blocks to skip caching temporary transform URLs only when generated inside the block. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Separated global `{% cache %}` blocks in the control panel from those on the front end. ([#21032](https://github.com/craftcms/cms/pull/21032))
-- `{% cache %}` tags and cached GraphQL results stored by an earlier beta are regenerated once, as they’re now stored in a new format. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- `{% cache %}` tags and cached GraphQL results are now stored in a new format, so caches should be cleared after updating from an earlier beta. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Changed action responses to respect explicit cache headers. File downloads without a lifetime still get `no-store`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Moved the no-cache checks for control panel responses and responses containing the CSRF token from `CraftCms\Cms\Http\Middleware\SetHeaders` to `CraftCms\Cms\Http\Middleware\CollectCacheDependencies`. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Added `CraftCms\Cms\Cache\CacheDependencyCollector`, `CraftCms\Cms\Cache\CacheDependencies`, `CraftCms\Cms\Cache\CacheInvalidator`, and `CraftCms\Cms\Http\ResponseCacheability`. ([#21032](https://github.com/craftcms/cms/pull/21032))
