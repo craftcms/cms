@@ -44,6 +44,7 @@ use GraphQL\Language\AST\FragmentSpreadNode;
 use GraphQL\Language\AST\InlineFragmentNode;
 use GraphQL\Language\AST\Node;
 use GraphQL\Language\AST\NodeList;
+use GraphQL\Type\Definition\NamedType;
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\Type;
@@ -294,14 +295,14 @@ class ElementQueryConditionBuilder extends Component
             return count($elementTypes) === 1 ? $elementTypes[array_key_first($elementTypes)] : null;
         }
 
-        if ($type === null) {
+        if (! $type instanceof NamedType) {
             return null;
         }
 
-        $elementType = $this->_elementTypeByGqlTypeName($type->name);
+        $elementType = $this->_elementTypeByGqlTypeName($type->name());
         if ($elementType === null && $type instanceof ObjectType) {
             foreach ($type->getInterfaces() as $interface) {
-                $elementType ??= $this->_elementTypeByGqlTypeName($interface->name);
+                $elementType ??= $this->_elementTypeByGqlTypeName($interface->name());
             }
         }
 
