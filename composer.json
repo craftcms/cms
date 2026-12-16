@@ -43,7 +43,7 @@
     "creocoder/yii2-nested-sets": "~0.9.0",
     "elvanto/litemoji": "~4.3.0",
     "enshrined/svg-sanitize": "^1.1.1",
-    "guzzlehttp/guzzle": "^7.2.0",
+    "guzzlehttp/guzzle": "^7.17.4",
     "illuminate/collections": "^v10.42.0|^11.0",
     "illuminate/support": "^10.49|^11.0",
     "league/oauth2-server": "^9.0",
@@ -53,7 +53,7 @@
     "moneyphp/money": "^4.0",
     "monolog/monolog": "^3.0",
     "phpdocumentor/reflection-docblock": "^5.3",
-    "phpoffice/phpspreadsheet": "^5.3",
+    "phpoffice/phpspreadsheet": "^5.10.0",
     "pixelandtonic/graphql-php": "~14.11.10.1",
     "pixelandtonic/imagine": "~1.5.2.1",
     "pragmarx/google2fa": "^8.0",
@@ -97,6 +97,8 @@
     "yiisoft/yii2-redis": "^2.0"
   },
   "conflict": {
+    "lcobucci/jwt": "<5.6.2",
+    "masterminds/html5": "<2.12.0",
     "spomky-labs/cbor-php": "<3.4.3",
     "spomky-labs/pki-framework": "<1.6.4",
     "symfony/mailer": "<6.4.53|>=7.0,<7.4.27",
