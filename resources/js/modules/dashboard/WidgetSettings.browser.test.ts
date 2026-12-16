@@ -1,23 +1,25 @@
-import "@craftcms/ui/components/button/button";
-import { createApp, defineComponent, h, onMounted, ref, type App } from "vue";
-import { afterEach, expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser/context";
-import WidgetSettings from "./WidgetSettings.vue";
-import type { DashboardWidget } from "./types";
+import '@craftcms/ui/components/button/button';
+import {createApp, defineComponent, h, onMounted, ref, type App} from 'vue';
+import {afterEach, expect, it, vi} from 'vite-plus/test';
+import {page} from 'vite-plus/test/browser/context';
+import WidgetSettings from './WidgetSettings.vue';
+import type {DashboardWidget} from './types';
 
 // Settings whose first field's control loads after the form renders, like
 // Recent Entries' condition builder, and whose second field's doesn't.
-vi.mock("@/modules/ui/UiRenderer.vue", () => ({
+vi.mock('@/modules/ui/UiRenderer.vue', () => ({
   default: defineComponent({
     setup() {
       const loaded = ref(false);
       onMounted(() => setTimeout(() => (loaded.value = true), 100));
 
       return () => [
-        h("craft-field", [
-          loaded.value ? h("select", { slot: "input", "aria-label": "Where" }) : null,
+        h('craft-field', [
+          loaded.value
+            ? h('select', {slot: 'input', 'aria-label': 'Where'})
+            : null,
         ]),
-        h("craft-field", [h("input", { slot: "input", "aria-label": "Limit" })]),
+        h('craft-field', [h('input', {slot: 'input', 'aria-label': 'Limit'})]),
       ];
     },
   }),
@@ -28,51 +30,53 @@ const craft = window.Craft;
 
 afterEach(() => {
   app?.unmount();
-  document.body.innerHTML = "";
+  document.body.innerHTML = '';
   window.Craft = craft;
 });
 
 function preferAutofocus(preferred: boolean) {
-  window.Craft = { ...craft, autofocusPreferred: preferred } as typeof craft;
+  window.Craft = {...craft, autofocusPreferred: preferred} as typeof craft;
 }
 
-it("focuses the first field once its control loads", async () => {
+it('focuses the first field once its control loads', async () => {
   preferAutofocus(true);
-  const container = document.createElement("div");
+  const container = document.createElement('div');
   document.body.append(container);
   app = createApp({
     setup: () => () =>
       h(WidgetSettings, {
         widget: {
           id: 1,
-          type: "Example",
+          type: 'Example',
           settings: {},
-          settingsUi: { scope: ["settings"], nodes: [], values: {} },
+          settingsUi: {scope: ['settings'], nodes: [], values: {}},
         } as unknown as DashboardWidget,
         autofocus: true,
       }),
   });
   app.mount(container);
 
-  await expect.element(page.getByRole("combobox", { name: "Where" })).toHaveFocus();
+  await expect
+    .element(page.getByRole('combobox', {name: 'Where'}))
+    .toHaveFocus();
 });
 
-it("leaves focus where it was when autofocus is turned off", async () => {
+it('leaves focus where it was when autofocus is turned off', async () => {
   preferAutofocus(false);
-  const before = document.createElement("button");
-  before.textContent = "Before";
+  const before = document.createElement('button');
+  before.textContent = 'Before';
   document.body.append(before);
   before.focus();
-  const container = document.createElement("div");
+  const container = document.createElement('div');
   document.body.append(container);
   app = createApp({
     setup: () => () =>
       h(WidgetSettings, {
         widget: {
           id: 1,
-          type: "Example",
+          type: 'Example',
           settings: {},
-          settingsUi: { scope: ["settings"], nodes: [], values: {} },
+          settingsUi: {scope: ['settings'], nodes: [], values: {}},
         } as unknown as DashboardWidget,
         autofocus: true,
       }),
@@ -80,7 +84,9 @@ it("leaves focus where it was when autofocus is turned off", async () => {
   app.mount(container);
 
   // Long enough for the first field's control to load (100ms) and be focused.
-  await expect.element(page.getByRole("combobox", { name: "Where" })).toBeVisible();
+  await expect
+    .element(page.getByRole('combobox', {name: 'Where'}))
+    .toBeVisible();
   await new Promise((resolve) => setTimeout(resolve, 200));
 
   expect(document.activeElement).toBe(before);

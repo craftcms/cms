@@ -1,5 +1,8 @@
-import { isMobileBrowser, setFocusWithin } from "@craftcms/garnish";
-import { composedContains, containsFocus } from "@craftcms/ui/utilities/focus-out";
+import {isMobileBrowser, setFocusWithin} from '@craftcms/garnish';
+import {
+  composedContains,
+  containsFocus,
+} from '@craftcms/ui/utilities/focus-out';
 
 /**
  * Where focus goes when a dialog or slideout opens.
@@ -25,7 +28,10 @@ import { composedContains, containsFocus } from "@craftcms/ui/utilities/focus-ou
  *
  * Does nothing if focus is already inside, other than on the container.
  */
-export function focusDialogStart(container: HTMLElement, heading: HTMLElement | null): void {
+export function focusDialogStart(
+  container: HTMLElement,
+  heading: HTMLElement | null
+): void {
   if (focusIsWithin(container)) {
     return;
   }
@@ -55,10 +61,10 @@ export function focusDialogStart(container: HTMLElement, heading: HTMLElement | 
 
 /** Focuses a heading, which isn't focusable until it's given a `tabindex`. */
 function focusHeading(heading: HTMLElement): void {
-  if (!heading.hasAttribute("tabindex")) {
+  if (!heading.hasAttribute('tabindex')) {
     heading.tabIndex = -1;
   }
-  heading.focus({ preventScroll: true });
+  heading.focus({preventScroll: true});
 }
 
 /**
@@ -79,7 +85,9 @@ function focusHeading(heading: HTMLElement): void {
  */
 export function autofocusField(root: Element): HTMLElement | null {
   const elements = [...composedDescendants(root)];
-  const marked = elements.find((el) => el.hasAttribute("autofocus") && isEditableField(el));
+  const marked = elements.find(
+    (el) => el.hasAttribute('autofocus') && isEditableField(el)
+  );
   if (marked) {
     return marked as HTMLElement;
   }
@@ -91,7 +99,8 @@ export function autofocusField(root: Element): HTMLElement | null {
 
   const firstContainer = elements.find(
     (el) =>
-      el.matches(FIELD_CONTAINER_SELECTOR) && el.checkVisibility({ visibilityProperty: true }),
+      el.matches(FIELD_CONTAINER_SELECTOR) &&
+      el.checkVisibility({visibilityProperty: true})
   );
   if (firstContainer && !composedContains(firstContainer, first)) {
     return null;
@@ -100,28 +109,31 @@ export function autofocusField(root: Element): HTMLElement | null {
 }
 
 /** A field's outer element: the component, or legacy markup's wrapper. */
-const FIELD_CONTAINER_SELECTOR = "craft-field, .field";
+const FIELD_CONTAINER_SELECTOR = 'craft-field, .field';
 
 const FIELD_SELECTOR = [
   'input:not([type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"])',
-  "select",
-  "textarea",
-].join(", ");
+  'select',
+  'textarea',
+].join(', ');
 
 function isEditableField(
-  el: Element,
+  el: Element
 ): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
   if (!el.matches(FIELD_SELECTOR)) {
     return false;
   }
 
-  const field = el as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+  const field = el as
+    | HTMLInputElement
+    | HTMLSelectElement
+    | HTMLTextAreaElement;
 
   return (
-    !field.matches(":disabled") &&
-    !("readOnly" in field && field.readOnly) &&
-    !field.closest(".prevent-autofocus, [inert]") &&
-    field.checkVisibility({ visibilityProperty: true })
+    !field.matches(':disabled') &&
+    !('readOnly' in field && field.readOnly) &&
+    !field.closest('.prevent-autofocus, [inert]') &&
+    field.checkVisibility({visibilityProperty: true})
   );
 }
 
