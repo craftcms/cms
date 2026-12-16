@@ -845,6 +845,7 @@ class Asset extends Element
     }
 
     /**
+     * @return Query<array-key, array<string, mixed>>
      * @throws QueryAbortedException
      */
     private static function _createFolderQueryForIndex(AssetQuery $assetQuery, ?VolumeFolder $queryFolder = null): Query

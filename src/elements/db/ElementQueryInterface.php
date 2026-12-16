@@ -21,7 +21,7 @@ use yii\db\QueryInterface;
  * ElementQueryInterface defines the common interface to be implemented by element query classes.
  * The default implementation of this interface is provided by [[ElementQuery]].
  *
- * @mixin Query
+ * @mixin Query<array-key, ElementInterface>
  * @mixin ElementQuery
  * @phpstan-require-extends ElementQuery
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>

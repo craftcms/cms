@@ -123,13 +123,13 @@ class ElementQuery extends Query implements ElementQueryInterface
     public static ?self $activeQuery = null;
 
     /**
-     * @var Query|null The query object created by [[prepare()]]
+     * @var Query<array-key, array<string, mixed>>|null The query object created by [[prepare()]]
      * @see prepare()
      */
     public ?Query $query = null;
 
     /**
-     * @var Query|null The subselect’s query object created by [[prepare()]]
+     * @var Query<array-key, array<string, mixed>>|null The subselect’s query object created by [[prepare()]]
      * @see prepare()
      */
     public ?Query $subQuery = null;
@@ -1471,6 +1471,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     }
 
     /**
+     * @return Query<array-key, array<string, mixed>>
      * @throws QueryAbortedException if it can be determined that there won’t be any results
      */
     public function prepare($builder): Query
@@ -2092,13 +2093,14 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * Prepares the element query and returns its subquery (which determines what elements will be returned).
      *
+     * @return Query<array-key, array<string, mixed>>
      * @since 4.0.3
      */
     public function prepareSubquery(?QueryBuilder $builder = null): Query
     {
         $builder ??= Craft::$app->getDb()->getQueryBuilder();
 
-        /** @var Query */
+        /** @var Query<array-key, array<string, mixed>> */
         return $this->prepare($builder)->from['subquery'];
     }
 

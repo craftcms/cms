@@ -1643,6 +1643,8 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving fields.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createFieldQuery(): Query
     {
@@ -1681,6 +1683,8 @@ class Fields extends Component
 
     /**
      * Returns a Query object prepped for retrieving layouts.
+     *
+     * @return Query<array-key, array<string, mixed>>
      */
     private function _createLayoutQuery(bool $withTrashed = false): Query
     {

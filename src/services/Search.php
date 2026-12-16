@@ -463,6 +463,7 @@ class Search extends Component
      *
      * @param string|array|SearchQuery $searchQuery The search term to filter the resulting elements by.
      * @param ElementQuery $elementQuery The element query being executed
+     * @return Query<array-key, array<string, mixed>>|false
      * @since 4.6.0
      */
     public function createDbQuery(string|array|SearchQuery $searchQuery, ElementQuery $elementQuery): Query|false

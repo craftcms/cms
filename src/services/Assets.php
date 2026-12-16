@@ -1089,6 +1089,7 @@ class Assets extends Component
     /**
      * Returns a DbCommand object prepped for retrieving assets.
      *
+     * @return Query<array-key, array<string, mixed>>
      * @since 4.4.0
      */
     public function createFolderQuery(): Query
@@ -1129,6 +1130,8 @@ class Assets extends Component
 
     /**
      * Applies WHERE conditions to a DbCommand query for folders.
+     *
+     * @param Query<array-key, mixed> $query
      */
     private function _applyFolderConditions(Query $query, FolderCriteria $criteria): void
     {
