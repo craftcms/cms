@@ -341,7 +341,7 @@ class ElementsCapabilityTest extends TestCase
 
         // Users have no URLs
         $error = $this->call('elements_preview_url', ['type' => 'users', 'id' => User::find()->admin()->one()->id], error: true)['error'];
-        self::assertStringContainsString('no URL to preview', $error);
+        self::assertStringContainsString('no URL to preview', (string) $error);
 
         // Users who can't view the entry can't get a URL for it
         $user = new User(['username' => 'mcp-previewer', 'email' => 'mcp-previewer@example.com', 'active' => true]);
@@ -351,7 +351,7 @@ class ElementsCapabilityTest extends TestCase
         try {
             Craft::$app->getUser()->setIdentity(User::find()->id($user->id)->status(null)->one());
             $error = $this->call('elements_preview_url', ['type' => 'entries', 'id' => $entry->id], error: true)['error'];
-            self::assertStringContainsString('not found', $error);
+            self::assertStringContainsString('not found', (string) $error);
         } finally {
             Craft::$app->getUser()->setIdentity(User::find()->admin()->one());
             Craft::$app->getElements()->deleteElement($user, true);
