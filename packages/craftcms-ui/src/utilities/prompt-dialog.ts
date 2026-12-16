@@ -5,7 +5,10 @@ import {t} from './translate.js';
 import {uniqueId} from './unique-id.js';
 
 export interface PromptDialogConfig {
-  /** The dialog's title and accessible name, such as “Rename tab”. */
+  /**
+   * The dialog's title and accessible name. Name the action and what it
+   * applies to, such as “Rename tab”, never a bare verb such as “Rename”.
+   */
   label: string;
   /** The text field's label, such as “Name”. */
   inputLabel: string;
@@ -26,11 +29,11 @@ export interface PromptDialogConfig {
 /**
  * Asks for a line of text in a modal `craft-dialog`, in place of the
  * browser's `prompt()`. Resolves with the trimmed text, or `null` if the
- * dialog is canceled, dismissed, or submitted blank. The title takes focus
- * on open, or the field with `autofocus`, and Enter in the field submits it.
- * The dialog removes itself once it has closed.
- * `craft-dialog`, `craft-input` and `craft-button` must be registered, as they
- * are in the control panel.
+ * dialog is canceled or dismissed. Submitting it blank keeps it open, with
+ * an error on the field. The title takes focus on open, or the field with
+ * `autofocus`, and Enter in the field submits it. The dialog removes itself
+ * once it has closed. `craft-dialog`, `craft-input` and `craft-button` must
+ * be registered, as they are in the control panel.
  */
 export function promptInDialog({
   label,
@@ -81,10 +84,57 @@ export function promptInDialog({
 
     let result: string | null = null;
 
+    // The error goes in the field's feedback, which describes the input, so
+    // it's read along with the field once focus returns there.
+    const error = document.createElement('ul');
+    error.slot = 'feedback';
+    error.className = 'error-list';
+    // Focus moving to the field reads its error; when focus is already there
+    // (Enter pressed in it), this announces it instead.
+    const status = document.createElement('span');
+    // Hidden inline, since this sits outside any component's styles, and
+    // plugins' pages may not load the control panel's.
+    status.style.cssText =
+      'position:absolute;width:1px;height:1px;margin:-1px;padding:0;' +
+      'overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
+    status.setAttribute('role', 'status');
+    form.append(status);
+    const clearError = () => {
+      input.invalid = false;
+      error.remove();
+      status.textContent = '';
+    };
+
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      result = String(input.value ?? '').trim() || null;
+      const text = String(input.value ?? '').trim();
+      if (text === '') {
+        const message = document.createElement('li');
+        message.textContent = t('{attribute} cannot be blank.', {
+          attribute: inputLabel,
+        });
+        error.replaceChildren(message);
+        input.append(error);
+        input.invalid = true;
+        status.textContent = '';
+        if (input.matches(':focus-within')) {
+          // A frame later, so a repeat of the same message is announced again.
+          requestAnimationFrame(() => {
+            status.textContent = message.textContent;
+          });
+        } else {
+          input.focus();
+        }
+        return;
+      }
+      result = text;
       dialog.open = false;
+    });
+
+    input.addEventListener('input', () => {
+      if (input.invalid && String(input.value ?? '').trim() !== '') {
+        clearError();
+      }
     });
 
     dialog.addEventListener('craft-after-show', (event) => {

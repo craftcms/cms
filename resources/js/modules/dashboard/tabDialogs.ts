@@ -4,7 +4,7 @@ import {promptInDialog} from '@/common/utils/prompt-dialog';
 
 /**
  * Asks for a dashboard tab's name, resolving with the trimmed name, or `null`
- * if it's canceled or left blank. Pass a tab's current name to rename it.
+ * if it's canceled. Pass a tab's current name to rename it.
  */
 export function askTabName(name = ''): Promise<string | null> {
   return promptInDialog({
