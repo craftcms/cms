@@ -71,7 +71,7 @@ class ElementCollectionTest extends TestCase
 
     public function testMerge(): void
     {
-        /** @var ElementCollection<Entry|User> $collection */
+        /** @var ElementCollection<int,Entry|User> $collection */
         $collection = Entry::find()->collect();
         self::assertInstanceOf(ElementCollection::class, $collection);
         $first = $collection->first();

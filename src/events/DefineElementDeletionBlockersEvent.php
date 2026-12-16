@@ -7,6 +7,7 @@
 
 namespace craft\events;
 
+use craft\base\ElementInterface;
 use craft\base\Event;
 use craft\elements\deletionblockers\DeletionBlockerInterface;
 use craft\elements\ElementCollection;
@@ -20,7 +21,7 @@ use craft\elements\ElementCollection;
 class DefineElementDeletionBlockersEvent extends Event
 {
     /**
-     * @var ElementCollection The elements to be deleted.
+     * @var ElementCollection<int,ElementInterface> The elements to be deleted.
      */
     public ElementCollection $elements;
 

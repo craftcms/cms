@@ -792,7 +792,7 @@ class User extends Element implements IdentityInterface
     public ?User $inheritorOnDelete = null;
 
     /**
-     * @var ElementCollection<Address> Addresses
+     * @var ElementCollection<int,Address> Addresses
      * @see getAddresses()
      */
     private ElementCollection $_addresses;
@@ -1231,7 +1231,7 @@ class User extends Element implements IdentityInterface
     /**
      * Gets the user’s addresses.
      *
-     * @return ElementCollection<Address>
+     * @return ElementCollection<int,Address>
      * @since 4.0.0
      */
     #[AllowedInSandbox]
@@ -1239,7 +1239,7 @@ class User extends Element implements IdentityInterface
     {
         if (!isset($this->_addresses)) {
             if (!$this->id) {
-                /** @var ElementCollection<Address> */
+                /** @var ElementCollection<int,Address> */
                 return ElementCollection::make();
             }
 

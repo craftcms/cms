@@ -643,7 +643,7 @@ class Matrix extends Field implements
 
     private function totalEntries(ElementInterface $owner): int
     {
-        /** @var EntryQuery|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection<int,Entry> $value */
         $value = $owner->getFieldValue($this->handle);
 
         if ($value instanceof EntryQuery) {
@@ -808,7 +808,7 @@ class Matrix extends Field implements
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        /** @var EntryQuery|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection<int,Entry> $value */
         $serialized = [];
         $new = 0;
 
@@ -833,7 +833,7 @@ class Matrix extends Field implements
      */
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
-        /** @var EntryQuery|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection<int,Entry> $value */
         $serialized = [];
         $new = 0;
 
@@ -1074,6 +1074,9 @@ JS, [
         };
     }
 
+    /**
+     * @param EntryQuery|ElementCollection<int,Entry>|null $value
+     */
     private function blockInputHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $element, bool $static): string
     {
         if (!$element?->id) {
@@ -1195,6 +1198,9 @@ JS;
         ]);
     }
 
+    /**
+     * @param EntryQuery|ElementCollection<int,Entry>|null $value
+     */
     private function nestedElementManagerHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $owner, bool $static = false): string
     {
         if ($this->hasEventHandlers(self::EVENT_DEFINE_ENTRY_TYPES)) {
@@ -1318,13 +1324,13 @@ JS,
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
-        /** @var EntryQuery|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection<int,Entry> $value */
         return $value->count() === 0;
     }
 
     private function validateEntries(ElementInterface $element): void
     {
-        /** @var EntryQuery|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection<int,Entry> $value */
         $value = $element->getFieldValue($this->handle);
         $new = 0;
 

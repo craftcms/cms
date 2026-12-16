@@ -622,7 +622,7 @@ interface ElementInterface extends
     /**
      * Returns any deletion blockers for the given elements.
      *
-     * @param ElementCollection $elements The elements to be deleted
+     * @param ElementCollection<int,ElementInterface> $elements The elements to be deleted
      * @param bool $hardDelete Whether the elements will be hard-deleted
      * @return DeletionBlockerInterface[]
      * @since 5.10.0
@@ -1069,6 +1069,8 @@ interface ElementInterface extends
 
     /**
      * Returns the same element in other locales.
+     *
+     * @return ElementQueryInterface|ElementCollection<int,ElementInterface>
      */
     #[AllowedInSandbox]
     public function getLocalized(): ElementQueryInterface|ElementCollection;
@@ -1116,24 +1118,32 @@ interface ElementInterface extends
 
     /**
      * Returns the element’s ancestors.
+     *
+     * @return ElementQueryInterface|ElementCollection<int,ElementInterface>
      */
     #[AllowedInSandbox]
     public function getAncestors(?int $dist = null): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s descendants.
+     *
+     * @return ElementQueryInterface|ElementCollection<int,ElementInterface>
      */
     #[AllowedInSandbox]
     public function getDescendants(?int $dist = null): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns the element’s children.
+     *
+     * @return ElementQueryInterface|ElementCollection<int,ElementInterface>
      */
     #[AllowedInSandbox]
     public function getChildren(): ElementQueryInterface|ElementCollection;
 
     /**
      * Returns all of the element’s siblings.
+     *
+     * @return ElementQueryInterface|ElementCollection<int,ElementInterface>
      */
     #[AllowedInSandbox]
     public function getSiblings(): ElementQueryInterface|ElementCollection;
@@ -1574,7 +1584,7 @@ interface ElementInterface extends
      * Returns the eager-loaded elements for a given handle.
      *
      * @param string $handle The handle of the eager-loaded elements
-     * @return ElementCollection|null The eager-loaded elements, or null if they hadn't been eager-loaded
+     * @return ElementCollection<int,ElementInterface>|null The eager-loaded elements, or null if they hadn't been eager-loaded
      */
     #[AllowedInSandbox]
     public function getEagerLoadedElements(string $handle): ?ElementCollection;

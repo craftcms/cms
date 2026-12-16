@@ -7,6 +7,7 @@
 
 namespace craft\elements\deletionblockers;
 
+use craft\base\ElementInterface;
 use craft\elements\ElementCollection;
 use yii\base\BaseObject;
 
@@ -20,6 +21,8 @@ abstract class BaseDeletionBlocker extends BaseObject implements DeletionBlocker
 {
     /**
      * Constructor
+     *
+     * @param ElementCollection<int,ElementInterface> $elements
      */
     public function __construct(
         protected readonly ElementCollection $elements,

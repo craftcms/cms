@@ -6,6 +6,7 @@ use Craft;
 use craft\base\ElementInterface;
 use craft\base\McpOutputFieldInterface;
 use craft\db\Connection;
+use craft\elements\Address;
 use craft\elements\ElementCollection;
 use craft\elements\Entry;
 use craft\elements\User;
@@ -457,6 +458,9 @@ class TestUser extends User
         return $this->testValues[$fieldHandle] ?? null;
     }
 
+    /**
+     * @return ElementCollection<int,Address>
+     */
     public function getAddresses(): ElementCollection
     {
         return ElementCollection::make($this->testAddresses);

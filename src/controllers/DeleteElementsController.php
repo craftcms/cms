@@ -40,7 +40,12 @@ class DeleteElementsController extends Controller
      * @var class-string<ElementInterface>
      */
     protected string $elementType;
+
+    /**
+     * @var ElementCollection<int,ElementInterface>
+     */
     protected ElementCollection $elements;
+
     protected bool $hardDelete;
 
     /**
@@ -66,6 +71,9 @@ class DeleteElementsController extends Controller
         return true;
     }
 
+    /**
+     * @return ElementCollection<int,ElementInterface>
+     */
     private function elements(): ElementCollection
     {
         $elementIds = array_map(fn($id): int => (int)$id, $this->request->getRequiredParam('elementIds'));
@@ -106,6 +114,7 @@ class DeleteElementsController extends Controller
         $elementsService = Craft::$app->getElements();
 
         foreach ($query->all() as $element) {
+            /** @var ElementInterface $element */
             if (
                 isset($elementIds[$element->id]) ||
                 !$elementsService->canView($element, $user) ||
@@ -119,6 +128,7 @@ class DeleteElementsController extends Controller
 
             if ($withDescendants) {
                 foreach ($element->getDescendants()->all() as $descendant) {
+                    /** @var ElementInterface $descendant */
                     if (
                         isset($elementIds[$descendant->id]) ||
                         !$elementsService->canView($descendant, $user) ||

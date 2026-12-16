@@ -1898,6 +1898,9 @@ class ElementQuery extends Query implements ElementQueryInterface
         return $this->eagerLoad() ?? ElementCollection::make($this->all($db));
     }
 
+    /**
+     * @return ElementCollection<TKey,TElement>|int|null
+     */
     private function eagerLoad(bool $count = false, array $criteria = []): ElementCollection|int|null
     {
         if (
@@ -1950,6 +1953,7 @@ class ElementQuery extends Query implements ElementQueryInterface
             return $this->eagerLoadSourceElement->getEagerLoadedElementCount($alias);
         }
 
+        /** @var ElementCollection<TKey,TElement>|null */
         return $this->eagerLoadSourceElement->getEagerLoadedElements($alias);
     }
 

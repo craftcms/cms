@@ -356,7 +356,7 @@ class Addresses extends Field implements
 
     private function totalAddresses(ElementInterface $owner): int
     {
-        /** @var AddressQuery|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection<int,Address> $value */
         $value = $owner->getFieldValue($this->handle);
 
         if ($value instanceof AddressQuery) {
@@ -602,7 +602,7 @@ class Addresses extends Field implements
      */
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        /** @var AddressQuery|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection<int,Address> $value */
         $serialized = [];
         $new = 0;
 
@@ -799,13 +799,13 @@ JS, [
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
-        /** @var AddressQuery|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection<int,Address> $value */
         return $value->count() === 0;
     }
 
     private function validateAddresses(ElementInterface $element): void
     {
-        /** @var AddressQuery|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection<int,Address> $value */
         $value = $element->getFieldValue($this->handle);
 
         if ($value instanceof AddressQuery) {

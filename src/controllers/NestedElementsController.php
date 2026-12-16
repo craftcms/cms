@@ -28,6 +28,10 @@ class NestedElementsController extends Controller
 {
     private ElementInterface $owner;
     private string $attribute;
+
+    /**
+     * @var ElementQueryInterface|ElementCollection<int,ElementInterface>
+     */
     private ElementQueryInterface|ElementCollection $nestedElements;
 
     /**

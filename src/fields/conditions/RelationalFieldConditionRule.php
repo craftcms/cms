@@ -209,7 +209,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
             $value = (clone $value)->site('*')->unique()->status(null);
         }
 
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         if ($this->operator === self::OPERATOR_RELATED_TO) {
             $elementIds = $value->collect()->map(fn(ElementInterface $element): ?int => $element->id)->all();
             return $this->matchValue($elementIds);

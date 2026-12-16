@@ -180,6 +180,9 @@ class NestedElementManager extends Component
         return call_user_func($this->queryFactory, $owner);
     }
 
+    /**
+     * @return ElementQueryInterface|ElementCollection<int,ElementInterface>
+     */
     private function getValue(ElementInterface $owner, bool $fetchAll = false): ElementQueryInterface|ElementCollection
     {
         if (isset($this->valueGetter)) {
@@ -212,6 +215,9 @@ class NestedElementManager extends Component
         return $query;
     }
 
+    /**
+     * @param ElementQueryInterface|ElementCollection<int,ElementInterface> $value
+     */
     private function setValue(ElementInterface $owner, ElementQueryInterface|ElementCollection $value): void
     {
         if ($this->valueSetter === false) {
@@ -1080,7 +1086,7 @@ JS, [
         }
 
         // Ignore any elements that don't have an ID yet
-        /** @var ElementCollection<NestedElementInterface> $elements */
+        /** @var ElementCollection<int,NestedElementInterface> $elements */
         $elements = $elements
             ->filter(fn(ElementInterface $element): bool => isset($element->id))
             ->values()

@@ -719,7 +719,7 @@ JS, [
     public function validateRelationCount(ElementInterface $element): void
     {
         if ($this->allowLimit && ($this->minRelations || $this->maxRelations)) {
-            /** @var ElementQueryInterface|ElementCollection $value */
+            /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
             $value = $element->getFieldValue($this->handle);
 
             if ($value instanceof ElementQueryInterface) {
@@ -753,7 +753,7 @@ JS, [
             return;
         }
 
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         $value = $element->getFieldValue($this->handle);
 
         if ($value instanceof ElementQueryInterface) {
@@ -817,7 +817,7 @@ JS, [
      */
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         if ($value instanceof ElementQueryInterface) {
             return !$this->_all($value, $element)->exists();
         }
@@ -980,7 +980,7 @@ JS, [
             return array_map(fn(ElementInterface $element): ?int => $element->id, $value);
         }
 
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         if ($value instanceof ElementCollection) {
             return $value->ids()->all();
         }
@@ -1062,7 +1062,7 @@ JS, [
     }
 
     /**
-     * @param ElementQueryInterface|ElementCollection $value
+     * @param ElementQueryInterface|ElementCollection<int,ElementInterface> $value
      * @param array<int|null>|null $initialValue
      * @return ElementInterface[]
      */
@@ -1099,7 +1099,7 @@ JS, [
      */
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
-        /** @var ElementQuery|ElementCollection $value */
+        /** @var ElementQuery|ElementCollection<int,ElementInterface> $value */
         $titles = [];
 
         if ($value instanceof ElementCollection) {
@@ -1120,7 +1120,7 @@ JS, [
      */
     public function getPreviewHtml(mixed $value, ElementInterface $element): string
     {
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         if ($value instanceof ElementQueryInterface) {
             $value = $this->_all($value, $element)->collect();
         } else {
@@ -1149,6 +1149,7 @@ JS, [
     /**
      * Returns the HTML that should be shown for this field in table and card views.
      *
+     * @param ElementCollection<int,covariant ElementInterface> $elements
      * @since 5.0.0
      */
     protected function previewHtml(ElementCollection $elements): string
@@ -1161,7 +1162,7 @@ JS, [
      */
     public function getThumbHtml(mixed $value, ElementInterface $element, int $size): ?string
     {
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         if ($value instanceof ElementQueryInterface) {
             $handle = sprintf('%s-%s-%s', preg_replace('/:+/', '-', __METHOD__), $this->id, $size);
             $value = (clone $value)->eagerly($handle);
@@ -1315,7 +1316,7 @@ JS, [
      */
     public function getRelationTargetIds(ElementInterface $element): array
     {
-        /** @var ElementQueryInterface|ElementCollection $value */
+        /** @var ElementQueryInterface|ElementCollection<int,ElementInterface> $value */
         $value = $element->getFieldValue($this->handle);
 
         // $value will be an element query and its $id will be set if we're saving new relations

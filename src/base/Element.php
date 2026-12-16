@@ -2524,7 +2524,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     private array $_invalidNestedElementIds = [];
 
     /**
-     * @var array<string,ElementCollection>
+     * @var array<string,ElementCollection<int,ElementInterface>>
      * @see getEagerLoadedElements()
      * @see setEagerLoadedElements()
      */
