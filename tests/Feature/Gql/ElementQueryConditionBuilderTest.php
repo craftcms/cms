@@ -184,6 +184,8 @@ function eagerLoadPlansForMatrixQuery(
     // Until an entry type loads its field layout, the layout has no provider, so handles are resolved through the entry
     // types' field layouts, as the eager-loader resolves them
     Fields::shouldReceive('getAllLayouts')->andReturn(collect());
+    // Other element types' field layouts, such as addresses'
+    Fields::shouldReceive('getLayoutsByType')->andReturn(collect());
 
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
@@ -593,6 +595,30 @@ it('resolves fields queried on a union of entry types as entry fields', function
         'interfaces' => [new InterfaceType(['name' => 'EntryInterface', 'fields' => []])],
     ]),
 ]);
+
+it('doesn’t count Link fields', function (string $query, array $expectedPlans) {
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'link' => ['website' => new Link(['id' => 104, 'handle' => 'website', 'context' => 'global'])],
+    ]);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'layout handle' => ['{ entry { _count(field: "website") } }', []],
+    'handle with a provider prefix' => ['{ entry { _count(field: "link:website") } }', []],
+    'entry type fragment' => ['{ entry { ... on link_Entry { _count(field: "website") } } }', []],
+]);
+
+it('doesn’t apply a custom field’s schema conditions to counts of the built-in relation with its handle', function () {
+    $plans = eagerLoadPlansForMatrixQuery(
+        '{ entry { _count(field: "author") } }',
+        [],
+        fields: [draftsNamedEntriesField(101, 'author')],
+    );
+
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'author', 'alias' => 'author', 'criteria' => [], 'nested' => [], 'count' => true],
+    ]);
+});
 
 it('limits counts of unselected fields to what the schema allows', function () {
     $plans = eagerLoadPlansForMatrixQuery(

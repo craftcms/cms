@@ -329,7 +329,7 @@ class ElementQueryConditionBuilder extends Component
      * The handle can have a field layout provider’s handle as a prefix, such as `news:relatedEntries`.
      *
      * @param  string|null  $elementType  The type of the elements the handle is on, if it's known
-     * @return (FieldInterface&EagerLoadingFieldInterface)|false|null The field, `null` if no field layout has an eager-loadable field with the handle, or `false` if different fields have it
+     * @return (FieldInterface&EagerLoadingFieldInterface)|false|null The field, `null` if no field layout has an eager-loadable field with the handle, or `false` if different fields have it or it's a Link field
      */
     private function _resolveFieldByLayoutHandle(string $handle, ?string $elementType): FieldInterface|false|null
     {
@@ -354,6 +354,11 @@ class ElementQueryConditionBuilder extends Component
             $layoutField = $fieldLayout->getFieldByHandle($fieldHandle);
             if (! $layoutField instanceof EagerLoadingFieldInterface) {
                 continue;
+            }
+
+            // Link fields aren't eager-loaded from here, and have no schema conditions to apply
+            if ($layoutField instanceof Link) {
+                return false;
             }
 
             if ($field !== null && $field->id !== $layoutField->id) {
@@ -830,7 +835,13 @@ class ElementQueryConditionBuilder extends Component
             $layoutField = null;
             if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
                 $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($countedHandle);
-                if ($layoutField instanceof EagerLoadingFieldInterface && ! $layoutField instanceof Link) {
+
+                // Link fields aren't eager-loaded from here, and have no schema conditions to apply
+                if ($layoutField instanceof Link) {
+                    continue;
+                }
+
+                if ($layoutField instanceof EagerLoadingFieldInterface) {
                     $craftContentField = $layoutField;
                 } elseif ($layoutField !== null) {
                     $craftContentField = null;
@@ -846,6 +857,9 @@ class ElementQueryConditionBuilder extends Component
                     continue;
                 }
                 $craftContentField = $resolvedField ?? $craftContentField;
+            } elseif (! $layoutField instanceof EagerLoadingFieldInterface) {
+                // The eager-loader counts the built-in relation, not a custom field that merely has its handle
+                $craftContentField = null;
             }
 
             if (! $layoutField instanceof EagerLoadingFieldInterface && ! $this->_isSpecialNodeInSchema($countedHandle, $elementType)) {
