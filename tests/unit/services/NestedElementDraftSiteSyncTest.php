@@ -222,7 +222,7 @@ class NestedElementDraftSiteSyncTest extends TestCase
             ->drafts(null)
             ->status(null)
             ->one();
-        self::assertNull($draftBlockForNewSite, 'Expected the draft\'s ContentBlock to NOT have a row for the new site yet (that\'s the drift being reproduced).');
+        self::assertNull($draftBlockForNewSite, "Expected the draft's ContentBlock to NOT have a row for the new site yet (that's the drift being reproduced).");
 
         // 5. Apply the draft — this is where GH-19277 throws an IntegrityException on `elements_sites`.
         try {

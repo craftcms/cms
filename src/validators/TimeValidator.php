@@ -93,7 +93,8 @@ class TimeValidator extends Validator
 
         // If min > max (e.g. 10pm - 2am),
 
-        $min = $max = null;
+        $min = null;
+        $max = null;
 
         if (isset($this->min)) {
             $min = DateTimeHelper::toDateTime(['time' => $this->min], true);

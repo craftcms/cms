@@ -973,7 +973,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
     protected function statusCondition(string $status): mixed
     {
         if (
-            in_array($status, [Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED]) &&
+            in_array($status, [Entry::STATUS_LIVE, Entry::STATUS_PENDING, Entry::STATUS_EXPIRED], true) &&
             Craft::$app->getConfig()->getGeneral()->staticStatuses
         ) {
             return [
