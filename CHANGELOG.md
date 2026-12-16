@@ -7,7 +7,11 @@
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
+- `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
+- The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`.
+- Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
+- Added `craft\elements\User::canChangeUsername()`.
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
 - Fixed a bug where querying a relation field that was used more than once in a field layout by related elements could return elements related through another instance of the field. ([#21681](https://github.com/craftcms/cms/pull/21681))
 - Fixed a bug where search results weren’t always ordered by score on PostgreSQL. ([#21664](https://github.com/craftcms/cms/pull/21664))
@@ -20,9 +24,8 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-p9qw-xp48-w85f)
-- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-f22g-p42p-75vc)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc)
 - Passkeys can no longer be added while impersonating another user. (GHSA-f22g-p42p-75vc)
 
 ## 5.12.6 - 2026-12-10
