@@ -14,13 +14,11 @@ import {pixels} from '../../../../packages/craftcms-ui/test/pixels';
 import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {composedContains} from '@craftcms/ui/utilities/focus-out';
 import {expectOwnTarget} from '@/test/expect-own-target';
-import DashboardSettings, {
-  type DashboardSettingsTab,
-} from './DashboardSettings.vue';
+import DashboardSettings from './DashboardSettings.vue';
 import {confirmTabRemoval} from './tabDialogs';
 import DetailsPanelContent from '@/common/components/DetailsPanelContent.vue';
 import type {DetailsPanel} from '@/common/components/detailsPanels';
-import type {DashboardWidget} from './types';
+import type {DashboardSettingsTab, DashboardWidget} from './types';
 
 const state = vi.hoisted(() => ({loadSettingsUi: vi.fn()}));
 vi.mock('./settingsUi', () => ({loadSettingsUi: state.loadSettingsUi}));

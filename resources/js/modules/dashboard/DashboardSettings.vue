@@ -27,16 +27,14 @@
   } from '@/common/composables/useHeadingLevel';
   import {isRtl} from '@/common/craft/direction';
   import {shortFormFocusesField} from '@/common/utils/dialog-focus';
-  import type {DashboardWidget, WidgetPreview} from './types';
+  import type {
+    DashboardSettingsTab,
+    DashboardWidget,
+    WidgetPreview,
+  } from './types';
   import WidgetManager from './WidgetManager.vue';
   import WidgetSettings from './WidgetSettings.vue';
   import {widgetName} from './widgetName';
-
-  export type DashboardSettingsTab = {
-    key: string;
-    name: string;
-    widgets: DashboardWidget[];
-  };
 
   const props = withDefaults(
     defineProps<{
