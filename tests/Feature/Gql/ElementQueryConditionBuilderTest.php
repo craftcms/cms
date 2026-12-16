@@ -166,6 +166,7 @@ function eagerLoadPlansForMatrixQuery(
 
         $entryType = new EntryType(['handle' => $handle]);
         $entryType->setFieldLayout($fieldLayout);
+        $fieldLayout->provider = $entryType;
         $entryTypes[$handle] = $entryType;
     }
 
@@ -176,6 +177,7 @@ function eagerLoadPlansForMatrixQuery(
     EntryTypes::partialMock()->shouldReceive('getAllEntryTypes')->andReturn(collect(array_values($entryTypes)));
 
     Fields::shouldReceive('getAllFields')->once()->with(false)->andReturn(collect([...$fields, $blocks]));
+    Fields::shouldReceive('getAllLayouts')->andReturn(collect(array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), array_values($entryTypes))));
 
     $document = Parser::parse($query);
     $operation = $document->definitions[0];
@@ -364,6 +366,61 @@ it('doesn’t eager-load or count special nodes the schema doesn’t define', fu
         ['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'nested' => [], 'count' => true],
     ]);
 });
+
+it('doesn’t let a custom field named like a special node bypass the schema', function (string $query, array $expectedPlans) {
+    $draftsField = draftsNamedEntriesField(101, 'drafts');
+
+    // The schema can't query drafts
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'custom' => ['drafts' => $draftsField],
+        'plain' => [],
+    ], fields: [$draftsField], scope: ['usergroups.everyone:read']);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'drafts attribute' => [
+        '{ entry { _count(field: "drafts") drafts(title: "x*") { id } } }',
+        [],
+    ],
+    'drafts attribute in a Matrix fragment' => [
+        '{ entry { blocks { ... on plain_Entry { _count(field: "drafts") drafts(title: "x*") { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => []]],
+    ],
+    'custom field in a Matrix fragment' => [
+        '{ entry { blocks { ... on custom_Entry { _count(field: "drafts") drafts(id: 1) { id } } } } }',
+        [['handle' => 'blocks', 'alias' => 'blocks', 'criteria' => [], 'nested' => [
+            ['handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ]]],
+    ],
+]);
+
+it('limits counts of handles resolved through field layouts to what the schema allows', function (string $query, array $expectedPlans) {
+    $relatedField = draftsNamedEntriesField(102, 'related');
+    $scopedField = draftsNamedEntriesField(105, 'scopedItems');
+    $renamedField = clone $relatedField;
+    $renamedField->handle = 'relatedItems';
+
+    $plans = eagerLoadPlansForMatrixQuery($query, [
+        'rename' => ['relatedItems' => $renamedField],
+        // `relatedItems` is another field's handle in the `rename` layout
+        'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
+    ], fields: [$relatedField]);
+
+    expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
+})->with([
+    'layout handle that no field has globally' => [
+        '{ entry { _count(field: "scopedItems") } }',
+        [['handle' => 'scopedItems', 'alias' => 'scopedItems', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true]],
+    ],
+    'handle with a provider prefix' => [
+        '{ entry { _count(field: "scoped:relatedItems") } }',
+        [['handle' => 'scoped:relatedItems', 'alias' => 'scoped:relatedItems', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true]],
+    ],
+    'layout handle that different fields have' => [
+        '{ entry { _count(field: "relatedItems") } }',
+        [],
+    ],
+]);
 
 it('limits counts of unselected fields to what the schema allows', function () {
     $plans = eagerLoadPlansForMatrixQuery(
