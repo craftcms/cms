@@ -48,6 +48,7 @@
 - Added the `serverInstructions` MCP config setting, for short instructions the authenticated and stdio MCP servers send every client when it connects. ([#21175](https://github.com/craftcms/cms/discussions/21175), [#21270](https://github.com/craftcms/cms/pull/21270))
 - Added the `element_sources_get` and `element_sources_save` MCP tools, for reading and saving element index sidebars. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - Added the `assets_view` and `assets_download_url` MCP tools, for viewing image assets and downloading assets’ original files. ([#21174](https://github.com/craftcms/cms/discussions/21174), [#21252](https://github.com/craftcms/cms/pull/21252))
+- Added the `elements_preview_url` MCP tool, which returns tokenized preview URLs for elements and drafts, like the Share button in element editors. ([#21786](https://github.com/craftcms/cms/pull/21786))
 - Added the `condition_schema` MCP tool, which lists the rules a condition accepts for custom sources, field layout visibility, and relation field selection. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - MCP tools now reject condition rules that Craft would otherwise drop when saving field layouts and relation fields. ([#21112](https://github.com/craftcms/cms/pull/21112))
 - MCP tools now return field settings as plain objects, and accept field layouts in the shape `configuration_get` returns them. ([#21112](https://github.com/craftcms/cms/pull/21112))
