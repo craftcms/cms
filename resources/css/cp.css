@@ -871,3 +871,88 @@ craft-card:has(> [data-cover]):has(
     border-inline-start-color: Highlight;
   }
 }
+
+/* A UI Group's label, over its section. */
+.group-label {
+  margin-block-end: var(--c-spacing-md);
+  font-size: var(--c-text-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* A UI node's layout (see `Nodes\Concerns\HasLayout`): a column or a row,
+   spaced by the node. Unset, the gap matches the one between fields. Every
+   layout sets its own, so a nested one never takes its parent's. */
+.ui-layout {
+  --ui-layout-gap: var(--c-field-group-gap, var(--c-spacing-lg));
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-layout-gap);
+}
+
+.ui-layout > craft-field-group {
+  row-gap: var(--ui-layout-gap);
+}
+
+.ui-layout--horizontal {
+  flex-direction: row;
+}
+
+.ui-layout--wrap {
+  flex-wrap: wrap;
+}
+
+.ui-layout--align-start {
+  align-items: flex-start;
+}
+
+.ui-layout--align-center {
+  align-items: center;
+}
+
+.ui-layout--align-end {
+  align-items: flex-end;
+}
+
+.ui-layout--align-baseline {
+  align-items: baseline;
+}
+
+.ui-layout--align-stretch {
+  align-items: stretch;
+}
+
+.ui-layout--horizontal > * {
+  min-width: 0;
+}
+
+/* In a row, a child's width is its share of the row, less its share of the
+   gaps, so children whose widths add up to 100% fill it exactly. */
+.ui-layout--horizontal
+  > :is(.width-25, .width-33, .width-50, .width-66, .width-75, .width-100) {
+  flex: 0 0
+    calc(var(--ui-share) * 100% - (1 - var(--ui-share)) * var(--ui-layout-gap));
+}
+
+.ui-layout--horizontal > .width-25 {
+  --ui-share: 0.25;
+}
+
+.ui-layout--horizontal > .width-33 {
+  --ui-share: calc(1 / 3);
+}
+
+.ui-layout--horizontal > .width-50 {
+  --ui-share: 0.5;
+}
+
+.ui-layout--horizontal > .width-66 {
+  --ui-share: calc(2 / 3);
+}
+
+.ui-layout--horizontal > .width-75 {
+  --ui-share: 0.75;
+}
+
+.ui-layout--horizontal > .width-100 {
+  --ui-share: 1;
+}

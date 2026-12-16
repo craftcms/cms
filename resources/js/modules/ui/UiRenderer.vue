@@ -13,6 +13,7 @@
   } from 'vue';
   import {useEventListener} from '@vueuse/core';
   import UiNodeList from './UiNodeList.vue';
+  import {layoutClasses, layoutStyle} from './layout';
   import {canonical, pathsMatch, valueAt, visitControls} from './runtime';
   import {useUiValueGroup} from './uiValueGroup';
   import type {SidebarTabOutlets} from './sidebarTabs';
@@ -25,6 +26,7 @@
     UiChange,
     UiChangeKind,
     UiControlPayload,
+    UiNodeListLayout,
     UiNodePayload,
     UiPayload,
     UiValue,
@@ -79,6 +81,8 @@
     tabsOutlet?: HTMLElement | null;
     /** Where each field renders, by layout UID, rather than in its place in the form. */
     fieldOutlets?: UiFieldOutlets;
+    /** How the top-level nodes are laid out. See {@link UiNodeListLayout}. */
+    layout?: UiNodeListLayout;
   }>();
   const emit = defineEmits<{
     (
@@ -91,6 +95,8 @@
   }>();
   const slots = useSlots();
   const payload = shallowRef(props.payload);
+  /** A stacked list lays its nodes out in a column, `lg` apart unless the Ui says otherwise. */
+  const stacked = computed(() => (props.layout ?? 'stack') === 'stack');
   const nodes = computed<UiNodePayload[]>((previous) =>
     props.disabled || props.readOnly
       ? // Copied for each payload, so only sharing keeps what didn't change.
@@ -691,6 +697,9 @@
       :refreshable="payload.refreshable"
       :sidebar-tab-outlets="sidebarTabOutlets"
       :tabs-outlet="tabsOutlet"
+      :layout="layout"
+      :class="stacked ? layoutClasses({direction: 'vertical'}) : undefined"
+      :style="stacked ? layoutStyle({gap: payload.gap}) : undefined"
       @change="onControlChange"
     />
   </template>

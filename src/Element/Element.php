@@ -304,6 +304,20 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
     }
 
     /**
+     * Forgets the canonical element and the outdated attributes and fields loaded for this derivative,
+     * so they’re read again.
+     *
+     * @internal
+     */
+    public function forgetCanonicalState(): void
+    {
+        $this->_canonical = null;
+        $this->_canonicalAnySite = null;
+        $this->_outdatedAttributes = null;
+        $this->_outdatedFields = null;
+    }
+
+    /**
      * Returns the string representation of the element.
      */
     public function __toString(): string

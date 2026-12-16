@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
-  import {type JobInfo, JobStatus} from '@/modules/queue/types';
+  import type {JobInfo} from '@/modules/queue/types';
   import {useForm} from '@inertiajs/vue3';
   import {useMessages} from '@/modules/messages/useMessages';
   import {retry} from '@actions/QueueController';
@@ -32,16 +32,8 @@
     }
 
     form.submit(retry({id: props.job.uid}), {
-      only: ['contentHtml'],
       preserveScroll: true,
-      onSuccess: () => {
-        if (props.job.status.value === JobStatus.Reserved) {
-          messages.success(t('Job restarted.'));
-        } else {
-          messages.success(t('Job retried.'));
-        }
-        emit('done');
-      },
+      onSuccess: () => emit('done'),
       onError: () => {
         messages.error(t('Failed to retry job.'));
       },

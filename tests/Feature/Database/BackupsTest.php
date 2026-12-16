@@ -152,6 +152,8 @@ it('returns a generated backup path and writes the backup file', function () {
 });
 
 it('increments generated backup path names when a collision exists', function () {
+    $this->freezeTime();
+
     $backups = app(Backups::class);
 
     $firstPath = $backups->getBackupFilePath();
@@ -163,6 +165,21 @@ it('increments generated backup path names when a collision exists', function ()
     expect($nextPath)->toEndWith('--1.sql');
 
     @unlink($firstPath);
+});
+
+it('increments generated backup path names when a zipped backup has the name', function () {
+    $this->freezeTime();
+
+    $backups = app(Backups::class);
+
+    $firstPath = $backups->getBackupFilePath();
+    file_put_contents($backups->zipPath($firstPath), 'existing');
+
+    $nextPath = $backups->getBackupFilePath();
+
+    expect($nextPath)->toEndWith('--1.sql');
+
+    @unlink($backups->zipPath($firstPath));
 });
 
 it('throws when backups are disabled in config', function () {

@@ -18,48 +18,20 @@ import {useTheme} from '@/common/composables/useTheme';
  * render, so they load when one of those pages first does.
  */
 const pageComponents = {
-  QueueManager: defineAsyncComponent(
+  QueueJobToolbar: defineAsyncComponent(
     () =>
-      import('@/modules/utilities/components/queue-manager/QueueManager.vue')
+      import('@/modules/utilities/components/queue-manager/QueueJobToolbar.vue')
   ),
   QueueManagerToolbar: defineAsyncComponent(
     () =>
       import('@/modules/utilities/components/queue-manager/QueueManagerToolbar.vue')
   ),
-  DeprecationErrors: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/deprecation-errors/DeprecationErrors.vue')
-  ),
   DeprecationErrorsToolbar: defineAsyncComponent(
     () =>
       import('@/modules/utilities/components/deprecation-errors/DeprecationErrorsToolbar.vue')
   ),
-  ClearCaches: defineAsyncComponent(
-    () => import('@/modules/utilities/components/clear-caches/ClearCaches.vue')
-  ),
-  FindReplace: defineAsyncComponent(
-    () => import('@/modules/utilities/components/find-replace/FindReplace.vue')
-  ),
-  DatabaseBackup: defineAsyncComponent(
-    () => import('@/modules/utilities/components/DatabaseBackup.vue')
-  ),
-  Migrations: defineAsyncComponent(
-    () => import('@/modules/utilities/components/Migrations.vue')
-  ),
   Updates: defineAsyncComponent(
     () => import('@/modules/updater/components/Updates.vue')
-  ),
-  ProjectConfig: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/project-config/ProjectConfig.vue')
-  ),
-  AssetIndexes: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/asset-indexes/AssetIndexes.vue')
-  ),
-  SystemMessages: defineAsyncComponent(
-    () =>
-      import('@/modules/utilities/components/system-messages/SystemMessages.vue')
   ),
   AiGuidance: defineAsyncComponent(
     () => import('@/modules/ai/guidance/AiGuidance.vue')

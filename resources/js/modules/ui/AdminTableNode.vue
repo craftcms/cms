@@ -33,7 +33,9 @@
   import {useElementQuickEdit} from '@/modules/elements/composables/useElementQuickEdit';
   import {DeletionBlockersModal} from '@/modules/deletion-blockers-modal/deletion-blockers-modal';
   import UiModal from './UiModal.vue';
+  import TableActionButton from './table/TableActionButton.vue';
   import {useInertiaTable} from './useInertiaTable';
+  import {useSlideout} from '@/common/slideouts/useSlideout';
   import {UiTableFlush, UiTableRefresh} from './runtime';
   import type {UiValues} from './types';
 
@@ -41,6 +43,7 @@
     BulkActionDescriptor,
     BulkActionMenu,
     BulkActionSingle,
+    TableActions,
     TableCellValue,
     TableDate,
     TableHtml,
@@ -109,6 +112,7 @@
   }>();
   const adminTable = ref<AdminTableHandle>();
   const inertia = useInertiaTable(() => props.node);
+  const slideout = useSlideout();
   const deletePending = shallowRef(false);
   const deletable = computed(
     () => props.node.props.deletable ?? !!props.node.props.deleteUrl
@@ -153,6 +157,7 @@
     if (typeof value !== 'object') return String(value);
     if (Array.isArray(value)) return value.map((link) => link.label).join(' ');
     if ('date' in value) return value.date;
+    if ('actions' in value) return '';
     // `html` cells could hold anything (a working custom element, not just markup) — there's no
     // safe, generic way to reduce that to plain text, so a row relying on one for its primary
     // content needs its own explicit `_search` to stay searchable.
@@ -288,8 +293,22 @@
     });
   }
 
+  function renderActions(cell: TableActions) {
+    return h(
+      'div',
+      {class: 'flex flex-nowrap justify-end gap-sm'},
+      cell.actions.map((action) =>
+        h(TableActionButton, {action, onDone: refreshTable})
+      )
+    );
+  }
+
   function renderIcon(icon: TableIcon) {
-    return h('craft-icon', {name: icon.icon, label: icon.label});
+    return h('craft-icon', {
+      name: icon.icon,
+      label: icon.label,
+      'data-color': icon.color,
+    });
   }
 
   function renderHtmlCell(cell: TableHtml) {
@@ -382,6 +401,7 @@
             columnClass: column.thin ? 'thin' : undefined,
             headerSrOnly: column.headerSrOnly,
             wrap: column.wrap,
+            cellTag: column.rowHeader ? 'th' : undefined,
           },
           cell: ({getValue, row}) => {
             const value = getValue();
@@ -393,7 +413,8 @@
                 renderLink(link),
               ]);
             } else if (value !== null && typeof value === 'object') {
-              if (isMenu(value)) rendered = renderMenu(value);
+              if ('actions' in value) rendered = renderActions(value);
+              else if (isMenu(value)) rendered = renderMenu(value);
               else if (isIcon(value)) rendered = renderIcon(value);
               else if (isHtml(value)) rendered = renderHtmlCell(value);
               else if ('date' in value) rendered = h(Date, {value: value.date});
@@ -643,6 +664,13 @@
       return;
     }
 
+    // In a slideout, the table is on the panel's screen, not the page behind.
+    if (slideout) {
+      void slideout.reload({preserveState: true}).catch(() => {});
+
+      return;
+    }
+
     router.reload({only: ['ui']});
   }
 
@@ -675,6 +703,8 @@
     <AdminTable
       ref="adminTable"
       :appearance="appearance"
+      :layout="node.props.layout"
+      :spacing="node.props.spacing ?? undefined"
       :rows="node.props.rows"
       :columns="columns"
       :load-rows="
