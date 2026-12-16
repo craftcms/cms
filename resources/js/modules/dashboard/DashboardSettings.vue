@@ -12,6 +12,7 @@
  * snapped to the grid, so widgets use the sidebar's full width.
  */
 import { t } from "@craftcms/ui";
+import type CraftReorderButton from "@craftcms/ui/components/reorder-button/reorder-button";
 import type { Edge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/types";
 import { useResizeObserver } from "@vueuse/core";
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
@@ -20,6 +21,7 @@ import type { ActionItems } from "@/common/types";
 import DropIndicator from "@/common/components/DropIndicator.vue";
 import { useReorderableItems } from "@/common/composables/useReorderableItems";
 import { isRtl } from "@/common/craft/direction";
+import { prefersFieldFocus } from "@/common/utils/dialog-focus";
 import type { DashboardWidget, WidgetPreview } from "./types";
 import WidgetManager from "./WidgetManager.vue";
 import WidgetSettings from "./WidgetSettings.vue";
@@ -149,6 +151,11 @@ async function edit(id: number) {
   editingId.value = id;
   await nextTick();
   heading.value?.scrollIntoView({ block: "nearest" });
+
+  // The settings focus their first field themselves when that's preferred.
+  if (!prefersFieldFocus()) {
+    heading.value?.focus();
+  }
 }
 
 /**
@@ -193,6 +200,84 @@ function saved(result: DashboardWidget | false) {
   nextTick(() => widgetActionsButton((result || current.widget).id)?.focus());
 }
 
+/**
+ * Where focus goes once a widget or tab taken from the list is gone: chosen
+ * when the action is taken, from the tabs as they were, and focused when the
+ * dashboard calls {@link restoreFocus} after it has made the change.
+ */
+type FocusTarget = { widget: number; tab: string } | { tabName: string };
+let pendingFocus: FocusTarget | null = null;
+
+/** Moves a widget to another tab from its handle's menu. */
+function moveFromMenu(widget: DashboardWidget, to: string, from: string) {
+  pendingFocus = { widget: widget.id, tab: to };
+  emit("move", widget, to, from);
+}
+
+/** Removes a widget, then focuses the next row, the previous, or its tab. */
+function removeWidget(widget: DashboardWidget, tab: string) {
+  const widgets = props.tabs.find(({ key }) => key === tab)?.widgets ?? [];
+  const index = widgets.findIndex(({ id }) => id === widget.id);
+  const neighbor = widgets[index + 1] ?? widgets[index - 1];
+
+  pendingFocus = neighbor ? { widget: neighbor.id, tab } : { tabName: tab };
+  emit("remove", widget, tab);
+}
+
+/** Removes a tab, then focuses the tab before it. */
+function removeTabFromMenu(key: string) {
+  const index = props.tabs.findIndex((tab) => tab.key === key);
+  const previous = props.tabs[index - 1] ?? props.tabs[index + 1];
+
+  pendingFocus = previous ? { tabName: previous.key } : null;
+  emit("removeTab", key);
+}
+
+/** The control a focus target names, once it's on the page. */
+async function focusTargetElement(target: FocusTarget): Promise<HTMLElement | null> {
+  const key = "tab" in target ? target.tab : target.tabName;
+  const tab = `[data-tab-key="${CSS.escape(key)}"]`;
+
+  if ("widget" in target) {
+    const handle = root.value?.querySelector<CraftReorderButton>(
+      `${tab} [data-widget-id="${target.widget}"] craft-reorder-button`,
+    );
+
+    // The handle's button is in its shadow root, which a handle just added,
+    // as on a moved widget, hasn't rendered yet. The handle itself can't
+    // take focus.
+    await handle?.updateComplete;
+    return handle?.shadowRoot?.querySelector<HTMLElement>("craft-button") ?? null;
+  }
+
+  return (
+    root.value?.querySelector<HTMLElement>(`${tab} .dashboard-settings__tab-name craft-button`) ??
+    null
+  );
+}
+
+/**
+ * Focuses what the last move or removal chose, opening its tab if it's
+ * collapsed. Called by the dashboard once the change is made, so nothing
+ * happens after a removal that was cancelled or failed.
+ */
+async function restoreFocus() {
+  const target = pendingFocus;
+  pendingFocus = null;
+
+  if (!target) return;
+
+  const tab = "tab" in target ? target.tab : target.tabName;
+  expanded.value = new Set([...expanded.value, tab]);
+  await nextTick();
+
+  (
+    (await focusTargetElement(target)) ??
+    heading.value ??
+    root.value?.querySelector<HTMLElement>(".dashboard-settings__tab-name craft-button")
+  )?.focus();
+}
+
 defineExpose({
   /** Shows a widget's settings in place of the tabs. */
   openWidget: edit,
@@ -200,6 +285,7 @@ defineExpose({
   closeWidget(id: number) {
     if (editingId.value === id) back();
   },
+  restoreFocus,
 });
 
 const tabContents = useTemplateRef<HTMLElement[]>("tabContents");
@@ -303,7 +389,7 @@ function tabActions(tab: DashboardSettingsTab) {
       variant: "danger",
       disabled: tab.key === "main",
       disabledReason: tab.key === "main" ? t("The first tab can’t be removed.") : null,
-      onClick: () => emit("removeTab", tab.key),
+      onClick: () => removeTabFromMenu(tab.key),
     },
   ];
 }
@@ -418,6 +504,7 @@ function dropEdge(index: number): Edge | null {
           v-for="(tab, index) in tabs"
           :key="tab.key"
           :ref="(el) => setItemRef(el, tab.key)"
+          :data-tab-key="tab.key"
           class="fld-tab dashboard-settings__tab"
           :class="{
             'dashboard-settings__tab--collapsed': !expanded.has(tab.key),
@@ -471,11 +558,11 @@ function dropEdge(index: number): Edge | null {
                 :busy="locked"
                 :colors="colors"
                 :empty-label="t('This tab has no widgets.')"
-                @remove="(widget) => emit('remove', widget, tab.key)"
+                @remove="(widget) => removeWidget(widget, tab.key)"
                 @resize="(widget, colspan) => emit('resize', widget, colspan, tab.key)"
                 @recolor="(widget, color) => emit('recolor', widget, color, tab.key)"
                 @reorder="(from, to) => emit('reorder', tab.key, from, to)"
-                @move="(widget, to) => emit('move', widget, to, tab.key)"
+                @move="(widget, to) => moveFromMenu(widget, to, tab.key)"
                 @drop-in="(id, index) => dropIn(tab.key, id, index)"
                 @edit-settings="(widget) => edit(widget.id)"
                 @highlight="(widget) => emit('highlight', widget)"

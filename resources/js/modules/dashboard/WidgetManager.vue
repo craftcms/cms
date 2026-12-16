@@ -168,6 +168,7 @@ function dropEdge(index: number): Edge | null {
         v-for="(widget, index) in widgets"
         :key="widget.id"
         :ref="(el) => setItemRef(el, widget.id)"
+        :data-widget-id="widget.id"
         class="widget-manager__item fld-element fld-field"
         :class="{ 'widget-manager__item--dragging': isDragging(widget) }"
         @dblclick="openSettings(widget, $event)"

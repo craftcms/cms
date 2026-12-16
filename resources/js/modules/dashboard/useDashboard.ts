@@ -1,22 +1,14 @@
-import {useAnnouncer} from '@/common/composables/useAnnouncer';
-import {useMessages} from '@/modules/messages/useMessages';
-import {provideHtmlWidgets} from './htmlWidgets';
-import {onElementChanged} from '@/modules/elements/element-instances';
-import {useFocusThroughRedraw} from '@/common/composables/useFocusThroughRedraw';
-import {tryOnScopeDispose} from '@vueuse/core';
+import { useAnnouncer } from "@/common/composables/useAnnouncer";
+import { useMessages } from "@/modules/messages/useMessages";
+import { provideHtmlWidgets } from "./htmlWidgets";
+import { onElementChanged } from "@/modules/elements/element-instances";
+import { useFocusThroughRedraw } from "@/common/composables/useFocusThroughRedraw";
+import { tryOnScopeDispose } from "@vueuse/core";
 
-import {
-  computed,
-  nextTick,
-  onUnmounted,
-  onMounted,
-  ref,
-  shallowRef,
-  watch,
-} from 'vue';
-import {actionClient, t} from '@craftcms/ui';
-import {router} from '@inertiajs/vue3';
-import {Grid} from '@/modules/grid/grid';
+import { computed, nextTick, onUnmounted, onMounted, ref, shallowRef, watch } from "vue";
+import { actionClient, t } from "@craftcms/ui";
+import { router } from "@inertiajs/vue3";
+import { Grid } from "@/modules/grid/grid";
 import {
   store,
   deleteMethod,
@@ -25,11 +17,11 @@ import {
   updateColor,
   reset as resetWidgets,
   undoReset as undoResetWidgets,
-} from '@actions/Dashboard/WidgetsController';
-import {moveWidget} from '@actions/Dashboard/DashboardTabsController';
-import type {DashboardWidget, WidgetType} from './types';
-import {widgetName} from './widgetName';
-import {loadSettingsUi} from './settingsUi';
+} from "@actions/Dashboard/WidgetsController";
+import { moveWidget } from "@actions/Dashboard/DashboardTabsController";
+import type { DashboardWidget, WidgetType } from "./types";
+import { widgetName } from "./widgetName";
+import { loadSettingsUi } from "./settingsUi";
 
 export function useDashboard(
   props: {
@@ -46,10 +38,10 @@ export function useDashboard(
      * It's in `widgets` with a negative ID until then.
      */
     showNewSettings?: (id: number) => void;
-  } = {}
+  } = {},
 ) {
   const messages = useMessages();
-  const {announce} = useAnnouncer();
+  const { announce } = useAnnouncer();
 
   provideHtmlWidgets();
 
@@ -69,7 +61,7 @@ export function useDashboard(
   const customized = shallowRef(props.customized ?? false);
   watch(
     () => props.customized,
-    (value) => (customized.value = value ?? false)
+    (value) => (customized.value = value ?? false),
   );
   let nextId = -1;
   let grid: Grid;
@@ -81,11 +73,9 @@ export function useDashboard(
         label: info.name,
         iconSvg: info.iconSvg ?? undefined,
         onClick: () => add(type),
-      }))
+      })),
   );
-  const savedWidgets = computed(() =>
-    widgets.value.filter((widget) => widget.id > 0)
-  );
+  const savedWidgets = computed(() => widgets.value.filter((widget) => widget.id > 0));
 
   /** Lays out a grid in the container, and tells plugins it's there. */
   function mountGrid() {
@@ -97,7 +87,7 @@ export function useDashboard(
       },
     });
     window.dispatchEvent(
-      new CustomEvent('craft:dashboard-mounted', {
+      new CustomEvent("craft:dashboard-mounted", {
         detail: {
           element: container.value!,
           grid,
@@ -112,16 +102,16 @@ export function useDashboard(
             managing.value = true;
           },
         },
-      })
+      }),
     );
   }
 
   function unmountGrid() {
     grid?.destroy();
     window.dispatchEvent(
-      new CustomEvent('craft:dashboard-unmounted', {
-        detail: {element: mountedElement},
-      })
+      new CustomEvent("craft:dashboard-unmounted", {
+        detail: { element: mountedElement },
+      }),
     );
   }
 
@@ -147,7 +137,7 @@ export function useDashboard(
       mountGrid();
       refreshGrid();
     },
-    {flush: 'post'}
+    { flush: "post" },
   );
 
   /**
@@ -166,7 +156,7 @@ export function useDashboard(
   });
 
   function reloadWidgets() {
-    if (!left) router.reload({only: ['widgets']});
+    if (!left) router.reload({ only: ["widgets"] });
   }
 
   /** The tab `widgets` are on. */
@@ -180,10 +170,7 @@ export function useDashboard(
       // they were added to.
       if (props.selectedTab !== widgetsTab) {
         widgetsTab = props.selectedTab;
-        widgets.value = [
-          ...value,
-          ...widgets.value.filter((widget) => widget.id < 0),
-        ];
+        widgets.value = [...value, ...widgets.value.filter((widget) => widget.id < 0)];
         return;
       }
       if (settingsOpen.size) {
@@ -191,17 +178,14 @@ export function useDashboard(
         return;
       }
       widgets.value = value;
-    }
+    },
   );
 
   // A focused control in a widget that remounts, such as a Recent Entries
   // link, keeps focus. HTML widgets add their content later.
-  useFocusThroughRedraw(
-    container,
-    widgets,
-    () => widgets.value.map(({id}) => id).join(),
-    {itemSelector: '.dashboard-widget'}
-  );
+  useFocusThroughRedraw(container, widgets, () => widgets.value.map(({ id }) => id).join(), {
+    itemSelector: ".dashboard-widget",
+  });
 
   watch(widgets, async () => {
     await nextTick();
@@ -212,13 +196,9 @@ export function useDashboard(
     // A refresh can land after the dashboard unmounts and destroys the grid
     if (!grid?.container) return;
 
-    grid.setItems(
-      Array.from(container.value!.children).filter((child) =>
-        child.matches('.item')
-      )
-    );
+    grid.setItems(Array.from(container.value!.children).filter((child) => child.matches(".item")));
     grid.refreshCols(true);
-    if (!grid.items.length) grid.container.style.height = 'auto';
+    if (!grid.items.length) grid.container.style.height = "auto";
   }
 
   /**
@@ -235,17 +215,14 @@ export function useDashboard(
   function reflow(change: () => void) {
     const element = container.value;
 
-    if (!element || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       change();
       return;
     }
 
     const items = () =>
-      Array.from(element.children).filter((child): child is HTMLElement =>
-        child.matches('.item')
-      );
-    const rects = () =>
-      new Map(items().map((item) => [item, item.getBoundingClientRect()]));
+      Array.from(element.children).filter((child): child is HTMLElement => child.matches(".item"));
+    const rects = () => new Map(items().map((item) => [item, item.getBoundingClientRect()]));
     let before = rects();
     const cols = columns.value;
     const observer = new ResizeObserver(() => {
@@ -263,12 +240,9 @@ export function useDashboard(
         if (from && (from.left !== to.left || from.top !== to.top)) {
           item.animate(
             {
-              translate: [
-                `${from.left - to.left}px ${from.top - to.top}px`,
-                '0 0',
-              ],
+              translate: [`${from.left - to.left}px ${from.top - to.top}px`, "0 0"],
             },
-            {duration: 250, easing: 'ease-out'}
+            { duration: 250, easing: "ease-out" },
           );
         }
       }
@@ -280,7 +254,7 @@ export function useDashboard(
   }
 
   function refreshTypes() {
-    router.reload({only: ['widgetTypes']});
+    router.reload({ only: ["widgetTypes"] });
   }
 
   function settingsToggled(id: number, open: boolean) {
@@ -313,8 +287,8 @@ export function useDashboard(
           reloadWidgets();
         });
       },
-      {includeSelf: true}
-    )
+      { includeSelf: true },
+    ),
   );
 
   /** A new widget's move onto the tab it was added to, which tabs' widgets wait for. */
@@ -335,7 +309,7 @@ export function useDashboard(
     const elsewhere = isOtherTab(tab);
 
     widgets.value = widgets.value.flatMap((current) =>
-      current.id === id ? (widget && !elsewhere ? [widget] : []) : [current]
+      current.id === id ? (widget && !elsewhere ? [widget] : []) : [current],
     );
     refreshTypes();
 
@@ -343,11 +317,11 @@ export function useDashboard(
     // tab, so it's moved onto the tab it was added to once it's saved.
     if (widget && tab) {
       pendingMove = actionClient
-        .post(moveWidget.url(), {id: widget.id, tab})
+        .post(moveWidget.url(), { id: widget.id, tab })
         .then(() => {
-          if (elsewhere && !left) router.reload({only: ['dashboardTabs']});
+          if (elsewhere && !left) router.reload({ only: ["dashboardTabs"] });
         })
-        .catch(() => messages.error(t('Couldn’t save widget.')));
+        .catch(() => messages.error(t("Couldn’t save widget.")));
     }
   }
 
@@ -369,9 +343,9 @@ export function useDashboard(
       let settingsUi;
 
       try {
-        settingsUi = await loadSettingsUi({type}, `newwidget${-id}-settings`);
+        settingsUi = await loadSettingsUi({ type }, `newwidget${-id}-settings`);
       } catch {
-        messages.error(t('Couldn’t load widget settings.'));
+        messages.error(t("Couldn’t load widget settings."));
         return;
       } finally {
         busy.value = false;
@@ -387,13 +361,13 @@ export function useDashboard(
           subtitle: null,
           colspan: 1,
           maxColspan: info.maxColspan ?? 4,
-          color: 'gray',
+          color: "gray",
           settings: {},
           hasSettings: true,
           settingsUi,
           component: null,
           data: null,
-          fragment: {html: '', headHtml: '', bodyHtml: ''},
+          fragment: { html: "", headHtml: "", bodyHtml: "" },
         },
       ];
       if (tab) newWidgetTabs.set(id, tab);
@@ -406,15 +380,15 @@ export function useDashboard(
     busy.value = true;
 
     try {
-      const {data} = await actionClient.post(store.url(), {type, tab});
+      const { data } = await actionClient.post(store.url(), { type, tab });
       if (isOtherTab(tab)) {
-        router.reload({only: ['dashboardTabs']});
+        router.reload({ only: ["dashboardTabs"] });
       } else if (data.info) {
         widgets.value = [...widgets.value, data.info];
       }
       refreshTypes();
     } catch {
-      messages.error(t('Couldn’t save widget.'));
+      messages.error(t("Couldn’t save widget."));
     } finally {
       busy.value = false;
     }
@@ -428,17 +402,20 @@ export function useDashboard(
     return !!tab && tab !== props.selectedTab;
   }
 
-  /** Deletes a widget, from the tab shown or, given `tab`, another one. */
+  /**
+   * Deletes a widget, from the tab shown or, given `tab`, another one.
+   * Resolves once it's gone from the tab's list, with whether it was deleted.
+   */
   async function remove(widget: DashboardWidget, tab?: string) {
-    if (busy.value) return;
+    if (busy.value) return false;
 
     busy.value = true;
 
     try {
-      await actionClient.post(deleteMethod.url(), {id: widget.id});
+      await actionClient.post(deleteMethod.url(), { id: widget.id });
 
       if (isOtherTab(tab)) {
-        router.reload({only: ['dashboardTabs']});
+        await reloaded({ only: ["dashboardTabs"] });
       } else {
         cancel(widget.id);
       }
@@ -446,8 +423,12 @@ export function useDashboard(
       deletedTab = tab;
       wasReset.value = false;
       refreshTypes();
+
+      return true;
     } catch {
-      messages.error(t('Couldn’t delete widget.'));
+      messages.error(t("Couldn’t delete widget."));
+
+      return false;
     } finally {
       busy.value = false;
     }
@@ -459,7 +440,7 @@ export function useDashboard(
     busy.value = true;
 
     try {
-      const {data} = await actionClient.post(store.url(), {
+      const { data } = await actionClient.post(store.url(), {
         id: deleted.value.id,
         type: deleted.value.type,
         settings: deleted.value.settings,
@@ -471,14 +452,14 @@ export function useDashboard(
       // tab goes back there, so the dashboard reloads to show it. Others are
       // added at the end.
       if (data.restored || isOtherTab(deletedTab)) {
-        if (!left) router.reload({only: ['widgets', 'dashboardTabs']});
+        if (!left) router.reload({ only: ["widgets", "dashboardTabs"] });
       } else if (data.info) {
         widgets.value = [...widgets.value, data.info];
       }
       deleted.value = undefined;
       refreshTypes();
     } catch {
-      messages.error(t('Couldn’t save widget.'));
+      messages.error(t("Couldn’t save widget."));
     } finally {
       busy.value = false;
     }
@@ -494,10 +475,7 @@ export function useDashboard(
     // Shown in the new order while it saves, as soon as it's dropped, and
     // back in the old one if saving fails.
     const previous = widgets.value;
-    widgets.value = [
-      ...order,
-      ...widgets.value.filter((widget) => widget.id < 0),
-    ];
+    widgets.value = [...order, ...widgets.value.filter((widget) => widget.id < 0)];
 
     try {
       await actionClient.post(reorderWidgets.url(), {
@@ -507,14 +485,14 @@ export function useDashboard(
 
       const moved = order[to]!;
       announce(
-        t('Moved {name} to position {position}', {
+        t("Moved {name} to position {position}", {
           name: widgetName(moved),
           position: to + 1,
-        })
+        }),
       );
     } catch {
       widgets.value = previous;
-      messages.error(t('Couldn’t reorder widgets.'));
+      messages.error(t("Couldn’t reorder widgets."));
     } finally {
       busy.value = false;
     }
@@ -526,24 +504,21 @@ export function useDashboard(
     busy.value = true;
 
     try {
-      await actionClient.post(updateColspan.url(), {id: widget.id, colspan});
+      await actionClient.post(updateColspan.url(), { id: widget.id, colspan });
       customized.value = true;
 
       widgets.value = widgets.value.map((current) =>
-        current.id === widget.id ? {...current, colspan} : current
+        current.id === widget.id ? { ...current, colspan } : current,
       );
     } catch {
-      messages.error(t('Couldn’t save widget.'));
+      messages.error(t("Couldn’t save widget."));
     } finally {
       busy.value = false;
     }
   }
 
   /** Gives a widget a color, or none with `null`. */
-  async function recolor(
-    widget: DashboardWidget,
-    color: CraftCms.Cms.Shared.Enums.Color | null
-  ) {
+  async function recolor(widget: DashboardWidget, color: CraftCms.Cms.Shared.Enums.Color | null) {
     if (busy.value) return;
 
     busy.value = true;
@@ -552,17 +527,17 @@ export function useDashboard(
     // and with it the color select, which keeps whatever was picked.
     const show = (value: CraftCms.Cms.Shared.Enums.Color | null) => {
       widgets.value = widgets.value.map((current) =>
-        current.id === widget.id ? {...current, color: value} : current
+        current.id === widget.id ? { ...current, color: value } : current,
       );
     };
     show(color);
 
     try {
-      await actionClient.post(updateColor.url(), {id: widget.id, color});
+      await actionClient.post(updateColor.url(), { id: widget.id, color });
       customized.value = true;
     } catch {
       show(widget.color);
-      messages.error(t('Couldn’t save widget.'));
+      messages.error(t("Couldn’t save widget."));
     } finally {
       busy.value = false;
     }
@@ -582,7 +557,7 @@ export function useDashboard(
       managing.value = false;
       reloadAfterReset();
     } catch {
-      messages.error(t('Couldn’t reset dashboard.'));
+      messages.error(t("Couldn’t reset dashboard."));
     } finally {
       busy.value = false;
     }
@@ -599,7 +574,7 @@ export function useDashboard(
       wasReset.value = false;
       reloadAfterReset();
     } catch {
-      messages.error(t('Couldn’t restore dashboard.'));
+      messages.error(t("Couldn’t restore dashboard."));
     } finally {
       busy.value = false;
     }
@@ -607,7 +582,7 @@ export function useDashboard(
 
   function reloadAfterReset() {
     router.reload({
-      only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
+      only: ["widgets", "widgetTypes", "dashboardTabs", "selectedTab"],
     });
   }
 
@@ -640,4 +615,9 @@ export function useDashboard(
     movesSettled: () => pendingMove,
     add,
   };
+}
+
+/** Reloads page props, resolving once the reload has finished. */
+export function reloaded(options: Parameters<typeof router.reload>[0] = {}): Promise<void> {
+  return new Promise((resolve) => router.reload({ ...options, onFinish: () => resolve() }));
 }

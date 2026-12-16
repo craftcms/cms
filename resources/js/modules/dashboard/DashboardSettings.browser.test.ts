@@ -4,11 +4,14 @@ import "@craftcms/ui/components/reorder-button/reorder-button";
 import "@craftcms/ui/components/action-menu/action-menu";
 import "@craftcms/ui/components/select-color/select-color";
 import "@craftcms/ui/components/slide-picker-button/slide-picker-button";
+import "@craftcms/ui/components/dialog/dialog";
 import { createApp, h, nextTick, ref } from "vue";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
+import { composedContains } from "@craftcms/ui/utilities/focus-out";
 import { expectOwnTarget } from "@/test/expect-own-target";
-import DashboardSettings from "./DashboardSettings.vue";
+import DashboardSettings, { type DashboardSettingsTab } from "./DashboardSettings.vue";
+import { confirmTabRemoval } from "./tabDialogs";
 import type { DashboardWidget } from "./types";
 
 const state = vi.hoisted(() => ({ loadSettingsUi: vi.fn() }));
@@ -413,4 +416,197 @@ it("gives each control in a tab’s header its own 24px target", async () => {
   for (const name of ["Reorder General", "General", "Settings General"]) {
     expectOwnTarget(await targetOf("button", name));
   }
+});
+
+/** The element with focus, looking inside shadow roots. */
+function deepActiveElement(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active;
+}
+
+/**
+ * Waits for focus to be on the control with this role and name, or inside it,
+ * and returns the control. Only that way round: focus lost to `<body>` is
+ * around every control.
+ */
+async function expectFocusOn(name: string, role: "button" = "button") {
+  const control = page.getByRole(role, { name, exact: true });
+  await expect.element(control).toBeVisible();
+  await expect
+    .poll(() => {
+      const active = deepActiveElement();
+      return !!active && composedContains(control.element(), active);
+    })
+    .toBe(true);
+  return control.element();
+}
+
+/**
+ * Mounts the settings over tabs that change the way Settings → Dashboard
+ * changes them, calling `restoreFocus()` once each change is made, as it does.
+ */
+function mountBuilder(initial: DashboardSettingsTab[]) {
+  const tabs = ref(initial);
+  const settings = ref<{ restoreFocus?: () => Promise<void> }>();
+  const without = (id: number) =>
+    tabs.value.map((tab) => ({
+      ...tab,
+      widgets: tab.widgets.filter((widget) => widget.id !== id),
+    }));
+
+  const container = document.createElement("div");
+  container.style.inlineSize = "400px";
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        ref: settings,
+        tabs: tabs.value,
+        selectedTab: "main",
+        columns: 2,
+        busy: false,
+        colors: ["red"],
+        onMove(moved: DashboardWidget, to: string) {
+          tabs.value = without(moved.id).map((tab) =>
+            tab.key === to ? { ...tab, widgets: [...tab.widgets, moved] } : tab,
+          );
+          void settings.value!.restoreFocus?.();
+        },
+        onRemove(removed: DashboardWidget) {
+          tabs.value = without(removed.id);
+          void settings.value!.restoreFocus?.();
+        },
+        async onRemoveTab(key: string) {
+          const tab = tabs.value.find((current) => current.key === key)!;
+          if (tab.widgets.length && !(await confirmTabRemoval(tab.name, tab.widgets.length))) {
+            return;
+          }
+          tabs.value = tabs.value.filter((current) => current !== tab);
+          void settings.value!.restoreFocus?.();
+        },
+      }),
+  });
+  app.mount(container);
+  return { tabs, settings };
+}
+
+async function chooseFromMenu(invoker: string, item: string) {
+  await page.getByRole("button", { name: invoker, exact: true }).click();
+  await page.getByRole("button", { name: item, exact: true }).click();
+}
+
+it("focuses a widget moved to a collapsed tab there, opening the tab", async () => {
+  mountBuilder([
+    { key: "main", name: "General", widgets: [widget(1, "Feed")] },
+    { key: "u-mine", name: "Mine", widgets: [widget(2, "Updates")] },
+  ]);
+  await nextTick();
+  await expect
+    .element(page.getByRole("button", { name: "Mine", exact: true }))
+    .toHaveAttribute("aria-expanded", "false");
+
+  await page.getByRole("button", { name: "Reorder Feed", exact: true }).click();
+  await page.getByRole("button", { name: "Move to Mine" }).click();
+
+  const handle = await expectFocusOn("Reorder Feed");
+  expect(composedContains(document.querySelector('[data-tab-key="u-mine"]')!, handle)).toBe(true);
+  await expect
+    .element(page.getByRole("button", { name: "Mine", exact: true }))
+    .toHaveAttribute("aria-expanded", "true");
+});
+
+it("focuses the next widget after one is removed, then the previous, then its tab", async () => {
+  mountBuilder([
+    {
+      key: "main",
+      name: "General",
+      widgets: [widget(1, "Feed"), widget(2, "Updates"), widget(3, "Stats")],
+    },
+  ]);
+  await nextTick();
+
+  await chooseFromMenu("Actions Updates", "Remove widget");
+  await expectFocusOn("Reorder Stats");
+
+  await chooseFromMenu("Actions Stats", "Remove widget");
+  await expectFocusOn("Reorder Feed");
+
+  await chooseFromMenu("Actions Feed", "Remove widget");
+  await expectFocusOn("General");
+});
+
+it("focuses the tab before a removed tab, and leaves focus on its menu button when removal is canceled", async () => {
+  mountBuilder([
+    { key: "main", name: "General", widgets: [widget(1, "Feed")] },
+    { key: "t-news", name: "News", widgets: [widget(2, "Updates")] },
+  ]);
+  await nextTick();
+
+  await chooseFromMenu("Settings News", "Remove");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expectFocusOn("Settings News");
+
+  await chooseFromMenu("Settings News", "Remove");
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  await expectFocusOn("General");
+  expect(document.querySelector('[data-tab-key="t-news"]')).toBeNull();
+});
+
+it("leaves focus alone when nothing was moved or removed", async () => {
+  const { settings } = mountBuilder([
+    { key: "main", name: "General", widgets: [widget(1, "Feed")] },
+  ]);
+  await nextTick();
+  const actions = page.getByRole("button", { name: "Actions Feed", exact: true });
+  (actions.element() as HTMLElement).focus();
+
+  await settings.value!.restoreFocus!();
+
+  await expectFocusOn("Actions Feed");
+});
+
+describe("a widget’s settings", () => {
+  const craft = window.Craft;
+
+  afterEach(() => {
+    window.Craft = craft;
+  });
+
+  function mountWithSettings() {
+    const settings = ref<{ openWidget: (id: number) => Promise<void> }>();
+    const container = document.createElement("div");
+    document.body.append(container);
+    app = createApp({
+      setup: () => () =>
+        h(DashboardSettings, {
+          ref: settings,
+          tabs: [
+            {
+              key: "main",
+              name: "General",
+              widgets: [{ ...widget(2, "Updates"), hasSettings: true }],
+            },
+          ],
+          selectedTab: "main",
+          columns: 2,
+          busy: false,
+          colors: ["red"],
+        }),
+    });
+    app.mount(container);
+    return settings;
+  }
+
+  it("focus their heading when autofocus is turned off", async () => {
+    window.Craft = { ...craft, autofocusPreferred: false } as typeof craft;
+    const settings = mountWithSettings();
+    await nextTick();
+
+    await settings.value!.openWidget(2);
+
+    await expect.element(page.getByRole("heading", { name: "Updates" })).toHaveFocus();
+  });
 });
