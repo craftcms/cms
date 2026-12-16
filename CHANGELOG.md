@@ -119,7 +119,7 @@
 - Fixed a bug where the `migrate` action returned a 419 error when called as a post-deploy webhook. ([#21774](https://github.com/craftcms/cms/pull/21774))
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-p9qw-xp48-w85f)
-- Fixed a [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-p6mh-5jc5-jwcg)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg)
 
 ## 6.0.0-beta.4 - 2026-12-10
 
