@@ -65,7 +65,7 @@ test('an inertia visit is sent to download the backup it created', function () {
 
     $response->assertConflict();
     $location = $response->headers->get('X-Inertia-Location');
-    expect($location)->toStartWith(action([DbBackupController::class, 'download']).'?token=');
+    expect($location)->toStartWith(action([DbBackupController::class, 'download']).'?key=');
 
     $download = get($location);
     $download->assertOk();

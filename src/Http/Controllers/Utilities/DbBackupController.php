@@ -70,7 +70,8 @@ readonly class DbBackupController
             'path' => $zipPath,
             'userId' => $request->user()?->getAuthIdentifier(),
         ], now()->addHour());
-        $downloadUrl = action([self::class, 'download'], ['token' => $token]);
+        // Not `token`, which Craft reads as a token request's.
+        $downloadUrl = action([self::class, 'download'], ['key' => $token]);
 
         if ($request->inertia()) {
             return Inertia::location($downloadUrl);
@@ -87,7 +88,7 @@ readonly class DbBackupController
      */
     public function download(Request $request): BinaryFileResponse
     {
-        $key = self::DOWNLOAD_CACHE_KEY.$request->string('token');
+        $key = self::DOWNLOAD_CACHE_KEY.$request->string('key');
 
         $path = Cache::lock("$key.lock", 10)->block(5, function () use ($key, $request): ?string {
             $backup = Cache::get($key);
