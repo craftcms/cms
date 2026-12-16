@@ -355,7 +355,7 @@ class FileHelperTest extends TestCase
             ['not||a||file', 'not a file', ['separator' => '||']],
             ['not🐧a🐧file', 'not a file', ['separator' => '🐧', 'asciiOnly' => true]],
             ['testing', '"testing"', []],
-            ['testing', '\'testing\'', []],
+            ['testing', "'testing'", []],
             ['testing', '“testing”', []],
             ['testing', '‘testing’', []],
             ['invoicefdp.exe', "invoice\u{202E}fdp.exe", []],

@@ -68,7 +68,7 @@ class ElementRelationParamParser extends BaseObject
         if (
             isset($relatedToParam[0]) &&
             is_string($relatedToParam[0]) &&
-            in_array($relatedToParam[0], ['and', 'or'])
+            in_array($relatedToParam[0], ['and', 'or'], true)
         ) {
             $glue = array_shift($relatedToParam);
             if ($glue === 'and' && count($relatedToParam) < 2) {
@@ -173,7 +173,7 @@ class ElementRelationParamParser extends BaseObject
                 if (
                     isset($elements[0]) &&
                     is_string($elements[0]) &&
-                    in_array($elements[0], ['and', 'or'])
+                    in_array($elements[0], ['and', 'or'], true)
                 ) {
                     $glue = array_shift($elements);
                     if ($glue === 'and' && count($elements) < 2) {

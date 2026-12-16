@@ -128,9 +128,75 @@ class AuthTest extends TestCase
         ];
     }
 
+    /**
+     * Test that registering a passkey with a credential ID that’s already registered to another user fails.
+     */
+    public function testRegisterPasskeyWithExistingCredentialId(): void
+    {
+        $otherUser = new User([
+            'username' => 'passkey-' . StringHelper::randomString(6),
+            'email' => 'passkey-' . StringHelper::randomString(6) . '@example.com',
+        ]);
+        Craft::$app->getElements()->saveElement($otherUser, false);
+
+        $credentialId = random_bytes(16);
+        $userKey = $this->privateKey;
+        self::assertTrue($this->registerPasskey($this->user, $credentialId));
+
+        $this->privateKey = openssl_pkey_new([
+            'curve_name' => 'prime256v1',
+            'private_key_type' => OPENSSL_KEYTYPE_EC,
+        ]);
+        self::assertFalse($this->registerPasskey($otherUser, $credentialId));
+
+        $userIds = WebAuthn::find()
+            ->select('userId')
+            ->where(['credentialId' => Base64UrlSafe::encodeUnpadded($credentialId)])
+            ->column();
+        self::assertSame([$this->user->id], array_map('intval', $userIds));
+
+        $userHandle = $this->userHandle($this->user, false);
+        self::assertFalse($this->verifyPasskey($this->user, $credentialId, $userHandle));
+        $this->privateKey = $userKey;
+        self::assertTrue($this->verifyPasskey($this->user, $credentialId, $userHandle));
+    }
+
     private function userHandle(User $user, bool $raw): string
     {
         return $raw ? $user->uid : Base64UrlSafe::encodeUnpadded($user->uid);
+    }
+
+    /**
+     * Runs a registration ceremony as `$user`, as an authenticator holding the passkey under `$credentialId` would perform it.
+     */
+    private function registerPasskey(User $user, string $credentialId): bool
+    {
+        Craft::$app->getUser()->setIdentity($user);
+        $challenge = Craft::$app->getAuth()->getPasskeyCreationOptions($user)->challenge;
+
+        $host = Craft::$app->getRequest()->getHostName();
+        $clientData = json_encode([
+            'type' => 'webauthn.create',
+            'challenge' => Base64UrlSafe::encodeUnpadded($challenge),
+            'origin' => "https://$host",
+            'crossOrigin' => false,
+        ]);
+        // The RP ID hash, the user present, user verified and attested credential data flags, the signature counter,
+        // the AAGUID, then the credential ID and public key
+        $authenticatorData = hash('sha256', $host, true) . "\x45" . pack('N', 0) . str_repeat("\0", 16) .
+            pack('n', strlen($credentialId)) . $credentialId . $this->coseKey();
+        // {"fmt": "none", "attStmt": {}, "authData": <bytes>}
+        $attestationObject = "\xA3\x63fmt\x64none\x67attStmt\xA0\x68authData\x58" . chr(strlen($authenticatorData)) . $authenticatorData;
+
+        return Craft::$app->getAuth()->verifyPasskeyCreationResponse(json_encode([
+            'id' => Base64UrlSafe::encodeUnpadded($credentialId),
+            'rawId' => Base64UrlSafe::encodeUnpadded($credentialId),
+            'type' => 'public-key',
+            'response' => [
+                'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
+                'attestationObject' => Base64UrlSafe::encodeUnpadded($attestationObject),
+            ],
+        ]), 'Test passkey');
     }
 
     private function verifyPasskey(User $user, string $credentialId, ?string $responseUserHandle): bool

@@ -683,11 +683,11 @@ JS, [
         }
 
         if ($element->getIsUnpublishedDraft()) {
-            throw new BadRequestHttpException('Unpublished drafts don\'t have revisions');
+            throw new BadRequestHttpException("Unpublished drafts don't have revisions");
         }
 
         if (!$element->hasRevisions()) {
-            throw new BadRequestHttpException('Element doesn\'t have revisions');
+            throw new BadRequestHttpException("Element doesn't have revisions");
         }
 
         return $this->asCpScreen()
@@ -2008,7 +2008,8 @@ JS, [
                 /** @var Element|DraftBehavior $element */
                 $draft = $draftsService->createDraft($element, $user->id, null, null, [], $this->_provisional);
                 $draft->setCanonical($element);
-                $element = $this->element = $draft;
+                $element = $draft;
+                $this->element = $draft;
             }
 
             // keep track of the original field layout ID, in case it changes here
@@ -2655,7 +2656,8 @@ JS, [
                 $preferSites = [$site->id];
             }
         } else {
-            $siteId = $preferSites = null;
+            $siteId = null;
+            $preferSites = null;
         }
 
         // Loading an existing element?
@@ -2848,7 +2850,8 @@ JS, [
         $this->_validateElementType($this->_elementType);
 
         /** @var ElementInterface $element */
-        $element = $this->element = Craft::createObject($this->_elementType);
+        $element = Craft::createObject($this->_elementType);
+        $this->element = $element;
         if (isset($this->_siteId) && $element::isLocalized()) {
             $element->siteId = $this->_siteId;
         }

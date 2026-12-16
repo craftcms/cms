@@ -382,7 +382,7 @@ class Asset extends Element
     {
         $sources = [];
 
-        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL])) {
+        if (in_array($context, [ElementSources::CONTEXT_INDEX, ElementSources::CONTEXT_RESTRICTED_MODAL], true)) {
             $volumeIds = Craft::$app->getVolumes()->getViewableVolumeIds();
         } else {
             $volumeIds = Craft::$app->getVolumes()->getAllVolumeIds();
@@ -894,7 +894,8 @@ class Asset extends Element
         }
 
         if ($assetQuery->search) {
-            $assetQuery->search = $searchQuery = Craft::$app->getSearch()->normalizeSearchQuery($assetQuery->search);
+            $assetQuery->search = Craft::$app->getSearch()->normalizeSearchQuery($assetQuery->search);
+            $searchQuery = $assetQuery->search;
             $tokens = $searchQuery->getTokens();
             if (count($tokens) !== 1 || !self::_validateSearchTermForIndex(reset($tokens))) {
                 return false;
@@ -927,7 +928,7 @@ class Asset extends Element
         if (
             is_array($assetQuery->orderBy) &&
             is_string($firstOrderByCol = array_key_first($assetQuery->orderBy)) &&
-            in_array($firstOrderByCol, ['title', 'filename'])
+            in_array($firstOrderByCol, ['title', 'filename'], true)
         ) {
             $sortDir = $assetQuery->orderBy[$firstOrderByCol];
         } else {
@@ -2476,7 +2477,8 @@ JS, [
         if (!$forCard && $this->getWidth() && $this->getHeight()) {
             [$width, $height] = Assets::scaledDimensions((int)$this->getWidth(), (int)$this->getHeight(), $size, $size);
         } else {
-            $width = $height = $size;
+            $width = $size;
+            $height = $size;
         }
 
         return Craft::$app->getAssets()->getThumbUrl($this, $width, $height, false);
@@ -3378,7 +3380,8 @@ JS;
             $folderId = $this->newFolderId ?: $this->folderId;
             $filename = $this->newFilename ?? $this->_filename;
             $this->newLocation = "{folder:$folderId}$filename";
-            $this->newFolderId = $this->newFilename = null;
+            $this->newFolderId = null;
+            $this->newFilename = null;
         }
 
         // Get the (new?) folder ID
@@ -3684,7 +3687,8 @@ JS;
 
         if (Assets::isTempUploadFs($volume->getFs()) || $userSession->getId() == $this->uploaderId) {
             $attributes['data']['own-file'] = true;
-            $movable = $replaceable = true;
+            $movable = true;
+            $replaceable = true;
         } else {
             $attributes['data']['peer-file'] = true;
             $movable = (
