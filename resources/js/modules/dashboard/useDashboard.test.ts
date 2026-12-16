@@ -301,6 +301,69 @@ it('resolves a deletion on another tab only once the tabs have reloaded', async 
   expect(dashboard.busy.value).toBe(false);
 });
 
+it('resolves a reset only once the reset dashboard has loaded, so its message can take focus', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onFinish}) => (finishReload = onFinish)
+  );
+
+  let result: boolean | undefined;
+  const resetting = dashboard.reset().then((done) => (result = done));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(dashboard.wasReset.value).toBe(true);
+  expect(result).toBeUndefined();
+  expect(dashboard.busy.value).toBe(true);
+
+  finishReload!();
+  await resetting;
+
+  expect(result).toBe(true);
+  expect(dashboard.busy.value).toBe(false);
+});
+
+it('resolves undoing a reset only once the dashboard has loaded again', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValue({data: {}});
+  state.reload.mockImplementation(({onFinish}) => onFinish?.());
+  await dashboard.reset();
+  state.reload.mockReset();
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onFinish}) => (finishReload = onFinish)
+  );
+
+  let result: boolean | undefined;
+  const undoing = dashboard.undoReset().then((done) => (result = done));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(dashboard.wasReset.value).toBe(false);
+  expect(result).toBeUndefined();
+
+  finishReload!();
+  await undoing;
+
+  expect(result).toBe(true);
+});
+
+it('resolves a failed reset, or a failed undo of one, with false', async () => {
+  mount([widget(1)]);
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.reset()).toBe(false);
+  expect(dashboard.wasReset.value).toBe(false);
+
+  state.post.mockResolvedValueOnce({data: {}});
+  state.reload.mockImplementationOnce(({onFinish}) => onFinish?.());
+  await dashboard.reset();
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.undoReset()).toBe(false);
+  expect(dashboard.wasReset.value).toBe(true);
+});
+
 it('resolves a failed deletion with false', async () => {
   mount([widget(1)]);
   state.post.mockRejectedValueOnce(new Error('offline'));

@@ -588,6 +588,31 @@
     }
   });
 
+  const RESET_MESSAGE = 'dashboard-reset-message';
+
+  // Reset closes the settings that had focus, so focus goes to the message
+  // saying it happened, with its Undo next. Once the message goes, by Undo or
+  // Dismiss, focus goes back to the Settings button the reset was made from.
+  async function resetDashboard() {
+    if (await reset()) {
+      await nextTick();
+      document.getElementById(RESET_MESSAGE)?.focus();
+    }
+  }
+
+  async function undoDashboardReset() {
+    if (await undoReset()) {
+      await nextTick();
+      settingsButton.value?.focus();
+    }
+  }
+
+  async function dismissReset() {
+    wasReset.value = false;
+    await nextTick();
+    settingsButton.value?.focus();
+  }
+
   /** The widget whose row in the settings is hovered. */
   const highlightedId = shallowRef<number | null>(null);
 
@@ -673,14 +698,16 @@
             >
           </craft-callout>
           <craft-callout v-else-if="wasReset" class="block mb-lg" role="status">
-            <span>{{ t('Dashboard reset.') }}</span>
+            <span :id="RESET_MESSAGE" tabindex="-1">{{
+              t('Dashboard reset.')
+            }}</span>
             <craft-button
               slot="action"
               type="button"
               size="small"
               inherit
               .disabled="busy"
-              @click="undoReset"
+              @click="undoDashboardReset"
               >{{ t('Undo') }}</craft-button
             >
             <craft-button
@@ -691,7 +718,7 @@
               size="small"
               icon="xmark"
               :aria-label="t('Dismiss')"
-              @click="wasReset = false"
+              @click="dismissReset"
             ></craft-button>
           </craft-callout>
           <craft-empty
@@ -755,7 +782,7 @@
         @rename-tab="renameTab"
         @remove-tab="removeTab"
         @reorder-tabs="moveTab"
-        @reset="reset"
+        @reset="resetDashboard"
         :widget-types="newWidgetTypes"
         @add-widget="(type, tab) => add(type, tab)"
         :edit-widget="editWidget"

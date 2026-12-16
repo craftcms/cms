@@ -578,8 +578,12 @@ export function useDashboard(
   }
 
   /** Puts the dashboard back to the one the user inherits. */
-  async function reset() {
-    if (busy.value) return;
+  /**
+   * Resets the dashboard, resolving once the reset one has loaded, so its
+   * message can take focus, with whether it was reset.
+   */
+  async function reset(): Promise<boolean> {
+    if (busy.value) return false;
 
     busy.value = true;
 
@@ -589,33 +593,44 @@ export function useDashboard(
       wasReset.value = true;
       customized.value = false;
       managing.value = false;
-      reloadAfterReset();
+      await reloadAfterReset();
+
+      return true;
     } catch {
       messages.error(t('Couldn’t reset dashboard.'));
+
+      return false;
     } finally {
       busy.value = false;
     }
   }
 
-  /** Puts back the dashboard the user just reset. */
-  async function undoReset() {
-    if (!wasReset.value || busy.value) return;
+  /**
+   * Puts back the dashboard the user just reset, resolving once it's loaded
+   * with whether it was put back.
+   */
+  async function undoReset(): Promise<boolean> {
+    if (!wasReset.value || busy.value) return false;
 
     busy.value = true;
 
     try {
       await actionClient.post(undoResetWidgets.url());
       wasReset.value = false;
-      reloadAfterReset();
+      await reloadAfterReset();
+
+      return true;
     } catch {
       messages.error(t('Couldn’t restore dashboard.'));
+
+      return false;
     } finally {
       busy.value = false;
     }
   }
 
-  function reloadAfterReset() {
-    router.reload({
+  function reloadAfterReset(): Promise<void> {
+    return reloaded({
       only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
     });
   }
