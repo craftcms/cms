@@ -287,7 +287,7 @@ class ElementQueryConditionBuilder extends Component
      */
     private function _applySchemaConditions(FieldInterface $craftContentField, array $arguments): array
     {
-        /** @var FieldInterface|EagerLoadingFieldInterface $craftContentField */
+        /** @var FieldInterface&EagerLoadingFieldInterface $craftContentField */
         $additionalArguments = $craftContentField->getEagerLoadingGqlConditions();
 
         // Load additional requirements enforced by schema, enforcing permissions to see content
