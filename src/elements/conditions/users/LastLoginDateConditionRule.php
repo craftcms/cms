@@ -30,7 +30,7 @@ class LastLoginDateConditionRule extends BaseDateRangeConditionRule implements E
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery $query */
+        /** @var UserQuery<array-key, User> $query */
         $query->lastLoginDate($this->queryParamValue());
     }
 

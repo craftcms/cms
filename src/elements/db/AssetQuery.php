@@ -249,7 +249,7 @@ class AssetQuery extends ElementQuery
      * Sets the [[$editable]] property.
      *
      * @param bool|null $value The property value (defaults to true)
-     * @return self self reference
+     * @return self<TKey, TElement> self reference
      * @uses $editable
      * @since 4.4.0
      */
@@ -263,7 +263,7 @@ class AssetQuery extends ElementQuery
      * Sets the [[$savable]] property.
      *
      * @param bool|null $value The property value (defaults to true)
-     * @return self self reference
+     * @return self<TKey, TElement> self reference
      * @uses $savable
      * @since 4.4.0
      */

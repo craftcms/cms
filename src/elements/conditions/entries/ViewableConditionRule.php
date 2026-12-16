@@ -30,7 +30,7 @@ class ViewableConditionRule extends BaseLightswitchConditionRule implements Elem
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery $query */
+        /** @var EntryQuery<array-key, Entry> $query */
         $query->editable($this->value);
     }
 

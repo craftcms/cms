@@ -30,7 +30,7 @@ class FilenameConditionRule extends BaseTextConditionRule implements ElementCond
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery $query */
+        /** @var AssetQuery<array-key, Asset> $query */
         $query->filename($this->paramValue());
     }
 

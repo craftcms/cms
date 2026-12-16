@@ -10,6 +10,7 @@ namespace craft\elements;
 
 use Craft;
 use craft\base\Element;
+use craft\base\ElementInterface;
 use craft\behaviors\DraftBehavior;
 use craft\controllers\ElementIndexesController;
 use craft\db\Connection;
@@ -106,7 +107,7 @@ class Category extends Element
     }
 
     /**
-     * @return CategoryQuery The newly created [[CategoryQuery]] instance.
+     * @return CategoryQuery<array-key, static> The newly created [[CategoryQuery]] instance.
      */
     public static function find(): CategoryQuery
     {
@@ -187,7 +188,7 @@ class Category extends Element
         // Get the selected site
         $controller = Craft::$app->controller;
         if ($controller instanceof ElementIndexesController) {
-            /** @var ElementQuery $elementQuery */
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = $controller->getElementQuery();
         } else {
             $elementQuery = null;

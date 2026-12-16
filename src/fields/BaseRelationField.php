@@ -823,7 +823,7 @@ JS, [
         }
 
         $class = static::elementType();
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query = $class::find()
             ->siteId($this->targetSiteId($element));
 
@@ -1052,7 +1052,7 @@ JS, [
 
     protected function searchKeywords(mixed $value, ElementInterface $element): string
     {
-        /** @var ElementQuery|ElementCollection $value */
+        /** @var ElementQuery<array-key, ElementInterface>|ElementCollection $value */
         $titles = [];
 
         if ($value instanceof ElementCollection) {

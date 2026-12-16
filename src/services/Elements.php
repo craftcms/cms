@@ -1696,7 +1696,7 @@ class Elements extends Component
         ?bool $updateSearchIndex = null,
         bool $touch = false,
     ): void {
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         // Fire a 'beforeResaveElements' event
         if ($this->hasEventHandlers(self::EVENT_BEFORE_RESAVE_ELEMENTS)) {
             $this->trigger(self::EVENT_BEFORE_RESAVE_ELEMENTS, new ElementQueryEvent([
@@ -1784,7 +1784,7 @@ class Elements extends Component
      */
     public function propagateElements(ElementQueryInterface $query, array|int|null $siteIds = null, bool $continueOnError = false): void
     {
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         // Fire a 'beforePropagateElements' event
         if ($this->hasEventHandlers(self::EVENT_BEFORE_PROPAGATE_ELEMENTS)) {
             $this->trigger(self::EVENT_BEFORE_PROPAGATE_ELEMENTS, new ElementQueryEvent([

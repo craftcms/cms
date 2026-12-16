@@ -18,7 +18,7 @@ use craft\helpers\ArrayHelper;
 use craft\helpers\Db;
 
 /**
- * @mixin ElementQuery
+ * @mixin ElementQuery<array-key, ElementInterface>
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 5.5.0
  */

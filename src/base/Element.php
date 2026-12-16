@@ -4564,7 +4564,7 @@ JS,
     public function getPrevSibling(): ?ElementInterface
     {
         if (!isset($this->_prevSibling)) {
-            /** @var ElementQuery $query */
+            /** @var ElementQuery<array-key, static> $query */
             $query = static::find();
             $query->structureId = $this->structureId;
             $query->prevSiblingOf = $this;
@@ -4581,7 +4581,7 @@ JS,
     public function getNextSibling(): ?ElementInterface
     {
         if (!isset($this->_nextSibling)) {
-            /** @var ElementQuery $query */
+            /** @var ElementQuery<array-key, static> $query */
             $query = static::find();
             $query->structureId = $this->structureId;
             $query->nextSiblingOf = $this;
@@ -6671,7 +6671,7 @@ JS,
         }
 
         if ($criteria instanceof ElementQueryInterface) {
-            /** @var ElementQuery $criteria */
+            /** @var ElementQuery<array-key, ElementInterface> $criteria */
             $query = clone $criteria;
         } else {
             $query = static::find()
@@ -6682,7 +6682,7 @@ JS,
             }
         }
 
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $elementIds = $query->cache()->ids();
         $key = array_search($this->getCanonicalId(), $elementIds, false);
 

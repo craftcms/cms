@@ -30,7 +30,7 @@ class AddressLine2ConditionRule extends BaseTextConditionRule implements Element
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery $query */
+        /** @var AddressQuery<array-key, Address> $query */
         $query->addressLine2($this->paramValue());
     }
 

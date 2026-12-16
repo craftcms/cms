@@ -247,7 +247,7 @@ class User extends Element implements IdentityInterface
     }
 
     /**
-     * @return UserQuery The newly created [[UserQuery]] instance.
+     * @return UserQuery<array-key, static> The newly created [[UserQuery]] instance.
      */
     public static function find(): UserQuery
     {
@@ -439,7 +439,7 @@ class User extends Element implements IdentityInterface
 
     protected static function prepElementQueryForTableAttribute(ElementQueryInterface $elementQuery, string $attribute): void
     {
-        /** @var UserQuery $elementQuery */
+        /** @var UserQuery<array-key, User> $elementQuery */
         if ($attribute === 'groups') {
             $elementQuery->withGroups();
         } else {
@@ -1179,6 +1179,9 @@ class User extends Element implements IdentityInterface
         parent::afterRestore();
     }
 
+    /**
+     * @return AddressQuery<array-key, Address>
+     */
     private function createAddressQuery(): AddressQuery
     {
         return Address::find()

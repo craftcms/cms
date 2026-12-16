@@ -91,7 +91,7 @@ class EntryMutationResolverTest extends TestCase
         $resolver->setResolutionData('section', new Section(['id' => 1005, 'type' => Section::TYPE_SINGLE]));
         $resolver->setResolutionData('entryType', new EntryType(['id' => 1000]));
 
-        /** @var EntryQuery $query */
+        /** @var EntryQuery<array-key, Entry> $query */
         $query = $this->invokeMethod($resolver, 'identifyEntry', [Entry::find(), []]);
 
         self::assertSame(1005, $query->sectionId);

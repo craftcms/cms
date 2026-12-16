@@ -28,6 +28,9 @@ class MissingAltText implements Check
         ];
     }
 
+    /**
+     * @return AssetQuery<array-key, Asset>
+     */
     private function query(): AssetQuery
     {
         return Asset::find()

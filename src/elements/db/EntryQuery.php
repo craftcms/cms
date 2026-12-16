@@ -255,7 +255,7 @@ class EntryQuery extends ElementQuery implements NestedElementQueryInterface
      * Sets the [[$savable]] property.
      *
      * @param bool|null $value The property value (defaults to true)
-     * @return self self reference
+     * @return self<TKey, TElement> self reference
      * @uses $savable
      * @since 4.4.0
      */

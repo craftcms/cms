@@ -254,7 +254,7 @@ class EagerLoadingTest extends TestCase
     }
 
     /**
-     * @param callable(EntryQuery): EntryQuery $modifyQuery
+     * @param callable(EntryQuery<array-key, Entry>): EntryQuery<array-key, Entry> $modifyQuery
      * @param bool $one Whether to execute the query with `one()` rather than `all()`
      * @return int[]
      */
@@ -268,7 +268,7 @@ class EagerLoadingTest extends TestCase
         self::assertCount(2, $entries);
         $entry = Arr::first($entries, fn(Entry $entry): bool => $entry->title === 'Matrix with relational field');
 
-        /** @var EntryQuery $query */
+        /** @var EntryQuery<array-key, Entry> $query */
         $query = $entry->getFieldValue('matrixSecond');
         $query = $modifyQuery($query)->eagerly();
         $nestedEntries = $one ? array_filter([$query->one()]) : $query->all();

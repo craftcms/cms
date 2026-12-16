@@ -30,7 +30,7 @@ class DateModifiedConditionRule extends BaseDateRangeConditionRule implements El
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery $query */
+        /** @var AssetQuery<array-key, Asset> $query */
         $query->dateModified($this->queryParamValue());
     }
 

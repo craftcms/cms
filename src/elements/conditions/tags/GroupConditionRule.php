@@ -37,7 +37,7 @@ class GroupConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var TagQuery $query */
+        /** @var TagQuery<array-key, Tag> $query */
         $tags = Craft::$app->getTags();
         $query->groupId($this->paramValue(fn($uid) => $tags->getTagGroupByUid($uid)->id ?? null));
     }

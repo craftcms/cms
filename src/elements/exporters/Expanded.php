@@ -48,7 +48,7 @@ class Expanded extends ElementExporter
 
         $data = [];
 
-        /** @var ElementQuery $query */
+        /** @var ElementQuery<array-key, ElementInterface> $query */
         $query->with($eagerLoadableFields);
 
         foreach (Db::each($query) as $element) {

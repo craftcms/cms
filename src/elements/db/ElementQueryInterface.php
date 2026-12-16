@@ -22,7 +22,7 @@ use yii\db\QueryInterface;
  * The default implementation of this interface is provided by [[ElementQuery]].
  *
  * @mixin Query<array-key, ElementInterface>
- * @mixin ElementQuery
+ * @mixin ElementQuery<array-key, ElementInterface>
  * @phpstan-require-extends ElementQuery
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.0.0

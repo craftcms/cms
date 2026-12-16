@@ -30,7 +30,7 @@ class WidthConditionRule extends BaseNumberConditionRule implements ElementCondi
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery $query */
+        /** @var AssetQuery<array-key, Asset> $query */
         $query->width($this->paramValue());
     }
 

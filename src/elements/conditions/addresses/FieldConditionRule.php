@@ -48,7 +48,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery $query */
+        /** @var AddressQuery<array-key, Address> $query */
         if ($this->operator === self::OPERATOR_NOT_EMPTY) {
             $query->field($this->addressFields());
         } elseif ($this->operator === self::OPERATOR_EMPTY) {

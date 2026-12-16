@@ -48,7 +48,7 @@ class FieldConditionRule extends BaseMultiSelectConditionRule implements Element
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery $query */
+        /** @var EntryQuery<array-key, Entry> $query */
         if ($this->operator === self::OPERATOR_NOT_EMPTY) {
             $query->field($this->nestedEntryFields()->all());
         } elseif ($this->operator === self::OPERATOR_EMPTY) {

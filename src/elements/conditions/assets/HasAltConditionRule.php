@@ -30,7 +30,7 @@ class HasAltConditionRule extends BaseLightswitchConditionRule implements Elemen
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery $query */
+        /** @var AssetQuery<array-key, Asset> $query */
         $query->hasAlt($this->value);
     }
 

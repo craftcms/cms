@@ -38,7 +38,7 @@ class User extends ElementResolver
             $query = UserElement::find();
         } else {
             // If not, get the prepared element query
-            /** @var UserQuery $query */
+            /** @var UserQuery<array-key, UserElement> $query */
             $query = $source->$fieldName;
         }
 

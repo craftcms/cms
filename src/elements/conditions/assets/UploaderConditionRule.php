@@ -43,7 +43,7 @@ class UploaderConditionRule extends BaseElementSelectConditionRule implements El
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery $query */
+        /** @var AssetQuery<array-key, Asset> $query */
         $query->uploader($this->getElementId());
     }
 

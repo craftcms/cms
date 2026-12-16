@@ -62,7 +62,7 @@ class AdministrativeAreaConditionRule extends BaseMultiSelectConditionRule imple
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery $query */
+        /** @var AddressQuery<array-key, Address> $query */
         $query->administrativeArea($this->paramValue());
     }
 

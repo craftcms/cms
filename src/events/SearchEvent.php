@@ -8,6 +8,7 @@
 
 namespace craft\events;
 
+use craft\base\ElementInterface;
 use craft\base\Event;
 use craft\elements\db\ElementQuery;
 use craft\search\SearchQuery;
@@ -22,7 +23,7 @@ use craft\search\SearchQuery;
 class SearchEvent extends Event
 {
     /**
-     * @var ElementQuery The element query being executed.
+     * @var ElementQuery<array-key, covariant ElementInterface> The element query being executed.
      * @since 3.7.14
      */
     public ElementQuery $elementQuery;

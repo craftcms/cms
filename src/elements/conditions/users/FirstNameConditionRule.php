@@ -30,7 +30,7 @@ class FirstNameConditionRule extends BaseTextConditionRule implements ElementCon
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery $query */
+        /** @var UserQuery<array-key, User> $query */
         $query->firstName($this->paramValue());
     }
 

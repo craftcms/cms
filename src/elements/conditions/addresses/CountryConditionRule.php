@@ -35,7 +35,7 @@ class CountryConditionRule extends BaseMultiSelectConditionRule implements Eleme
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery $query */
+        /** @var AddressQuery<array-key, Address> $query */
         $query->countryCode($this->paramValue());
     }
 

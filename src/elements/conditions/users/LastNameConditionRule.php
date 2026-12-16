@@ -30,7 +30,7 @@ class LastNameConditionRule extends BaseTextConditionRule implements ElementCond
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery $query */
+        /** @var UserQuery<array-key, User> $query */
         $query->lastName($this->paramValue());
     }
 

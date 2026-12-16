@@ -196,7 +196,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     }
 
     /**
-     * @return EntryQuery The newly created [[EntryQuery]] instance.
+     * @return EntryQuery<array-key, static> The newly created [[EntryQuery]] instance.
      */
     public static function find(): EntryQuery
     {
@@ -377,7 +377,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
         // Get the selected site
         $controller = Craft::$app->controller;
         if ($controller instanceof ElementIndexesController) {
-            /** @var ElementQuery $elementQuery */
+            /** @var ElementQuery<array-key, ElementInterface> $elementQuery */
             $elementQuery = $controller->getElementQuery();
         } else {
             $elementQuery = null;

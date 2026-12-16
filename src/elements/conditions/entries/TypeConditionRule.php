@@ -49,7 +49,7 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery $query */
+        /** @var EntryQuery<array-key, Entry> $query */
         $entriesService = Craft::$app->getEntries();
         $query->typeId($this->paramValue(fn($uid) => $entriesService->getEntryTypeByUid($uid)->id ?? null));
     }

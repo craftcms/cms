@@ -30,7 +30,7 @@ class FullNameConditionRule extends BaseTextConditionRule implements ElementCond
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery $query */
+        /** @var AddressQuery<array-key, Address> $query */
         $query->fullName($this->paramValue());
     }
 

@@ -979,6 +979,7 @@ class Assets extends Component
     /**
      * Creates an asset query that is configured to return assets in the temporary upload location.
      *
+     * @return AssetQuery<array-key, Asset>
      * @throws InvalidConfigException If the temp volume is invalid
      * @since 3.7.39
      */

@@ -73,7 +73,7 @@ class ContentBlock extends Element implements NestedElementInterface
     }
 
     /**
-     * @return ContentBlockQuery The newly created [[ContentBlockQuery]] instance.
+     * @return ContentBlockQuery<array-key, static> The newly created [[ContentBlockQuery]] instance.
      */
     public static function find(): ContentBlockQuery
     {
