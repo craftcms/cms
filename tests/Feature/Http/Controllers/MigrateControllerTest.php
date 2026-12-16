@@ -17,8 +17,12 @@ beforeEach(function () {
 
 test('can be invoked without authentication for deployment hooks', function () {
     Auth::logout();
+    // Laravel skips CSRF verification in the testing environment.
+    $this->app->instance('env', 'local');
 
-    post(action(MigrateController::class))->assertNoContent();
+    post(action(MigrateController::class))
+        ->assertNoContent()
+        ->assertCookieMissing(config('session.cookie'));
 });
 
 test('allows no-op deployments but rejects pending deployments during maintenance', function () {
