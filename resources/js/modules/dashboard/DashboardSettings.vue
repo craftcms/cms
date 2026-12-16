@@ -287,7 +287,7 @@
   /**
    * Focuses what the last move or removal chose, opening its tab if it's
    * collapsed. Called by the dashboard once the change is made, so nothing
-   * happens after a removal that was cancelled or failed.
+   * happens after a removal that was canceled or failed.
    */
   async function restoreFocus() {
     const target = pendingFocus;
@@ -468,6 +468,9 @@
 
     if (from && widget) {
       expanded.value = new Set([...expanded.value, key]);
+      // A drop leaves focus where it is, so a target left by a removal that
+      // was canceled mustn't be used for it.
+      pendingFocus = null;
       emit('move', widget, key, from.key, index);
     }
   }
@@ -773,8 +776,7 @@
     padding-inline: var(--c-spacing-md);
   }
 
-  /* As in a widget's row, the handle follows the tab's name in the DOM and is
-     drawn at the tab's start. */
+  /* Drawn first, though it follows the name in the DOM so heading navigation reaches it. */
   .dashboard-settings__handle {
     order: -1;
   }

@@ -129,7 +129,6 @@ describe('heading levels', () => {
     );
     await nextTick();
 
-    // The panel's own heading, so the levels below are checked against it.
     await expect
       .element(
         page.getByRole('heading', {name: 'Dashboard Settings', level: 3})
@@ -178,16 +177,14 @@ it('puts each name before its handle, which is still drawn first', async () => {
       ...document.querySelectorAll<CraftReorderButton>('craft-reorder-button'),
     ].find((button) => button.label === handleName);
     if (!handle) {
-      throw new Error(`No handle labelled “${handleName}”`);
+      throw new Error(`No handle labeled “${handleName}”`);
     }
 
-    // Someone moving by headings, then on, reaches the handle.
     expect(
       heading.compareDocumentPosition(handle) &
         Node.DOCUMENT_POSITION_FOLLOWING,
       `${handleName} follows its heading`
     ).toBeTruthy();
-    // …while it's drawn before the name, as it always was.
     expect(
       handle.getBoundingClientRect().right,
       `${handleName} is drawn first`
@@ -246,7 +243,6 @@ describe('in forced colors', () => {
     const [general, news] = [
       ...container.querySelectorAll<HTMLElement>('[data-tab-key]'),
     ];
-    // The expanded tab's widget list, and the collapsed tab on its own.
     const content = general!.querySelector('.fld-tabcontent')!;
     const collapsed = news!.querySelector('.tab')!;
     for (const box of [content, collapsed]) {
@@ -295,7 +291,6 @@ it('points out the widget whose row has focus, as it does on hover', async () =>
   await focusButton('Reorder Feed');
   await vi.waitFor(() => expect(highlights.at(-1)).toBe(1));
 
-  // Tabbing between the row's own controls keeps it pointed out.
   const before = highlights.length;
   await userEvent.tab();
   expect(composedContains(rowOf(1), deepActive()!)).toBe(true);
@@ -847,6 +842,35 @@ it('focuses the tab before a removed tab, and leaves focus on its menu button wh
   await page.getByRole('button', {name: 'Remove', exact: true}).click();
   await expectFocusOn('General');
   expect(document.querySelector('[data-tab-key="t-news"]')).toBeNull();
+});
+
+it('leaves focus alone on a drop after a removal was canceled', async () => {
+  mountBuilder([
+    {key: 'main', name: 'General', widgets: [widget(1, 'Feed')]},
+    {key: 't-news', name: 'News', widgets: [widget(2, 'Updates')]},
+    {key: 'u-mine', name: 'Mine', widgets: []},
+  ]);
+  await nextTick();
+
+  // Removing News would focus General, the tab before it.
+  await chooseFromMenu('Settings News', 'Remove');
+  await page.getByRole('button', {name: 'Cancel', exact: true}).click();
+  await expectFocusOn('Settings News');
+
+  await page
+    .getByRole('button', {name: 'Reorder Feed', exact: true})
+    .dropTo(page.getByRole('button', {name: 'Mine', exact: true}));
+  await vi.waitFor(() =>
+    expect(
+      document.querySelector('[data-tab-key="u-mine"] [data-widget-id="1"]')
+    ).not.toBeNull()
+  );
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  const general = page
+    .getByRole('button', {name: 'General', exact: true})
+    .element();
+  expect(composedContains(general, deepActive()!)).toBe(false);
 });
 
 it('leaves focus alone when nothing was moved or removed', async () => {
