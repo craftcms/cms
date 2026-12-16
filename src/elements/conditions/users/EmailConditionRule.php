@@ -30,7 +30,7 @@ class EmailConditionRule extends BaseTextConditionRule implements ElementConditi
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery<array-key, User> $query */
+        /** @var UserQuery $query */
         $query->email($this->paramValue());
     }
 

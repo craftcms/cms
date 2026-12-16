@@ -30,7 +30,7 @@ class SavableConditionRule extends BaseLightswitchConditionRule implements Eleme
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         $query->savable($this->value);
     }
 

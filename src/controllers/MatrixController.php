@@ -162,7 +162,7 @@ class MatrixController extends Controller
             }
         }
 
-        /** @var EntryQuery<array-key, Entry>|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection $value */
         $value = $owner->getFieldValue($field->handle);
 
         $view = $this->getView();

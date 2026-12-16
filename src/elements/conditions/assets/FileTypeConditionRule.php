@@ -47,7 +47,7 @@ class FileTypeConditionRule extends BaseMultiSelectConditionRule implements Elem
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery<array-key, Asset> $query */
+        /** @var AssetQuery $query */
         $query->kind($this->paramValue());
     }
 

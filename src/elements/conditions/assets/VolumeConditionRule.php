@@ -37,7 +37,7 @@ class VolumeConditionRule extends BaseMultiSelectConditionRule implements Elemen
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery<array-key, Asset> $query */
+        /** @var AssetQuery $query */
         $volumes = Craft::$app->getVolumes();
         $query->volumeId($this->paramValue(fn($uid) => $volumes->getVolumeByUid($uid)->id ?? null));
     }

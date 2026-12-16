@@ -30,7 +30,7 @@ class CredentialedConditionRule extends BaseLightswitchConditionRule implements 
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery<array-key, User> $query */
+        /** @var UserQuery $query */
         if ($this->value) {
             $query->status(['active', 'pending']);
         } else {

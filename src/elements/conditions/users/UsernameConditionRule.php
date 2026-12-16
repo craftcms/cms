@@ -30,7 +30,7 @@ class UsernameConditionRule extends BaseTextConditionRule implements ElementCond
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery<array-key, User> $query */
+        /** @var UserQuery $query */
         $query->username($this->paramValue());
     }
 

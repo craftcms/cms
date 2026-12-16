@@ -55,7 +55,7 @@ class Address extends ElementResolver
             $query->andWhere(['or', ...$condition]);
         } else {
             // If not, get the prepared element query
-            /** @var AddressQuery<array-key, AddressElement> $query */
+            /** @var AddressQuery $query */
             $query = $source->$fieldName;
         }
 

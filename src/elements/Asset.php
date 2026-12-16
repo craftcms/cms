@@ -690,7 +690,7 @@ class Asset extends Element
         $originalLimit = $elementQuery->limit;
 
         // Include folders in the results?
-        /** @var AssetQuery<array-key, Asset> $elementQuery */
+        /** @var AssetQuery $elementQuery */
         if (self::_includeFoldersInIndexElements($elementQuery, $sourceKey, $queryFolder)) {
             $assetsService = Craft::$app->getAssets();
             $folderQuery = self::_createFolderQueryForIndex($elementQuery, $queryFolder);
@@ -779,7 +779,7 @@ class Asset extends Element
     {
         $count = 0;
 
-        /** @var AssetQuery<array-key, Asset> $elementQuery */
+        /** @var AssetQuery $elementQuery */
         if (self::_includeFoldersInIndexElements($elementQuery, $sourceKey, $queryFolder)) {
             try {
                 $count += self::_createFolderQueryForIndex($elementQuery, $queryFolder)->count();
@@ -795,9 +795,6 @@ class Asset extends Element
         return $count;
     }
 
-    /**
-     * @param AssetQuery<array-key, Asset> $assetQuery
-     */
     private static function _includeFoldersInIndexElements(AssetQuery $assetQuery, ?string $sourceKey, ?VolumeFolder &$queryFolder = null): bool
     {
         if (
@@ -848,7 +845,6 @@ class Asset extends Element
     }
 
     /**
-     * @param AssetQuery<array-key, Asset> $assetQuery
      * @return Query<array-key, array<string, mixed>>
      * @throws QueryAbortedException
      */

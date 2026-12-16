@@ -584,7 +584,7 @@ class Matrix extends Field implements
 
     private function totalEntries(ElementInterface $owner): int
     {
-        /** @var EntryQuery<array-key, Entry>|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection $value */
         $value = $owner->getFieldValue($this->handle);
 
         if ($value instanceof EntryQuery) {
@@ -692,9 +692,6 @@ class Matrix extends Field implements
         return $query;
     }
 
-    /**
-     * @return EntryQuery<array-key, Entry>
-     */
     private function createEntryQuery(?ElementInterface $owner): EntryQuery
     {
         $query = Entry::find();
@@ -737,7 +734,7 @@ class Matrix extends Field implements
 
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        /** @var EntryQuery<array-key, Entry>|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection $value */
         $serialized = [];
         $new = 0;
 
@@ -759,7 +756,7 @@ class Matrix extends Field implements
 
     public function serializeValueForDb(mixed $value, ElementInterface $element): mixed
     {
-        /** @var EntryQuery<array-key, Entry>|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection $value */
         $serialized = [];
         $new = 0;
 
@@ -981,9 +978,6 @@ JS, [
         };
     }
 
-    /**
-     * @param EntryQuery<array-key, Entry>|ElementCollection|null $value
-     */
     private function blockInputHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $element, bool $static): string
     {
         if (!$element?->id) {
@@ -1105,9 +1099,6 @@ JS;
         ]);
     }
 
-    /**
-     * @param EntryQuery<array-key, Entry>|ElementCollection|null $value
-     */
     private function nestedElementManagerHtml(EntryQuery|ElementCollection|null $value, ?ElementInterface $owner, bool $static = false): string
     {
         if ($this->hasEventHandlers(self::EVENT_DEFINE_ENTRY_TYPES)) {
@@ -1225,13 +1216,13 @@ JS,
 
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
-        /** @var EntryQuery<array-key, Entry>|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection $value */
         return $value->count() === 0;
     }
 
     private function validateEntries(ElementInterface $element): void
     {
-        /** @var EntryQuery<array-key, Entry>|ElementCollection $value */
+        /** @var EntryQuery|ElementCollection $value */
         $value = $element->getFieldValue($this->handle);
         $new = 0;
 

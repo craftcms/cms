@@ -30,7 +30,7 @@ class LocalityConditionRule extends BaseTextConditionRule implements ElementCond
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery<array-key, Address> $query */
+        /** @var AddressQuery $query */
         $query->locality($this->paramValue());
     }
 

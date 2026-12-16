@@ -36,7 +36,7 @@ class AdminConditionRule extends BaseLightswitchConditionRule implements Element
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var UserQuery<array-key, User> $query */
+        /** @var UserQuery $query */
         $query->admin($this->value);
     }
 

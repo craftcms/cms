@@ -538,9 +538,6 @@ class ContentBlock extends Field implements
         ]);
     }
 
-    /**
-     * @return ContentBlockQuery<array-key, ContentBlockElement>
-     */
     private function createContentBlockQuery(?ElementInterface $owner): ContentBlockQuery
     {
         $query = ContentBlockElement::find();

@@ -27,8 +27,8 @@ use yii\base\InvalidConfigException;
 /**
  * EntryQuery represents a SELECT SQL statement for entries in a way that is independent of DBMS.
  *
- * @template TKey of array-key
- * @template TElement of Entry
+ * @template TKey of array-key = array-key
+ * @template TElement of Entry = Entry
  * @extends ElementQuery<TKey,TElement>
  *
  * @property-write string|string[]|EntryType|null $type The entry type(s) that resulting entries must have

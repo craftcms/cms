@@ -183,7 +183,7 @@ class NestedEntryDraftNewSiteTest extends TestCase
      */
     public function countCanonicalLookup(CancelableEvent $event): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         $query = $event->sender;
         if (
             $query->id === $this->_canonicalId &&

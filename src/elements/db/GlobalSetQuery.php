@@ -18,8 +18,8 @@ use craft\helpers\Db;
 /**
  * GlobalSetQuery represents a SELECT SQL statement for global sets in a way that is independent of DBMS.
  *
- * @template TKey of array-key
- * @template TElement of GlobalSet
+ * @template TKey of array-key = array-key
+ * @template TElement of GlobalSet = GlobalSet
  * @extends ElementQuery<TKey,TElement>
  *
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>

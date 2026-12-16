@@ -26,8 +26,8 @@ use yii\db\Expression;
 /**
  * UserQuery represents a SELECT SQL statement for users in a way that is independent of DBMS.
  *
- * @template TKey of array-key
- * @template TElement of User
+ * @template TKey of array-key = array-key
+ * @template TElement of User = User
  * @extends ElementQuery<TKey,TElement>
  *
  * @property-write string|string[]|UserGroup|null $group The user group(s) that resulting users must belong to

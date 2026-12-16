@@ -30,7 +30,7 @@ class ExpiryDateConditionRule extends BaseDateRangeConditionRule implements Elem
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         $query->expiryDate($this->queryParamValue());
     }
 

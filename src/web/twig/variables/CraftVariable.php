@@ -131,8 +131,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [address query](https://craftcms.com/docs/5.x/reference/element-types/addresses.html#querying-addresses).
-     *
-     * @return AddressQuery<array-key, Address>
      */
     public function addresses(array $criteria = []): AddressQuery
     {
@@ -143,8 +141,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [asset query](https://craftcms.com/docs/5.x/reference/element-types/assets.html#querying-assets).
-     *
-     * @return AssetQuery<array-key, Asset>
      */
     public function assets(array $criteria = []): AssetQuery
     {
@@ -155,8 +151,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [category query](https://craftcms.com/docs/5.x/reference/element-types/categories.html#querying-categories).
-     *
-     * @return CategoryQuery<array-key, Category>
      */
     public function categories(array $criteria = []): CategoryQuery
     {
@@ -167,8 +161,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [entry query](https://craftcms.com/docs/5.x/reference/element-types/entries.html#querying-entries).
-     *
-     * @return EntryQuery<array-key, Entry>
      */
     public function entries(array $criteria = []): EntryQuery
     {
@@ -180,7 +172,6 @@ class CraftVariable extends ServiceLocator
     /**
      * Returns a new [global set query](https://craftcms.com/docs/5.x/reference/element-types/globals.html#querying-globals).
      *
-     * @return GlobalSetQuery<array-key, GlobalSet>
      * @since 3.0.4
      */
     public function globalSets(array $criteria = []): GlobalSetQuery
@@ -203,8 +194,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [tag query](https://craftcms.com/docs/5.x/reference/element-types/tags.html#querying-tags).
-     *
-     * @return TagQuery<array-key, Tag>
      */
     public function tags(array $criteria = []): TagQuery
     {
@@ -215,8 +204,6 @@ class CraftVariable extends ServiceLocator
 
     /**
      * Returns a new [user query](https://craftcms.com/docs/5.x/reference/element-types/users.html#querying-users).
-     *
-     * @return UserQuery<array-key, User>
      */
     public function users(array $criteria = []): UserQuery
     {

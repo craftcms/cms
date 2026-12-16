@@ -25,8 +25,8 @@ use yii\db\Schema;
 /**
  * AssetQuery represents a SELECT SQL statement for assets in a way that is independent of DBMS.
  *
- * @template TKey of array-key
- * @template TElement of Asset
+ * @template TKey of array-key = array-key
+ * @template TElement of Asset = Asset
  * @extends ElementQuery<TKey,TElement>
  *
  * @property-write string|string[]|Volume|null $volume The volume(s) that resulting assets must belong to

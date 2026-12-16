@@ -30,7 +30,7 @@ class PostDateConditionRule extends BaseDateRangeConditionRule implements Elemen
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         $query->postDate($this->queryParamValue());
     }
 

@@ -30,7 +30,7 @@ class HeightConditionRule extends BaseNumberConditionRule implements ElementCond
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery<array-key, Asset> $query */
+        /** @var AssetQuery $query */
         $query->height($this->paramValue());
     }
 

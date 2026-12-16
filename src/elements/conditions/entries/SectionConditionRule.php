@@ -55,7 +55,7 @@ class SectionConditionRule extends BaseMultiSelectConditionRule implements Eleme
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         if ($this->operator === self::OPERATOR_NOT_EMPTY) {
             $query->section('*');
         } else {

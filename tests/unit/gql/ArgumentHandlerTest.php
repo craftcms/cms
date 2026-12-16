@@ -338,9 +338,6 @@ class ArgumentHandlerTest extends TestCase
         ];
     }
 
-    /**
-     * @return EntryQuery<array-key, Entry>
-     */
     private function _mockRelationQuery(): EntryQuery
     {
         $query = $this->make(EntryQuery::class, ['ids' => fn(): array => []]);

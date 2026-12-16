@@ -67,7 +67,7 @@ class FileSizeConditionRule extends BaseNumberConditionRule implements ElementCo
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AssetQuery<array-key, Asset> $query */
+        /** @var AssetQuery $query */
         if (in_array($this->operator, [self::OPERATOR_EMPTY, self::OPERATOR_NOT_EMPTY], true)) {
             $query->size($this->paramValue());
             return;

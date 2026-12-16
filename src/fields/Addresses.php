@@ -306,7 +306,7 @@ class Addresses extends Field implements
 
     private function totalAddresses(ElementInterface $owner): int
     {
-        /** @var AddressQuery<array-key, Address>|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection $value */
         $value = $owner->getFieldValue($this->handle);
 
         if ($value instanceof AddressQuery) {
@@ -495,9 +495,6 @@ class Addresses extends Field implements
         return $addresses;
     }
 
-    /**
-     * @return AddressQuery<array-key, Address>
-     */
     private function createAddressQuery(?ElementInterface $owner = null): AddressQuery
     {
         $query = Address::find();
@@ -540,7 +537,7 @@ class Addresses extends Field implements
 
     public function serializeValue(mixed $value, ?ElementInterface $element): mixed
     {
-        /** @var AddressQuery<array-key, Address>|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection $value */
         $serialized = [];
         $new = 0;
 
@@ -712,13 +709,13 @@ JS, [
 
     public function isValueEmpty(mixed $value, ElementInterface $element): bool
     {
-        /** @var AddressQuery<array-key, Address>|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection $value */
         return $value->count() === 0;
     }
 
     private function validateAddresses(ElementInterface $element): void
     {
-        /** @var AddressQuery<array-key, Address>|ElementCollection $value */
+        /** @var AddressQuery|ElementCollection $value */
         $value = $element->getFieldValue($this->handle);
 
         if ($value instanceof AddressQuery) {

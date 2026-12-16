@@ -40,7 +40,7 @@ class AffiliatedSiteConditionRule extends BaseMultiSelectConditionRule implement
     public function modifyQuery(ElementQueryInterface $query): void
     {
         $sites = Craft::$app->getSites();
-        /** @var UserQuery<array-key, User> $query */
+        /** @var UserQuery $query */
         $query->affiliatedSiteId($this->paramValue(fn($uid) => $sites->getSiteByUid($uid, true)->id ?? null));
     }
 

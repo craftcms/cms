@@ -101,7 +101,7 @@ class Entry extends ElementMutationResolver
 
         $this->performStructureOperations($entry, $arguments);
 
-        /** @var EntryQuery<array-key, EntryElement> $query */
+        /** @var EntryQuery $query */
         $query = Craft::$app->getElements()->createElementQuery(EntryElement::class)
             ->siteId($entry->siteId)
             ->status(null);
@@ -290,7 +290,7 @@ class Entry extends ElementMutationResolver
             }
 
             // Prepare the element query
-            /** @var EntryQuery<array-key, EntryElement> $entryQuery */
+            /** @var EntryQuery $entryQuery */
             $entryQuery = $elementService->createElementQuery(EntryElement::class)->status(null)->siteId($siteId);
             $entryQuery = $this->identifyEntry($entryQuery, $arguments);
 
@@ -331,8 +331,6 @@ class Entry extends ElementMutationResolver
      * Identify the entry element.
      *
      * @param array<string, mixed> $arguments
-     * @param EntryQuery<array-key, EntryElement> $entryQuery
-     * @return EntryQuery<array-key, EntryElement>
      */
     protected function identifyEntry(EntryQuery $entryQuery, array $arguments): EntryQuery
     {

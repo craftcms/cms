@@ -48,7 +48,7 @@ class AuthorConditionRule extends BaseElementSelectConditionRule implements Elem
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         $query->authorId($this->getElementIds());
     }
 

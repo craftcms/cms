@@ -30,7 +30,7 @@ class OrganizationTaxIdConditionRule extends BaseTextConditionRule implements El
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var AddressQuery<array-key, Address> $query */
+        /** @var AddressQuery $query */
         $query->organizationTaxId($this->paramValue());
     }
 

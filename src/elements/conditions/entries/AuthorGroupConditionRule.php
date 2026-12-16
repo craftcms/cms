@@ -43,7 +43,7 @@ class AuthorGroupConditionRule extends BaseMultiSelectConditionRule implements E
 
     public function modifyQuery(ElementQueryInterface $query): void
     {
-        /** @var EntryQuery<array-key, Entry> $query */
+        /** @var EntryQuery $query */
         $userGroups = Craft::$app->getUserGroups();
         $query->authorGroupId($this->paramValue(fn($uid) => $userGroups->getGroupByUid($uid)->id ?? null));
     }
