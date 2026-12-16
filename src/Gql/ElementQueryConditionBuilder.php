@@ -290,9 +290,9 @@ class ElementQueryConditionBuilder extends Component
     private function _elementTypeByGqlType(?Type $type): ?string
     {
         if ($type instanceof UnionType) {
-            $elementTypes = array_unique(array_map(fn (ObjectType $memberType): ?string => $this->_elementTypeByGqlType($memberType), $type->getTypes()));
+            $elementTypes = array_unique(array_map($this->_elementTypeByGqlType(...), $type->getTypes()));
 
-            return count($elementTypes) === 1 ? $elementTypes[array_key_first($elementTypes)] : null;
+            return count($elementTypes) === 1 ? array_first($elementTypes) : null;
         }
 
         if (! $type instanceof NamedType) {
