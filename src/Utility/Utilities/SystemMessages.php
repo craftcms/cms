@@ -58,7 +58,7 @@ class SystemMessages extends Utility
         Edition::require(Edition::Pro);
 
         return Ui::make(app(SystemMessagesService::class)->getAllMessages()
-            ->map(fn (SystemMessage $message): \CraftCms\Cms\Ui\Nodes\Group => Group::make("$message->key-section", [
+            ->map(fn (SystemMessage $message): Group => Group::make("$message->key-section", [
                 Heading::make("$message->key-heading", $message->heading),
                 Card::make($message->key, [
                     TemplateContent::make("$message->key-body", Html::tag('pre', Html::encode($message->body), [
