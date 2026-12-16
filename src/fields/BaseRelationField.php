@@ -1149,7 +1149,7 @@ JS, [
     /**
      * Returns the HTML that should be shown for this field in table and card views.
      *
-     * @param ElementCollection<int,covariant ElementInterface> $elements
+     * @param ElementCollection<covariant array-key,covariant ElementInterface> $elements
      * @since 5.0.0
      */
     protected function previewHtml(ElementCollection $elements): string

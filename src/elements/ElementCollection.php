@@ -416,10 +416,11 @@ class ElementCollection extends Collection
      * @template TPadValue
      * @param int $size
      * @param TPadValue $value
-     * @return Collection<int,TElement|TPadValue>
+     * @return Collection<TKey|int,TElement|TPadValue>
      */
     public function pad($size, $value)
     {
+        /** @var Collection<TKey|int,TElement|TPadValue> */
         return $this->toBase()->pad($size, $value);
     }
 
@@ -436,7 +437,7 @@ class ElementCollection extends Collection
      * @inheritdoc
      * @template TZipValue
      * @param Arrayable<array-key,TZipValue>|iterable<array-key,TZipValue> $items
-     * @return Collection<int,Collection<int,TElement|TZipValue>>
+     * @return Collection<int,Collection<int,TElement|TZipValue|null>>
      */
     public function zip($items)
     {
