@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+use CraftCms\Cms\Database\Factories\EntryFactory;
+use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Element\Drafts;
+use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
+use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Entry\Models\EntryType;
+use CraftCms\Cms\Field\Matrix;
+use CraftCms\Cms\Field\Models\Field;
+use CraftCms\Cms\Gql\Data\GqlSchema;
+use CraftCms\Cms\Gql\Gql;
+use CraftCms\Cms\Gql\Resolvers\Elements\Entry as EntryResolver;
+use CraftCms\Cms\Mcp\Public\ElementQuery;
+use CraftCms\Cms\Mcp\Settings;
+use CraftCms\Cms\Section\Models\Section;
+use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\Sections;
+use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\User\Elements\User;
+use Illuminate\Support\Facades\DB;
+
+use function Pest\Laravel\actingAs;
+
+// The public MCP server and GraphQL schemas only expose entries from nested-entry fields whose owners they could
+// expose too.
+
+beforeEach(function (): void {
+    actingAs(User::findOne());
+    app(Gql::class)->flushCaches();
+
+    $this->blockType = EntryType::factory()->create(['handle' => 'publicBlock']);
+    $this->ownerType = EntryType::factory()->create(['handle' => 'publicOwner']);
+    $this->section = Section::factory()->withEntryTypes($this->ownerType, $this->blockType)->create();
+    $this->field = Field::factory()->create([
+        'handle' => 'publicBlocks',
+        'type' => Matrix::class,
+        'settings' => ['entryTypes' => [$this->blockType->id]],
+    ]);
+    Fields::refreshFields();
+    Sections::refreshSections();
+});
+
+function publicNestedOwner(EntryModel $model): EntryElement
+{
+    return EntryElement::find()->id($model->id)->status(null)->one();
+}
+
+/** Creates a nested entry in the Matrix field, owned by `$owner`, and returns its ID. */
+function publicNestedEntry(EntryElement $owner): int
+{
+    $test = test();
+    $entry = EntryModel::factory()
+        ->forSection($test->section)
+        ->forEntryType($test->blockType)
+        ->create(['fieldId' => $test->field->id, 'primaryOwnerId' => $owner->id]);
+
+    DB::table(Table::ENTRIES)->where('id', $entry->id)->update(['sectionId' => null]);
+    DB::table(Table::ELEMENTS_OWNERS)->insert(['elementId' => $entry->id, 'ownerId' => $owner->id, 'sortOrder' => 1]);
+
+    return $entry->id;
+}
+
+function publicOwnerFactory(): EntryFactory
+{
+    return EntryModel::factory()->forSection(test()->section)->forEntryType(test()->ownerType);
+}
+
+/** @return list<int> */
+function publicMcpIds(array $settings = []): array
+{
+    app()->instance(Settings::class, new Settings([
+        'publicSiteHandles' => [Sites::getPrimarySite()->handle],
+        'publicNestedEntryFieldHandles' => ['publicBlocks'],
+        ...$settings,
+    ]));
+
+    return array_map('intval', array_column(app(ElementQuery::class)->query('entry', ['limit' => 100])['elements'], 'id'));
+}
+
+/** @return list<int> */
+function publicGqlIds(array $scope = [], array $arguments = []): array
+{
+    app(Gql::class)->setActiveSchema(new GqlSchema([
+        'name' => 'Public nested entries',
+        'scope' => ['nestedentryfields.'.test()->field->uid.':read', ...$scope],
+    ]));
+
+    return array_map('intval', EntryResolver::prepareRootQuery($arguments)->ids());
+}
+
+it('hides nested entries of non-public owners', function (): void {
+    $liveOwner = publicNestedOwner(publicOwnerFactory()->create());
+    $live = publicNestedEntry($liveOwner);
+
+    $disabledOwner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ELEMENTS)->where('id', $disabledOwner->id)->update(['enabled' => false]);
+    $disabled = publicNestedEntry($disabledOwner);
+
+    $pending = publicNestedEntry(publicNestedOwner(publicOwnerFactory()->pending()->create()));
+    $expired = publicNestedEntry(publicNestedOwner(publicOwnerFactory()->expired()->create()));
+
+    // The live owner's draft gets its own copy of the nested entry
+    $draft = app(Drafts::class)->createDraft($liveOwner);
+    $draftOnly = publicNestedEntry($draft);
+
+    // A nested entry whose own owner is nested under a disabled entry
+    $outer = EntryElement::find()->id($disabled)->status(null)->one();
+    $doublyNested = publicNestedEntry($outer);
+
+    foreach (['mcp' => publicMcpIds(), 'gql' => publicGqlIds()] as $api => $ids) {
+        expect($ids)->toContain($live)
+            ->not->toContain($disabled)
+            ->not->toContain($pending)
+            ->not->toContain($expired)
+            ->not->toContain($draftOnly)
+            ->not->toContain($doublyNested);
+    }
+});
+
+it('keeps GraphQL owner arguments from reaching non-public owners', function (): void {
+    $liveOwner = publicNestedOwner(publicOwnerFactory()->create());
+    $live = publicNestedEntry($liveOwner);
+    $draft = app(Drafts::class)->createDraft($liveOwner);
+    $draftOnly = publicNestedEntry($draft);
+    $disabledOwner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ELEMENTS)->where('id', $disabledOwner->id)->update(['enabled' => false]);
+    publicNestedEntry($disabledOwner);
+
+    expect(publicGqlIds(arguments: ['ownerId' => [$draft->id]]))->toBe([])
+        ->and(publicGqlIds(arguments: ['ownerId' => [$disabledOwner->id]]))->toBe([])
+        ->and(publicGqlIds(arguments: ['ownerId' => [$liveOwner->id]]))->toBe([$live])
+        ->and(publicGqlIds(arguments: ['field' => ['publicBlocks']]))->not->toContain($draftOnly);
+});
+
+it('lets each allowed state reopen only its own owners', function (): void {
+    $disabledOwner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ELEMENTS)->where('id', $disabledOwner->id)->update(['enabled' => false]);
+    $disabled = publicNestedEntry($disabledOwner);
+    $draftOnly = publicNestedEntry(app(Drafts::class)->createDraft(publicNestedOwner(publicOwnerFactory()->create())));
+
+    expect(publicMcpIds(['publicAllowInactive' => true]))->toContain($disabled)->not->toContain($draftOnly)
+        ->and(publicMcpIds(['publicAllowDrafts' => true]))->toContain($draftOnly)->not->toContain($disabled)
+        ->and(publicGqlIds(['elements.inactive:read']))->toContain($disabled)->not->toContain($draftOnly)
+        ->and(publicGqlIds(['elements.drafts:read']))->toContain($draftOnly)->not->toContain($disabled);
+});
