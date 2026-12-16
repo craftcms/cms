@@ -33,7 +33,6 @@ it('focuses its title on open unless autofocus is asked for', async () => {
       return `${active?.localName} ${active?.textContent?.trim()}`;
     })
     .toBe('h2 Rename group');
-  // Tab still reaches the field from there.
   await userEvent.tab();
   await userEvent.tab();
   await expect
@@ -134,7 +133,6 @@ it('stays open with an error on the field when it’s submitted blank', async ()
     .toHaveAccessibleDescription('Group name cannot be blank.');
   expect(settled).toBe(false);
 
-  // Typing a name clears the error, and Enter submits it.
   await field.fill('Overview');
   await expect.element(field).not.toHaveAttribute('aria-invalid');
   await expect

@@ -52,9 +52,7 @@
     background-color: var(--c-color-accent-fill-loud, #2563eb);
   }
 
-  /* Forced colors turns a background into the page's own color, which would
-     leave the line white on white, showing only where it cuts through a
-     border. Draw it in the system's highlight color instead. */
+  /* Forced colors would paint the line in the page color, so draw it in Highlight. */
   @media (forced-colors: active) {
     .drop-indicator {
       forced-color-adjust: none;

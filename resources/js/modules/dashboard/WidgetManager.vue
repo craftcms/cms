@@ -319,8 +319,6 @@
 </template>
 
 <style scoped>
-  /* As `.fld-element-label h4`, at whichever level the name's heading is,
-     and at the row's size, which some levels' own styles would change. */
   .widget-manager__label {
     margin: 0;
     font-size: inherit;
@@ -331,9 +329,7 @@
     text-overflow: ellipsis;
   }
 
-  /* The handle follows the name in the DOM, so moving by headings lands
-     before it rather than skipping it, and is drawn at the start of the row
-     as before. */
+  /* Drawn first, though it follows the name in the DOM so heading navigation reaches it. */
   .widget-manager__handle {
     order: -1;
   }
@@ -344,9 +340,7 @@
     cursor: auto;
   }
 
-  /* The controls are spaced by their gap alone. Field layout elements give
-     the width picker an end margin of its own, which would leave a wider gap
-     before the actions button than between the others. */
+  /* Cancels the field layout picker margin, so only the gap spaces the controls. */
   .widget-manager__controls craft-slide-picker-button {
     margin-inline-end: 0;
   }

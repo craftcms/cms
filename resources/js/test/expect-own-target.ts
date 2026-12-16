@@ -5,13 +5,13 @@ import {describeElement} from './expect-unobscured';
 /**
  * Asserts that `element` is a pointer target of its own: its box is at least
  * `min` pixels each way, and a click at its center and 1px inside the middle of
- * each edge lands on it, not on a neighbour pulled over it (WCAG 2.5.8 Target
+ * each edge lands on it, not on a neighbor pulled over it (WCAG 2.5.8 Target
  * Size, Minimum). Corners aren't checked: browsers don't hit-test the part of a
  * rounded corner outside the curve, so they'd fail on every rounded button.
  *
  * Pass the element that paints the box, such as the `craft-button` inside a
  * component's shadow root, not a host whose box can differ from it. Points are
- * hit-tested down through shadow roots, so a neighbour's shadow content counts.
+ * hit-tested down through shadow roots, so a neighbor's shadow content counts.
  * This needs real layout, so call it from a `*.browser.test.ts` file.
  */
 export function expectOwnTarget(element: Element, min = 24): void {

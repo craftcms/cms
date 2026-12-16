@@ -200,9 +200,7 @@ export function useDashboard(
     container,
     widgets,
     () => widgets.value.map(({id}) => id).join(),
-    {
-      itemSelector: '.dashboard-widget',
-    }
+    {itemSelector: '.dashboard-widget'}
   );
 
   watch(widgets, async () => {
@@ -577,10 +575,9 @@ export function useDashboard(
     }
   }
 
-  /** Puts the dashboard back to the one the user inherits. */
   /**
-   * Resets the dashboard, resolving once the reset one has loaded, so its
-   * message can take focus, with whether it was reset.
+   * Puts the dashboard back to the one the user inherits, resolving once
+   * that has loaded, so its message can take focus, with whether it was.
    */
   async function reset(): Promise<boolean> {
     if (busy.value) return false;

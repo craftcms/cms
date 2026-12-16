@@ -397,10 +397,7 @@ body:not(.dragging) .fld-tab .tab.draggable {
   box-shadow: var(--fld-surface-shadow);
 }
 
-/* Forced colors drops shadows, and with them the rings that outline a tab
-   and its contents as one card. Outlines stay, drawn where the rings were:
-   the tab's stops short of its bottom edge, as its ring does, so it opens
-   onto its contents. */
+/* Forced colors drops shadows, so outline the tab and its contents where their rings were. */
 @media (forced-colors: active) {
   .fld-tab .tab::before,
   .fld-tabcontent {
