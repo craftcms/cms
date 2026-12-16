@@ -469,6 +469,23 @@ class OAuth extends Component
         ];
     }
 
+    /**
+     * Returns how clients can authenticate with the token endpoint. Public clients use `none`, and confidential
+     * clients send their secret in the request body or, unless `enableBasicHttpAuth` is enabled, an HTTP basic auth
+     * header. That setting would treat the header as a user’s credentials.
+     *
+     * @return string[]
+     * @since 5.13.0
+     */
+    public function getTokenEndpointAuthMethods(): array
+    {
+        $methods = ['none', 'client_secret_post'];
+        if (!Craft::$app->getConfig()->getGeneral()->enableBasicHttpAuth) {
+            $methods[] = 'client_secret_basic';
+        }
+        return $methods;
+    }
+
     public function metadata(string $resource): array
     {
         return [
@@ -476,7 +493,7 @@ class OAuth extends Component
             'authorization_endpoint' => $this->serverUrl('authorize', $resource),
             'token_endpoint' => $this->serverUrl('token', $resource),
             'registration_endpoint' => $this->serverUrl('register', $resource),
-            'token_endpoint_auth_methods_supported' => ['none'],
+            'token_endpoint_auth_methods_supported' => $this->getTokenEndpointAuthMethods(),
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'scopes_supported' => array_keys($this->getResource($resource)->scopes),
