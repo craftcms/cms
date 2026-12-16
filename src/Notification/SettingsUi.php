@@ -12,6 +12,7 @@ use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
 use CraftCms\Cms\Plugin\Plugins;
+use CraftCms\Cms\SystemMessage\SystemMessages as SystemMessagesService;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\BooleanMenu;
 use CraftCms\Cms\Ui\Controls\Choice;
@@ -50,21 +51,27 @@ readonly class SettingsUi
         private UserGroups $userGroups,
         private Plugins $plugins,
         private Utilities $utilities,
+        private SystemMessagesService $systemMessages,
     ) {}
 
     /**
      * Returns a summary of each notification type for the Notifications page, which lists them like system messages.
      *
-     * @return list<array{handle: string, label: string, description: ?string, plugin: ?string, enabled: bool|string, recipients: string, channels: list<array{label: string, icon: string}>, editUrl: string, statusUrl: string}>
+     * Each summary includes its type’s system message when the user can edit it, the way the type’s edit screen does.
+     *
+     * @return list<array{handle: string, label: string, description: ?string, plugin: ?string, enabled: bool|string, recipients: string, channels: list<array{label: string, icon: string}>, systemMessage: ?array{key: string, heading: string, subject: string, body: string, textExpanderTriggers: list<array<string, mixed>>}, editUrl: string, statusUrl: string}>
      */
     public function summaries(Settings $settings): array
     {
         $channelOptions = collect($this->channelOptions($settings, true))->keyBy('value');
         $groupLabels = collect($this->recipientOptions())->pluck('label', 'value');
+        $messages = $this->canEditSystemMessages() ? $this->systemMessages->getAllMessages()->keyBy('key') : collect();
         $summaries = [];
 
         foreach ($this->types->typesByHandle()->all() as $handle => $type) {
             $values = $this->values($type, $settings);
+            $messageKey = $type::systemMessage();
+            $message = $messageKey !== null ? $messages->get($messageKey) : null;
             $enabled = $settings->types[$handle]['enabled'] ?? true;
             $groups = collect(is_subclass_of($type, SiteWideNotificationTypeInterface::class) ? $settings->recipients($type) ?? [] : [])
                 ->map(fn (string $uid): ?string => $groupLabels[$uid] ?? null)
@@ -86,6 +93,7 @@ readonly class SettingsUi
                     ->map(fn (array $option): array => ['label' => $option['label'], 'icon' => $option['icon']])
                     ->values()
                     ->all(),
+                'systemMessage' => $message !== null ? SystemMessagesUtility::messageData($message) : null,
                 'editUrl' => route('craft.cp.settings.notifications.edit', ['typeHandle' => $handle]),
                 'statusUrl' => route('craft.cp.settings.notifications.status', ['typeHandle' => $handle]),
             ];
@@ -152,7 +160,7 @@ readonly class SettingsUi
     {
         $key = $type::systemMessage();
 
-        if ($key === null || Edition::get()->value < Edition::Pro->value || ! $this->utilities->checkAuthorization(SystemMessagesUtility::class)) {
+        if ($key === null || ! $this->canEditSystemMessages()) {
             return [];
         }
 
@@ -162,6 +170,14 @@ readonly class SettingsUi
             SystemMessages::make('notification-system-messages', [$key])
                 ->headingLevel(3),
         ];
+    }
+
+    /**
+     * Returns whether the user can edit system messages, which takes Craft Pro and access to the System Messages utility.
+     */
+    private function canEditSystemMessages(): bool
+    {
+        return Edition::get()->value >= Edition::Pro->value && $this->utilities->checkAuthorization(SystemMessagesUtility::class);
     }
 
     /**

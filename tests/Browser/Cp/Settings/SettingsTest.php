@@ -92,5 +92,14 @@ describe('with the workbench content', function () {
 
             assertNoAccessibilityIssues($slideout);
         });
+
+        it('edits a notification’s system message from its card', function () {
+            $slideout = visitCp('settings/notifications')
+                ->click('#main >> role=button[name="Edit “When changes are requested”"]')
+                ->assertVisible('role=dialog >> role=heading[name="Edit Message"]')
+                ->assertSeeIn('role=dialog', 'When changes are requested:');
+
+            assertNoAccessibilityIssues($slideout);
+        });
     });
 });

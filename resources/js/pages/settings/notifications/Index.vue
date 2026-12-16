@@ -9,6 +9,9 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import SummaryCard from '@/common/components/SummaryCard.vue';
   import {useSlideoutOpener} from '@/common/slideouts';
+  import type {BaseOption} from '@/common/types';
+  import {openSystemMessageEditor} from '@/modules/utilities/components/system-messages/open-editor';
+  import type {SystemMessageData} from '@/modules/utilities/types/utilities';
 
   interface NotificationSummary {
     handle: string;
@@ -19,13 +22,17 @@
     enabled: boolean | string;
     recipients: string;
     channels: Array<{label: string; icon: string}>;
+    /** Only set when the user can edit it. */
+    systemMessage: Omit<SystemMessageData, 'language'> | null;
     editUrl: string;
     statusUrl: string;
   }
 
-  defineProps<{
+  const props = defineProps<{
     notifications: NotificationSummary[];
     readOnly: boolean;
+    systemMessageLocales: Array<BaseOption>;
+    primaryLanguage: string;
   }>();
 
   const {open} = useSlideoutOpener();
@@ -35,6 +42,25 @@
       opener: event.currentTarget as HTMLElement,
       onSaved: () => router.reload({only: ['notifications']}),
     });
+  }
+
+  const messageName = (message: {heading: string}) =>
+    message.heading.replace(/:$/, '');
+
+  function editSystemMessage(
+    message: Omit<SystemMessageData, 'language'>,
+    event: MouseEvent
+  ): void {
+    openSystemMessageEditor(
+      message,
+      props.systemMessageLocales,
+      props.primaryLanguage,
+      {
+        opener: event.currentTarget as HTMLElement,
+        // Each card holds a copy of its message, which the next edit starts from.
+        onSaved: () => router.reload({only: ['notifications']}),
+      }
+    );
   }
 
   function setEnabled(notification: NotificationSummary, event: Event): void {
@@ -136,6 +162,33 @@
                   </li>
                 </ul>
                 <span v-else class="text-quiet">{{ t('No channels') }}</span>
+              </dd>
+            </div>
+            <div v-if="notification.systemMessage" class="contents">
+              <dt class="text-quiet">{{ t('System Message') }}</dt>
+              <dd class="m-0">
+                <craft-chip icon="envelope" size="small">
+                  {{ messageName(notification.systemMessage) }}
+                  <craft-button
+                    slot="suffix"
+                    type="button"
+                    variant="plain"
+                    icon
+                    size="small"
+                    @click="
+                      editSystemMessage(notification.systemMessage, $event)
+                    "
+                  >
+                    <craft-icon
+                      name="pencil"
+                      :label="
+                        t('Edit “{name}”', {
+                          name: messageName(notification.systemMessage),
+                        })
+                      "
+                    ></craft-icon>
+                  </craft-button>
+                </craft-chip>
               </dd>
             </div>
           </dl>

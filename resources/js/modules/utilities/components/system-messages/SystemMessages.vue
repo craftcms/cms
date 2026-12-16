@@ -1,13 +1,10 @@
 <script setup lang="ts">
   import {t} from '@craftcms/ui';
   import {ref} from 'vue';
-  import type {InertiaPageComponent} from '@/bootstrap/inertia-pages';
-  import type {ScreenPageProps} from '@/common/composables/screen';
   import SummaryCard from '@/common/components/SummaryCard.vue';
-  import {openSlideoutWith} from '@/common/slideouts';
   import type {BaseOption} from '@/common/types';
   import type {SystemMessageData} from '@/modules/utilities/types/utilities';
-  import SystemMessageEditor from './SystemMessageEditor.vue';
+  import {openSystemMessageEditor} from './open-editor';
 
   const props = defineProps<{
     messages: Array<Omit<SystemMessageData, 'language'>>;
@@ -61,39 +58,22 @@
     message: Omit<SystemMessageData, 'language'>,
     event: MouseEvent
   ) {
-    // SAFETY: The slideout host renders this imported Vue SFC exactly like its
-    // Inertia page components; it does not require an Inertia page module.
-    const editor = SystemMessageEditor as InertiaPageComponent;
-    // SAFETY: The triggers came from the server as JSON, so they are plain data
-    // even though their type allows a `renderOption` callback.
-    const editedMessage = {
-      ...message,
-      language: props.primaryLanguage,
-    } as unknown as ScreenPageProps;
+    openSystemMessageEditor(message, props.locales, props.primaryLanguage, {
+      opener: event.currentTarget as HTMLElement,
+      onSaved: ({data}) => {
+        // The list shows the primary language's copy.
+        if (data?.language !== props.primaryLanguage) {
+          return;
+        }
 
-    openSlideoutWith(
-      editor,
-      {
-        message: editedMessage,
-        locales: props.locales.map(({label, value}) => ({label, value})),
+        const saved = localMessages.value.find((m) => m.key === message.key);
+
+        if (saved) {
+          saved.subject = String(data.subject);
+          saved.body = String(data.body);
+        }
       },
-      {
-        opener: event.currentTarget as HTMLElement,
-        onSaved: ({data}) => {
-          // The list shows the primary language's copy.
-          if (data?.language !== props.primaryLanguage) {
-            return;
-          }
-
-          const saved = localMessages.value.find((m) => m.key === message.key);
-
-          if (saved) {
-            saved.subject = String(data.subject);
-            saved.body = String(data.body);
-          }
-        },
-      }
-    );
+    });
   }
 </script>
 

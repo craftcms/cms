@@ -14,9 +14,11 @@ use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Notification\SettingsUi;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\Utility\Utilities\SystemMessages as SystemMessagesUtility;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -48,6 +50,9 @@ readonly class SettingsController
             ->inertiaPage('settings/notifications/Index', [
                 'notifications' => $this->settingsUi->summaries($settings),
                 'readOnly' => ! $this->generalConfig->allowAdminChanges,
+                // For editing the system messages shown on the notifications
+                'systemMessageLocales' => SystemMessagesUtility::locales(),
+                'primaryLanguage' => Sites::getPrimarySite()->getLanguage(),
             ]);
     }
 

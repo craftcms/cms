@@ -274,3 +274,30 @@ it('lists the email messages a notification uses, the way the System Messages ut
         ->and($messageKeys(route('craft.cp.utilities.show', ['id' => 'system-messages']), 'system-messages'))
         ->toContain('cp_notification', 'comment_mention', 'forgot_password');
 });
+
+it('shows each notification’s system message on the Notifications page in Craft Pro', function (): void {
+    $summaryMessageKeys = function (): array {
+        $keys = [];
+
+        get(route('craft.cp.settings.notifications.index'))->assertOk()->assertInertia(function (AssertableInertia $page) use (&$keys): void {
+            $keys = collect($page->toArray()['props']['notifications'])
+                ->mapWithKeys(fn (array $summary): array => [$summary['handle'] => $summary['systemMessage']['key'] ?? null])
+                ->all();
+        });
+
+        return $keys;
+    };
+
+    Edition::set(Edition::Pro);
+
+    expect($summaryMessageKeys())->toMatchArray([
+        'craft:mention' => 'comment_mention',
+        'craft:workflowApproved' => 'workflow_approved',
+        'craft:releaseFailed' => 'cp_notification',
+    ]);
+
+    // System messages can only be edited in Craft Pro
+    Edition::set(Edition::Solo);
+
+    expect(array_filter($summaryMessageKeys()))->toBe([]);
+});

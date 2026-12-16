@@ -31,7 +31,7 @@ Craft ships with seven built-in notification types. The five workflow types live
 
 ## Configuring notifications
 
-Administrators manage notification routing from **Settings → Notifications**. Each registered type appears as a card showing its label, the plugin that registered it (if any), its description, its active recipients, and its channels.
+Administrators manage notification routing from **Settings → Notifications**. Each registered type appears as a card showing its label, the plugin that registered it (if any), its description, its active recipients, its channels, and (in Craft Pro) the system message its emails use, which you can edit straight from the card.
 
 Flip the switch on a card to turn a notification type on or off. For a type with no saved settings, this saves its current default channels, so later changes to the type's defaults no longer apply. Click the edit button on a card to open its settings in a slideout:
 
