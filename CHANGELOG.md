@@ -14,6 +14,7 @@
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21763](https://github.com/craftcms/cms/pull/21763))
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
+- Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
 
 ## 5.12.6 - 2026-12-10
 
