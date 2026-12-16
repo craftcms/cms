@@ -1,17 +1,11 @@
-import {
-  Base,
-  deferUntil,
-  ESC_KEY,
-  hasAttr,
-  RETURN_KEY,
-} from '@craftcms/garnish';
+import { Base, deferUntil, ESC_KEY, hasAttr, RETURN_KEY } from "@craftcms/garnish";
 // Listbox was migrated out of `@craftcms/garnish` into the app.
-import {Listbox} from '@/modules/listbox/listbox';
-import {promptInDialog} from '@craftcms/ui/utilities/prompt-dialog';
-import {Grid} from '@/modules/grid/grid';
-import {Tab} from './tab';
-import {CardViewDesigner} from './card-view-designer';
-import {ElementDrag, TabDrag} from './drags';
+import { Listbox } from "@/modules/listbox/listbox";
+import { promptInDialog } from "@/common/utils/prompt-dialog";
+import { Grid } from "@/modules/grid/grid";
+import { Tab } from "./tab";
+import { CardViewDesigner } from "./card-view-designer";
+import { ElementDrag, TabDrag } from "./drags";
 import {
   cvdData,
   fldElementData,
@@ -20,12 +14,12 @@ import {
   hudData,
   isSidebarTab,
   type FieldLayoutHud,
-} from './support';
-import type {FieldLayoutConfig, FieldLayoutDesignerSettings} from './types';
-import {ButtonVariant, t} from '@craftcms/ui';
-import {openSlideout} from '@/common/slideouts';
-import {getCpUrl} from '@/common/craft/url';
-import {escapeHtml} from '@/common/craft/attributes';
+} from "./support";
+import type { FieldLayoutConfig, FieldLayoutDesignerSettings } from "./types";
+import { ButtonVariant, t } from "@craftcms/ui";
+import { openSlideout } from "@/common/slideouts";
+import { getCpUrl } from "@/common/craft/url";
+import { escapeHtml } from "@/common/craft/attributes";
 
 /**
  * Field Layout Designer — a port of the legacy `Craft.FieldLayoutDesigner` onto
@@ -78,23 +72,16 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
   _config: FieldLayoutConfig | null = null;
   _$selectedFields: any = null;
-  constructor(
-    container: HTMLElement | string,
-    settings?: Partial<FieldLayoutDesignerSettings>
-  ) {
+  constructor(container: HTMLElement | string, settings?: Partial<FieldLayoutDesignerSettings>) {
     super();
     this.$container =
-      container instanceof HTMLElement
-        ? container
-        : document.querySelector(container);
+      container instanceof HTMLElement ? container : document.querySelector(container);
     if (!this.$container) {
-      throw new Error('FieldLayoutDesigner: container not found.');
+      throw new Error("FieldLayoutDesigner: container not found.");
     }
     this.setSettings(settings, FieldLayoutDesigner.defaults);
 
-    this.$configInput = this.$container.querySelector(
-      ':scope > input[data-config-input]'
-    );
+    this.$configInput = this.$container.querySelector(":scope > input[data-config-input]");
     this._config = JSON.parse(this.$configInput.value);
     if (!this._config!.tabs) {
       this._config!.tabs = [];
@@ -103,43 +90,28 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     // Found now, while it's still beside the designer, as it can move out
     // before the designer finishes initializing (see `cardViewDesignerOutlet`).
     if (this.settings!.withCardViewDesigner) {
-      this.$cvd = this.$container
-        .closest('.fld-cvd')
-        ?.querySelector('.card-view-designer');
+      this.$cvd = this.$container.closest(".fld-cvd")?.querySelector(".card-view-designer");
     }
 
-    this.$innerContainer = this.$container.querySelector(
-      ':scope > .fld-container'
-    );
-    const $workspace = this.$innerContainer.querySelector(
-      ':scope > .fld-workspace'
-    );
-    this.$tabContainer = $workspace.querySelector(':scope > .fld-tabs');
-    this.$contentTabContainer =
-      this.$tabContainer.querySelector('.fld-tabs__content');
-    this.$sidebarTabContainer =
-      this.$tabContainer.querySelector('.fld-tabs__sidebar');
+    this.$innerContainer = this.$container.querySelector(":scope > .fld-container");
+    const $workspace = this.$innerContainer.querySelector(":scope > .fld-workspace");
+    this.$tabContainer = $workspace.querySelector(":scope > .fld-tabs");
+    this.$contentTabContainer = this.$tabContainer.querySelector(".fld-tabs__content");
+    this.$sidebarTabContainer = this.$tabContainer.querySelector(".fld-tabs__sidebar");
     this.$newTabBtn = $workspace.querySelector('[command="--add-tab"]');
-    this.$newSidebarTabBtn = $workspace.querySelector(
-      '[command="--add-sidebar-tab"]'
-    );
-    this.$libraryContainer = this.$innerContainer.querySelector(
-      ':scope > .fld-library'
-    );
+    this.$newSidebarTabBtn = $workspace.querySelector('[command="--add-sidebar-tab"]');
+    this.$libraryContainer = this.$innerContainer.querySelector(":scope > .fld-library");
 
-    this.$fieldLibrary = this.$selectedLibrary =
-      this.$libraryContainer.querySelector(':scope > .fld-field-library');
-    this.$fieldGroups = Array.from(
-      this.$libraryContainer.querySelectorAll('.fld-field-group')
+    this.$fieldLibrary = this.$selectedLibrary = this.$libraryContainer.querySelector(
+      ":scope > .fld-field-library",
     );
+    this.$fieldGroups = Array.from(this.$libraryContainer.querySelectorAll(".fld-field-group"));
     this.$fields = this.collectLibraryFields();
-    this.$uiLibrary = this.$libraryContainer.querySelector(
-      ':scope > .fld-ui-library'
-    );
+    this.$uiLibrary = this.$libraryContainer.querySelector(":scope > .fld-ui-library");
     this.$uiLibraryElements = Array.from(this.$uiLibrary.children);
 
     if (this.settings!.readOnly) {
-      this.$fieldLibrary.setAttribute('tabindex', '-1');
+      this.$fieldLibrary.setAttribute("tabindex", "-1");
     }
 
     // The search field's inner input renders once its custom element connects,
@@ -148,15 +120,9 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     // before polling: until deferredInit() runs, the tabs' Add buttons and the
     // New Tab buttons are on screen but do nothing when clicked.
     void Promise.resolve()
-      .then(() =>
-        deferUntil(
-          () => !!this.$fieldLibrary.querySelector('craft-input-search input')
-        )
-      )
+      .then(() => deferUntil(() => !!this.$fieldLibrary.querySelector("craft-input-search input")))
       .then(() => {
-        this.$fieldSearch = this.$fieldLibrary.querySelector(
-          'craft-input-search input'
-        );
+        this.$fieldSearch = this.$fieldLibrary.querySelector("craft-input-search input");
         this.deferredInit();
       });
   }
@@ -167,14 +133,12 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     // of them is snapped to a whole number of cells tall, so later rows and
     // the New Tab button land on the grid too.
     const gridSize =
-      parseFloat(
-        getComputedStyle(this.$contentTabContainer.parentElement).backgroundSize
-      ) || 16;
+      parseFloat(getComputedStyle(this.$contentTabContainer.parentElement).backgroundSize) || 16;
     // Only content tabs wrap into rows; sidebar tabs stack in their column.
     this.tabGrid = new Grid(this.$contentTabContainer, {
-      itemSelector: '.fld-tab',
+      itemSelector: ".fld-tab",
       minColWidth: gridSize * 18,
-      fillMode: 'grid',
+      fillMode: "grid",
       snapToGrid: gridSize,
     });
 
@@ -187,43 +151,37 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     this.elementDrag = new ElementDrag(this);
     if (!this.settings!.readOnly) {
-      this.initLibraryElements(
-        this.$libraryContainer.querySelectorAll('.fld-element')
-      );
+      this.initLibraryElements(this.$libraryContainer.querySelectorAll(".fld-element"));
     }
 
     if (this.settings!.customizableTabs) {
       this.tabDrag = new TabDrag(this);
 
-      this.addListener(this.$newTabBtn, 'activate', () => {
-        void this.addTab('content');
+      this.addListener(this.$newTabBtn, "activate", () => {
+        void this.addTab("content");
       });
-      this.addListener(this.$newSidebarTabBtn, 'activate', () => {
-        void this.addTab('sidebar');
+      this.addListener(this.$newSidebarTabBtn, "activate", () => {
+        void this.addTab("sidebar");
       });
     }
 
     // Set up the library
     if (this.settings!.customizableUi) {
-      const $libraryPicker =
-        this.$libraryContainer.querySelector(':scope > .btngroup');
+      const $libraryPicker = this.$libraryContainer.querySelector(":scope > .btngroup");
       if ($libraryPicker) {
         this.libraryPicker = new Listbox($libraryPicker, {
           onChange: (option) => {
-            const library =
-              option instanceof HTMLElement
-                ? option.dataset.library
-                : undefined;
+            const library = option instanceof HTMLElement ? option.dataset.library : undefined;
             switch (library) {
-              case 'field':
-                this.$fieldLibrary.classList.remove('hidden');
-                this.$uiLibrary.classList.add('hidden');
-                this.$createFieldBtn.classList.remove('hidden');
+              case "field":
+                this.$fieldLibrary.classList.remove("hidden");
+                this.$uiLibrary.classList.add("hidden");
+                this.$createFieldBtn.classList.remove("hidden");
                 break;
-              case 'ui':
-                this.$fieldLibrary.classList.add('hidden');
-                this.$uiLibrary.classList.remove('hidden');
-                this.$createFieldBtn.classList.add('hidden');
+              case "ui":
+                this.$fieldLibrary.classList.add("hidden");
+                this.$uiLibrary.classList.remove("hidden");
+                this.$createFieldBtn.classList.add("hidden");
                 break;
             }
           },
@@ -231,11 +189,9 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       }
     }
 
-    this.addListener(this.$fieldSearch, 'input', () =>
-      this.updateFieldSearchResults()
-    );
+    this.addListener(this.$fieldSearch, "input", () => this.updateFieldSearchResults());
 
-    this.addListener(this.$fieldSearch, 'keydown', (ev: any) => {
+    this.addListener(this.$fieldSearch, "keydown", (ev: any) => {
       switch (ev.keyCode) {
         case ESC_KEY:
           this.clearSearch();
@@ -248,28 +204,28 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     });
 
     // Clear the search when the X button is clicked
-    this.addListener(this.$clearFieldSearchBtn, 'click', () => {
+    this.addListener(this.$clearFieldSearchBtn, "click", () => {
       this.clearSearch();
     });
 
     this.refreshSelectedFields();
 
-    const libraryFooter = document.createElement('div');
-    libraryFooter.classList.add('pt-4');
+    const libraryFooter = document.createElement("div");
+    libraryFooter.classList.add("pt-4");
 
     // Add the “New Field” button — Craft.ui returns jQuery; unwrap to native.
-    const createFieldBtn = document.createElement('craft-button');
+    const createFieldBtn = document.createElement("craft-button");
     createFieldBtn.variant = ButtonVariant.Dashed;
-    createFieldBtn.size = 'small';
-    createFieldBtn.classList.add('w-full');
-    createFieldBtn.innerText = t('New field');
+    createFieldBtn.size = "small";
+    createFieldBtn.classList.add("w-full");
+    createFieldBtn.innerText = t("New field");
     createFieldBtn.disabled = this.settings!.readOnly;
 
     this.$createFieldBtn = createFieldBtn;
     libraryFooter.appendChild(this.$createFieldBtn);
     this.$libraryContainer.appendChild(libraryFooter);
 
-    this.addListener(this.$createFieldBtn, 'activate', async () => {
+    this.addListener(this.$createFieldBtn, "activate", async () => {
       this.createField();
     });
 
@@ -280,9 +236,8 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     // "Field settings" announces a save as `field-saved` from its menu item,
     // which sits in a settings panel outside the designer.
-    this.addListener(document, 'field-saved', (ev) => {
-      const selectorHtml =
-        ev instanceof CustomEvent ? ev.detail?.selectorHtml : null;
+    this.addListener(document, "field-saved", (ev) => {
+      const selectorHtml = ev instanceof CustomEvent ? ev.detail?.selectorHtml : null;
       if (selectorHtml) {
         this.refreshField(String(selectorHtml));
       }
@@ -293,9 +248,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   refreshField(selectorHtml: string): void {
     const $newSelector = htmlToElement(selectorHtml);
     const fieldId = $newSelector.dataset.id;
-    const $oldSelector = this.$fieldLibrary.querySelector(
-      `.fld-field[data-id="${fieldId}"]`
-    );
+    const $oldSelector = this.$fieldLibrary.querySelector(`.fld-field[data-id="${fieldId}"]`);
 
     if (!$oldSelector) {
       return;
@@ -315,21 +268,17 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   collectLibraryFields(): HTMLElement[] {
     const fields: HTMLElement[] = [];
     for (const group of this.$fieldGroups) {
-      fields.push(
-        ...Array.from(
-          group.querySelectorAll<HTMLElement>(':scope > .fld-element')
-        )
-      );
+      fields.push(...Array.from(group.querySelectorAll<HTMLElement>(":scope > .fld-element")));
     }
     return fields;
   }
 
   updateFieldSearchResults(): void {
-    const val = this.$fieldSearch?.value.toLowerCase().replace(/['"]/g, '');
+    const val = this.$fieldSearch?.value.toLowerCase().replace(/['"]/g, "");
     if (!val) {
       this.$fieldLibrary
-        .querySelectorAll('.filtered')
-        .forEach((el: HTMLElement) => el.classList.remove('filtered'));
+        .querySelectorAll(".filtered")
+        .forEach((el: HTMLElement) => el.classList.remove("filtered"));
       return;
     }
 
@@ -341,7 +290,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     }
     for (const group of this.$fieldGroups) {
       if (group.matches(`[data-name*="${val}"]`)) {
-        for (const el of group.querySelectorAll(':scope > .fld-element')) {
+        for (const el of group.querySelectorAll(":scope > .fld-element")) {
           if (el instanceof HTMLElement) {
             matches.add(el);
           }
@@ -349,27 +298,27 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       }
     }
     for (const el of matches) {
-      el.classList.remove('filtered');
+      el.classList.remove("filtered");
     }
     for (const el of this.$fields) {
       if (!matches.has(el)) {
-        el.classList.add('filtered');
+        el.classList.add("filtered");
       }
     }
 
     // hide any groups that don't have any results
     for (const group of this.$fieldGroups) {
-      if (group.querySelector('.fld-element:not(.hidden):not(.filtered)')) {
-        group.classList.remove('filtered');
+      if (group.querySelector(".fld-element:not(.hidden):not(.filtered)")) {
+        group.classList.remove("filtered");
       } else {
-        group.classList.add('filtered');
+        group.classList.add("filtered");
       }
     }
   }
 
   clearSearch(): void {
-    this.$fieldSearch.value = '';
-    this.$fieldSearch.dispatchEvent(new Event('input'));
+    this.$fieldSearch.value = "";
+    this.$fieldSearch.dispatchEvent(new Event("input"));
   }
 
   initCvd(): void {
@@ -377,7 +326,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     // Found from the designer's root too, as the card view designer can move
     // out of it (see `cardViewDesignerOutlet`).
-    const root = this.$container.closest('.fld-cvd');
+    const root = this.$container.closest(".fld-cvd");
     if (root) {
       cvdData.set(root, this.cvd);
     }
@@ -386,20 +335,18 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     const skipLinkAnchor = this.cvd.$container.id;
 
     if (skipLinkAnchor && !this.settings!.cardViewDesignerOutlet) {
-      const $skipLink = document.createElement('a');
-      $skipLink.className = 'skip-link';
-      $skipLink.textContent = t('Skip to card view designer');
+      const $skipLink = document.createElement("a");
+      $skipLink.className = "skip-link";
+      $skipLink.textContent = t("Skip to card view designer");
       $skipLink.href = `#${skipLinkAnchor}`;
 
-      this.cvd.$container.setAttribute('tabindex', '-1');
+      this.cvd.$container.setAttribute("tabindex", "-1");
       this.$innerContainer.prepend($skipLink);
     }
   }
 
   initTab($tab: any): Tab {
-    const content = isSidebarTab($tab)
-      ? $tab.querySelector(':scope > .fld-tabcontent')
-      : null;
+    const content = isSidebarTab($tab) ? $tab.querySelector(":scope > .fld-tabcontent") : null;
     if (content) {
       this.sidebarTabHeightObserver?.observe(content);
     }
@@ -444,28 +391,28 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
   removeFieldByHandle(attribute: string): void {
     const field = this.$fields.find((el: HTMLElement) =>
-      el.matches(`[data-attribute="${attribute}"]`)
+      el.matches(`[data-attribute="${attribute}"]`),
     );
     if (field) {
-      field.classList.remove('hidden');
-      field.closest('.fld-field-group')?.classList.remove('hidden');
+      field.classList.remove("hidden");
+      field.closest(".fld-field-group")?.classList.remove("hidden");
     }
   }
 
-  async addTab(type: 'content' | 'sidebar' = 'content'): Promise<void> {
+  async addTab(type: "content" | "sidebar" = "content"): Promise<void> {
     if (!this.settings!.customizableTabs) {
       return;
     }
 
-    let defaultValue = '';
+    let defaultValue = "";
     if (this.tabElements().length === 0) {
-      defaultValue = t('Content');
+      defaultValue = t("Content");
     }
     const value = await promptInDialog({
-      label: t('New tab'),
-      inputLabel: t('Name'),
+      label: t("New tab"),
+      inputLabel: t("Name"),
       value: defaultValue,
-      submitLabel: t('Add'),
+      submitLabel: t("Add"),
     });
 
     if (!value) {
@@ -475,7 +422,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     const name = escapeHtml(value);
 
     const $tab = htmlToElement(`
-<div class="fld-tab${type === 'sidebar' ? ' fld-tab--sidebar' : ''}">
+<div class="fld-tab${type === "sidebar" ? " fld-tab--sidebar" : ""}">
   <div class="tabs">
     <div class="tab sel draggable">
       <h3 class="fld-tab__name">${name}</h3>
@@ -490,12 +437,12 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
       size="small"
     >
       <craft-icon name="plus" slot="prefix"></craft-icon>
-      ${t('Add')}
+      ${t("Add")}
     </craft-button>
   </div>
 </div>
 `);
-    if (type === 'sidebar') {
+    if (type === "sidebar") {
       this.$sidebarTabContainer.appendChild($tab);
     } else {
       // Only content tabs wrap into the grid's rows.
@@ -519,7 +466,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     const $workspace: HTMLElement = this.$tabContainer.parentElement;
 
     const snap = () => {
-      $workspace.style.removeProperty('min-block-size');
+      $workspace.style.removeProperty("min-block-size");
       const height = $workspace.getBoundingClientRect().height;
       // A sliver of tolerance, so fractional pixels don't add a whole cell.
       const cells = Math.ceil(height / gridSize - 0.01);
@@ -541,13 +488,13 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
    */
   snapSidebarTabHeights(gridSize: number): void {
     this.sidebarTabHeightObserver = new ResizeObserver((entries) => {
-      for (const {target} of entries) {
+      for (const { target } of entries) {
         const tab = target.parentElement;
         if (!tab?.isConnected) {
           continue;
         }
 
-        tab.style.removeProperty('block-size');
+        tab.style.removeProperty("block-size");
         const height = tab.getBoundingClientRect().height;
         // A sliver of tolerance, so fractional pixels don't add a whole cell.
         const cells = Math.ceil(height / gridSize - 0.01);
@@ -560,8 +507,8 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   tabElements(): HTMLElement[] {
     return Array.from(
       this.$tabContainer.querySelectorAll(
-        '.fld-tabs__content > .fld-tab, .fld-tabs__sidebar > .fld-tab'
-      )
+        ".fld-tabs__content > .fld-tab, .fld-tabs__sidebar > .fld-tab",
+      ),
     );
   }
 
@@ -575,12 +522,10 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     // Assigning `.value` fires nothing, and the designer's edits are drags and
     // menu actions, so wrappers have no other signal that the config changed.
-    this.$configInput.dispatchEvent(new Event('change', {bubbles: true}));
+    this.$configInput.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  updateConfig(
-    callback: (config: FieldLayoutConfig) => FieldLayoutConfig | false
-  ): void {
+  updateConfig(callback: (config: FieldLayoutConfig) => FieldLayoutConfig | false): void {
     const config = callback(this.config);
     if (config !== false) {
       this.config = config;
@@ -588,9 +533,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   }
 
   refreshSelectedFields(): void {
-    this._$selectedFields = Array.from(
-      this.$tabContainer.querySelectorAll('.fld-field')
-    );
+    this._$selectedFields = Array.from(this.$tabContainer.querySelectorAll(".fld-field"));
   }
 
   refreshLibraryFields(): void {
@@ -598,11 +541,9 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
 
     for (const $fieldGroup of this.$fieldGroups) {
       const $fields = Array.from(
-        $fieldGroup.querySelectorAll<HTMLElement>(':scope > .fld-element')
+        $fieldGroup.querySelectorAll<HTMLElement>(":scope > .fld-element"),
       );
-      $fields.sort((a, b) =>
-        (a.dataset.uiLabel ?? '') > (b.dataset.uiLabel ?? '') ? 1 : -1
-      );
+      $fields.sort((a, b) => ((a.dataset.uiLabel ?? "") > (b.dataset.uiLabel ?? "") ? 1 : -1));
       for (const el of $fields) {
         $fieldGroup.appendChild(el);
       }
@@ -634,21 +575,21 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     // place to send focus back to, since the HUD closes below.
     const hud = this.getActiveHud();
 
-    void openSlideout(getCpUrl('settings/fields/edit'), {
+    void openSlideout(getCpUrl("settings/fields/edit"), {
       opener: hud?.$trigger ?? this.$createFieldBtn,
-      onSaved: ({data}) => {
+      onSaved: ({ data }) => {
         // add the library selector
         const selectorHtml = data?.selectorHtml;
         if (Object(selectorHtml).constructor !== String) {
-          throw new Error('The saved field response omitted selector HTML.');
+          throw new Error("The saved field response omitted selector HTML.");
         }
         const $selector = htmlToElement(String(selectorHtml));
         const $lastGroup = this.$fieldGroups[this.$fieldGroups.length - 1];
         if (!$lastGroup) {
-          throw new Error('The field library requires at least one group.');
+          throw new Error("The field library requires at least one group.");
         }
         $lastGroup.appendChild($selector);
-        $lastGroup.classList.remove('hidden');
+        $lastGroup.classList.remove("hidden");
         this.refreshLibraryFields();
         this.initLibraryElements($selector);
 
@@ -665,9 +606,9 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   initLibraryElements($elements: any): void {
     this.elementDrag!.addItems($elements);
 
-    this.addListener($elements, 'activate', (ev: any) => {
+    this.addListener($elements, "activate", (ev: any) => {
       // ignore if is on a dragged element
-      if (ev.currentTarget.style.visibility === 'hidden') {
+      if (ev.currentTarget.style.visibility === "hidden") {
         return;
       }
       ev.stopPropagation();
@@ -681,25 +622,23 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     const $libraryElement = libraryElement;
     const $element = $libraryElement.cloneNode(true);
     if (!($element instanceof HTMLElement)) {
-      throw new Error('Expected a field layout element clone.');
+      throw new Error("Expected a field layout element clone.");
     }
-    $element.classList.remove('unused');
-    $element.removeAttribute('tabindex');
+    $element.classList.remove("unused");
+    $element.removeAttribute("tabindex");
 
-    if (!hasAttr($libraryElement, 'data-is-multi-instance')) {
+    if (!hasAttr($libraryElement, "data-is-multi-instance")) {
       // Hide the library element
-      $libraryElement.style.visibility = 'inherit';
-      $libraryElement.style.display = 'field';
-      $libraryElement.classList.add('hidden');
+      $libraryElement.style.visibility = "inherit";
+      $libraryElement.style.display = "field";
+      $libraryElement.classList.add("hidden");
 
       // Hide the group too?
-      const visibleSibling = Array.from(
-        $libraryElement.parentElement?.children ?? []
-      ).some(
-        (el) => el !== $libraryElement && el.matches('.fld-field:not(.hidden)')
+      const visibleSibling = Array.from($libraryElement.parentElement?.children ?? []).some(
+        (el) => el !== $libraryElement && el.matches(".fld-field:not(.hidden)"),
       );
       if (!visibleSibling) {
-        $libraryElement.closest('.fld-field-group')?.classList.add('hidden');
+        $libraryElement.closest(".fld-field-group")?.classList.add("hidden");
       }
     }
 
@@ -710,7 +649,7 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
   }
 
   getActiveHud(): FieldLayoutHud | undefined {
-    const hudEl = this.$libraryContainer.closest('.fld-library-hud');
+    const hudEl = this.$libraryContainer.closest(".fld-library-hud");
     return hudEl ? hudData.get(hudEl) : undefined;
   }
 
@@ -721,9 +660,9 @@ export class FieldLayoutDesigner extends Base<FieldLayoutDesignerSettings> {
     }
 
     const $element = this.cloneLibraryElementForSelection(libraryElement);
-    const tabContainer = hud.$trigger.closest('.fld-tab');
+    const tabContainer = hud.$trigger.closest(".fld-tab");
     if (!tabContainer) {
-      throw new Error('Field layout HUD is not inside a tab.');
+      throw new Error("Field layout HUD is not inside a tab.");
     }
     const tab = fldTabData.get(tabContainer);
     hud.$trigger.before($element);
