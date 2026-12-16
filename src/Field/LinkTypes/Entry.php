@@ -89,7 +89,7 @@ class Entry extends BaseElementLinkType
 
         // Get all the native source keys, excluding URL-less sections
         $sources = ElementSources::getSources(self::elementType(), ElementSources::CONTEXT_FIELD)
-            ->filter(fn ($s) => (
+            ->filter(fn ($s): bool => (
                 $s['type'] === ElementSources::TYPE_NATIVE &&
                 ! isset($excludeKeys[$s['key']])
             ))
@@ -122,17 +122,17 @@ class Entry extends BaseElementLinkType
         if (! $this->showUnpermittedSections) {
             // get all the native & custom sources that user has permissions to view
             $permittedSources = ElementSources::getSources(EntryElement::class)
-                ->filter(fn ($source) => $source['type'] !== ElementSources::TYPE_HEADING)
+                ->filter(fn ($source): bool => $source['type'] !== ElementSources::TYPE_HEADING)
                 ->pluck('key')
                 ->flip()
                 ->all();
 
             $sourceKeys = $this->sources ?? Collection::make($this->availableSources())
-                ->map(fn (array $source) => $source['key'])
+                ->map(fn (array $source): string => $source['key'])
                 ->all();
 
             $config['sources'] = Collection::make((array) $sourceKeys)
-                ->filter(fn (string $sourceKey) => isset($permittedSources[$sourceKey]))
+                ->filter(fn (string $sourceKey): bool => isset($permittedSources[$sourceKey]))
                 ->values()
                 ->all();
         }

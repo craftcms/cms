@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cp\Events\FormActionsResolving;
 use CraftCms\Cms\Http\Responses\CpModalResponse;
 use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\Facades\InputNamespace;
@@ -12,6 +13,7 @@ use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\Ui\UiResolver;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Twig\Markup;
 
@@ -59,6 +61,34 @@ it('renders UI form state and submission props in pages and slideouts', function
         ->assertJsonPath('props.ui.globalErrors', ['Settings could not be saved.']);
 })->with(['definition' => false, 'payload' => true])
     ->with(['page' => ['text/html', 'page'], 'slideout' => ['application/json', 'slideout']]);
+
+it('lets FormActionsResolving listeners change the screen and page form actions', function (string $accept, string $mode) {
+    $seen = null;
+    Event::listen(function (FormActionsResolving $event) use (&$seen) {
+        $seen = array_column($event->formActions, 'label');
+        $event->formActions = [
+            ...array_filter($event->formActions, fn (array $action) => $action['label'] !== 'Delete'),
+            ['label' => 'Save and view'],
+        ];
+    });
+
+    $screen = new CpScreenResponse()
+        ->inertiaPage('Ui', ['formActions' => [['label' => 'Save and add another']]])
+        ->addAltAction('Delete', ['destructive' => true]);
+
+    $request = Request::create('/', server: [
+        'HTTP_ACCEPT' => $accept,
+        'HTTP_X_INERTIA' => 'true',
+        'HTTP_X_CRAFT_CONTAINER_ID' => 'settings-slideout',
+    ]);
+
+    $response = TestResponse::fromBaseResponse($screen->toResponse($request))
+        ->assertOk()
+        ->assertJsonPath('props.screen.mode', $mode);
+
+    expect($seen)->toBe(['Delete', 'Save and add another'])
+        ->and(array_column($response->json('props.formActions'), 'label'))->toBe(['Save and add another', 'Save and view']);
+})->with(['page' => ['text/html', 'page'], 'slideout' => ['application/json', 'slideout']]);
 
 it('accepts markup for html sections', function (string $method, string $property) {
     $markup = new Markup('<div>HTML</div>', 'UTF-8');

@@ -20,7 +20,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::UPLOADSESSIONS, function (Blueprint $table) {
+        Schema::create(Table::UPLOADSESSIONS, function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('owner');
             $table->string('handler');

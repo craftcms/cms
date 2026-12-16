@@ -1,4 +1,5 @@
 import {actionClient} from '@craftcms/ui';
+import {setImmediate as flushPromises} from 'node:timers/promises';
 import {detectPlatform} from '@tanstack/hotkeys';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {
@@ -13,12 +14,18 @@ import {
   watch,
   type App,
 } from 'vue';
+import {nothing} from 'lit';
+import {setIconResolver} from '@craftcms/ui/utilities/icons';
+import {isModalLayerOpen} from '@/common/announcer';
+import {registerShortcut} from '@/common/shortcuts';
+import {GO_TO_MESSAGES} from '@/modules/messages/components/cp-messages';
 import {
   installCommandPaletteShortcut,
   isCommandPaletteOpen,
   registerActions,
 } from '../registry';
 import CommandPalette from './CommandPalette.vue';
+import {SEARCH_DEBOUNCE} from '../useCommandPaletteSearch';
 
 const messages = vi.hoisted(() => ({
   showError: vi.fn(),
@@ -176,10 +183,8 @@ function deferred() {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 4; i++) {
-    await Promise.resolve();
-    await nextTick();
-  }
+  await flushPromises();
+  await nextTick();
 };
 
 describe('CommandPalette', () => {
@@ -234,6 +239,7 @@ describe('CommandPalette', () => {
 
   afterEach(() => {
     app?.unmount();
+    vi.useRealTimers();
     app = null;
     document.body.innerHTML = '';
     isCommandPaletteOpen.value = false;
@@ -455,6 +461,7 @@ describe('CommandPalette', () => {
   });
 
   it('keeps focus on the actions when other providers’ results come in', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const entries = deferred();
     get.mockImplementation(async (url: string) =>
       url === '/palette/entries'
@@ -485,7 +492,7 @@ describe('CommandPalette', () => {
 
     const button = actionsButton();
     button.focus();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     entries.resolve({
       data: {results: [serverAction('entry-maintenance', 'Maintenance')]},
     });
@@ -497,6 +504,7 @@ describe('CommandPalette', () => {
   });
 
   it('keeps the top result selected when results that rank above it come in', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const entries = deferred();
     get.mockImplementation(async (url: string) =>
       url === '/palette/entries'
@@ -517,7 +525,7 @@ describe('CommandPalette', () => {
     await type(input, 'maintenance');
     expect(selected(input)).toBe('Enable maintenance mode');
 
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     entries.resolve({
       data: {results: [serverAction('entry-maintenance', 'Maintenance')]},
     });
@@ -546,6 +554,7 @@ describe('CommandPalette', () => {
   });
 
   it('moves focus to the search box when the result whose actions have it goes', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const page = serverAction('entry-maintenance', 'Maintenance page', {
       actions: [
         {label: 'Learn more', href: 'https://example.test/maintenance'},
@@ -564,7 +573,7 @@ describe('CommandPalette', () => {
     );
     const input = await open();
     await type(input, 'main');
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     later.resolve({data: {results: [page]}});
     await flush();
 
@@ -573,7 +582,7 @@ describe('CommandPalette', () => {
     await type(input, 'maintenance');
     expect(selected(input)).toBe('Maintenance page');
     actionsButton().focus();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE);
     later.resolve({data: {results: []}});
     await flush();
 
@@ -1179,6 +1188,70 @@ describe('CommandPalette', () => {
     );
     document.body.dispatchEvent(handled);
     expect(isCommandPaletteOpen.value).toBe(true);
+  });
+
+  describe('Go to messages', () => {
+    let cleanups: Array<() => void> = [];
+
+    beforeEach(() => {
+      get.mockResolvedValue({
+        data: {providers: [{handle: 'actions', label: 'Actions'}], actions: []},
+      } as never);
+      setIconResolver(() => nothing);
+      document.documentElement.setAttribute('data-cp-messages', '');
+      const shortcut = registerShortcut(GO_TO_MESSAGES, () => {}, {
+        description: 'Go to messages',
+        isAvailable: () => !isModalLayerOpen(),
+      });
+      cleanups = [
+        () => document.documentElement.removeAttribute('data-cp-messages'),
+        shortcut.unregister,
+      ];
+    });
+
+    afterEach(() => {
+      cleanups.splice(0).forEach((cleanup) => cleanup());
+    });
+
+    function openModal(): void {
+      const dialog = document.createElement('craft-dialog');
+      dialog.setAttribute('open', '');
+      document.body.append(dialog);
+    }
+
+    /** What each row of the Keyboard shortcuts view says its shortcut does. */
+    async function shortcutsListed(input: HTMLInputElement): Promise<string[]> {
+      await type(input, 'Keyboard shortcuts');
+      press(input, 'Enter');
+      await flush();
+
+      return [...document.querySelectorAll('table tbody td')].map((cell) =>
+        cell.textContent!.trim()
+      );
+    }
+
+    it('is offered, and its shortcut listed, when the messages could be reached as the palette opened', async () => {
+      const input = await open();
+      await type(input, 'Go to messages');
+      expect(option('Go to messages')).toBeDefined();
+
+      openModal();
+
+      expect(await shortcutsListed(input)).toContain('Go to messages');
+    });
+
+    it('is left out when the palette opens over another modal, which hides the messages', async () => {
+      openModal();
+      const input = await open();
+      await type(input, 'Keyboard shortcuts');
+      expect(option('Keyboard shortcuts')).toBeDefined();
+      await type(input, 'Go to messages');
+
+      expect(option('Go to messages')).toBeUndefined();
+      const listed = await shortcutsListed(input);
+      expect(listed).toContain('Close the current modal or slideout');
+      expect(listed).not.toContain('Go to messages');
+    });
   });
 
   it('opens with / unless something that takes typing has focus', async () => {

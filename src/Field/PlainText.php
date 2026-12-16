@@ -172,7 +172,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
                         ->value($this->multiline)
                         ->reactive()),
             ]),
-        ])->when($this->multiline, fn (Ui $ui) => $ui->add(
+        ])->when($this->multiline, fn (Ui $ui): Ui => $ui->add(
             Group::make('plain-text-multiline-settings', [
                 UiField::make(t('Initial Rows'))
                     ->control(Number::make('initialRows')
@@ -230,7 +230,7 @@ class PlainText extends Field implements InlineEditableFieldInterface, InputSche
         $rules = ['string'];
 
         if ($this->byteLimit) {
-            $rules[] = function ($attribute, $value, $fail) {
+            $rules[] = function ($attribute, $value, $fail): void {
                 if (mb_strlen($value, '8bit') > $this->byteLimit) {
                     $fail(t('{attribute} should contain at most {max, number} {max, plural, one{character} other{characters}}.', [
                         'attribute' => ':attribute',

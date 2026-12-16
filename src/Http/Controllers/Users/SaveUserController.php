@@ -27,6 +27,7 @@ use CraftCms\Cms\User\Events\UserPhotoSaved;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Users;
 use CraftCms\Cms\User\Validation\UserRules;
+use enshrined\svgSanitize\Sanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -380,12 +381,18 @@ readonly class SaveUserController
         $returnCsrfToken = $returnCsrfToken || $loggedIn;
 
         if ($request->wantsJson()) {
+            // Report the status the registration left the account in, as a new account's response would
+            if ($responseUser !== $user) {
+                $responseUser->active = $user->active;
+                $responseUser->pending = $user->pending;
+            }
+
             return $this->asModelSuccess(
                 $responseUser,
                 t('{type} saved.', ['type' => User::displayName()]),
                 $userVariable,
                 array_filter([
-                    'id' => $user->id, // todo: remove
+                    'id' => $responseUser->id, // todo: remove
                     'csrfTokenValue' => $returnCsrfToken
                         ? csrf_token()
                         : null,
@@ -474,20 +481,18 @@ readonly class SaveUserController
 
             if (preg_match('/^data:((?<type>[a-z0-9]+\/[a-z0-9+]+);)?base64,(?<data>.+)/i', $photo['data'] ?? '', $matches)) {
                 $filename = $photo['filename'] ?? null;
-                $extension = $filename ? pathinfo((string) $filename, PATHINFO_EXTENSION) : null;
                 $mimeType = $matches['type'] ?: null;
-
-                if (! $extension && $mimeType) {
-                    try {
-                        $extension = File::getExtensionByMimeType($mimeType);
-                    } catch (InvalidArgumentException) {
-                    }
-                }
+                $extension = $this->base64PhotoExtension($filename, $mimeType);
 
                 if (! $extension) {
                     Log::warning('Could not determine file extension for user photo.', [__METHOD__]);
 
                     return;
+                }
+
+                // Name the photo with the extension that came from its MIME type
+                if ($filename !== null && $filename !== '' && ! pathinfo((string) $filename, PATHINFO_EXTENSION)) {
+                    $filename = rtrim((string) $filename, '.').".$extension";
                 }
 
                 $fileLocation = AssetsHelper::tempFilePath($extension);
@@ -529,7 +534,12 @@ readonly class SaveUserController
             return null;
         }
 
-        if ($uploadedPhoto && ! ImageHelper::canManipulateAsImage($uploadedPhoto->getClientOriginalExtension())) {
+        if (
+            $uploadedPhoto && (
+                ! ImageHelper::canManipulateAsImage($uploadedPhoto->getClientOriginalExtension()) ||
+                ! $this->isImageFile($uploadedPhoto->getRealPath())
+            )
+        ) {
             $user->errors()->add('photo', t('The user photo provided is not an image.'));
 
             return null;
@@ -542,6 +552,13 @@ readonly class SaveUserController
 
         if (! preg_match('/^data:((?<type>[a-z0-9]+\/[a-z0-9+]+);)?base64,(?<data>.+)/i', (string) $photo['data'], $matches)) {
             $user->errors()->add('photo', t('The user photo provided is not valid.'));
+
+            return null;
+        }
+
+        $extension = $this->base64PhotoExtension($photo['filename'] ?? null, $matches['type'] ?: null);
+        if (! $extension || ! ImageHelper::canManipulateAsImage($extension)) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
 
             return null;
         }
@@ -566,7 +583,48 @@ readonly class SaveUserController
             return null;
         }
 
+        $tempPath = AssetsHelper::tempFilePath($extension);
+        File::writeToFile($tempPath, $data);
+        $isImage = $this->isImageFile($tempPath);
+        File::delete($tempPath);
+
+        if (! $isImage) {
+            $user->errors()->add('photo', t('The user photo provided is not an image.'));
+
+            return null;
+        }
+
         return $data;
+    }
+
+    /**
+     * Returns whether a file's contents can be loaded as an image, as saving it as the user photo requires.
+     */
+    private function isImageFile(string $path): bool
+    {
+        // SVG sizes fall back to 100×100, so check that the contents survive sanitizing, as Images::cleanImage() requires
+        if (File::isSvg($path)) {
+            return (bool) (new Sanitizer)->sanitize((string) file_get_contents($path));
+        }
+
+        return ImageHelper::imageSize($path) !== [0, 0];
+    }
+
+    /**
+     * Returns the file extension of a base64-encoded photo, from its filename or else its MIME type.
+     */
+    private function base64PhotoExtension(mixed $filename, ?string $mimeType): ?string
+    {
+        $extension = $filename ? pathinfo((string) $filename, PATHINFO_EXTENSION) : null;
+
+        if (! $extension && $mimeType) {
+            try {
+                $extension = File::getExtensionByMimeType($mimeType);
+            } catch (InvalidArgumentException) {
+            }
+        }
+
+        return $extension ?: null;
     }
 
     /**

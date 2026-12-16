@@ -126,6 +126,12 @@ final readonly class Backups
 
         $command = $this->resolveRestoreCommand($connection, $filePath, $restoreFormat);
 
+        // The search index’s trigram index needs pg_trgm. pg_restore’s --schema option leaves out extensions,
+        // and PostgreSQL 13 backups don’t include it, so install it before restoring.
+        if ($connection->isPgsql()) {
+            TrigramExtension::ensure($connection);
+        }
+
         $this->executeCommandWithMysqlDefaults($connection, $command, 'mysql');
 
         event(new BackupRestored(
@@ -141,7 +147,7 @@ final readonly class Backups
             connection: $connection,
             filePath: $filePath,
             configCommand: $this->generalConfig->backups->command,
-            defaultCommandGenerator: fn () => $this->defaultBackupCommand(
+            defaultCommandGenerator: fn (): string => $this->defaultBackupCommand(
                 connection: $connection,
                 filePath: $filePath,
                 backupFormat: $backupFormat,
@@ -157,7 +163,7 @@ final readonly class Backups
             connection: $connection,
             filePath: $filePath,
             configCommand: $this->generalConfig->backups->restoreCommand,
-            defaultCommandGenerator: fn () => $this->defaultRestoreCommand(
+            defaultCommandGenerator: fn (): string => $this->defaultRestoreCommand(
                 connection: $connection,
                 filePath: $filePath,
                 restoreFormat: $restoreFormat,
@@ -331,7 +337,7 @@ final readonly class Backups
             glob($backupPath.DIRECTORY_SEPARATOR."*$extension.zip") ?: [],
         );
 
-        usort($files, static fn (string $a, string $b) => filemtime($b) <=> filemtime($a));
+        usort($files, static fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
 
         foreach (array_slice($files, $maxBackups) as $backupToDelete) {
             File::delete($backupToDelete);

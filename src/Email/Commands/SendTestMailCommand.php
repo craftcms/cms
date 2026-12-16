@@ -74,7 +74,7 @@ class SendTestMailCommand extends Command
         table(
             headers: ['Setting', 'Value'],
             rows: collect($sendTestMail->settings($site->id))
-                ->map(fn (string $value, string $setting) => [$setting, $value])
+                ->map(fn (string $value, string $setting): array => [$setting, $value])
                 ->push(['Site', "{$site->name} (ID #{$site->id})"])
                 ->values()
                 ->all(),

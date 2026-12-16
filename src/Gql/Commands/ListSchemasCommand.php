@@ -38,7 +38,7 @@ class ListSchemasCommand extends Command
         $this->table(
             ['UID', 'Name'],
             collect($schemas)
-                ->map(fn ($schema) => [$schema->uid, $schema->name])
+                ->map(fn ($schema): array => [$schema->uid, $schema->name])
                 ->all(),
         );
 

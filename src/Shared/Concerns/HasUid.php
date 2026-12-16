@@ -16,7 +16,7 @@ trait HasUid
 {
     public static function bootHasUid(): void
     {
-        static::saving(function ($model) {
+        static::saving(function ($model): void {
             if (! $model->uid) {
                 $model->uid = Str::uuid7()->toString();
             }

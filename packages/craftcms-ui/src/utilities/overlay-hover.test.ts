@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vite-plus/test';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {watchHover} from './overlay-hover.js';
 
 function setup({delayIn = 0, delayOut = 0} = {}) {
@@ -17,7 +17,13 @@ function setup({delayIn = 0, delayOut = 0} = {}) {
   return {invoker, content, calls, watcher};
 }
 
-const after = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('watchHover', () => {
   it('shows after the in delay when the invoker is hovered', async () => {
@@ -26,7 +32,9 @@ describe('watchHover', () => {
     invoker.dispatchEvent(
       new PointerEvent('pointerenter', {pointerType: 'mouse'})
     );
-    await after(50);
+    await vi.advanceTimersByTimeAsync(19);
+    expect(calls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
 
     expect(calls).toEqual(['show']);
   });
@@ -37,14 +45,14 @@ describe('watchHover', () => {
     invoker.dispatchEvent(
       new PointerEvent('pointerenter', {pointerType: 'mouse'})
     );
-    await after(5);
+    await vi.advanceTimersByTimeAsync(0);
     invoker.dispatchEvent(
       new PointerEvent('pointerleave', {pointerType: 'mouse'})
     );
     content.dispatchEvent(
       new PointerEvent('pointerenter', {pointerType: 'mouse'})
     );
-    await after(50);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(calls).toEqual(['show', 'show']);
   });
@@ -56,7 +64,7 @@ describe('watchHover', () => {
       new PointerEvent('pointerenter', {pointerType: 'mouse'})
     );
     watcher.teardown();
-    await after(50);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(calls).toEqual([]);
   });
@@ -68,7 +76,7 @@ describe('watchHover', () => {
       new PointerEvent('pointerleave', {pointerType: 'mouse'})
     );
     watcher.teardown();
-    await after(50);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(calls).toEqual([]);
   });
@@ -80,7 +88,7 @@ describe('watchHover', () => {
     invoker.dispatchEvent(
       new PointerEvent('pointerenter', {pointerType: 'mouse'})
     );
-    await after(50);
+    await vi.advanceTimersByTimeAsync(20);
 
     expect(calls).toEqual(['hide']);
   });
@@ -93,7 +101,7 @@ describe('watchHover', () => {
     invoker.dispatchEvent(
       new PointerEvent('pointerenter', {pointerType: 'mouse'})
     );
-    await after(50);
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(calls).toEqual(['show']);
   });

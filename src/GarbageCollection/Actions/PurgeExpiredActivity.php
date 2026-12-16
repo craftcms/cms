@@ -23,7 +23,7 @@ class PurgeExpiredActivity extends GarbageCollectionAction
 
         $this->components->task(
             'purging expired activity',
-            function () {
+            function (): void {
                 DB::table(Table::ACTIVITYEVENTS)
                     ->select(['id', 'eventType'])
                     ->whereNull('rootEventId')

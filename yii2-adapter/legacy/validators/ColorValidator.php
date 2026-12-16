@@ -78,7 +78,8 @@ class ColorValidator extends RegularExpressionValidator
      */
     public function validateAttribute($model, $attribute): void
     {
-        $original = $value = $model->$attribute;
+        $original = $model->$attribute;
+        $value = $original;
 
         if (is_string($value)) {
             $value = self::normalizeColor($value);

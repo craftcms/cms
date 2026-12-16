@@ -81,7 +81,7 @@ class AffiliatedSiteField extends BaseNativeField implements ImportableFieldLayo
         return Choice::make($this->attribute())
             ->options([
                 ['label' => t('None'), 'value' => ''],
-                ...Sites::getAllSites()->map(fn (Site $site) => [
+                ...Sites::getAllSites()->map(fn (Site $site): array => [
                     'label' => $site->getUiLabel(),
                     'value' => $site->id,
                 ])->all(),
@@ -104,7 +104,7 @@ class AffiliatedSiteField extends BaseNativeField implements ImportableFieldLayo
             'id' => 'affiliated-site',
             'options' => [
                 ['label' => t('None'), 'value' => ''],
-                ...Sites::getAllSites()->map(fn (Site $site) => [
+                ...Sites::getAllSites()->map(fn (Site $site): array => [
                     'label' => $site->getUiLabel(),
                     'value' => $site->id,
                 ])->all(),

@@ -96,6 +96,7 @@ use JsonSerializable;
 use LogicException;
 use Override;
 use Stringable;
+use Twig\Markup;
 
 use function CraftCms\Cms\craftAuth;
 use function CraftCms\Cms\currentUser;
@@ -373,10 +374,24 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     private ?string $_name = null;
 
     /**
+     * The name resolved from the user’s names, when one wasn’t set with setName().
+     *
+     * @see getName()
+     */
+    private ?string $_resolvedName = null;
+
+    /**
      * @see getFriendlyName()
      * @see setFriendlyName()
      */
-    private string|bool|null $_friendlyName = null;
+    private ?string $_friendlyName = null;
+
+    /**
+     * The friendly name resolved from the user’s names, when one wasn’t set with setFriendlyName(), or `false` if there isn’t one.
+     *
+     * @see getFriendlyName()
+     */
+    private string|bool|null $_resolvedFriendlyName = null;
 
     /**
      * @var Asset|false|null user photo
@@ -790,19 +805,19 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         return array_merge(parent::defineCardAttributes(), [
             'email' => [
                 'label' => t('Email'),
-                'placeholder' => fn () => 'test@example.com',
+                'placeholder' => fn (): string => 'test@example.com',
             ],
             'username' => [
                 'label' => t('Username'),
-                'placeholder' => fn () => t('Username'),
+                'placeholder' => fn (): string => t('Username'),
             ],
             'firstName' => [
                 'label' => t('First Name'),
-                'placeholder' => fn () => t('First Name'),
+                'placeholder' => fn (): string => t('First Name'),
             ],
             'lastName' => [
                 'label' => t('Last Name'),
-                'placeholder' => fn () => t('Last Name'),
+                'placeholder' => fn (): string => t('Last Name'),
             ],
             'fullName' => [
                 'label' => t('Full Name'),
@@ -810,11 +825,11 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'groups' => [
                 'label' => t('Groups'),
-                'placeholder' => fn () => t('Group Name'),
+                'placeholder' => fn (): string => t('Group Name'),
             ],
             'affiliatedSite' => [
                 'label' => t('Affiliated Site'),
-                'placeholder' => fn () => t('Site Name'),
+                'placeholder' => fn (): string => t('Site Name'),
             ],
             'preferredLanguage' => [
                 'label' => t('Preferred Language'),
@@ -826,7 +841,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'isCredentialed' => [
                 'label' => t('Credentialed'),
-                'placeholder' => fn () => Template::raw(app(StatusHtml::class)->statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(app(StatusHtml::class)->statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => t('Credentialed'),
                     'icon' => 'check',
@@ -838,7 +853,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
             ],
             'is2faEnabled' => [
                 'label' => t('Two-Step Verification'),
-                'placeholder' => fn () => Template::raw(app(StatusHtml::class)->statusLabelHtml([
+                'placeholder' => fn (): Markup => Template::raw(app(StatusHtml::class)->statusLabelHtml([
                     'color' => Color::Teal,
                     'label' => t('Two-Step Verification'),
                     'icon' => 'check',
@@ -852,7 +867,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public static function eagerLoadingMap(array $sourceElements, string $handle): array|null|false
     {
         // Get the source element IDs
-        $sourceElementIds = array_map(fn (ElementInterface $element) => $element->id, $sourceElements);
+        $sourceElementIds = array_map(fn (ElementInterface $element): ?int => $element->id, $sourceElements);
 
         if ($handle === 'addresses') {
             $map = DbFacade::table(Table::ADDRESSES)
@@ -863,13 +878,13 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                 ->whereIn('primaryOwnerId', $sourceElementIds)
                 ->whereNull('fieldId')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             return [
                 'elementType' => Address::class,
                 'map' => $map,
-                'createElement' => fn (AddressQuery $query, array $result, self $source) =>
+                'createElement' => fn (AddressQuery $query, array $result, self $source): ElementInterface =>
                     // set the addresses' owners to the source user elements
                     // (must get set before behaviors - see https://github.com/craftcms/cms/issues/13400)
                 $query->createElement(['owner' => $source] + $result),
@@ -882,7 +897,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
                 ->whereIn('id', $sourceElementIds)
                 ->whereNotNull('photoId')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->map(fn (object $row): array => (array) $row)
                 ->all();
 
             return [
@@ -1145,7 +1160,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     {
         return $this->_addressManager ??= new NestedElementManager(
             Address::class,
-            fn () => $this->createAddressQuery(),
+            fn (): AddressQuery => $this->createAddressQuery(),
             [
                 'attribute' => 'addresses',
                 'propagationMethod' => PropagationMethod::None,
@@ -1244,10 +1259,10 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     public function isInGroups(array $groups, bool $all = false): bool
     {
         if (! $all) {
-            return array_any($groups, fn ($group) => $this->isInGroup($group));
+            return array_any($groups, fn (int|string|UserGroup $group): bool => $this->isInGroup($group));
         }
 
-        return array_all($groups, fn ($group) => $this->isInGroup($group));
+        return array_all($groups, fn (int|string|UserGroup $group): bool => $this->isInGroup($group));
     }
 
     /**
@@ -1257,7 +1272,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[ElementProperty(ElementPropertyType::String, 'The user’s full name or username.', readable: true, writable: false, nonNull: true)]
     public function getName(): string
     {
-        return $this->_name ??= $this->_defineName();
+        return $this->_name ?? ($this->_resolvedName ??= $this->_defineName());
     }
 
     private function _defineName(): string
@@ -1282,9 +1297,13 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
     #[ElementProperty(ElementPropertyType::String, 'The user’s first name or username.', readable: true, writable: false)]
     public function getFriendlyName(): ?string
     {
-        $this->_friendlyName ??= $this->_defineFriendlyName() ?? false;
+        if ($this->_friendlyName !== null) {
+            return $this->_friendlyName ?: null;
+        }
 
-        return $this->_friendlyName ?: null;
+        $this->_resolvedFriendlyName ??= $this->_defineFriendlyName() ?? false;
+
+        return $this->_resolvedFriendlyName ?: null;
     }
 
     private function _defineFriendlyName(): ?string
@@ -1374,7 +1393,7 @@ class User extends Element implements AuthenticatableContract, AuthorizableContr
         }
 
         $names = array_filter([$this->firstName, $this->lastName]) ?: [$this->getName()];
-        $initials = implode('', array_map(fn ($name) => mb_strtoupper(mb_substr($name, 0, 1)), $names));
+        $initials = implode('', array_map(fn ($name): string => mb_strtoupper(mb_substr($name, 0, 1)), $names));
 
         [$color1, $color2] = $this->photoColors();
 
@@ -1787,7 +1806,7 @@ XML;
                         if ($canActivate) {
                             // Only need to show the "Copy activation URL" option if they don't have a password
                             if (! $this->password && (! $this->admin || $currentUser->isAdmin())) {
-                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'));
+                                $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy activation URL…'), t('Copy the activation URL'));
                             }
                             $statusItems[] = [
                                 'icon' => 'enabled',
@@ -1843,7 +1862,7 @@ XML;
                             ],
                         ];
                         if ($canAdministrateUsers && (! $this->admin || $currentUser->isAdmin())) {
-                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'));
+                            $statusItems[] = $this->_copyPasswordResetUrlActionItem(t('Copy password reset URL…'), t('Copy the password reset URL'));
                         }
                     }
                     break;
@@ -1970,7 +1989,7 @@ XML;
     }
 
     /** @return array<string, mixed> */
-    private function _copyPasswordResetUrlActionItem(string $label): array
+    private function _copyPasswordResetUrlActionItem(string $label, string $prompt): array
     {
         return [
             'id' => sprintf('action-copy-password-reset-url-%s', mt_rand()),
@@ -1980,7 +1999,7 @@ XML;
                 'type' => 'copyUrl',
                 'actionUrl' => Url::actionUrl('users/get-password-reset-url'),
                 'params' => ['userId' => $this->id],
-                'prompt' => t('Copy the activation URL'),
+                'prompt' => $prompt,
             ]),
         ];
     }
@@ -2112,7 +2131,7 @@ XML;
                 return $this->email ? Html::mailto(Html::encode($this->email)) : '';
 
             case 'groups':
-                return implode(', ', array_map(fn (UserGroup $group) => Html::encode(t($group->name, category: 'site')), $this->getGroups()));
+                return implode(', ', array_map(fn (UserGroup $group): string => Html::encode(t($group->name, category: 'site')), $this->getGroups()));
 
             case 'preferredLanguage':
                 $language = $this->getPreferredLanguage();
@@ -2201,7 +2220,7 @@ XML;
         return [
             // A brand-new account has no email yet, and the editor renders this
             // for unsaved drafts too.
-            t('Email') => fn () => $this->email
+            t('Email') => fn (): string|bool => $this->email
                 ? Html::a($this->email, "mailto:$this->email")
                 : false,
             t('Cooldown Time Remaining') => function () use ($formatter) {
@@ -2324,6 +2343,9 @@ XML;
 
         $this->prepareNamesForSave();
 
+        // Names resolved before saving, such as during validation, may predate the names just derived
+        $this->_resolvedName = $this->_resolvedFriendlyName = null;
+
         $model->photoId = $this->photoId;
         $model->affiliatedSiteId = $this->affiliatedSiteId;
         $model->admin = $this->admin;
@@ -2444,7 +2466,7 @@ XML;
                 return;
             }
 
-            $importer->afterItemImported(function (mixed $user) use ($addressesField, $addressData) {
+            $importer->afterItemImported(function (mixed $user) use ($addressesField, $addressData): void {
                 if (! $user instanceof self) {
                     return;
                 }

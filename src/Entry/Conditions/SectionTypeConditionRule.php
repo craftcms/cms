@@ -50,7 +50,7 @@ class SectionTypeConditionRule extends BaseMultiSelectConditionRule implements E
     protected function options(): array
     {
         return collect(SectionType::cases())
-            ->mapWithKeys(fn (SectionType $type) => [$type->value => $type->label()])
+            ->mapWithKeys(fn (SectionType $type): array => [$type->value => $type->label()])
             ->all();
     }
 
@@ -61,8 +61,8 @@ class SectionTypeConditionRule extends BaseMultiSelectConditionRule implements E
         }
 
         $sectionIds = Sections::getAllSections()
-            ->filter(fn (Section $section) => $this->matchValue($section->type->value))
-            ->map(fn (Section $section) => $section->id)
+            ->filter(fn (Section $section): bool => $this->matchValue($section->type->value))
+            ->map(fn (Section $section): ?int => $section->id)
             ->values()
             ->all();
 

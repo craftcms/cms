@@ -104,7 +104,7 @@ class PersonalAccessTokens
      */
     public function scopeGroupsFor(User $user): Collection
     {
-        return $this->scopeGroups()->filter(fn (ScopeGroup $group) => $group->scopesFor($user) !== []);
+        return $this->scopeGroups()->filter(fn (ScopeGroup $group): bool => $group->scopesFor($user) !== []);
     }
 
     /**
@@ -115,7 +115,7 @@ class PersonalAccessTokens
     public function registerPassportScopes(): void
     {
         Passport::tokensCan([
-            ...$this->scopeGroups()->flatMap(fn (ScopeGroup $group) => $group->scopes)->all(),
+            ...$this->scopeGroups()->flatMap(fn (ScopeGroup $group): array => $group->scopes)->all(),
             ...Passport::scopes()->mapWithKeys(fn (Scope $scope): array => [$scope->id => $scope->description])->all(),
         ]);
     }
@@ -154,7 +154,7 @@ class PersonalAccessTokens
      */
     public function create(User $user, string $name, array $scopes, DateInterval $expiresIn): string
     {
-        $grantable = $this->scopeGroupsFor($user)->flatMap(fn (ScopeGroup $group) => $group->scopesFor($user))->all();
+        $grantable = $this->scopeGroupsFor($user)->flatMap(fn (ScopeGroup $group): array => $group->scopesFor($user))->all();
 
         if ($scopes === [] || array_diff($scopes, $grantable) !== []) {
             throw new InvalidArgumentException('Invalid scopes.');
@@ -254,7 +254,7 @@ class PersonalAccessTokens
             ->where('client_id', $clientId)
             ->when($tokenId !== null, fn (Builder $query) => $query->whereKey($tokenId))
             ->get()
-            ->filter(fn (Token $token) => $this->groupScopes($groups, $token->getAttribute('scopes') ?? []) !== []);
+            ->filter(fn (Token $token): bool => $this->groupScopes($groups, $token->getAttribute('scopes') ?? []) !== []);
 
         if ($tokens->isEmpty()) {
             return;

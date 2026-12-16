@@ -422,7 +422,7 @@ class CustomField extends BaseField implements ImportableFieldLayoutElementInter
             return null;
         }
 
-        return new Thumb(fn (int $size, ImageTransformMode $mode) => $field->getThumbHtml($value, $element, $size, $mode));
+        return new Thumb(fn (int $size, ImageTransformMode $mode): ?string => $field->getThumbHtml($value, $element, $size, $mode));
     }
 
     #[Override]
@@ -653,8 +653,8 @@ class CustomField extends BaseField implements ImportableFieldLayoutElementInter
             ...Arr::except(parent::fields(), 'oldFieldUid'),
             'fieldUid' => 'fieldUid',
             ...($this->oldFieldUid !== null ? ['oldFieldUid' => 'oldFieldUid'] : []),
-            'editCondition' => fn () => $this->getEditCondition()?->getConfig(),
-            'elementEditCondition' => fn () => $this->getElementEditCondition()?->getConfig(),
+            'editCondition' => fn (): ?array => $this->getEditCondition()?->getConfig(),
+            'elementEditCondition' => fn (): ?array => $this->getElementEditCondition()?->getConfig(),
         ];
     }
 

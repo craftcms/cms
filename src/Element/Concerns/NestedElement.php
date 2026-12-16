@@ -116,7 +116,7 @@ trait NestedElement
         return match ($handle) {
             'owner', 'primaryOwner' => [
                 /** @phpstan-ignore-next-line */
-                'map' => array_filter(array_map(function (NestedElementInterface $element) use ($handle) {
+                'map' => array_filter(array_map(function (NestedElementInterface $element) use ($handle): ?array {
                     $ownerId = match ($handle) {
                         'owner' => $element->getOwnerId(),
                         'primaryOwner' => $element->getPrimaryOwnerId(),
@@ -199,12 +199,12 @@ trait NestedElement
         }
 
         $sameSiteElements = isset($this->id, $this->elementQueryResult)
-            ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
+            ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
             : [];
 
-        if (! empty($sameSiteElements)) {
-            // Eager-load the primary owner for each of the elements in the result,
-            // as we're probably going to end up needing them too
+        if (in_array($this, $sameSiteElements, true)) {
+            // A clone can retain the original query result without being part of it.
+            // Eager loading that result would only populate the original elements.
             Elements::eagerLoadElements($this::class, $sameSiteElements, [
                 [
                     'path' => 'primaryOwner',
@@ -272,10 +272,10 @@ trait NestedElement
             }
 
             $sameSiteElements = isset($this->id, $this->elementQueryResult)
-                ? array_filter($this->elementQueryResult, fn (ElementInterface $element) => $element->siteId === $this->siteId)
+                ? array_filter($this->elementQueryResult, fn (ElementInterface $element): bool => $element->siteId === $this->siteId)
                 : [];
 
-            if (! empty($sameSiteElements)) {
+            if (in_array($this, $sameSiteElements, true)) {
                 // Eager-load the owner for each of the elements in the result,
                 // as we're probably going to end up needing them too
                 Elements::eagerLoadElements($this::class, $sameSiteElements, [

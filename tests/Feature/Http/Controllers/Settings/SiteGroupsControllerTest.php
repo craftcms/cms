@@ -59,6 +59,20 @@ it('can save an existing group', function () {
     expect(SiteGroup::first()->name)->toBe('Updated group');
 });
 
+it('returns a validation error for a blank or missing name', function (array $data) {
+    $siteGroup = SiteGroup::first();
+
+    postJson(action([SiteGroupsController::class, 'store']), [
+        'id' => $siteGroup->id,
+        ...$data,
+    ])->assertUnprocessable()->assertJsonValidationErrors('name');
+
+    expect(SiteGroup::first()->name)->toBe($siteGroup->name);
+})->with([
+    'blank' => [['name' => '']],
+    'missing' => [[]],
+]);
+
 it('can delete a site group', function () {
     $response = postJson(action([SiteGroupsController::class, 'store']), [
         'name' => 'A new group',

@@ -101,7 +101,7 @@ class Users extends BaseRelationField
             return null;
         }
 
-        $userGroupIds = array_filter(array_map(fn (string $uid) => UserGroups::getGroupByUid($uid)->id ?? null, $userGroupUids));
+        $userGroupIds = array_filter(array_map(fn (string $uid): ?int => UserGroups::getGroupByUid($uid)->id ?? null, $userGroupUids));
 
         return [
             'groupId' => $userGroupIds,

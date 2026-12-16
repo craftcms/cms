@@ -190,7 +190,7 @@ readonly class MenuHtml
             $items->pop();
         }
         $items = $items->values();
-        $items = $items->filter(fn (array $item, int $i) => (
+        $items = $items->filter(fn (array $item, int $i): bool => (
             ($item['type'] ?? null) !== MenuItemType::HR->value ||
             ($items->get($i + 1)['type'] ?? null) !== MenuItemType::HR->value
         ));
@@ -234,7 +234,7 @@ readonly class MenuHtml
             $items = $items->all();
         }
 
-        return array_map(function (array $item) {
+        return array_map(function (array $item): array {
             if (! isset($item['type'])) {
                 if (isset($item['url'])) {
                     $item['type'] = MenuItemType::Link;
@@ -284,7 +284,7 @@ readonly class MenuHtml
         // Normalize and index the sites
         /** @var array<int,array{site:Site,status?:string}> $sites */
         $sites = collect($sites)
-            ->map(fn (Site|array $site) => $site instanceof Site ? ['site' => $site] : $site)
+            ->map(fn (Site|array $site): array => $site instanceof Site ? ['site' => $site] : $site)
             ->keyBy(fn (array $site): int => $site['site']->id)
             ->all();
 
@@ -296,7 +296,7 @@ readonly class MenuHtml
         foreach ($siteGroups as $siteGroup) {
             $groupSites = $siteGroup->getSites();
             if (! $config['includeOmittedSites']) {
-                $groupSites = $groupSites->filter(fn (Site $site) => isset($sites[$site->id]));
+                $groupSites = $groupSites->filter(fn (Site $site): bool => isset($sites[$site->id]));
             }
 
             if ($groupSites->isEmpty()) {
@@ -305,7 +305,7 @@ readonly class MenuHtml
 
             $totalSites += count($groupSites);
 
-            $groupSiteItems = $groupSites->map(function (Site $site) use ($sites, $path, $params, $selectedSite) {
+            $groupSiteItems = $groupSites->map(function (Site $site) use ($sites, $path, $params, $selectedSite): array {
                 if (isset($params['returnUrl']) && is_string($params['returnUrl'])) {
                     // swap the `site` param in the `returnUrl` URL too
                     $params['returnUrl'] = ElementHelper::returnUrlForSite($params['returnUrl'], $site);
@@ -329,7 +329,7 @@ readonly class MenuHtml
                 $items[] = [
                     'heading' => t($siteGroup->name, category: 'site'),
                     'items' => $groupSiteItems,
-                    'hidden' => $groupSiteItems->doesntContain(fn (array $item) => ! $item['hidden']),
+                    'hidden' => $groupSiteItems->doesntContain(fn (array $item): bool => ! $item['hidden']),
                 ];
             } else {
                 array_push($items, ...$groupSiteItems);

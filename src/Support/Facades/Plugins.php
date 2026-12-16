@@ -9,6 +9,8 @@ use Override;
 
 /**
  * @method static void loadPlugins()
+ * @method static void recordMissingMigrationsHashes()
+ * @method static \CraftCms\Cms\Plugin\Contracts\PluginInterface|null getPluginByMigrationsPath(string $path)
  * @method static bool arePluginsLoaded()
  * @method static \CraftCms\Cms\Plugin\Contracts\PluginInterface|null getPlugin(string $handle)
  * @method static \CraftCms\Cms\Plugin\Contracts\PluginInterface|null getPluginByPackageName(string $packageName)

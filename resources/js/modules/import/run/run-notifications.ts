@@ -195,14 +195,16 @@ function update(handle: string): void {
     entry.close = showPersistentNotice(
       t('Importing “{name}” data', {name: entry.name}),
       entry.details,
-      () => {
-        if (!entry.closing) {
-          dismiss(run.id);
-          entry.close = null;
-          stop(handle);
-        }
+      {
+        onClose: () => {
+          if (!entry.closing) {
+            dismiss(run.id);
+            entry.close = null;
+            stop(handle);
+          }
+        },
       }
-    );
+    ).close;
   }
 }
 

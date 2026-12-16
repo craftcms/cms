@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import type CraftButton from '../button/button.js';
 import type CraftButtonGroup from './button-group.js';
 import '../button/button.js';
@@ -99,7 +99,6 @@ describe('craft-button-group', () => {
     buttons[1]!.dispatchEvent(new MouseEvent('mouseup'));
     click(buttons[1]!);
     await buttons[1]!.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
 
     expect(group.value).toBe('events');
     expect(buttons[1]!.hasAttribute('active')).toBe(true);
@@ -143,9 +142,12 @@ describe('craft-button-group', () => {
 
     const group = document.querySelector('craft-button-group')!;
     await group.updateComplete;
-    await new Promise((resolve) => setTimeout(resolve));
 
     const buttons = Array.from(document.querySelectorAll('craft-button'));
+    await Promise.all(buttons.map((button) => button.updateComplete));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
     const dividers = (attribute: string) =>
       buttons.map((button) => button.hasAttribute(attribute));
 
@@ -164,20 +166,24 @@ describe('craft-button-group', () => {
 
     group.value = 'd';
 
-    await vi.waitFor(() => {
-      expect(dividers('data-button-group-divider')).toEqual([
-        false,
-        true,
-        true,
-        false,
-      ]);
-      expect(dividers('data-button-group-divider-end')).toEqual([
-        true,
-        true,
-        false,
-        false,
-      ]);
-    });
+    await group.updateComplete;
+    await Promise.all(buttons.map((button) => button.updateComplete));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve())
+    );
+
+    expect(dividers('data-button-group-divider')).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+    expect(dividers('data-button-group-divider-end')).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('adopts its value from a child marked active in markup', async () => {

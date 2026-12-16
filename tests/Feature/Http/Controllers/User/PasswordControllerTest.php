@@ -385,3 +385,18 @@ it('lists the recovery code download for users with active recovery codes', func
                     'download' => true,
                 ]]));
 });
+
+it('pads password reset requests to a random total time with preventUserEnumeration', function (bool $userExists) {
+    Notification::fake();
+    auth()->logout();
+    Cms::config()->security->preventUserEnumeration = true;
+    $padding = fakeResponsePadding();
+    $start = microtime(true) - 0.5;
+
+    $this->withServerVariables(['REQUEST_TIME_FLOAT' => $start])
+        ->postJson(action([PasswordController::class, 'sendPasswordResetEmail']), [
+            'loginName' => $userExists ? UserModel::factory()->createElement()->email : 'nobody@example.com',
+        ])->assertOk();
+
+    expect($padding->respondedAt - $start)->toBeGreaterThanOrEqual(1.0)->toBeLessThanOrEqual(2.0);
+})->with(['existing user' => true, 'unknown user' => false]);

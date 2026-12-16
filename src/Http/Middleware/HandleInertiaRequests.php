@@ -182,7 +182,7 @@ class HandleInertiaRequests extends Middleware
             return [
                 ...parent::share($request),
                 // The CP boot reads its config from here, as it does once Craft is installed.
-                'craft' => fn () => ['general' => Cp::inertiaConfig()],
+                'craft' => fn (): array => ['general' => Cp::inertiaConfig()],
             ];
         }
 
@@ -207,17 +207,17 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             // Always included, so a partial reload can't consume the flashed
             // messages without delivering them.
-            'messages' => Inertia::always(fn () => Flash::all()),
+            'messages' => Inertia::always(fn (): array => Flash::all()),
             // Messages for the page to broadcast to every open control panel
             // tab, such as an element save. Always included for the same reason.
             'broadcasts' => Inertia::always(fn () => session()->getBroadcasts()),
             // @deprecated Read `messages`, which also carries notices, message
             // settings and ids.
-            'flash' => fn () => [
+            'flash' => fn (): array => [
                 'success' => Flash::getSuccess(),
                 'error' => Flash::getError(),
             ],
-            'queue' => fn () => Schema::hasTable(Table::JOBPROGRESS) ? new QueueState($progressService) : [
+            'queue' => fn (): QueueState|array => Schema::hasTable(Table::JOBPROGRESS) ? new QueueState($progressService) : [
                 'displayedJob' => null,
                 'hasReservedJobs' => false,
                 'hasWaitingJobs' => false,
@@ -243,7 +243,7 @@ class HandleInertiaRequests extends Middleware
             ...($currentUser !== null && $nav->hasSourceBadges() ? [
                 'navSourceBadges' => Inertia::defer(fn (): object => (object) $nav->getSourceBadgeCounts()),
             ] : []),
-            'craft' => fn () => [
+            'craft' => fn (): array => [
                 'csrfTokenValue' => csrf_token(),
                 'csrfTokenName' => '_token',
                 'general' => Cp::inertiaConfig(),

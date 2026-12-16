@@ -150,7 +150,7 @@ class UserPermissions
             return $this->getAllPermissions();
         }
 
-        return $this->getAllPermissions()->map(function (PermissionGroup $group) use ($user) {
+        return $this->getAllPermissions()->map(function (PermissionGroup $group) use ($user): ?PermissionGroup {
             $group->permissions = $this->filterUnassignablePermissions($group->permissions, $user);
 
             if ($group->permissions->isEmpty()) {
@@ -176,7 +176,7 @@ class UserPermissions
                 ->join(Table::USERPERMISSIONS_USERGROUPS.' as p_g', 'p_g.permissionId', 'p.id')
                 ->where('p_g.groupId', $groupId)
                 ->pluck('p.name')
-                ->pipe(fn (Collection $permissions) => collect($this->canonicalPermissionNames($permissions->all()))),
+                ->pipe(fn (Collection $permissions): Collection => collect($this->canonicalPermissionNames($permissions->all()))),
         );
     }
 
@@ -264,7 +264,7 @@ class UserPermissions
     public function doesGroupHavePermission(int $groupId, string $checkPermission): bool
     {
         return $this->getPermissionsByGroupId($groupId)
-            ->contains(fn (string $permission) => strcasecmp($permission, $checkPermission) === 0);
+            ->contains(fn (string $permission): bool => strcasecmp($permission, $checkPermission) === 0);
     }
 
     /**
@@ -319,7 +319,7 @@ class UserPermissions
         return $this->permissionsByUserId->getOrPut(
             $userId,
             // Canonicalized together, so the list of all permissions is only built once
-            fn () => collect($this->canonicalPermissionNames($this->storedPermissionsByUserId($userId))),
+            fn (): Collection => collect($this->canonicalPermissionNames($this->storedPermissionsByUserId($userId))),
         );
     }
 
@@ -672,7 +672,7 @@ class UserPermissions
         $permissions->add(new PermissionGroup(
             handle: 'sites',
             heading: t('Sites'),
-            permissions: Sites::getAllSites(true)->map(fn (Site $site) => new Permission(
+            permissions: Sites::getAllSites(true)->map(fn (Site $site): Permission => new Permission(
                 key: "editSite:$site->uid",
                 label: t('Edit “{title}”', [
                     'title' => t($site->getName(), category: 'site'),
@@ -693,7 +693,7 @@ class UserPermissions
         // Each kind of section's permissions are only labeled once, since the labels don't vary by section
         $templates = [];
 
-        $entryPermissions = $sections->map(function (Section $section) use (&$templates) {
+        $entryPermissions = $sections->map(function (Section $section) use (&$templates): array {
             if ($section->type === SectionType::Single) {
                 $templates['single'] ??= $this->singleSectionPermission();
 
@@ -704,7 +704,7 @@ class UserPermissions
             $template = $templates[$hasCustomPropagation ? 'customPropagation' : 'multi'] ??= $this->multiSectionPermission($hasCustomPropagation);
 
             return [$section, $this->sectionPermission($template, $section->uid)];
-        })->map(function (array $result) {
+        })->map(function (array $result): PermissionGroup {
             /** @var array{Section, Permission} $result */
             [$section, $sectionPermission] = $result;
 
@@ -881,7 +881,7 @@ class UserPermissions
             label: $template->label,
             info: $template->info,
             warning: $template->warning,
-            nested: $template->nested->map(fn (Permission $permission) => $this->sectionPermission($permission, $uid)),
+            nested: $template->nested->map(fn (Permission $permission): Permission => $this->sectionPermission($permission, $uid)),
         );
     }
 
@@ -939,7 +939,7 @@ class UserPermissions
         $permissions->add(new PermissionGroup(
             handle: 'utilities',
             heading: t('Utilities'),
-            permissions: app(Utilities::class)->getAllUtilityTypes()->map(function (string $class) {
+            permissions: app(Utilities::class)->getAllUtilityTypes()->map(function (string $class): ?Permission {
                 /** @var class-string<Utility> $class */
                 // Admins only
                 if (in_array($class::id(), [
@@ -1017,7 +1017,7 @@ class UserPermissions
             return new Collection;
         }
 
-        return $permissions->map(function (Permission $permission) use ($currentUser, $user) {
+        return $permissions->map(function (Permission $permission) use ($currentUser, $user): ?Permission {
             if (
                 ! ($currentUser !== null && Gate::check($permission->key)) &&
                 ! ($user !== null && $user->can($permission->key))
@@ -1074,7 +1074,7 @@ class UserPermissions
         $storedPermissions = array_map(Str::lower(...), $storedPermissions);
 
         return collect($postedPermissions)
-            ->filter(fn (string $permission) => ! $this->validatePermission($permission)
+            ->filter(fn (string $permission): bool => ! $this->validatePermission($permission)
                 && in_array(Str::lower($permission), $storedPermissions, true))
             ->unique(Str::lower(...))
             ->values()
@@ -1148,8 +1148,8 @@ class UserPermissions
     private function permissionNamesByLowercase(): Collection
     {
         return $this->getAllPermissions()
-            ->flatMap(fn (PermissionGroup $group) => $this->collectPermissionNames($group->permissions))
-            ->mapWithKeys(fn (string $permission) => [Str::lower($permission) => $permission]);
+            ->flatMap(fn (PermissionGroup $group): Collection => $this->collectPermissionNames($group->permissions))
+            ->mapWithKeys(fn (string $permission): array => [Str::lower($permission) => $permission]);
     }
 
     /**

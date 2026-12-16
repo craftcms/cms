@@ -324,6 +324,11 @@ it('rejects unconfigured native client redirects', function (string $redirect, a
 })->with([
     'unapproved scheme' => ['vscode://callback/complete', ['*'], ['cursor']],
     'unapproved loopback' => ['http://127.0.0.1:49152/callback', ['https://client.example'], []],
+    'loopback hostname as user info' => ['http://localhost:x@attacker.example/callback', ['http://localhost'], []],
+    'loopback hostname and port as user info' => ['http://localhost:49152@attacker.example/callback', ['http://localhost'], []],
+    'IPv4 loopback as user info' => ['http://127.0.0.1:x@attacker.example/callback', ['http://127.0.0.1'], []],
+    'user info on a loopback host' => ['http://attacker.example@localhost:49152/callback', ['http://localhost'], []],
+    'loopback hostname as a subdomain' => ['http://localhost.attacker.example/callback', ['http://localhost'], []],
 ]);
 
 it('returns OAuth errors for malformed registration metadata', function (array $metadata, string $error): void {

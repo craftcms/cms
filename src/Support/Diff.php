@@ -92,7 +92,7 @@ class Diff
         foreach ($from as $key => $value) {
             // Do both arrays have this key?
             if (array_key_exists($key, $to)) {
-                $toPos = array_search($key, $toKeys);
+                $toPos = array_search($key, $toKeys, true);
 
                 // Output any keys in $to that come before this one
                 if ($toPos > $toCursor) {
@@ -123,7 +123,7 @@ class Diff
         return str(Yaml::dump($value, 20 - $level, $indent))
             ->rtrim()
             ->explode("\n")
-            ->map(fn (string $line) => self::_buildLine($line, $indent, $level, $char))
+            ->map(fn (string $line): array => self::_buildLine($line, $indent, $level, $char))
             ->all();
     }
 
@@ -150,6 +150,6 @@ class Diff
             return false;
         }
 
-        return array_all($a, fn ($value, $key) => self::compare($value, $b[$key], $strict));
+        return array_all($a, fn ($value, $key): bool => self::compare($value, $b[$key], $strict));
     }
 }

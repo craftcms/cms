@@ -807,7 +807,7 @@ class AssetsHelper
                 trim($renderedSubpath, '/') !== $renderedSubpath ||
                 str_contains($renderedSubpath, '//') ||
                 collect(explode('/', $renderedSubpath))
-                    ->contains(fn (string $segment) => ElementHelper::isTempSlug($segment))
+                    ->contains(fn (string $segment): bool => ElementHelper::isTempSlug($segment))
             ) {
                 throw new InvalidSubpathException($subpath);
             }
@@ -881,9 +881,9 @@ class AssetsHelper
 
         // disallow dotfiles and anything within a dot-prefixed folder (e.g. .env, .git/)
         $relativePath = substr($resolvedPath, strlen(File::normalizePath($root)));
-        $segments = array_filter(explode(DIRECTORY_SEPARATOR, $relativePath), fn (string $segment) => $segment !== '');
+        $segments = array_filter(explode(DIRECTORY_SEPARATOR, $relativePath), fn (string $segment): bool => $segment !== '');
 
-        return array_all($segments, fn (string $segment) => ! str_starts_with($segment, '.'));
+        return array_all($segments, fn (string $segment): bool => ! str_starts_with($segment, '.'));
     }
 
     /**

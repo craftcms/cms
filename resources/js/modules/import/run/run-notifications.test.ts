@@ -84,7 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   sessionStorage.clear();
   history.replaceState(null, '', '/admin/dashboard');
-  mocks.showPersistentNotice.mockReturnValue(closeNotice);
+  mocks.showPersistentNotice.mockReturnValue({close: closeNotice});
 });
 
 afterEach(() => {
@@ -166,7 +166,9 @@ it('doesn’t show a run again once it’s been dismissed', async () => {
   const {visit} = await setUp();
   visit([{...guides, run: run()}]);
 
-  const onClose = mocks.showPersistentNotice.mock.calls[0]![2] as () => void;
+  const {onClose} = mocks.showPersistentNotice.mock.calls[0]![2] as {
+    onClose: () => void;
+  };
   onClose();
   visit([{...guides, run: run()}]);
 

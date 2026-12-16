@@ -27,7 +27,7 @@ trait HasElementTypes
     public function bootHasElementTypes(): void
     {
         [$eloquentElementTypes, $elementTypes] = collect($this->elementTypes)
-            ->partition(fn (string $elementType) => is_subclass_of($elementType, EloquentElement::class));
+            ->partition(fn (string $elementType): bool => is_subclass_of($elementType, EloquentElement::class));
 
         $this->app->make(ElementTypes::class)->register(...$elementTypes);
         $this->app->make(EloquentElements::class)->register(...$eloquentElementTypes);

@@ -14,14 +14,17 @@
 
 import {t} from '@craftcms/ui/utilities/translate';
 import {Notification} from './notification';
+import {MESSAGE_ICONS, type MessageType} from './message-types';
 
-export type MessageType = 'notice' | 'success' | 'error';
+export type {MessageType};
 
 export interface MessageSettings {
   icon?: string;
   iconLabel?: string;
   details?: string | HTMLElement;
   persist?: boolean;
+  /** Whether it's announced when it appears. Defaults to `true`. */
+  announce?: boolean;
   /** The server-assigned id. JSON responses pass it here so the legacy `displaySuccess(message, settings)` idiom dedupes too. */
   id?: string;
   [key: string]: unknown;
@@ -47,6 +50,14 @@ export interface CpNotification {
   closeButton: HTMLElement | null;
   close(): void;
   on(event: string, handler: () => void): void;
+  /** Replaces the message shown as its title, where it can, announcing it unless told not to. */
+  updateMessage?(message: string, options?: {announce?: boolean}): void;
+  /** Announces `text` to screen readers, where it can, saying where to act with `action`. */
+  announce?(text: string, options?: {action?: boolean}): void;
+  /** Stops counting it as waiting for a choice, where it can. */
+  doneWaiting?(): void;
+  /** Makes it another type, where it can, such as a failed upload an error. */
+  setType?(type: MessageType): Promise<void>;
 }
 
 type DisplayNotification = (
@@ -61,12 +72,6 @@ const CARRY_STORAGE_KEY = 'Craft-messages.carry';
 const SEEN_TTL = 24 * 60 * 60 * 1000;
 const SEEN_LIMIT = 200;
 const CARRY_WINDOW = 3000;
-
-const DEFAULT_ICONS: Record<MessageType, [string, string]> = {
-  notice: ['info', 'Notice'],
-  success: ['circle-check', 'Success'],
-  error: ['alert', 'Error'],
-};
 
 const outlets = new Map<string, MessageOutlet[]>();
 const visible = new Set<{
@@ -156,7 +161,7 @@ function renderDefault(message: CpMessage): CpNotification | null {
     return duplicate;
   }
 
-  const [icon, iconLabel] = DEFAULT_ICONS[message.type] ?? DEFAULT_ICONS.notice;
+  const [icon, iconLabel] = MESSAGE_ICONS[message.type] ?? MESSAGE_ICONS.notice;
   const instance = new Notification(message.type, message.message, {
     icon,
     iconLabel: t(iconLabel),
@@ -206,24 +211,39 @@ export function showNotice(
 }
 
 /**
- * Shows a notice that stays until the returned function closes it, with
+ * Shows a notice that stays until the returned `close()` closes it, with
  * `details` its caller keeps up to date, such as a transfer's progress. Without
  * `onClose` it can't be dismissed. Notices appear asynchronously, so the close
- * request may come before it's on screen.
+ * request may come before it's on screen. `retitle()` replaces the message
+ * shown as the notice's title, without announcing it; `announce()` announces
+ * text for screen readers.
  */
 export function showPersistentNotice(
   message: string,
   details: HTMLElement,
-  onClose?: () => void
-): () => void {
+  {onClose, announce = true}: {onClose?: () => void; announce?: boolean} = {}
+): {
+  close: () => void;
+  retitle: (title: string) => void;
+  announce: (text: string, options?: {action?: boolean}) => void;
+  retype: (type: MessageType) => Promise<void>;
+  doneWaiting: () => void;
+} {
   let shown = false;
   let finished = false;
   const notification = showNotice(message, {
     details,
     persist: true,
+    announce,
   });
   if (!notification) {
-    return () => onClose?.();
+    return {
+      close: () => onClose?.(),
+      retitle: () => {},
+      announce: () => {},
+      retype: async () => {},
+      doneWaiting: () => {},
+    };
   }
   notification.on('show', () => {
     shown = true;
@@ -237,12 +257,26 @@ export function showPersistentNotice(
     }
   });
 
-  return () => {
-    finished = true;
-    onClose?.();
-    if (shown) {
-      notification.close();
-    }
+  return {
+    close: () => {
+      finished = true;
+      onClose?.();
+      if (shown) {
+        notification.close();
+      }
+    },
+    retitle: (title) => {
+      if (notification.message !== title) {
+        notification.updateMessage?.(title, {announce: false});
+      }
+    },
+    announce: (text, options) => notification.announce?.(text, options),
+    retype: async (type) => {
+      if (notification.type !== type) {
+        await notification.setType?.(type);
+      }
+    },
+    doneWaiting: () => notification.doneWaiting?.(),
   };
 }
 

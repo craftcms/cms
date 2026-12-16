@@ -70,6 +70,7 @@ use CraftCms\Cms\Shared\Enums\Color;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Structure\Enums\Mode;
+use CraftCms\Cms\Structure\Models\StructureElement as StructureElementModel;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Attributes\Importable;
 use CraftCms\Cms\Support\DateTimeHelper;
@@ -531,7 +532,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                         continue;
                     }
 
-                    $source['data']['entry-type-ids'] = array_map(fn (EntryType $entryType) => $entryType->id, $section->getEntryTypes());
+                    $source['data']['entry-type-ids'] = array_map(fn (EntryType $entryType): ?int => $entryType->id, $section->getEntryTypes());
 
                     if ($type === SectionType::Structure->value) {
                         $source['defaultSort'] = ['structure', 'asc'];
@@ -569,7 +570,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         /** @var array{class: class-string, values?: string[]}|null $sectionRule */
         $sectionRule = Arr::first(
             $rules,
-            fn (array $rule) => $rule['class'] === SectionConditionRule::class,
+            fn (array $rule): bool => $rule['class'] === SectionConditionRule::class,
         );
         $sectionOptions = $sectionRule['values'] ?? null;
 
@@ -583,7 +584,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         /** @var TypeConditionRule|null $entryTypeRule */
         $entryTypeRule = Arr::first(
             $rules,
-            fn (array $rule) => $rule['class'] === TypeConditionRule::class,
+            fn (array $rule): bool => $rule['class'] === TypeConditionRule::class,
         );
         $entryTypeOptions = $entryTypeRule['values'] ?? null;
 
@@ -637,14 +638,14 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         if (isset($sections)) {
             $entryTypes = array_values(array_unique(array_merge(
-                ...array_map(fn (Section $section) => $section->getEntryTypes(), $sections),
+                ...array_map(fn (Section $section): array => $section->getEntryTypes(), $sections),
             )));
         } else {
             // get all entry types, including those which may only be used by Matrix fields
             $entryTypes = EntryTypes::getAllEntryTypes()->all();
         }
 
-        return array_map(fn (EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes);
+        return array_map(fn (EntryType $entryType): FieldLayout => $entryType->getFieldLayout(), $entryTypes);
     }
 
     /** @return array<int, class-string|array<string, scalar|null>|object> */
@@ -770,7 +771,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 str_starts_with($source, 'custom:') &&
                 Sites::isMultiSite() &&
                 Sections::getEditableSections()
-                    ->contains(fn (Section $section) => $section->propagationMethod === PropagationMethod::Custom)
+                    ->contains(fn (Section $section): bool => $section->propagationMethod === PropagationMethod::Custom)
             )
         ) {
             $actions[] = DeleteForSite::class;
@@ -807,10 +808,10 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             'uri' => t('URI'),
             [
                 'label' => t('Section'),
-                'orderBy' => function (int $dir) {
+                'orderBy' => function (int $dir): FixedOrderExpression {
                     $sectionIds = Sections::getAllSections()
                         ->sort(
-                            fn (Section $a, Section $b) => $dir === SORT_ASC
+                            fn (Section $a, Section $b): int => $dir === SORT_ASC
                                 ? $a->name <=> $b->name
                                 : $b->name <=> $a->name
                         )
@@ -823,9 +824,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ],
             [
                 'label' => t('Entry Type'),
-                'orderBy' => function (int $dir) {
+                'orderBy' => function (int $dir): FixedOrderExpression {
                     $entryTypeIds = EntryTypes::getAllEntryTypes()
-                        ->sort(fn (EntryType $a, EntryType $b) => $dir === SORT_ASC
+                        ->sort(fn (EntryType $a, EntryType $b): int => $dir === SORT_ASC
                             ? $a->name <=> $b->name
                             : $b->name <=> $a->name)
                         ->pluck('id')
@@ -938,11 +939,11 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $attributes = array_merge(parent::defineCardAttributes(), [
             'section' => [
                 'label' => t('Section'),
-                'placeholder' => fn () => t('Section'),
+                'placeholder' => fn (): string => t('Section'),
             ],
             'type' => [
                 'label' => t('Entry Type'),
-                'placeholder' => fn () => t('Entry Type'),
+                'placeholder' => fn (): string => t('Entry Type'),
             ],
             'authors' => [
                 'label' => t('Authors'),
@@ -950,7 +951,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ],
             'parent' => [
                 'label' => t('Parent'),
-                'placeholder' => fn () => Html::tag(
+                'placeholder' => fn (): string => Html::tag(
                     'span',
                     t('Parent {type} Title', ['type' => self::displayName()]),
                     ['class' => 'card-placeholder'],
@@ -966,7 +967,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ],
             'revisionNotes' => [
                 'label' => t('Revision Notes'),
-                'placeholder' => fn () => t('Revision Notes'),
+                'placeholder' => fn (): string => t('Revision Notes'),
             ],
             'revisionCreator' => [
                 'label' => t('Last Edited By'),
@@ -974,7 +975,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ],
             'drafts' => [
                 'label' => t('Drafts'),
-                'placeholder' => fn () => Html::tag(
+                'placeholder' => fn (): string => Html::tag(
                     'span',
                     t('Draft {num}', ['num' => 1]),
                     ['class' => 'card-placeholder'],
@@ -1007,7 +1008,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         switch ($handle) {
             case 'author':
             case 'authors':
-                $entryIds = array_map(fn (ElementInterface $entry) => $entry->id, $sourceElements);
+                $entryIds = array_map(fn (ElementInterface $entry): ?int => $entry->id, $sourceElements);
 
                 $map = DB::table(Table::ENTRIES_AUTHORS)
                     ->select([
@@ -1017,7 +1018,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                     ->whereIn('entryId', $entryIds)
                     ->orderBy('sortOrder')
                     ->get()
-                    ->map(fn (object $row) => (array) $row)
+                    ->map(fn (object $row): array => (array) $row)
                     ->all();
 
                 return [
@@ -1368,7 +1369,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         // A page with one source has nothing to choose between, and the page
         // and the source are the same place, so a crumb for each would repeat.
         $onlySource = $sourceExists && ElementSources::getSources(Entry::class, page: $page, siteId: $this->siteId)
-            ->reject(fn (array $source) => $source['type'] === ElementSourcesService::TYPE_HEADING)
+            ->reject(fn (array $source): bool => $source['type'] === ElementSourcesService::TYPE_HEADING)
             ->count() === 1;
 
         // A single with a source of its own is named by the entry chip that
@@ -1386,22 +1387,22 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             // Filter out any sections that aren’t enabled for this site
             $requestedSite = app(RequestedSite::class)->get();
             if ($requestedSite) {
-                $sections = $sections->filter(fn (Section $s) => in_array($requestedSite->id, $s->getSiteIds()));
+                $sections = $sections->filter(fn (Section $s): bool => in_array($requestedSite->id, $s->getSiteIds()));
             }
 
             // Filter out any sections that don’t have an enabled source / don’t belong in this page
             $sources = ElementSources::getSources(Entry::class, page: $page)->all();
             $sourceKeys = array_flip(array_filter(array_map(fn (array $source) => $source['key'] ?? null, $sources)));
             $sectionOptions = $sections
-                ->filter(fn (Section $s) => isset($sourceKeys["section:$s->uid"]))
-                ->map(fn (Section $s) => [
+                ->filter(fn (Section $s): bool => isset($sourceKeys["section:$s->uid"]))
+                ->map(fn (Section $s): array => [
                     'type' => 'link',
                     'label' => $s->getUiLabel(),
                     'href' => Url::cpUrl($s->getCpIndexUri()),
                     'selected' => $s->id === $section->id,
                 ]);
 
-            $current = $sectionOptions->first(fn (array $o) => $o['selected'])
+            $current = $sectionOptions->first(fn (array $o): bool => $o['selected'])
                 ?? $sectionOptions->first();
 
             // A crumb is an action item like the options are, so the current
@@ -1517,7 +1518,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             return parent::previewTargets();
         }
 
-        return array_map(function ($previewTarget) {
+        return array_map(function (array $previewTarget): array {
             $previewTarget['label'] = t($previewTarget['label'], category: 'site');
 
             return $previewTarget;
@@ -1841,7 +1842,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         if (isset($this->_typeId)) {
             $entryType = Arr::first(
                 $this->getAvailableEntryTypes(false),
-                fn (EntryType $entryType) => $entryType->id === $this->_typeId,
+                fn (EntryType $entryType): bool => $entryType->id === $this->_typeId,
             );
 
             // Maybe the section/field no longer allows this type,
@@ -1881,7 +1882,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         return array_values(array_filter(
             $field->getFieldLayoutProviders(),
-            fn ($provider) => $provider instanceof EntryType,
+            fn ($provider): bool => $provider instanceof EntryType,
         ));
     }
 
@@ -1913,7 +1914,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     #[AllowedInSandbox]
     public function getAuthorIds(): array
     {
-        return $this->_authorIds ??= array_map(fn (User $author) => $author->id, $this->getAuthors());
+        return $this->_authorIds ??= array_map(fn (User $author): ?int => $author->id, $this->getAuthors());
     }
 
     /** @return int[]|null */
@@ -1954,7 +1955,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         // make sure we're working with an array
         $authorIds = Arr::wrap($authorIds);
 
-        return array_map(fn ($id) => (int) $id, $authorIds);
+        return array_map(fn ($id): int => (int) $id, $authorIds);
     }
 
     /**
@@ -2037,7 +2038,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             ->status(null)
             ->join(
                 Table::ENTRIES_AUTHORS.' as entries_authors',
-                function (JoinClause $join) {
+                function (JoinClause $join): void {
                     $join->on('entries_authors.authorId', '=', 'users.id')
                         ->where('entries_authors.entryId', '=', $this->id);
                 }
@@ -2056,7 +2057,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
     public function setAuthors(array $authors): void
     {
         $this->_authors = $authors;
-        $this->_authorIds = array_map(fn (User $author) => $author->id, $authors);
+        $this->_authorIds = array_map(fn (User $author): ?int => $author->id, $authors);
     }
 
     #[Override]
@@ -2414,7 +2415,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $user = currentUserElement();
 
         $entryTypes = $this->getAvailableEntryTypes();
-        if (collect($entryTypes)->doesntContain(fn (EntryType $entryType) => $entryType->id === $this->typeId)) {
+        if (collect($entryTypes)->doesntContain(fn (EntryType $entryType): bool => $entryType->id === $this->typeId)) {
             $entryTypes[] = $this->getType();
         }
 
@@ -2422,7 +2423,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             $fields['type'] = Field::make(t('Entry Type'))
                 ->control(
                     Choice::make('typeId')
-                        ->options(array_map(fn (EntryType $entryType) => [
+                        ->options(array_map(fn (EntryType $entryType): array => [
                             'label' => t($entryType->name, category: 'site'),
                             'value' => $entryType->id,
                         ], $entryTypes))
@@ -2528,7 +2529,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         event($event = new EntryMetaFieldsResolving($this, $static, $fields));
 
-        return array_values(array_filter($event->fields, fn (mixed $field) => $field instanceof Node));
+        return array_values(array_filter($event->fields, fn (mixed $field): bool => $field instanceof Node));
     }
 
     /**
@@ -2634,9 +2635,9 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
         $this->_applyActionBtnEntryTypeCompatibility();
 
         // Type
-        $fields['type'] = (function () use ($static) {
+        $fields['type'] = (function () use ($static): ?string {
             $entryTypes = $this->getAvailableEntryTypes();
-            if (collect($entryTypes)->doesntContain(fn (EntryType $entryType) => $entryType->id === $this->typeId)) {
+            if (collect($entryTypes)->doesntContain(fn (EntryType $entryType): bool => $entryType->id === $this->typeId)) {
                 $entryTypes[] = $this->getType();
             }
             if (count($entryTypes) <= 1 && $this->isEntryTypeAllowed($entryTypes)) {
@@ -2650,7 +2651,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 'id' => 'entryType',
                 'name' => 'typeId',
                 'value' => $this->getType()->id,
-                'options' => array_map(fn (EntryType $et) => [
+                'options' => array_map(fn (EntryType $et): array => [
                     'icon' => $et->icon,
                     'iconColor' => $et->color,
                     'label' => t($et->name, category: 'site'),
@@ -2669,7 +2670,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
 
         // Parent
         if ($section?->type === SectionType::Structure && $section->maxLevels !== 1) {
-            $fields['parent'] = (function () use ($static, $section) {
+            $fields['parent'] = (function () use ($static, $section): string {
                 $parentQuery = self::find()
                     ->site('*')
                     ->preferSites([$this->siteId])
@@ -2714,7 +2715,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
                 $section->maxAuthors !== 0 &&
                 Edition::get() !== Edition::Solo
             ) {
-                $fields['authors'] = (function () use ($static, $section, $user) {
+                $fields['authors'] = (function () use ($static, $section, $user): string {
                     $authors = $this->getAuthors();
 
                     return FormFields::elementSelectFieldHtml([
@@ -2739,7 +2740,7 @@ class Entry extends Element implements Colorable, ExpirableElementInterface, Ico
             }
         }
 
-        DeltaRegistry::withActive(true, function () {
+        DeltaRegistry::withActive(true, function (): void {
             DeltaRegistry::registerName('postDate');
             DeltaRegistry::registerName('expiryDate');
         });
@@ -2905,7 +2906,7 @@ JS;
         $title = I18N::withLocale(
             $site->getLanguage(),
             $site->getLanguage(),
-            fn () => renderObjectTemplate(
+            fn (): string => renderObjectTemplate(
                 $entryType->titleFormat,
                 $this,
                 ElementHelper::objectTemplateDateVariables($this, $entryType->titleFormat),
@@ -3090,7 +3091,7 @@ JS;
             ->where('entryId', $this->duplicateOf->id ?? $this->id)
             ->orderBy('sortOrder')
             ->pluck('authorId')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id): int => (int) $id)
             ->all();
 
         // Only issue the delete if there’s something to delete: an unconditional delete for a brand-new
@@ -3166,6 +3167,18 @@ JS;
         ];
 
         if ($this->structureId) {
+            // Deleting other entries in the same batch may have shifted this one's position since it was loaded
+            $node = StructureElementModel::query()
+                ->where('structureId', $this->structureId)
+                ->where('elementId', $this->id)
+                ->first();
+
+            if ($node) {
+                $this->lft = $node->lft;
+                $this->rgt = $node->rgt;
+                $this->level = $node->level;
+            }
+
             // Remember the parent ID, in case the entry needs to be restored later
             $parentId = $this->ancestors()
                 ->ancestorDist(1)
@@ -3266,7 +3279,7 @@ JS;
         }
 
         $sectionEntryTypes = collect($section->getEntryTypes())
-            ->map(fn (EntryType $et) => $et->id)
+            ->map(fn (EntryType $et): ?int => $et->id)
             ->all();
 
         return in_array($this->getType()->id, $sectionEntryTypes);
@@ -3291,7 +3304,7 @@ JS;
         }
 
         $newFields = $this->getType()->getFieldLayout()->getCustomFields();
-        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field) => $field->handle);
+        $oldFields = Arr::keyBy($oldLayout->getCustomFields(), fn (FieldInterface $field): ?string => $field->handle);
         $fieldsService = app(Fields::class);
         $carriedOverFields = [];
 

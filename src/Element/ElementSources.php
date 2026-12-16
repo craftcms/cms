@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Element;
 
 use CraftCms\Cms\Asset\Elements\Asset;
+use CraftCms\Cms\Condition\Conditions as ConditionsService;
+use CraftCms\Cms\Condition\Contracts\ConditionComponentInterface;
+use CraftCms\Cms\Condition\Contracts\ConditionGroupInterface;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
+use CraftCms\Cms\Condition\Enums\GroupOperator;
 use CraftCms\Cms\Cp\Icons;
 use CraftCms\Cms\Cp\Navigation;
 use CraftCms\Cms\Database\Expressions\JsonExtract;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
+use CraftCms\Cms\Element\Conditions\Contracts\FieldLayoutConditionRuleInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Events\ElementSourceSortOptionsResolving;
 use CraftCms\Cms\Element\Events\ElementSourcesResolving;
@@ -33,6 +38,8 @@ use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use RuntimeException;
 use Tpetry\QueryExpressions\Function\Conditional\Coalesce;
 
 use function CraftCms\Cms\currentUserElement;
@@ -93,7 +100,7 @@ class ElementSources
     public static function filterExtraHeadings(array|Collection $sources): Collection
     {
         return collect($sources)
-            ->filter(function (array $source, int $i) use ($sources) {
+            ->filter(function (array $source, int $i) use ($sources): bool {
                 if ($source['type'] !== self::TYPE_HEADING) {
                     return true;
                 }
@@ -144,6 +151,26 @@ class ElementSources
     }
 
     /**
+     * Creates a custom source's condition for the source's element type.
+     *
+     * Conditions saved without an element type can have rules that the type doesn't allow, such as Site rules for
+     * users. Those are created as saved, so their rules stay editable instead of being dropped.
+     *
+     * @param  class-string<ElementInterface>  $elementType
+     * @param  array<string, mixed>  $config
+     */
+    public function createSourceCondition(string $elementType, array $config): ConditionInterface
+    {
+        $conditions = app(ConditionsService::class);
+
+        try {
+            return $conditions->createCondition([...$config, 'elementType' => $elementType]);
+        } catch (InvalidArgumentException) {
+            return $conditions->createCondition($config);
+        }
+    }
+
+    /**
      * Returns the element index sources in the custom groupings/order.
      *
      * @param  class-string<ElementInterface>  $elementType  The element type class
@@ -184,7 +211,7 @@ class ElementSources
             ($sources[0]['page'] !== '' || count($this->getPages($elementType, $context)) !== 1)
         ) {
             $pageNameId = $this->pageNameId($page);
-            $sources = $sources->filter(fn (array $source) => (
+            $sources = $sources->filter(fn (array $source): bool => (
                 isset($source['page']) &&
                 $this->pageNameId($source['page']) === $pageNameId
             ));
@@ -230,7 +257,7 @@ class ElementSources
             // first page with an enabled source, which is the first one shown.
             $firstPage = Arr::first(
                 $sourceConfigs,
-                fn (array $source) => $source['type'] !== self::TYPE_HEADING && ! ($source['disabled'] ?? false),
+                fn (array $source): bool => $source['type'] !== self::TYPE_HEADING && ! ($source['disabled'] ?? false),
             )['page'] ?? $sourceConfigs[0]['page'] ?? null;
 
             foreach ($sourceConfigs as $source) {
@@ -259,7 +286,7 @@ class ElementSources
             }
 
             // Make sure all native sources are accounted for
-            $missingSources = array_filter($nativeSources, fn ($s) => (
+            $missingSources = array_filter($nativeSources, fn (array $s): bool => (
                 $s['type'] === self::TYPE_NATIVE &&
                 isset($indexedNativeSources[$s['key']]) &&
                 ! isset($nativeSourceKeys[$s['key']])
@@ -267,7 +294,7 @@ class ElementSources
 
             if (! empty($missingSources)) {
                 // If there are any headings, add a blank heading
-                if (Arr::first($sources, fn (array $source) => $source['type'] === self::TYPE_HEADING)) {
+                if (Arr::first($sources, fn (array $source): bool => $source['type'] === self::TYPE_HEADING)) {
                     $sources[] = [
                         'type' => self::TYPE_HEADING,
                         'heading' => '',
@@ -275,7 +302,7 @@ class ElementSources
                     ];
                 }
 
-                array_push($sources, ...array_map(fn (array $source) => [
+                array_push($sources, ...array_map(fn (array $source): array => [
                     ...$source,
                     'page' => $firstPage,
                 ], $missingSources));
@@ -339,7 +366,7 @@ class ElementSources
         ?string $page = null,
     ): bool {
         return $this->getSources($elementType, $context, $withDisabled, $page)->contains(
-            fn (array $source) => ($source['key'] ?? null) === $sourceKey,
+            fn (array $source): bool => ($source['key'] ?? null) === $sourceKey,
         );
     }
 
@@ -419,11 +446,11 @@ class ElementSources
         // Remove pages that only have disabled sources
         $pages = array_filter(
             $pages,
-            fn (array $sources) => collect($sources)->contains(fn (array $source) => ! ($source['disabled'] ?? false)),
+            fn (array $sources) => collect($sources)->contains(fn (array $source): bool => ! ($source['disabled'] ?? false)),
         );
 
         // Remove pages that only have headings, disabled sources, and sources not available for the user
-        $pages = array_filter($pages, fn (array $sources) => collect($sources)->contains(function (array $source) {
+        $pages = array_filter($pages, fn (array $sources) => collect($sources)->contains(function (array $source): bool {
             if ($source['type'] === self::TYPE_HEADING) {
                 return false;
             }
@@ -473,7 +500,7 @@ class ElementSources
         $nameId = $this->pageNameId($page);
 
         return $this->getSources($elementType, $context, $withDisabled)
-            ->contains(fn (array $source) => isset($source['page']) && $nameId === $this->pageNameId($source['page']));
+            ->contains(fn (array $source): bool => isset($source['page']) && $nameId === $this->pageNameId($source['page']));
     }
 
     /**
@@ -526,7 +553,7 @@ class ElementSources
 
         return array_any(
             $user->getGroups(),
-            fn ($group) => in_array($group->uid, $source['userGroups'], true),
+            fn ($group): bool => in_array($group->uid, $source['userGroups'], true),
         );
     }
 
@@ -600,7 +627,7 @@ class ElementSources
 
         // config cleanup
         $sources = new Collection($sources)
-            ->map(fn (array $s) => array_filter([
+            ->map(fn (array $s): array => array_filter([
                 'type' => $s['type'] ?? self::TYPE_NATIVE,
                 'key' => $s['key'] ?? null,
                 'page' => $s['page'] ?? null,
@@ -626,7 +653,7 @@ class ElementSources
                         'showBadgeCount' => isset($s['showBadgeCount']) ? filter_var($s['showBadgeCount'], FILTER_VALIDATE_BOOLEAN) : null,
                     ],
                 },
-            ], fn ($val) => $val !== null))
+            ], fn ($val): bool => $val !== null))
             ->all();
 
         $path = sprintf('%s.%s', ProjectConfig::PATH_ELEMENT_SOURCES, $elementType);
@@ -737,10 +764,47 @@ class ElementSources
         /** @var ElementConditionInterface $condition */
         $condition = Conditions::createCondition($source['condition']);
         $condition->forQuery = true;
-        $query = $elementType::find();
-        $condition->modifyQuery($query);
+        $fieldLayouts = null;
 
-        return collect($this->fieldLayouts[$elementType][$sourceKey] = $query->getFieldLayouts());
+        // Each rule gets its own query, since a query only applies one of its section and entry type params
+        foreach ($this->fieldLayoutRules($condition->getConditionRules()) as $rule) {
+            $query = $elementType::find();
+
+            try {
+                $ruleFieldLayouts = collect($rule->modifyFieldLayoutQuery($query) ? $query->getFieldLayouts() : [])->keyBy('uid');
+            } catch (RuntimeException) {
+                // The rule is misconfigured
+                continue;
+            }
+
+            $fieldLayouts = $fieldLayouts?->intersectByKeys($ruleFieldLayouts) ?? $ruleFieldLayouts;
+        }
+
+        return collect($this->fieldLayouts[$elementType][$sourceKey] = ($fieldLayouts?->values() ?? collect($elementType::find()->getFieldLayouts()))->all());
+    }
+
+    /**
+     * Returns the rules in a condition group that limit field layouts and that every matching element must match.
+     *
+     * Rules in an “or” group with other rules don’t count, since elements can match one of the others instead.
+     *
+     * @return FieldLayoutConditionRuleInterface[]
+     */
+    private function fieldLayoutRules(ConditionGroupInterface $group): array
+    {
+        $rules = $group->getRules();
+
+        if ($group->operator !== GroupOperator::And && count($rules) > 1) {
+            return [];
+        }
+
+        return collect($rules)
+            ->flatMap(fn (ConditionComponentInterface $rule): array => match (true) {
+                $rule instanceof ConditionGroupInterface => $this->fieldLayoutRules($rule),
+                $rule instanceof FieldLayoutConditionRuleInterface => [$rule],
+                default => [],
+            })
+            ->all();
     }
 
     /**
@@ -787,7 +851,7 @@ class ElementSources
         $orderBys = $group->pluck('orderBy');
         $option = $group->firstOrFail();
 
-        if ($orderBys->count() === 1 || $orderBys->doesntContain(fn ($orderBy) => is_string($orderBy))) {
+        if ($orderBys->count() === 1 || $orderBys->doesntContain(fn ($orderBy): bool => is_string($orderBy))) {
             return $option;
         }
 
@@ -941,7 +1005,7 @@ class ElementSources
 
         foreach ($groupedFieldElements as $fieldElements) {
             $field = $fieldElements[0]->getField();
-            $labels = array_unique(array_map(fn (CustomField $layoutElement) => $layoutElement->label(), $fieldElements));
+            $labels = array_unique(array_map(fn (CustomField $layoutElement): CustomField|string|null => $layoutElement->label(), $fieldElements));
             $attributes["field:$field->uid"] = [
                 'label' => count($labels) === 1 ? $labels[0] : t($field->name, category: 'site'),
                 'align' => $field instanceof Field ? $field->tableAttributeAlignment() : 'start',
@@ -1020,7 +1084,7 @@ class ElementSources
 
         return Arr::first(
             $sourceConfigs,
-            fn ($s) => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey,
+            fn ($s): bool => $s['type'] !== self::TYPE_HEADING && $s['key'] === $sourceKey,
         );
     }
 
