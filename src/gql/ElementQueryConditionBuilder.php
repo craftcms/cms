@@ -283,6 +283,44 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
+     * Returns the eager-loadable field that has a handle in the field layouts, as the eager-loader resolves it.
+     *
+     * The handle can have a field layout provider’s handle as a prefix, such as `news:relatedEntries`.
+     *
+     * @return (FieldInterface&EagerLoadingFieldInterface)|false|null The field, `null` if no field layout has an
+     * eager-loadable field with the handle, or `false` if different fields have it
+     */
+    private function _resolveFieldByLayoutHandle(string $handle): FieldInterface|false|null
+    {
+        if (str_contains($handle, ':')) {
+            [$providerHandle, $fieldHandle] = explode(':', $handle, 2);
+        } else {
+            $providerHandle = null;
+            $fieldHandle = $handle;
+        }
+
+        $field = null;
+        foreach (Craft::$app->getFields()->getAllLayouts() as $fieldLayout) {
+            if ($providerHandle !== null && $fieldLayout->provider?->getHandle() !== $providerHandle) {
+                continue;
+            }
+
+            $layoutField = $fieldLayout->getFieldByHandle($fieldHandle);
+            if (!$layoutField instanceof EagerLoadingFieldInterface) {
+                continue;
+            }
+
+            if ($field !== null && $field->id !== $layoutField->id) {
+                return false;
+            }
+
+            $field = $layoutField;
+        }
+
+        return $field;
+    }
+
+    /**
      * Limits a custom field’s eager-loading arguments to what the active schema allows.
      */
     private function _applySchemaConditions(FieldInterface $craftContentField, array $arguments): array
@@ -551,6 +589,7 @@ class ElementQueryConditionBuilder extends Component
 
                 // Resolve the node through the fragment's field layout, so layout handle overrides are eager-loaded
                 // and a node never resolves to another field that merely has the same global handle
+                $layoutField = null;
                 if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
                     $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($nodeName);
                     if ($layoutField instanceof EagerLoadingFieldInterface) {
@@ -558,6 +597,13 @@ class ElementQueryConditionBuilder extends Component
                     } elseif ($layoutField !== null) {
                         $craftContentField = null;
                     }
+                }
+
+                // Unless it's prefixed for a field in the fragment's layout, a plan named like a special node such as
+                // `drafts` loads that node, even if a custom field has the same handle. Nodes the schema leaves out must
+                // not filter (or count) anything.
+                if (!$layoutField instanceof EagerLoadingFieldInterface && !$this->_isSpecialNodeInSchema($nodeName)) {
+                    continue;
                 }
 
                 // Within a Matrix field, a node named like an element attribute such as `drafts` is only a custom field if
@@ -578,8 +624,6 @@ class ElementQueryConditionBuilder extends Component
                 $isAssetField = $craftContentField instanceof AssetField;
                 $isSpecialField = (
                     $this->_isAdditionalEagerLoadableNode($nodeName, $parentField) &&
-                    // Nodes the schema leaves out must not filter (or count) anything
-                    $this->_isSpecialNodeInSchema($nodeName) &&
                     // Custom fields named like element attributes are only told apart within a fragment whose layout has them
                     (!$craftContentField || !$fragmentEntity instanceof FieldLayoutProviderInterface) &&
                     // Generated fields named like element attributes resolve to their own values
@@ -735,6 +779,7 @@ class ElementQueryConditionBuilder extends Component
 
             // If not, create a new plan, limited to what the schema allows, as if the field were selected
             $craftContentField = $this->_eagerLoadableFieldsByContext[$context][$countedHandle] ?? null;
+            $layoutField = null;
             if ($fragmentEntity instanceof FieldLayoutProviderInterface) {
                 $layoutField = $fragmentEntity->getFieldLayout()->getFieldByHandle($countedHandle);
                 if ($layoutField instanceof EagerLoadingFieldInterface) {
@@ -744,7 +789,16 @@ class ElementQueryConditionBuilder extends Component
                 }
             }
 
-            if (!$craftContentField && !$this->_isSpecialNodeInSchema($countedHandle)) {
+            // Handles with a provider prefix, and layout handles that no field has globally, are resolved through the
+            // field layouts, as the eager-loader resolves them. It resolves special nodes such as `children` first.
+            if ($craftContentField === null && $layoutField === null && !isset($this->_getKnownSpecialEagerLoadNodes()[$countedHandle])) {
+                $craftContentField = $this->_resolveFieldByLayoutHandle($countedHandle);
+                if ($craftContentField === false) {
+                    continue;
+                }
+            }
+
+            if (!$layoutField instanceof EagerLoadingFieldInterface && !$this->_isSpecialNodeInSchema($countedHandle)) {
                 continue;
             }
 

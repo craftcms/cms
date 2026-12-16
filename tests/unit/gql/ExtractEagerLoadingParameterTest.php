@@ -58,6 +58,7 @@ class ExtractEagerLoadingParameterTest extends TestCase
             Craft::$app,
             'fields',
             [
+                'getAllLayouts' => [],
                 'getAllFields' => [
                     $this->make(Entries::class, [
                         'handle' => 'entryField',
@@ -176,15 +177,16 @@ class ExtractEagerLoadingParameterTest extends TestCase
      * @param string $query The query string
      * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
      * @param array|null $expectedPlans The expected top-level eager-loading plans, if the query doesn't select the Matrix field
+     * @param bool $canQueryDrafts Whether the schema can query drafts
      * @throws SyntaxError
      * @dataProvider customFieldsNamedLikeAttributesProvider
      */
-    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null): void
+    public function testCustomFieldsNamedLikeAttributes(string $query, array $expectedNestedPlans, ?array $expectedPlans = null, bool $canQueryDrafts = true): void
     {
         // The `drafts` attribute is only eager-loaded for schemas that can query drafts
         $gqlService = Craft::$app->getGql();
         $gqlService->setActiveSchema(new GqlSchema([
-            'scope' => [...$gqlService->getSchemaById(1000)->scope, 'elements.drafts:read'],
+            'scope' => [...$gqlService->getSchemaById(1000)->scope, ...($canQueryDrafts ? ['elements.drafts:read'] : [])],
         ]));
 
         $draftsField = $this->make(Entries::class, [
@@ -203,26 +205,35 @@ class ExtractEagerLoadingParameterTest extends TestCase
         $overriddenField->handle = 'drafts';
         $renamedField = clone $relatedField;
         $renamedField->handle = 'relatedItems';
+        $scopedField = clone $draftsField;
+        $scopedField->handle = 'scopedItems';
         $layoutFields = [
             'custom' => ['drafts' => $draftsField],
             'override' => ['drafts' => $overriddenField],
             'rename' => ['relatedItems' => $renamedField],
+            // `relatedItems` is another field's handle in the `rename` layout
+            'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
             'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
             'plain' => [],
             'generated' => [],
         ];
-        $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
-            'handle' => $handle,
-            'getFieldLayout' => $this->make(FieldLayout::class, [
+        $entryTypes = array_map(function(string $handle) use ($layoutFields) {
+            $fieldLayout = $this->make(FieldLayout::class, [
                 'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
                 'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
-            ]),
-        ]), array_combine(array_keys($layoutFields), array_keys($layoutFields)));
+            ]);
+            $fieldLayout->provider = $this->make(EntryType::class, [
+                'handle' => $handle,
+                'getFieldLayout' => $fieldLayout,
+            ]);
+            return $fieldLayout->provider;
+        }, array_combine(array_keys($layoutFields), array_keys($layoutFields)));
 
         $this->tester->mockMethods(Craft::$app, 'entries', [
             'getAllEntryTypes' => array_values($entryTypes),
         ]);
         $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllLayouts' => array_values(array_map(fn(EntryType $entryType) => $entryType->getFieldLayout(), $entryTypes)),
             'getAllFields' => [
                 $draftsField,
                 $relatedField,
@@ -481,6 +492,46 @@ class ExtractEagerLoadingParameterTest extends TestCase
                         }, 'siteIds' => [],
                     ]),
                 ],
+            ],
+            // A custom field with the handle doesn't make a schema that can't query drafts eager-load (or count) them
+            'drafts attribute beside a custom field elsewhere, for a schema that can\'t query drafts' => [
+                '{ entry { _count(field: "drafts") drafts(title: "x*") { id } }}',
+                [],
+                [],
+                false,
+            ],
+            'drafts attribute beside a custom field elsewhere in a fragment, for a schema that can\'t query drafts' => [
+                '{ entry { blocks { ... on plain_Entry { _count(field: "drafts") drafts(title: "x*") { id } }}}}',
+                [],
+                null,
+                false,
+            ],
+            'custom field named like an attribute, for a schema that can\'t query drafts' => [
+                '{ entry { blocks { ... on custom_Entry { _count(field: "drafts") drafts(id: 1) { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+                null,
+                false,
+            ],
+            // Counts are limited to what the schema allows for the field the eager-loader resolves the handle to
+            'count of a layout handle that no field has globally' => [
+                '{ entry { _count(field: "scopedItems") }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'scopedItems', 'alias' => 'scopedItems', 'criteria' => ['sectionId' => [5]], 'count' => true, 'siteIds' => []])],
+            ],
+            'count of a handle with a provider prefix' => [
+                '{ entry { _count(field: "scoped:relatedItems") }}',
+                [],
+                [new EagerLoadPlan(['handle' => 'scoped:relatedItems', 'alias' => 'scoped:relatedItems', 'criteria' => ['sectionId' => [5]], 'count' => true, 'siteIds' => []])],
+            ],
+            'count of a layout handle that different fields have' => [
+                '{ entry { _count(field: "relatedItems") }}',
+                [],
+                [],
             ],
         ];
     }
