@@ -2201,7 +2201,7 @@ SQL)->execute();
         }
 
         if ($entry->hasErrors()) {
-            throw new InvalidElementException($entry, 'Element ' . $entry->id . ' could not be moved because it doesn\'t validate.');
+            throw new InvalidElementException($entry, 'Element ' . $entry->id . " could not be moved because it doesn't validate.");
         }
 
         // prevents revision from being created

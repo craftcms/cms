@@ -96,7 +96,8 @@ class DateCompareValidator extends Validator
             $compareValue = $this->compareValue;
         } else {
             $compareValue = $model->{$this->compareAttribute};
-            $compareLabel = $compareValueOrAttribute = $model->getAttributeLabel($this->compareAttribute);
+            $compareLabel = $model->getAttributeLabel($this->compareAttribute);
+            $compareValueOrAttribute = $compareLabel;
         }
 
         if (!$value instanceof DateTime || !$compareValue instanceof DateTime) {

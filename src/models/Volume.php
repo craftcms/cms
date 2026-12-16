@@ -454,7 +454,8 @@ class Volume extends Model implements
             $this->_transformFs = $fs;
             $this->_transformFsHandle = $fs->handle;
         } else {
-            $this->_transformFsHandle = $this->_transformFs = null;
+            $this->_transformFsHandle = null;
+            $this->_transformFs = null;
         }
     }
 

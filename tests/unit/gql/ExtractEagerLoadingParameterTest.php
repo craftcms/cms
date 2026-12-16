@@ -17,6 +17,7 @@ use craft\elements\User;
 use craft\fields\Assets;
 use craft\fields\Entries;
 use craft\fields\Matrix;
+use craft\fields\PlainText;
 use craft\fields\Users;
 use craft\gql\ArgumentManager;
 use craft\gql\ElementQueryConditionBuilder;
@@ -168,7 +169,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
 
     /**
      * Test that custom fields named like element attributes such as `drafts` keep behaving like custom fields within
-     * Matrix fragments, and only the attributes skip the entry type's eager-loading prefix.
+     * Matrix and root entry type fragments, and only the attributes skip the entry type's eager-loading prefix, and
+     * that fields in those fragments are resolved by their layout handles.
      *
      * @param string $query The query string
      * @param array $expectedNestedPlans The expected eager-loading plans within the Matrix field
@@ -192,13 +194,27 @@ class ExtractEagerLoadingParameterTest extends TestCase
         ]);
         $overriddenField = clone $relatedField;
         $overriddenField->handle = 'drafts';
+        $renamedField = clone $relatedField;
+        $renamedField->handle = 'relatedItems';
         $layoutFields = [
             'custom' => ['drafts' => $draftsField],
             'override' => ['drafts' => $overriddenField],
+            'rename' => ['relatedItems' => $renamedField],
+            'collision' => ['blocks' => $this->make(PlainText::class, ['id' => 103, 'handle' => 'blocks', 'context' => 'global'])],
             'plain' => [],
             'generated' => [],
         ];
+        $entryTypes = array_map(fn(string $handle) => $this->make(EntryType::class, [
+            'handle' => $handle,
+            'getFieldLayout' => $this->make(FieldLayout::class, [
+                'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
+                'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
+            ]),
+        ]), array_combine(array_keys($layoutFields), array_keys($layoutFields)));
 
+        $this->tester->mockMethods(Craft::$app, 'entries', [
+            'getAllEntryTypes' => array_values($entryTypes),
+        ]);
         $this->tester->mockMethods(Craft::$app, 'fields', [
             'getAllFields' => [
                 $draftsField,
@@ -207,19 +223,8 @@ class ExtractEagerLoadingParameterTest extends TestCase
                     'handle' => 'blocks',
                     'context' => 'global',
                     'getEagerLoadingGqlConditions' => [],
-                    'getGqlFragmentEntityByName' => function(string $fragmentName) use ($layoutFields) {
-                        $handle = preg_replace('/_Entry$/', '', $fragmentName);
-                        if (!isset($layoutFields[$handle])) {
-                            throw new InvalidArgumentException("Invalid fragment name: $fragmentName");
-                        }
-                        return $this->make(EntryType::class, [
-                            'handle' => $handle,
-                            'getFieldLayout' => $this->make(FieldLayout::class, [
-                                'getFieldByHandle' => fn(string $fieldHandle) => $layoutFields[$handle][$fieldHandle] ?? null,
-                                'getGeneratedFields' => $handle === 'generated' ? [['uid' => 'abc', 'handle' => 'drafts', 'template' => '']] : [],
-                            ]),
-                        ]);
-                    },
+                    'getGqlFragmentEntityByName' => fn(string $fragmentName) => $entryTypes[preg_replace('/_Entry$/', '', $fragmentName)]
+                        ?? throw new InvalidArgumentException("Invalid fragment name: $fragmentName"),
                 ]),
             ],
         ]);
@@ -391,6 +396,65 @@ class ExtractEagerLoadingParameterTest extends TestCase
             ],
             'field with an overridden handle' => [
                 '{ entry { blocks { ... on override_Entry { drafts { id } }}}}',
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'override:drafts', 'alias' => 'override:drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'field with an overridden handle in a root fragment' => [
+                '{ entry { ... on override_Entry { drafts { id } }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'override:drafts', 'alias' => 'override:drafts', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'field with a layout handle that differs from its global handle in a root fragment' => [
+                '{ entry { ... on rename_Entry { relatedItems { id } }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'field in a named fragment nested in a root fragment on the same type' => [
+                '{ entry { ... on rename_Entry { ...RenameFields }}} fragment RenameFields on rename_Entry { relatedItems { id } }',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'rename:relatedItems', 'alias' => 'rename:relatedItems', 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count of a field selected in a root fragment' => [
+                '{ entry { _count(field: "drafts") ... on custom_Entry { drafts { id } }}}',
+                [],
+                [
+                    new EagerLoadPlan([
+                        'handle' => 'custom:drafts', 'alias' => 'custom:drafts', 'criteria' => ['sectionId' => [5]], 'count' => true, 'when' => function(): void {
+                        }, 'siteIds' => [],
+                    ]),
+                ],
+            ],
+            'count of a built-in handle in a root fragment' => [
+                '{ entry { ... on plain_Entry { _count(field: "authors") }}}',
+                [],
+                [new EagerLoadPlan(['handle' => 'authors', 'alias' => 'authors', 'count' => true, 'siteIds' => []])],
+            ],
+            'count of a built-in handle in a Matrix fragment' => [
+                '{ entry { blocks { ... on plain_Entry { _count(field: "owner") }}}}',
+                [new EagerLoadPlan(['handle' => 'owner', 'alias' => 'owner', 'count' => true, 'siteIds' => []])],
+            ],
+            'field with a layout handle that matches another field’s global handle in a root fragment' => [
+                '{ entry { ... on collision_Entry { blocks }}}',
+                [],
                 [],
             ],
             'aliased drafts attribute beside a custom field elsewhere' => [

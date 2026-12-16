@@ -349,7 +349,14 @@ class ArgumentHandlerTest extends TestCase
 
     private function _relatedEntriesHandler(): RelatedEntries
     {
-        $handler = new RelatedEntries();
+        // Use the unscoped query, which the mocked Elements service creates, so the test can read the
+        // criteria that reached it. Criteria are cleansed before either query is built.
+        $handler = new class() extends RelatedEntries {
+            protected function elementResolverClass(): ?string
+            {
+                return null;
+            }
+        };
         $handler->setArgumentManager(new ArgumentManager());
         return $handler;
     }

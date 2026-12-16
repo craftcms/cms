@@ -137,7 +137,8 @@ EOD,
 
         foreach ($fields as $fieldA) {
             foreach ($fields as $fieldB) {
-                $reason1 = $reason2 = null;
+                $reason1 = null;
+                $reason2 = null;
                 $canMerge = $fieldB->canMergeInto($fieldA, $reason1) && $fieldA->canMergeFrom($fieldB, $reason2);
                 $canMergeByField[$fieldA->handle] = $canMergeByField[$fieldA->handle] && $canMerge;
                 if (!$canMerge) {
@@ -416,7 +417,7 @@ MD, $infoByField->join("\n"))));
             ? "the `$providerHandle` $elementDisplayName layout"
             : sprintf(
                 "%s $elementDisplayName layout",
-                in_array(strtolower($elementDisplayName[0]), ['a', 'e', 'i', 'o', 'u']) ? 'an' : 'a',
+                in_array(strtolower($elementDisplayName[0]), ['a', 'e', 'i', 'o', 'u'], true) ? 'an' : 'a',
             );
     }
 

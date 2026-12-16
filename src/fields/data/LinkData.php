@@ -178,7 +178,7 @@ class LinkData extends BaseObject implements Serializable, Arrayable, Stringable
 
         if (!$anyStatus) {
             $status = $this->getElement()?->getStatus();
-            if ($status && !in_array($status, [Element::STATUS_ENABLED, Entry::STATUS_LIVE])) {
+            if ($status && !in_array($status, [Element::STATUS_ENABLED, Entry::STATUS_LIVE], true)) {
                 return '';
             }
         }
