@@ -98,7 +98,7 @@ TXT;
     public function testReadingALinkLoadsTheLinkedElementsOfTheOtherQueriedElements(callable $read): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map($this->entryLink(...), $targets));
         $owners = Entry::find()->id($ids)->fixedOrder()->all();
 
         $read($this->link($owners[0]));
@@ -121,7 +121,7 @@ TXT;
     public function testLinkedElementsAndTheirNestedElementsCanBeEagerLoaded(): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map($this->entryLink(...), $targets));
         $owners = Entry::find()->id($ids)->fixedOrder()->with(['linkField.matrixFirst'])->all();
 
         self::assertInstanceOf(LinkData::class, $owners[0]->getFieldValue('linkField'));
@@ -272,7 +272,7 @@ TXT;
     {
         $targets = [$this->createEntry(), $this->createEntry()];
         $deleted = $this->createEntry();
-        $ids = $this->createLinkOwners([...array_map(fn(Entry $target): array => $this->entryLink($target), $targets), $this->entryLink($deleted)]);
+        $ids = $this->createLinkOwners([...array_map($this->entryLink(...), $targets), $this->entryLink($deleted)]);
         Craft::$app->getElements()->deleteElement($deleted, true);
         $owners = Entry::find()->id($ids)->fixedOrder()->with(['linkField.matrixFirst'])->all();
 
@@ -284,7 +284,7 @@ TXT;
     {
         $elementsService = Craft::$app->getElements();
         $targets = [$this->createEntry(), $this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map($this->entryLink(...), $targets));
 
         foreach ([[], ['linkField']] as $with) {
             $this->forgetFetchedElements();
@@ -307,7 +307,7 @@ TXT;
     public function testSourceElementsCanBeFreedAfterTheirLinksAreRead(): void
     {
         $targets = [$this->createEntry(), $this->createEntry()];
-        $ids = $this->createLinkOwners(array_map(fn(Entry $target): array => $this->entryLink($target), $targets));
+        $ids = $this->createLinkOwners(array_map($this->entryLink(...), $targets));
 
         foreach ([[], ['linkField']] as $with) {
             $owners = Entry::find()->id($ids)->with($with)->all();

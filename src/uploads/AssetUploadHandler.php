@@ -274,7 +274,8 @@ class AssetUploadHandler implements UploadHandlerInterface
         $elements = Craft::$app->getElements();
         $filename = Assets::prepareAssetName($upload->filename);
         $tempPath = $this->localCopy($upload);
-        $originalFolder = $originalFilename = null;
+        $originalFolder = null;
+        $originalFilename = null;
 
         if ($selectionCondition) {
             $tempFolder = Craft::$app->getAssets()->getUserTemporaryUploadFolder();
@@ -421,8 +422,8 @@ class AssetUploadHandler implements UploadHandlerInterface
      */
     private function destination(array $params): array
     {
-        $field = $element = null;
-
+        $field = null;
+        $element = null;
         if (isset($params['fieldId'])) {
             $field = Craft::$app->getFields()->getFieldById((int)$params['fieldId']);
 

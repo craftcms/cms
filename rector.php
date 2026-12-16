@@ -282,8 +282,11 @@ return RectorConfig::configure()
         ],
 
         // the constructor sets the properties by a dynamic name
+        // the tests set the properties in _before(), which PHPStan doesn't allow for readonly properties
         ReadOnlyPropertyRector::class => [
             __DIR__ . '/src/models/FsListing.php',
+            __DIR__ . '/tests/unit/elements/DeletionBlockersTest.php',
+            __DIR__ . '/tests/unit/mcp/ChangeWarningsTest.php',
         ],
 
         // never on public methods would break plugin classes that override them

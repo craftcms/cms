@@ -46,7 +46,7 @@ class Address extends Mutation
                     self::attributeArguments(array_map(fn($field) => $field->handle, $customFields)),
                     $resolver->getResolutionData(ElementMutationResolver::CONTENT_FIELD_KEY),
                 ),
-                'resolve' => [$resolver, 'saveAddress'],
+                'resolve' => $resolver->saveAddress(...),
                 'type' => AddressType::generateType(null),
             ];
         }

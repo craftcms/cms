@@ -528,7 +528,7 @@ class ProjectConfigTest extends TestCase
         $cache->delete($key);
         Craft::$app->set('mutex', new Mutex([
             'mutex' => new class($cache, $key, $entry) extends NullMutex {
-                public function __construct(private ArrayCache $cache, private string $key, private array $entry)
+                public function __construct(private readonly ArrayCache $cache, private readonly string $key, private readonly array $entry)
                 {
                     parent::__construct();
                 }

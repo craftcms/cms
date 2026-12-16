@@ -87,7 +87,8 @@ class Address extends ElementMutationResolver
         if (array_key_exists('firstName', $arguments) || array_key_exists('lastName', $arguments)) {
             $address->fullName = null;
         } elseif (array_key_exists('fullName', $arguments)) {
-            $address->firstName = $address->lastName = null;
+            $address->firstName = null;
+            $address->lastName = null;
         }
 
         $address = $this->populateElementWithData($address, $arguments, $resolveInfo);

@@ -24,10 +24,10 @@ use Mcp\Schema\ToolAnnotations;
 class Conditions
 {
     public function __construct(
-        private McpActor $actor,
-        private ConditionSchema $conditions,
-        private ElementQueryFactory $elementTypes,
-        private Fields $fields,
+        private readonly McpActor $actor,
+        private readonly ConditionSchema $conditions,
+        private readonly ElementQueryFactory $elementTypes,
+        private readonly Fields $fields,
     ) {
     }
 

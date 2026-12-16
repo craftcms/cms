@@ -26,8 +26,8 @@ use craft\services\Fields;
 class ChangeWarnings
 {
     public function __construct(
-        private DeletionBlockers $deletionBlockers,
-        private Fields $fields,
+        private readonly DeletionBlockers $deletionBlockers,
+        private readonly Fields $fields,
     ) {
     }
 

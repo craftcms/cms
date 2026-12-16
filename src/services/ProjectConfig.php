@@ -1921,7 +1921,7 @@ class ProjectConfig extends Component
         return new class($loadRoot, $loadAll, $this) extends ReadOnlyProjectConfigData {
             private bool $loaded = false;
 
-            public function __construct(private Closure $loadRoot, private Closure $loadAll, ProjectConfig $projectConfig)
+            public function __construct(private readonly Closure $loadRoot, private readonly Closure $loadAll, ProjectConfig $projectConfig)
             {
                 parent::__construct([], $projectConfig);
             }
@@ -2025,7 +2025,7 @@ class ProjectConfig extends Component
         }
 
         $roots = array_values(array_diff($index['roots'], array_keys($index['boot'])));
-        $entries = $roots !== [] ? $cache->multiGet(array_map(fn(string $root): string => $this->_storedRootCacheKey($root), $roots)) : [];
+        $entries = $roots !== [] ? $cache->multiGet(array_map($this->_storedRootCacheKey(...), $roots)) : [];
         $data = [];
 
         foreach ($index['roots'] as $root) {
@@ -2080,7 +2080,8 @@ class ProjectConfig extends Component
             $current = Json::decode(StringHelper::decdec($value));
         }
         unset($current);
-        $data = $this->_storedConfig = ProjectConfigHelper::cleanupConfig($data);
+        $data = ProjectConfigHelper::cleanupConfig($data);
+        $this->_storedConfig = $data;
 
         // Every request that misses needs the data, but only one needs to write it. Requests that miss while it's
         // being written skip the write, and ones that get the lock afterward find the index already written.
@@ -2109,7 +2110,7 @@ class ProjectConfig extends Component
                 // The index goes last, so stores that write one entry at a time never point readers at missing entries
                 $entries[self::STORED_CACHE_KEY] = [
                     'version' => $version,
-                    'roots' => array_map('strval', array_keys($data)),
+                    'roots' => array_map(strval(...), array_keys($data)),
                     'boot' => $boot,
                 ];
                 $cache->multiSet($entries, $this->cacheDuration);

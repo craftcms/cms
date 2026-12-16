@@ -257,13 +257,13 @@ class McpTestNotesType implements ConfigurationTypeInterface
      * @param list<string> $scope
      */
     public function __construct(
-        private string $handle = 'test-notes',
-        private string $capability = McpTestNotes::class,
-        private string $itemKey = 'note',
-        private string $itemsKey = 'notes',
-        private array $scope = ['storeId'],
-        private ?string $subjectType = null,
-        private array $layoutElementTypes = [],
+        private readonly string $handle = 'test-notes',
+        private readonly string $capability = McpTestNotes::class,
+        private readonly string $itemKey = 'note',
+        private readonly string $itemsKey = 'notes',
+        private readonly array $scope = ['storeId'],
+        private readonly ?string $subjectType = null,
+        private readonly array $layoutElementTypes = [],
     ) {
     }
 

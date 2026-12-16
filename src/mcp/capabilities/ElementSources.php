@@ -91,14 +91,14 @@ class ElementSources
     private array $save = [];
 
     public function __construct(
-        private McpActor $actor,
-        private GeneralConfig $config,
-        private ElementQueryFactory $elementTypes,
-        private ElementSourcesService $sources,
-        private ProjectConfig $projectConfig,
-        private Sites $sites,
-        private UserGroups $userGroups,
-        private ConditionSchema $conditions,
+        private readonly McpActor $actor,
+        private readonly GeneralConfig $config,
+        private readonly ElementQueryFactory $elementTypes,
+        private readonly ElementSourcesService $sources,
+        private readonly ProjectConfig $projectConfig,
+        private readonly Sites $sites,
+        private readonly UserGroups $userGroups,
+        private readonly ConditionSchema $conditions,
     ) {
     }
 
@@ -319,7 +319,7 @@ class ElementSources
                     'name' => $name,
                     'icon' => $pageSettings[$name]['icon'] ?? null,
                     'sources' => $sources,
-                ], array_map('strval', array_keys($pages)), array_values($pages))]
+                ], array_map(strval(...), array_keys($pages)), array_values($pages))]
                 : ['sources' => $items]),
             'customized' => $this->storedSources($type) !== [] || $pageSettings !== [],
             'revision' => $this->revision($type),
@@ -573,7 +573,7 @@ class ElementSources
      */
     private function columnOptions(array $attributes): array
     {
-        return array_map(fn(string $key, array $info): array => ['key' => $key, 'label' => (string)($info['label'] ?? '')], array_map('strval', array_keys($attributes)), array_values($attributes));
+        return array_map(fn(string $key, array $info): array => ['key' => $key, 'label' => (string)($info['label'] ?? '')], array_map(strval(...), array_keys($attributes)), array_values($attributes));
     }
 
     /**

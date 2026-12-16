@@ -335,7 +335,7 @@ class DeletionBlockers extends Component
             return [];
         }
 
-        $typeIds = array_map('intval', (new Query())
+        $typeIds = array_map(intval(...), (new Query())
             ->select(['entries.typeId'])
             ->distinct()
             ->from(['entries' => Table::ENTRIES])

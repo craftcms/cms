@@ -219,8 +219,8 @@ class ConditionSchema
         }
 
         if ($rule instanceof BaseMultiSelectConditionRule && in_array($rule->operator, ['in', 'ni'], true)) {
-            $values = array_map('strval', array_column($this->options($this->call($rule, 'options') ?? []), 'value'));
-            $invalid = array_diff(array_map('strval', $rule->getValues()), $values);
+            $values = array_map(strval(...), array_column($this->options($this->call($rule, 'options') ?? []), 'value'));
+            $invalid = array_diff(array_map(strval(...), $rule->getValues()), $values);
 
             if ($invalid !== []) {
                 throw new ToolCallException("$label has values that aren’t among its options: " . implode(', ', $invalid) . '. Use option values, not labels.');
