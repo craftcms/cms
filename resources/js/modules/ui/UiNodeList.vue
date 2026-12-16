@@ -6,6 +6,7 @@
   import {cancelIdle, whenIdle} from '@craftcms/ui/utilities/idle';
   import {
     computed,
+    type FunctionalComponent,
     onBeforeUnmount,
     onMounted,
     ref,
@@ -32,20 +33,32 @@
     type SidebarTabNode,
     type SidebarTabOutlets,
   } from './sidebarTabs';
-  import type {UiChange, UiNodePayload, UiPayload} from './types';
+  import type {
+    UiChange,
+    UiNodeListLayout,
+    UiNodePayload,
+    UiPayload,
+  } from './types';
 
-  const props = defineProps<{
-    nodes: UiNodePayload[];
-    values: UiPayload['values'];
-    errors: UiPayload['errors'];
-    touchedPaths: Set<string>;
-    scope: string[];
-    refreshable: boolean;
-    /** Where sidebar tabs render. Without it, they're shown as ordinary tabs. */
-    sidebarTabOutlets?: SidebarTabOutlets;
-    /** Where the tab strip renders, rather than above the fields. */
-    tabsOutlet?: HTMLElement | null;
-  }>();
+  const props = withDefaults(
+    defineProps<{
+      nodes: UiNodePayload[];
+      values: UiPayload['values'];
+      errors: UiPayload['errors'];
+      touchedPaths: Set<string>;
+      scope: string[];
+      refreshable: boolean;
+      /** Where sidebar tabs render. Without it, they're shown as ordinary tabs. */
+      sidebarTabOutlets?: SidebarTabOutlets;
+      /** Where the tab strip renders, rather than above the fields. */
+      tabsOutlet?: HTMLElement | null;
+      /** See {@link UiNodeListLayout}. */
+      layout?: UiNodeListLayout;
+      /** Attributes for each field group, such as `separated`. */
+      fieldGroup?: Record<string, unknown>;
+    }>(),
+    {layout: 'stack', fieldGroup: () => ({})}
+  );
   /**
    * A slideout sits over a page whose URL is about what's behind it, so its
    * tabs leave the hash alone.
@@ -56,19 +69,113 @@
   const emit = defineEmits<{
     (event: 'change', change: UiChange): void;
   }>();
+
+  interface ListItem {
+    node: UiNodePayload;
+    key: string;
+  }
+
+  interface Segment {
+    key: string;
+    grid: boolean;
+    items: ListItem[];
+  }
+
+  /** Renders its children with no element of its own. */
+  const Passthrough: FunctionalComponent = (_, {slots}) => slots.default?.();
+
+  /** A scope adds no markup, so its children lay out with the nodes around it. */
+  function flatten(
+    nodes: UiNodePayload[],
+    keyPrefix: string[] = []
+  ): ListItem[] {
+    return nodes.flatMap((node) => {
+      const key = [
+        ...keyPrefix,
+        node.uid ?? node.control?.path.join('.') ?? '',
+      ];
+
+      return node.component === 'craft:scope'
+        ? flatten(node.children ?? [], key)
+        : [{node, key: key.join('/')}];
+    });
+  }
+
+  const items = computed(() => flatten(props.nodes));
+
+  /** Whether the node is a visible field, or holds one. */
+  function hasField(node: UiNodePayload): boolean {
+    return (
+      (Boolean(node.control) && node.component !== 'craft:hidden-field') ||
+      (node.children ?? []).some(hasField)
+    );
+  }
+
+  const segments = computed<Segment[]>(() => {
+    if (props.layout !== 'stack') {
+      return [{key: 'all', grid: props.layout === 'grid', items: items.value}];
+    }
+
+    const result: Segment[] = [];
+    let runs = 0;
+
+    for (const item of items.value) {
+      const last = result.at(-1);
+
+      if (!item.node.gridItem) {
+        result.push({key: item.key, grid: false, items: [item]});
+      } else if (last?.grid) {
+        last.items.push(item);
+      } else {
+        // Numbered rather than keyed by their first node, so a run keeps its
+        // fields mounted when a refresh adds or removes one at its start.
+        result.push({key: `grid-${runs++}`, grid: true, items: [item]});
+      }
+    }
+
+    // Grid items only need a field group to sit beside fields.
+    return result.flatMap((segment) =>
+      !segment.grid || segment.items.some(({node}) => hasField(node))
+        ? [segment]
+        : segment.items.map((item) => ({
+            key: item.key,
+            grid: false,
+            items: [item],
+          }))
+    );
+  });
+
+  const rootAttributes = computed(() =>
+    props.layout === 'stack'
+      ? {class: 'ui-node-list'}
+      : props.layout === 'grid'
+        ? props.fieldGroup
+        : {}
+  );
+
+  const root = computed(() =>
+    props.layout === 'stack'
+      ? 'div'
+      : props.layout === 'grid'
+        ? 'craft-field-group'
+        : Passthrough
+  );
+
   const tabs = computed(() =>
-    props.nodes.filter(
-      (
-        node
-      ): node is UiNodePayload<{
-        label: string;
-        icon?: string;
-        deferred?: boolean;
-      }> & {
-        uid: string;
-      } =>
-        node.component === 'craft:tab' && node.uid != null && !inSidebar(node)
-    )
+    items.value
+      .map((item) => item.node)
+      .filter(
+        (
+          node
+        ): node is UiNodePayload<{
+          label: string;
+          icon?: string;
+          deferred?: boolean;
+        }> & {
+          uid: string;
+        } =>
+          node.component === 'craft:tab' && node.uid != null && !inSidebar(node)
+      )
   );
 
   /**
@@ -266,52 +373,92 @@
 
 <template>
   <!-- UiNodeList -->
-  <Teleport v-if="tabs.length > 1" :to="tabsOutlet" :disabled="!tabsOutlet">
-    <craft-tabs
-      class="ui-node-list__tabs"
-      :label="t('Primary fields')"
-      :sync-location-hash="isSlideout ? 'false' : null"
-      @craft-tab-show="onSelectionChanged"
-    >
-      <craft-tab
-        v-for="tab in tabs"
-        slot="tab"
-        :key="tab.uid"
-        :controls="`${tabPanelId(tab)}-tab`"
-        :class="{
-          'ui-node-list__tab--sidebar-start': tab.uid === firstSidebarTabUid,
-        }"
+  <component :is="root" v-bind="rootAttributes">
+    <Teleport v-if="tabs.length > 1" :to="tabsOutlet" :disabled="!tabsOutlet">
+      <craft-tabs
+        class="ui-node-list__tabs"
+        :label="t('Primary fields')"
+        :sync-location-hash="isSlideout ? 'false' : null"
+        @craft-tab-show="onSelectionChanged"
       >
-        <craft-icon
-          v-if="tab.props.icon"
-          :name="tab.props.icon"
-          slot="prefix"
-          class="ui-node-list__tab-icon"
-        ></craft-icon>
-        {{ tab.props.label }}
-        <craft-icon
-          v-if="tabHasErrors(tab)"
-          name="triangle-exclamation"
-          :label="t('Errors')"
-          slot="suffix"
-        />
-      </craft-tab>
-    </craft-tabs>
-  </Teleport>
-  <template
-    v-for="node in nodes"
-    :key="node.uid ?? node.control?.path.join('.')"
-  >
-    <!-- Sidebar tabs wait, hidden, until their outlet exists; the teleport
-      then moves them there without remounting their fields. -->
-    <Teleport
-      v-if="inSidebar(node)"
-      :to="sidebarOutlet(node) ?? 'body'"
-      :disabled="!sidebarOutlet(node)"
+        <craft-tab
+          v-for="tab in tabs"
+          slot="tab"
+          :key="tab.uid"
+          :controls="`${tabPanelId(tab)}-tab`"
+          :class="{
+            'ui-node-list__tab--sidebar-start': tab.uid === firstSidebarTabUid,
+          }"
+        >
+          <craft-icon
+            v-if="tab.props.icon"
+            :name="tab.props.icon"
+            slot="prefix"
+            class="ui-node-list__tab-icon"
+          ></craft-icon>
+          {{ tab.props.label }}
+          <craft-icon
+            v-if="tabHasErrors(tab)"
+            name="triangle-exclamation"
+            :label="t('Errors')"
+            slot="suffix"
+          />
+        </craft-tab>
+      </craft-tabs>
+    </Teleport>
+    <component
+      :is="
+        segment.grid && layout === 'stack' ? 'craft-field-group' : Passthrough
+      "
+      v-for="segment in segments"
+      :key="segment.key"
+      v-bind="segment.grid && layout === 'stack' ? fieldGroup : {}"
     >
-      <div :hidden="!sidebarOutlet(node)">
+      <template v-for="{node, key} in segment.items" :key="key">
+        <!-- Sidebar tabs wait, hidden, until their outlet exists; the teleport
+      then moves them there without remounting their fields. -->
+        <Teleport
+          v-if="inSidebar(node)"
+          :to="sidebarOutlet(node) ?? 'body'"
+          :disabled="!sidebarOutlet(node)"
+        >
+          <div :hidden="!sidebarOutlet(node)">
+            <UiNode
+              :node="forSidebar(node)"
+              :values="values"
+              :errors="errors"
+              :touched-paths="touchedPaths"
+              :scope="scope"
+              :refreshable="refreshable"
+              @change="emit('change', $event)"
+            />
+          </div>
+        </Teleport>
+        <!-- Fields render in place until their outlet exists, then move there
+      without remounting. -->
+        <Teleport
+          v-else-if="fieldOutlets && node.control"
+          :to="fieldOutlet(node) ?? 'body'"
+          :disabled="!fieldOutlet(node)"
+        >
+          <UiNode
+            :node="node"
+            :values="values"
+            :errors="errors"
+            :touched-paths="touchedPaths"
+            :scope="scope"
+            :refreshable="refreshable"
+            @change="emit('change', $event)"
+          />
+        </Teleport>
         <UiNode
-          :node="forSidebar(node)"
+          v-else
+          :node="node"
+          :initially-hidden="
+            node.component === 'craft:tab' && node.uid !== activeTab
+          "
+          :deferred="isDeferred(node)"
+          v-bind="panelAttributes(node)"
           :values="values"
           :errors="errors"
           :touched-paths="touchedPaths"
@@ -319,44 +466,28 @@
           :refreshable="refreshable"
           @change="emit('change', $event)"
         />
-      </div>
-    </Teleport>
-    <!-- Fields render in place until their outlet exists, then move there
-      without remounting. -->
-    <Teleport
-      v-else-if="fieldOutlets && node.control"
-      :to="fieldOutlet(node) ?? 'body'"
-      :disabled="!fieldOutlet(node)"
-    >
-      <UiNode
-        :node="node"
-        :values="values"
-        :errors="errors"
-        :touched-paths="touchedPaths"
-        :scope="scope"
-        :refreshable="refreshable"
-        @change="emit('change', $event)"
-      />
-    </Teleport>
-    <UiNode
-      v-else
-      :node="node"
-      :initially-hidden="
-        node.component === 'craft:tab' && node.uid !== activeTab
-      "
-      :deferred="isDeferred(node)"
-      v-bind="panelAttributes(node)"
-      :values="values"
-      :errors="errors"
-      :touched-paths="touchedPaths"
-      :scope="scope"
-      :refreshable="refreshable"
-      @change="emit('change', $event)"
-    />
-  </template>
+      </template>
+    </component>
+  </component>
 </template>
 
 <style scoped>
+  /* A layout lays its own nodes out; see `UiLayoutList.vue`. */
+  .ui-node-list:not(.ui-layout) {
+    display: grid;
+  }
+
+  .ui-node-list > * {
+    min-width: 0;
+  }
+
+  /* The tab strip spaces itself from the panels, so the gap would double it. */
+  .ui-node-list > .ui-node-list__tabs {
+    margin-block-end: calc(
+      -1 * var(--gap, var(--c-field-group-gap, var(--c-spacing-lg)))
+    );
+  }
+
   .ui-node-list__tab--sidebar-start {
     margin-inline-start: auto;
   }

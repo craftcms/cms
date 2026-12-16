@@ -47,24 +47,20 @@
     >
       <craft-spinner :label="t('Loading')" />
     </div>
-    <craft-field-group
+    <UiNodeList
       v-else-if="!deferred"
-      separated
-      style="
-        --c-field-group-separator-spacing: calc(
-          var(--cp-container-padding) / 2
-        );
-      "
-    >
-      <UiNodeList
-        :nodes="node.children ?? []"
-        :values="values"
-        :errors="errors"
-        :touched-paths="touchedPaths"
-        :scope="scope"
-        :refreshable="refreshable"
-        @change="emit('change', $event)"
-      />
-    </craft-field-group>
+      :nodes="node.children ?? []"
+      :values="values"
+      :errors="errors"
+      :touched-paths="touchedPaths"
+      :scope="scope"
+      :refreshable="refreshable"
+      :field-group="{
+        separated: true,
+        style:
+          '--c-field-group-separator-spacing: calc(var(--cp-container-padding) / 2)',
+      }"
+      @change="emit('change', $event)"
+    />
   </section>
 </template>

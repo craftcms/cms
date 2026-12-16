@@ -53,6 +53,22 @@ class Migrations extends Utility
     /**
      * @inheritdoc
      */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\Migrations::ui();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public static function form(): ?\CraftCms\Cms\Utility\UtilityForm
+    {
+        return \CraftCms\Cms\Utility\Utilities\Migrations::form();
+    }
+
+    /**
+     * @inheritdoc
+     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\Migrations::contentHtml();

@@ -9,6 +9,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import AdminTable from './AdminTable.vue';
 import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
 import '@/modules/messages/components/cp-messages';
 import {actionClient} from '@craftcms/ui';
 import type {TableProps} from '@/modules/ui/table-types';
@@ -110,7 +111,8 @@ function mountTable(options: Record<string, unknown> = {}) {
 
 function mountNode(
   options: Partial<TableProps> = {},
-  nodeProps: {onRefresh?: () => void} = {}
+  nodeProps: {onRefresh?: () => void} = {},
+  slideoutController?: object
 ) {
   const host = document.createElement('div');
   document.body.append(host);
@@ -154,6 +156,9 @@ function mountNode(
       ...nodeProps,
     })
   );
+  if (slideoutController) {
+    app.provide(SlideoutControllerKey, slideoutController as never);
+  }
   app.mount(host);
   teardown = () => app.unmount();
   return host;
@@ -258,6 +263,24 @@ it('renders HTML icon descriptions and hides only their column header text', asy
   expect(label.getBoundingClientRect().height).toBeLessThanOrEqual(1);
   await expect
     .element(page.getByRole('img', {name: 'Used as search keywords'}))
+    .toBeInTheDocument();
+});
+
+it('makes a row header column’s cells headers for their rows', async () => {
+  mountNode({
+    columns: [
+      {key: 'name', label: 'Name', headerSrOnly: true, rowHeader: true},
+      {key: 'value', label: 'Value', headerSrOnly: true},
+    ],
+    rows: [{id: 1, name: 'memory_limit', value: '512M'}],
+  });
+  await nextTick();
+
+  await expect
+    .element(page.getByRole('rowheader', {name: 'memory_limit'}))
+    .toBeInTheDocument();
+  await expect
+    .element(page.getByRole('cell', {name: '512M'}))
     .toBeInTheDocument();
 });
 
@@ -902,6 +925,37 @@ it('loads the requested page and returns to page one when the page size changes'
     expect(loadRows.mock.lastCall?.[0]).toMatchObject({page: 1, perPage: 100})
   );
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Page 1']));
+});
+
+it('pages a table in a slideout through the panel’s screen, not the page behind', async () => {
+  ConfigService.getInstance().initialize({pageTrigger: 'p'});
+  inertiaPage.url = '/settings/sections';
+  const options = reactive<Partial<TableProps>>({
+    rows: [{id: 1, name: 'Loaded'}],
+    pagination: result('Loaded').pagination,
+  });
+  const panel = {
+    instance: {containerId: 'slideout-1', href: '/utilities/queue-manager?p=1'},
+    reload: vi.fn(async () => {
+      options.rows = [{id: 3, name: 'Reloaded'}];
+      options.pagination = {...result('Reloaded').pagination, per_page: 100};
+    }),
+  };
+  const host = mountNode(options, {}, panel);
+  await nextTick();
+
+  const pageSize = host.querySelector<HTMLSelectElement>(
+    '.admin-table__footer select'
+  )!;
+  pageSize.value = '100';
+  pageSize.dispatchEvent(new Event('change', {bubbles: true}));
+
+  await vi.waitFor(() => expect(rowNames(host)).toEqual(['Reloaded']));
+  expect(panel.reload).toHaveBeenCalledExactlyOnceWith({
+    href: '/utilities/queue-manager?p=1&per_page=100',
+    preserveState: true,
+  });
+  expect(get).not.toHaveBeenCalled();
 });
 
 it('renders the initial server page and updates it through Inertia without echoing restored state', async () => {

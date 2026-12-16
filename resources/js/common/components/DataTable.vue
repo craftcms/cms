@@ -337,6 +337,18 @@
    * aligned with its container and they're the first cell in each row.
    */
   const slots = useSlots();
+
+  /** A header row with nothing visible in it would only add an empty row. */
+  const allHeadersSrOnly = computed(
+    () =>
+      !selectable.value &&
+      !(props.reorderable && !readOnly.value) &&
+      !slots['leading-header'] &&
+      props.table
+        .getVisibleLeafColumns()
+        .every((column) => column.columnDef.meta?.headerSrOnly)
+  );
+
   const reorderHandleFlush = computed(() =>
     props.appearance === TableAppearance.Aligned &&
     !selectable.value &&
@@ -449,7 +461,7 @@
           t('Column headers with buttons are sortable')
         }}</span>
       </caption>
-      <thead>
+      <thead :class="{'sr-only': allHeadersSrOnly}">
         <tr
           v-for="headerGroup in table.getHeaderGroups()"
           :key="headerGroup.id"
@@ -654,6 +666,9 @@
               v-for="(cell, cellIdx) in row.getVisibleCells()"
               :is="cell.column.columnDef.meta?.cellTag ?? 'td'"
               :key="cell.id"
+              :scope="
+                cell.column.columnDef.meta?.cellTag === 'th' ? 'row' : undefined
+              "
               :class="[
                 {
                   'cp-table-cell': true,

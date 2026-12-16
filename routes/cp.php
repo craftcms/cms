@@ -183,10 +183,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
     Route::post('utilities/clear-caches', [ClearCachesController::class, 'clearCaches']);
     Route::post('utilities/clear-caches/invalidate-tags', [ClearCachesController::class, 'invalidateTags']);
     Route::post('utilities/db-backup', DbBackupController::class);
+    Route::get('utilities/db-backup/download', [DbBackupController::class, 'download']);
     Route::post('utilities/find-and-replace', FindAndReplaceController::class);
 
     Route::prefix('utilities/project-config')->group(function () {
-        Route::get('diff', [ProjectConfigController::class, 'diff']);
         Route::post('rebuild', [ProjectConfigController::class, 'rebuild']);
         Route::post('discard', [ProjectConfigController::class, 'discard']);
         Route::get('download', [ProjectConfigController::class, 'download']);
