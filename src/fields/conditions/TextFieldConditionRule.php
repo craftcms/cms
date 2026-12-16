@@ -32,6 +32,7 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

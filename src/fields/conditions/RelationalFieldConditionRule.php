@@ -196,6 +196,7 @@ class RelationalFieldConditionRule extends BaseElementSelectConditionRule implem
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

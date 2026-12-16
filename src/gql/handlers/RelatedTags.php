@@ -22,6 +22,7 @@ class RelatedTags extends RelationArgumentHandler
 
     /**
      * @inheritdoc
+     * @param mixed $argumentValue
      */
     protected function handleArgument($argumentValue): mixed
     {

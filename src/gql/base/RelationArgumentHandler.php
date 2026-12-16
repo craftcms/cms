@@ -123,6 +123,7 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
     /**
      * @inheritdoc
+     * @param mixed $argumentValue
      */
     protected function handleArgument($argumentValue): mixed
     {

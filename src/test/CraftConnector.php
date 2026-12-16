@@ -109,6 +109,7 @@ class CraftConnector extends Yii2
 
     /**
      * @inheritdoc
+     * @param bool $closeSession
      */
     public function resetApplication($closeSession = true): void
     {

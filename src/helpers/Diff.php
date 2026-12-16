@@ -123,7 +123,7 @@ class Diff
         return $lines;
     }
 
-    private static function _buildLinesForValue($value, int $indent, int $level, ?string $char = null): array
+    private static function _buildLinesForValue(mixed $value, int $indent, int $level, ?string $char = null): array
     {
         $lines = [];
         $yamlLines = explode("\n", rtrim(Yaml::dump($value, 20 - $level, $indent)));

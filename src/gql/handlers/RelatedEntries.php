@@ -22,6 +22,7 @@ class RelatedEntries extends RelationArgumentHandler
 
     /**
      * @inheritdoc
+     * @param mixed $argumentValue
      */
     protected function handleArgument($argumentValue): mixed
     {

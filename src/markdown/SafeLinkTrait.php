@@ -24,6 +24,7 @@ trait SafeLinkTrait
     public $parseJavaScriptLinks = false;
 
     /**
+     * @param array $block
      * @return string
      */
     protected function renderLink($block)

@@ -184,7 +184,7 @@ class AssetManager extends \yii\web\AssetManager
         );
     }
 
-    private function _addBuildIdParam($url): string
+    private function _addBuildIdParam(string $url): string
     {
         $generalConfig = Craft::$app->getConfig()->getGeneral();
         if ($generalConfig->buildId) {

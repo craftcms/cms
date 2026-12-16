@@ -81,6 +81,7 @@ class LogTarget extends \yii\debug\LogTarget
 
     /**
      * @inheritdoc
+     * @param string $tag
      */
     public function loadTagToPanels($tag): array
     {

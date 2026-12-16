@@ -42,6 +42,7 @@ class LightswitchFieldConditionRule extends BaseLightswitchConditionRule impleme
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

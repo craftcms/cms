@@ -125,6 +125,9 @@ use ZipArchive;
 class Extension extends AbstractExtension implements GlobalsInterface
 {
     /**
+     * @param mixed $array
+     * @param callable $arrow
+     * @param bool $isSandboxed
      * @return bool
      * @since 5.4.3
      */
@@ -135,6 +138,9 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
+     * @param mixed $array
+     * @param callable $arrow
+     * @param bool $isSandboxed
      * @return bool
      * @since 5.4.3
      */
@@ -1784,7 +1790,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Displays a variable(s).
      *
-     * @param ...$vars
+     * @param mixed ...$vars
      * @since 4.4.0
      */
     public function dumpFunction(array $context, ...$vars): string

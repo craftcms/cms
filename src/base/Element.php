@@ -2578,7 +2578,7 @@ abstract class Element extends Component implements ElementInterface, AllowableI
     /**
      * @see toArray()
      */
-    private $_serializeFields = false;
+    private bool $_serializeFields = false;
 
     /**
      * @see getIsCrossSiteCopyable()
@@ -4641,6 +4641,7 @@ JS,
 
     /**
      * @inheritdoc
+     * @param mixed $criteria
      */
     public function getNext($criteria = false): ?ElementInterface
     {
@@ -4657,6 +4658,7 @@ JS,
 
     /**
      * @inheritdoc
+     * @param mixed $criteria
      */
     public function getPrev($criteria = false): ?ElementInterface
     {
@@ -4673,6 +4675,7 @@ JS,
 
     /**
      * @inheritdoc
+     * @param ElementInterface|false $element
      */
     public function setNext($element): void
     {
@@ -4681,6 +4684,7 @@ JS,
 
     /**
      * @inheritdoc
+     * @param ElementInterface|false $element
      */
     public function setPrev($element): void
     {

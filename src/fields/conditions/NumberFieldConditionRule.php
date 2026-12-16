@@ -25,6 +25,7 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements FieldC
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

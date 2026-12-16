@@ -76,6 +76,7 @@ class EmptyFieldConditionRule extends BaseConditionRule implements FieldConditio
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

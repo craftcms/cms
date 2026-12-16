@@ -1356,7 +1356,7 @@ JS, [
             Html::endTag('div');
     }
 
-    private function _revisionNotice($elementType): string
+    private function _revisionNotice(string $elementType): string
     {
         return
             Html::beginTag('div', [

@@ -33,6 +33,8 @@ class TableRowType implements GeneratorInterface, SingleGeneratorInterface
 
     /**
      * Returns the generator name.
+     *
+     * @param TableField|null $context
      */
     public static function getName($context = null): string
     {

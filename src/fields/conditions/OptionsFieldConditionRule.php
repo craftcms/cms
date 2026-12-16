@@ -66,6 +66,7 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

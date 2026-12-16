@@ -43,6 +43,7 @@ class DateFieldConditionRule extends BaseDateRangeConditionRule implements Field
 
     /**
      * @inheritdoc
+     * @param mixed $value
      */
     protected function matchFieldValue($value): bool
     {

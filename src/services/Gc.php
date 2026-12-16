@@ -940,7 +940,7 @@ SQL;
         return $condition;
     }
 
-    private function _stdout(string $string, ...$format): void
+    private function _stdout(string $string, int ...$format): void
     {
         if (!$this->silent && Craft::$app instanceof ConsoleApplication) {
             Console::stdout($string, ...$format);

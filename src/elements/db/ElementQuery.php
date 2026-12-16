@@ -1200,7 +1200,7 @@ class ElementQuery extends Query implements ElementQueryInterface
     /**
      * @throws NotSupportedException
      */
-    private function _andRelatedToCriteria($value, $currentValue): mixed
+    private function _andRelatedToCriteria(mixed $value, mixed $currentValue): mixed
     {
         if (!$value) {
             return false;

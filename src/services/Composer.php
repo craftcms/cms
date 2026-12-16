@@ -296,6 +296,9 @@ class Composer extends Component
         Json::encodeToFile($jsonPath, $config);
     }
 
+    /**
+     * @param array<string, string> $packages
+     */
     public function sortPackages(&$packages): void
     {
         // Adapted from JsonManipulator::sortPackages()

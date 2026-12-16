@@ -214,7 +214,7 @@ class SecurityPolicy implements SecurityPolicyInterface
         throw new SecurityNotAllowedMethodError(sprintf('Calling "%s" method on a "%s" object is not allowed.', $method, $class), $class, $method);
     }
 
-    private function checkForAllowedAttributeInMethod($obj, string $method, bool $checkInterfaces = true): bool
+    private function checkForAllowedAttributeInMethod(object|string $obj, string $method, bool $checkInterfaces = true): bool
     {
         try {
             $classRef = new ReflectionClass($obj);
@@ -273,7 +273,7 @@ class SecurityPolicy implements SecurityPolicyInterface
         throw new SecurityNotAllowedPropertyError(sprintf('Calling "%s" property on a "%s" object is not allowed.', $property, $class), $class, $property);
     }
 
-    private function checkForAllowedAttributeInProperty($obj, string $property, bool $checkInterfaces = true): bool
+    private function checkForAllowedAttributeInProperty(object|string $obj, string $property, bool $checkInterfaces = true): bool
     {
         try {
             $classRef = new ReflectionClass($obj);
@@ -301,7 +301,7 @@ class SecurityPolicy implements SecurityPolicyInterface
         return false;
     }
 
-    private function isClassAllowed($obj): bool
+    private function isClassAllowed(object $obj): bool
     {
         // see if the class has the AllowedInSandbox attribute
         if ($this->checkForAllowedAttributeInClass($obj)) {
@@ -317,7 +317,7 @@ class SecurityPolicy implements SecurityPolicyInterface
         return false;
     }
 
-    private function checkForAllowedAttributeInClass($obj, bool $checkInterfaces = true): bool
+    private function checkForAllowedAttributeInClass(object|string $obj, bool $checkInterfaces = true): bool
     {
         try {
             $ref = new ReflectionClass($obj);
