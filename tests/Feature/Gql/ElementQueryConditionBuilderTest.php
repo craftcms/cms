@@ -444,11 +444,20 @@ it('eager-loads custom fields named like built-in relations of other element typ
         }
     };
 
+    $people = new class(['id' => 104, 'handle' => 'people', 'context' => 'global']) extends Users
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
     // The schema can't query users
     $plans = eagerLoadPlansForMatrixQuery($query, [], fields: [
         draftsNamedEntriesField(101, 'author'),
         draftsNamedEntriesField(102, 'uploader'),
         $images,
+        $people,
     ], scope: []);
 
     expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
@@ -475,6 +484,12 @@ it('eager-loads custom fields named like built-in relations of other element typ
     'author on entries' => [
         '{ entry { _count(field: "author") author(id: 1) { id } } }',
         [],
+    ],
+    'uploader on the photos of related users' => [
+        '{ entry { people { photo { _count(field: "uploader") uploader(id: 1) { id } } } } }',
+        [['handle' => 'people', 'alias' => 'people', 'criteria' => [], 'nested' => [
+            ['handle' => 'photo', 'alias' => 'photo', 'criteria' => [], 'nested' => []],
+        ]]],
     ],
     'uploader on related assets' => [
         '{ entry { images { _count(field: "uploader") uploader(id: 1) { id } } } }',
