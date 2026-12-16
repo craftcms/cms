@@ -167,7 +167,10 @@ class DashboardSettingsController
      */
     private function form(?UserGroup $group): CpScreenResponse
     {
-        $title = $group === null ? t('Dashboard') : (string) $group->name;
+        // The default's page is titled apart from the Dashboard itself; its
+        // crumb stays "Dashboard", as other settings pages' do.
+        $crumb = $group === null ? t('Dashboard') : (string) $group->name;
+        $title = $group === null ? t('Dashboard Settings') : $crumb;
         $base = $this->baseLayers($group);
         $own = $group === null
             ? $this->customDashboards->getDefault()
@@ -186,7 +189,7 @@ class DashboardSettingsController
         }
 
         return $response
-            ->addCrumb($title)
+            ->addCrumb($crumb)
             ->inertiaPage('settings/dashboard/Edit', [
                 'isDefault' => $group === null,
                 'groupName' => $group?->name,

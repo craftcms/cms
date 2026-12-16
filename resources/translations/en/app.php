@@ -259,6 +259,7 @@ return [
     'Current page' => 'Current page',
     'Customize' => 'Customize',
     'Dashboard deleted.' => 'Dashboard deleted.',
+    'Dashboard Layout' => 'Dashboard Layout',
     'Dashboard overrides for the “{group}” user group.' => 'Dashboard overrides for the “{group}” user group.',
     'Dashboard reset.' => 'Dashboard reset.',
     'Dashboard reset. Save to keep it.' => 'Dashboard reset. Save to keep it.',

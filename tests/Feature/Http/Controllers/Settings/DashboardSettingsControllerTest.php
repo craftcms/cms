@@ -349,6 +349,11 @@ it('saves only what a group’s dashboard changes from the default one, includin
         ->toBe(['widgets' => ['craft-news' => ['hidden' => false]]]);
 });
 
+it('titles the default dashboard’s page apart from the Dashboard itself', function () {
+    expect(get(route('craft.cp.settings.dashboard.index'))->assertOk()->inertiaProps('title'))
+        ->toBe('Dashboard Settings');
+});
+
 it('renders a group’s dashboard as its members get it, without the widgets they can’t use', function () {
     Edition::set(Edition::Pro);
     $group = UserGroup::factory()->create();
