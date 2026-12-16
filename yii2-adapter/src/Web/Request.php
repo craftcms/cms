@@ -82,9 +82,18 @@ class Request extends \yii\web\Request
                 $this->_headers->set($name, $values);
             }
 
-            // Only accept proxy headers from proxies that Laravel trusts
+            // Only accept proxy headers from proxies that Laravel trusts. Yii's defaults are always included, as Yii
+            // reads some of them (such as `X-Forwarded-Host`) even when a narrower list is configured.
             if (!$request->isFromTrustedProxy()) {
-                foreach (array_merge($this->secureHeaders, $this->ipHeaders, array_keys($this->secureProtocolHeaders)) as $name) {
+                $defaults = get_class_vars(\yii\web\Request::class);
+                foreach (array_merge(
+                    $defaults['secureHeaders'],
+                    $this->secureHeaders,
+                    $this->ipHeaders,
+                    $this->portHeaders,
+                    array_keys($defaults['secureProtocolHeaders']),
+                    array_keys($this->secureProtocolHeaders),
+                ) as $name) {
                     $this->_headers->remove($name);
                 }
             }
