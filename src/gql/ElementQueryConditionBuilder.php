@@ -170,7 +170,7 @@ class ElementQueryConditionBuilder extends Component
 
         // Load up all eager loading rules.
         $extractedConditions = [
-            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global'),
+            'with' => $this->_traverseAndBuildPlans($startingNode, $rootPlan, $startingParentField, null, $startingParentField ? $startingParentField->context : 'global', null, $this->_sourceElementType($startingParentField)),
         ];
 
         if (!empty($rootPlan->criteria['withTransforms'])) {
@@ -300,8 +300,8 @@ class ElementQueryConditionBuilder extends Component
      * Returns whether the eager-loader resolves a handle to a built-in relation, rather than a custom field, for
      * elements of a type.
      *
-     * `author` and `authors` are only built-in relations on entries, and `uploader` on assets. Unknown element types
-     * are treated as having them.
+     * `author` and `authors` are only built-in relations on entries, `uploader` on assets, and `photo` and `addresses`
+     * on users. Unknown element types are treated as having them.
      *
      * @param string|null $elementType The type of the elements, if it's known
      */
@@ -310,6 +310,7 @@ class ElementQueryConditionBuilder extends Component
         $ownerType = match ($handle) {
             'author', 'authors' => Entry::class,
             'uploader' => Asset::class,
+            'photo', 'addresses' => User::class,
             default => null,
         };
 
@@ -321,7 +322,27 @@ class ElementQueryConditionBuilder extends Component
     }
 
     /**
-     * Returns the type of the elements whose nodes are being traversed, if it's known.
+     * Returns the type of the elements a node eager-loads, if it's known.
+     *
+     * @param string|null $elementType The type of the elements the node is on, if it's known
+     */
+    private function _nestedElementType(string $nodeName, ?FieldInterface $craftContentField, ?FieldInterface $layoutField, ?string $elementType): ?string
+    {
+        // Unless it's a field in the fragment's layout, the eager-loader resolves a built-in relation before custom fields
+        if (!$layoutField instanceof EagerLoadingFieldInterface && $this->_isBuiltInRelation($nodeName, $elementType)) {
+            return match ($nodeName) {
+                'author', 'authors', 'uploader', 'draftCreator', 'revisionCreator', 'photo' => User::class,
+                'addresses' => Address::class,
+                'parent', 'ancestors', 'children', 'descendants', 'currentRevision', 'drafts', 'revisions', self::LOCALIZED_NODENAME => $elementType,
+                default => null,
+            };
+        }
+
+        return $craftContentField ? $this->_sourceElementType($craftContentField) : null;
+    }
+
+    /**
+     * Returns the type of the elements within a field, or at the root of the query if there's no field, if it's known.
      */
     private function _sourceElementType(?FieldInterface $parentField): ?string
     {
@@ -626,14 +647,14 @@ class ElementQueryConditionBuilder extends Component
      * @param Node|null $wrappingFragment the wrapping fragment node, if any
      * @param string $context the context in which to search fields
      * @param GqlInlineFragmentInterface|null $fragmentEntity the entity of the inline fragment being traversed, if any
+     * @param string|null $elementType the type of the elements whose nodes are being traversed, if it's known
      */
-    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null): array
+    private function _traverseAndBuildPlans(Node $parentNode, EagerLoadPlan $parentPlan, ?FieldInterface $parentField = null, ?Node $wrappingFragment = null, string $context = 'global', ?GqlInlineFragmentInterface $fragmentEntity = null, ?string $elementType = null): array
     {
         $subNodes = $parentNode->selectionSet->selections ?? [];
         $plans = [];
 
         $rootOfAssetQuery = $parentField === null && $this->_isInsideAssetQuery();
-        $elementType = $this->_sourceElementType($parentField);
 
         if ($rootOfAssetQuery) {
             // If this is a root asset query that has transform directive defined
@@ -779,7 +800,7 @@ class ElementQueryConditionBuilder extends Component
                             $traverseContext = $context;
                         }
 
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $nodeName === self::LOCALIZED_NODENAME ? $parentField : $craftContentField, $wrappingFragment, $traverseContext, null, $this->_nestedElementType($nodeName, $craftContentField, $layoutField, $elementType));
                     }
                 }
                 // If not, see if it's a fragment
@@ -797,18 +818,18 @@ class ElementQueryConditionBuilder extends Component
                     // Build the prefix, load the context and proceed in a recursive manner
                     try {
                         $gqlFragmentEntity = $parentField->getGqlFragmentEntityByName($subNode->typeCondition->name->value);
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $gqlFragmentEntity->getFieldContext(), $gqlFragmentEntity, $elementType);
 
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $gqlFragmentEntity, $parentField);
                         // This is to be expected, depending on whether the fragment is targeted towards the field itself instead of its subtypes.
                     } catch (InvalidArgumentException) {
-                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity);
+                        $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $fragmentEntity, $elementType);
                     }
                     // If we are not, just expand the fragment and traverse it as if on the same level in the query tree
                 } else {
                     // Root-level entry type fragments (`... on news_Entry`) provide their entry type's field layout
                     $typeFragmentEntity = $this->_entryTypeByGqlTypeName($subNode->typeCondition->name->value ?? null);
-                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity);
+                    $plan->nested = $this->_traverseAndBuildPlans($subNode, $plan, $parentField, $subNode, $context, $typeFragmentEntity ?? $fragmentEntity, $elementType);
                     if ($typeFragmentEntity) {
                         $plan->nested = $this->_prefixFragmentPlans($plan->nested, $typeFragmentEntity, $parentField);
                     }

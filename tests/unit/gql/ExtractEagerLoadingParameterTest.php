@@ -884,6 +884,7 @@ GQL;
                 $this->make(Entries::class, ['id' => 101, 'handle' => 'author', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5]]]),
                 $this->make(Entries::class, ['id' => 102, 'handle' => 'uploader', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5]]]),
                 $this->make(Assets::class, ['id' => 103, 'handle' => 'images', 'context' => 'global', 'getEagerLoadingGqlConditions' => []]),
+                $this->make(Entries::class, ['id' => 104, 'handle' => 'relatedEntries', 'context' => 'global', 'getEagerLoadingGqlConditions' => []]),
             ],
         ]);
 
@@ -907,6 +908,13 @@ GQL;
                 ['with' => [new EagerLoadPlan(['handle' => 'images', 'alias' => 'images', 'nested' => [$plan('author')], 'siteIds' => []])]],
                 '[EntryInterface]',
             ],
+            'author on the children of related assets' => [
+                '{ entries { images { children { _count(field: "author") author(id: 1) { id }}}}}',
+                ['with' => [new EagerLoadPlan(['handle' => 'images', 'alias' => 'images', 'nested' => [
+                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'nested' => [$plan('author')], 'siteIds' => []]),
+                ], 'siteIds' => []])]],
+                '[EntryInterface]',
+            ],
             'uploader on entries' => [
                 '{ entries { _count(field: "uploader") uploader(id: 1) { id }}}',
                 ['with' => [$plan('uploader')]],
@@ -917,6 +925,13 @@ GQL;
                 '{ entries { _count(field: "author") author(id: 1) { id }}}',
                 ['with' => []],
                 '[EntryInterface]',
+            ],
+            'author on the children of related entries' => [
+                '{ assets { relatedEntries { children { _count(field: "author") author(id: 1) { id }}}}}',
+                ['with' => [new EagerLoadPlan(['handle' => 'relatedEntries', 'alias' => 'relatedEntries', 'nested' => [
+                    new EagerLoadPlan(['handle' => 'children', 'alias' => 'children', 'siteIds' => []]),
+                ], 'siteIds' => []])]],
+                '[AssetInterface]',
             ],
             'uploader on assets' => [
                 '{ assets { _count(field: "uploader") uploader(id: 1) { id }}}',
