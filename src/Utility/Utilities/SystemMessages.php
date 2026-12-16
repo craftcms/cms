@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Utility\Utilities;
 
 use CraftCms\Cms\Edition;
-use CraftCms\Cms\Support\Facades\I18N;
+use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
+use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\SystemMessage\Models\SystemMessage;
 use CraftCms\Cms\SystemMessage\SystemMessages as SystemMessagesService;
-use CraftCms\Cms\Translation\Locale;
-use CraftCms\Cms\Ui\Nodes\SystemMessages as SystemMessagesNode;
+use CraftCms\Cms\Ui\Enums\Spacing;
+use CraftCms\Cms\Ui\Nodes\Button;
+use CraftCms\Cms\Ui\Nodes\Card;
+use CraftCms\Cms\Ui\Nodes\Group;
+use CraftCms\Cms\Ui\Nodes\Heading;
+use CraftCms\Cms\Ui\Nodes\TemplateContent;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Utility\Utility;
 use Override;
@@ -17,7 +22,7 @@ use Override;
 use function CraftCms\Cms\t;
 
 /**
- * SystemMessages represents a System Messages utility.
+ * Lists the system messages, each of which opens in a slideout to be edited.
  *
  * @since 6.0.0
  */
@@ -52,42 +57,59 @@ class SystemMessages extends Utility
     {
         Edition::require(Edition::Pro);
 
-        return Ui::make([
-            SystemMessagesNode::make('system-messages', app(SystemMessagesService::class)->getAllMessages()->pluck('key')->all()),
-        ]);
+        return Ui::make(app(SystemMessagesService::class)->getAllMessages()
+            ->map(fn (SystemMessage $message): Group => self::messageNode($message))
+            ->values()
+            ->all());
     }
 
     /**
-     * Returns what the message editor needs to edit a message.
+     * Shows a message as a card under its heading, with a button that opens it in a slideout to be edited.
      *
      * @internal
-     *
-     * @return array{key: string, heading: string, subject: string, body: string, textExpanderTriggers: list<array<string, mixed>>}
      */
-    public static function messageData(SystemMessage $message): array
+    public static function messageNode(SystemMessage $message, int $headingLevel = 2): Group
     {
-        return [
-            'key' => $message->key,
-            'heading' => $message->heading,
-            'subject' => $message->subject,
-            'body' => $message->body,
-            'textExpanderTriggers' => self::textExpanderTriggers(app(SystemMessagesService::class)->getTemplateVariables($message)),
-        ];
+        return Group::make("$message->key-section", [
+            Heading::make("$message->key-heading", $message->heading)->level($headingLevel),
+            Card::make($message->key, [
+                TemplateContent::make("$message->key-body", Html::tag('pre', Html::encode($message->body), [
+                    'class' => 'whitespace-pre-wrap wrap-anywhere font-mono text-xs',
+                ]))->trusted(),
+            ])
+                ->label($message->subject)
+                ->actions(Button::make("$message->key-edit", t('Edit “{name}”', ['name' => self::name($message)]))
+                    ->icon('pencil')
+                    ->iconOnly()
+                    ->url(self::editUrl($message))
+                    ->slideout()),
+        ])->gap(Spacing::Medium);
     }
 
     /**
-     * Returns the languages messages can be edited in.
+     * Returns the URL of the slideout that edits a message.
      *
      * @internal
-     *
-     * @return list<array{value: string, label: string}>
      */
-    public static function locales(): array
+    public static function editUrl(SystemMessage $message): string
     {
-        return I18N::getSiteLocales()->map(fn (Locale $locale): array => [
-            'value' => $locale->id,
-            'label' => $locale->getDisplayName(app()->getLocale()),
-        ])->values()->all();
+        return action([SystemMessagesController::class, 'show'], ['key' => $message->key]);
+    }
+
+    /**
+     * The message’s heading, without the colon it’s written with.
+     */
+    public static function name(SystemMessage $message): string
+    {
+        return rtrim($message->heading, ':：');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public static function textExpanderTriggersFor(SystemMessage $message): array
+    {
+        return self::textExpanderTriggers(app(SystemMessagesService::class)->getTemplateVariables($message));
     }
 
     /**
@@ -110,11 +132,13 @@ class SystemMessages extends Utility
             ->values()
             ->all();
 
-        return [[
-            'trigger' => '{{',
-            'boundary' => 'anywhere',
-            'label' => t('Message Variables'),
-            'options' => $options,
-        ]];
+        return [
+            [
+                'trigger' => '{{',
+                'boundary' => 'anywhere',
+                'label' => t('Message Variables'),
+                'options' => $options,
+            ],
+        ];
     }
 }

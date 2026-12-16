@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Ui\Nodes;
 
 use CraftCms\Cms\Ui\Contracts\Control;
-use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Controls\Hidden;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\NodePayload;
@@ -16,7 +16,7 @@ use Illuminate\Support\Traits\Conditionable;
 /**
  * @since 6.0.0
  */
-class HiddenField implements Node
+class HiddenField implements FieldGridItem
 {
     use Conditionable;
 

@@ -29,7 +29,6 @@ readonly class UtilitiesController
 {
     public function __construct(
         private Utilities $utilitiesService,
-        private UiResolver $uiResolver,
     ) {}
 
     /**
@@ -59,7 +58,7 @@ readonly class UtilitiesController
         return cp_redirect('utilities/'.$firstUtility::id());
     }
 
-    public function show(string $id, HtmlStack $htmlStack): RedirectResponse|Response
+    public function show(string $id, HtmlStack $htmlStack, UiResolver $uiResolver): RedirectResponse|Response
     {
         $class = $this->utilitiesService->getUtilityTypeById($id);
 
@@ -78,7 +77,8 @@ readonly class UtilitiesController
         // every CP request, leaving `app.blade.php`'s `<head>` empty on the
         // initial page load.
         $ui = $class::ui();
-        $content = $htmlStack->capture(fn (): string => $class::contentHtml());
+        $form = $ui === null ? null : $class::form();
+        $content = $htmlStack->capture(fn (): string => $ui === null ? $class::contentHtml() : '');
         $toolbar = $htmlStack->capture(fn (): string => $class::toolbarHtml());
         $footer = $htmlStack->capture(fn (): string => $class::footerHtml());
 
@@ -93,10 +93,13 @@ readonly class UtilitiesController
             ]),
             'id' => $id,
             'title' => $subpageTitle ?? $class::displayName(),
+            'ui' => $ui === null ? null : $uiResolver->resolve($ui, new UiContext),
+            'submit' => $form === null ? null : ['url' => $form->action, 'method' => 'post'],
+            'submitButtonLabel' => $form?->submitButtonLabel,
+            'resetOnSuccess' => $form->resetOnSuccess ?? false,
             // The HTML itself still renders through `DynamicHtmlRenderer`,
             // which compiles it as a Vue template — utility content can
             // reference Vue components (e.g. `<ProjectConfig>`).
-            'ui' => $ui !== null ? $this->uiResolver->resolve($ui, new UiContext) : null,
             'contentHtml' => $content->html,
             'toolbarHtml' => $toolbar->html,
             'footerHtml' => $footer->html,

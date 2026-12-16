@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Http\Controllers\Utilities\SystemMessagesController;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\User\Conditions\AdminConditionRule;
@@ -288,50 +289,54 @@ it('switches a notification off from its card without changing where it goes', f
 it('lists the email messages a notification uses, the way the System Messages utility does', function (): void {
     Edition::set(Edition::Pro);
 
-    $messageKeys = function (string $url, string $uid): array {
+    // Each message is a section holding a card whose UID is the message’s key
+    $messageKeys = function (string $url): array {
         $keys = [];
 
-        get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use ($uid, &$keys): void {
-            $node = collect($page->toArray()['props']['ui']['nodes'] ?? [])->firstWhere('uid', $uid);
-            $keys = array_column($node['props']['messages'] ?? [], 'key');
+        get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use (&$keys): void {
+            $keys = collect($page->toArray()['props']['ui']['nodes'] ?? [])
+                ->filter(fn (array $node): bool => str_ends_with((string) ($node['uid'] ?? ''), '-section'))
+                ->map(fn (array $node): ?string => $node['children'][1]['uid'] ?? null)
+                ->values()
+                ->all();
         });
 
         return $keys;
     };
     $notificationMessages = fn (string $typeHandle): array => $messageKeys(
         route('craft.cp.settings.notifications.edit', ['typeHandle' => $typeHandle]),
-        'notification-system-messages',
     );
 
     expect($notificationMessages('craft:releaseFailed'))->toBe(['cp_notification'])
         ->and($notificationMessages('craft:workflowChangesRequested'))->toBe(['workflow_changes_requested'])
-        ->and($messageKeys(route('craft.cp.utilities.show', ['id' => 'system-messages']), 'system-messages'))
+        ->and($messageKeys(route('craft.cp.utilities.show', ['id' => 'system-messages'])))
         ->toContain('cp_notification', 'comment_mention', 'forgot_password');
 });
 
 it('shows each notification’s system message on the Notifications page in Craft Pro', function (): void {
-    $summaryMessageKeys = function (): array {
-        $keys = [];
+    $summaryEditUrls = function (): array {
+        $urls = [];
 
-        get(route('craft.cp.settings.notifications.index'))->assertOk()->assertInertia(function (AssertableInertia $page) use (&$keys): void {
-            $keys = collect($page->toArray()['props']['notifications'])
-                ->mapWithKeys(fn (array $summary): array => [$summary['handle'] => $summary['systemMessage']['key'] ?? null])
+        get(route('craft.cp.settings.notifications.index'))->assertOk()->assertInertia(function (AssertableInertia $page) use (&$urls): void {
+            $urls = collect($page->toArray()['props']['notifications'])
+                ->mapWithKeys(fn (array $summary): array => [$summary['handle'] => $summary['systemMessage']['editUrl'] ?? null])
                 ->all();
         });
 
-        return $keys;
+        return $urls;
     };
+    $editUrl = fn (string $key): string => action([SystemMessagesController::class, 'show'], ['key' => $key]);
 
     Edition::set(Edition::Pro);
 
-    expect($summaryMessageKeys())->toMatchArray([
-        'craft:mention' => 'comment_mention',
-        'craft:workflowApproved' => 'workflow_approved',
-        'craft:releaseFailed' => 'cp_notification',
+    expect($summaryEditUrls())->toMatchArray([
+        'craft:mention' => $editUrl('comment_mention'),
+        'craft:workflowApproved' => $editUrl('workflow_approved'),
+        'craft:releaseFailed' => $editUrl('cp_notification'),
     ]);
 
     // System messages can only be edited in Craft Pro
     Edition::set(Edition::Solo);
 
-    expect(array_filter($summaryMessageKeys()))->toBe([]);
+    expect(array_filter($summaryEditUrls()))->toBe([]);
 });

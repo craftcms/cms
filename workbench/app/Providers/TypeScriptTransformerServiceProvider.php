@@ -48,6 +48,7 @@ use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Ui\ControlPayload;
 use CraftCms\Cms\Ui\Enums\ChoicePresentation;
 use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\UiPayload;
 use CraftCms\Cms\Update\Data\UpdaterState;
@@ -91,6 +92,7 @@ class TypeScriptTransformerServiceProvider extends TypeScriptTransformerApplicat
                     NestedElementCard::class,
                     ChoicePresentation::class,
                     ControlMode::class,
+                    CreateActionPosition::class,
                     ControlPayload::class,
                     ConditionBuilderPayload::class,
                     ConditionRulePayload::class,

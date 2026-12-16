@@ -27,7 +27,6 @@ use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Nodes\Heading;
 use CraftCms\Cms\Ui\Nodes\HiddenField;
 use CraftCms\Cms\Ui\Nodes\Scope;
-use CraftCms\Cms\Ui\Nodes\SystemMessages;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\User\Conditions\UserCondition;
@@ -58,7 +57,7 @@ readonly class SettingsUi
      *
      * Each summary includes its type’s system message when the user can edit it, the way the type’s edit screen does.
      *
-     * @return list<array{handle: string, label: string, description: ?string, plugin: ?string, enabled: bool|string, recipients: string, channels: list<array{label: string, icon: string}>, systemMessage: ?array{key: string, heading: string, subject: string, body: string, textExpanderTriggers: list<array<string, mixed>>}, editUrl: string, statusUrl: string}>
+     * @return list<array{handle: string, label: string, description: ?string, plugin: ?string, enabled: bool|string, recipients: string, channels: list<array{label: string, icon: string}>, systemMessage: ?array{name: string, editUrl: string}, editUrl: string, statusUrl: string}>
      */
     public function summaries(Settings $settings): array
     {
@@ -91,7 +90,10 @@ readonly class SettingsUi
                     ->map(fn (array $option): array => ['label' => $option['label'], 'icon' => $option['icon']])
                     ->values()
                     ->all(),
-                'systemMessage' => $message !== null ? SystemMessagesUtility::messageData($message) : null,
+                'systemMessage' => $message !== null ? [
+                    'name' => SystemMessagesUtility::name($message),
+                    'editUrl' => SystemMessagesUtility::editUrl($message),
+                ] : null,
                 'editUrl' => route('craft.cp.settings.notifications.edit', ['typeHandle' => $handle]),
                 'statusUrl' => route('craft.cp.settings.notifications.status', ['typeHandle' => $handle]),
             ];
@@ -157,16 +159,16 @@ readonly class SettingsUi
     private function systemMessage(string $type): array
     {
         $key = $type::systemMessage();
+        $message = $key !== null && $this->canEditSystemMessages() ? $this->systemMessages->getMessage($key) : null;
 
-        if ($key === null || ! $this->canEditSystemMessages()) {
+        if ($message === null) {
             return [];
         }
 
         return [
             Heading::make('notification-system-messages-heading', t('System Message'))
                 ->description(t('A preview of the system message sent through the Email channel. Changes apply everywhere the message is used.')),
-            SystemMessages::make('notification-system-messages', [$key])
-                ->headingLevel(3),
+            SystemMessagesUtility::messageNode($message, 3),
         ];
     }
 

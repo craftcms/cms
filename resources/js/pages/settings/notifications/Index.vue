@@ -9,9 +9,6 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import SummaryCard from '@/common/components/SummaryCard.vue';
   import {useSlideoutOpener} from '@/common/slideouts';
-  import type {BaseOption} from '@/common/types';
-  import {openSystemMessageEditor} from '@/modules/utilities/components/system-messages/open-editor';
-  import type {SystemMessageData} from '@/modules/utilities/types/utilities';
 
   interface NotificationSummary {
     handle: string;
@@ -23,16 +20,14 @@
     recipients: string;
     channels: Array<{label: string; icon: string}>;
     /** Only set when the user can edit it. */
-    systemMessage: Omit<SystemMessageData, 'language'> | null;
+    systemMessage: {name: string; editUrl: string} | null;
     editUrl: string;
     statusUrl: string;
   }
 
-  const props = defineProps<{
+  defineProps<{
     notifications: NotificationSummary[];
     readOnly: boolean;
-    systemMessageLocales: Array<BaseOption>;
-    primaryLanguage: string;
   }>();
 
   const {open} = useSlideoutOpener();
@@ -44,23 +39,8 @@
     });
   }
 
-  const messageName = (message: {heading: string}) =>
-    message.heading.replace(/:$/, '');
-
-  function editSystemMessage(
-    message: Omit<SystemMessageData, 'language'>,
-    event: MouseEvent
-  ): void {
-    openSystemMessageEditor(
-      message,
-      props.systemMessageLocales,
-      props.primaryLanguage,
-      {
-        opener: event.currentTarget as HTMLElement,
-        // Each card holds a copy of its message, which the next edit starts from.
-        onSaved: () => router.reload({only: ['notifications']}),
-      }
-    );
+  function editSystemMessage(editUrl: string, event: MouseEvent): void {
+    void open(editUrl, {opener: event.currentTarget as HTMLElement});
   }
 
   function setEnabled(notification: NotificationSummary, event: Event): void {
@@ -168,7 +148,7 @@
               <dt class="text-quiet">{{ t('System Message') }}</dt>
               <dd class="m-0">
                 <craft-chip icon="envelope" size="small">
-                  {{ messageName(notification.systemMessage) }}
+                  {{ notification.systemMessage.name }}
                   <craft-button
                     slot="suffix"
                     type="button"
@@ -176,14 +156,17 @@
                     icon
                     size="small"
                     @click="
-                      editSystemMessage(notification.systemMessage, $event)
+                      editSystemMessage(
+                        notification.systemMessage.editUrl,
+                        $event
+                      )
                     "
                   >
                     <craft-icon
                       name="pencil"
                       :label="
                         t('Edit “{name}”', {
-                          name: messageName(notification.systemMessage),
+                          name: notification.systemMessage.name,
                         })
                       "
                     ></craft-icon>
