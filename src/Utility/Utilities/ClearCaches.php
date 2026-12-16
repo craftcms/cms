@@ -93,7 +93,7 @@ class ClearCaches extends Utility
             self::section('clear-caches', t('Clear Caches'), action([ClearCachesController::class, 'clearCaches']), [
                 Field::make(t('Caches'), Choice::make('caches')
                     ->multiple()
-                    ->options(array_map(fn (array $option) => [
+                    ->options(array_map(fn (array $option): array => [
                         'label' => $option['label'],
                         'value' => $option['key'],
                         ...(isset($option['info']) ? ['info' => Str::markdown($option['info'])] : []),
@@ -105,7 +105,7 @@ class ClearCaches extends Utility
             self::section('invalidate-tags', t('Invalidate Data Caches'), action([ClearCachesController::class, 'invalidateTags']), [
                 Field::make(t('Data Caches'), Choice::make('tags')
                     ->multiple()
-                    ->options(array_map(fn (array $option) => [
+                    ->options(array_map(fn (array $option): array => [
                         'label' => $option['label'],
                         'value' => $option['tag'],
                     ], self::tagOptions()))

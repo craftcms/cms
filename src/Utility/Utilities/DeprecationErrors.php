@@ -66,7 +66,7 @@ class DeprecationErrors extends Utility
                     ['key' => 'lastOccurrence', 'label' => t('Last Occurrence'), 'thin' => true],
                     ['key' => 'stackTrace', 'label' => t('Stack Trace'), 'thin' => true, 'headerSrOnly' => true],
                 ])
-                ->rows(array_map(fn (DeprecationError $log) => [
+                ->rows(array_map(fn (DeprecationError $log): array => [
                     'id' => $log->id,
                     'message' => ['html' => $log->jsonSerialize()['message']],
                     'origin' => ['html' => Html::tag('code', $log->getOriginHtml())],

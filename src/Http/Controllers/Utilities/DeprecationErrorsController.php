@@ -45,7 +45,7 @@ readonly class DeprecationErrorsController
         $traces = $log->traces ?? [];
         $count = count($traces);
 
-        $rows = array_map(function (array $trace, int $index) use ($log, $count) {
+        $rows = array_map(function (array $trace, int $index) use ($log, $count): array {
             $call = $index === 0
                 ? sprintf('<strong>%s</strong> %s', t('Deprecation error:'), $log->jsonSerialize()['message'])
                 : Html::tag('code', self::callHtml($trace));

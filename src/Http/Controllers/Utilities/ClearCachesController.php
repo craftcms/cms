@@ -92,6 +92,6 @@ readonly class ClearCachesController
             return [];
         }
 
-        return array_values(array_filter($value, fn (mixed $key) => is_string($key) && $key !== ''));
+        return array_values(array_filter($value, fn (mixed $key): bool => is_string($key) && $key !== ''));
     }
 }

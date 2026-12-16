@@ -49,7 +49,7 @@ readonly class AssetIndexesController
         $allowedVolumeIds = array_map(fn ($volume) => $volume->id, AssetIndexes::volumes());
         $volumeIds = in_array('*', $validated['volumes'], true)
             ? $allowedVolumeIds
-            : array_intersect(array_map(fn ($volumeId) => (int) $volumeId, $validated['volumes']), $allowedVolumeIds);
+            : array_intersect(array_map(fn ($volumeId): int => (int) $volumeId, $validated['volumes']), $allowedVolumeIds);
 
         if (empty($volumeIds)) {
             return $this->asFailure(t('No volumes specified.'));

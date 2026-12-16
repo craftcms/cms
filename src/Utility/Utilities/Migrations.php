@@ -57,12 +57,12 @@ class Migrations extends Utility
         $applied = $migrator->getRepository()->getMigrations(1_000);
 
         $rows = [
-            ...array_map(fn (string $name) => [
+            ...array_map(fn (string $name): array => [
                 'name' => $name,
                 'status' => t('New'),
                 'batch' => null,
             ], $pending),
-            ...array_map(fn (object $migration) => [
+            ...array_map(fn (object $migration): array => [
                 'name' => $migration->migration,
                 'status' => t('Applied'),
                 'batch' => $migration->batch,

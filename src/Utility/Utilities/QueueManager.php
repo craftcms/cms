@@ -117,7 +117,7 @@ class QueueManager extends Utility
                     ['key' => 'progress', 'label' => t('Progress')],
                     ['key' => 'actions', 'label' => t('Actions'), 'thin' => true, 'headerSrOnly' => true],
                 ])
-                ->rows(array_map(fn (JobProgressModel $job) => [
+                ->rows(array_map(fn (JobProgressModel $job): array => [
                     'id' => $job->uid,
                     'description' => [
                         'label' => t($job->description),

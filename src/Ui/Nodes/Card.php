@@ -70,8 +70,8 @@ class Card extends Container
     {
         $actionUids = $node->props['actions'] ?? [];
         $children = $node->children ?? [];
-        $actions = array_values(array_filter($children, fn (NodePayload $child) => in_array($child->uid, $actionUids, true)));
-        $body = array_values(array_filter($children, fn (NodePayload $child) => ! in_array($child->uid, $actionUids, true)));
+        $actions = array_values(array_filter($children, fn (NodePayload $child): bool => in_array($child->uid, $actionUids, true)));
+        $body = array_values(array_filter($children, fn (NodePayload $child): bool => ! in_array($child->uid, $actionUids, true)));
 
         return Html::tag('craft-card',
             ($node->props['label'] !== null ? Html::tag('span', Html::encode($node->props['label']), ['slot' => 'label', 'class' => 'font-medium']) : '').

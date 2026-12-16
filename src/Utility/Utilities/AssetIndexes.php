@@ -66,7 +66,7 @@ class AssetIndexes extends Utility
     #[Override]
     public static function ui(): Ui
     {
-        $volumeOptions = array_map(fn (Volume $volume) => [
+        $volumeOptions = array_map(fn (Volume $volume): array => [
             'label' => $volume->name,
             'value' => (string) $volume->id,
         ], self::volumes());

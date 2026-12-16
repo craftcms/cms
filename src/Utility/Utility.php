@@ -113,7 +113,7 @@ abstract class Utility implements ComponentInterface
     /** @param list<Node> $nodes */
     private static function containsForm(array $nodes): bool
     {
-        return array_any($nodes, fn ($node) => $node instanceof Form || self::containsForm($node->children()));
+        return array_any($nodes, fn ($node): bool => $node instanceof Form || self::containsForm($node->children()));
     }
 
     /**

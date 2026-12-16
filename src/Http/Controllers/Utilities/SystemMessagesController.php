@@ -57,7 +57,7 @@ readonly class SystemMessagesController
 
         $triggers = Utilities\SystemMessages::textExpanderTriggersFor($message);
         $tip = t('Type <kbd>{{</kbd> to choose a message variable.');
-        $locales = I18N::getSiteLocales()->map(fn (Locale $locale) => [
+        $locales = I18N::getSiteLocales()->map(fn (Locale $locale): array => [
             'value' => $locale->id,
             'label' => $locale->getDisplayName(app()->getLocale()),
         ])->values()->all();
