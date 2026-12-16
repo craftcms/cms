@@ -11,6 +11,7 @@ use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Laravel\Octane\Events\TickReceived;
@@ -134,6 +135,8 @@ it('rejects an endpoint that a control panel route already handles', function ()
 
     expect($cpTrigger)->not->toBe('')
         ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql/api"])->validate())->toBeFalse()
+        // GraphQL's control panel index, whose `{cpTrigger}/graphql` path would take the endpoint's GET requests
+        ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql"])->validate())->toBeFalse()
         ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql/api-v2"])->validate())->toBeTrue();
 });
 
@@ -144,6 +147,25 @@ it('accepts the endpoint of a custom route to the API, which keeps serving it', 
     expect(new Settings(['enabled' => true, 'route' => '/legacy-api'])->validate())->toBeTrue()
         ->and(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull()
         ->and(Route::getRoutes()->getByName('legacy-api'))->not->toBeNull();
+});
+
+it('registers its routes once an existing route at its endpoint is gone', function () {
+    Route::post('custom-endpoint', fn () => 'custom')->name('custom-endpoint');
+    enableGql(['route' => '/custom-endpoint']);
+    expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull();
+
+    // Removed by another worker or a command, as a project config route can be
+    $routes = new RouteCollection;
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if ($route->getName() !== 'custom-endpoint') {
+            $routes->add($route);
+        }
+    }
+    app(Router::class)->setRoutes($routes);
+    app(RouteRegistrar::class)->refresh();
+
+    expect(Route::getRoutes()->getByName('craft.graphql.api')?->uri())->toBe('custom-endpoint')
+        ->and(Route::getRoutes()->getByName('craft.graphql.oauth.authorize'))->not->toBeNull();
 });
 
 it('only re-registers its routes when the settings change', function () {

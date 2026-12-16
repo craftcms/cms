@@ -33,6 +33,7 @@
   import type {
     UiChange,
     UiChangeKind,
+    UiNodePayload,
     UiPayload,
     UiValue,
     UiValues,
@@ -114,9 +115,18 @@
   const activeTab = ref<string | null>(null);
   provide(UiActiveTab, activeTab);
 
+  /** The nodes with each scope's children in its place, as the tab strip lays them out. */
+  function withoutScopes(nodes: UiNodePayload[]): UiNodePayload[] {
+    return nodes.flatMap((node) =>
+      node.component === 'craft:scope'
+        ? withoutScopes(node.children ?? [])
+        : [node]
+    );
+  }
+
   /** Whether the selected tab has nothing to save, so it hides the footer and the save shortcut. */
   const activeTabHidesFooter = computed(() =>
-    shownUi.value.nodes.some(
+    withoutScopes(shownUi.value.nodes).some(
       (node) =>
         node.component === 'craft:tab' &&
         node.uid === activeTab.value &&

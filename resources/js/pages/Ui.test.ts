@@ -235,7 +235,19 @@ it('hides the footer and the save shortcut while a tab with nothing to save is s
     children: [],
   });
   app = createApp(UiPage, {
-    ui: {...payload, nodes: [tab('settings'), tab('listing', true)]},
+    // Tabs in a scope join the tab strip around it
+    ui: {
+      ...payload,
+      nodes: [
+        tab('settings'),
+        {
+          type: 'CraftCms\\Cms\\Ui\\Nodes\\Scope',
+          component: 'craft:scope',
+          props: {},
+          children: [tab('listing', true)],
+        },
+      ],
+    },
     submit: {method: 'post', url: '/settings/graphql'},
   });
   app.mount(container);

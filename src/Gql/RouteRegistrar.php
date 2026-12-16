@@ -24,7 +24,7 @@ use Illuminate\Routing\Router;
 #[Singleton]
 class RouteRegistrar
 {
-    /** @var array{bool, string}|null The status and endpoint the routes were registered for, or null if they haven’t been. */
+    /** @var array{string|null, bool}|null The endpoint the routes were registered for, or null if they haven’t been. */
     private ?array $registeredFor = null;
 
     public function __construct(
@@ -35,35 +35,16 @@ class RouteRegistrar
 
     public function register(): void
     {
-        $settings = app(Settings::class);
-        $this->registeredFor = [$settings->enabled, $settings->route];
+        $this->registeredFor = $this->endpoint(app(Settings::class));
+        [$path, $endpointIsFree] = $this->registeredFor;
 
-        if (! $settings->enabled) {
-            return;
-        }
-
-        $path = trim($settings->route, '/');
-
-        if ($path === '') {
-            return;
-        }
-
-        $endpointIsFree = $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
-        $customRoute = ! $endpointIsFree && $this->hasCustomRoute($path);
-
-        // Without its own route or a custom route to the API, the endpoint has nothing for OAuth clients to access.
-        // The API is unusable without its OAuth routes, so an existing route at one of their paths keeps it unregistered
-        // rather than being replaced.
-        if (
-            (! $endpointIsFree && ! $customRoute) ||
-            $this->resources->conflict($settings->oauthResource(), Settings::ROUTE_MARKER) !== null
-        ) {
+        if ($path === null) {
             return;
         }
 
         if ($endpointIsFree) {
             // Without a control panel trigger, every request is a control panel request
-            $cp = $settings->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
+            $cp = app(Settings::class)->isCpRoute() || trim((string) Cms::config()->routing->cpTrigger, '/') === '';
 
             // Access tokens are authenticated before the control panel and maintenance mode checks. Clients send
             // tokens rather than sessions, so the endpoint skips CSRF verification.
@@ -84,7 +65,8 @@ class RouteRegistrar
     }
 
     /**
-     * Registers the routes again if the API’s status or endpoint has changed since they were registered.
+     * Registers the routes again if the API’s endpoint has changed since they were registered, including when a route
+     * that kept it from being registered has been added or removed.
      *
      * A long-lived worker, such as under Laravel Octane, keeps its router between requests, while the settings can be
      * changed by another worker or a command.
@@ -93,9 +75,8 @@ class RouteRegistrar
     {
         // The settings are bound per request, but a worker's application can hold an instance from an earlier one
         app()->forgetInstance(Settings::class);
-        $settings = app(Settings::class);
 
-        if ($this->registeredFor === null || $this->registeredFor === [$settings->enabled, $settings->route]) {
+        if ($this->registeredFor === null || $this->registeredFor === $this->endpoint(app(Settings::class))) {
             return;
         }
 
@@ -110,6 +91,34 @@ class RouteRegistrar
 
         $this->router->setRoutes($routes);
         $this->register();
+    }
+
+    /**
+     * Returns the path to serve the API at, and whether Craft registers its route rather than a custom route.
+     *
+     * @return array{string|null, bool} The path is null when the API is disabled, or has nothing for OAuth clients to
+     *                                  access because of an existing route.
+     */
+    private function endpoint(Settings $settings): array
+    {
+        $path = trim($settings->route, '/');
+
+        if (! $settings->enabled || $path === '') {
+            return [null, false];
+        }
+
+        $endpointIsFree = $this->conflicts->find($path, Settings::ROUTE_MARKER, 'GraphQL', Router::$verbs) === null;
+
+        // The API is unusable without its OAuth routes, so an existing route at one of their paths keeps it unregistered
+        // rather than being replaced.
+        if (
+            (! $endpointIsFree && ! $this->hasCustomRoute($path)) ||
+            $this->resources->conflict($settings->oauthResource(), Settings::ROUTE_MARKER) !== null
+        ) {
+            return [null, false];
+        }
+
+        return [$path, $endpointIsFree];
     }
 
     /** Whether a route outside Craft’s own sends the path to the GraphQL API. */

@@ -88,6 +88,7 @@ use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use CraftCms\Cms\Route\Routes as CraftRoutes;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -475,8 +476,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::get('graphql/schemas/{path?}', fn (?string $path = null) => redirect(cp_url($path === null ? 'settings/graphql' : "settings/graphql/schemas/$path")))
             ->where('path', 'new|public|\d+');
 
-        // Yields to the GraphQL endpoint when the two share a path, as they do at `/graphql` without a control panel trigger
-        Route::get('graphql', GqlIndexController::class)->defaults(GqlSettings::ROUTE_MARKER, true);
+        // Yields to the GraphQL endpoint at `/graphql` without a control panel trigger, where the endpoint's route replaces
+        // it. With one, its parameterized path would match before the endpoint's, so the endpoint can't be put there.
+        Route::get('graphql', GqlIndexController::class)
+            ->defaults(GqlSettings::ROUTE_MARKER, app(CraftRoutes::class)->cpTriggerRoutePrefix() === '');
         Route::get('graphql/explore', GraphiqlController::class);
         // GraphiQL’s requests, which are authenticated by the admin’s session and so stay in the control panel
         Route::allowDuringMaintenance()
