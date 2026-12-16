@@ -649,23 +649,6 @@ GQL;
             ],
         ];
 
-        $nestedDraftsResult = [
-            'with' => [
-                new EagerLoadPlan([
-                    'handle' => 'blocksField', 'alias' => 'blocksField', 'nested' => [
-                        new EagerLoadPlan([
-                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
-                            }, 'siteIds' => [],
-                        ]),
-                        new EagerLoadPlan([
-                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function(): void {
-                            }, 'siteIds' => [],
-                        ]),
-                    ], 'siteIds' => [],
-                ]),
-            ],
-        ];
-
         return [
             [
                 '{ user { photo { id }}}',
@@ -781,20 +764,46 @@ GQL;
                 ],
                 '[EntryInterface]',
             ],
-            [
-                '{ entry { blocksField { ... on EntryInterface { drafts { id } revisions { id } }}}}',
-                [],
-                $nestedDraftsResult,
-                'EntryInterface',
-            ],
-            [
-                '{ entry { blocksField { ... on block_Entry { drafts { id } revisions { id } }}}}',
-                [],
-                $nestedDraftsResult,
-                'EntryInterface',
-            ],
             [$complexGql, [], $complexResult, 'EntryInterface'],
             [$assetGql, [], $assetResult, 'AssetInterface'],
+        ];
+    }
+
+    /**
+     * Test that the drafts and revisions of nested entries are eager-loaded without an entry type prefix.
+     */
+    #[DataProvider('nestedDraftsAndRevisionsProvider')]
+    public function testNestedDraftsAndRevisions(string $query): void
+    {
+        // `drafts` and `revisions` are only eager-loaded for schemas that can query them
+        $gqlService = Craft::$app->getGql();
+        $gqlService->setActiveSchema(new GqlSchema([
+            'scope' => [...$gqlService->getSchemaById(1000)->scope, 'elements.drafts:read', 'elements.revisions:read'],
+        ]));
+
+        $this->testEagerLoadingParameterExtraction($query, [], [
+            'with' => [
+                new EagerLoadPlan([
+                    'handle' => 'blocksField', 'alias' => 'blocksField', 'nested' => [
+                        new EagerLoadPlan([
+                            'handle' => 'drafts', 'alias' => 'drafts', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                        new EagerLoadPlan([
+                            'handle' => 'revisions', 'alias' => 'revisions', 'when' => function(): void {
+                            }, 'siteIds' => [],
+                        ]),
+                    ], 'siteIds' => [],
+                ]),
+            ],
+        ], 'EntryInterface');
+    }
+
+    public static function nestedDraftsAndRevisionsProvider(): array
+    {
+        return [
+            ['{ entry { blocksField { ... on EntryInterface { drafts { id } revisions { id } }}}}'],
+            ['{ entry { blocksField { ... on block_Entry { drafts { id } revisions { id } }}}}'],
         ];
     }
 
