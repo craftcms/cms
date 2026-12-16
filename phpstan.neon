@@ -2,7 +2,7 @@ includes:
     - vendor/mspirkov/yii2-phpstan/extension.neon
 
 parameters:
-    level: 5
+    level: 6
     paths:
         - bootstrap
         - src
@@ -50,6 +50,10 @@ parameters:
         yii\base\ErrorHandler:
             - convertExceptionToError
     ignoreErrors:
+        # Level 6 checks left to fix
+        - identifier: missingType.iterableValue
+        - identifier: missingType.generics
+        - identifier: argument.templateType
         - '#PHPDoc tag @mixin contains invalid type craft\\base\\+[a-zA-Z0-9]#'
         - '#^Dead catch#'
         - '#^PHPDoc tag @mixin contains invalid type CraftTrait\.$#'
