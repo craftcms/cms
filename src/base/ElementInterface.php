@@ -622,7 +622,7 @@ interface ElementInterface extends
     /**
      * Returns any deletion blockers for the given elements.
      *
-     * @param ElementCollection<int,ElementInterface> $elements The elements to be deleted
+     * @param ElementCollection<covariant array-key,covariant ElementInterface> $elements The elements to be deleted
      * @param bool $hardDelete Whether the elements will be hard-deleted
      * @return DeletionBlockerInterface[]
      * @since 5.10.0

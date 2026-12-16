@@ -21,7 +21,7 @@ use craft\elements\ElementCollection;
 class DefineElementDeletionBlockersEvent extends Event
 {
     /**
-     * @var ElementCollection<int,ElementInterface> The elements to be deleted.
+     * @var ElementCollection<covariant array-key,covariant ElementInterface> The elements to be deleted.
      */
     public ElementCollection $elements;
 

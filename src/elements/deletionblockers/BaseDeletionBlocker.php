@@ -22,7 +22,7 @@ abstract class BaseDeletionBlocker extends BaseObject implements DeletionBlocker
     /**
      * Constructor
      *
-     * @param ElementCollection<int,ElementInterface> $elements
+     * @param ElementCollection<covariant array-key,covariant ElementInterface> $elements
      */
     public function __construct(
         protected readonly ElementCollection $elements,

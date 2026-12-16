@@ -30,7 +30,7 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
      * Constructor
      *
      * @param class-string<ElementInterface> $sourceElementType
-     * @param ElementCollection<int,ElementInterface> $elements
+     * @param ElementCollection<covariant array-key,covariant ElementInterface> $elements
      */
     public function __construct(
         protected string $sourceElementType,
