@@ -22,8 +22,12 @@ class UserReviewNotification extends CraftNotification implements ShouldQueueAft
 
     public int $tries = 3;
 
+    /**
+     * @param  class-string<UserReviewNotificationType>  $type  The type of the workflow event, whose system message is
+     *                                                          the email sent for it
+     */
     public function __construct(
-        public readonly string $messageKey,
+        public readonly string $type,
         string $title,
         string $message,
         public readonly string $workflowName,
@@ -37,7 +41,7 @@ class UserReviewNotification extends CraftNotification implements ShouldQueueAft
 
         $this->queue = Cms::config()->queue->name;
         $this
-            ->notificationType(UserReviewNotificationType::class)
+            ->notificationType($type)
             ->title($title)
             ->icon('clipboard-list-check')
             ->url($entryUrl);
@@ -46,7 +50,7 @@ class UserReviewNotification extends CraftNotification implements ShouldQueueAft
     public function toMail(CraftUser $notifiable): SystemMessageMailable
     {
         return app(SystemMessages::class)->mailable(
-            key: $this->messageKey,
+            key: $this->type::systemMessage(),
             user: $notifiable->asElement(),
             variables: [
                 'workflow' => $this->workflowName,

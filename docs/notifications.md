@@ -17,12 +17,16 @@ Every registered notification type is either **personal** or **site-wide**:
 - **Personal types** concern specific users determined when the notification is created, such as a user mentioned in a comment or the reviewers assigned to a draft. Personal notifications only go to per-recipient channels (**Control panel** and **Email**). They never go to shared destination channels, and administrators cannot override their recipients.
 - **Site-wide types** concern the whole site, such as a failed scheduled release. Administrators can send them to **Admins** (every administrator) and any user groups, and can also route them to destination channels.
 
-Craft ships with three built-in notification types:
+Craft ships with seven built-in notification types. The five workflow types live in `CraftCms\Cms\Workflow\UserReview`, one for each event in a user-review stage:
 
-| Type | Handle | Kind | Default recipients | Default channels | System messages |
+| Type | Handle | Kind | Default recipients | Default channels | System message |
 | --- | --- | --- | --- | --- | --- |
 | `MentionNotificationType` | `craft:mention` | Personal | The mentioned user | Control panel, Email | `comment_mention` |
-| `UserReviewNotificationType` | `craft:userReview` | Personal | Reviewers and the person who submitted the draft | Control panel, Email | `workflow_review_requested`, `workflow_review_commented`, `workflow_changes_requested`, `workflow_approved`, `workflow_invalidated` |
+| `ReviewRequestedNotificationType` | `craft:workflowReviewRequested` | Personal | The stage's reviewers who haven't reviewed the draft yet | Control panel, Email | `workflow_review_requested` |
+| `ReviewCommentedNotificationType` | `craft:workflowReviewCommented` | Personal | The person who submitted the draft, or the reviewers when that person comments | Control panel, Email | `workflow_review_commented` |
+| `ChangesRequestedNotificationType` | `craft:workflowChangesRequested` | Personal | The person who submitted the draft | Control panel, Email | `workflow_changes_requested` |
+| `ApprovedNotificationType` | `craft:workflowApproved` | Personal | The person who submitted the draft and the users who can apply it | Control panel, Email | `workflow_approved` |
+| `InvalidatedNotificationType` | `craft:workflowInvalidated` | Personal | The person who submitted the draft | Control panel, Email | `workflow_invalidated` |
 | `ReleaseFailedNotificationType` | `craft:releaseFailed` | Site-wide | Active users with the `manageReleases` permission | Control panel | `cp_notification` |
 
 ## Configuring notifications
@@ -34,7 +38,7 @@ Flip the switch on a card to turn a notification type on or off. For a type with
 - **Status**: choose **Enabled**, **Disabled**, or an environment variable reference such as `$SEND_REVIEWS`. When controlled by an environment variable, Craft parses it as a boolean. An unset variable leaves the notification enabled, and `false` turns it off. The card displays the variable name in place of the switch because its value can differ per environment.
 - **Recipients**: for site-wide types, select **Admins** (`admins`) and any number of user groups. Leave this empty to use the type's default recipients. Craft also falls back to the default recipients if every chosen user group is later deleted. For personal types, this field is read-only and displays who receives the notification.
 - **Channels**: choose any combination of **Control panel**, **Email**, and (for site-wide types) configured destination channels. Clearing all channels and saving stops the notification from sending anywhere; only types with no saved configuration use their `defaultChannels()`.
-- **System Messages** (Craft Pro): previews the system messages the type uses when sending through the **Email** channel so you can customize subjects and bodies per language directly from the slideout. Changes apply everywhere that system message is used. Because Craft stores system messages in the database rather than project config, you can still edit them when `allowAdminChanges` is disabled.
+- **System Message** (Craft Pro): previews the system message the type uses when sending through the **Email** channel so you can customize its subject and body per language directly from the slideout. Changes apply everywhere that system message is used. Because Craft stores system messages in the database rather than project config, you can still edit them when `allowAdminChanges` is disabled.
 
 ### Project config
 
@@ -205,7 +209,7 @@ public function boot(NotificationTypes $types): void
 | `recipientsLabel()` | Yes | Describes who receives the notification. Shown as read-only for personal types and as the default recipient summary for site-wide types. |
 | `description()` | No | Short explanation shown under the label. Defaults to `null`. |
 | `defaultChannels()` | No | Returns a `list<RecipientChannel>` used when no settings are saved yet. Defaults to `[RecipientChannel::ControlPanel]`. |
-| `systemMessages()` | No | Returns a `list<string>` of system message keys shown in the type's edit slideout. Defaults to `['cp_notification']`. |
+| `systemMessage()` | No | Returns the key of the system message the type's emails use, shown in its edit slideout, or `null` to show none. Defaults to `'cp_notification'`. A type has at most one system message, so notifications that send different emails for different events should use a type for each event. |
 | `defaultRecipients()` | Site-wide only | Returns a `Collection<int, User>` of users who receive the notification when no custom recipients are chosen. |
 
 ## Building and sending notifications
@@ -317,7 +321,7 @@ $recipients = Notifications::recipients(OrderPlacedNotificationType::class);
 
 By default, `CraftNotification::toMail()` renders Craft's built-in `cp_notification` system message with `title`, `message`, and `link` variables.
 
-If your notification type needs its own editable email copy, register a system message with `CraftCms\Cms\SystemMessage\SystemMessages`, list its key in your notification type's `systemMessages()` method, and override `toMail()` on your notification class:
+If your notification type needs its own editable email copy, register a system message with `CraftCms\Cms\SystemMessage\SystemMessages`, return its key from your notification type's `systemMessage()` method, and override `toMail()` on your notification class:
 
 ```php
 use CraftCms\Cms\SystemMessage\Models\SystemMessage;
@@ -341,12 +345,12 @@ public function boot(SystemMessages $systemMessages): void
 }
 ```
 
-List the key on your notification type:
+Return the key from your notification type:
 
 ```php
-public static function systemMessages(): array
+public static function systemMessage(): ?string
 {
-    return ['commerce_order_placed'];
+    return 'commerce_order_placed';
 }
 ```
 
@@ -371,7 +375,7 @@ public function toMail(CraftUser $notifiable): SystemMessageMailable
 }
 ```
 
-The message then appears under **System Messages** inside the notification type's slideout as well as in **Utilities → System Messages**.
+The message then appears under **System Message** inside the notification type's slideout as well as in **Utilities → System Messages**.
 
 ## Creating a destination channel type
 

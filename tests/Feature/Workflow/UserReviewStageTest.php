@@ -8,6 +8,7 @@ use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
+use CraftCms\Cms\Notification\Settings as NotificationSettings;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sections;
@@ -160,6 +161,22 @@ it('excludes carried reviewers from later review actions and notifications', fun
             $workflow->stages->last(),
             UserReviewDecision::Approved,
         ))->toThrow(WorkflowException::class, 'not available');
+});
+
+it('sends each review event as its own notification type, so one can be disabled without the others', function () {
+    app()->instance(NotificationSettings::class, new NotificationSettings([
+        'types' => ['craft:workflowReviewRequested' => ['enabled' => false, 'channels' => ['cp']]],
+    ]));
+    $workflow = userReviewWorkflow($this->entry, [
+        makeUserReviewStage('Editorial review', userReviewGroup([$this->reviewers[0]])),
+    ]);
+    $run = submitUserReview($this->workflows, $this->draft, $this->author);
+
+    expect($this->reviewers[0]->notifications()->count())->toBe(0);
+
+    decideUserReview($this->workflows, $this->reviewers[0], $run, $workflow->stages->first(), UserReviewDecision::Rejected, 'Fix the intro.');
+
+    expect($this->author->notifications()->pluck('data')->pluck('title')->all())->toBe(['Changes requested']);
 });
 
 it('carries approvals only when the reviewer remains eligible for the destination stage', function () {
@@ -346,16 +363,16 @@ function submitUserReview(Workflows $workflows, Entry $draft, User $author): Wor
     return actAsUserReview($author, fn () => $workflows->submitForReview($draft));
 }
 
-function decideUserReview(Workflows $workflows, User $reviewer, WorkflowRun $run, WorkflowStageData $stage, UserReviewDecision $decision): WorkflowRun
+function decideUserReview(Workflows $workflows, User $reviewer, WorkflowRun $run, WorkflowStageData $stage, UserReviewDecision $decision, ?string $note = null): WorkflowRun
 {
     return actAsUserReview($reviewer, fn (): WorkflowRun => $workflows->reportStageResult(
         runId: $run->id,
         stageUid: $stage->uid,
-        result: function (WorkflowStageContext $context) use ($reviewer, $decision): WorkflowStageResult {
+        result: function (WorkflowStageContext $context) use ($reviewer, $decision, $note): WorkflowStageResult {
             $component = $context->stage->component();
             expect($component)->toBeInstanceOf(UserReviewStage::class);
 
-            return $component->decide($decision, null, $context, $reviewer);
+            return $component->decide($decision, $note, $context, $reviewer);
         },
         actor: $reviewer,
         activityTransition: $decision === UserReviewDecision::Approved ? WorkflowTransition::Approve : WorkflowTransition::Reject,

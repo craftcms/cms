@@ -43,8 +43,8 @@ class MentionNotificationType extends NotificationType
     }
 
     #[\Override]
-    public static function systemMessages(): array
+    public static function systemMessage(): string
     {
-        return ['comment_mention'];
+        return 'comment_mention';
     }
 }

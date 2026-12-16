@@ -105,7 +105,7 @@ readonly class SettingsUi
 
         return Ui::make([
             ...$this->notificationFields($type, $settings, $isSiteWide),
-            ...$this->systemMessages($type),
+            ...$this->systemMessage($type),
         ]);
     }
 
@@ -140,7 +140,7 @@ readonly class SettingsUi
     }
 
     /**
-     * Lists the system messages a type’s emails use, the way the System Messages utility does.
+     * Shows the system message a type’s emails use, the way the System Messages utility does.
      *
      * Messages are saved in the database for each language, so administrators can edit them even when admin changes are
      * disallowed.
@@ -148,16 +148,18 @@ readonly class SettingsUi
      * @param  class-string<NotificationTypeInterface>  $type
      * @return list<Node>
      */
-    private function systemMessages(string $type): array
+    private function systemMessage(string $type): array
     {
-        if (Edition::get()->value < Edition::Pro->value || ! $this->utilities->checkAuthorization(SystemMessagesUtility::class)) {
+        $key = $type::systemMessage();
+
+        if ($key === null || Edition::get()->value < Edition::Pro->value || ! $this->utilities->checkAuthorization(SystemMessagesUtility::class)) {
             return [];
         }
 
         return [
-            Heading::make('notification-system-messages-heading', t('System Messages'))
-                ->description(t('Previews of the system messages sent through the Email channel. Changes apply everywhere the message is used.')),
-            SystemMessages::make('notification-system-messages', $type::systemMessages())
+            Heading::make('notification-system-messages-heading', t('System Message'))
+                ->description(t('A preview of the system message sent through the Email channel. Changes apply everywhere the message is used.')),
+            SystemMessages::make('notification-system-messages', [$key])
                 ->headingLevel(3),
         ];
     }

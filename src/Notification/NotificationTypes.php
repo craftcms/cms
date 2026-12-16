@@ -8,7 +8,11 @@ use CraftCms\Cms\Component\TypeRegistry;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Release\Notifications\ReleaseFailedNotificationType;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
-use CraftCms\Cms\Workflow\UserReview\UserReviewNotificationType;
+use CraftCms\Cms\Workflow\UserReview\ApprovedNotificationType;
+use CraftCms\Cms\Workflow\UserReview\ChangesRequestedNotificationType;
+use CraftCms\Cms\Workflow\UserReview\InvalidatedNotificationType;
+use CraftCms\Cms\Workflow\UserReview\ReviewCommentedNotificationType;
+use CraftCms\Cms\Workflow\UserReview\ReviewRequestedNotificationType;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -40,7 +44,11 @@ class NotificationTypes extends TypeRegistry
 
     protected const array DEFAULT_TYPES = [
         MentionNotificationType::class,
-        UserReviewNotificationType::class,
+        ReviewRequestedNotificationType::class,
+        ReviewCommentedNotificationType::class,
+        ChangesRequestedNotificationType::class,
+        ApprovedNotificationType::class,
+        InvalidatedNotificationType::class,
         ReleaseFailedNotificationType::class,
     ];
 

@@ -270,13 +270,7 @@ it('lists the email messages a notification uses, the way the System Messages ut
     );
 
     expect($notificationMessages('craft:releaseFailed'))->toBe(['cp_notification'])
-        ->and($notificationMessages('craft:userReview'))->toBe([
-            'workflow_review_requested',
-            'workflow_review_commented',
-            'workflow_changes_requested',
-            'workflow_approved',
-            'workflow_invalidated',
-        ])
+        ->and($notificationMessages('craft:workflowChangesRequested'))->toBe(['workflow_changes_requested'])
         ->and($messageKeys(route('craft.cp.utilities.show', ['id' => 'system-messages']), 'system-messages'))
         ->toContain('cp_notification', 'comment_mention', 'forgot_password');
 });
