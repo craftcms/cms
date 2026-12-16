@@ -9,6 +9,10 @@
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
+  import {
+    headingTag,
+    useSectionHeadingLevel,
+  } from '@/common/composables/useHeadingLevel';
   import type {DashboardWidget} from './types';
   import {widgetName} from './widgetName';
 
@@ -29,6 +33,10 @@
       moves: () => [],
     }
   );
+
+  // Each widget's name is a heading under whatever introduces the list, such
+  // as its tab's name.
+  const nameTag = headingTag(useSectionHeadingLevel());
 
   // The row under the pointer wins over the one with focus, as it's the one
   // being looked at.
@@ -220,7 +228,25 @@
         @focusin="onRowFocusin(widget)"
         @focusout="onRowFocusout"
       >
+        <div class="field-name widget-manager__name">
+          <div class="fld-element-label">
+            <component
+              :is="nameTag"
+              :id="`widget-label-${widget.id}`"
+              class="widget-manager__label"
+            >
+              {{ widgetName(widget) }}
+            </component>
+          </div>
+          <div
+            v-if="widget.title && widget.title !== widget.name"
+            class="fld-attribute"
+          >
+            <div class="text-xs smalltext">{{ widget.name }}</div>
+          </div>
+        </div>
         <craft-reorder-button
+          class="widget-manager__handle"
           :ref="
             (el: Parameters<typeof setHandleRef>[0]) =>
               setHandleRef(el, widget.id)
@@ -239,17 +265,6 @@
             )
           "
         ></craft-reorder-button>
-        <div class="field-name widget-manager__name">
-          <div class="fld-element-label">
-            <h4 :id="`widget-label-${widget.id}`">{{ widgetName(widget) }}</h4>
-          </div>
-          <div
-            v-if="widget.title && widget.title !== widget.name"
-            class="fld-attribute"
-          >
-            <div class="text-xs smalltext">{{ widget.name }}</div>
-          </div>
-        </div>
         <div class="widget-manager__controls flex items-center gap-sm">
           <craft-select-color
             .colors="colors"
@@ -304,6 +319,25 @@
 </template>
 
 <style scoped>
+  /* As `.fld-element-label h4`, at whichever level the name's heading is,
+     and at the row's size, which some levels' own styles would change. */
+  .widget-manager__label {
+    margin: 0;
+    font-size: inherit;
+    font-weight: normal;
+    color: var(--c-text-default);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The handle follows the name in the DOM, so moving by headings lands
+     before it rather than skipping it, and is drawn at the start of the row
+     as before. */
+  .widget-manager__handle {
+    order: -1;
+  }
+
   /* Only the handle drags, unlike the field layout designer elements these
      are styled after. */
   .widget-manager__item.fld-element {

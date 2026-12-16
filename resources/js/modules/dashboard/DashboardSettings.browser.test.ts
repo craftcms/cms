@@ -8,12 +8,15 @@ import '@craftcms/ui/components/dialog/dialog';
 import {createApp, h, nextTick, ref} from 'vue';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
+import type CraftReorderButton from '@craftcms/ui/components/reorder-button/reorder-button';
 import {composedContains} from '@craftcms/ui/utilities/focus-out';
 import {expectOwnTarget} from '@/test/expect-own-target';
 import DashboardSettings, {
   type DashboardSettingsTab,
 } from './DashboardSettings.vue';
 import {confirmTabRemoval} from './tabDialogs';
+import DetailsPanelContent from '@/common/components/DetailsPanelContent.vue';
+import type {DetailsPanel} from '@/common/components/detailsPanels';
 import type {DashboardWidget} from './types';
 
 const state = vi.hoisted(() => ({loadSettingsUi: vi.fn()}));
@@ -76,6 +79,117 @@ it('opens with only the tab being shown expanded', async () => {
   await expect
     .element(page.elementLocator(document.getElementById('widget-label-1')!))
     .not.toBeVisible();
+});
+
+describe('heading levels', () => {
+  const tabs = [{key: 'main', name: 'General', widgets: [widget(1, 'Feed')]}];
+  const props = {
+    tabs,
+    selectedTab: 'main',
+    columns: 2,
+    busy: false,
+    colors: ['red'] as CraftCms.Cms.Shared.Enums.Color[],
+  };
+
+  function mount(render: () => ReturnType<typeof h>): void {
+    const container = document.createElement('div');
+    document.body.append(container);
+    app = createApp({setup: () => render});
+    app.mount(container);
+  }
+
+  it('nest under the page’s heading on their own', async () => {
+    mount(() => h(DashboardSettings, props));
+    await nextTick();
+
+    await expect
+      .element(page.getByRole('heading', {name: 'Dashboard Layout', level: 2}))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole('heading', {name: 'General', level: 3}))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole('heading', {name: 'Feed', level: 4}))
+      .toBeInTheDocument();
+  });
+
+  it('nest under the details panel’s heading inside one', async () => {
+    const panel = {
+      id: 'dashboard-settings',
+      label: 'Dashboard Settings',
+      headingId: 'panel-heading',
+    } as DetailsPanel;
+    mount(() =>
+      h(DetailsPanelContent, {panel}, () =>
+        h(DashboardSettings, {...props, inPanel: true})
+      )
+    );
+    await nextTick();
+
+    // The panel's own heading, so the levels below are checked against it.
+    await expect
+      .element(
+        page.getByRole('heading', {name: 'Dashboard Settings', level: 3})
+      )
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole('heading', {name: 'General', level: 4}))
+      .toBeInTheDocument();
+    await expect
+      .element(page.getByRole('heading', {name: 'Feed', level: 5}))
+      .toBeInTheDocument();
+  });
+});
+
+it('puts each name before its handle, which is still drawn first', async () => {
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        // A lone tab or widget has nowhere to move, so its handle is left out.
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [widget(1, 'Feed'), widget(2, 'Updates')],
+          },
+          {key: 'news', name: 'News', widgets: []},
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  for (const [name, handleName] of [
+    ['General', 'Reorder General'],
+    ['Feed', 'Reorder Feed'],
+  ]) {
+    const heading = page.getByRole('heading', {name, exact: true}).element();
+    // Vue sets the handle's label as a property, not an attribute.
+    const handle = [
+      ...document.querySelectorAll<CraftReorderButton>('craft-reorder-button'),
+    ].find((button) => button.label === handleName);
+    if (!handle) {
+      throw new Error(`No handle labelled “${handleName}”`);
+    }
+
+    // Someone moving by headings, then on, reaches the handle.
+    expect(
+      heading.compareDocumentPosition(handle) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      `${handleName} follows its heading`
+    ).toBeTruthy();
+    // …while it's drawn before the name, as it always was.
+    expect(
+      handle.getBoundingClientRect().right,
+      `${handleName} is drawn first`
+    ).toBeLessThanOrEqual(heading.getBoundingClientRect().left);
+  }
 });
 
 it('points out the widget whose row has focus, as it does on hover', async () => {

@@ -20,6 +20,11 @@
   import type {ActionItems} from '@/common/types';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
+  import {
+    headingTag,
+    provideHeadingLevel,
+    useSectionHeadingLevel,
+  } from '@/common/composables/useHeadingLevel';
   import {isRtl} from '@/common/craft/direction';
   import {prefersFieldFocus} from '@/common/utils/dialog-focus';
   import type {DashboardWidget, WidgetPreview} from './types';
@@ -114,6 +119,12 @@
 
   /** Whether changes can't be made, for now or at all. */
   const locked = computed(() => props.busy || props.readOnly);
+
+  // Off the panel, their own heading comes under the page's; in it, the
+  // panel's header names them, so the tabs come straight under that.
+  const sectionLevel = useSectionHeadingLevel();
+  const tabLevel = props.inPanel ? sectionLevel + 1 : sectionLevel + 2;
+  provideHeadingLevel(tabLevel);
 
   const heading = useTemplateRef<HTMLElement>('heading');
   const root = useTemplateRef<HTMLElement>('root');
@@ -505,7 +516,8 @@
           @click="back"
           >{{ t('Back') }}</craft-button
         >
-        <h2
+        <component
+          :is="headingTag(sectionLevel)"
           v-if="!inPanel"
           id="dashboard-settings-heading"
           ref="heading"
@@ -513,7 +525,7 @@
           tabindex="-1"
         >
           {{ editing ? widgetName(editing.widget) : t('Dashboard Layout') }}
-        </h2>
+        </component>
       </div>
     </div>
     <div v-if="editing" class="dashboard-settings__widget">
@@ -551,7 +563,23 @@
         >
           <div class="tabs">
             <div class="tab">
+              <component
+                :is="headingTag(tabLevel, 0)"
+                class="fld-tab__name dashboard-settings__tab-name"
+              >
+                <craft-button
+                  type="button"
+                  variant="plain"
+                  icon-position="suffix"
+                  :icon="expanded.has(tab.key) ? 'chevron-down' : collapsedIcon"
+                  :aria-expanded="expanded.has(tab.key)"
+                  :aria-controls="`dashboard-settings-tab-${tab.key}`"
+                  @click="toggle(tab.key)"
+                  >{{ tab.name }}</craft-button
+                >
+              </component>
               <craft-reorder-button
+                class="dashboard-settings__handle"
                 :ref="
                   (el: Parameters<typeof setHandleRef>[0]) =>
                     setHandleRef(el, tab.key)
@@ -568,18 +596,6 @@
                   )
                 "
               ></craft-reorder-button>
-              <h3 class="fld-tab__name dashboard-settings__tab-name">
-                <craft-button
-                  type="button"
-                  variant="plain"
-                  icon-position="suffix"
-                  :icon="expanded.has(tab.key) ? 'chevron-down' : collapsedIcon"
-                  :aria-expanded="expanded.has(tab.key)"
-                  :aria-controls="`dashboard-settings-tab-${tab.key}`"
-                  @click="toggle(tab.key)"
-                  >{{ tab.name }}</craft-button
-                >
-              </h3>
               <ActionMenu
                 v-if="!readOnly"
                 icon="gear"
@@ -755,6 +771,12 @@
 
   .dashboard-settings__tab .tab {
     padding-inline: var(--c-spacing-md);
+  }
+
+  /* As in a widget's row, the handle follows the tab's name in the DOM and is
+     drawn at the tab's start. */
+  .dashboard-settings__handle {
+    order: -1;
   }
 
   .dashboard-settings__tab-name {
