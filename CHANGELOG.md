@@ -19,6 +19,9 @@
 - `Request::isPreview()` is now `true` for any request with a preview token, including action requests made from preview pages. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - URLs generated during preview requests no longer include `x-craft-preview` params, and action URLs no longer include tokens or `x-craft-live-preview` params. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Added `CraftCms\Cms\Element\ElementLocks`. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
+- Added `CraftCms\Cms\Http\PreviewRequestPreparer::preparePreviewElement()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added `CraftCms\Cms\Http\ResponseHeaders::modify()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Added `CraftCms\Cms\View\TemplateManager::isRenderingPageRootTemplate()`. ([#21189](https://github.com/craftcms/cms/pull/21189))
 - Deprecated the `Request::previewParam()` macro and `craft\web\Request::getPreviewParam()`. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Plugins’ pending migrations are now detected from their migration files, so plugins no longer need to raise their schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - The `project_config_status` MCP tool now returns `configCompatible` and `compatibilityIssues` instead of `schemaVersionsCompatible` and `schemaIssues`. ([#21739](https://github.com/craftcms/cms/pull/21739))
@@ -35,6 +38,8 @@
 - Fixed a bug where drafts could be applied, and elements reverted to revisions, while another request was saving the element. ([#21424](https://github.com/craftcms/cms/discussions/21424), [#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where drafts and revisions of archived elements didn’t load their canonical elements. ([#21720](https://github.com/craftcms/cms/pull/21720))
 - Fixed a bug where rolling back a nested database transaction could release a structure’s lock before the outer transaction ended. ([#21720](https://github.com/craftcms/cms/pull/21720))
+- Fixed a bug where `@craftHead`, `@craftBeginBody`, and `@craftEndBody` didn’t output anything in views returned by element controller routes. ([#21189](https://github.com/craftcms/cms/pull/21189))
+- Fixed a bug where Blade templates for Settings → Routes weren’t rendered as page templates. ([#21189](https://github.com/craftcms/cms/pull/21189))
 - Fixed a bug where applying a draft could delete Matrix entries and addresses added to the live element in the same second the draft was created or last updated with live changes. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where saving a draft with the original Matrix entry IDs could delete entries edited in the draft. ([#21731](https://github.com/craftcms/cms/pull/21731))
 - Fixed a bug where user permissions couldn’t be saved in Craft Team. ([#21709](https://github.com/craftcms/cms/pull/21709))
@@ -116,9 +121,10 @@
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21764](https://github.com/craftcms/cms/pull/21764))
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
+- Fixed a bug where the `migrate` action returned a 419 error when called as a post-deploy webhook. ([#21774](https://github.com/craftcms/cms/pull/21774))
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) account takeover vulnerability. (GHSA-7xf7-765c-jj82)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-p9qw-xp48-w85f)
-- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-7h84-hgqm-9qjr)
+- Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5)
+- Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr)
 
 ## 6.0.0-beta.4 - 2026-12-10
 
