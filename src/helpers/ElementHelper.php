@@ -16,6 +16,7 @@ use craft\base\FieldInterface;
 use craft\base\NestedElementInterface;
 use craft\db\Query;
 use craft\db\Table;
+use craft\elements\Entry;
 use craft\elements\User as UserElement;
 use craft\errors\FieldNotFoundException;
 use craft\errors\GqlException;
@@ -1325,10 +1326,13 @@ class ElementHelper
                 ])
                 ->andWhere(['or',
                     ["$ownerEntries.id" => null],
-                    ['and',
-                        ['<=', "$ownerEntries.postDate", $now],
-                        ['or', ["$ownerEntries.expiryDate" => null], ['>', "$ownerEntries.expiryDate", $now]],
-                    ],
+                    // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
+                    Craft::$app->getConfig()->getGeneral()->staticStatuses
+                        ? ["$ownerEntries.status" => Entry::STATUS_LIVE]
+                        : ['and',
+                            ['<=', "$ownerEntries.postDate", $now],
+                            ['or', ["$ownerEntries.expiryDate" => null], ['>', "$ownerEntries.expiryDate", $now]],
+                        ],
                 ]);
         }
 

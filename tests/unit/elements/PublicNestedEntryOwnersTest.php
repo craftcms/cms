@@ -3,9 +3,11 @@
 namespace crafttests\unit\elements;
 
 use Craft;
+use craft\db\Table;
 use craft\elements\Entry;
 use craft\errors\InvalidElementException;
 use craft\gql\resolvers\elements\Entry as EntryResolver;
+use craft\helpers\Db;
 use craft\mcp\ElementQueryCriteria;
 use craft\mcp\public\Access;
 use craft\mcp\public\ElementCriteria;
@@ -77,6 +79,28 @@ class PublicNestedEntryOwnersTest extends TestCase
         self::assertSame([], $this->gqlIds([], ['ownerId' => [$disabledOwner->id]]));
         self::assertSame([$published], $this->gqlIds([], ['ownerId' => [$owner->id]]));
         self::assertNotContains($draftOnly, $this->gqlIds([], ['field' => ['nemMatrix']]));
+    }
+
+    public function testStaticStatusesUseOwnersStoredStatus(): void
+    {
+        $live = $this->nestedIds($this->makeOwner('Live'))[0];
+        // Past its post date, but update-statuses hasn't run yet
+        $scheduledOwner = $this->makeOwner('Scheduled');
+        $scheduled = $this->nestedIds($scheduledOwner)[0];
+        Db::update(Table::ENTRIES, ['status' => Entry::STATUS_PENDING], ['id' => $scheduledOwner->id]);
+
+        $generalConfig = Craft::$app->getConfig()->getGeneral();
+        $staticStatuses = $generalConfig->staticStatuses;
+        $generalConfig->staticStatuses = true;
+
+        try {
+            foreach (['mcp' => $this->mcpIds([]), 'gql' => $this->gqlIds([])] as $api => $ids) {
+                self::assertContains($live, $ids, $api);
+                self::assertNotContains($scheduled, $ids, $api);
+            }
+        } finally {
+            $generalConfig->staticStatuses = $staticStatuses;
+        }
     }
 
     public function testAllowedStatesStillExposeNestedEntries(): void
