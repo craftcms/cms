@@ -8,6 +8,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Models\EntryType as EntryTypeModel;
+use CraftCms\Cms\Field\Addresses;
 use CraftCms\Cms\Field\Assets;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
@@ -25,6 +26,7 @@ use CraftCms\Cms\Gql\Gql;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Str;
@@ -394,6 +396,27 @@ it('doesn’t let a custom field named like a special node bypass the schema', f
     ],
 ]);
 
+it('doesn’t eager-load or count user photos for schemas that can’t query the photo volume', function () {
+    $people = new class(['id' => 104, 'handle' => 'people', 'context' => 'global']) extends Users
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    $plans = eagerLoadPlansForMatrixQuery(
+        '{ entry { people { _count(field: "photo") photo(filename: "x*") { id } } } }',
+        [],
+        fields: [$people],
+        scope: ['usergroups.everyone:read'],
+    );
+
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'people', 'alias' => 'people', 'criteria' => [], 'nested' => []],
+    ]);
+});
+
 it('limits counts of handles resolved through field layouts to what the schema allows', function (string $query, array $expectedPlans) {
     $relatedField = draftsNamedEntriesField(102, 'related');
     $scopedField = draftsNamedEntriesField(105, 'scopedItems');
@@ -413,6 +436,8 @@ it('limits counts of handles resolved through field layouts to what the schema a
         'scoped' => ['scopedItems' => $scopedField, 'relatedItems' => $scopedField],
         // `related` is another field's global handle
         'shadow' => ['related' => $shadowField],
+        // No field has `photo` as its global handle
+        'photo' => ['photo' => draftsNamedEntriesField(107, 'relatedPhotos')],
     ], fields: [$relatedField]);
 
     expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
@@ -428,6 +453,10 @@ it('limits counts of handles resolved through field layouts to what the schema a
     'global handle that a field layout gives another field' => [
         '{ entry { _count(field: "related") } }',
         [['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [6]], 'nested' => [], 'count' => true]],
+    ],
+    'layout handle named like a built-in relation of another element type' => [
+        '{ entry { _count(field: "photo") photo(id: 1) { id } } }',
+        [['handle' => 'photo', 'alias' => 'photo', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true]],
     ],
     'layout handle that different fields have' => [
         '{ entry { _count(field: "relatedItems") } }',
@@ -452,13 +481,22 @@ it('eager-loads custom fields named like built-in relations of other element typ
         }
     };
 
-    // The schema can't query users
+    $contactAddresses = new class(['id' => 105, 'handle' => 'contactAddresses', 'context' => 'global']) extends Addresses
+    {
+        public function getEagerLoadingGqlConditions(): array
+        {
+            return [];
+        }
+    };
+
+    // The schema can't query users, but it can query the user photo volume
     $plans = eagerLoadPlansForMatrixQuery($query, [], fields: [
         draftsNamedEntriesField(101, 'author'),
         draftsNamedEntriesField(102, 'uploader'),
         $images,
         $people,
-    ], scope: []);
+        $contactAddresses,
+    ], scope: ['volumes.'.ProjectConfig::get('users.photoVolumeUid').':read']);
 
     expect(summarizeEagerLoadPlans($plans))->toBe($expectedPlans);
 })->with([
@@ -484,6 +522,12 @@ it('eager-loads custom fields named like built-in relations of other element typ
     'author on entries' => [
         '{ entry { _count(field: "author") author(id: 1) { id } } }',
         [],
+    ],
+    'author on addresses' => [
+        '{ entry { contactAddresses { _count(field: "author") author(id: 1) { id } } } }',
+        [['handle' => 'contactAddresses', 'alias' => 'contactAddresses', 'criteria' => [], 'nested' => [
+            ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+        ]]],
     ],
     'uploader on the photos of related users' => [
         '{ entry { people { photo { _count(field: "uploader") uploader(id: 1) { id } } } } }',

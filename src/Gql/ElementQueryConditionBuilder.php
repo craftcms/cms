@@ -13,6 +13,7 @@ use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\Entry\Data\EntryType;
 use CraftCms\Cms\Entry\Elements\Entry;
+use CraftCms\Cms\Field\Addresses as AddressesField;
 use CraftCms\Cms\Field\Assets as AssetField;
 use CraftCms\Cms\Field\BaseRelationField;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
@@ -32,6 +33,7 @@ use CraftCms\Cms\Site\Data\Site;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\Support\Facades\ProjectConfig;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\User\Elements\User;
 use GraphQL\Language\AST\ArgumentNode;
@@ -201,6 +203,7 @@ class ElementQueryConditionBuilder extends Component
             'revisionCreator' => GqlHelper::canQueryRevisions() && GqlHelper::canQueryAllUsers(),
             'drafts' => GqlHelper::canQueryDrafts(),
             'currentRevision', 'revisions' => GqlHelper::canQueryRevisions(),
+            'photo' => GqlHelper::isSchemaAwareOf('volumes.'.ProjectConfig::get('users.photoVolumeUid')),
             default => true,
         };
     }
@@ -262,6 +265,10 @@ class ElementQueryConditionBuilder extends Component
 
         if ($parentField instanceof Matrix) {
             return Entry::class;
+        }
+
+        if ($parentField instanceof AddressesField) {
+            return Address::class;
         }
 
         if ($parentField !== null) {
@@ -577,6 +584,16 @@ class ElementQueryConditionBuilder extends Component
                     } elseif ($layoutField !== null) {
                         $craftContentField = null;
                     }
+                }
+
+                // Outside the fragment's layout, the eager-loader resolves a handle named like another element type's built-in
+                // relation, such as `photo` on entries, through the field layouts
+                if ($layoutField === null && isset($this->_getKnownSpecialEagerLoadNodes()[(string) $nodeName]) && ! $this->_isBuiltInRelation((string) $nodeName, $elementType)) {
+                    $resolvedField = $this->_resolveFieldByLayoutHandle((string) $nodeName);
+                    if ($resolvedField === false) {
+                        continue;
+                    }
+                    $craftContentField = $resolvedField ?? $craftContentField;
                 }
 
                 // Unless it's prefixed for a field in the fragment's layout, a plan named like a special node such as
