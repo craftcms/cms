@@ -459,6 +459,14 @@ it('eager-loads custom fields named like built-in relations of other element typ
             ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
         ]]],
     ],
+    'author on the children of related assets' => [
+        '{ entry { images { children { _count(field: "author") author(id: 1) { id } } } } }',
+        [['handle' => 'images', 'alias' => 'images', 'criteria' => [], 'nested' => [
+            ['handle' => 'children', 'alias' => 'children', 'criteria' => [], 'nested' => [
+                ['handle' => 'author', 'alias' => 'author', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true],
+            ]],
+        ]]],
+    ],
     'uploader on entries' => [
         '{ entry { _count(field: "uploader") uploader(id: 1) { id } } }',
         [['handle' => 'uploader', 'alias' => 'uploader', 'criteria' => ['id' => 1, 'sectionId' => [5]], 'nested' => [], 'count' => true]],
