@@ -9,6 +9,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\Tag;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\Tag as TagResolver;
 
 /**
  * Class RelatedTags
@@ -28,5 +29,13 @@ class RelatedTags extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Tag::class, $argumentValue);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return TagResolver::class;
     }
 }

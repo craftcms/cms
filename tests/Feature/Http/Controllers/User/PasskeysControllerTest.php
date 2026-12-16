@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Auth\Impersonation;
 use CraftCms\Cms\Auth\Models\WebAuthn;
+use CraftCms\Cms\Http\Controllers\Auth\PasskeyController;
 use CraftCms\Cms\Http\Controllers\Users\PasskeysController;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
+use ParagonIE\ConstantTime\Base64UrlSafe;
+use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\t;
 use function Pest\Laravel\actingAs;
@@ -20,6 +24,102 @@ beforeEach(function () {
     actingAs(User::findOne());
     Session::passwordConfirmed();
 });
+
+function cborByteString(string $bytes): string
+{
+    $length = strlen($bytes);
+
+    return match (true) {
+        $length < 24 => chr(0x40 + $length),
+        $length < 256 => "\x58".chr($length),
+        default => "\x59".pack('n', $length),
+    }.$bytes;
+}
+
+/**
+ * Returns the CBOR-encoded COSE EC2 public key for a P-256 key pair.
+ */
+function cosePublicKey(OpenSSLAsymmetricKey $key): string
+{
+    $details = openssl_pkey_get_details($key);
+    $x = str_pad($details['ec']['x'], 32, "\0", STR_PAD_LEFT);
+    $y = str_pad($details['ec']['y'], 32, "\0", STR_PAD_LEFT);
+
+    return "\xA5\x01\x02\x03\x26\x20\x01\x21\x58\x20".$x."\x22\x58\x20".$y;
+}
+
+/**
+ * Runs a registration ceremony as `$user`, as an authenticator holding `$key` under `$credentialId` would perform it.
+ *
+ * @return TestResponse<Response>
+ */
+function registerPasskey(User $user, string $credentialId, OpenSSLAsymmetricKey $key): TestResponse
+{
+    Session::flush();
+    actingAs($user);
+    Session::passwordConfirmed();
+
+    $options = Json::decode(postJson(action([PasskeysController::class, 'creationOptions']))->assertOk()->json('options'));
+    $host = request()->host();
+    $clientData = Json::encode([
+        'type' => 'webauthn.create',
+        'challenge' => $options['challenge'],
+        'origin' => "https://$host",
+        'crossOrigin' => false,
+    ]);
+    // The RP ID hash, the user present, user verified and attested credential data flags, the signature counter,
+    // the AAGUID, then the credential ID and public key
+    $authenticatorData = hash('sha256', $host, true)."\x45".pack('N', 0).str_repeat("\0", 16)
+        .pack('n', strlen($credentialId)).$credentialId.cosePublicKey($key);
+    $attestationObject = "\xA3\x63fmt\x64none\x67attStmt\xA0\x68authData".cborByteString($authenticatorData);
+
+    return postJson(action([PasskeysController::class, 'verifyCreation']), [
+        'credentials' => Json::encode([
+            'id' => Base64UrlSafe::encodeUnpadded($credentialId),
+            'rawId' => Base64UrlSafe::encodeUnpadded($credentialId),
+            'type' => 'public-key',
+            'response' => [
+                'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
+                'attestationObject' => Base64UrlSafe::encodeUnpadded($attestationObject),
+            ],
+        ]),
+        'credentialName' => 'Test Passkey',
+    ]);
+}
+
+/**
+ * Signs in with an authenticator holding `$key` under `$credentialId`, registered for `$authenticatorUser`.
+ *
+ * @return TestResponse<Response>
+ */
+function signInWithPasskey(string $credentialId, OpenSSLAsymmetricKey $key, User $authenticatorUser): TestResponse
+{
+    $requestOptions = postJson(action([PasskeyController::class, 'requestOptions']))->assertOk()->json('options');
+    $host = request()->host();
+    $clientData = Json::encode([
+        'type' => 'webauthn.get',
+        'challenge' => Json::decode($requestOptions)['challenge'],
+        'origin' => "https://$host",
+        'crossOrigin' => false,
+    ]);
+    $authenticatorData = hash('sha256', $host, true)."\x05".pack('N', 1);
+    openssl_sign($authenticatorData.hash('sha256', $clientData, true), $signature, $key, OPENSSL_ALGO_SHA256);
+
+    return postJson(action([PasskeyController::class, 'login']), [
+        'requestOptions' => $requestOptions,
+        'authResponse' => Json::encode([
+            'id' => Base64UrlSafe::encodeUnpadded($credentialId),
+            'rawId' => Base64UrlSafe::encodeUnpadded($credentialId),
+            'type' => 'public-key',
+            'response' => [
+                'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
+                'authenticatorData' => Base64UrlSafe::encodeUnpadded($authenticatorData),
+                'signature' => Base64UrlSafe::encodeUnpadded($signature),
+                'userHandle' => Base64UrlSafe::encodeUnpadded(Base64UrlSafe::encodeUnpadded($authenticatorUser->uid)),
+            ],
+        ]),
+    ]);
+}
 
 it('requires login for index', function () {
     auth()->logout();
@@ -89,6 +189,29 @@ describe('verifyCreation', function () {
             'credentialName' => 'Test Passkey',
         ])->assertBadRequest()
             ->assertJson(['message' => 'Passkey creation failed.']);
+    });
+
+    it('rejects a credential ID that is already registered to another user', function () {
+        $victim = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        $attacker = UserModel::factory()->active()->withPermissions(['accessCp'])->createElement();
+        $victimKey = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+        $attackerKey = openssl_pkey_new(['curve_name' => 'prime256v1', 'private_key_type' => OPENSSL_KEYTYPE_EC]);
+        $credentialId = random_bytes(16);
+
+        registerPasskey($victim, $credentialId, $victimKey)->assertOk();
+        registerPasskey($attacker, $credentialId, $attackerKey)
+            ->assertBadRequest()
+            ->assertJson(['message' => 'Passkey creation failed.']);
+
+        expect(WebAuthn::where('credentialId', Base64UrlSafe::encodeUnpadded($credentialId))->pluck('userId')->all())
+            ->toBe([$victim->id]);
+
+        auth()->logout();
+        signInWithPasskey($credentialId, $attackerKey, $attacker)->assertBadRequest();
+        expect(auth()->check())->toBeFalse();
+
+        signInWithPasskey($credentialId, $victimKey, $victim)->assertOk();
+        expect(auth()->id())->toBe($victim->id);
     });
 });
 
