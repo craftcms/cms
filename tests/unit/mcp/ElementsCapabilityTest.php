@@ -149,6 +149,8 @@ class ElementsCapabilityTest extends TestCase
         self::assertSame('Bob', $this->call('elements_create', [
             'type' => 'users',
             'attributes' => ['username' => 'mcp-photo-none', 'email' => 'mcp-photo-none@example.com', 'firstName' => 'Bob'],
+            // The test user field layout has a required field
+            'fields' => ['shortBio' => 'Bio'],
         ], write: true)['element']['firstName']);
         $this->assertInstanceOf(\yii\web\IdentityInterface::class, $admin);
 
@@ -156,6 +158,8 @@ class ElementsCapabilityTest extends TestCase
         self::assertNull($this->call('elements_create', [
             'type' => 'users',
             'attributes' => ['username' => 'mcp-photo-admin', 'email' => 'mcp-photo-admin@example.com', 'photoId' => null],
+            // The test user field layout has a required field
+            'fields' => ['shortBio' => 'Bio'],
         ], scopes: [Mcp::SCOPE_READ, Mcp::SCOPE_WRITE, Mcp::SCOPE_ADMIN])['element']['photoId']);
     }
 
