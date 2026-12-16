@@ -77,9 +77,9 @@ class ResponseHeaders
      * ```
      *
      * With `default`, the directives only apply when `Response::isSuccessful()` is `true` and nothing else sets a
-     * cache policy for the response: no `Cache-Control` or `Expires` header set with {@see set()} or with `cacheControl()` without `default`, and
-     * none on the response once everything is applied, such as headers a controller or a {@see modify()} callback
-     * set. ETags, `Last-Modified` and `Vary` don’t count as a policy.
+     * cache policy for the response: no `Cache-Control` or `Expires` header set with {@see set()} or with
+     * `cacheControl()` without `default`, and none on the response once everything is applied, such as headers a
+     * controller or a {@see modify()} callback set. ETags, `Last-Modified` and `Vary` don’t count as a policy.
      * A layout template can use them to cache pages that don’t choose their own policy, without caching redirects
      * or error pages.
      *
