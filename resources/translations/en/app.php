@@ -1388,6 +1388,7 @@ return [
     'Compressed' => 'Compressed',
     'Condition {num, number}' => 'Condition {num, number}',
     'Configure the category group’s site-specific settings.' => 'Configure the category group’s site-specific settings.',
+    'Confirm action' => 'Confirm action',
     'Confirm your identity.' => 'Confirm your identity.',
     'Connecting to CraftCMS.com…' => 'Connecting to CraftCMS.com…',
     'Connections' => 'Connections',

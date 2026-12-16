@@ -1,6 +1,9 @@
 import type {VariantKey} from '@src/constants/variants';
 import {actionClient} from '@src/utilities/api/actionClient';
-import {confirmInDialog} from '@src/utilities/confirm-dialog';
+import {
+  confirmationTitleFrom,
+  confirmInDialog,
+} from '@src/utilities/confirm-dialog';
 import {t} from '@src/utilities/translate';
 import {
   focusReturnFor,
@@ -16,7 +19,10 @@ export type ActionConfirm =
   | string
   | {
       message: string;
-      /** The dialog's title, such as the menu item's label. */
+      /**
+       * The dialog's title, naming the action, such as “Delete entry”.
+       * Defaults to the name of the control that ran the action.
+       */
       label?: string;
       /** The confirm button's label. Defaults to `label`. */
       confirmLabel?: string;
@@ -322,7 +328,7 @@ export function confirmAction(
     typeof confirm === 'string' ? {message: confirm} : confirm;
 
   return confirmInDialog({
-    label: label || t('Are you sure?'),
+    label: label || confirmationTitleFrom(trigger) || t('Confirm action'),
     message,
     confirmLabel: confirmLabel || label || t('Continue'),
     // Variants are space-separated tokens, and `danger-plain` is a danger

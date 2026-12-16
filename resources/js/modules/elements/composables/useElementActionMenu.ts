@@ -6,7 +6,10 @@ import {
   type BaseAction,
 } from '@craftcms/ui';
 import {runAction} from '@craftcms/ui/actions.mjs';
-import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
+import {
+  confirmationTitleFrom,
+  confirmInDialog,
+} from '@craftcms/ui/utilities/confirm-dialog';
 import {computed, type ComputedRef} from 'vue';
 import {openSlideout, type SlideoutController} from '@/common/slideouts';
 import type {ActionItem} from '@/common/types';
@@ -162,7 +165,7 @@ export function createElementActionDispatcher({
         return;
 
       case 'submit':
-        return submit(behavior, destructive, label);
+        return submit(behavior, destructive, label, trigger);
 
       case 'copy':
         copyElements(behavior.elements);
@@ -291,12 +294,13 @@ export function createElementActionDispatcher({
   async function submit(
     behavior: Extract<ElementActionBehavior, {type: 'submit'}>,
     destructive: boolean,
-    label?: string
+    label?: string,
+    trigger?: Element | null
   ): Promise<void> {
     if (
       behavior.confirm &&
       !(await confirmInDialog({
-        label: label || t('Are you sure?'),
+        label: label || confirmationTitleFrom(trigger) || t('Confirm action'),
         message: behavior.confirm,
         confirmLabel: label || t('Continue'),
         variant: destructive ? 'danger' : 'primary',

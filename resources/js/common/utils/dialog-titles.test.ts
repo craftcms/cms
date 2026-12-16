@@ -9,7 +9,8 @@ import {expect, it} from 'vite-plus/test';
  * titles” in `.github/instructions/a11y.instructions.md`.
  *
  * Checks every `confirmInDialog()` and `promptInDialog()` call whose `label`
- * is a literal `t()` string. Labels built elsewhere aren't checked.
+ * is a literal `t()` string, or falls back to one. Labels built elsewhere
+ * aren't checked.
  */
 
 const ROOT = join(import.meta.dirname, '../../../..');
@@ -19,7 +20,9 @@ const SOURCES = [
   'packages/*/src/**/*.{ts,js}',
 ];
 const CALL = /\b(?:confirmInDialog|promptInDialog)\(\{([\s\S]*?)\}\)/g;
-const LABEL = /\blabel:\s*t\(\s*'((?:[^'\\]|\\.)*)'/;
+// A literal title, or the literal a computed one falls back to: `label: t('…')`
+// or `label: label || t('…')`.
+const LABEL = /\blabel:\s*(?:[^,\n]*\|\|\s*)?t\(\s*'((?:[^'\\]|\\.)*)'/;
 
 function literalTitles(): Array<{file: string; title: string}> {
   const titles: Array<{file: string; title: string}> = [];

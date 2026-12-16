@@ -22,6 +22,17 @@ export interface ConfirmDialogConfig {
 }
 
 /**
+ * The name of the control that asked for a confirmation, such as a menu
+ * item's “Delete entry”, to title it with when no title was given. Empty when
+ * the control has no name.
+ */
+export function confirmationTitleFrom(trigger?: Element | null): string {
+  return (trigger?.getAttribute('aria-label') || trigger?.textContent || '')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/**
  * Keeps keys pressed in a dialog from reaching the page's own shortcuts, as
  * the browser's dialogs do, so Mod+S can't save the form behind a question
  * about it. The dialog's own listeners still hear them, and Mod+S's browser
