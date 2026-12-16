@@ -2246,7 +2246,7 @@ class Entry extends Element implements NestedElementInterface, ExpirableElementI
     public function canCreateDrafts(User $user): bool
     {
         // Everyone with view permissions can create drafts
-        return true;
+        return Craft::$app->getElements()->canView($this, $user);
     }
 
     /**
