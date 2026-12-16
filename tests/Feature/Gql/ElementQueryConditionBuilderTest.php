@@ -129,10 +129,18 @@ GRAPHQL);
 /**
  * @param  array<string, array<string, FieldInterface>>  $layoutFieldsByEntryType
  * @param  array<string, list<string>>  $generatedFieldsByEntryType
+ * @param  list<string>  $scope  The active schema’s scope
  * @return list<EagerLoadPlan>
  */
-function eagerLoadPlansForMatrixQuery(string $query, array $layoutFieldsByEntryType, array $generatedFieldsByEntryType = [], array $fields = []): array
-{
+function eagerLoadPlansForMatrixQuery(
+    string $query,
+    array $layoutFieldsByEntryType,
+    array $generatedFieldsByEntryType = [],
+    array $fields = [],
+    array $scope = ['elements.drafts:read', 'elements.revisions:read', 'usergroups.everyone:read'],
+): array {
+    app(Gql::class)->setActiveSchema(new GqlSchema(['scope' => $scope]));
+
     $blocks = new class(['handle' => 'blocks', 'context' => 'global']) extends Matrix
     {
         public Closure $fragmentEntityResolver;
@@ -337,6 +345,37 @@ it('resolves fields in entry type fragments by their layout handles, apart from 
         ]]],
     ],
 ]);
+
+it('doesn’t eager-load or count special nodes the schema doesn’t define', function () {
+    // The schema can't query users, drafts, or revisions
+    $plans = eagerLoadPlansForMatrixQuery(
+        '{ entry {
+            _count(field: "author") authorsCount: _count(field: "authors") author(email: "x*", admin: true) { id }
+            draftsCount: _count(field: "drafts") drafts(title: "x*") { id draftCreator(email: "x*") { id } }
+            revisions(title: "x*") { id revisionCreator(email: "x*") { id } } currentRevision(title: "x*") { id }
+            childrenCount: _count(field: "children") children(title: "x*") { id }
+        } }',
+        [],
+        scope: [],
+    );
+
+    // Special nodes that every schema defines are still eager-loaded and counted
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'children', 'alias' => 'children', 'criteria' => ['title' => 'x*'], 'nested' => [], 'count' => true],
+    ]);
+});
+
+it('limits counts of unselected fields to what the schema allows', function () {
+    $plans = eagerLoadPlansForMatrixQuery(
+        '{ entry { _count(field: "related") } }',
+        [],
+        fields: [draftsNamedEntriesField(102, 'related')],
+    );
+
+    expect(summarizeEagerLoadPlans($plans))->toBe([
+        ['handle' => 'related', 'alias' => 'related', 'criteria' => ['sectionId' => [5]], 'nested' => [], 'count' => true],
+    ]);
+});
 
 /**
  * Returns the criteria of the eager-loading plan for a relation field queried with the given arguments.
