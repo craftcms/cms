@@ -28,10 +28,13 @@ use CraftCms\Cms\Notification\Enums\RecipientChannel;
  *         return t('Users who can manage orders', category: 'commerce');
  *     }
  *
- *     public static function defaultRecipients(): Collection
+ *     public static function defaultRecipientCondition(): UserCondition
  *     {
- *         return User::find()->status(User::STATUS_ACTIVE)->collect()
- *             ->filter(fn (User $user) => $user->can('commerce-manageOrders'));
+ *         return new UserCondition(User::class, [
+ *             'conditionRules' => [
+ *                 ['class' => PermissionConditionRule::class, 'value' => 'commerce-manageOrders'],
+ *             ],
+ *         ]);
  *     }
  * }
  * ```

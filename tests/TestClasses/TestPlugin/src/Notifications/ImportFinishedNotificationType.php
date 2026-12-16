@@ -6,8 +6,9 @@ namespace CraftCms\Cms\Tests\TestClasses\TestPlugin\src\Notifications;
 
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\NotificationType;
+use CraftCms\Cms\User\Conditions\PermissionConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
-use Illuminate\Support\Collection;
 
 /**
  * A notification type that a plugin registers, which the workbench shows on the Notifications page.
@@ -31,11 +32,13 @@ class ImportFinishedNotificationType extends NotificationType implements SiteWid
 
     public static function recipientsLabel(): string
     {
-        return 'Admins';
+        return 'Users who can view the system report';
     }
 
-    public static function defaultRecipients(): Collection
+    public static function defaultRecipientCondition(): UserCondition
     {
-        return User::find()->admin()->status(User::STATUS_ACTIVE)->collect();
+        return new UserCondition(User::class, [
+            'conditionRules' => [['class' => PermissionConditionRule::class, 'value' => 'utility:system-report']],
+        ]);
     }
 }

@@ -5,18 +5,20 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Notification;
 
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Condition\Conditions;
 use CraftCms\Cms\Notification\Contracts\ChannelTypeInterface;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
-use CraftCms\Cms\User\UserGroups;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
+use RuntimeException;
 
 use function CraftCms\Cms\t;
 
@@ -28,10 +30,6 @@ use function CraftCms\Cms\t;
 #[Singleton]
 readonly class Notifications
 {
-    public function __construct(
-        private UserGroups $userGroups,
-    ) {}
-
     /**
      * Sends a notification through the channels administrators chose for its type.
      *
@@ -144,40 +142,42 @@ readonly class Notifications
     }
 
     /**
-     * Returns the active users a site-wide type goes to: those in the user groups an administrator chose, or the type’s
-     * default recipients when an administrator hasn’t chosen any, or every group they chose was deleted.
+     * Returns the active users a site-wide type goes to: those who match the recipient condition an administrator
+     * chose, or the type’s default recipient condition when they haven’t chosen any rules.
+     *
+     * A condition that can’t be loaded, such as one with a rule from an uninstalled plugin, matches no one, so a
+     * notification meant for a few users doesn’t go to all of them.
      *
      * @param  class-string<SiteWideNotificationTypeInterface>  $type
      * @return Collection<int, User>
      */
     public function recipients(string $type): Collection
     {
-        $selected = $this->settings()->recipients($type);
-        $includeAdmins = in_array(Settings::ADMINS, $selected ?? [], true);
-        $groupIds = collect($selected ?? [])
-            ->reject(fn (string $uid): bool => $uid === Settings::ADMINS)
-            ->map(fn (string $uid): ?int => $this->userGroups->getGroupByUid($uid)?->id)
-            ->filter()
-            ->values()
-            ->all();
+        $config = $this->settings()->recipientCondition($type);
 
-        if (! $includeAdmins && $groupIds === []) {
-            return $type::defaultRecipients()->values();
+        try {
+            $condition = $config !== null ? app(Conditions::class)->createCondition($config) : $type::defaultRecipientCondition();
+        } catch (InvalidArgumentException) {
+            return new Collection;
         }
 
-        $users = new Collection;
-
-        if ($includeAdmins) {
-            $users = $users->merge(User::find()->admin()->status(User::STATUS_ACTIVE)->collect());
+        if (! $condition instanceof UserCondition) {
+            return new Collection;
         }
 
-        if ($groupIds !== []) {
-            $users = $users->merge(User::find()->groupId($groupIds)->status(User::STATUS_ACTIVE)->collect());
-        }
+        $query = User::find()->status(User::STATUS_ACTIVE);
+        $condition->modifyQuery($query);
 
-        return $users
-            ->whereInstanceOf(User::class)
-            ->unique(fn (User $user): ?int => $user->id)
+        // The query skips rules that are misconfigured, so check each user against every rule. A misconfigured rule
+        // matches no one.
+        return $query->collect()
+            ->filter(function (mixed $user) use ($condition): bool {
+                try {
+                    return $user instanceof User && $condition->matchElement($user);
+                } catch (RuntimeException) {
+                    return false;
+                }
+            })
             ->values();
     }
 

@@ -6,6 +6,7 @@ namespace CraftCms\Cms\Mcp\Capabilities;
 
 use CraftCms\Cms\Mcp\Attributes\RequiresAdmin;
 use CraftCms\Cms\Mcp\Attributes\RequiresAdminChanges;
+use CraftCms\Cms\Mcp\Schema\ConditionSchema;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
@@ -13,7 +14,6 @@ use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
-use CraftCms\Cms\User\UserGroups;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
 
@@ -29,7 +29,7 @@ readonly class Notifications
     public function __construct(
         private Settings $settings,
         private NotificationTypes $types,
-        private UserGroups $userGroups,
+        private ConditionSchema $conditions,
         private Plugins $plugins,
         private ProjectConfig $projectConfig,
     ) {}
@@ -52,7 +52,7 @@ readonly class Notifications
 
     /**
      * @param  list<string>|null  $channels  Replaces the channels it goes to: `cp`, `email`, and, for site-wide notifications, notification channel handles. An empty list stops it going anywhere.
-     * @param  list<string>|null  $recipients  Replaces who a site-wide notification goes to: user group handles or UIDs, and `admins` for every admin user, who don’t belong to a group. An empty list restores its default recipients.
+     * @param  array<string, mixed>|null  $recipientCondition
      * @return array{notification: array<string, mixed>}
      */
     #[RequiresAdminChanges]
@@ -65,23 +65,28 @@ readonly class Notifications
         bool|string|null $enabled = null,
         #[Schema(items: ['type' => 'string'])]
         ?array $channels = null,
-        #[Schema(items: ['type' => 'string'])]
-        ?array $recipients = null,
+        #[Schema(definition: [
+            ...ConditionSchema::Schema,
+            'description' => 'Site-wide notifications only: the user condition that chooses its recipients from the active users, replacing the current one. Call condition_schema with context notification-recipients for its rules. A condition without rules restores the default recipient condition. '.ConditionSchema::Schema['description'],
+        ])]
+        ?array $recipientCondition = null,
     ): array {
         $type = $this->find($currentHandle);
         $isSiteWide = is_subclass_of($type, SiteWideNotificationTypeInterface::class);
         $current = $this->settings->types[$currentHandle] ?? null;
 
-        if ($recipients !== null && ! $isSiteWide) {
+        if ($recipientCondition !== null && ! $isSiteWide) {
             throw new ToolCallException("The [$currentHandle] notification chooses its own recipients.");
+        }
+
+        if ($recipientCondition !== null) {
+            $recipientCondition = $this->conditions->normalize($this->conditions->forNotificationRecipients(), $recipientCondition, 'recipientCondition');
         }
 
         $this->settings->types[$currentHandle] = [
             'enabled' => $enabled ?? $current['enabled'] ?? true,
             'channels' => $channels !== null ? array_values($channels) : $this->channels($type),
-            'recipients' => $isSiteWide
-                ? ($recipients !== null ? array_map($this->recipient(...), array_values($recipients)) : $current['recipients'] ?? null)
-                : null,
+            'recipientCondition' => $isSiteWide ? $recipientCondition ?? $current['recipientCondition'] ?? null : null,
         ];
 
         if (! $this->settings->validate()) {
@@ -114,17 +119,6 @@ readonly class Notifications
         return array_values($this->settings->types[$type::handle()]['channels'] ?? []);
     }
 
-    private function recipient(string $value): string
-    {
-        if ($value === Settings::ADMINS) {
-            return $value;
-        }
-
-        $group = $this->userGroups->getGroupByHandle($value) ?? $this->userGroups->getGroupByUid($value);
-
-        return $group->uid ?? throw new ToolCallException("Unknown user group [$value].");
-    }
-
     /**
      * @param  class-string<NotificationTypeInterface>  $type
      * @return array<string, mixed>
@@ -141,12 +135,9 @@ readonly class Notifications
             'siteWide' => $isSiteWide,
             'enabled' => $this->settings->types[$type::handle()]['enabled'] ?? true,
             'channels' => $this->channels($type),
-            // Handles read more easily than UIDs, and update accepts both
-            'recipients' => $isSiteWide ? array_map(
-                fn (string $uid): string => $uid === Settings::ADMINS ? $uid : ($this->userGroups->getGroupByUid($uid)->handle ?? $uid),
-                $this->settings->recipients($type) ?? [],
-            ) ?: null : null,
+            'recipientCondition' => $isSiteWide ? $this->settings->recipientCondition($type) : null,
             'defaultRecipients' => $type::recipientsLabel(),
+            'defaultRecipientCondition' => $isSiteWide ? $type::defaultRecipientCondition()->getConfig() : null,
         ];
     }
 }

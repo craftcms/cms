@@ -17,6 +17,7 @@ use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Controls\BooleanMenu;
 use CraftCms\Cms\Ui\Controls\Choice;
 use CraftCms\Cms\Ui\Controls\Combobox;
+use CraftCms\Cms\Ui\Controls\ConditionBuilder;
 use CraftCms\Cms\Ui\Controls\Handle;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
@@ -29,8 +30,7 @@ use CraftCms\Cms\Ui\Nodes\Scope;
 use CraftCms\Cms\Ui\Nodes\SystemMessages;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
-use CraftCms\Cms\User\Data\UserGroup;
-use CraftCms\Cms\User\UserGroups;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\Utility\Utilities;
 use CraftCms\Cms\Utility\Utilities\SystemMessages as SystemMessagesUtility;
 
@@ -48,7 +48,6 @@ readonly class SettingsUi
     public function __construct(
         private NotificationTypes $types,
         private ChannelTypes $channelTypes,
-        private UserGroups $userGroups,
         private Plugins $plugins,
         private Utilities $utilities,
         private SystemMessagesService $systemMessages,
@@ -64,7 +63,6 @@ readonly class SettingsUi
     public function summaries(Settings $settings): array
     {
         $channelOptions = collect($this->channelOptions($settings, true))->keyBy('value');
-        $groupLabels = collect($this->recipientOptions())->pluck('label', 'value');
         $messages = $this->canEditSystemMessages() ? $this->systemMessages->getAllMessages()->keyBy('key') : collect();
         $summaries = [];
 
@@ -73,10 +71,10 @@ readonly class SettingsUi
             $messageKey = $type::systemMessage();
             $message = $messageKey !== null ? $messages->get($messageKey) : null;
             $enabled = $settings->types[$handle]['enabled'] ?? true;
-            $groups = collect(is_subclass_of($type, SiteWideNotificationTypeInterface::class) ? $settings->recipients($type) ?? [] : [])
-                ->map(fn (string $uid): ?string => $groupLabels[$uid] ?? null)
-                ->filter()
-                ->values();
+            $condition = is_subclass_of($type, SiteWideNotificationTypeInterface::class) ? $settings->recipientCondition($type) : null;
+            // Saving the edit screen saves the default condition’s rules as they were, which isn’t a change
+            $hasCustomRecipients = $condition !== null
+                && self::rules($condition) !== self::rules($type::defaultRecipientCondition()->getConfig());
             $pluginHandle = $this->plugins->getPluginHandleByClass($type);
 
             $summaries[] = [
@@ -86,7 +84,7 @@ readonly class SettingsUi
                 'plugin' => $pluginHandle !== null ? ($this->plugins->getPlugin($pluginHandle)->name ?? $pluginHandle) : null,
                 // An environment variable shows as its name, since it can differ per environment
                 'enabled' => is_string($enabled) && str_starts_with($enabled, '$') ? $enabled : $settings->isEnabled($type),
-                'recipients' => $groups->isNotEmpty() ? $groups->join(', ') : $type::recipientsLabel(),
+                'recipients' => $hasCustomRecipients ? t('Users who match a custom condition') : $type::recipientsLabel(),
                 // In the edit screen’s order, rather than the order they were chosen
                 'channels' => $channelOptions
                     ->filter(fn (array $option): bool => in_array($option['value'], $values['channels'], true))
@@ -130,10 +128,10 @@ readonly class SettingsUi
                 ->includeEnvVars())
                 ->width(FieldWidth::Half),
             $isSiteWide
-                ? Field::make(t('Recipients'), Choice::make('recipients')
-                    ->multiple()
-                    ->options($this->recipientOptions()))
-                    ->instructions(t('Choose who receives it. With none chosen, it goes to its default recipients: {recipients}.', [
+                ? Field::make(t('Recipients'), ConditionBuilder::make('recipientCondition')
+                    ->conditionClass(UserCondition::class)
+                    ->forProjectConfig())
+                    ->instructions(t('Active users who match these rules receive it. With no rules, it goes to its default recipients: {recipients}.', [
                         'recipients' => mb_lcfirst($type::recipientsLabel()),
                     ]))
                 : Field::make(t('Recipients'), Text::make('recipientsLabel')->mode(ControlMode::ReadOnly))
@@ -173,6 +171,24 @@ readonly class SettingsUi
     }
 
     /**
+     * Returns a condition config’s rules without their UIDs, to compare them with another condition’s.
+     *
+     * @param  array<string, mixed>  $config
+     * @return array<string, mixed>
+     */
+    private static function rules(array $config): array
+    {
+        $rules = $config['conditionRules'] ?? [];
+        array_walk_recursive($rules, static function (mixed &$value, string|int $key): void {
+            if ($key === 'uid') {
+                $value = null;
+            }
+        });
+
+        return $rules;
+    }
+
+    /**
      * Returns whether the user can edit system messages, which takes Craft Pro and access to the System Messages utility.
      */
     private function canEditSystemMessages(): bool
@@ -194,7 +210,7 @@ readonly class SettingsUi
         return [
             'enabled' => BooleanMenu::optionValue($settings->types[$handle]['enabled'] ?? true),
             ...($isSiteWide
-                ? ['recipients' => $settings->types[$handle]['recipients'] ?? []]
+                ? ['recipientCondition' => $settings->recipientCondition($type) ?? $type::defaultRecipientCondition()->getConfig()]
                 : ['recipientsLabel' => $type::recipientsLabel()]),
             'channels' => isset($settings->types[$handle])
                 ? ($settings->types[$handle]['channels'] ?? [])
@@ -244,18 +260,6 @@ readonly class SettingsUi
         }
 
         return Ui::make($nodes);
-    }
-
-    /** @return list<array{label: string, value: string, icon: string}> */
-    private function recipientOptions(): array
-    {
-        return [
-            ['label' => t('Admins'), 'value' => Settings::ADMINS, 'icon' => 'user-shield'],
-            ...$this->userGroups->getAllGroups()
-                ->map(static fn (UserGroup $group): array => ['label' => t($group->name, category: 'site'), 'value' => $group->uid, 'icon' => 'users'])
-                ->values()
-                ->all(),
-        ];
     }
 
     /** @return list<array{label: string, value: string, icon: string}> */

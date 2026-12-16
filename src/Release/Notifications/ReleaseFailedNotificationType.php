@@ -6,8 +6,9 @@ namespace CraftCms\Cms\Release\Notifications;
 
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\NotificationType;
+use CraftCms\Cms\User\Conditions\PermissionConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
-use Illuminate\Support\Collection;
 
 use function CraftCms\Cms\t;
 
@@ -38,12 +39,12 @@ class ReleaseFailedNotificationType extends NotificationType implements SiteWide
         return t('Users who can manage releases');
     }
 
-    public static function defaultRecipients(): Collection
+    public static function defaultRecipientCondition(): UserCondition
     {
-        return User::find()
-            ->status(User::STATUS_ACTIVE)
-            ->collect()
-            ->filter(fn (User $user): bool => $user->can('manageReleases'))
-            ->values();
+        return new UserCondition(User::class, [
+            'conditionRules' => [
+                ['class' => PermissionConditionRule::class, 'value' => 'manageReleases'],
+            ],
+        ]);
     }
 }

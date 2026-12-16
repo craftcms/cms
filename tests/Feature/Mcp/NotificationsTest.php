@@ -7,6 +7,9 @@ use CraftCms\Cms\Notification\ChannelTypes;
 use CraftCms\Cms\Notification\Data\NotificationMessage;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\Tests\Support\McpRequest;
+use CraftCms\Cms\User\Conditions\GroupConditionRule;
+use CraftCms\Cms\User\Conditions\PermissionConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Models\User;
 use CraftCms\Cms\User\Models\UserGroup;
 use Illuminate\Testing\TestResponse;
@@ -101,28 +104,40 @@ it('refuses channels with unknown types or reserved handles', function (): void 
 });
 
 it('routes notifications, keeping omitted settings and refusing what their kind doesn’t allow', function (): void {
-    UserGroup::factory()->create(['handle' => 'editors']);
+    $editors = UserGroup::factory()->create(['handle' => 'editors']);
+    $groupRule = ['class' => GroupConditionRule::class, 'values' => [$editors->uid]];
 
     $default = ($this->operate)('get', 'notifications', ['identifier' => ['handle' => 'craft:releaseFailed']])['item'];
     $updated = ($this->operate)('update', 'notifications', [
         'identifier' => ['handle' => 'craft:releaseFailed'],
-        'attributes' => ['recipients' => ['editors', 'admins']],
+        'attributes' => ['recipientCondition' => ['conditionRules' => [$groupRule]]],
     ])['item'];
     $disabled = ($this->operate)('update', 'notifications', [
         'identifier' => ['handle' => 'craft:releaseFailed'],
         'attributes' => ['enabled' => '$SEND_RELEASE_FAILURES'],
     ])['item'];
+    $restored = ($this->operate)('update', 'notifications', [
+        'identifier' => ['handle' => 'craft:releaseFailed'],
+        'attributes' => ['recipientCondition' => ['conditionRules' => []]],
+    ])['item'];
 
-    expect($default)->toMatchArray(['siteWide' => true, 'enabled' => true, 'recipients' => null])
-        ->and($updated)->toMatchArray(['channels' => $default['channels'], 'recipients' => ['editors', 'admins']])
-        ->and($disabled)->toMatchArray(['enabled' => '$SEND_RELEASE_FAILURES', 'channels' => $default['channels'], 'recipients' => ['editors', 'admins']]);
+    expect($default)->toMatchArray(['siteWide' => true, 'enabled' => true, 'recipientCondition' => null])
+        ->and($default['defaultRecipientCondition']['conditionRules']['rules'][0])->toMatchArray(['class' => PermissionConditionRule::class, 'value' => 'manageReleases'])
+        ->and($updated['channels'])->toBe($default['channels'])
+        ->and($updated['recipientCondition']['conditionRules']['rules'][0])->toMatchArray($groupRule)
+        // Omitting recipientCondition keeps it
+        ->and($disabled)->toMatchArray(['enabled' => '$SEND_RELEASE_FAILURES', 'recipientCondition' => $updated['recipientCondition']])
+        ->and($restored['recipientCondition'])->toBeNull();
 
-    expect(($this->fails)('update', 'notifications', ['identifier' => ['handle' => 'craft:mention'], 'attributes' => ['recipients' => ['admins']]]))
+    expect(($this->fails)('update', 'notifications', ['identifier' => ['handle' => 'craft:mention'], 'attributes' => ['recipientCondition' => ['conditionRules' => [$groupRule]]]]))
         ->toBe('The [craft:mention] notification chooses its own recipients.')
-        ->and(($this->fails)('update', 'notifications', ['identifier' => ['handle' => 'craft:releaseFailed'], 'attributes' => ['recipients' => ['nobody']]]))
-        ->toBe('Unknown user group [nobody].')
         ->and(($this->fails)('create', 'notifications', ['attributes' => ['enabled' => true]]))
         ->toBe('The notifications configuration type doesn’t support create.');
+
+    $conditionSchema = ($this->tool)('condition_schema', ['context' => 'notification-recipients'])->json('result.structuredContent');
+
+    expect($conditionSchema['conditionClass'])->toBe(UserCondition::class)
+        ->and(array_column($conditionSchema['rules'], 'class'))->toContain(GroupConditionRule::class, PermissionConditionRule::class);
 
     $schema = ($this->tool)('configuration_schema', ['type' => 'notifications'])->json('result.structuredContent');
 

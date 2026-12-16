@@ -5,6 +5,9 @@ declare(strict_types=1);
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\User\Conditions\AdminConditionRule;
+use CraftCms\Cms\User\Conditions\PermissionConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
 use Illuminate\Mail\Mailer;
@@ -40,36 +43,44 @@ function opsChannel(string $addresses = 'ops@example.com'): array
 }
 
 it('saves one notification’s settings, ignoring recipients for personal types and keeping the other types', function (): void {
+    $adminsOnly = [
+        'class' => UserCondition::class,
+        'conditionRules' => [['class' => AdminConditionRule::class, 'value' => '1']],
+    ];
     notificationConfig([
         'channels' => ['ops' => opsChannel()],
-        'types' => ['plugin:gone' => ['enabled' => false, 'channels' => ['ops'], 'recipients' => null]],
+        'types' => ['plugin:gone' => ['enabled' => false, 'channels' => ['ops']]],
     ]);
 
     post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:mention']), [
-        'enabled' => '0', 'channels' => ['email'], 'recipients' => ['admins'],
+        'enabled' => '0', 'channels' => ['email'], 'recipientCondition' => $adminsOnly,
     ])->assertSessionHasNoErrors()->assertRedirect();
 
     app()->forgetScopedInstances();
 
     post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
-        'enabled' => '1', 'channels' => ['cp', 'ops'], 'recipients' => ['admins'],
+        'enabled' => '1', 'channels' => ['cp', 'ops'], 'recipientCondition' => $adminsOnly,
     ])->assertSessionHasNoErrors();
 
-    expect(savedNotificationConfig()['types'])
+    $types = savedNotificationConfig()['types'];
+
+    expect($types)
         ->toMatchArray([
-            'craft:mention' => ['enabled' => false, 'channels' => ['email'], 'recipients' => null],
-            'craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops'], 'recipients' => ['admins']],
-            'plugin:gone' => ['enabled' => false, 'channels' => ['ops'], 'recipients' => null],
-        ]);
+            'craft:mention' => ['enabled' => false, 'channels' => ['email'], 'recipientCondition' => null],
+            'plugin:gone' => ['enabled' => false, 'channels' => ['ops'], 'recipientCondition' => null],
+        ])
+        ->and($types['craft:releaseFailed'])->toMatchArray(['enabled' => true, 'channels' => ['cp', 'ops']])
+        ->and($types['craft:releaseFailed']['recipientCondition']['class'])->toBe(UserCondition::class)
+        ->and($types['craft:releaseFailed']['recipientCondition']['conditionRules']['rules'][0])->toMatchArray(['class' => AdminConditionRule::class, 'value' => true]);
 });
 
 it('reports a channel deleted while a notification was being edited as a channels error', function (): void {
     post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
-        'enabled' => '1', 'channels' => ['cp', 'deletedChannel'], 'recipients' => [],
+        'enabled' => '1', 'channels' => ['cp', 'deletedChannel'],
     ])->assertSessionHasErrors(['channels.1']);
 
     postJson(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
-        'enabled' => '1', 'channels' => ['cp', 'deletedChannel'], 'recipients' => [],
+        'enabled' => '1', 'channels' => ['cp', 'deletedChannel'],
     ])->assertUnprocessable()->assertJsonValidationErrors(['channels.1']);
 
     expect(savedNotificationConfig()['types'] ?? [])->not->toHaveKey('craft:releaseFailed');
@@ -78,8 +89,20 @@ it('reports a channel deleted while a notification was being edited as a channel
 it('lists each notification with a summary of where it goes', function (): void {
     notificationConfig([
         'channels' => ['ops' => opsChannel()],
-        'types' => ['craft:releaseFailed' => ['enabled' => false, 'channels' => ['ops', 'cp'], 'recipients' => ['admins']]],
+        'types' => ['craft:releaseFailed' => ['enabled' => false, 'channels' => ['ops', 'cp'], 'recipientCondition' => [
+            'class' => UserCondition::class,
+            'conditionRules' => [['class' => AdminConditionRule::class, 'value' => true]],
+        ]]],
     ]);
+    $recipientsSummary = function (): ?string {
+        $summary = null;
+
+        get(route('craft.cp.settings.notifications.index'))->assertInertia(function (AssertableInertia $page) use (&$summary): void {
+            $summary = collect($page->toArray()['props']['notifications'])->firstWhere('handle', 'craft:releaseFailed')['recipients'] ?? null;
+        });
+
+        return $summary;
+    };
 
     get(route('craft.cp.settings.notifications.index'))
         ->assertOk()
@@ -87,12 +110,21 @@ it('lists each notification with a summary of where it goes', function (): void 
             ->component('settings/notifications/Index')
             ->where('notifications', fn ($notifications): bool => collect($notifications)->contains(fn (array $notification): bool => $notification['handle'] === 'craft:releaseFailed'
                 && $notification['enabled'] === false
-                && $notification['recipients'] === 'Admins'
+                && $notification['recipients'] === 'Users who match a custom condition'
                 && array_column($notification['channels'], 'label') === ['Control panel', 'Ops']
                 && $notification['editUrl'] === route('craft.cp.settings.notifications.edit', ['typeHandle' => 'craft:releaseFailed']))));
 
     get(route('craft.cp.settings.notifications.edit', ['typeHandle' => 'craft:releaseFailed']))->assertOk();
     get(route('craft.cp.settings.notifications.edit', ['typeHandle' => 'plugin:missing']))->assertNotFound();
+
+    // Saving the edit screen without changing the default condition keeps the type’s own description of its recipients
+    notificationConfig(['types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp'], 'recipientCondition' => [
+        'class' => UserCondition::class,
+        'conditionRules' => [['class' => PermissionConditionRule::class, 'value' => 'manageReleases', 'uid' => '9a7a4a3e-3a3b-4f0e-8d55-0d2d4d3c9a11']],
+    ]]]]);
+    app()->forgetScopedInstances();
+
+    expect($recipientsSummary())->toBe('Users who can manage releases');
 });
 
 it('creates a channel, and a renamed handle keeps the types that route to it', function (): void {
@@ -109,7 +141,7 @@ it('creates a channel, and a renamed handle keeps the types that route to it', f
 
     notificationConfig([
         ...savedNotificationConfig(),
-        'types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops'], 'recipients' => null]],
+        'types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops']]],
     ]);
 
     post(route('craft.cp.settings.notifications.channels.store'), [
@@ -133,7 +165,7 @@ it('saves other settings while a channel’s type is no longer registered, or it
     ]]);
 
     post(route('craft.cp.settings.notifications.store', ['typeHandle' => 'craft:releaseFailed']), [
-        'enabled' => '1', 'channels' => ['cp'], 'recipients' => [],
+        'enabled' => '1', 'channels' => ['cp'],
     ])->assertSessionHasNoErrors();
 
     post(route('craft.cp.settings.notifications.channels.store'), [
@@ -212,7 +244,7 @@ it('answers a test sent from the form with JSON, leaving its values unflashed', 
 it('deletes a channel and stops routing types to it', function (): void {
     notificationConfig([
         'channels' => ['ops' => opsChannel()],
-        'types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops'], 'recipients' => null]],
+        'types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['cp', 'ops']]],
     ]);
 
     delete(route('craft.cp.settings.notifications.channels.destroy', ['channelHandle' => 'ops']))
@@ -235,7 +267,8 @@ it('keeps a type with every channel removed off all channels, rather than back o
 });
 
 it('switches a notification off from its card without changing where it goes', function (): void {
-    notificationConfig(['types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['email'], 'recipients' => ['admins']]]]);
+    $adminsOnly = ['class' => UserCondition::class, 'conditionRules' => [['class' => AdminConditionRule::class, 'value' => true]]];
+    notificationConfig(['types' => ['craft:releaseFailed' => ['enabled' => true, 'channels' => ['email'], 'recipientCondition' => $adminsOnly]]]);
 
     post(route('craft.cp.settings.notifications.status', ['typeHandle' => 'craft:releaseFailed']), ['enabled' => '0'])
         ->assertSessionHasNoErrors();
@@ -245,10 +278,11 @@ it('switches a notification off from its card without changing where it goes', f
     post(route('craft.cp.settings.notifications.status', ['typeHandle' => 'craft:mention']), ['enabled' => '0'])
         ->assertSessionHasNoErrors();
 
-    expect(savedNotificationConfig()['types'])->toMatchArray([
-        'craft:releaseFailed' => ['enabled' => false, 'channels' => ['email'], 'recipients' => ['admins']],
-        'craft:mention' => ['enabled' => false, 'channels' => ['cp', 'email'], 'recipients' => null],
-    ]);
+    $types = savedNotificationConfig()['types'];
+
+    expect($types['craft:releaseFailed'])->toMatchArray(['enabled' => false, 'channels' => ['email']])
+        ->and($types['craft:releaseFailed']['recipientCondition']['conditionRules']['rules'][0]['class'] ?? null)->toBe(AdminConditionRule::class)
+        ->and($types['craft:mention'])->toEqual(['enabled' => false, 'channels' => ['cp', 'email'], 'recipientCondition' => null]);
 });
 
 it('lists the email messages a notification uses, the way the System Messages utility does', function (): void {

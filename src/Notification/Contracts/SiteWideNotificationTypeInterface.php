@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Notification\Contracts;
 
 use CraftCms\Cms\Notification\Notifications;
-use CraftCms\Cms\User\Elements\User;
-use Illuminate\Support\Collection;
+use CraftCms\Cms\User\Conditions\PermissionConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 
 /**
  * A notification type about the whole site, such as a failed release, whose recipients administrators can choose.
@@ -18,9 +18,19 @@ use Illuminate\Support\Collection;
 interface SiteWideNotificationTypeInterface extends NotificationTypeInterface
 {
     /**
-     * Returns the active users who receive notifications of this type when an administrator hasn’t chosen any.
+     * Returns the condition that chooses who receives notifications of this type, from the active users, until an
+     * administrator changes it. Administrators start from it when they edit the type’s recipients.
      *
-     * @return Collection<int, User>
+     * Use rules that are selectable in every Craft edition, such as {@see PermissionConditionRule}, since a condition
+     * can’t be built with rules that aren’t.
+     *
+     * ```php
+     * return new UserCondition(User::class, [
+     *     'conditionRules' => [
+     *         ['class' => PermissionConditionRule::class, 'value' => 'commerce-manageOrders'],
+     *     ],
+     * ]);
+     * ```
      */
-    public static function defaultRecipients(): Collection;
+    public static function defaultRecipientCondition(): UserCondition;
 }

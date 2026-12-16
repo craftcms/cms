@@ -74,8 +74,8 @@ readonly class SettingsController
                 'enabled' => $request->input('enabled', true),
                 'channels' => self::handles($request->input('channels', [])),
                 // Personal types choose their own recipients
-                'recipients' => is_subclass_of($type, SiteWideNotificationTypeInterface::class)
-                    ? self::handles($request->input('recipients', []))
+                'recipientCondition' => is_subclass_of($type, SiteWideNotificationTypeInterface::class)
+                    ? $request->input('recipientCondition')
                     : null,
             ],
         ]]);

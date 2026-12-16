@@ -13,10 +13,12 @@ use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Support\Facades\ProjectConfig;
+use CraftCms\Cms\User\Conditions\EmailConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
+use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
 use Illuminate\Mail\Mailer;
 use Illuminate\Notifications\Notification as LaravelNotification;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 class DestinationChannelsTestType extends NotificationType implements SiteWideNotificationTypeInterface
@@ -36,9 +38,11 @@ class DestinationChannelsTestType extends NotificationType implements SiteWideNo
         return 'Nobody';
     }
 
-    public static function defaultRecipients(): Collection
+    public static function defaultRecipientCondition(): UserCondition
     {
-        return new Collection;
+        return new UserCondition(User::class, [
+            'conditionRules' => [['class' => EmailConditionRule::class, 'operator' => '=', 'value' => 'nobody@example.invalid']],
+        ]);
     }
 }
 

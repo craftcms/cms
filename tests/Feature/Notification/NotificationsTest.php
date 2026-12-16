@@ -9,13 +9,17 @@ use CraftCms\Cms\Notification\Notifications;
 use CraftCms\Cms\Notification\NotificationType;
 use CraftCms\Cms\Notification\NotificationTypes;
 use CraftCms\Cms\Notification\Settings;
+use CraftCms\Cms\Release\Notifications\ReleaseFailedNotificationType;
+use CraftCms\Cms\User\Conditions\AdminConditionRule;
+use CraftCms\Cms\User\Conditions\GroupConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\Models\UserGroup;
 use CraftCms\Cms\User\Notifications\MentionNotificationType;
+use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Channels\MailChannel;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 
 class NotificationsTestPersonalType extends NotificationType
@@ -38,8 +42,8 @@ class NotificationsTestPersonalType extends NotificationType
 
 class NotificationsTestSiteWideType extends NotificationType implements SiteWideNotificationTypeInterface
 {
-    /** @var list<int> */
-    public static array $defaultRecipientIds = [];
+    /** The UID of the user group its default recipient condition matches */
+    public static string $defaultGroupUid = '';
 
     public static function handle(): string
     {
@@ -56,9 +60,11 @@ class NotificationsTestSiteWideType extends NotificationType implements SiteWide
         return 'Some users';
     }
 
-    public static function defaultRecipients(): Collection
+    public static function defaultRecipientCondition(): UserCondition
     {
-        return User::find()->id(self::$defaultRecipientIds)->collect()->whereInstanceOf(User::class)->values();
+        return new UserCondition(User::class, [
+            'conditionRules' => [['class' => GroupConditionRule::class, 'values' => [self::$defaultGroupUid]]],
+        ]);
     }
 }
 
@@ -83,7 +89,9 @@ beforeEach(function () {
     $this->groupMember = UserModel::factory()->createElement();
     $this->group = UserGroup::factory()->create();
     $this->group->users()->sync([$this->groupMember->id]);
-    NotificationsTestSiteWideType::$defaultRecipientIds = [$this->defaultRecipient->id];
+    $defaultGroup = UserGroup::factory()->create();
+    $defaultGroup->users()->sync([$this->defaultRecipient->id]);
+    NotificationsTestSiteWideType::$defaultGroupUid = $defaultGroup->uid;
 });
 
 it('sends notifications through the channels chosen for their type', function () {
@@ -103,15 +111,24 @@ it('sends notifications through the channels chosen for their type', function ()
     expect($notification->via($this->admin))->toBe([]);
 });
 
-it('sends site-wide notifications to their default recipients until admins choose groups', function () {
+it('sends site-wide notifications to the users who match their default recipient condition', function () {
     expect(app(Notifications::class)->send(siteWideNotification()))->toBeTrue();
 
     Notification::assertSentTo($this->defaultRecipient, CraftNotification::class);
     Notification::assertNotSentTo([$this->admin, $this->groupMember], CraftNotification::class);
 });
 
-it('sends site-wide notifications to the groups and admins an admin chose instead of the defaults', function () {
-    notificationSettings(['test:siteWide' => ['channels' => ['cp'], 'recipients' => [$this->group->uid, Settings::ADMINS]]]);
+it('sends site-wide notifications to the users who match the condition an admin chose instead', function () {
+    notificationSettings(['test:siteWide' => ['channels' => ['cp'], 'recipientCondition' => [
+        'class' => UserCondition::class,
+        'conditionRules' => [
+            'operator' => 'or',
+            'rules' => [
+                ['class' => GroupConditionRule::class, 'values' => [$this->group->uid]],
+                ['class' => AdminConditionRule::class, 'value' => true],
+            ],
+        ],
+    ]]]);
 
     app(Notifications::class)->send(siteWideNotification());
 
@@ -119,14 +136,22 @@ it('sends site-wide notifications to the groups and admins an admin chose instea
     Notification::assertNotSentTo($this->defaultRecipient, CraftNotification::class);
 });
 
-it('falls back to default recipients when every chosen group was deleted', function () {
-    notificationSettings(['test:siteWide' => ['channels' => ['cp'], 'recipients' => [$this->group->uid]]]);
-    $this->group->delete();
+it('sends release failures to admins and users who can manage releases', function () {
+    app(UserPermissions::class)->saveGroupPermissions($this->group->id, ['manageReleases']);
+
+    expect(app(Notifications::class)->recipients(ReleaseFailedNotificationType::class)->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$this->admin->id, $this->groupMember->id])->sort()->values()->all());
+});
+
+it('sends site-wide notifications to no one when their recipient condition can’t be loaded', function () {
+    notificationSettings(['test:siteWide' => ['channels' => ['cp'], 'recipientCondition' => [
+        'class' => 'Missing\\Plugin\\Condition',
+        'conditionRules' => [['class' => 'Missing\\Plugin\\Rule']],
+    ]]]);
 
     app(Notifications::class)->send(siteWideNotification());
 
-    Notification::assertSentTo($this->defaultRecipient, CraftNotification::class);
-    Notification::assertNotSentTo($this->groupMember, CraftNotification::class);
+    Notification::assertNothingSent();
 });
 
 it('doesn’t send site-wide notifications of disabled types', function () {
@@ -210,11 +235,14 @@ it('only registers types whose handles the control panel can route to', function
     }
 });
 
-it('rejects recipients for types that choose their own', function () {
-    $settings = new Settings(['types' => [MentionNotificationType::handle() => ['recipients' => [Settings::ADMINS]]]]);
+it('rejects recipient conditions for types that choose their own recipients', function () {
+    $settings = new Settings(['types' => [MentionNotificationType::handle() => ['recipientCondition' => [
+        'class' => UserCondition::class,
+        'conditionRules' => [['class' => AdminConditionRule::class, 'value' => true]],
+    ]]]]);
 
     expect($settings->validate())->toBeFalse()
-        ->and($settings->errors()->has('types.craft:mention.recipients'))->toBeTrue();
+        ->and($settings->errors()->has('types.craft:mention.recipientCondition'))->toBeTrue();
 });
 
 it('emails notifications with the control panel notification system message', function () {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Notification;
 
 use CraftCms\Cms\Component\Component;
+use CraftCms\Cms\Condition\Conditions;
+use CraftCms\Cms\Http\Requests\NavCustomizationRequest;
 use CraftCms\Cms\Notification\Contracts\NotificationTypeInterface;
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\Enums\RecipientChannel;
@@ -14,6 +16,7 @@ use CraftCms\Cms\Validation\Rules\HandleRule;
 use Illuminate\Support\Facades\Validator as ValidatorFacade;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
+use InvalidArgumentException;
 
 /**
  * Craft’s notification settings, stored in project config.
@@ -22,9 +25,6 @@ use Illuminate\Validation\Validator;
  */
 class Settings extends Component
 {
-    /** The `recipients` value that stands for every administrator, since administrators don’t belong to a user group. */
-    public const string ADMINS = 'admins';
-
     /**
      * Type settings, indexed by notification type handle.
      *
@@ -33,10 +33,10 @@ class Settings extends Component
      *
      * - `enabled` may reference an environment variable, such as `$SEND_MENTIONS`.
      * - `channels` lists channel handles, such as `cp` and `email`.
-     * - `recipients` lists user group UIDs and {@see ADMINS}, for site-wide types only. `null` or an empty list
-     *   means the type’s default recipients.
+     * - `recipientCondition` is a user condition config, for site-wide types only. The type goes to the active users
+     *   who match it, or to its default recipients when it has no rules.
      *
-     * @var array<string, array{enabled?: bool|string|null, channels?: list<string>|null, recipients?: list<string>|null}>
+     * @var array<string, array{enabled?: bool|string|null, channels?: list<string>|null, recipientCondition?: array<string, mixed>|null}>
      */
     public array $types = [];
 
@@ -71,8 +71,7 @@ class Settings extends Component
                 ...array_column(RecipientChannel::cases(), 'value'),
                 ...array_map(strval(...), array_keys($this->channels)),
             ])],
-            'types.*.recipients' => ['nullable', 'array'],
-            'types.*.recipients.*' => ['string', 'max:255'],
+            'types.*.recipientCondition' => NavCustomizationRequest::userConditionRules(),
             'channels' => ['array'],
             'channels.*' => ['array'],
             'channels.*.name' => ['required', 'string', 'max:255'],
@@ -124,10 +123,10 @@ class Settings extends Component
 
             if (
                 $class !== null
-                && ($type['recipients'] ?? []) !== []
+                && self::conditionConfig($type['recipientCondition'] ?? null) !== null
                 && ! is_subclass_of($class, SiteWideNotificationTypeInterface::class)
             ) {
-                $this->errors()->add("types.{$handle}.recipients", "The [{$handle}] notification type chooses its own recipients.");
+                $this->errors()->add("types.{$handle}.recipientCondition", "The [{$handle}] notification type chooses its own recipients.");
             }
         }
     }
@@ -205,22 +204,21 @@ class Settings extends Component
     }
 
     /**
-     * Returns the user group UIDs and {@see ADMINS} a site-wide type goes to, or `null` for its default recipients.
+     * Returns the config of the user condition that chooses a site-wide type’s recipients, or `null` if it has none,
+     * so the type goes to its default recipients.
      *
      * @param  class-string<SiteWideNotificationTypeInterface>  $type
-     * @return list<string>|null
+     * @return array<string, mixed>|null
      */
-    public function recipients(string $type): ?array
+    public function recipientCondition(string $type): ?array
     {
-        $recipients = $this->types[$type::handle()]['recipients'] ?? null;
-
-        return $recipients === null || $recipients === [] ? null : array_values($recipients);
+        return self::conditionConfig($this->types[$type::handle()]['recipientCondition'] ?? null);
     }
 
     /**
      * Returns the settings for storage in project config.
      *
-     * @return array{types: array<string, array{enabled: bool|string, channels: list<string>|null, recipients: list<string>|null}>, channels: array<string, array{name: string, type: string, settings: array<string, mixed>}>}
+     * @return array{types: array<string, array{enabled: bool|string, channels: list<string>|null, recipientCondition: array<string, mixed>|null}>, channels: array<string, array{name: string, type: string, settings: array<string, mixed>}>}
      */
     public function toConfig(): array
     {
@@ -228,7 +226,7 @@ class Settings extends Component
             'types' => array_map(static fn (array $type): array => [
                 'enabled' => self::normalizeEnabled($type['enabled'] ?? true),
                 'channels' => isset($type['channels']) ? array_values($type['channels']) : null,
-                'recipients' => isset($type['recipients']) && $type['recipients'] !== [] ? array_values($type['recipients']) : null,
+                'recipientCondition' => self::conditionConfig($type['recipientCondition'] ?? null),
             ], $this->types),
             'channels' => array_map(static fn (array $channel): array => [
                 'name' => (string) ($channel['name'] ?? ''),
@@ -249,6 +247,28 @@ class Settings extends Component
                 )));
             }
         }
+    }
+
+    /**
+     * Returns a user condition config as it’s saved, or `null` if it has no rules. One that can’t be loaded is kept as
+     * it is.
+     *
+     * @param  array<string, mixed>|null  $config
+     * @return array<string, mixed>|null
+     */
+    private static function conditionConfig(?array $config): ?array
+    {
+        if ($config === null || ! isset($config['class'])) {
+            return null;
+        }
+
+        try {
+            $condition = app(Conditions::class)->createCondition($config);
+        } catch (InvalidArgumentException) {
+            return $config;
+        }
+
+        return $condition->getConditionRules()->getRules() === [] ? null : $condition->getConfig();
     }
 
     private static function normalizeEnabled(bool|string|null $value): bool|string

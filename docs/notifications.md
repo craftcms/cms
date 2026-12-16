@@ -8,14 +8,14 @@ Craft builds on Laravel's notification system and adds three concepts on top of 
 
 - **Notification types**: events Craft or a plugin notifies about, grouped into personal types and site-wide types.
 - **Channels**: per-recipient channels (**Control panel** and **Email**) and configured destination channels that wrap Laravel notification channels.
-- **Routing settings**: project config rules that turn types on or off, choose their channels, and override recipients for site-wide types.
+- **Routing settings**: project config rules that turn types on or off, choose their channels, and filter the recipients of site-wide types.
 
 ## How notification routing works
 
 Every registered notification type is either **personal** or **site-wide**:
 
 - **Personal types** concern specific users determined when the notification is created, such as a user mentioned in a comment or the reviewers assigned to a draft. Personal notifications only go to per-recipient channels (**Control panel** and **Email**). They never go to shared destination channels, and administrators cannot override their recipients.
-- **Site-wide types** concern the whole site, such as a failed scheduled release. Administrators can send them to **Admins** (every administrator) and any user groups, and can also route them to destination channels.
+- **Site-wide types** concern the whole site, such as a failed scheduled release. Each type has a default recipient condition, which administrators can replace with their own user condition rules. Administrators can also route them to destination channels.
 
 Craft ships with seven built-in notification types. The five workflow types live in `CraftCms\Cms\Workflow\UserReview`, one for each event in a user-review stage:
 
@@ -27,7 +27,7 @@ Craft ships with seven built-in notification types. The five workflow types live
 | `ChangesRequestedNotificationType` | `craft:workflowChangesRequested` | Personal | The person who submitted the draft | Control panel, Email | `workflow_changes_requested` |
 | `ApprovedNotificationType` | `craft:workflowApproved` | Personal | The person who submitted the draft and the users who can apply it | Control panel, Email | `workflow_approved` |
 | `InvalidatedNotificationType` | `craft:workflowInvalidated` | Personal | The person who submitted the draft | Control panel, Email | `workflow_invalidated` |
-| `ReleaseFailedNotificationType` | `craft:releaseFailed` | Site-wide | Active users with the `manageReleases` permission | Control panel | `cp_notification` |
+| `ReleaseFailedNotificationType` | `craft:releaseFailed` | Site-wide | Active admins and users with the `manageReleases` permission | Control panel | `cp_notification` |
 
 ## Configuring notifications
 
@@ -36,7 +36,7 @@ Administrators manage notification routing from **Settings → Notifications**. 
 Flip the switch on a card to turn a notification type on or off. For a type with no saved settings, this saves its current default channels, so later changes to the type's defaults no longer apply. Click the edit button on a card to open its settings in a slideout:
 
 - **Status**: choose **Enabled**, **Disabled**, or an environment variable reference such as `$SEND_REVIEWS`. When controlled by an environment variable, Craft parses it as a boolean. An unset variable leaves the notification enabled, and `false` turns it off. The card displays the variable name in place of the switch because its value can differ per environment.
-- **Recipients**: for site-wide types, select **Admins** (`admins`) and any number of user groups. Leave this empty to use the type's default recipients. Craft also falls back to the default recipients if every chosen user group is later deleted. For personal types, this field is read-only and displays who receives the notification.
+- **Recipients**: for site-wide types, edit the user condition rules that pick the recipients, such as a user group, a permission, an email domain, or whether the user is an admin. Active users who match the condition receive the notification. The field starts with the type's default condition, and a condition with no rules falls back to it. A condition that can't be loaded, such as one using a rule from an uninstalled plugin, matches no one. For personal types, this field is read-only and displays who receives the notification.
 - **Channels**: choose any combination of **Control panel**, **Email**, and (for site-wide types) configured destination channels. Clearing all channels and saving stops the notification from sending anywhere; only types with no saved configuration use their `defaultChannels()`.
 - **System Message** (Craft Pro): previews the system message the type uses when sending through the **Email** channel so you can customize its subject and body per language directly from the slideout. Changes apply everywhere that system message is used. Because Craft stores system messages in the database rather than project config, you can still edit them when `allowAdminChanges` is disabled.
 
@@ -53,9 +53,19 @@ notifications:
         - cp
         - email
         - opsInbox
-      recipients:
-        - admins
-        - 5f8a2b1c-8f30-4c9d-9a4e-1b2c3d4e5f60
+      recipientCondition:
+        class: CraftCms\Cms\User\Conditions\UserCondition
+        conditionRules:
+          operator: and
+          rules:
+            - class: CraftCms\Cms\User\Conditions\PermissionConditionRule
+              uid: 8c1d0e7a-3f2b-4a61-9e5d-2b7c4f9a1d30
+              value: manageReleases
+            - class: CraftCms\Cms\User\Conditions\GroupConditionRule
+              uid: 3e9b7c2d-6a41-4f08-b5d3-9c1e2a4f7b80
+              operator: in
+              values:
+                - 5f8a2b1c-8f30-4c9d-9a4e-1b2c3d4e5f60
   channels:
     opsInbox:
       name: 'Ops inbox'
@@ -135,7 +145,7 @@ class OrderAssignedNotificationType extends NotificationType
 
 ### Site-wide notification type
 
-Implement `CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface` when administrators should be able to choose user groups, **Admins**, and destination channels for the notification:
+Implement `CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface` when administrators should be able to choose its recipients with user condition rules and route it to destination channels:
 
 ```php
 <?php
@@ -146,8 +156,9 @@ namespace Acme\Commerce\Notifications;
 
 use CraftCms\Cms\Notification\Contracts\SiteWideNotificationTypeInterface;
 use CraftCms\Cms\Notification\NotificationType;
+use CraftCms\Cms\User\Conditions\PermissionConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
-use Illuminate\Support\Collection;
 
 use function CraftCms\Cms\t;
 
@@ -173,13 +184,13 @@ class OrderPlacedNotificationType extends NotificationType implements SiteWideNo
         return t('Users who can manage orders', category: 'commerce');
     }
 
-    public static function defaultRecipients(): Collection
+    public static function defaultRecipientCondition(): UserCondition
     {
-        return User::find()
-            ->status(User::STATUS_ACTIVE)
-            ->collect()
-            ->filter(fn (User $user): bool => $user->can('commerce-manageOrders'))
-            ->values();
+        return new UserCondition(User::class, [
+            'conditionRules' => [
+                ['class' => PermissionConditionRule::class, 'value' => 'commerce-manageOrders'],
+            ],
+        ]);
     }
 }
 ```
@@ -210,7 +221,7 @@ public function boot(NotificationTypes $types): void
 | `description()` | No | Short explanation shown under the label. Defaults to `null`. |
 | `defaultChannels()` | No | Returns a `list<RecipientChannel>` used when no settings are saved yet. Defaults to `[RecipientChannel::ControlPanel]`. |
 | `systemMessage()` | No | Returns the key of the system message the type's emails use, shown in its edit slideout, or `null` to show none. Defaults to `'cp_notification'`. A type has at most one system message, so notifications that send different emails for different events should use a type for each event. |
-| `defaultRecipients()` | Site-wide only | Returns a `Collection<int, User>` of users who receive the notification when no custom recipients are chosen. |
+| `defaultRecipientCondition()` | Site-wide only | Returns the `UserCondition` that picks the recipients when administrators haven't saved one. Active users who match it receive the notification. Use rules that work in every Craft edition. |
 
 ## Building and sending notifications
 
@@ -289,7 +300,7 @@ Notifications::send(new OrderAssignedNotification($order), $user);
 Notifications::send(new OrderAssignedNotification($order), $users);
 ```
 
-Send a **site-wide** notification without users. Craft sends it to the recipients and destination channels administrators chose:
+Send a **site-wide** notification without users. Craft sends it to the active users who match the type's recipient condition and to the destination channels administrators chose:
 
 ```php
 use Acme\Commerce\Notifications\OrderPlacedNotification;
@@ -313,7 +324,7 @@ use CraftCms\Cms\Support\Facades\Notifications;
 // Active Laravel recipient channels for a type (empty array when disabled)
 $channels = Notifications::channels(OrderPlacedNotificationType::class);
 
-// Users who receive a site-wide type
+// Users who receive a site-wide type, after its recipient condition
 $recipients = Notifications::recipients(OrderPlacedNotificationType::class);
 ```
 
@@ -572,7 +583,7 @@ A destination, such as a webhook URL, is often enough to send to it, so Craft re
 
 Craft exposes notification routing and destination channels through its [MCP configuration tools](mcp.md#configuration-tools):
 
-- **`notifications` configuration type**: supports `list`, `get`, and `update` (notification types are registered in code, so `create` and `delete` are not supported). Identify a type with `{"handle": "craft:releaseFailed"}`. Updates accept `enabled` (`true`, `false`, or an environment variable string such as `"$SEND_RELEASE_FAILURES"`), `channels` (an array of channel handles; an empty list stops sending), and `recipients` (for site-wide types: user group handles or UIDs plus `"admins"`; an empty list restores default recipients).
+- **`notifications` configuration type**: supports `list`, `get`, and `update` (notification types are registered in code, so `create` and `delete` are not supported). Identify a type with `{"handle": "craft:releaseFailed"}`. Updates accept `enabled` (`true`, `false`, or an environment variable string such as `"$SEND_RELEASE_FAILURES"`), `channels` (an array of channel handles; an empty list stops sending), and `recipientCondition` (for site-wide types: a user condition config; omit it to keep the saved condition, or pass one with no rules to restore the type's default). Call `condition_schema` with the context `notification-recipients` to list the rules it accepts. Reads also return `defaultRecipients` and `defaultRecipientCondition`.
 - **`notification-channels` configuration type**: supports `list`, `get`, `create`, `update`, and `delete`. Identify a channel with `{"handle": "opsInbox"}`. Renaming a channel's `handle` keeps existing notification routing intact, and deleting a channel removes it from routed notification types. Craft redacts the settings each channel type marks as sensitive, and other values whose names look sensitive, on read, and keeps their stored values when you leave them redacted on update.
 - **Channel type schemas**: call `component_types_list` with `kind: "notification-channel"` to list registered channel types, and `component_types_get` with `kind: "notification-channel"` and a channel type handle to inspect its settings schema.
 
@@ -585,12 +596,14 @@ use Acme\Commerce\Notifications\OrderPlacedNotification;
 use Acme\Commerce\Notifications\OrderPlacedNotificationType;
 use CraftCms\Cms\Notification\Settings;
 use CraftCms\Cms\Support\Facades\Notifications;
+use CraftCms\Cms\User\Conditions\AdminConditionRule;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Channels\MailChannel;
 use Illuminate\Support\Facades\Notification;
 
-it('routes site-wide notifications to configured admins', function () {
+it('routes site-wide notifications to admins', function () {
     Notification::fake();
 
     app()->instance(Settings::class, new Settings([
@@ -605,7 +618,12 @@ it('routes site-wide notifications to configured admins', function () {
             OrderPlacedNotificationType::handle() => [
                 'enabled' => true,
                 'channels' => ['cp', 'email', 'ops'],
-                'recipients' => [Settings::ADMINS],
+                'recipientCondition' => [
+                    'class' => UserCondition::class,
+                    'conditionRules' => [
+                        ['class' => AdminConditionRule::class, 'value' => true],
+                    ],
+                ],
             ],
         ],
     ]));
