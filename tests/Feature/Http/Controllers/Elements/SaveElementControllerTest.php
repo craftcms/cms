@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Models\Asset as AssetModel;
 use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Edition;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementCaches;
@@ -318,6 +319,62 @@ describe('store', function () {
         expect($userRecord->password)->toBe($originalPassword)
             ->and($userRecord->email)->toBe($originalEmail)
             ->and($userRecord->firstName)->toBe('Updated');
+    });
+
+    it('doesn’t let non-admins change other users’ usernames', function () {
+        Edition::set(Edition::Pro);
+
+        $admin = UserModel::factory()->admin()->createElement(['username' => 'original-admin']);
+
+        actingAs(UserModel::factory()
+            ->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+            ->createElement());
+
+        postJson(action([SaveElementController::class, 'store']), [
+            'elementType' => User::class,
+            'elementId' => $admin->id,
+            'username' => 'renamed-by-editor',
+            'firstName' => 'Updated',
+        ])->assertOk();
+
+        $adminRecord = DB::table(Table::USERS)->where('id', $admin->id)->first();
+
+        expect($adminRecord->username)->toBe('original-admin')
+            ->and($adminRecord->firstName)->toBe('Updated');
+    });
+
+    it('lets non-admins change their own username', function () {
+        Edition::set(Edition::Pro);
+
+        $editor = UserModel::factory()
+            ->withPermissions(['accessCp', 'viewUsers', 'editUsers'])
+            ->createElement(['username' => 'editor']);
+
+        actingAs($editor);
+
+        postJson(action([SaveElementController::class, 'store']), [
+            'elementType' => User::class,
+            'elementId' => $editor->id,
+            'username' => 'renamed-self',
+        ])->assertOk();
+
+        expect(DB::table(Table::USERS)->where('id', $editor->id)->value('username'))->toBe('renamed-self');
+    });
+
+    it('lets admins change other users’ usernames', function () {
+        Edition::set(Edition::Pro);
+
+        $editor = UserModel::factory()->createElement(['username' => 'editor']);
+
+        actingAs(UserModel::factory()->admin()->createElement());
+
+        postJson(action([SaveElementController::class, 'store']), [
+            'elementType' => User::class,
+            'elementId' => $editor->id,
+            'username' => 'renamed-by-admin',
+        ])->assertOk();
+
+        expect(DB::table(Table::USERS)->where('id', $editor->id)->value('username'))->toBe('renamed-by-admin');
     });
 
     it('forbids saving when the user cannot save the element', function () {
