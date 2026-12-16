@@ -24,6 +24,7 @@ use CraftCms\Cms\Field\Conditions\Contracts\FieldConditionRuleInterface;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Json;
+use CraftCms\Cms\User\Conditions\UserCondition;
 use CraftCms\Cms\User\Elements\User;
 use Mcp\Exception\ToolCallException;
 use ReflectionMethod;
@@ -79,6 +80,15 @@ readonly class ConditionSchema
             }
         }
 
+        $condition->forProjectConfig = true;
+
+        return $condition;
+    }
+
+    /** Returns the condition that chooses a site-wide notification’s recipients, as its settings build it. */
+    public function forNotificationRecipients(): UserCondition
+    {
+        $condition = new UserCondition;
         $condition->forProjectConfig = true;
 
         return $condition;

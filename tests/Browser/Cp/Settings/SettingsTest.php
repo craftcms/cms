@@ -67,4 +67,39 @@ describe('with the workbench content', function () {
         'plugins' => ['settings/plugins', 'Plugins'],
         'mcp' => ['settings/mcp', 'MCP'],
     ]);
+
+    describe('with a notification channel', function () {
+        beforeEach(fn () => app(ProjectConfig::class)->set(ProjectConfig::PATH_NOTIFICATIONS.'.channels.opsInbox', [
+            'name' => 'Ops inbox',
+            'type' => 'emailAddresses',
+            'settings' => ['addresses' => 'ops@example.com'],
+        ]));
+
+        it('renders the notification settings pages', function (string $path, string $heading) {
+            assertCpPageRenders($path, $heading);
+        })->with([
+            'notifications' => ['settings/notifications', 'Notifications'],
+            'notification' => ['settings/notifications/craft:releaseFailed', 'Release publication failed'],
+            'channels' => ['settings/notifications/channels', 'Channels'],
+            'new channel' => ['settings/notifications/channels/new', 'New Channel'],
+            'channel' => ['settings/notifications/channels/opsInbox', 'Ops inbox'],
+        ]);
+
+        it('edits a notification in a slideout', function () {
+            $slideout = visitCp('settings/notifications')
+                ->click('#main >> role=button[name="Edit “Release publication failed”"]')
+                ->assertVisible('role=dialog >> role=heading[name="System Message"]');
+
+            assertNoAccessibilityIssues($slideout);
+        });
+
+        it('edits a notification’s system message from its card', function () {
+            $slideout = visitCp('settings/notifications')
+                ->click('#main >> role=button[name="Edit “When changes are requested”"]')
+                ->assertVisible('role=dialog >> role=heading[name="Edit Message"]')
+                ->assertSeeIn('role=dialog', 'When changes are requested:');
+
+            assertNoAccessibilityIssues($slideout);
+        });
+    });
 });

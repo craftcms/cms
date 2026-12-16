@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 use craft\services\Announcements;
 use CraftCms\Cms\Cp\Data\NotificationData;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Cp\Notifications\NotificationCenter;
+use CraftCms\Cms\Notification\CraftNotification;
 
 it('returns announcement notifications in the legacy shape', function() {
     $notifications = Mockery::mock(NotificationCenter::class);
     $notifications->shouldReceive('get')->once()->andReturn([
         notificationData('announcement', Announcements::KIND),
-        notificationData('notification', CpNotification::class),
+        notificationData('notification', CraftNotification::class),
     ]);
 
     app()->instance(NotificationCenter::class, $notifications);
@@ -30,7 +30,7 @@ it('only marks announcement notifications as read', function() {
     $notifications = Mockery::mock(NotificationCenter::class);
     $notifications->shouldReceive('get')->once()->andReturn([
         notificationData('announcement', Announcements::KIND),
-        notificationData('notification', CpNotification::class),
+        notificationData('notification', CraftNotification::class),
     ]);
     $notifications->shouldReceive('markAsRead')->once()->with(['announcement']);
 

@@ -8,6 +8,7 @@ use Carbon\CarbonInterface;
 use CraftCms\Cms\Cp\Data\NotificationButtonData;
 use CraftCms\Cms\Cp\Data\NotificationData;
 use CraftCms\Cms\Cp\Enums\ButtonVariant;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Facades\Markdown;
 use CraftCms\Cms\Support\Html;
@@ -43,7 +44,7 @@ readonly class NotificationCenter
         }
 
         return $notifications
-            ->where('type', CpNotification::TYPE)
+            ->where('type', CraftNotification::TYPE)
             ->where(fn (Builder $query) => $query
                 ->whereNull('read_at')
                 // Laravel writes notifications, in the system time zone
@@ -68,7 +69,7 @@ readonly class NotificationCenter
 
         $notifications
             ->reorder()
-            ->where('type', CpNotification::TYPE)
+            ->where('type', CraftNotification::TYPE)
             ->whereIn('id', $ids)
             ->update(['read_at' => now()->toDateTimeString()]);
     }

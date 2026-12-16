@@ -26,6 +26,7 @@ class ComponentKinds extends TypeRegistry
         AssetTransformDriverKind::class,
         FieldLayoutElementKind::class,
         ConditionRuleKind::class,
+        NotificationChannelKind::class,
     ];
 
     /** Returns the kind with the given handle. */

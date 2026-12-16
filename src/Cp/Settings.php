@@ -120,6 +120,12 @@ class Settings
             ];
         }
 
+        $settings[$label]['notifications'] = [
+            'url' => route('craft.cp.settings.notifications.index'),
+            'iconName' => 'bell',
+            'label' => t('Notifications'),
+        ];
+
         $label = $this->sectionLabel('Content');
 
         $settings[$label]['sections'] = [

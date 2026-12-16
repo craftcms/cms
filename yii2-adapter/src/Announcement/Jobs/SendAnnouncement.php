@@ -6,8 +6,8 @@ namespace CraftCms\Yii2Adapter\Announcement\Jobs;
 
 use craft\services\Announcements;
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Plugin\Plugins;
 use CraftCms\Cms\Queue\Job;
 use CraftCms\Cms\Support\Facades\I18N;
@@ -64,7 +64,7 @@ class SendAnnouncement extends Job
                 ->whereKey($users->pluck('id'))
                 ->get();
 
-            Notification::send($userModels, new CpNotification($this->body)
+            Notification::send($userModels, new CraftNotification($this->body)
                 ->kind(Announcements::KIND)
                 ->title($this->heading)
                 ->byline($byline)

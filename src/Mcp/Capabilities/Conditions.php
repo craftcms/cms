@@ -35,12 +35,12 @@ readonly class Conditions
     /** @return array<string, mixed> */
     #[McpTool(
         name: 'condition_schema',
-        description: 'Lists the rules a condition accepts where it’s configured, with each rule’s template, operators, and options. Contexts: element-sources for custom source conditions in element_sources_save (pass elementType); field-layout for the userCondition and elementCondition of field layout tabs and elements in configuration_* fieldLayout attributes (pass fieldLayout for an existing layout, or elementType for a new one, and condition); relation-selection for the settings.selectionCondition of relation fields such as Entries, Assets, and Users (pass field for an existing field, or fieldType for a new one). Saves reject rules that aren’t listed here.',
+        description: 'Lists the rules a condition accepts where it’s configured, with each rule’s template, operators, and options. Contexts: element-sources for custom source conditions in element_sources_save (pass elementType); field-layout for the userCondition and elementCondition of field layout tabs and elements in configuration_* fieldLayout attributes (pass fieldLayout for an existing layout, or elementType for a new one, and condition); relation-selection for the settings.selectionCondition of relation fields such as Entries, Assets, and Users (pass field for an existing field, or fieldType for a new one); notification-recipients for the recipientCondition of site-wide notifications in configuration_update with type: notifications. Saves reject rules that aren’t listed here.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     #[RequiresAdmin]
     public function schema(
-        #[Schema(enum: ['element-sources', 'field-layout', 'relation-selection'])]
+        #[Schema(enum: ['element-sources', 'field-layout', 'relation-selection', 'notification-recipients'])]
         string $context,
         #[Schema(description: 'element-sources, and field-layout without fieldLayout: element type reference handle, such as entry or asset, its plural, or its PHP class.')]
         ?string $elementType = null,
@@ -61,7 +61,8 @@ readonly class Conditions
             'element-sources' => $this->conditions->forElementSources($this->elementTypes->resolve($elementType ?? throw new ToolCallException('Provide elementType.'))),
             'field-layout' => $this->fieldLayoutCondition($fieldLayout, $elementType, $condition),
             'relation-selection' => $this->conditions->forRelationSelection($this->relationField($field, $fieldType)),
-            default => throw new ToolCallException('context must be element-sources, field-layout, or relation-selection.'),
+            'notification-recipients' => $this->conditions->forNotificationRecipients(),
+            default => throw new ToolCallException('context must be element-sources, field-layout, relation-selection, or notification-recipients.'),
         };
 
         return ['context' => $context, ...$this->conditions->describe($built)];

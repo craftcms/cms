@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Workflow\UserReview;
 
+use CraftCms\Cms\Support\Facades\Notifications;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\Workflow\Data\WorkflowStageContext;
@@ -14,7 +15,6 @@ use CraftCms\Cms\Workflow\Events\WorkflowCommented;
 use CraftCms\Cms\Workflow\Events\WorkflowTransitioned;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Uri;
 
 use function CraftCms\Cms\t;
@@ -58,7 +58,7 @@ class SendUserReviewNotifications
             $event,
             $stage,
             $recipients,
-            'workflow_approved',
+            ApprovedNotificationType::class,
             t('Draft approved'),
             t('“{entry}” completed its approval workflow.', ['entry' => $event->draft->getUiLabel()]),
         );
@@ -70,7 +70,7 @@ class SendUserReviewNotifications
             $event,
             $stage,
             collect([$event->run->author]),
-            'workflow_changes_requested',
+            ChangesRequestedNotificationType::class,
             t('Changes requested'),
             t('{user} requested changes to “{entry}”.', ['user' => $this->actorName($event), 'entry' => $event->draft->getUiLabel()]),
         );
@@ -89,7 +89,7 @@ class SendUserReviewNotifications
             $event,
             $stage,
             $component->outstandingReviewers($context),
-            'workflow_review_requested',
+            ReviewRequestedNotificationType::class,
             t('Review requested'),
             t('“{entry}” is awaiting your approval in {stage}.', [
                 'entry' => $event->draft->getUiLabel(),
@@ -108,7 +108,7 @@ class SendUserReviewNotifications
             $event,
             $event->stage,
             $recipients,
-            'workflow_review_commented',
+            ReviewCommentedNotificationType::class,
             t('New review comment'),
             t('{user} commented on the review for “{entry}”.', ['user' => $this->actorName($event), 'entry' => $event->draft->getUiLabel()]),
         );
@@ -120,7 +120,7 @@ class SendUserReviewNotifications
             $event,
             $stage,
             collect([$event->run->author]),
-            'workflow_invalidated',
+            InvalidatedNotificationType::class,
             t('Approval reset'),
             t('The review for “{entry}” was reset because its workflow changed.', ['entry' => $event->draft->getUiLabel()]),
         );
@@ -154,8 +154,11 @@ class SendUserReviewNotifications
         );
     }
 
-    /** @param Collection<int, mixed> $recipients */
-    private function send(WorkflowTransitioned|WorkflowCommented $event, ?WorkflowStageData $stage, Collection $recipients, string $messageKey, string $title, string $message): void
+    /**
+     * @param  Collection<int, mixed>  $recipients
+     * @param  class-string<UserReviewNotificationType>  $type
+     */
+    private function send(WorkflowTransitioned|WorkflowCommented $event, ?WorkflowStageData $stage, Collection $recipients, string $type, string $title, string $message): void
     {
         $recipients = $recipients
             ->filter(fn ($user): bool => $user instanceof CraftUser && $user->getCraftUserId() !== $event->actor?->getCraftUserId())
@@ -166,8 +169,8 @@ class SendUserReviewNotifications
             return;
         }
 
-        Notification::send($recipients, new UserReviewNotification(
-            messageKey: $messageKey,
+        Notifications::send(new UserReviewNotification(
+            type: $type,
             title: $title,
             message: $message,
             workflowName: (string) $event->run->activityRootEvent->data['workflow']['name'],
@@ -176,6 +179,6 @@ class SendUserReviewNotifications
             stageName: $stage === null ? null : t($stage->name),
             note: $event->note,
             userName: $event->actor === null ? null : $this->actorName($event),
-        ));
+        ), $recipients);
     }
 }

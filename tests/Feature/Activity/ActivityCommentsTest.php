@@ -7,7 +7,6 @@ use CraftCms\Cms\Activity\EventTypes\CommentCreated;
 use CraftCms\Cms\Activity\EventTypes\CommentDeleted;
 use CraftCms\Cms\Activity\EventTypes\CommentEdited;
 use CraftCms\Cms\Activity\Models\ActivityEvent;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Cp\Notifications\NotificationCenter;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Edition;
@@ -15,6 +14,7 @@ use CraftCms\Cms\Element\Queries\EntryQuery;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
 use CraftCms\Cms\Http\Controllers\Elements\ActivityCommentsController;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\UserPermissions;
@@ -154,7 +154,7 @@ it('rechecks complete mention eligibility before sending', function () {
     $notification = unserialize(serialize(new ActivityMentionNotification($comment)));
     $notifiable = UserModel::query()->findOrFail($this->mentioned->id);
 
-    expect($notification)->toBeInstanceOf(CpNotification::class)
+    expect($notification)->toBeInstanceOf(CraftNotification::class)
         ->and($notification->via($notifiable))->toBe([DatabaseChannel::class, MailChannel::class])
         ->and($notification->toDatabase($notifiable))->toMatchArray([
             'title' => 'comment_mention_subject',

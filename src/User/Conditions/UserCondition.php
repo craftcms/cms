@@ -24,6 +24,7 @@ class UserCondition extends ElementCondition
             GroupConditionRule::class,
             LastLoginDateConditionRule::class,
             LastNameConditionRule::class,
+            PermissionConditionRule::class,
         ]);
 
         if (! Cms::config()->users->useEmailAsUsername) {

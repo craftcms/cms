@@ -58,22 +58,42 @@ class SystemMessages extends Utility
         Edition::require(Edition::Pro);
 
         return Ui::make(app(SystemMessagesService::class)->getAllMessages()
-            ->map(fn (SystemMessage $message): Group => Group::make("$message->key-section", [
-                Heading::make("$message->key-heading", $message->heading),
-                Card::make($message->key, [
-                    TemplateContent::make("$message->key-body", Html::tag('pre', Html::encode($message->body), [
-                        'class' => 'whitespace-pre-wrap wrap-anywhere font-mono text-xs',
-                    ]))->trusted(),
-                ])
-                    ->label($message->subject)
-                    ->actions(Button::make("$message->key-edit", t('Edit “{name}”', ['name' => self::name($message)]))
-                        ->icon('pencil')
-                        ->iconOnly()
-                        ->url(action([SystemMessagesController::class, 'show'], ['key' => $message->key]))
-                        ->slideout()),
-            ])->gap(Spacing::Medium))
+            ->map(fn (SystemMessage $message): Group => self::messageNode($message))
             ->values()
             ->all());
+    }
+
+    /**
+     * Shows a message as a card under its heading, with a button that opens it in a slideout to be edited.
+     *
+     * @internal
+     */
+    public static function messageNode(SystemMessage $message, int $headingLevel = 2): Group
+    {
+        return Group::make("$message->key-section", [
+            Heading::make("$message->key-heading", $message->heading)->level($headingLevel),
+            Card::make($message->key, [
+                TemplateContent::make("$message->key-body", Html::tag('pre', Html::encode($message->body), [
+                    'class' => 'whitespace-pre-wrap wrap-anywhere font-mono text-xs',
+                ]))->trusted(),
+            ])
+                ->label($message->subject)
+                ->actions(Button::make("$message->key-edit", t('Edit “{name}”', ['name' => self::name($message)]))
+                    ->icon('pencil')
+                    ->iconOnly()
+                    ->url(self::editUrl($message))
+                    ->slideout()),
+        ])->gap(Spacing::Medium);
+    }
+
+    /**
+     * Returns the URL of the slideout that edits a message.
+     *
+     * @internal
+     */
+    public static function editUrl(SystemMessage $message): string
+    {
+        return action([SystemMessagesController::class, 'show'], ['key' => $message->key]);
     }
 
     /**

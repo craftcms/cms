@@ -57,7 +57,6 @@ class VolumeEditViewModel extends ViewModel
             Asset::class,
             [$this->volume->getFieldLayout()],
         );
-        $envTextExpanderTriggers = SelectOptions::getEnvTextExpanderTriggers();
         $disabledFilesystemTargets = $this->volumes->getAllVolumes()
             ->reject(fn (Volume $volume): bool => $volume->id === $this->volume->id || (bool) $volume->getSubpath())
             ->map(fn (Volume $volume): ?string => $volume->getResolvedDisk())
@@ -87,7 +86,7 @@ class VolumeEditViewModel extends ViewModel
                 ->instructions(t('Whether Craft should generate public URLs for assets in this volume.')),
             Field::make(
                 t('Subpath'),
-                Text::make('subpath')->textExpanderTriggers($envTextExpanderTriggers),
+                Text::make('subpath')->suggestEnvVars(),
             )
                 ->instructions(t('Where assets should be stored on the filesystem.'))
                 ->tip(t('Type <kbd>$</kbd> to choose an environment variable.')),

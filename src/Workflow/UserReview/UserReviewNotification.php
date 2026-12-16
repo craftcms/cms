@@ -5,26 +5,29 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Workflow\UserReview;
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Support\Template;
 use CraftCms\Cms\SystemMessage\Mailables\SystemMessageMailable;
 use CraftCms\Cms\SystemMessage\SystemMessages;
 use CraftCms\Cms\User\Contracts\CraftUser;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
-use Illuminate\Notifications\Channels\MailChannel;
 
 /**
  * @since 6.0.0
  */
-class UserReviewNotification extends CpNotification implements ShouldQueueAfterCommit
+class UserReviewNotification extends CraftNotification implements ShouldQueueAfterCommit
 {
     use Queueable;
 
     public int $tries = 3;
 
+    /**
+     * @param  class-string<UserReviewNotificationType>  $type  The type of the workflow event, whose system message is
+     *                                                          the email sent for it
+     */
     public function __construct(
-        public readonly string $messageKey,
+        public readonly string $type,
         string $title,
         string $message,
         public readonly string $workflowName,
@@ -38,22 +41,16 @@ class UserReviewNotification extends CpNotification implements ShouldQueueAfterC
 
         $this->queue = Cms::config()->queue->name;
         $this
+            ->notificationType($type)
             ->title($title)
             ->icon('clipboard-list-check')
             ->url($entryUrl);
     }
 
-    /** @return class-string[] */
-    #[\Override]
-    public function via(CraftUser $notifiable): array
-    {
-        return [...parent::via($notifiable), MailChannel::class];
-    }
-
     public function toMail(CraftUser $notifiable): SystemMessageMailable
     {
         return app(SystemMessages::class)->mailable(
-            key: $this->messageKey,
+            key: $this->type::systemMessage(),
             user: $notifiable->asElement(),
             variables: [
                 'workflow' => $this->workflowName,

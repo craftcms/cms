@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use CraftCms\Cms\Cms;
-use CraftCms\Cms\Cp\Notifications\CpNotification;
 use CraftCms\Cms\Database\LaravelMigrations;
 use CraftCms\Cms\Database\Migration;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Notification\CraftNotification;
 use CraftCms\Cms\Support\Facades\I18N;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Query;
@@ -58,7 +58,7 @@ return new class extends Migration
             ->chunk(100, function (Collection $announcements) use ($notifiableType): void {
                 DB::table('notifications')->insert($announcements->map(fn (object $announcement): array => [
                     'id' => (string) Str::uuid(),
-                    'type' => CpNotification::TYPE,
+                    'type' => CraftNotification::TYPE,
                     'notifiable_type' => $notifiableType,
                     'notifiable_id' => $announcement->userId,
                     'data' => Json::encode(Arr::whereNotNull([
