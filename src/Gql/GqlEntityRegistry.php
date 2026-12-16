@@ -78,7 +78,7 @@ class GqlEntityRegistry
         $entity->name = self::prefixTypeName($entity->name);
 
         self::$_entities[$entityName] = $entity;
-        TypeLoader::registerType($entityName, fn () => $entity);
+        TypeLoader::registerType($entityName, fn (): object => $entity);
 
         return $entity;
     }

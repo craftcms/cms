@@ -236,7 +236,7 @@ class TemplateManager extends Manager
         return $this->withStringRenderingState(
             $template,
             $templateMode,
-            fn () => $resolvedRenderer->renderString($template, $variables, $templateMode),
+            fn (): string => $resolvedRenderer->renderString($template, $variables, $templateMode),
         );
     }
 
@@ -252,7 +252,7 @@ class TemplateManager extends Manager
         return $this->withStringRenderingState(
             $template,
             $templateMode,
-            fn () => $renderer->renderString($template, $variables, $templateMode, $escapeHtml),
+            fn (): string => $renderer->renderString($template, $variables, $templateMode, $escapeHtml),
         );
     }
 
@@ -268,7 +268,7 @@ class TemplateManager extends Manager
         return $this->withStringRenderingState(
             $template,
             $templateMode,
-            fn () => $renderer->renderSandboxedString($template, $variables, $templateMode, $escapeHtml),
+            fn (): string => $renderer->renderSandboxedString($template, $variables, $templateMode, $escapeHtml),
         );
     }
 
@@ -285,7 +285,7 @@ class TemplateManager extends Manager
         return $this->withStringRenderingState(
             $template,
             $templateMode,
-            fn () => $renderer->renderObjectTemplate($template, $object, $variables, $templateMode, $escaperStrategy),
+            fn (): string => $renderer->renderObjectTemplate($template, $object, $variables, $templateMode, $escaperStrategy),
         );
     }
 
@@ -301,7 +301,7 @@ class TemplateManager extends Manager
         return $this->withStringRenderingState(
             $template,
             $templateMode,
-            fn () => $renderer->renderSandboxedObjectTemplate($template, $object, $variables, $templateMode),
+            fn (): string => $renderer->renderSandboxedObjectTemplate($template, $object, $variables, $templateMode),
         );
     }
 

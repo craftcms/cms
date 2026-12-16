@@ -66,7 +66,7 @@ readonly class MoveEntryToSectionController
         );
 
         return new JsonResponse([
-            'sections' => array_values(array_map(fn (Section $section) => [
+            'sections' => array_values(array_map(fn (Section $section): array => [
                 'id' => $section->id,
                 'label' => $section->getUiLabel(),
             ], $compatibleSections)),

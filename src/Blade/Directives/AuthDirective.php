@@ -21,11 +21,11 @@ class AuthDirective
 {
     public static function register(BladeCompiler $blade): void
     {
-        $blade->directive('craftRequireLogin', fn (string $expression = '') => sprintf('<?php %s::requireLogin(); ?>', self::class));
-        $blade->directive('craftRequireGuest', fn (string $expression = '') => sprintf('<?php %s::requireGuest(); ?>', self::class));
-        $blade->directive('craftRequireAdmin', fn (string $expression) => sprintf('<?php %s::requireAdmin(%s); ?>', self::class, $expression));
-        $blade->directive('craftRequirePermission', fn (string $expression) => sprintf('<?php \%s::authorize(%s); ?>', Gate::class, $expression));
-        $blade->directive('craftRequireEdition', fn (string $expression) => sprintf('<?php \%s::require(%s); ?>', Edition::class, $expression));
+        $blade->directive('craftRequireLogin', fn (string $expression = ''): string => sprintf('<?php %s::requireLogin(); ?>', self::class));
+        $blade->directive('craftRequireGuest', fn (string $expression = ''): string => sprintf('<?php %s::requireGuest(); ?>', self::class));
+        $blade->directive('craftRequireAdmin', fn (string $expression): string => sprintf('<?php %s::requireAdmin(%s); ?>', self::class, $expression));
+        $blade->directive('craftRequirePermission', fn (string $expression): string => sprintf('<?php \%s::authorize(%s); ?>', Gate::class, $expression));
+        $blade->directive('craftRequireEdition', fn (string $expression): string => sprintf('<?php \%s::require(%s); ?>', Edition::class, $expression));
     }
 
     public static function requireLogin(): void

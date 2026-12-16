@@ -8,6 +8,7 @@ use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Entries;
+use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Yii2Adapter\Tests\DatabaseTestCase;
@@ -22,16 +23,21 @@ class LoadableLegacyReplaceRelations extends ReplaceRelations
     }
 }
 
-it('collects and loads drafts, provisional drafts, and disabled elements as sources', function() {
+it('collects drafts, provisional drafts, disabled elements, and revisions as sources, and loads all but revisions', function() {
+    $this->freezeSecond();
     $oldTarget = EntryModel::factory()->createElement();
     $newTarget = EntryModel::factory()->createElement();
 
     $disabled = EntryModel::factory()
+        ->forSection(SectionModel::factory()->create(['enableVersioning' => true]))
         ->withField('disabledLinks', Entries::class, value: [$oldTarget->id])
         ->createElementWithFields()
         ->element;
+    // A save in a later second gives the entry a revision that relates to the old target.
+    $this->travel(1)->seconds();
     $disabled->enabled = false;
     expect(Elements::saveElement($disabled))->toBeTrue();
+    $revision = Entry::find()->revisionOf($disabled)->status(null)->orderBy(['elements.id' => SORT_DESC])->one();
 
     $canonical = EntryModel::factory()
         ->withField('relatedEntries', Entries::class)
@@ -58,6 +64,6 @@ it('collects and loads drafts, provisional drafts, and disabled elements as sour
     ])->sources();
     $loadedIds = collect($sources->getSlice(0, $sources->count()))->map(fn(Entry $entry) => $entry->id)->all();
 
-    expect($job->sourceIds)->toEqualCanonicalizing($expectedIds)
+    expect($job->sourceIds)->toEqualCanonicalizing([...$expectedIds, $revision->id])
         ->and($loadedIds)->toEqualCanonicalizing($expectedIds);
 });

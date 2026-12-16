@@ -251,7 +251,7 @@ class FixFieldLayoutUidsCommand extends Command
 
         $this->components->task(
             "$reason $path. Setting to $newUid",
-            function () use (&$config, &$count, &$modified, $newUid) {
+            function () use (&$config, &$count, &$modified, $newUid): void {
                 $config['uid'] = $newUid;
                 $count++;
                 $modified = true;

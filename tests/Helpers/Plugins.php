@@ -44,6 +44,7 @@ function loadTestPlugin(): void
             'handle' => 'test-plugin',
             'version' => '1.0.1',
             'schemaVersion' => '1.0.0',
+            'migrationsHash' => null,
             'installDate' => $now = now(),
             'dateCreated' => $now,
             'dateUpdated' => $now,

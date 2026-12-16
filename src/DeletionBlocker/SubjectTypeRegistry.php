@@ -57,13 +57,13 @@ class SubjectTypeRegistry
         $this->register('image-transform', fn ($id) => ImageTransforms::getTransformById((int) $id));
         $this->register(
             'notification-channel',
-            fn ($handle) => isset(app(Settings::class)->channels[(string) $handle]) ? (string) $handle : null,
-            fn (string $handle) => (string) (app(Settings::class)->channels[$handle]['name'] ?? $handle),
+            fn ($handle): ?string => isset(app(Settings::class)->channels[(string) $handle]) ? (string) $handle : null,
+            fn (string $handle): string => (string) (app(Settings::class)->channels[$handle]['name'] ?? $handle),
         );
         $this->register(
             'route',
             fn ($uid) => app(Routes::class)->getAllProjectConfigRoutes()->firstWhere('uid', (string) $uid),
-            fn (Route $route) => $route->getUri(),
+            fn (Route $route): string => $route->getUri(),
         );
         $this->register('section', fn ($id) => Sections::getSectionById((int) $id));
         $this->register('site', fn ($id) => Sites::getSiteById((int) $id, true));

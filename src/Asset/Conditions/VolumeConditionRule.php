@@ -49,7 +49,7 @@ class VolumeConditionRule extends BaseMultiSelectConditionRule implements Elemen
 
     public function modifyQuery(Builder $query, ElementQueryInterface $elementQuery): void
     {
-        AssetQuery::applyVolumeId($query, $this->paramIds(Table::VOLUMES, fn ($uid) => Volumes::getVolumeByUid($uid)->id ?? null));
+        AssetQuery::applyVolumeId($query, $this->paramIds(Table::VOLUMES, fn ($uid): ?int => Volumes::getVolumeByUid($uid)->id ?? null));
     }
 
     public function matchElement(ElementInterface $element): bool

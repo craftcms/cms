@@ -30,7 +30,7 @@ it('reads and writes project config through MCP', function () {
             'externalConfigExists' => true,
             'changesPending' => false,
             'hadFileWriteIssues' => false,
-            'schemaVersionsCompatible' => true,
+            'configCompatible' => true,
         ]);
 });
 

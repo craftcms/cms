@@ -10,6 +10,7 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\ElementHelper;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Elements;
 use CraftCms\Cms\Element\Models\Draft;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
@@ -24,6 +25,7 @@ use CraftCms\Cms\Release\Exceptions\EarlyPublicationFailed;
 use CraftCms\Cms\Release\Exceptions\ReleaseDeletionRetry;
 use CraftCms\Cms\Release\Exceptions\ReleaseException;
 use CraftCms\Cms\Release\Exceptions\ReleaseNotDue;
+use CraftCms\Cms\Release\Exceptions\ReleasePublicationRetry;
 use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Models\ReleaseItem;
 use CraftCms\Cms\Release\Notifications\ReleaseFailed;
@@ -534,7 +536,7 @@ class Releases
         $draftId = $this->draftId($draft);
 
         try {
-            return DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply): mixed {
+            return $this->withElementLocks([$draft->getCanonicalId()], fn (Closure $ensureLocksHeld): mixed => DB::transaction(function () use ($releaseId, $draftId, $draft, $actor, $apply, $ensureLocksHeld): mixed {
                 $release = $this->lockRelease($releaseId);
                 $this->ensureEditable($release);
                 $item = ReleaseItem::query()
@@ -563,9 +565,10 @@ class Releases
 
                 $item->delete();
                 $this->unscheduleIfEmpty($release);
+                $ensureLocksHeld();
 
                 return $response;
-            });
+            }));
         } catch (EarlyPublicationFailed $exception) {
             return $exception->response;
         }
@@ -603,7 +606,28 @@ class Releases
      */
     private function publishReleaseInTransaction(Release $release, bool $scheduledExecution, ?CraftUser $actor): array
     {
-        return DB::transaction(function () use ($release, $scheduledExecution, $actor): array {
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $canonicalIds = ReleaseItem::query()->where('releaseId', $release->id)->pluck('canonicalId')
+                ->filter()->map(fn ($id): int => (int) $id)->all();
+
+            try {
+                return $this->withElementLocks($canonicalIds, fn (Closure $ensureLocksHeld): array => $this->publishLockedRelease($release, $scheduledExecution, $actor, $canonicalIds, $ensureLocksHeld));
+            } catch (ReleasePublicationRetry) {
+                continue;
+            }
+        }
+
+        throw new ReleaseException(t('Release membership changed while publishing the release. Try again.'));
+    }
+
+    /**
+     * @param  int[]  $canonicalIds  the members whose locks are held
+     * @param  Closure(): void  $ensureLocksHeld  throws if a lock expired before the publication finished
+     * @return array{Release|null, Release|null, Throwable|null}
+     */
+    private function publishLockedRelease(Release $release, bool $scheduledExecution, ?CraftUser $actor, array $canonicalIds, Closure $ensureLocksHeld): array
+    {
+        return DB::transaction(function () use ($release, $scheduledExecution, $actor, $canonicalIds, $ensureLocksHeld): array {
             $release = $this->lockRelease($release->id);
             if ($scheduledExecution && $release->status !== ReleaseStatus::Scheduled) {
                 throw new ReleaseNotDue(t('The release is no longer scheduled.'));
@@ -619,14 +643,22 @@ class Releases
 
             $items = $this->lockReleaseDrafts($release);
 
+            // A draft attached while this waited for the members' locks
+            if (array_diff($items->pluck('canonicalId')->filter()->map(fn ($id): int => (int) $id)->all(), $canonicalIds)) {
+                throw new ReleasePublicationRetry;
+            }
+
             if ($actor !== null && ! $actor->can('publishReleases')) {
                 throw new ReleaseException(t('You are not allowed to publish releases.'), Response::HTTP_FORBIDDEN);
             }
 
             try {
-                $publishedRelease = DB::transaction(
-                    fn (): Release => $this->executePublication($release, $items),
-                );
+                $publishedRelease = DB::transaction(function () use ($release, $items, $ensureLocksHeld): Release {
+                    $publishedRelease = $this->executePublication($release, $items);
+                    $ensureLocksHeld();
+
+                    return $publishedRelease;
+                });
 
                 return [$publishedRelease, null, null];
             } catch (Throwable $exception) {
@@ -902,11 +934,11 @@ class Releases
             $errors = array_values(array_unique($errors));
 
             $target = $releases[$item->releaseId]->publishedAt ?? now();
-            $siteEntries = array_filter($siteDrafts, fn ($siteDraft) => $siteDraft instanceof Entry);
-            if (array_any($siteEntries, fn (Entry $entry) => $entry->postDate !== null && $entry->postDate > $target)) {
+            $siteEntries = array_filter($siteDrafts, fn ($siteDraft): bool => $siteDraft instanceof Entry);
+            if (array_any($siteEntries, fn (Entry $entry): bool => $entry->postDate !== null && $entry->postDate > $target)) {
                 $warnings[] = t('This entry will remain pending in at least one site at the release time.');
             }
-            if (array_any($siteEntries, fn (Entry $entry) => $entry->expiryDate !== null && $entry->expiryDate <= $target)) {
+            if (array_any($siteEntries, fn (Entry $entry): bool => $entry->expiryDate !== null && $entry->expiryDate <= $target)) {
                 $warnings[] = t('This entry will be expired in at least one site at the release time.');
             }
 
@@ -945,10 +977,10 @@ class Releases
 
         $unpublishedTargets = $targetsByDraft === [] ? collect() : DB::table(Table::ELEMENTS)
             ->whereIn('id', array_keys(array_replace(...array_values($targetsByDraft))))
-            ->where(function (Builder $query) {
+            ->where(function (Builder $query): void {
                 $query
                     ->where('enabled', false)
-                    ->orWhere(function (Builder $query) {
+                    ->orWhere(function (Builder $query): void {
                         $query->whereNotNull('draftId')->whereNull('canonicalId');
                     });
             })
@@ -1004,6 +1036,92 @@ class Releases
         }
 
         return $owners;
+    }
+
+    /**
+     * Runs a callback while holding the locks of the given canonical elements and the elements nested in them.
+     *
+     * Call it before opening a transaction. Writes to an element take its lock before they lock rows, and a
+     * transaction’s reads could miss writes that finished while it waited. Taking the locks in ID order keeps
+     * publications from deadlocking with each other. Once it holds them, it looks for nested elements again,
+     * since a save may have added some while it waited, and starts over with those too.
+     *
+     * The locks can expire while it waits for later ones, or while the callback runs, and nested element
+     * writes don’t take them again to notice. So it extends them all before calling the callback, and passes
+     * the callback a closure that extends them again, or throws if one expired. Call that closure just before
+     * the transaction commits.
+     *
+     * @template T
+     *
+     * @param  array<int|null>  $canonicalIds
+     * @param  Closure(Closure(): void): T  $callback
+     * @return T
+     */
+    private function withElementLocks(array $canonicalIds, Closure $callback): mixed
+    {
+        $canonicalIds = array_values(array_filter($canonicalIds));
+        $ids = $this->withNestedElementIds($canonicalIds);
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $nestedElementsChanged = false;
+            $lockedIds = $ids;
+            $ensureLocksHeld = function () use ($lockedIds): void {
+                foreach ($lockedIds as $id) {
+                    app(ElementLocks::class)->extend($id);
+                }
+            };
+            $locked = function () use ($canonicalIds, $lockedIds, $callback, $ensureLocksHeld, &$ids, &$nestedElementsChanged): mixed {
+                $ids = $this->withNestedElementIds($canonicalIds);
+                if (array_diff($ids, $lockedIds)) {
+                    $ids = array_values(array_unique([...$ids, ...$lockedIds]));
+                    $nestedElementsChanged = true;
+
+                    throw new ReleasePublicationRetry;
+                }
+
+                $ensureLocksHeld();
+
+                return $callback($ensureLocksHeld);
+            };
+
+            rsort($lockedIds);
+            foreach ($lockedIds as $id) {
+                $locked = fn (): mixed => app(ElementLocks::class)->withLock($id, $locked, waitSeconds: 10);
+            }
+
+            try {
+                return $locked();
+            } catch (ReleasePublicationRetry $exception) {
+                if (! $nestedElementsChanged) {
+                    throw $exception;
+                }
+            }
+        }
+
+        throw new ReleaseException(t('Release membership changed while publishing the release. Try again.'));
+    }
+
+    /**
+     * Returns the given element IDs along with the IDs of the elements nested in them, at any depth.
+     *
+     * Publishing merges changes to nested elements, such as Matrix entries, into the draft’s copies.
+     *
+     * @param  int[]  $ids
+     * @return int[]
+     */
+    private function withNestedElementIds(array $ids): array
+    {
+        $unresolvedIds = $ids;
+
+        while ($unresolvedIds !== []) {
+            $unresolvedIds = array_values(array_diff(
+                DB::table(Table::ELEMENTS_OWNERS)->whereIn('ownerId', $unresolvedIds)->pluck('elementId')->map(fn ($id): int => (int) $id)->all(),
+                $ids,
+            ));
+            array_push($ids, ...$unresolvedIds);
+        }
+
+        return array_values(array_unique($ids));
     }
 
     private function lockRootIds(int ...$rootIds): void

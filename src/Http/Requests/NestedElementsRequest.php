@@ -147,7 +147,7 @@ class NestedElementsRequest extends FormRequest
                 ->one();
         } else {
             $element = $nestedElements->first(
-                fn (ElementInterface $element) => (
+                fn (ElementInterface $element): bool => (
                     $element->id === $elementId ||
                     $element->getCanonicalId() === $elementId
                 )
@@ -193,7 +193,7 @@ class NestedElementsRequest extends FormRequest
             'offset' => ['required', 'integer'],
         ]);
 
-        $this->elementIds = array_map(fn ($id) => (int) $id, $this->array('elementIds'));
+        $this->elementIds = array_map(fn ($id): int => (int) $id, $this->array('elementIds'));
         $this->offset = $this->integer('offset');
     }
 }

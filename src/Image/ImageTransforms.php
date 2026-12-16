@@ -18,6 +18,7 @@ use CraftCms\Cms\Image\Events\TransformSaving;
 use CraftCms\Cms\Image\Models\ImageTransform as ImageTransformModel;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Query;
 use CraftCms\Cms\Support\Str;
@@ -108,7 +109,7 @@ class ImageTransforms
         $transformUid = $event->tokenMatches[0];
         $data = ImageTransform::fromConfig($event->newValue)->getConfig();
 
-        [$transformModel, $isNewTransform] = DB::transaction(function () use ($transformUid, $data) {
+        [$transformModel, $isNewTransform] = DB::transaction(function () use ($transformUid, $data): array {
             $transformModel = $this->getImageTransformModel($transformUid);
             $isNewTransform = ! $transformModel->exists;
             $parameters = Arr::only($data, ImageTransform::CORE_PARAMETERS);
@@ -117,7 +118,9 @@ class ImageTransforms
             $transformModel->name = $data['name'];
             $transformModel->handle = $data['handle'];
             $storedCustomParameters = $transformModel->getAttribute('parameters');
-            $customParametersChanged = (is_array($storedCustomParameters) ? $storedCustomParameters : []) !== $customParameters;
+            // MySQL and PostgreSQL don't preserve the key order of JSON objects
+            $customParametersChanged = ProjectConfigHelper::cleanupConfig(is_array($storedCustomParameters) ? $storedCustomParameters : [])
+                !== ProjectConfigHelper::cleanupConfig($customParameters);
 
             $dimensionsChanged = $transformModel->width !== $parameters['width'] || $transformModel->height !== $parameters['height'];
             $modeChanged = $transformModel->mode !== $parameters['mode'] || $transformModel->position !== $parameters['position'];
@@ -229,7 +232,7 @@ class ImageTransforms
             ])
             ->orderBy('name')
             ->get()
-            ->map(fn (ImageTransformModel $model) => new ImageTransform(
+            ->map(fn (ImageTransformModel $model): ImageTransform => new ImageTransform(
                 Arr::except($model->toArray(), ['dateCreated', 'dateUpdated', 'dateDeleted'])
             ))
             ->values();

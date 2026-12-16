@@ -56,7 +56,7 @@ abstract class Ruleset extends \CraftCms\RulesetValidation\Ruleset
         }
 
         return [
-            function (Validator $validator) {
+            function (Validator $validator): void {
                 $this->subject->afterValidate($validator);
             },
         ];

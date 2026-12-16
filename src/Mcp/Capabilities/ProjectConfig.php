@@ -56,7 +56,7 @@ readonly class ProjectConfig
     #[RequiresAdmin]
     public function status(?string $path = null): array
     {
-        $schemaIssues = [];
+        $compatibilityIssues = [];
         $pendingChanges = $this->projectConfig->getPendingChanges();
 
         return ['status' => [
@@ -66,8 +66,8 @@ readonly class ProjectConfig
             'pendingChanges' => $pendingChanges,
             'isApplyingExternalChanges' => $this->projectConfig->isApplyingExternalChanges(),
             'hadFileWriteIssues' => $this->projectConfig->getHadFileWriteIssues(),
-            'schemaVersionsCompatible' => $this->projectConfig->getAreConfigSchemaVersionsCompatible($schemaIssues),
-            'schemaIssues' => $schemaIssues,
+            'configCompatible' => $this->projectConfig->getIsConfigCompatible($compatibilityIssues),
+            'compatibilityIssues' => $compatibilityIssues,
             'appliedChanges' => $this->appliedChanges(),
         ]];
     }
@@ -108,7 +108,7 @@ readonly class ProjectConfig
     /** @return array{applied: true, appliedChanges: list<array{added?: array<string, mixed>, removed?: array<string, mixed>, message?: string}>} */
     #[McpTool(
         name: 'project_config_apply',
-        description: 'Applies external YAML to loaded project config and its database configuration. Read project_config_status and project_config_diff first to identify pending changes and schema compatibility. Applying can remove configuration and content; authorization must cover those effects. Inspect appliedChanges and read status again to confirm the requested changes were applied.',
+        description: 'Applies external YAML to loaded project config and its database configuration. Read project_config_status and project_config_diff first to identify pending changes and compatibility. Applying can remove configuration and content; authorization must cover those effects. Inspect appliedChanges and read status again to confirm the requested changes were applied.',
         annotations: new ToolAnnotations(destructiveHint: true),
     )]
     #[RequiresAdminChanges]

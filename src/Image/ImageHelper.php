@@ -463,7 +463,7 @@ class ImageHelper
         } elseif ($dibHeaderSize >= 40 && strlen($buffer) >= 24) {
             // BITMAPINFOHEADER and later: signed 32-bit dimensions, where a negative height means top-down
             [$width, $height] = array_map(
-                fn (int $value) => $value >= 0x80000000 ? $value - 0x100000000 : $value,
+                fn (int $value): int => $value >= 0x80000000 ? $value - 0x100000000 : $value,
                 array_values(unpack('V2', substr($buffer, 16, 8))),
             );
             $height = abs($height);
@@ -576,7 +576,7 @@ class ImageHelper
 
             return $value;
         };
-        $readSize = fn () => $read([9, 13, 18, 30][$read(2)]) + 1;
+        $readSize = fn (): int => $read([9, 13, 18, 30][$read(2)]) + 1;
 
         $div8 = $read(1) === 1;
         $height = $div8 ? ($read(5) + 1) * 8 : $readSize();
@@ -636,7 +636,7 @@ class ImageHelper
             $brands[] = substr($ftyp, $i, 4);
         }
 
-        return array_any($brands, fn ($brand) => in_array($brand, ['avif', 'heic', 'heif'], true));
+        return array_any($brands, fn ($brand): bool => in_array($brand, ['avif', 'heic', 'heif'], true));
     }
 
     /** @return array{int,int}|null */

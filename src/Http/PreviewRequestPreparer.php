@@ -113,7 +113,7 @@ readonly class PreviewRequestPreparer
         $canonicals = [];
 
         foreach ($elementType::find()
-            ->id(array_values(array_unique(array_map(fn (ElementInterface $element) => $element->getCanonicalId(), $elements))))
+            ->id(array_values(array_unique(array_map(fn (ElementInterface $element): ?int => $element->getCanonicalId(), $elements))))
             ->site('*')
             ->status(null)
             ->trashed(null)

@@ -31,7 +31,7 @@ class LanguageConditionRule extends BaseMultiSelectConditionRule implements Elem
     {
         return I18N::getSiteLocales()
             ->keyBy('id')
-            ->map(fn (Locale $locale) => $locale->getDisplayName(app()->getLocale()))
+            ->map(fn (Locale $locale): string => $locale->getDisplayName(app()->getLocale()))
             ->all();
     }
 

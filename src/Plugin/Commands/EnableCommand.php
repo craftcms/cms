@@ -38,7 +38,7 @@ class EnableCommand extends Command
             return $this->enableAll();
         }
 
-        $handle = $this->getHandle(fn (array $info) => $info['isInstalled'] && ! $info['isEnabled']);
+        $handle = $this->getHandle(fn (array $info): bool => $info['isInstalled'] && ! $info['isEnabled']);
 
         $this->enablePluginByHandle($handle);
 
@@ -52,7 +52,7 @@ class EnableCommand extends Command
         $pluginInfo = $this->plugins
             ->getAllPluginInfo()
             // filter out the ones that are uninstalled/enabled
-            ->filter(fn (array $info) => $info['isInstalled'] && ! $info['isEnabled'])
+            ->filter(fn (array $info): bool => $info['isInstalled'] && ! $info['isEnabled'])
             ->keys();
 
         if ($pluginInfo->isEmpty()) {
@@ -73,6 +73,6 @@ class EnableCommand extends Command
 
     private function enablePluginByHandle(string $handle): void
     {
-        $this->components->task("Enabling $handle", fn () => $this->plugins->enablePlugin($handle));
+        $this->components->task("Enabling $handle", fn (): bool => $this->plugins->enablePlugin($handle));
     }
 }

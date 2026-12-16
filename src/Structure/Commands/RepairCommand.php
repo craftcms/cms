@@ -53,15 +53,15 @@ abstract class RepairCommand extends Command
                     'structureelements.rgt',
                     'structureelements.level',
                 ])
-                ->leftJoin('structureelements', function (JoinClause $join) use ($structureId) {
+                ->leftJoin('structureelements', function (JoinClause $join) use ($structureId): void {
                     $join->on('structureelements.elementId', '=', 'elements.id')
                         ->where('structureelements.structureId', $structureId);
                 })
                 // Only include unpublished and provisional drafts
-                ->where(function (Builder $query) {
+                ->where(function (Builder $query): void {
                     $query->whereNull('elements.draftId')
                         ->orWhereNull('elements.canonicalId')
-                        ->orWhere(function (Builder $query) {
+                        ->orWhere(function (Builder $query): void {
                             $query->where('drafts.provisional', true)
                                 ->whereNotNull('structureelements.lft');
                         });
@@ -140,11 +140,11 @@ abstract class RepairCommand extends Command
                         // Make sure that the element has at least one site in common with the parent
                         $parentElement = $ancestors[$newLevel - 2];
                         $elementSites = array_map(
-                            fn (array $siteInfo) => $siteInfo['siteId'],
+                            fn (array $siteInfo): int => $siteInfo['siteId'],
                             ElementHelper::supportedSitesForElement($element),
                         );
                         $parentSites = array_map(
-                            fn (array $siteInfo) => $siteInfo['siteId'],
+                            fn (array $siteInfo): int => $siteInfo['siteId'],
                             ElementHelper::supportedSitesForElement($parentElement),
                         );
 

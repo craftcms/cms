@@ -486,7 +486,7 @@ class Table implements Node
                 ['class' => ['btn', 'submit', 'add', 'icon']],
             ),
             ! empty($node->props['createMenuItems']) => Html::encode($node->props['createLabel'] ?? '').': '.implode(', ', array_map(
-                fn (array $item) => Html::a(Html::encode($item['label']), $item['url']),
+                fn (array $item): string => Html::a(Html::encode($item['label']), $item['url']),
                 $node->props['createMenuItems'],
             )),
             default => '',
@@ -529,15 +529,15 @@ class Table implements Node
             };
 
             $head = Html::tag('tr', implode('', array_map(
-                fn (array $column) => Html::tag('th', Html::encode($column['label']), [
+                fn (array $column): string => Html::tag('th', Html::encode($column['label']), [
                     'class' => ($column['thin'] ?? false) ? ['thin'] : null,
                 ]),
                 $columns,
             )));
 
             $body = implode('', array_map(
-                fn (array $row) => Html::tag('tr', implode('', array_map(
-                    fn (array $column) => Html::tag('td', $renderCell($column, $row), [
+                fn (array $row): string => Html::tag('tr', implode('', array_map(
+                    fn (array $column): string => Html::tag('td', $renderCell($column, $row), [
                         'class' => ($column['thin'] ?? false) ? ['thin'] : null,
                     ]),
                     $columns,
@@ -620,7 +620,7 @@ class Table implements Node
 
         return [
             ['value' => '', 'label' => t('All'), 'fill' => null],
-            ...array_map(fn (array $option) => [
+            ...array_map(fn (array $option): array => [
                 'value' => $option['value'],
                 'label' => $option['label'],
                 'fill' => $option['fill'] ?? app(StatusHtml::class)->indicatorFill($option['value']),

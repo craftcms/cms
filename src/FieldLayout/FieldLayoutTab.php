@@ -158,7 +158,7 @@ class FieldLayoutTab extends FieldLayoutComponent
         }
 
         $fields = $config['fields'];
-        uasort($fields, fn (array $a, array $b) => $a['sortOrder'] <=> $b['sortOrder']);
+        uasort($fields, fn (array $a, array $b): int => $a['sortOrder'] <=> $b['sortOrder']);
         $config['elements'] = [];
 
         foreach ($fields as $fieldUid => $fieldConfig) {
@@ -344,7 +344,7 @@ class FieldLayoutTab extends FieldLayoutComponent
     public function add(FieldLayoutElement ...$elements): static
     {
         $fieldUids = array_fill_keys(array_map(
-            fn (CustomField $element) => $element->getFieldUid(),
+            fn (CustomField $element): string => $element->getFieldUid(),
             $this->getLayout()->getElementsByType(CustomField::class),
         ), true);
 
@@ -468,6 +468,6 @@ class FieldLayoutTab extends FieldLayoutComponent
             return false;
         }
 
-        return array_any($this->getElements(), fn ($layoutElement) => $layoutElement instanceof BaseField && $element->errors()->has($layoutElement->attribute().'.*'));
+        return array_any($this->getElements(), fn ($layoutElement): bool => $layoutElement instanceof BaseField && $element->errors()->has($layoutElement->attribute().'.*'));
     }
 }

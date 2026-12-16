@@ -53,7 +53,7 @@ class MigrationRepository extends DatabaseMigrationRepository
 
         $schema = $this->getConnection()->getSchemaBuilder();
 
-        $schema->table($this->table, function (Blueprint $table) {
+        $schema->table($this->table, function (Blueprint $table): void {
             $table->string('track')->nullable()->after('id');
         });
     }

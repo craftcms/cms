@@ -42,7 +42,7 @@ readonly class IconController
         $request->validate([
             'search' => ['nullable', 'string'],
             'freeOnly' => ['nullable', 'boolean'],
-            'sets' => ['nullable', function (string $attribute, mixed $value, Closure $fail) {
+            'sets' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
                 if ($value !== '*' && ! is_array($value)) {
                     $fail('The sets field must be an array or “*”.');
                 }
@@ -62,7 +62,7 @@ readonly class IconController
             // Preserve the requested order
             $setHandles = array_values(array_unique(array_filter(
                 $setHandles,
-                fn (mixed $handle) => is_string($handle) && isset($setNames[$handle]),
+                fn (mixed $handle): bool => is_string($handle) && isset($setNames[$handle]),
             )));
         }
 
@@ -70,7 +70,7 @@ readonly class IconController
 
         foreach ($setHandles as $handle) {
             if ($handle === IconSets::FONT_AWESOME) {
-                $icons = array_map(fn (array $icon) => [
+                $icons = array_map(fn (array $icon): array => [
                     ...$icon,
                     'value' => $icon['name'],
                     'set' => IconSets::FONT_AWESOME,
@@ -88,7 +88,7 @@ readonly class IconController
         // grouped under the sets’ names when there’s more than one.
         return new JsonResponse([
             'icons' => $output,
-            'sets' => array_map(fn (string $handle) => [
+            'sets' => array_map(fn (string $handle): array => [
                 'handle' => $handle,
                 'name' => $setNames[$handle],
             ], $setHandles),

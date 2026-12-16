@@ -28,6 +28,7 @@ use CraftCms\Cms\Workflow\Contracts\WorkflowableInterface;
 use CraftCms\Cms\Workflow\Workflows;
 use Exception;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -179,7 +180,7 @@ readonly class Drafts
                 query: DB::table(Table::ELEMENTS_OWNERS, 'o')
                     ->select('o.elementId', DB::raw($draft->id), 'o.sortOrder')
                     ->where('o.ownerId', $canonical->id)
-                    ->whereNotExists(function ($query) use ($draft) {
+                    ->whereNotExists(function ($query) use ($draft): void {
                         $query->selectRaw('1')
                             ->from(Table::ELEMENTS_OWNERS)
                             ->whereColumn('elementId', 'o.elementId')
@@ -311,9 +312,31 @@ readonly class Drafts
      * @param  array<string,mixed>  $newAttributes  Any attributes to apply to the canonical element
      * @return T The canonical element with the draft applied to it
      *
+     * @throws LockTimeoutException if another process holds the canonical element’s lock
      * @throws Throwable
      */
     public function applyDraft(ElementInterface $draft, array $newAttributes = []): ElementInterface
+    {
+        return app(ElementLocks::class)->withLock($draft->getCanonicalId(), function () use ($draft, $newAttributes): ElementInterface {
+            // The canonical element may have been saved since the draft loaded it
+            if ($draft instanceof Element) {
+                $draft->forgetCanonicalState();
+            }
+
+            return $this->applyDraftWithWorkflow($draft, $newAttributes);
+        });
+    }
+
+    /**
+     * @template T of ElementInterface
+     *
+     * @param  T  $draft
+     * @param  array<string,mixed>  $newAttributes
+     * @return T
+     *
+     * @throws Throwable
+     */
+    private function applyDraftWithWorkflow(ElementInterface $draft, array $newAttributes): ElementInterface
     {
         if (! $draft instanceof WorkflowableInterface || ! $this->workflows->requiresApproval($draft)) {
             return $this->applyDraftInternal($draft, $newAttributes);
@@ -461,7 +484,7 @@ readonly class Drafts
 
     public function discardDraft(ElementInterface $draft): bool
     {
-        return DB::transaction(function () use ($draft) {
+        return DB::transaction(function () use ($draft): bool {
             $canonical = $draft->getCanonical();
 
             if (! $this->elements->deleteElement($draft, true)) {
@@ -679,7 +702,7 @@ readonly class Drafts
 
         $canonicalElements = array_filter(
             $elements,
-            fn (ElementInterface $element) => ! $element->getIsDraft() && ! $element->getIsRevision(),
+            fn (ElementInterface $element): bool => ! $element->getIsDraft() && ! $element->getIsRevision(),
         );
 
         if (empty($canonicalElements)) {

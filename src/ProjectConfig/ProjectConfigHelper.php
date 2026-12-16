@@ -545,7 +545,7 @@ class ProjectConfigHelper
             return false;
         }
 
-        return array_all($item, fn ($value, $key) => ! (! is_array($value) || ! is_string($key) || ! Str::isUuid($key)));
+        return array_all($item, fn ($value, $key): bool => ! (! is_array($value) || ! is_string($key) || ! Str::isUuid($key)));
     }
 
     /**
@@ -702,7 +702,7 @@ class ProjectConfigHelper
         if (str_contains($path, '\.')) {
             $segments = preg_split('/(?<!\\\)\./', $path);
 
-            return array_map(fn (string $segment) => str_replace('\.', '.', $segment), $segments);
+            return array_map(fn (string $segment): string => str_replace('\.', '.', $segment), $segments);
         }
 
         return explode('.', $path);
@@ -747,7 +747,7 @@ class ProjectConfigHelper
             return null;
         }
 
-        $segments = array_map(fn (string $segment) => str_replace('.', '\.', $segment), $segments);
+        $segments = array_map(fn (string $segment): string => str_replace('.', '\.', $segment), $segments);
 
         return implode('.', $segments);
     }
