@@ -6,11 +6,13 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Gql\RouteRegistrar;
 use CraftCms\Cms\Gql\Settings;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
+use CraftCms\Cms\Http\Controllers\Gql\IndexController;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Routing\CompiledRouteCollection;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
@@ -139,6 +141,21 @@ it('rejects an endpoint that a control panel route already handles', function ()
         ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql"])->validate())->toBeFalse()
         ->and(new Settings(['enabled' => true, 'route' => "/$cpTrigger/graphql/api-v2"])->validate())->toBeTrue();
 });
+
+it('takes GET requests from the control panel’s GraphQL index at `/graphql` with cached routes', function (string $method) {
+    Cms::config()->routing->cpTrigger('');
+    $router = app(Router::class);
+    $router->setRoutes(new RouteCollection);
+    require dirname(__DIR__, 3).'/routes/routes.php';
+    $router->setCompiledRoutes($router->getRoutes()->compile());
+
+    expect(Route::getRoutes())->toBeInstanceOf(CompiledRouteCollection::class)
+        ->and(Route::getRoutes()->match(Request::create('/graphql', $method))->getControllerClass())->toBe(IndexController::class);
+
+    app(RouteRegistrar::class)->register();
+
+    expect(Route::getRoutes()->match(Request::create('/graphql', $method))->getName())->toBe('craft.graphql.api');
+})->with(['GET', 'HEAD']);
 
 it('accepts the endpoint of a custom route to the API, which keeps serving it', function () {
     Route::any('legacy-api', ApiController::class)->name('legacy-api');

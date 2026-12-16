@@ -477,9 +477,12 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
             ->where('path', 'new|public|\d+');
 
         // Yields to the GraphQL endpoint at `/graphql` without a control panel trigger, where the endpoint's route replaces
-        // it. With one, its parameterized path would match before the endpoint's, so the endpoint can't be put there.
+        // it, or follows it as a fallback when routes are cached. With one, its parameterized path would match before the
+        // endpoint's, so the endpoint can't be put there.
+        $gqlIndexYields = app(CraftRoutes::class)->cpTriggerRoutePrefix() === '';
         Route::get('graphql', GqlIndexController::class)
-            ->defaults(GqlSettings::ROUTE_MARKER, app(CraftRoutes::class)->cpTriggerRoutePrefix() === '');
+            ->defaults(GqlSettings::ROUTE_MARKER, $gqlIndexYields)
+            ->setFallback($gqlIndexYields);
         Route::get('graphql/explore', GraphiqlController::class);
         // GraphiQL’s requests, which are authenticated by the admin’s session and so stay in the control panel
         Route::allowDuringMaintenance()
