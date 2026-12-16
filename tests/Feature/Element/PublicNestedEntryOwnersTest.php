@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Database\Factories\EntryFactory;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
@@ -77,7 +78,7 @@ function publicMcpIds(array $settings = []): array
         ...$settings,
     ]));
 
-    return array_map('intval', array_column(app(ElementQuery::class)->query('entry', ['limit' => 100])['elements'], 'id'));
+    return array_map(intval(...), array_column(app(ElementQuery::class)->query('entry', ['limit' => 100])['elements'], 'id'));
 }
 
 /** @return list<int> */
@@ -88,7 +89,7 @@ function publicGqlIds(array $scope = [], array $arguments = []): array
         'scope' => ['nestedentryfields.'.test()->field->uid.':read', ...$scope],
     ]));
 
-    return array_map('intval', EntryResolver::prepareRootQuery($arguments)->ids());
+    return array_map(intval(...), EntryResolver::prepareRootQuery($arguments)->ids());
 }
 
 it('hides nested entries of non-public owners', function (): void {
@@ -110,7 +111,7 @@ it('hides nested entries of non-public owners', function (): void {
     $outer = EntryElement::find()->id($disabled)->status(null)->one();
     $doublyNested = publicNestedEntry($outer);
 
-    foreach (['mcp' => publicMcpIds(), 'gql' => publicGqlIds()] as $api => $ids) {
+    foreach (['mcp' => publicMcpIds(), 'gql' => publicGqlIds()] as $ids) {
         expect($ids)->toContain($live)
             ->not->toContain($disabled)
             ->not->toContain($pending)
@@ -129,10 +130,24 @@ it('keeps GraphQL owner arguments from reaching non-public owners', function ():
     DB::table(Table::ELEMENTS)->where('id', $disabledOwner->id)->update(['enabled' => false]);
     publicNestedEntry($disabledOwner);
 
-    expect(publicGqlIds(arguments: ['ownerId' => [$draft->id]]))->toBe([])
+    // The draft shares the live owner's nested entries, which stay visible through the live owner
+    expect(publicGqlIds(arguments: ['ownerId' => [$draft->id]]))->toBe([$live])
         ->and(publicGqlIds(arguments: ['ownerId' => [$disabledOwner->id]]))->toBe([])
         ->and(publicGqlIds(arguments: ['ownerId' => [$liveOwner->id]]))->toBe([$live])
         ->and(publicGqlIds(arguments: ['field' => ['publicBlocks']]))->not->toContain($draftOnly);
+});
+
+it('uses owners\' stored statuses when statuses are static', function (): void {
+    app(GeneralConfig::class)->staticStatuses = true;
+    $live = publicNestedEntry(publicNestedOwner(publicOwnerFactory()->create()));
+    // Past its post date, but craft:update-statuses hasn't run yet
+    $scheduledOwner = publicNestedOwner(publicOwnerFactory()->create());
+    DB::table(Table::ENTRIES)->where('id', $scheduledOwner->id)->update(['status' => EntryElement::STATUS_PENDING]);
+    $scheduled = publicNestedEntry($scheduledOwner);
+
+    foreach ([publicMcpIds(), publicGqlIds()] as $ids) {
+        expect($ids)->toContain($live)->not->toContain($scheduled);
+    }
 });
 
 it('lets each allowed state reopen only its own owners', function (): void {

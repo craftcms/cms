@@ -10,6 +10,7 @@ use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementActionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
+use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Field\Contracts\FieldInterface;
 use CraftCms\Cms\Field\Contracts\PreviewableFieldInterface;
 use CraftCms\Cms\Field\Exceptions\FieldNotFoundException;
@@ -1201,11 +1202,12 @@ class ElementHelper
             ->join(Table::ELEMENTS." as $owners", "$owners.id", '=', "$ownership.ownerId")
             ->whereColumn("$ownership.elementId", $elementIdColumn)
             ->whereNull("$owners.dateDeleted")
-            ->when(! $allowDrafts, fn (Builder $query) => $query->whereNull("$owners.draftId"))
-            ->when(! $allowRevisions, fn (Builder $query) => $query->whereNull("$owners.revisionId"));
+            ->unless($allowDrafts, fn (Builder $query) => $query->whereNull("$owners.draftId"))
+            ->unless($allowRevisions, fn (Builder $query) => $query->whereNull("$owners.revisionId"));
 
         if (! $allowInactive) {
-            $now = now();
+            // Round "now" up to the end of the minute, as EntryQuery::statusCondition() does
+            $now = now()->endOfMinute();
             $query
                 ->join(Table::ELEMENTS_SITES." as $ownerSites", fn (JoinClause $join) => $join
                     ->on("$ownerSites.elementId", '=', "$owners.id")
@@ -1216,11 +1218,16 @@ class ElementHelper
                 ->where("$ownerSites.enabled", true)
                 ->where(fn (Builder $query) => $query
                     ->whereNull("$ownerEntries.id")
-                    ->orWhere(fn (Builder $query) => $query
-                        ->where("$ownerEntries.postDate", '<=', $now)
-                        ->where(fn (Builder $query) => $query
-                            ->whereNull("$ownerEntries.expiryDate")
-                            ->orWhere("$ownerEntries.expiryDate", '>', $now))));
+                    // Match EntryQuery::statusCondition(), which uses the stored status when statuses are static
+                    ->when(
+                        Cms::config()->staticStatuses,
+                        fn (Builder $query) => $query->orWhere("$ownerEntries.status", Entry::STATUS_LIVE),
+                        fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query
+                            ->where("$ownerEntries.postDate", '<=', $now)
+                            ->where(fn (Builder $query) => $query
+                                ->whereNull("$ownerEntries.expiryDate")
+                                ->orWhere("$ownerEntries.expiryDate", '>', $now))),
+                    ));
         }
 
         $ownerIsNested = DB::table(Table::ELEMENTS_OWNERS, $ownerOwnership)
