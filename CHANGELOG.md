@@ -6,6 +6,7 @@
 - GraphQL requests authenticated with OAuth access tokens can no longer save, delete, or create drafts of nested entries owned by tags.
 - GraphQL relation arguments, such as `relatedToEntries`, now only match elements that the schema can query.
 - Added `craft\gql\base\RelationArgumentHandler::elementResolverClass()`.
+- `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly.
 - Addresses can now only be saved or duplicated by users who can also save the address’s primary owner, when it differs from its owner.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
 - Fixed an error that occurred when checking for updates from the console. ([#21655](https://github.com/craftcms/cms/issues/21655), [#21657](https://github.com/craftcms/cms/pull/21657))
@@ -20,10 +21,8 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-p9qw-xp48-w85f)
+- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-p9qw-xp48-w85f, GHSA-vmjx-xrfm-w9r4)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg)
-- Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerability. (GHSA-vmjx-xrfm-w9r4)
-- `craft\services\Users::ensureUserByEmail()` now validates the email address before looking up existing users, and only matches it exactly. (GHSA-vmjx-xrfm-w9r4)
 
 ## 5.12.6 - 2026-12-10
 
