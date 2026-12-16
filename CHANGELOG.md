@@ -14,6 +14,7 @@
 - Fixed a bug where draft security advisories in the Updates utility and Plugin Store changelogs linked to GitHub pages that don’t exist. ([#21763](https://github.com/craftcms/cms/pull/21763))
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
+- Craft now requires the versions of symfony/dom-crawler, symfony/filesystem, symfony/http-client, symfony/mailer, symfony/mime, symfony/serializer, and symfony/yaml that fix their security advisories. ([#21781](https://github.com/craftcms/cms/pull/21781))
 
 ## 5.12.6 - 2026-12-10
 
