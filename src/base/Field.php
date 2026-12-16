@@ -922,6 +922,7 @@ JS, [
 
     /**
      * @see MergeableFieldInterface::afterMergeInto()
+     * @return void
      * @since 5.3.0
      */
     public function afterMergeInto(FieldInterface $persistingField)
@@ -934,6 +935,7 @@ JS, [
 
     /**
      * @see MergeableFieldInterface::afterMergeFrom()
+     * @return void
      * @since 5.3.0
      */
     public function afterMergeFrom(FieldInterface $outgoingField)

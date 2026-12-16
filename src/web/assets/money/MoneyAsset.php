@@ -53,6 +53,7 @@ class MoneyAsset extends AssetBundle
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function registerAssetFiles($view)
     {

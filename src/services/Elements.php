@@ -579,6 +579,7 @@ class Elements extends Component
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function init()
     {

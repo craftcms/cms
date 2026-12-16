@@ -18,7 +18,7 @@ use AcceptanceTester;
  */
 class LoginCest
 {
-    public function checkOpen(AcceptanceTester $I)
+    public function checkOpen(AcceptanceTester $I): void
     {
 //        $I->amOnPage(Yii::$app->homeUrl);
 //        $I->see('My Company');

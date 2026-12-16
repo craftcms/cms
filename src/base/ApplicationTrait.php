@@ -542,6 +542,7 @@ trait ApplicationTrait
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function trigger($name, ?Event $event = null)
     {

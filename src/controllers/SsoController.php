@@ -136,6 +136,7 @@ class SsoController extends Controller
 
     /**
      * @param \Exception|null $exception
+     * @return never
      * @throws HttpException
      */
     protected function handleFailedResponse(?\Throwable $exception = null)

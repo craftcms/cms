@@ -16,6 +16,7 @@ class AssetBundle extends \yii\web\AssetBundle
 {
     /**
      * @inheritdoc
+     * @return void
      */
     public function init()
     {

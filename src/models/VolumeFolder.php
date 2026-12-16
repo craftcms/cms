@@ -200,6 +200,7 @@ class VolumeFolder extends Model implements Stringable
     /**
      * Sets whether the folder has any child folders.
      *
+     * @return void
      * @since 4.4.0
      */
     public function setHasChildren(bool $value)

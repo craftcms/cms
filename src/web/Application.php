@@ -707,6 +707,7 @@ class Application extends \yii\web\Application
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function end($status = 0, $response = null)
     {

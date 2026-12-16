@@ -1480,6 +1480,7 @@ JS,
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function afterMergeFrom(FieldInterface $outgoingField)
     {

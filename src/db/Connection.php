@@ -460,6 +460,7 @@ class Connection extends \yii\db\Connection
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function trigger($name, ?Event $event = null)
     {

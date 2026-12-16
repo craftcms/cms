@@ -30,6 +30,7 @@ class CpModalResponseFormatter extends Component implements ResponseFormatterInt
 
     /**
      * @inheritdoc
+     * @return void
      * @throws InvalidConfigException
      */
     public function format($response)

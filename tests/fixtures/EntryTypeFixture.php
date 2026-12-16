@@ -33,7 +33,7 @@ class EntryTypeFixture extends ActiveFixture
     /**
      * @inheritdoc
      */
-    public function afterLoad()
+    public function afterLoad(): void
     {
         Craft::$app->getEntries()->refreshEntryTypes();
     }
@@ -41,7 +41,7 @@ class EntryTypeFixture extends ActiveFixture
     /**
      * @inheritdoc
      */
-    public function afterUnload()
+    public function afterUnload(): void
     {
         Craft::$app->getEntries()->refreshEntryTypes();
     }

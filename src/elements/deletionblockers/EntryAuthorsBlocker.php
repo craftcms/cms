@@ -26,6 +26,9 @@ class EntryAuthorsBlocker extends BaseDeletionBlocker
      */
     private Collection $entryIds;
 
+    /**
+     * @return void
+     */
     public function init()
     {
         $this->entryIds = Entry::find()

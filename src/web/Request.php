@@ -860,6 +860,7 @@ class Request extends \yii\web\Request
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function setBodyParams($values)
     {

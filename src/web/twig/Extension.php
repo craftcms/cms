@@ -125,6 +125,7 @@ use ZipArchive;
 class Extension extends AbstractExtension implements GlobalsInterface
 {
     /**
+     * @return bool
      * @since 5.4.3
      */
     public static function arraySome(TwigEnvironment $env, $array, $arrow, $isSandboxed = false)
@@ -134,6 +135,7 @@ class Extension extends AbstractExtension implements GlobalsInterface
     }
 
     /**
+     * @return bool
      * @since 5.4.3
      */
     public static function arrayEvery(TwigEnvironment $env, $array, $arrow, $isSandboxed = false)

@@ -31,6 +31,7 @@ class CpScreenResponseFormatter extends Component implements ResponseFormatterIn
 
     /**
      * @inheritdoc
+     * @return void
      * @throws InvalidConfigException
      */
     public function format($response)

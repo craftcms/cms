@@ -520,6 +520,9 @@ class Craft extends Yii2
         }
     }
 
+    /**
+     * @return void
+     */
     public function assertNotPushedToQueue(string $description)
     {
         if (\Craft::$app->getQueue() instanceof Queue) {

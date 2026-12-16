@@ -137,6 +137,7 @@ class Application extends \yii\console\Application
     }
 
     /**
+     * @return never
      * @throws MissingComponentException
      */
     public function getSession()

@@ -30,6 +30,7 @@ class TemplateResponseFormatter extends Component implements ResponseFormatterIn
 
     /**
      * @inheritdoc
+     * @return void
      * @throws InvalidConfigException if the response doesn’t have a TemplateResponseBehavior
      */
     public function format($response)

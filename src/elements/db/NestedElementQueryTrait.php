@@ -72,6 +72,7 @@ trait NestedElementQueryTrait
 
     /**
      * @inheritdoc
+     * @return void
      */
     public function __set($name, $value)
     {

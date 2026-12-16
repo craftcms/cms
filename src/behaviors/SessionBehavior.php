@@ -152,7 +152,7 @@ class SessionBehavior extends Behavior
         return $this->owner->getFlash('error');
     }
 
-    private function _getNotificationFlashMessage(string $type)
+    private function _getNotificationFlashMessage(string $type): ?string
     {
         return $this->owner->getFlash("cp-notification-$type")[0] ?? null;
     }
