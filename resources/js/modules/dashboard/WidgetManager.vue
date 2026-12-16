@@ -4,6 +4,7 @@
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import {computed, onBeforeUnmount} from 'vue';
+  import {composedContains} from '@craftcms/ui/utilities/focus-out';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
@@ -29,15 +30,46 @@
     }
   );
 
+  // The row under the pointer wins over the one with focus, as it's the one
+  // being looked at.
   let hovered: DashboardWidget | null = null;
+  let focused: DashboardWidget | null = null;
+  let highlighted: DashboardWidget | null = null;
 
-  function highlight(widget: DashboardWidget | null): void {
-    hovered = widget;
-    emit('highlight', widget);
+  function updateHighlight(): void {
+    const widget = hovered ?? focused;
+    if (widget !== highlighted) {
+      highlighted = widget;
+      emit('highlight', widget);
+    }
   }
 
-  // A row that goes away under the pointer gets no mouseleave.
-  onBeforeUnmount(() => hovered && highlight(null));
+  function hover(widget: DashboardWidget | null): void {
+    hovered = widget;
+    updateHighlight();
+  }
+
+  function onRowFocusin(widget: DashboardWidget): void {
+    focused = widget;
+    updateHighlight();
+  }
+
+  // Moving between a row's own controls, or into a menu inside it, keeps it.
+  function onRowFocusout(event: FocusEvent): void {
+    const row = event.currentTarget as HTMLElement;
+    const next = event.relatedTarget as Node | null;
+    if (!next || !composedContains(row, next)) {
+      focused = null;
+      updateHighlight();
+    }
+  }
+
+  // A row that goes away under the pointer or with focus gets no mouseleave
+  // or focusout.
+  onBeforeUnmount(() => {
+    hovered = focused = null;
+    updateHighlight();
+  });
 
   /** The color select's value for "No color". */
   const NO_COLOR = '__blank__';
@@ -183,8 +215,10 @@
         class="widget-manager__item fld-element fld-field"
         :class="{'widget-manager__item--dragging': isDragging(widget)}"
         @dblclick="openSettings(widget, $event)"
-        @mouseenter="highlight(widget)"
-        @mouseleave="highlight(null)"
+        @mouseenter="hover(widget)"
+        @mouseleave="hover(null)"
+        @focusin="onRowFocusin(widget)"
+        @focusout="onRowFocusout"
       >
         <craft-reorder-button
           :ref="

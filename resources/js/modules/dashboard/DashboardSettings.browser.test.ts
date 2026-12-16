@@ -78,6 +78,67 @@ it('opens with only the tab being shown expanded', async () => {
     .not.toBeVisible();
 });
 
+it('points out the widget whose row has focus, as it does on hover', async () => {
+  const highlights: (number | null)[] = [];
+  const outside = document.createElement('button');
+  outside.textContent = 'Outside';
+  const container = document.createElement('div');
+  document.body.append(outside, container);
+  app = createApp({
+    setup: () => () =>
+      h(DashboardSettings, {
+        tabs: [
+          {
+            key: 'main',
+            name: 'General',
+            widgets: [widget(1, 'Feed'), widget(2, 'Updates')],
+          },
+        ],
+        selectedTab: 'main',
+        columns: 2,
+        busy: false,
+        colors: ['red'],
+        onHighlight: (highlighted: DashboardWidget | null) =>
+          highlights.push(highlighted?.id ?? null),
+      }),
+  });
+  app.mount(container);
+  await nextTick();
+
+  await focusButton('Reorder Feed');
+  await vi.waitFor(() => expect(highlights.at(-1)).toBe(1));
+
+  // Tabbing between the row's own controls keeps it pointed out.
+  const before = highlights.length;
+  await userEvent.tab();
+  expect(composedContains(rowOf(1), deepActive()!)).toBe(true);
+  expect(highlights.slice(before)).not.toContain(null);
+
+  await focusButton('Reorder Updates');
+  await vi.waitFor(() => expect(highlights.at(-1)).toBe(2));
+
+  outside.focus();
+  await vi.waitFor(() => expect(highlights.at(-1)).toBeNull());
+});
+
+async function focusButton(name: string): Promise<void> {
+  const button = page.getByRole('button', {name, exact: true});
+  await expect.element(button).toBeVisible();
+  (button.element() as HTMLElement).focus();
+}
+
+function rowOf(id: number): HTMLElement {
+  return document.querySelector<HTMLElement>(`[data-widget-id="${id}"]`)!;
+}
+
+function deepActive(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active;
+}
+
 it('moves a widget to another tab from its handle’s menu', async () => {
   const moves: [number, string, string][] = [];
   const container = document.createElement('div');
