@@ -107,9 +107,8 @@ class Sso extends Component
 
     /**
      * @param ProviderInterface[] $providers list of Authorization Providers
-     * @return void
      */
-    protected function setProviders(array $providers)
+    protected function setProviders(array $providers): void
     {
         $this->_providers = $this->initProviders($providers);
     }

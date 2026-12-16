@@ -83,10 +83,7 @@ class LinkFieldConditionRule extends TextFieldConditionRule
         }
     }
 
-    /**
-     * @param mixed $value
-     */
-    protected function matchFieldValue($value): bool
+    protected function matchFieldValue(mixed $value): bool
     {
         if (!$this->field() instanceof Link) {
             return true;

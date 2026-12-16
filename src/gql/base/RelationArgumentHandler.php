@@ -123,9 +123,8 @@ abstract class RelationArgumentHandler extends ArgumentHandler
 
     /**
      * @inheritdoc
-     * @param mixed $argumentValue
      */
-    protected function handleArgument($argumentValue): mixed
+    protected function handleArgument(mixed $argumentValue): mixed
     {
         // Recursively parse nested arguments.
         if (ArrayHelper::isAssociative($argumentValue)) {

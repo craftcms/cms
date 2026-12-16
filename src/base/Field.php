@@ -922,10 +922,9 @@ JS, [
 
     /**
      * @see MergeableFieldInterface::afterMergeInto()
-     * @return void
      * @since 5.3.0
      */
-    public function afterMergeInto(FieldInterface $persistingField)
+    public function afterMergeInto(FieldInterface $persistingField): void
     {
         // Fire an 'afterMergeInto' event
         if ($this->hasEventHandlers(self::EVENT_AFTER_MERGE_INTO)) {
@@ -935,10 +934,9 @@ JS, [
 
     /**
      * @see MergeableFieldInterface::afterMergeFrom()
-     * @return void
      * @since 5.3.0
      */
-    public function afterMergeFrom(FieldInterface $outgoingField)
+    public function afterMergeFrom(FieldInterface $outgoingField): void
     {
         if ($this instanceof RelationalFieldInterface) {
             // find the outgoing field's relations that would collide with the persisting field's relations

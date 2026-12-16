@@ -32,9 +32,8 @@ class TextFieldConditionRule extends BaseTextConditionRule implements FieldCondi
 
     /**
      * @inheritdoc
-     * @param mixed $value
      */
-    protected function matchFieldValue($value): bool
+    protected function matchFieldValue(mixed $value): bool
     {
         /** @var string|null $value */
         return $this->matchValue($value);

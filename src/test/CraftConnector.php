@@ -109,9 +109,8 @@ class CraftConnector extends Yii2
 
     /**
      * @inheritdoc
-     * @param bool $closeSession
      */
-    public function resetApplication($closeSession = true): void
+    public function resetApplication(bool $closeSession = true): void
     {
         parent::resetApplication($closeSession);
         Db::reset();

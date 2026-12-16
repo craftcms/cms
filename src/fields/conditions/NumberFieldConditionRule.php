@@ -25,9 +25,8 @@ class NumberFieldConditionRule extends BaseNumberConditionRule implements FieldC
 
     /**
      * @inheritdoc
-     * @param mixed $value
      */
-    protected function matchFieldValue($value): bool
+    protected function matchFieldValue(mixed $value): bool
     {
         if ($value instanceof Money) {
             $value = (float)$value->getAmount();

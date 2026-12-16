@@ -91,9 +91,8 @@ class Gc extends Component
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function init()
+    public function init(): void
     {
         $this->db = Instance::ensure($this->db, Connection::class);
         $this->_generalConfig = Craft::$app->getConfig()->getGeneral();

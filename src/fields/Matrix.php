@@ -1480,9 +1480,8 @@ JS,
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function afterMergeFrom(FieldInterface $outgoingField)
+    public function afterMergeFrom(FieldInterface $outgoingField): void
     {
         Db::update(DbTable::ENTRIES, ['fieldId' => $this->id], ['fieldId' => $outgoingField->id]);
         parent::afterMergeFrom($outgoingField);

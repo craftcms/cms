@@ -4641,9 +4641,8 @@ JS,
 
     /**
      * @inheritdoc
-     * @param mixed $criteria
      */
-    public function getNext($criteria = false): ?ElementInterface
+    public function getNext(mixed $criteria = false): ?ElementInterface
     {
         if ($criteria !== false || !isset($this->_nextElement)) {
             return $this->_getRelativeElement($criteria, 1);
@@ -4658,9 +4657,8 @@ JS,
 
     /**
      * @inheritdoc
-     * @param mixed $criteria
      */
-    public function getPrev($criteria = false): ?ElementInterface
+    public function getPrev(mixed $criteria = false): ?ElementInterface
     {
         if ($criteria !== false || !isset($this->_prevElement)) {
             return $this->_getRelativeElement($criteria, -1);
@@ -4675,18 +4673,16 @@ JS,
 
     /**
      * @inheritdoc
-     * @param ElementInterface|false $element
      */
-    public function setNext($element): void
+    public function setNext(ElementInterface|false $element): void
     {
         $this->_nextElement = $element;
     }
 
     /**
      * @inheritdoc
-     * @param ElementInterface|false $element
      */
-    public function setPrev($element): void
+    public function setPrev(ElementInterface|false $element): void
     {
         $this->_prevElement = $element;
     }

@@ -707,9 +707,8 @@ class Application extends \yii\web\Application
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function end($status = 0, $response = null)
+    public function end($status = 0, $response = null): void
     {
         // If we're already sending a template response, just throw an exception
         if (

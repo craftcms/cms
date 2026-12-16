@@ -81,9 +81,8 @@ class LogTarget extends \yii\debug\LogTarget
 
     /**
      * @inheritdoc
-     * @param string $tag
      */
-    public function loadTagToPanels($tag): array
+    public function loadTagToPanels(mixed $tag): array
     {
         if (!$this->module->fs) {
             return parent::loadTagToPanels($tag);

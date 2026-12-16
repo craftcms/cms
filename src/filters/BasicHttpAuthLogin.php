@@ -40,11 +40,7 @@ class BasicHttpAuthLogin extends HttpBasicAuth
         ]);
     }
 
-    /**
-     * @param string|null $username
-     * @param string|null $password
-     */
-    protected function auth($username, $password): ?IdentityInterface
+    protected function auth(?string $username, ?string $password): ?IdentityInterface
     {
         if (!$username || !$password) {
             return null;

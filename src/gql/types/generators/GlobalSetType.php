@@ -51,10 +51,8 @@ class GlobalSetType extends Generator implements GeneratorInterface, SingleGener
 
     /**
      * Returns the generator name.
-     *
-     * @param GlobalSetElement|null $context
      */
-    public static function getName($context = null): string
+    public static function getName(?GlobalSetElement $context = null): string
     {
         /** @var GlobalSetElement $context */
         return $context->handle . '_GlobalSet';

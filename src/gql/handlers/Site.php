@@ -22,9 +22,8 @@ class Site extends ArgumentHandler
 
     /**
      * @inheritdoc
-     * @param mixed $argumentValue
      */
-    protected function handleArgument($argumentValue): mixed
+    protected function handleArgument(mixed $argumentValue): mixed
     {
         $allowedSites = GqlHelper::getAllowedSites();
         $prop = $this->argumentName === 'site' ? 'handle' : 'id';

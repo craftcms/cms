@@ -22,9 +22,8 @@ class ThemeAsset extends AssetBundle
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
 

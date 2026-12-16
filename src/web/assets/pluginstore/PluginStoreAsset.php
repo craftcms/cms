@@ -19,9 +19,8 @@ class PluginStoreAsset extends AssetBundle
 {
     /**
      * @inheritdoc
-     * @return void
      */
-    public function init()
+    public function init(): void
     {
         $this->sourcePath = __DIR__ . '/dist';
 
@@ -43,9 +42,8 @@ class PluginStoreAsset extends AssetBundle
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function registerAssetFiles($view)
+    public function registerAssetFiles($view): void
     {
         parent::registerAssetFiles($view);
 

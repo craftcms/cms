@@ -137,10 +137,9 @@ class Application extends \yii\console\Application
     }
 
     /**
-     * @return never
      * @throws MissingComponentException
      */
-    public function getSession()
+    public function getSession(): never
     {
         throw new MissingComponentException('Session does not exist in a console request.');
     }

@@ -22,9 +22,8 @@ class RelatedAssets extends RelationArgumentHandler
 
     /**
      * @inheritdoc
-     * @param mixed $argumentValue
      */
-    protected function handleArgument($argumentValue): mixed
+    protected function handleArgument(mixed $argumentValue): mixed
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Asset::class, $argumentValue);

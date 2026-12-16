@@ -127,9 +127,8 @@ class Plugin extends Module implements PluginInterface
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
 

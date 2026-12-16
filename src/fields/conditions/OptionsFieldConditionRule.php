@@ -66,9 +66,8 @@ class OptionsFieldConditionRule extends BaseMultiSelectConditionRule implements 
 
     /**
      * @inheritdoc
-     * @param mixed $value
      */
-    protected function matchFieldValue($value): bool
+    protected function matchFieldValue(mixed $value): bool
     {
         if (!$this->field() instanceof BaseOptionsField) {
             return true;

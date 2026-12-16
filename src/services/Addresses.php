@@ -97,9 +97,8 @@ class Addresses extends Component implements FieldLayoutProviderInterface
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function init()
+    public function init(): void
     {
         $this->_countryRepository = new CountryRepository();
         $this->_subdivisionRepository = new SubdivisionRepository();

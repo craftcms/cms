@@ -460,9 +460,8 @@ class Connection extends \yii\db\Connection
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function trigger($name, ?Event $event = null)
+    public function trigger($name, ?Event $event = null): void
     {
         if (
             in_array($name, [self::EVENT_COMMIT_TRANSACTION, self::EVENT_ROLLBACK_TRANSACTION]) &&

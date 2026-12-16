@@ -136,10 +136,9 @@ class SsoController extends Controller
 
     /**
      * @param \Exception|null $exception
-     * @return never
      * @throws HttpException
      */
-    protected function handleFailedResponse(?\Throwable $exception = null)
+    protected function handleFailedResponse(?\Throwable $exception = null): never
     {
         // Delay randomly between 0 and 1.5 seconds.
         usleep(random_int(0, 1500000));

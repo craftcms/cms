@@ -610,11 +610,10 @@ class AssetIndexer extends Component
     /**
      * Store a single index entry.
      *
-     * @return void
      * @throws DbException
      * @since 4.0.5
      */
-    protected function storeIndexEntry(AssetIndexData $indexEntry)
+    protected function storeIndexEntry(AssetIndexData $indexEntry): void
     {
         $data = [
             'sessionId' => $indexEntry->sessionId,

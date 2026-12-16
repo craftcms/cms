@@ -40,10 +40,7 @@ class RelationDeletionBlocker extends BaseDeletionBlocker
         parent::__construct($elements, $hardDelete, $config);
     }
 
-    /**
-     * @return void
-     */
-    public function init()
+    public function init(): void
     {
         $this->relationCount = $this->sourceElementType::find()
             ->relatedTo([

@@ -403,10 +403,9 @@ abstract class Migration extends \yii\db\Migration
     /**
      * Builds and executes a SQL statement for renaming a DB table and its corresponding sequence (if PostgreSQL).
      *
-     * @return void
      * @since 4.0.0
      */
-    public function renameTable($table, $newName)
+    public function renameTable($table, $newName): void
     {
         $time = $this->beginCommand("rename table $table to $newName");
         Db::renameTable($table, $newName, $this->db);

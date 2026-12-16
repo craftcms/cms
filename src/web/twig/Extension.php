@@ -125,26 +125,18 @@ use ZipArchive;
 class Extension extends AbstractExtension implements GlobalsInterface
 {
     /**
-     * @param mixed $array
-     * @param callable $arrow
-     * @param bool $isSandboxed
-     * @return bool
      * @since 5.4.3
      */
-    public static function arraySome(TwigEnvironment $env, $array, $arrow, $isSandboxed = false)
+    public static function arraySome(TwigEnvironment $env, mixed $array, mixed $arrow, bool $isSandboxed = false): bool
     {
         CoreExtension::checkArrow($isSandboxed, $arrow, 'has some', 'operator');
         return CoreExtension::arraySome($env, $array, $arrow, $isSandboxed);
     }
 
     /**
-     * @param mixed $array
-     * @param callable $arrow
-     * @param bool $isSandboxed
-     * @return bool
      * @since 5.4.3
      */
-    public static function arrayEvery(TwigEnvironment $env, $array, $arrow, $isSandboxed = false)
+    public static function arrayEvery(TwigEnvironment $env, mixed $array, mixed $arrow, bool $isSandboxed = false): bool
     {
         CoreExtension::checkArrow($isSandboxed, $arrow, 'has every', 'operator');
         return CoreExtension::arrayEvery($env, $array, $arrow, $isSandboxed);
@@ -1790,10 +1782,10 @@ class Extension extends AbstractExtension implements GlobalsInterface
     /**
      * Displays a variable(s).
      *
-     * @param mixed ...$vars
+     * @param ...$vars
      * @since 4.4.0
      */
-    public function dumpFunction(array $context, ...$vars): string
+    public function dumpFunction(array $context, mixed ...$vars): string
     {
         if ($vars === []) {
             $vars = [TemplateHelper::contextWithoutTemplate($context)];

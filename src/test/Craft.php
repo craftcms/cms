@@ -98,10 +98,8 @@ class Craft extends Yii2
      *
      * We need to merge the config settings here as this is the earliest point in the instance's existence.
      * Doing it in _initialize() won't work as the config variables have already been added.
-     *
-     * @param array|null $config
      */
-    public function __construct(ModuleContainer $moduleContainer, $config = null)
+    public function __construct(ModuleContainer $moduleContainer, ?array $config = null)
     {
         // Merge our config with Yii'2 config.
         $this->config = array_merge($this->_getConfig(), $this->addedConfig);
@@ -124,9 +122,8 @@ class Craft extends Yii2
 
     /**
      * @inheritdoc
-     * @param array $settings
      */
-    public function _beforeSuite($settings = []): void
+    public function _beforeSuite(mixed $settings = []): void
     {
         parent::_beforeSuite($settings);
 
@@ -523,10 +520,7 @@ class Craft extends Yii2
         }
     }
 
-    /**
-     * @return void
-     */
-    public function assertNotPushedToQueue(string $description)
+    public function assertNotPushedToQueue(string $description): void
     {
         if (\Craft::$app->getQueue() instanceof Queue) {
             $this->assertFalse((new Query())

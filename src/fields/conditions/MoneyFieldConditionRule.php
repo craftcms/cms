@@ -151,9 +151,8 @@ class MoneyFieldConditionRule extends BaseNumberConditionRule implements FieldCo
 
     /**
      * @inheritdoc
-     * @param mixed $value
      */
-    protected function matchFieldValue($value): bool
+    protected function matchFieldValue(mixed $value): bool
     {
         if (!$this->field() instanceof Money) {
             return true;

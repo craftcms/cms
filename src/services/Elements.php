@@ -579,9 +579,8 @@ class Elements extends Component
 
     /**
      * @inheritdoc
-     * @return void
      */
-    public function init()
+    public function init(): void
     {
         parent::init();
         $this->bulkOpDb = Instance::ensure($this->bulkOpDb, Connection::class);
