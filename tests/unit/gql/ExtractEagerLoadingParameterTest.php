@@ -882,6 +882,24 @@ GQL;
     }
 
     /**
+     * Test that counting a built-in relation doesn't apply the schema conditions of a custom field with the same handle.
+     */
+    public function testCountOfBuiltInRelationNamedLikeCustomField(): void
+    {
+        $this->tester->mockMethods(Craft::$app, 'fields', [
+            'getAllLayouts' => [],
+            'getAllFields' => [
+                $this->make(Entries::class, ['id' => 101, 'handle' => 'author', 'context' => 'global', 'getEagerLoadingGqlConditions' => ['sectionId' => [5]]]),
+            ],
+        ]);
+
+        // Schema 1000 can query all users
+        $this->testEagerLoadingParameterExtraction('{ entries { _count(field: "author") }}', [], [
+            'with' => [new EagerLoadPlan(['handle' => 'author', 'alias' => 'author', 'count' => true, 'siteIds' => []])],
+        ], '[EntryInterface]');
+    }
+
+    /**
      * Test that fields queried on a union of entry types, such as a section's entries query, are resolved as entries'
      * fields, so a custom field named like a built-in relation of another element type gets the field's schema scope.
      */

@@ -948,6 +948,9 @@ class ElementQueryConditionBuilder extends Component
                     continue;
                 }
                 $craftContentField = $resolvedField ?? $craftContentField;
+            } elseif (!$layoutField instanceof EagerLoadingFieldInterface) {
+                // The eager-loader counts the built-in relation, not a custom field that merely has its handle
+                $craftContentField = null;
             }
 
             if (!$layoutField instanceof EagerLoadingFieldInterface && !$this->_isSpecialNodeInSchema($countedHandle, $elementType)) {
