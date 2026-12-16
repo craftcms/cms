@@ -14,7 +14,7 @@ use Override;
  * @method static void addTags(string|string[] $tags)
  * @method static void addElement(\CraftCms\Cms\Element\Contracts\ElementInterface $element)
  * @method static void addExpiryDate(\DateTimeInterface $expiryDate)
- * @method static void noCache()
+ * @method static void expireNow()
  *
  * @see \CraftCms\Cms\Cache\CacheDependencyCollector
  */

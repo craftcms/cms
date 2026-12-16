@@ -96,7 +96,7 @@ it('prevents caching responses that contain the CSRF token', function (string $t
 it('prevents caching responses that have already expired, whatever cache headers they set', function () {
     // Craft's transformer expires the collection when it generates a temporary URL.
     Route::middleware(['web', 'craft'])->get('expired-page', function () {
-        app(CacheDependencyCollector::class)->noCache();
+        app(CacheDependencyCollector::class)->expireNow();
         ResponseHeaders::setCache(3600);
 
         return 'page';
@@ -164,7 +164,7 @@ it('treats routes that use the craft group through another group as Craft’s', 
     Route::middlewareGroup('site-pages', ['web', 'craft']);
     Route::middleware('site-pages')->get('test-page', function () {
         ResponseHeaders::setCache(3600);
-        app(CacheDependencyCollector::class)->noCache();
+        app(CacheDependencyCollector::class)->expireNow();
 
         return 'page';
     });

@@ -91,7 +91,7 @@ class CacheDependencyCollector
     /**
      * Adds an expiry date to every open collection. Each keeps the earliest one. Dates in the past are ignored.
      *
-     * For content that's only valid for this render, call {@see noCache()}.
+     * For content that's only valid for this render, call {@see expireNow()}.
      */
     public function addExpiryDate(DateTimeInterface $expiryDate): void
     {
@@ -109,7 +109,7 @@ class CacheDependencyCollector
      * Craft skips storing the template block or GraphQL result. For an expired response,
      * {@see ResponseCacheability::isCacheable()} returns `false` and Craft routes send no-cache headers.
      */
-    public function noCache(): void
+    public function expireNow(): void
     {
         $this->expireAt(now()->getTimestamp());
     }

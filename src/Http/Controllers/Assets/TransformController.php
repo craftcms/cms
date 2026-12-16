@@ -93,7 +93,7 @@ readonly class TransformController
                 $request->query('transformToken') !== $privateToken ||
                 $request->query->has('transformId')
             ) {
-                CacheDependencyCollector::noCache();
+                CacheDependencyCollector::expireNow();
                 ResponseHeaders::noCache();
             }
 

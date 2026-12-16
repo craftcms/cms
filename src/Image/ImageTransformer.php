@@ -131,7 +131,7 @@ class ImageTransformer
                     return $this->privateTransformUrl($asset, $index);
                 }
 
-                CacheDependencyCollector::noCache();
+                CacheDependencyCollector::expireNow();
                 if (! app()->runningInConsole()) {
                     ResponseHeaders::noCache();
                 }
@@ -916,7 +916,7 @@ class ImageTransformer
             request()->isCpRequest() || request()->siteToken() !== null ||
             ! $baseUrl || ! Url::isAbsoluteUrl($baseUrl) || Url::hostInfo($url) !== Url::hostInfo($baseUrl)
         ) {
-            CacheDependencyCollector::noCache();
+            CacheDependencyCollector::expireNow();
 
             return $url;
         }

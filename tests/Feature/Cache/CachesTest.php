@@ -48,13 +48,13 @@ it('collects tags, elements and the earliest expiry date', function () {
         ->and($dependencies->getDuration())->toBe(280);
 });
 
-it('expires the collection even when the clock ticks during noCache()', function () {
+it('expires the collection even when the clock ticks during expireNow()', function () {
     $clock = now()->toMutable();
     Date::setTestNow(fn () => $clock->addSecond());
 
     $dependencies = CacheDependencyCollector::start();
     CacheDependencyCollector::addExpiryDate(now()->addHour());
-    CacheDependencyCollector::noCache();
+    CacheDependencyCollector::expireNow();
     CacheDependencyCollector::stop($dependencies);
 
     expect($dependencies->getExpiryDate())->not->toBeNull()->toBeLessThanOrEqual(now())

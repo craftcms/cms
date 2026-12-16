@@ -64,7 +64,7 @@ it('keeps the response separate from a collection opened while dependency tracki
     app(CacheDependencyCollector::class)->withoutCollecting(function () use ($dependencyCollector, $response) {
         startCacheCollection();
         $dependencyCollector->addTags('lookup');
-        $dependencyCollector->noCache();
+        $dependencyCollector->expireNow();
         expect($response->getTags())->toBe(['page'])
             ->and($response->getExpiryDate())->toBeNull();
         stopCacheCollection();

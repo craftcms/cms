@@ -148,7 +148,7 @@ it('stores blocks that link to private transforms, but not blocks that expire as
     $service->startTemplateCache(global: true);
 
     if ($expiresNow) {
-        app(CacheDependencyCollector::class)->noCache();
+        app(CacheDependencyCollector::class)->expireNow();
     }
 
     $service->endTemplateCache('transform-cache', true, null, null, $body);
