@@ -197,6 +197,9 @@ class ElementQueryConditionBuilder extends Component
 
     /**
      * Limits a custom field’s eager-loading arguments to what the active schema allows.
+     *
+     * @param  array<string, mixed>  $arguments
+     * @return array<string, mixed>
      */
     private function _applySchemaConditions(EagerLoadingFieldInterface $craftContentField, array $arguments): array
     {
