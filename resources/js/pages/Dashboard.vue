@@ -124,14 +124,16 @@
 
   /**
    * Shows a tab, loading only its widgets. The first tab has the dashboard's
-   * own URL; others add `?tab=`, so they can be linked to. Resolves once
-   * they've loaded.
+   * own URL; others add `?tab=`, so they can be linked to. Resolves once the
+   * visit has finished, with whether they loaded: a failed or canceled visit
+   * leaves the page as it was.
    */
-  async function showTab(key: string, reloadTabs = false) {
+  async function showTab(key: string, reloadTabs = false): Promise<boolean> {
     // The tabs' widgets are reloaded too, as the tab shown may have changed
     // since they loaded. A new widget's move onto its tab is in them.
     await movesSettled();
-    await new Promise<void>((resolve) =>
+    let loaded = false;
+    return new Promise<boolean>((resolve) =>
       router.get(
         dashboardIndex.url(
           undefined,
@@ -146,7 +148,10 @@
           preserveState: true,
           preserveScroll: true,
           replace: true,
-          onFinish: () => resolve(),
+          onSuccess: () => {
+            loaded = true;
+          },
+          onFinish: () => resolve(loaded),
         }
       )
     );
@@ -159,7 +164,11 @@
     if (key && key !== props.selectedTab) showTab(key);
   }
 
-  /** Posts a tab change, then reloads the tabs and the tab shown. */
+  /**
+   * Posts a tab change, then reloads the tabs and the tab shown. Resolves
+   * with whether it was saved and is on the page; a change whose reload
+   * fails is still saved, but resolves `false`.
+   */
   async function changeTabs(
     url: string,
     data: Record<string, unknown>,
@@ -171,9 +180,11 @@
 
     try {
       const response = await actionClient.post(url, data);
-      await showTab(show ?? response.data?.key ?? props.selectedTab, true);
 
-      return true;
+      return await showTab(
+        show ?? response.data?.key ?? props.selectedTab,
+        true
+      );
     } catch {
       messages.error(t('Couldn’t save the dashboard’s tabs.'));
 
@@ -310,7 +321,8 @@
 
   /**
    * Moves a widget from one tab to another, at `index` in it if given.
-   * Resolves once the tabs show it there, with whether it was moved.
+   * Resolves once the tabs show it there, with whether it was moved and they
+   * do; a move whose reload fails is still saved, but resolves `false`.
    */
   async function move(
     widget: DashboardWidget,
@@ -334,17 +346,16 @@
         });
       }
 
-      if (from === props.selectedTab) {
-        cancel(widget.id);
-        await reloaded({only: ['dashboardTabs']});
-      } else {
-        await reloaded({
-          only:
-            to === props.selectedTab
-              ? ['widgets', 'dashboardTabs']
-              : ['dashboardTabs'],
-        });
-      }
+      if (from === props.selectedTab) cancel(widget.id);
+      const shown = await reloaded({
+        only:
+          from !== props.selectedTab && to === props.selectedTab
+            ? ['widgets', 'dashboardTabs']
+            : ['dashboardTabs'],
+      });
+      // Saved, but the tabs haven't changed, so there's nothing to focus.
+      if (!shown) return false;
+
       announce(
         t('Moved {name} to {tab}.', {
           name: widgetName(widget),

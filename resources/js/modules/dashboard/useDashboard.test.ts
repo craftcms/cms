@@ -32,6 +32,18 @@ vi.mock('@/modules/messages/useMessages', () => ({
   useMessages: () => messages,
 }));
 vi.mock('@inertiajs/vue3', () => ({router: {reload: state.reload}}));
+
+/** Stands in for a reload that loads the new props. */
+function loadReload({
+  onSuccess,
+  onFinish,
+}: {
+  onSuccess?: () => void;
+  onFinish?: () => void;
+}) {
+  onSuccess?.();
+  onFinish?.();
+}
 vi.mock('@/common/utils/jquery', () => ({
   jq: () => () => ({children: () => ({each: vi.fn()}), data: vi.fn()}),
 }));
@@ -274,12 +286,28 @@ it('undo reloads the dashboard when it brings back an inherited widget', async (
   expect(dashboard.deleted.value).toBeUndefined();
 });
 
+it('resolves a deletion on another tab with false when the tabs don’t reload, keeping it deleted', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  // A failed or canceled reload finishes without succeeding.
+  state.reload.mockImplementationOnce(({onFinish}) => onFinish?.());
+
+  expect(await dashboard.remove(widget(5), 'u-other')).toBe(false);
+
+  expect(dashboard.deleted.value?.id).toBe(5);
+  expect(messages.error).not.toHaveBeenCalled();
+});
+
 it('resolves a deletion on another tab only once the tabs have reloaded', async () => {
   mount([widget(1)]);
   state.post.mockResolvedValueOnce({data: {}});
   let finishReload: (() => void) | undefined;
   state.reload.mockImplementationOnce(
-    ({onFinish}) => (finishReload = onFinish)
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
   );
 
   let result: boolean | undefined;
@@ -306,7 +334,11 @@ it('resolves a reset only once the reset dashboard has loaded, so its message ca
   state.post.mockResolvedValueOnce({data: {}});
   let finishReload: (() => void) | undefined;
   state.reload.mockImplementationOnce(
-    ({onFinish}) => (finishReload = onFinish)
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
   );
 
   let result: boolean | undefined;
@@ -327,12 +359,16 @@ it('resolves a reset only once the reset dashboard has loaded, so its message ca
 it('resolves undoing a reset only once the dashboard has loaded again', async () => {
   mount([widget(1)]);
   state.post.mockResolvedValue({data: {}});
-  state.reload.mockImplementation(({onFinish}) => onFinish?.());
+  state.reload.mockImplementation(loadReload);
   await dashboard.reset();
   state.reload.mockReset();
   let finishReload: (() => void) | undefined;
   state.reload.mockImplementationOnce(
-    ({onFinish}) => (finishReload = onFinish)
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
   );
 
   let result: boolean | undefined;
@@ -356,7 +392,7 @@ it('resolves a failed reset, or a failed undo of one, with false', async () => {
   expect(dashboard.wasReset.value).toBe(false);
 
   state.post.mockResolvedValueOnce({data: {}});
-  state.reload.mockImplementationOnce(({onFinish}) => onFinish?.());
+  state.reload.mockImplementationOnce(loadReload);
   await dashboard.reset();
   state.post.mockRejectedValueOnce(new Error('offline'));
 

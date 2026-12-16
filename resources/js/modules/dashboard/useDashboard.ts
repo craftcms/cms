@@ -430,7 +430,9 @@ export function useDashboard(
 
   /**
    * Deletes a widget, from the tab shown or, given `tab`, another one.
-   * Resolves once it's gone from the tab's list, with whether it was deleted.
+   * Resolves once it's gone from the tab's list, with whether it was deleted
+   * and the list shows it. When the list doesn't reload, it's still deleted,
+   * and can be undone, but resolves `false`, as the list hasn't changed.
    */
   async function remove(widget: DashboardWidget, tab?: string) {
     if (busy.value) return false;
@@ -440,8 +442,9 @@ export function useDashboard(
     try {
       await actionClient.post(deleteMethod.url(), {id: widget.id});
 
+      let shown = true;
       if (isOtherTab(tab)) {
-        await reloaded({only: ['dashboardTabs']});
+        shown = await reloaded({only: ['dashboardTabs']});
       } else {
         cancel(widget.id);
       }
@@ -450,7 +453,7 @@ export function useDashboard(
       wasReset.value = false;
       refreshTypes();
 
-      return true;
+      return shown;
     } catch {
       messages.error(t('Couldn’t delete widget.'));
 
@@ -590,6 +593,8 @@ export function useDashboard(
       wasReset.value = true;
       customized.value = false;
       managing.value = false;
+      // Its message shows whether or not the reload lands, so it can take
+      // focus either way.
       await reloadAfterReset();
 
       return true;
@@ -626,7 +631,7 @@ export function useDashboard(
     }
   }
 
-  function reloadAfterReset(): Promise<void> {
+  function reloadAfterReset(): Promise<boolean> {
     return reloaded({
       only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
     });
@@ -663,11 +668,21 @@ export function useDashboard(
   };
 }
 
-/** Reloads page props, resolving once the reload has finished. */
+/**
+ * Reloads page props, resolving once the reload has finished with whether
+ * the new props arrived. A failed or canceled reload leaves them as they were.
+ */
 export function reloaded(
   options: Parameters<typeof router.reload>[0] = {}
-): Promise<void> {
-  return new Promise((resolve) =>
-    router.reload({...options, onFinish: () => resolve()})
-  );
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let loaded = false;
+    router.reload({
+      ...options,
+      onSuccess: () => {
+        loaded = true;
+      },
+      onFinish: () => resolve(loaded),
+    });
+  });
 }
