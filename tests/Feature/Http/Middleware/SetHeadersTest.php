@@ -185,6 +185,19 @@ it('applies request-scoped headers', function () {
     expect($response->headers->get('X-Test'))->toBe('value');
 });
 
+it('applies request-scoped response changes in the order they were queued', function () {
+    $this->responseHeaders->add('X-Test', 'header');
+    $this->responseHeaders->modify(function (Response $response) {
+        $response->setStatusCode(418);
+        $response->headers->set('X-Test', $response->headers->get('X-Test').' then callback');
+    });
+
+    $response = $this->middleware->handle(Request::create('/'), fn () => new Response);
+
+    expect($response->getStatusCode())->toBe(418)
+        ->and($response->headers->get('X-Test'))->toBe('header then callback');
+});
+
 it('preserves request-scoped header order and duplicate values', function () {
     $this->responseHeaders->add('X-Test', 'first', false);
     $this->responseHeaders->add('X-Test', 'second', false);
