@@ -32,8 +32,7 @@ use yii\validators\UrlValidator;
  * }
  * ```
  *
- * @template T of Model
- * @extends Behavior<T>
+ * @extends Behavior<Model>
  * @author Pixel & Tonic, Inc. <support@pixelandtonic.com>
  * @since 3.1.0
  */
