@@ -1125,7 +1125,8 @@ class User extends Element implements IdentityInterface
             $this->fullName = null;
         } elseif (array_key_exists('fullName', $values)) {
             // Unset firstName and lastName so NameTrait::prepareNamesForSave() can set them
-            $this->firstName = $this->lastName = null;
+            $this->firstName = null;
+            $this->lastName = null;
         }
 
         parent::setAttributes($values, $safeOnly);
@@ -2064,7 +2065,7 @@ XML;
             }
 
             if (
-                in_array($status, [self::STATUS_PENDING, self::STATUS_ACTIVE]) &&
+                in_array($status, [self::STATUS_PENDING, self::STATUS_ACTIVE], true) &&
                 $canAdministrateUsers &&
                 !$isCurrentUser
             ) {
@@ -2588,16 +2589,19 @@ JS, [
             $hash = Craft::$app->getSecurity()->hashPassword($this->newPassword);
             $this->lastPasswordChangeDate = DateTimeHelper::currentUTCDateTime();
 
-            $record->password = $this->password = $hash;
+            $record->password = $hash;
+            $this->password = $hash;
             $record->invalidLoginWindowStart = null;
-            $record->invalidLoginCount = $this->invalidLoginCount = null;
+            $record->invalidLoginCount = null;
+            $this->invalidLoginCount = null;
             $record->verificationCode = null;
             $record->verificationCodeIssuedDate = null;
             $record->lastPasswordChangeDate = Db::prepareDateForDb($this->lastPasswordChangeDate);
 
             // If the user required a password reset *before this request*, then set passwordResetRequired to false
             if (!$isNew && $record->getOldAttribute('passwordResetRequired')) {
-                $record->passwordResetRequired = $this->passwordResetRequired = false;
+                $record->passwordResetRequired = false;
+                $this->passwordResetRequired = false;
             }
 
             $this->newPassword = null;

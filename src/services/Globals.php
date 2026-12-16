@@ -506,7 +506,8 @@ class Globals extends Component
      */
     public function reset(): void
     {
-        $this->_allGlobalSets = $this->_editableGlobalSets = null;
+        $this->_allGlobalSets = null;
+        $this->_editableGlobalSets = null;
     }
 
     /**

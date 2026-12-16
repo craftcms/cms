@@ -9,6 +9,7 @@ namespace craft\gql\handlers;
 
 use craft\elements\Entry;
 use craft\gql\base\RelationArgumentHandler;
+use craft\gql\resolvers\elements\Entry as EntryResolver;
 
 /**
  * Class RelatedEntries
@@ -27,5 +28,13 @@ class RelatedEntries extends RelationArgumentHandler
     {
         $argumentValue = parent::handleArgument($argumentValue);
         return $this->getIds(Entry::class, $argumentValue);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function elementResolverClass(): ?string
+    {
+        return EntryResolver::class;
     }
 }
