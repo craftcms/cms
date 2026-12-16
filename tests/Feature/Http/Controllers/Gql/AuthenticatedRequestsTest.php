@@ -113,6 +113,21 @@ it('only lets write tokens delete entries the user may delete', function (): voi
         ->and(Entry::find()->id($this->peer->id)->status(null)->exists())->toBeTrue();
 });
 
+it('only lets write tokens create drafts of entries the user can view', function (): void {
+    $writeToken = gqlUserToken($this->editor, ['graphql:read', 'graphql:write']);
+
+    gqlAsUser($writeToken, "mutation { createDraft(id: {$this->peer->id}, name: \"Peer\") }")
+        ->assertJsonPath('errors.0.message', 'Unable to perform the action.');
+
+    expect(Entry::find()->draftOf($this->peer)->draftCreator($this->editor)->status(null)->exists())->toBeFalse();
+
+    $draftId = (int) gqlAsUser($writeToken, "mutation { createDraft(id: {$this->own->id}, name: \"Mine\") }")
+        ->assertJsonMissingPath('errors')
+        ->json('data.createDraft');
+
+    expect(Entry::find()->draftId($draftId)->status(null)->exists())->toBeTrue();
+});
+
 it('returns the token’s user as currentUser', function (): void {
     gqlAsUser(gqlUserToken($this->editor), '{ currentUser { id } }')
         ->assertOk()
