@@ -933,6 +933,11 @@ GQL;
                 ], 'siteIds' => []])]],
                 '[AssetInterface]',
             ],
+            'uploader on user photos' => [
+                '{ users { photo { _count(field: "uploader") uploader(id: 1) { id }}}}',
+                ['with' => [new EagerLoadPlan(['handle' => 'photo', 'alias' => 'photo', 'siteIds' => []])]],
+                '[UserInterface]',
+            ],
             'uploader on assets' => [
                 '{ assets { _count(field: "uploader") uploader(id: 1) { id }}}',
                 ['with' => []],

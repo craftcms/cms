@@ -331,7 +331,8 @@ class ElementQueryConditionBuilder extends Component
         // Unless it's a field in the fragment's layout, the eager-loader resolves a built-in relation before custom fields
         if (!$layoutField instanceof EagerLoadingFieldInterface && $this->_isBuiltInRelation($nodeName, $elementType)) {
             return match ($nodeName) {
-                'author', 'authors', 'uploader', 'draftCreator', 'revisionCreator', 'photo' => User::class,
+                'author', 'authors', 'uploader', 'draftCreator', 'revisionCreator' => User::class,
+                'photo' => Asset::class,
                 'addresses' => Address::class,
                 'parent', 'ancestors', 'children', 'descendants', 'currentRevision', 'drafts', 'revisions', self::LOCALIZED_NODENAME => $elementType,
                 default => null,
