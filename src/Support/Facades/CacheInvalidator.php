@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Facade;
 use Override;
 
 /**
- * @method static string[] invalidateTags(string|string[] $tags)
+ * @method static array invalidateTags(string|array $tags)
  * @method static mixed deferInvalidations(callable $callback)
  * @method static bool hasPending(string[]|null $tags = null)
  *
