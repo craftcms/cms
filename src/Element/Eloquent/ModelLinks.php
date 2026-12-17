@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Element\Eloquent;
 use CraftCms\Cms\Database\Table;
 use Illuminate\Container\Attributes\Singleton;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class ModelLinks
         }
 
         $elementId = DB::table(Table::ELEMENTS_MODELS)
-            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelType', $this->modelTypes($model))
             ->where('modelKey', (string) $model->getKey())
             ->value('elementId');
 
@@ -42,7 +43,7 @@ class ModelLinks
     public function linkedKeys(Model $model, array $keys): array
     {
         return DB::table(Table::ELEMENTS_MODELS)
-            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelType', $this->modelTypes($model))
             ->whereIn('modelKey', array_map(strval(...), $keys))
             ->pluck('modelKey')
             ->all();
@@ -56,7 +57,7 @@ class ModelLinks
     {
         return DB::table(Table::ELEMENTS_MODELS)
             ->useWritePdo()
-            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelType', $this->modelTypes($model))
             ->whereIn('modelKey', array_map(strval(...), $keys))
             ->pluck('elementId', 'modelKey')
             ->map(fn (mixed $elementId): int => (int) $elementId)
@@ -76,7 +77,7 @@ class ModelLinks
         $elementIds = [];
 
         DB::table(Table::ELEMENTS_MODELS)
-            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelType', $this->modelTypes($model))
             ->chunkById(1000, function (Collection $links) use ($model, &$elementIds): void {
                 $existingKeys = array_flip(array_map(strval(...), $model->newQueryWithoutScopes()
                     ->useWritePdo()
@@ -110,9 +111,25 @@ class ModelLinks
     public function rekey(Model $model, int|string $originalKey): void
     {
         DB::table(Table::ELEMENTS_MODELS)
-            ->where('modelType', $model->getMorphClass())
+            ->whereIn('modelType', $this->modelTypes($model))
             ->where('modelKey', (string) $originalKey)
             ->update(['modelKey' => (string) $model->getKey()]);
+    }
+
+    /**
+     * The names a model's links can be stored under: its current morph class, its class name, and any of its
+     * morph map aliases. A link keeps the name the model had when it was linked, so adding the model to the
+     * morph map later doesn't strand its links.
+     *
+     * @return list<string>
+     */
+    public function modelTypes(Model $model): array
+    {
+        return array_values(array_unique([
+            $model->getMorphClass(),
+            $model::class,
+            ...array_keys(Relation::morphMap(), $model::class, true),
+        ]));
     }
 
     public function link(int $elementId, Model $model): void
