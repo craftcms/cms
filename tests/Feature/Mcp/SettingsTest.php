@@ -5,12 +5,17 @@ declare(strict_types=1);
 use CraftCms\Cms\Address\Elements\Address;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Controllers\Settings\SettingsIndexController;
 use CraftCms\Cms\Mcp\CapabilityRegistry;
 use CraftCms\Cms\Mcp\Public\Access as PublicMcpAccess;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Route\Data\Route as ProjectConfigRoute;
+use CraftCms\Cms\Route\ProjectConfigRoutes;
+use CraftCms\Cms\Route\Routes;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\Tests\Support\McpCapabilities\Example;
@@ -18,6 +23,9 @@ use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\Cms\User\Models\User as UserModel;
 use CraftCms\Cms\User\UserPermissions;
+use Illuminate\Routing\CompiledRouteCollection;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
 use Laravel\Passport\Passport;
@@ -196,6 +204,50 @@ it('rejects an endpoint that a control panel route with a wildcard would match',
         ->assertRedirect()
         ->assertSessionHasErrors(['route' => 'The MCP endpoint [/admin/entries/mcp-probe] conflicts with an existing [GET, HEAD] route.']);
 });
+
+it('serves the MCP endpoint ahead of Settings → Routes routes that match its path', function (bool $compiled): void {
+    actingAs(User::find()->one());
+
+    // Craft registers Settings → Routes routes before MCP's when it boots, and both after any cached routes
+    $routes = new RouteCollection;
+
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if (! str_starts_with((string) $route->getName(), 'craft.mcp.')) {
+            $routes->add($route);
+        }
+    }
+
+    $compiled ? Route::setCompiledRoutes($routes->compile()) : Route::setRoutes($routes);
+    app(UrlGenerator::class)->setRoutes(Route::getRoutes());
+    expect(Route::getRoutes())->toBeInstanceOf($compiled ? CompiledRouteCollection::class : RouteCollection::class);
+
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: [['slug', '[^\/]+']], template: 'catch-all'));
+    app(ProjectConfigRoutes::class)->register();
+
+    post(route('craft.cp.settings.mcp.store'), new Settings(['enabled' => true, 'route' => '/mcp'])->toArray())
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    app()->instance(Settings::class, new Settings(['enabled' => true, 'route' => '/mcp']));
+    app(RouteRegistrar::class)->register();
+
+    $assertMcp = function (): void {
+        get('/mcp', ['Accept' => 'text/html'])
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('auth/McpEndpoint'));
+        postJson('/mcp', McpRequest::payload('tools/list'), McpRequest::headers('tools/list'))
+            ->assertUnauthorized();
+    };
+
+    $assertMcp();
+
+    // Re-registers the Settings → Routes routes after MCP's
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['blog/', ['slug', '[^\/]+']], template: 'blog'));
+    app(ProjectConfigRoutes::class)->refresh();
+
+    expect(Arr::last(Route::getRoutes()->getRoutes())->getControllerClass())->toBe(ProjectConfigRouteController::class);
+    $assertMcp();
+})->with(['route collection' => [false], 'compiled route collection' => [true]]);
 
 it('rejects an authorization endpoint whose OAuth routes would replace existing ones', function (): void {
     Route::get('api/oauth/{action}', fn () => 'custom');

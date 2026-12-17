@@ -10,6 +10,7 @@ use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\AuthorizationController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\MetadataController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\RegisterClientController;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Middleware\AuthorizeCpRequests;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
@@ -140,8 +141,10 @@ class OAuthResources
         ];
 
         foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
             if (
                 $route->isFallback
+                || $route->getControllerClass() === ProjectConfigRouteController::class
                 || $route->getDomain() !== null
                 || ($route->defaults['oauthResource'] ?? null) === $resource->handle
                 || ($marker !== null && ($route->defaults[$marker] ?? false) === true)
