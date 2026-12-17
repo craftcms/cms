@@ -8,13 +8,19 @@ use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Entry\Models\EntryType;
 use CraftCms\Cms\Field\Models\Field;
 use CraftCms\Cms\Field\PlainText;
+use CraftCms\Cms\FieldLayout\LayoutElements\Entries\EntryTitleField;
+use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\EntryTypes;
 use CraftCms\Cms\Support\Facades\Fields;
+use CraftCms\Cms\User\Conditions\AdminConditionRule;
+use CraftCms\Cms\User\Elements\User as UserElement;
 use CraftCms\Cms\User\Models\User;
 use Illuminate\Support\Facades\Gate;
+
+use function Pest\Laravel\actingAs;
 
 beforeEach(function () {
     Edition::set(Edition::Pro);
@@ -383,6 +389,30 @@ describe('Scenario-specific validation', function () {
 
         expect($entry->errors()->has('authorIds'))->toBeFalse();
     });
+});
+
+describe('Title validation', function () {
+    test('a required title is only validated when its tab is shown to the user', function (bool $admin, bool $expected) {
+        $entryType = EntryType::factory()
+            ->withFieldLayout(FieldLayout::factory()->withContentTab([new EntryTitleField(['required' => true])]))
+            ->create();
+        EntryTypes::refreshEntryTypes();
+
+        $condition = UserElement::createCondition();
+        $condition->addConditionRule(new AdminConditionRule(['value' => true]));
+        $fieldLayout = EntryTypes::getEntryTypeById($entryType->id)->getFieldLayout();
+        $fieldLayout->getTabs()[0]->setUserCondition($condition);
+
+        actingAs(User::factory()->createElement(['admin' => $admin]));
+
+        $entry = EntryModel::factory()->forEntryType($entryType)->createElement();
+        $entry->title = '';
+
+        expect($entry->validate(['title']))->toBe($expected);
+    })->with([
+        'admin' => [true, false],
+        'non-admin' => [false, true],
+    ]);
 });
 
 describe('Edge cases', function () {
