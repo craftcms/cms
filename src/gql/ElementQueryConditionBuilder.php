@@ -45,6 +45,7 @@ use GraphQL\Language\AST\ObjectValueNode;
 use GraphQL\Language\AST\VariableNode;
 use GraphQL\Type\Definition\ResolveInfo;
 use GraphQL\Type\Definition\WrappingType;
+use WeakMap;
 use yii\base\InvalidArgumentException;
 
 /**
@@ -98,6 +99,11 @@ class ElementQueryConditionBuilder extends Component
      */
     private ?array $_entryTypesByGqlTypeName = null;
 
+    /**
+     * @var WeakMap<EagerLoadPlan,string> The type names of the fragments that plans are selected within
+     */
+    private WeakMap $_fragmentTypeNamesByPlan;
+
 
     /**
      * @inheritdoc
@@ -105,6 +111,7 @@ class ElementQueryConditionBuilder extends Component
     public function __construct($config = [])
     {
         $this->_resolveInfo = $config['resolveInfo'] ?? null;
+        $this->_fragmentTypeNamesByPlan = new WeakMap();
         unset($config['resolveInfo']);
 
         if ($this->_resolveInfo) {
@@ -612,6 +619,7 @@ class ElementQueryConditionBuilder extends Component
                         // Add this to the eager loading list.
                         /** @var InlineFragmentNode|FragmentDefinitionNode|null $wrappingFragment */
                         if ($wrappingFragment) {
+                            $this->_fragmentTypeNamesByPlan[$plan] = $wrappingFragment->typeCondition->name->value;
                             $plan->when = function(Element $element) use ($wrappingFragment): bool {
                                 $typeName = $wrappingFragment->typeCondition->name->value;
                                 if (preg_match('/^(\w+)Interface$/', $typeName, $match)) {
@@ -699,12 +707,14 @@ class ElementQueryConditionBuilder extends Component
                     continue;
                 }
 
-                // If the field is selected more than once, prefer the arguments of the selection that isn't aliased
-                if (isset($countPlans[$plan->handle]) && $plan->alias !== $plan->handle) {
+                // Fragments on different types get their own counts. If the field is selected more than once for the
+                // same type, prefer the arguments of the selection that isn't aliased.
+                $key = $plan->handle . '|' . ($this->_fragmentTypeNamesByPlan[$plan] ?? '');
+                if (isset($countPlans[$key]) && $plan->alias !== $plan->handle) {
                     continue;
                 }
 
-                $countPlans[$plan->handle] = new EagerLoadPlan([
+                $countPlans[$key] = new EagerLoadPlan([
                     'handle' => $plan->handle,
                     'alias' => $plan->handle,
                     'criteria' => $plan->criteria,
