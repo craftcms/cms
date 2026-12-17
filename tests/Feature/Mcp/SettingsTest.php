@@ -243,11 +243,21 @@ it('serves the MCP endpoint ahead of Settings → Routes routes that match its p
 
     // Re-registers the Settings → Routes routes after MCP's, including one with the endpoint's exact URI, which would
     // replace the endpoint's GET route
-    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['mcp'], template: 'mcp-page'));
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['mcp/'], template: 'mcp-page'));
     app(ProjectConfigRoutes::class)->refresh();
 
     expect(Arr::last(Route::getRoutes()->getRoutes())->getControllerClass())->toBe(ProjectConfigRouteController::class);
     $assertMcp();
+
+    // Moving the endpoint restores the Settings → Routes route at its old path, in the order a worker refreshes them
+    app(ProjectConfig::class)->set('mcp.route', '/mcp-moved');
+    app(RouteRegistrar::class)->refresh();
+    app(ProjectConfigRoutes::class)->refresh();
+
+    expect(array_filter(
+        Route::getRoutes()->getRoutes(),
+        fn ($route): bool => $route->uri() === 'mcp' && $route->getControllerClass() === ProjectConfigRouteController::class,
+    ))->toHaveCount(1);
 })->with(['route collection' => [false], 'compiled route collection' => [true]]);
 
 it('rejects an authorization endpoint whose OAuth routes would replace existing ones', function (): void {
