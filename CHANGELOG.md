@@ -26,7 +26,7 @@
 - Fixed a bug where entries moved to another section weren’t added to the new section’s other sites. ([#21806](https://github.com/craftcms/cms/pull/21806))
 - Fixed a bug where entries’ drafts and revisions kept sites their new section didn’t support after the entries were moved, and archived drafts stayed in the old section. ([#21806](https://github.com/craftcms/cms/pull/21806))
 - Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
-- Updated pixelandtonic/graphql-php to 14.11.10.3, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution.
+- Updated pixelandtonic/graphql-php to 14.11.10.4, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution. ([#21820](https://github.com/craftcms/cms/pull/21820))
 - Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21811](https://github.com/craftcms/cms/pull/21811))
 - Fixed a bug where nested entries that were removed from their owner could reappear in drafts created afterward, when the removal was reverted. ([#21811](https://github.com/craftcms/cms/pull/21811))
 - Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone. ([#21803](https://github.com/craftcms/cms/pull/21803))
