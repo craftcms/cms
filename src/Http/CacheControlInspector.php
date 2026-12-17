@@ -15,7 +15,10 @@ use Symfony\Component\HttpFoundation\HeaderBag;
  * compatibility promise covers reading protected properties from a subclass, which is why this class extends
  * {@see HeaderBag} without being one.
  *
+ * Replace this with `ResponseHeaderBag::getRawCacheControlDirectives()` if Symfony adds it.
+ *
  * @see https://symfony.com/doc/current/contributing/code/bc.html#using-our-classes
+ * @see https://github.com/symfony/symfony/pull/69619
  *
  * @internal
  *
