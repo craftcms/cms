@@ -15,6 +15,8 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where Codeception could exit with status 0 if a PHP error occurred while Craft was warming up the test application. ([#21776](https://github.com/craftcms/cms/issues/21776))
+- Craft now requires lcobucci/jwt 5.6.2 or later, and symfony/mailer, symfony/mime, and symfony/serializer 6.4.53 or later when their 6.x versions are installed. ([#21781](https://github.com/craftcms/cms/pull/21781))
+- Updated pixelandtonic/graphql-php to 14.11.10.3, which fixes denial-of-service vulnerabilities in GraphQL parsing, validation, and execution.
 
 ## 5.12.6 - 2026-12-10
 

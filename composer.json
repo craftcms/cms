@@ -54,7 +54,7 @@
     "monolog/monolog": "^3.0",
     "phpdocumentor/reflection-docblock": "^5.3",
     "phpoffice/phpspreadsheet": "^5.3",
-    "pixelandtonic/graphql-php": "~14.11.10.1",
+    "pixelandtonic/graphql-php": "~14.11.10.3",
     "pixelandtonic/imagine": "~1.5.2.1",
     "pragmarx/google2fa": "^8.0",
     "pragmarx/recovery": "^0.2.1",
@@ -67,7 +67,7 @@
     "symfony/http-client": "^6.0.3|^7.0",
     "symfony/property-access": "^7.0",
     "symfony/property-info": "^7.0",
-    "symfony/serializer": "^6.4|^7.0",
+    "symfony/serializer": "^6.4.53|^7.0",
     "symfony/var-dumper": "^5.0|^6.0|^7.0",
     "symfony/yaml": "^5.2.3|^6.0|^7.0",
     "theiconic/name-parser": "^1.2",
@@ -97,8 +97,11 @@
     "yiisoft/yii2-redis": "^2.0"
   },
   "conflict": {
+    "lcobucci/jwt": "<5.6.2",
     "spomky-labs/cbor-php": "<3.4.3",
     "spomky-labs/pki-framework": "<1.6.4",
+    "symfony/mailer": "<6.4.53",
+    "symfony/mime": "<6.4.53",
     "web-auth/cose-lib": "<4.9.0"
   },
   "provide": {
