@@ -32,6 +32,18 @@ vi.mock('@/modules/messages/useMessages', () => ({
   useMessages: () => messages,
 }));
 vi.mock('@inertiajs/vue3', () => ({router: {reload: state.reload}}));
+
+/** Stands in for a reload that loads the new props. */
+function loadReload({
+  onSuccess,
+  onFinish,
+}: {
+  onSuccess?: () => void;
+  onFinish?: () => void;
+}) {
+  onSuccess?.();
+  onFinish?.();
+}
 vi.mock('@/common/utils/jquery', () => ({
   jq: () => () => ({children: () => ({each: vi.fn()}), data: vi.fn()}),
 }));
@@ -272,6 +284,127 @@ it('undo reloads the dashboard when it brings back an inherited widget', async (
   });
   expect(dashboard.widgets.value.map((item) => item.id)).toEqual([2]);
   expect(dashboard.deleted.value).toBeUndefined();
+});
+
+it('resolves a deletion on another tab with false when the tabs don’t reload, keeping it deleted', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  // A failed or canceled reload finishes without succeeding.
+  state.reload.mockImplementationOnce(({onFinish}) => onFinish?.());
+
+  expect(await dashboard.remove(widget(5), 'u-other')).toBe(false);
+
+  expect(dashboard.deleted.value?.id).toBe(5);
+  expect(messages.error).not.toHaveBeenCalled();
+});
+
+it('resolves a deletion on another tab only once the tabs have reloaded', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
+  );
+
+  let result: boolean | undefined;
+  const removal = dashboard
+    .remove(widget(5), 'u-other')
+    .then((removed) => (result = removed));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(state.reload).toHaveBeenCalledWith(
+    expect.objectContaining({only: ['dashboardTabs']})
+  );
+  expect(result).toBeUndefined();
+  expect(dashboard.busy.value).toBe(true);
+
+  finishReload!();
+  await removal;
+
+  expect(result).toBe(true);
+  expect(dashboard.busy.value).toBe(false);
+});
+
+it('resolves a reset only once the reset dashboard has loaded, so its message can take focus', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValueOnce({data: {}});
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
+  );
+
+  let result: boolean | undefined;
+  const resetting = dashboard.reset().then((done) => (result = done));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(dashboard.wasReset.value).toBe(true);
+  expect(result).toBeUndefined();
+  expect(dashboard.busy.value).toBe(true);
+
+  finishReload!();
+  await resetting;
+
+  expect(result).toBe(true);
+  expect(dashboard.busy.value).toBe(false);
+});
+
+it('resolves undoing a reset only once the dashboard has loaded again', async () => {
+  mount([widget(1)]);
+  state.post.mockResolvedValue({data: {}});
+  state.reload.mockImplementation(loadReload);
+  await dashboard.reset();
+  state.reload.mockReset();
+  let finishReload: (() => void) | undefined;
+  state.reload.mockImplementationOnce(
+    ({onSuccess, onFinish}) =>
+      (finishReload = () => {
+        onSuccess?.();
+        onFinish?.();
+      })
+  );
+
+  let result: boolean | undefined;
+  const undoing = dashboard.undoReset().then((done) => (result = done));
+  await vi.waitFor(() => expect(finishReload).toBeTypeOf('function'));
+
+  expect(dashboard.wasReset.value).toBe(false);
+  expect(result).toBeUndefined();
+
+  finishReload!();
+  await undoing;
+
+  expect(result).toBe(true);
+});
+
+it('resolves a failed reset, or a failed undo of one, with false', async () => {
+  mount([widget(1)]);
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.reset()).toBe(false);
+  expect(dashboard.wasReset.value).toBe(false);
+
+  state.post.mockResolvedValueOnce({data: {}});
+  state.reload.mockImplementationOnce(loadReload);
+  await dashboard.reset();
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.undoReset()).toBe(false);
+  expect(dashboard.wasReset.value).toBe(true);
+});
+
+it('resolves a failed deletion with false', async () => {
+  mount([widget(1)]);
+  state.post.mockRejectedValueOnce(new Error('offline'));
+
+  expect(await dashboard.remove(dashboard.widgets.value[0]!)).toBe(false);
 });
 
 it('keeps a widget and its undo state unchanged when deletion fails', async () => {

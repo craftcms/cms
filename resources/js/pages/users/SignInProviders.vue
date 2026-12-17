@@ -54,7 +54,7 @@
 
     if (
       !(await confirmInDialog({
-        label: t('Disconnect'),
+        label: t('Disconnect {provider}', {provider: provider.name}),
         message: provider.disconnectWarning ?? t('Are you sure?'),
         confirmLabel: t('Disconnect'),
       }))

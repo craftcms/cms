@@ -428,17 +428,23 @@ export function useDashboard(
     return !!tab && tab !== props.selectedTab;
   }
 
-  /** Deletes a widget, from the tab shown or, given `tab`, another one. */
+  /**
+   * Deletes a widget, from the tab shown or, given `tab`, another one.
+   * Resolves once it's gone from the tab's list, with whether it was deleted
+   * and the list shows it. When the list doesn't reload, it's still deleted,
+   * and can be undone, but resolves `false`, as the list hasn't changed.
+   */
   async function remove(widget: DashboardWidget, tab?: string) {
-    if (busy.value) return;
+    if (busy.value) return false;
 
     busy.value = true;
 
     try {
       await actionClient.post(deleteMethod.url(), {id: widget.id});
 
+      let shown = true;
       if (isOtherTab(tab)) {
-        router.reload({only: ['dashboardTabs']});
+        shown = await reloaded({only: ['dashboardTabs']});
       } else {
         cancel(widget.id);
       }
@@ -446,8 +452,12 @@ export function useDashboard(
       deletedTab = tab;
       wasReset.value = false;
       refreshTypes();
+
+      return shown;
     } catch {
       messages.error(t('Couldn’t delete widget.'));
+
+      return false;
     } finally {
       busy.value = false;
     }
@@ -568,9 +578,12 @@ export function useDashboard(
     }
   }
 
-  /** Puts the dashboard back to the one the user inherits. */
-  async function reset() {
-    if (busy.value) return;
+  /**
+   * Puts the dashboard back to the one the user inherits, resolving once
+   * that has loaded, so its message can take focus, with whether it was.
+   */
+  async function reset(): Promise<boolean> {
+    if (busy.value) return false;
 
     busy.value = true;
 
@@ -580,33 +593,46 @@ export function useDashboard(
       wasReset.value = true;
       customized.value = false;
       managing.value = false;
-      reloadAfterReset();
+      // Its message shows whether or not the reload lands, so it can take
+      // focus either way.
+      await reloadAfterReset();
+
+      return true;
     } catch {
       messages.error(t('Couldn’t reset dashboard.'));
+
+      return false;
     } finally {
       busy.value = false;
     }
   }
 
-  /** Puts back the dashboard the user just reset. */
-  async function undoReset() {
-    if (!wasReset.value || busy.value) return;
+  /**
+   * Puts back the dashboard the user just reset, resolving once it's loaded
+   * with whether it was put back.
+   */
+  async function undoReset(): Promise<boolean> {
+    if (!wasReset.value || busy.value) return false;
 
     busy.value = true;
 
     try {
       await actionClient.post(undoResetWidgets.url());
       wasReset.value = false;
-      reloadAfterReset();
+      await reloadAfterReset();
+
+      return true;
     } catch {
       messages.error(t('Couldn’t restore dashboard.'));
+
+      return false;
     } finally {
       busy.value = false;
     }
   }
 
-  function reloadAfterReset() {
-    router.reload({
+  function reloadAfterReset(): Promise<boolean> {
+    return reloaded({
       only: ['widgets', 'widgetTypes', 'dashboardTabs', 'selectedTab'],
     });
   }
@@ -640,4 +666,23 @@ export function useDashboard(
     movesSettled: () => pendingMove,
     add,
   };
+}
+
+/**
+ * Reloads page props, resolving once the reload has finished with whether
+ * the new props arrived. A failed or canceled reload leaves them as they were.
+ */
+export function reloaded(
+  options: Parameters<typeof router.reload>[0] = {}
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    let loaded = false;
+    router.reload({
+      ...options,
+      onSuccess: () => {
+        loaded = true;
+      },
+      onFinish: () => resolve(loaded),
+    });
+  });
 }

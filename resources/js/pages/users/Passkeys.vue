@@ -1,6 +1,6 @@
 <script setup lang="ts">
   import {h, onMounted, ref} from 'vue';
-  import {promptInDialog} from '@craftcms/ui/utilities/prompt-dialog';
+  import {promptInDialog} from '@/common/utils/prompt-dialog';
   import {confirmInDialog} from '@craftcms/ui/utilities/confirm-dialog';
   import {router, useHttp, usePage} from '@inertiajs/vue3';
   import {t} from '@craftcms/ui';

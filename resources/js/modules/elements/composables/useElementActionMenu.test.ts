@@ -47,7 +47,10 @@ vi.mock('@craftcms/ui', async (importOriginal) => ({
 }));
 
 const confirmInDialog = vi.hoisted(() => vi.fn());
-vi.mock('@craftcms/ui/utilities/confirm-dialog', () => ({confirmInDialog}));
+vi.mock('@craftcms/ui/utilities/confirm-dialog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  confirmInDialog,
+}));
 
 vi.mock('@/modules/element-deletion-manager', () => ({
   ElementDeletionManager: vi.fn(function (

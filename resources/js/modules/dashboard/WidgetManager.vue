@@ -4,10 +4,15 @@
   import '@craftcms/ui/components/slide-picker-button/slide-picker-button';
   import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/types';
   import {computed, onBeforeUnmount} from 'vue';
+  import {composedContains} from '@craftcms/ui/utilities/focus-out';
   import ActionMenu from '@/common/components/ActionMenu.vue';
   import DropIndicator from '@/common/components/DropIndicator.vue';
   import type CraftSelectColor from '@craftcms/ui/components/select-color/select-color';
   import {useReorderableItems} from '@/common/composables/useReorderableItems';
+  import {
+    headingTag,
+    useSectionHeadingLevel,
+  } from '@/common/composables/useHeadingLevel';
   import type {DashboardWidget} from './types';
   import {widgetName} from './widgetName';
 
@@ -29,15 +34,50 @@
     }
   );
 
-  let hovered: DashboardWidget | null = null;
+  // Each widget's name is a heading under whatever introduces the list, such
+  // as its tab's name.
+  const nameTag = headingTag(useSectionHeadingLevel());
 
-  function highlight(widget: DashboardWidget | null): void {
-    hovered = widget;
-    emit('highlight', widget);
+  // The row under the pointer wins over the one with focus, as it's the one
+  // being looked at.
+  let hovered: DashboardWidget | null = null;
+  let focused: DashboardWidget | null = null;
+  let highlighted: DashboardWidget | null = null;
+
+  function updateHighlight(): void {
+    const widget = hovered ?? focused;
+    if (widget !== highlighted) {
+      highlighted = widget;
+      emit('highlight', widget);
+    }
   }
 
-  // A row that goes away under the pointer gets no mouseleave.
-  onBeforeUnmount(() => hovered && highlight(null));
+  function hover(widget: DashboardWidget | null): void {
+    hovered = widget;
+    updateHighlight();
+  }
+
+  function onRowFocusin(widget: DashboardWidget): void {
+    focused = widget;
+    updateHighlight();
+  }
+
+  // Moving between a row's own controls, or into a menu inside it, keeps it.
+  function onRowFocusout(event: FocusEvent): void {
+    const row = event.currentTarget as HTMLElement;
+    const next = event.relatedTarget as Node | null;
+    if (!next || !composedContains(row, next)) {
+      focused = null;
+      updateHighlight();
+    }
+  }
+
+  // A row that goes away under the pointer or with focus gets no mouseleave
+  // or focusout.
+  onBeforeUnmount(() => {
+    hovered = focused = null;
+    updateHighlight();
+  });
 
   /** The color select's value for "No color". */
   const NO_COLOR = '__blank__';
@@ -179,13 +219,34 @@
         v-for="(widget, index) in widgets"
         :key="widget.id"
         :ref="(el) => setItemRef(el, widget.id)"
+        :data-widget-id="widget.id"
         class="widget-manager__item fld-element fld-field"
         :class="{'widget-manager__item--dragging': isDragging(widget)}"
         @dblclick="openSettings(widget, $event)"
-        @mouseenter="highlight(widget)"
-        @mouseleave="highlight(null)"
+        @mouseenter="hover(widget)"
+        @mouseleave="hover(null)"
+        @focusin="onRowFocusin(widget)"
+        @focusout="onRowFocusout"
       >
+        <div class="field-name widget-manager__name">
+          <div class="fld-element-label">
+            <component
+              :is="nameTag"
+              :id="`widget-label-${widget.id}`"
+              class="widget-manager__label"
+            >
+              {{ widgetName(widget) }}
+            </component>
+          </div>
+          <div
+            v-if="widget.title && widget.title !== widget.name"
+            class="fld-attribute"
+          >
+            <div class="text-xs smalltext">{{ widget.name }}</div>
+          </div>
+        </div>
         <craft-reorder-button
+          class="widget-manager__handle"
           :ref="
             (el: Parameters<typeof setHandleRef>[0]) =>
               setHandleRef(el, widget.id)
@@ -204,20 +265,8 @@
             )
           "
         ></craft-reorder-button>
-        <div class="field-name widget-manager__name">
-          <div class="fld-element-label">
-            <h4 :id="`widget-label-${widget.id}`">{{ widgetName(widget) }}</h4>
-          </div>
-          <div
-            v-if="widget.title && widget.title !== widget.name"
-            class="fld-attribute"
-          >
-            <div class="text-xs smalltext">{{ widget.name }}</div>
-          </div>
-        </div>
         <div class="widget-manager__controls flex items-center gap-sm">
           <craft-select-color
-            class="me-[calc((1rem-var(--c-size-control-sm))/2)]"
             .colors="colors"
             swatch-only
             small
@@ -230,7 +279,6 @@
             @change="recolor(widget, $event)"
           ></craft-select-color>
           <craft-slide-picker-button
-            flush="inline"
             :min="1"
             :max="Math.min(columns, widget.maxColspan)"
             :step="1"
@@ -256,7 +304,7 @@
             :data-widget-actions="widget.id"
             :label="`${t('Actions')} ${widgetName(widget)}`"
             :actions="widgetActions(widget)"
-            flush="inline-start"
+            :flush="false"
             lazy
           />
         </div>
@@ -271,10 +319,30 @@
 </template>
 
 <style scoped>
+  .widget-manager__label {
+    margin: 0;
+    font-size: inherit;
+    font-weight: normal;
+    color: var(--c-text-default);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Drawn first, though it follows the name in the DOM so heading navigation reaches it. */
+  .widget-manager__handle {
+    order: -1;
+  }
+
   /* Only the handle drags, unlike the field layout designer elements these
      are styled after. */
   .widget-manager__item.fld-element {
     cursor: auto;
+  }
+
+  /* Cancels the field layout picker margin, so only the gap spaces the controls. */
+  .widget-manager__controls craft-slide-picker-button {
+    margin-inline-end: 0;
   }
 
   .widget-manager__name {

@@ -714,10 +714,8 @@ export {
   confirmInDialog,
   type ConfirmDialogConfig,
 } from '@craftcms/ui/utilities/confirm-dialog';
-export {
-  promptInDialog,
-  type PromptDialogConfig,
-} from '@craftcms/ui/utilities/prompt-dialog';
+export {promptInDialog} from './common/utils/prompt-dialog';
+export {type PromptDialogConfig} from '@craftcms/ui/utilities/prompt-dialog';
 
 /** Element type names, and custom elements that boot a controller around server-rendered markup. */
 export {elementTypeName} from './common/craft/element-types';

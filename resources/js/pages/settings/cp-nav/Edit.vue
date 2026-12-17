@@ -113,7 +113,7 @@
     if (
       form.isDirty &&
       !(await confirmInDialog({
-        label: t('Reset'),
+        label: t('Reset navigation'),
         message: t('Reset the navigation? Your unsaved changes will be lost.'),
         confirmLabel: t('Reset'),
       }))

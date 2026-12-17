@@ -7,7 +7,7 @@ import {
 } from '@craftcms/garnish';
 // Listbox was migrated out of `@craftcms/garnish` into the app.
 import {Listbox} from '@/modules/listbox/listbox';
-import {promptInDialog} from '@craftcms/ui/utilities/prompt-dialog';
+import {promptInDialog} from '@/common/utils/prompt-dialog';
 import {Grid} from '@/modules/grid/grid';
 import {Tab} from './tab';
 import {CardViewDesigner} from './card-view-designer';

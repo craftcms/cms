@@ -22,6 +22,7 @@
   import type {DashboardWidget, WidgetPreview} from './types';
   import {loadSettingsUi} from './settingsUi';
   import {firstFocusableWithin} from '@/common/utils/dom';
+  import {shortFormFocusesField} from '@/common/utils/dialog-focus';
 
   const messages = useMessages();
 
@@ -33,7 +34,10 @@
     widget: DashboardWidget;
     /** Sends the settings here, unsaved, rather than saving them. */
     preview?: WidgetPreview;
-    /** Whether to focus the first field once the settings show. */
+    /**
+     * Whether to focus the first field once the settings show, except on
+     * phones and tablets, where the host focuses the heading.
+     */
     autofocus?: boolean;
     /** Shows the settings without letting them be changed or saved. */
     readOnly?: boolean;
@@ -88,7 +92,7 @@
       }
     }
 
-    if (props.autofocus) {
+    if (props.autofocus && shortFormFocusesField()) {
       await nextTick();
       focusFirstField();
     }

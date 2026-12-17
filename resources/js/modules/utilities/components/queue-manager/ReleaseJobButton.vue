@@ -21,7 +21,7 @@
   async function releaseJob() {
     if (
       !(await confirmInDialog({
-        label: t('Release'),
+        label: t('Release job'),
         message: t(
           'Are you sure you want to release the job “{description}”?',
           {

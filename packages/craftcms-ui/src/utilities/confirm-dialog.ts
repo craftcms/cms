@@ -2,7 +2,11 @@ import type CraftDialog from '../components/dialog/dialog.js';
 import {t} from './translate.js';
 
 export interface ConfirmDialogConfig {
-  /** The dialog's title and accessible name, such as “Delete entry”. */
+  /**
+   * The dialog's title and accessible name. Name the action and what it
+   * applies to, such as “Delete entry” or “Revoke Zapier”, never a bare verb
+   * such as “Delete”: screen readers announce it before the question.
+   */
   label: string;
   /** The question to ask. */
   message: string;
@@ -15,6 +19,17 @@ export interface ConfirmDialogConfig {
   variant?: 'danger' | 'primary';
   /** Where focus goes once the dialog closes. See `CraftDialog.returnFocus`. */
   returnFocus?: CraftDialog['returnFocus'];
+}
+
+/**
+ * The name of the control that asked for a confirmation, such as a menu
+ * item's “Delete entry”, to title it with when no title was given. Empty when
+ * the control has no name.
+ */
+export function confirmationTitleFrom(trigger?: Element | null): string {
+  return (trigger?.getAttribute('aria-label') || trigger?.textContent || '')
+    .trim()
+    .replace(/\s+/g, ' ');
 }
 
 /**

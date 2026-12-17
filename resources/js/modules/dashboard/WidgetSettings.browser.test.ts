@@ -25,14 +25,28 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
   }),
 }));
 
+const browser = vi.hoisted(() => ({mobile: false}));
+vi.mock('@craftcms/garnish', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@craftcms/garnish')>()),
+  isMobileBrowser: () => browser.mobile,
+}));
+
 let app: App | undefined;
+const craft = window.Craft;
 
 afterEach(() => {
   app?.unmount();
   document.body.innerHTML = '';
+  window.Craft = craft;
+  browser.mobile = false;
 });
 
+function preferAutofocus(preferred: boolean) {
+  window.Craft = {...craft, autofocusPreferred: preferred} as typeof craft;
+}
+
 it('focuses the first field once its control loads', async () => {
+  preferAutofocus(true);
   const container = document.createElement('div');
   document.body.append(container);
   app = createApp({
@@ -52,4 +66,58 @@ it('focuses the first field once its control loads', async () => {
   await expect
     .element(page.getByRole('combobox', {name: 'Where'}))
     .toHaveFocus();
+});
+
+it('focuses the first field even when autofocus is turned off', async () => {
+  preferAutofocus(false);
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(WidgetSettings, {
+        widget: {
+          id: 1,
+          type: 'Example',
+          settings: {},
+          settingsUi: {scope: ['settings'], nodes: [], values: {}},
+        } as unknown as DashboardWidget,
+        autofocus: true,
+      }),
+  });
+  app.mount(container);
+
+  await expect
+    .element(page.getByRole('combobox', {name: 'Where'}))
+    .toHaveFocus();
+});
+
+it('leaves focus where it was on phones and tablets', async () => {
+  browser.mobile = true;
+  const before = document.createElement('button');
+  before.textContent = 'Before';
+  document.body.append(before);
+  before.focus();
+  const container = document.createElement('div');
+  document.body.append(container);
+  app = createApp({
+    setup: () => () =>
+      h(WidgetSettings, {
+        widget: {
+          id: 1,
+          type: 'Example',
+          settings: {},
+          settingsUi: {scope: ['settings'], nodes: [], values: {}},
+        } as unknown as DashboardWidget,
+        autofocus: true,
+      }),
+  });
+  app.mount(container);
+
+  // Long enough for the first field's control to load (100ms) and be focused.
+  await expect
+    .element(page.getByRole('combobox', {name: 'Where'}))
+    .toBeVisible();
+  await new Promise((resolve) => setTimeout(resolve, 200));
+
+  expect(document.activeElement).toBe(before);
 });

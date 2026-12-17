@@ -6,7 +6,7 @@ import {
   type GarnishBaseSettings,
 } from '@craftcms/garnish';
 import {create} from '@craftcms/ui/utilities/create';
-import {promptInDialog} from '@craftcms/ui/utilities/prompt-dialog';
+import {promptInDialog} from '@/common/utils/prompt-dialog';
 import {isRtl} from '@/common/craft/direction';
 import {toHtmlElement} from '@craftcms/garnish/compat';
 import type {ReorderDirection} from '@craftcms/ui';

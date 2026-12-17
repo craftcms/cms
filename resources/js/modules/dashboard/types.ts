@@ -14,6 +14,13 @@ export type DashboardWidget = Omit<
   settingsUi?: UiPayload | null;
 };
 
+/** A dashboard tab as the settings sidebar lists it, with its widgets. */
+export type DashboardSettingsTab = {
+  key: string;
+  name: string;
+  widgets: DashboardWidget[];
+};
+
 /**
  * Where a widget's settings are sent instead of being saved, such as the
  * dashboard builder's, which renders the widget from them, unsaved. `params`

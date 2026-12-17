@@ -139,11 +139,28 @@ describe('actions with a confirm question', () => {
     await received;
 
     expect(ask).toHaveBeenCalledWith({
-      label: 'Are you sure?',
+      label: 'Confirm action',
       message: 'Remove it?',
       confirmLabel: 'Continue',
       variant,
     });
+  });
+
+  it('take their title from the control that ran them when none is given', async () => {
+    const ask = answer(true);
+    const trigger = document.createElement('craft-action-item');
+    trigger.textContent = '  Delete   entry ';
+    const received = listen('test:action');
+
+    await runAction(
+      {type: 'event', name: 'test:action', confirm: 'Remove it?'},
+      {trigger}
+    );
+    await received;
+
+    expect(ask).toHaveBeenCalledWith(
+      expect.objectContaining({label: 'Delete entry'})
+    );
   });
 
   it('do nothing when the question is declined', async () => {

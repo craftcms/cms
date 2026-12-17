@@ -458,6 +458,7 @@
           current === item ? {...current, hidden: true} : current
         );
     announce(t('“{name}” removed.', {name: widgetName(widget)}));
+    void settings.value?.restoreFocus();
   }
 
   /** Brings back a removed inherited widget, on the tab it's restored to. */
@@ -523,6 +524,7 @@
         tab: tabs.value.find(({key}) => key === tab)?.name ?? '',
       })
     );
+    void settings.value?.restoreFocus();
   }
 
   function selectTab(event: Event) {
@@ -603,6 +605,7 @@
 
     if (selectedTab.value === key) selectedTab.value = MAIN_TAB;
     announce(t('“{name}” removed.', {name: tab.name}));
+    void settings.value?.restoreFocus();
   }
 
   function restoreTab(tab: BuilderTab) {

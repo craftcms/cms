@@ -119,7 +119,7 @@
     if (
       !props.readiness?.ready ||
       !(await confirmInDialog({
-        label: t('Publish'),
+        label: t('Publish release'),
         message: t(
           'Publish this release now? Every entry will be published together.'
         ),
@@ -136,7 +136,7 @@
   async function unschedule(): Promise<void> {
     if (
       await confirmInDialog({
-        label: t('Unschedule'),
+        label: t('Unschedule release'),
         message: t(
           'Unschedule this release? It won’t publish until it’s scheduled again.'
         ),

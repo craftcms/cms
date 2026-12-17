@@ -194,19 +194,22 @@ export class DeletionBlockersModal extends Base {
   /**
    * Deletes another subject after addressing its own blockers, such as a
    * section that a site's blocker lists, and then reloads the blockers.
+   * `label` titles the confirmation, naming what's deleted, such as
+   * “Delete News”, never a bare “Delete”.
    */
   async deleteSubject(
     type: string,
     id: number | string,
     url: string,
-    message: string
+    message: string,
+    label: string
   ): Promise<void> {
     const result = await DeletionBlockersModal.confirm(type, id);
     if (
       !result ||
       (result === true &&
         !(await confirmInDialog({
-          label: t('Delete'),
+          label,
           message,
           confirmLabel: t('Delete'),
         })))

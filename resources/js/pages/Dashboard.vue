@@ -27,7 +27,7 @@
   import WidgetSettings from '@/modules/dashboard/WidgetSettings.vue';
   import {openWidgetSettings as openWidgetSettingsSlideout} from '@/modules/dashboard/widgetSettingsSlideout';
   import {closeSlideout, setSlideoutBusy} from '@/common/slideouts';
-  import {useDashboard} from '@/modules/dashboard/useDashboard';
+  import {reloaded, useDashboard} from '@/modules/dashboard/useDashboard';
   import type {DashboardWidget, WidgetType} from '@/modules/dashboard/types';
   import {widgetName} from '@/modules/dashboard/widgetName';
   import {askTabName, confirmTabRemoval} from '@/modules/dashboard/tabDialogs';
@@ -124,27 +124,36 @@
 
   /**
    * Shows a tab, loading only its widgets. The first tab has the dashboard's
-   * own URL; others add `?tab=`, so they can be linked to.
+   * own URL; others add `?tab=`, so they can be linked to. Resolves once the
+   * visit has finished, with whether they loaded: a failed or canceled visit
+   * leaves the page as it was.
    */
-  async function showTab(key: string, reloadTabs = false) {
+  async function showTab(key: string, reloadTabs = false): Promise<boolean> {
     // The tabs' widgets are reloaded too, as the tab shown may have changed
     // since they loaded. A new widget's move onto its tab is in them.
     await movesSettled();
-    router.get(
-      dashboardIndex.url(
-        undefined,
-        // Which tab is first can change with the reload, so it's named then.
-        key === props.dashboardTabs[0]?.key && !reloadTabs
-          ? {}
-          : {query: {tab: key}}
-      ),
-      {},
-      {
-        only: ['widgets', 'selectedTab', 'dashboardTabs'],
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-      }
+    let loaded = false;
+    return new Promise<boolean>((resolve) =>
+      router.get(
+        dashboardIndex.url(
+          undefined,
+          // Which tab is first can change with the reload, so it's named then.
+          key === props.dashboardTabs[0]?.key && !reloadTabs
+            ? {}
+            : {query: {tab: key}}
+        ),
+        {},
+        {
+          only: ['widgets', 'selectedTab', 'dashboardTabs'],
+          preserveState: true,
+          preserveScroll: true,
+          replace: true,
+          onSuccess: () => {
+            loaded = true;
+          },
+          onFinish: () => resolve(loaded),
+        }
+      )
     );
   }
 
@@ -155,7 +164,11 @@
     if (key && key !== props.selectedTab) showTab(key);
   }
 
-  /** Posts a tab change, then reloads the tabs and the tab shown. */
+  /**
+   * Posts a tab change, then reloads the tabs and the tab shown. Resolves
+   * with whether it was saved and is on the page; a change whose reload
+   * fails is still saved, but resolves `false`.
+   */
   async function changeTabs(
     url: string,
     data: Record<string, unknown>,
@@ -167,9 +180,11 @@
 
     try {
       const response = await actionClient.post(url, data);
-      showTab(show ?? response.data?.key ?? props.selectedTab, true);
 
-      return true;
+      return await showTab(
+        show ?? response.data?.key ?? props.selectedTab,
+        true
+      );
     } catch {
       messages.error(t('Couldn’t save the dashboard’s tabs.'));
 
@@ -230,6 +245,7 @@
       )
     ) {
       announce(t('“{name}” removed.', {name: tab.name}));
+      void settingsPanel.value?.restoreFocus();
     }
   }
 
@@ -303,14 +319,18 @@
     }
   }
 
-  /** Moves a widget from one tab to another, at `index` in it if given. */
+  /**
+   * Moves a widget from one tab to another, at `index` in it if given.
+   * Resolves once the tabs show it there, with whether it was moved and they
+   * do; a move whose reload fails is still saved, but resolves `false`.
+   */
   async function move(
     widget: DashboardWidget,
     to: string,
     from: string,
     index?: number
   ) {
-    if (busy.value || to === from) return;
+    if (busy.value || to === from) return false;
 
     busy.value = true;
 
@@ -326,31 +346,53 @@
         });
       }
 
-      if (from === props.selectedTab) {
-        cancel(widget.id);
-        router.reload({only: ['dashboardTabs']});
-      } else {
-        router.reload({
-          only:
-            to === props.selectedTab
-              ? ['widgets', 'dashboardTabs']
-              : ['dashboardTabs'],
-        });
-      }
+      if (from === props.selectedTab) cancel(widget.id);
+      const shown = await reloaded({
+        only:
+          from !== props.selectedTab && to === props.selectedTab
+            ? ['widgets', 'dashboardTabs']
+            : ['dashboardTabs'],
+      });
+      // Saved, but the tabs haven't changed, so there's nothing to focus.
+      if (!shown) return false;
+
       announce(
         t('Moved {name} to {tab}.', {
           name: widgetName(widget),
           tab: tabByKey(to).name,
         })
       );
+
+      return true;
     } catch {
       messages.error(t('Couldn’t save widget.'));
+
+      return false;
     } finally {
       busy.value = false;
     }
   }
 
   const settingsButton = useTemplateRef<HTMLElement>('settingsButton');
+  const settingsPanel =
+    useTemplateRef<InstanceType<typeof DashboardSettings>>('settingsPanel');
+
+  /** Removes a widget from the settings, then focuses what they chose. */
+  async function removeFromSettings(widget: DashboardWidget, tab: string) {
+    if (await remove(widget, tab)) void settingsPanel.value?.restoreFocus();
+  }
+
+  /** Moves a widget from the settings, then focuses it in its new tab. */
+  async function moveFromSettings(
+    widget: DashboardWidget,
+    to: string,
+    from: string,
+    index?: number
+  ) {
+    if (await move(widget, to, from, index)) {
+      void settingsPanel.value?.restoreFocus();
+    }
+  }
 
   /** The settings are a details panel, opened from the gear button. */
   const SETTINGS_PANEL = 'dashboard-settings';
@@ -557,6 +599,31 @@
     }
   });
 
+  const RESET_MESSAGE = 'dashboard-reset-message';
+
+  // Reset closes the settings that had focus, so focus goes to the message
+  // saying it happened, with its Undo next. Once the message goes, by Undo or
+  // Dismiss, focus goes back to the Settings button the reset was made from.
+  async function resetDashboard() {
+    if (await reset()) {
+      await nextTick();
+      document.getElementById(RESET_MESSAGE)?.focus();
+    }
+  }
+
+  async function undoDashboardReset() {
+    if (await undoReset()) {
+      await nextTick();
+      settingsButton.value?.focus();
+    }
+  }
+
+  async function dismissReset() {
+    wasReset.value = false;
+    await nextTick();
+    settingsButton.value?.focus();
+  }
+
   /** The widget whose row in the settings is hovered. */
   const highlightedId = shallowRef<number | null>(null);
 
@@ -642,14 +709,16 @@
             >
           </craft-callout>
           <craft-callout v-else-if="wasReset" class="block mb-lg" role="status">
-            <span>{{ t('Dashboard reset.') }}</span>
+            <span :id="RESET_MESSAGE" tabindex="-1">{{
+              t('Dashboard reset.')
+            }}</span>
             <craft-button
               slot="action"
               type="button"
               size="small"
               inherit
               .disabled="busy"
-              @click="undoReset"
+              @click="undoDashboardReset"
               >{{ t('Undo') }}</craft-button
             >
             <craft-button
@@ -660,7 +729,7 @@
               size="small"
               icon="xmark"
               :aria-label="t('Dismiss')"
-              @click="wasReset = false"
+              @click="dismissReset"
             ></craft-button>
           </craft-callout>
           <craft-empty
@@ -707,6 +776,7 @@
     >
       <DashboardSettings
         v-if="managing"
+        ref="settingsPanel"
         in-panel
         :resettable="customized"
         :tabs="settingsTabs"
@@ -714,16 +784,16 @@
         :columns="columns"
         :busy="busy"
         :colors="widgetColors"
-        @remove="remove"
+        @remove="removeFromSettings"
         @reorder="reorderOn"
-        @move="move"
+        @move="moveFromSettings"
         @resize="resizeOn"
         @recolor="recolorOn"
         @add-tab="addTab"
         @rename-tab="renameTab"
         @remove-tab="removeTab"
         @reorder-tabs="moveTab"
-        @reset="reset"
+        @reset="resetDashboard"
         :widget-types="newWidgetTypes"
         @add-widget="(type, tab) => add(type, tab)"
         :edit-widget="editWidget"
