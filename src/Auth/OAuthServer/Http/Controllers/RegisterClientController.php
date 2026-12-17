@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Throwable;
@@ -42,6 +43,7 @@ readonly class RegisterClientController
         $validator = Validator::make($request->all(), [
             'client_name' => ['nullable', 'string'],
             'name' => ['nullable', 'string'],
+            'token_endpoint_auth_method' => ['nullable', Rule::in(OAuthResource::TOKEN_ENDPOINT_AUTH_METHODS)],
             'redirect_uris' => ['required', 'array', 'min:1'],
             'redirect_uris.*' => ['required', 'string', function (string $attribute, mixed $value, callable $fail): void {
                 if (! is_string($value) || ! $this->isValidRedirectUri($value)) {
@@ -93,11 +95,14 @@ readonly class RegisterClientController
             return $this->invalidMetadata('The client name is reserved.');
         }
 
+        // Confidential clients get a secret, which Passport stores only the hash of. They still need PKCE.
+        $authMethod = $validated['token_endpoint_auth_method'] ?? 'none';
+
         try {
             $client = $this->clients->createAuthorizationCodeGrantClient(
                 name: $name,
                 redirectUris: $validated['redirect_uris'],
-                confidential: false,
+                confidential: $authMethod !== 'none',
                 enableDeviceFlow: false,
             );
             $this->grantScopes($client, $resource);
@@ -120,7 +125,11 @@ readonly class RegisterClientController
             'response_types' => ['code'],
             'redirect_uris' => $client->getAttribute('redirect_uris'),
             'scope' => implode(' ', $resource->scopes()),
-            'token_endpoint_auth_method' => 'none',
+            'token_endpoint_auth_method' => $authMethod,
+            ...($client->plainSecret !== null ? [
+                'client_secret' => $client->plainSecret,
+                'client_secret_expires_at' => 0,
+            ] : []),
         ], 201);
     }
 

@@ -13,6 +13,7 @@ use CraftCms\Cms\Mcp\McpServiceProvider;
 use CraftCms\Cms\Mcp\Public\Access;
 use CraftCms\Cms\Mcp\RouteRegistrar;
 use CraftCms\Cms\Mcp\Settings;
+use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Tests\Support\McpRequest;
 use CraftCms\Cms\Tests\TestCase;
@@ -21,6 +22,7 @@ use CraftCms\Cms\User\UserPermissions;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
@@ -340,6 +342,7 @@ it('returns OAuth errors for malformed registration metadata', function (array $
     'missing redirects' => [['redirect_uris' => []], 'invalid_redirect_uri'],
     'malformed redirect' => [['redirect_uris' => ['not-a-url']], 'invalid_redirect_uri'],
     'malformed name' => [['client_name' => ['unexpected']], 'invalid_client_metadata'],
+    'unsupported authentication method' => [['token_endpoint_auth_method' => 'private_key_jwt'], 'invalid_client_metadata'],
 ]);
 
 it('normalizes registered client names and rejects reserved and empty ones', function (string $name, ?string $stored): void {
@@ -371,6 +374,61 @@ it('limits client registrations per IP address', function (): void {
 
     $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->assertTooManyRequests();
 });
+
+it('registers confidential clients, which must authenticate at the token endpoint', function (string $authMethod): void {
+    $registration = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration(['token_endpoint_auth_method' => $authMethod]))
+        ->assertCreated()
+        ->assertJsonPath('token_endpoint_auth_method', $authMethod)
+        ->assertJsonPath('client_secret_expires_at', 0)
+        ->json();
+    $clientId = $registration['client_id'];
+    $secret = $registration['client_secret'];
+    $storedSecret = Passport::client()->newQuery()->find($clientId)->getAttributes()['secret'];
+    expect($storedSecret)->not->toBe($secret)
+        ->and(Hash::check($secret, $storedSecret))->toBeTrue();
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.mcp.oauth.authorize', mcpAuthorizationParameters($clientId)))->assertOk();
+    $location = $this->post(route('craft.mcp.oauth.approve'), ['auth_token' => session('authToken')])->headers->get('Location');
+    parse_str(parse_url($location, PHP_URL_QUERY), $callback);
+    $exchange = [
+        'grant_type' => 'authorization_code',
+        'client_id' => $clientId,
+        'redirect_uri' => 'https://client.example/callback',
+        'code' => $callback['code'],
+        'code_verifier' => str_repeat('v', 43),
+    ];
+
+    $this->postJson(route('passport.token'), $exchange)->assertStatus(400)->assertJsonPath('error', 'invalid_request');
+    $this->postJson(route('passport.token'), [...$exchange, 'client_secret' => 'wrong'])->assertUnauthorized()->assertJsonPath('error', 'invalid_client');
+    // PKCE still applies
+    $this->postJson(route('passport.token'), [...$exchange, 'client_secret' => $secret, 'code_verifier' => str_repeat('w', 43)])
+        ->assertStatus(400)
+        ->assertJsonPath('error', 'invalid_grant');
+    $tokens = $this->postJson(route('passport.token'), [...$exchange, 'client_secret' => $secret])->assertOk()->json();
+
+    $refresh = ['grant_type' => 'refresh_token', 'client_id' => $clientId, 'refresh_token' => $tokens['refresh_token']];
+    $this->postJson(route('passport.token'), [...$refresh, 'client_secret' => 'wrong'])->assertUnauthorized();
+    $this->postJson(route('passport.token'), Arr::except($refresh, 'client_id'), [
+        'Authorization' => 'Basic '.base64_encode("$clientId:$secret"),
+    ])->assertOk()->assertJsonStructure(['access_token', 'refresh_token']);
+})->with(['client_secret_post', 'client_secret_basic']);
+
+it('requires an S256 PKCE challenge from every client', function (?string $authMethod, array $overrides): void {
+    $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration(array_filter([
+        'token_endpoint_auth_method' => $authMethod,
+    ])))->assertCreated()->json('client_id');
+
+    $this->actingAs(User::query()->firstOrFail(), Cms::config()->security->getAuthGuard());
+    $this->get(route('craft.mcp.oauth.authorize', array_filter(mcpAuthorizationParameters($clientId, $overrides), fn ($value) => $value !== null)))
+        ->assertStatus(400)
+        ->assertJsonPath('error', 'invalid_request');
+})->with([
+    'confidential client without a challenge' => ['client_secret_post', ['code_challenge' => null]],
+    'confidential client with a blank challenge' => ['client_secret_post', ['code_challenge' => '  ']],
+    'confidential client without a method' => ['client_secret_post', ['code_challenge_method' => null]],
+    'public client with the plain method' => [null, ['code_challenge_method' => 'plain', 'code_challenge' => str_repeat('v', 43)]],
+]);
 
 it('marks registered clients as authorized once they get a token', function (): void {
     $clientId = $this->postJson(route('craft.mcp.oauth.register'), mcpRegistration())->json('client_id');
