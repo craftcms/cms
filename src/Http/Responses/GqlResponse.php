@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Responses;
 
-use CraftCms\Cms\Http\ResponseHeaders;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -30,8 +29,6 @@ class GqlResponse extends JsonResponse
 
     public function noCache(): self
     {
-        ResponseHeaders::applyNoCache($this);
-
-        return $this;
+        return $this->setCache(['private' => true, 'no_store' => true]);
     }
 }

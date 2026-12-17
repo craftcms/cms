@@ -136,18 +136,16 @@ it('always adds no-cache headers for mutations', function () {
         ->assertOk();
 
     expect($response->headers->get('Cache-Control'))
-        ->toContain('no-cache')
         ->toContain('no-store')
-        ->toContain('must-revalidate');
+        ->toContain('private');
 
     $response = get(route('craft.graphql.api').'?query=mutation%20%7Bbogus%7D', [
         'X-Craft-Gql-Cache' => 'cache',
     ])->assertOk();
 
     expect($response->headers->get('Cache-Control'))
-        ->toContain('no-cache')
         ->toContain('no-store')
-        ->toContain('must-revalidate');
+        ->toContain('private');
 });
 
 it('adds no-cache headers for the selected mutation operation', function () {
@@ -160,9 +158,8 @@ it('adds no-cache headers for the selected mutation operation', function () {
         ->assertOk();
 
     expect($response->headers->get('Cache-Control'))
-        ->toContain('no-cache')
         ->toContain('no-store')
-        ->toContain('must-revalidate');
+        ->toContain('private');
 });
 
 function setActiveSchema(GqlSchema $schema): void

@@ -44,16 +44,6 @@ class ResponseHeaders
     {
         Deprecator::log(__METHOD__, '`ResponseHeaders::setNoCacheHeaders()` is deprecated. Use `$response->setCache([\'private\' => true, \'no_store\' => true])` instead.');
 
-        self::applyNoCache($response);
-    }
-
-    /**
-     * Keeps browsers and shared caches from storing the response, replacing its `Cache-Control` header.
-     *
-     * @internal
-     */
-    public static function applyNoCache(Response $response): void
-    {
         $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
     }
 
@@ -124,7 +114,7 @@ class ResponseHeaders
     private function replaceCache(int $duration): void
     {
         if ($duration <= 0) {
-            $this->queue[] = self::applyNoCache(...);
+            $this->queue[] = fn (Response $response) => $response->headers->set('Cache-Control', self::NO_CACHE_CONTROL);
 
             return;
         }
