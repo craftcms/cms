@@ -179,7 +179,11 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::post('users/save-user', SaveUserController::class);
 
         // Asset Transforms (anonymous access)
-        Route::any('assets/generate-transform', [TransformController::class, 'generate']);
+        // Transforms are streamed, so a lazy session would always be saved and make them uncacheable.
+        Route::any('assets/generate-transform', [TransformController::class, 'generate'])
+            ->metadata([StartSessionWithoutPersistence::NEVER_SAVE => true])
+            ->middleware(StartSessionWithoutPersistence::class)
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class]);
 
         // GQL API
         // Access tokens are authenticated before the control panel and maintenance mode checks

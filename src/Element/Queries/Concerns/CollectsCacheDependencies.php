@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Queries\Concerns;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Queries\Events\ElementQueryCacheTagsResolving;
@@ -11,7 +12,6 @@ use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Query;
-use CraftCms\Cms\View\CacheCollectors\DependencyCollector;
 use DateTimeInterface;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * @internal
  */
-trait CollectsCacheInfo
+trait CollectsCacheDependencies
 {
     /**
      * @var string[]|null
@@ -29,7 +29,7 @@ trait CollectsCacheInfo
      */
     private ?array $cacheTags = null;
 
-    protected function initCollectsCacheInfo(): void
+    protected function initCollectsCacheDependencies(): void
     {
         $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             $elementQuery->cacheTags = null;
@@ -44,17 +44,17 @@ trait CollectsCacheInfo
      *
      * @internal
      */
-    protected function collectCacheInfo(): void
+    protected function collectCacheDependencies(): void
     {
-        $collector = app(DependencyCollector::class);
+        $dependencyCollector = app(CacheDependencyCollector::class);
 
-        if (! $collector->isCollecting()) {
+        if (! $dependencyCollector->isCollecting()) {
             return;
         }
 
-        $collector->collectTags($this->getCacheTags());
+        $dependencyCollector->addTags($this->getCacheTags());
 
-        if (! $collector->collectsStatusChanges()) {
+        if (! $dependencyCollector->collectsNextStatusChange()) {
             return;
         }
 
@@ -72,7 +72,7 @@ trait CollectsCacheInfo
         }
 
         if ($date) {
-            $collector->setStatusChangeDate($date);
+            $dependencyCollector->addStatusChangeDate($date);
         }
     }
 
@@ -84,10 +84,10 @@ trait CollectsCacheInfo
      */
     protected function collectCacheTags(): void
     {
-        $collector = app(DependencyCollector::class);
+        $dependencyCollector = app(CacheDependencyCollector::class);
 
-        if ($collector->isCollecting()) {
-            $collector->collectTags($this->getCacheTags());
+        if ($dependencyCollector->isCollecting()) {
+            $dependencyCollector->addTags($this->getCacheTags());
         }
     }
 
@@ -155,25 +155,25 @@ trait CollectsCacheInfo
      * Registers this query’s cache tags, and its elements’ expiry dates, with the caches being collected when its
      * result comes from elements that were already loaded rather than from the database.
      *
-     * Unlike [[collectCacheInfo()]], this doesn’t look up when other elements’ statuses change, such as when a pending
+     * Unlike [[collectCacheDependencies()]], this doesn’t look up when other elements’ statuses change, such as when a pending
      * entry that would join the result goes live. That would run a query, which loading the elements in advance avoids.
      *
      * @internal
      *
      * @param  iterable<ElementInterface>  $elements
      */
-    protected function collectCacheInfoForLoadedElements(iterable $elements): void
+    protected function collectLoadedElementDependencies(iterable $elements): void
     {
-        $collector = app(DependencyCollector::class);
+        $dependencyCollector = app(CacheDependencyCollector::class);
 
-        if (! $collector->isCollecting()) {
+        if (! $dependencyCollector->isCollecting()) {
             return;
         }
 
-        $collector->collectTags($this->getCacheTags());
+        $dependencyCollector->addTags($this->getCacheTags());
 
         foreach ($elements as $element) {
-            $collector->collectElementExpiry($element);
+            $dependencyCollector->addElementExpiry($element);
         }
     }
 
@@ -217,11 +217,11 @@ trait CollectsCacheInfo
 
         // The prepared query keeps its own conditions grouped, so the date condition applies to all of them.
         // Ordering by the date lets the database stop at the first match.
-        // Subqueries, such as relatedTo() ones, would collect their own cache info, so nothing is collected.
+        // Subqueries, such as relatedTo() ones, would collect their own cache tags, so nothing is collected.
         $lookUp = function (self $query) use ($column, $after): mixed {
             /** @var Connection $connection */
             $connection = $query->query->getConnection();
-            $value = fn () => app(DependencyCollector::class)->withoutCollecting(fn () => $query->toBase()
+            $value = fn () => app(CacheDependencyCollector::class)->withoutCollecting(fn () => $query->toBase()
                 ->cloneWithout(['columns', 'orders', 'limit', 'offset', 'groups', 'havings', 'unions', 'unionLimit', 'unionOffset', 'unionOrders', 'lock'])
                 ->cloneWithoutBindings(['select', 'order', 'groupBy', 'having', 'union', 'unionOrder'])
                 ->where($column, '>', Query::prepareDateForDb($after))

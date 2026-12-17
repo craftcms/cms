@@ -6,9 +6,12 @@ namespace CraftCms\Cms\Utility\Utilities;
 
 use Closure;
 use CraftCms\Aliases\Aliases;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Http\Controllers\Utilities\ClearCachesController;
+use CraftCms\Cms\Image\ImageTransformer;
+use CraftCms\Cms\Image\PreloadedTransformIndexes;
 use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -305,7 +308,10 @@ class ClearCaches extends Utility
                 'label' => t('Asset transform index'),
                 'info' => t('Record of generated image transforms'),
                 'action' => function (): void {
-                    DB::table(Table::IMAGETRANSFORMINDEX)->truncate();
+                    // Truncating resets the sequence and can make an old private URL point to another asset.
+                    DB::table(Table::IMAGETRANSFORMINDEX)->delete();
+                    app(PreloadedTransformIndexes::class)->clear();
+                    app(CacheInvalidator::class)->invalidateTagsOrFail(ImageTransformer::INDEX_CACHE_TAG);
                 },
             ],
             [

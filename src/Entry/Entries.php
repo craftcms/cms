@@ -21,12 +21,12 @@ use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Structure\Enums\Mode;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\BulkOps;
+use CraftCms\Cms\Support\Facades\CacheInvalidator;
 use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Query;
-use CraftCms\DependencyAwareCache\Dependency\TagDependency;
 use Exception;
 use Illuminate\Container\Attributes\Scoped;
 use Illuminate\Database\Query\Builder;
@@ -334,14 +334,13 @@ class Entries
                 }
 
                 DB::commit();
-
-                // Invalidate caches for the old section
-                $tag = sprintf('element::%s::section:%s', Entry::class, $oldSection->id);
-                TagDependency::invalidate($tag);
             } catch (Throwable $e) {
                 DB::rollBack();
                 throw $e;
             }
+
+            // Invalidate after commit so a listener exception can't undo the move, but before BulkOpCompleted.
+            CacheInvalidator::invalidateTags([sprintf('element::%s::section:%s', Entry::class, $oldSection->id)]);
         });
 
         event(new EntryMovedToSection($entry, $section));

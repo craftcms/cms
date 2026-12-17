@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Data\EagerLoadPlan;
 use CraftCms\Cms\Element\Events\ElementsEagerLoading;
@@ -19,7 +20,6 @@ use CraftCms\Cms\Field\LinkTypes\Entry as EntryLinkType;
 use CraftCms\Cms\Field\LinkTypes\Url;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\Sites;
 use Illuminate\Support\Facades\DB;
@@ -256,6 +256,23 @@ it('frees source elements once their links have been read', function (array $wit
     'eager-loaded' => [['link']],
 ]);
 
+it('collects the query tags of a previously missing link without fetching it again', function () {
+    $target = EntryModel::factory()->createElement();
+    $value = entryLink($target)['value'];
+    Elements::deleteElement($target);
+    $type = new EntryLinkType;
+    expect($type->element($value))->toBeNull();
+
+    DB::enableQueryLog();
+    $dependencies = app(CacheDependencyCollector::class)->start();
+    $element = $type->element($value);
+    app(CacheDependencyCollector::class)->stop($dependencies);
+
+    expect($element)->toBeNull()
+        ->and($dependencies->getTags())->toContain("element::$target->id")
+        ->and(DB::getQueryLog())->toBe([]);
+});
+
 it('collects each cache block’s linked element', function (array $with) {
     $targets = [EntryModel::factory()->createElement(), EntryModel::factory()->createElement(), EntryModel::factory()->createElement()];
     $ids = linkOwnerIds(array_map(entryLink(...), $targets));
@@ -264,10 +281,10 @@ it('collects each cache block’s linked element', function (array $with) {
 
     foreach ($owners as $i => $owner) {
         foreach ([fn (LinkData $link) => $link->getUrl(), fn (LinkData $link) => $link->getElement()] as $read) {
-            ElementCaches::startCollectingCacheInfo();
+            $dependencies = app(CacheDependencyCollector::class)->start();
             $read($owner->link);
-            [$dependency] = ElementCaches::stopCollectingCacheInfo();
-            $collected[] = in_array("element::{$targets[$i]->id}", $dependency->tags ?? [], true);
+            app(CacheDependencyCollector::class)->stop($dependencies);
+            $collected[] = in_array("element::{$targets[$i]->id}", $dependencies->getTags(), true);
         }
     }
 
