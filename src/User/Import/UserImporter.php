@@ -86,7 +86,7 @@ class UserImporter extends ElementImporter
         );
 
         // deal with user groups & photo
-        $this->afterItemImported(function (mixed $user) use ($data, $photoSource) {
+        $this->afterItemImported(function (mixed $user) use ($data, $photoSource): void {
             if (! $user instanceof User) {
                 return;
             }

@@ -46,9 +46,9 @@ class ImportAssetsCommand extends ImportCommand
     {
         return array_merge(parent::getAdditionalOptions(), [
             'volume' => [
-                'prompt' => fn () => select(
+                'prompt' => fn (): int|string => select(
                     label: 'Which volume do you want to import into?',
-                    options: Volumes::getAllVolumes()->mapWithKeys(fn (Volume $volume) => [$volume->uid => $volume->name])->all(),
+                    options: Volumes::getAllVolumes()->mapWithKeys(fn (Volume $volume): array => [$volume->uid => $volume->name])->all(),
                 ),
             ],
         ]);

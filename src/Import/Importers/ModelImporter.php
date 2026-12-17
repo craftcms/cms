@@ -77,7 +77,7 @@ abstract class ModelImporter extends BaseImporter
     {
         $columns = Schema::getColumns((new (static::targetClass()))->getTable());
 
-        return array_map(fn ($col) => MappingColumn::make(
+        return array_map(fn (array $col): MappingColumn => MappingColumn::make(
             handle: $col['name'],
             label: $col['name'],
             canBeMatchCriteria: $this->isTypeMatchable($col['type_name']),

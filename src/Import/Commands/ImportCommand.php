@@ -66,20 +66,20 @@ abstract class ImportCommand extends Command implements PromptsForMissingInput
     public function handle(): int
     {
         $options = form()
-            ->addIf($this->hasOption('site') && ! $this->input->getOption('site') && Sites::isMultiSite(), fn ($form) => select(
+            ->addIf($this->hasOption('site') && ! $this->input->getOption('site') && Sites::isMultiSite(), fn ($form): int|string => select(
                 label: 'Which site you want to import into?',
                 options: Sites::getAllSites()
-                    ->mapWithKeys(fn (Site $site) => [$site->handle => $site->name])
+                    ->mapWithKeys(fn (Site $site): array => [$site->handle => $site->name])
                     ->all(),
                 default: Sites::getPrimarySite()->handle,
             ), 'site')
-            ->addIf(! $this->option('transformer'), fn () => text(
+            ->addIf(! $this->option('transformer'), fn (): string => text(
                 label: 'The transformer you want to use to manipulate the data on import (fully qualified class name for the transformer)',
                 validate: [
                     'string',
                 ]
             ), 'transformer')
-            ->addIf(! $this->option('match-criteria'), fn () => text(
+            ->addIf(! $this->option('match-criteria'), fn (): string => text(
                 label: 'A JSON-encoded array of match criteria you’d like to use to match against existing elements. If none provided, all items will be imported as new.',
                 validate: [
                     'string',
@@ -95,8 +95,8 @@ abstract class ImportCommand extends Command implements PromptsForMissingInput
         $matchCriteria = $rawMatchCriteria ? self::normalizeMatchCriteria((string) $rawMatchCriteria) : null;
 
         // options are kebab-case, while settings are named after the importer setters they're applied through
-        $options = collect($this->options())->mapWithKeys(fn ($value, $name) => [Str::camel($name) => $value])->all();
-        $settings = array_replace($options, array_filter($responses, fn ($value) => $value !== null && $value !== ''));
+        $options = collect($this->options())->mapWithKeys(fn ($value, $name): array => [Str::camel($name) => $value])->all();
+        $settings = array_replace($options, array_filter($responses, fn ($value): bool => $value !== null && $value !== ''));
         unset($settings['matchCriteria']);
 
         // IMPORTANT: don't change "?:" to "??" as it'll treat an empty string passed into --optionName as valid
@@ -188,7 +188,7 @@ abstract class ImportCommand extends Command implements PromptsForMissingInput
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'source' => fn () => text(
+            'source' => fn (): string => text(
                 label: 'The aliased or @root-relative path to a file or a URL containing the data you want to import.',
                 required: true,
                 validate: [

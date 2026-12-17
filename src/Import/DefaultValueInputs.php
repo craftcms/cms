@@ -169,7 +169,7 @@ final class DefaultValueInputs
     public static function forPropertyTypes(array $types): ?array
     {
         return match (true) {
-            array_any($types, fn (string $type) => is_a($type, \DateTimeInterface::class, true)) => ['type' => 'datetime'],
+            array_any($types, fn (string $type): bool => is_a($type, \DateTimeInterface::class, true)) => ['type' => 'datetime'],
             in_array('bool', $types, true) => ['type' => 'lightswitch'],
             in_array('int', $types, true), in_array('float', $types, true) => ['type' => 'number'],
             in_array('string', $types, true) => self::text(),

@@ -247,7 +247,7 @@ readonly class ImportPreviews
         // checks the source can be read from, as an import run does
         $step->validate();
 
-        return array_values($step->withLocalFile(fn (string $filePath) => $this->import->getFormattedData($filePath, $step)));
+        return array_values($step->withLocalFile(fn (string $filePath): array => $this->import->getFormattedData($filePath, $step)));
     }
 
     /**

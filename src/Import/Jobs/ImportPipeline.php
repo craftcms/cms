@@ -75,7 +75,7 @@ class ImportPipeline extends Job
                 // batched jobs are pushed onto the batch's queue, rather than the one each job was given
                 ->onQueue(Cms::config()->queue->name)
                 // runs once, after every job in this step has run (failed ones included)
-                ->finally(function (Batch $batch) use ($importPlan, $stepUid, $runId) {
+                ->finally(function (Batch $batch) use ($importPlan, $stepUid, $runId): void {
                     // the step's stored items aren't needed anymore, even if the batch was canceled and FinishImport won't run
                     Storage::disk(Cms::config()->getImportDisk())->deleteDirectory(Import::spoolPath($runId, $stepUid));
 

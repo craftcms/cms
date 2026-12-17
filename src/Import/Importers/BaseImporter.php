@@ -422,7 +422,7 @@ abstract class BaseImporter
                 'required',
                 'string',
                 'max:2048',
-                function (string $attribute, mixed $value, Closure $fail, Validator $validator) use ($resolveHost) {
+                function (string $attribute, mixed $value, Closure $fail, Validator $validator) use ($resolveHost): void {
                     // a non-string value is reported by the `string` rule
                     if (! is_string($value)) {
                         return;

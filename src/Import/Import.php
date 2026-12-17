@@ -656,7 +656,7 @@ class Import
             $fields = is_array($data['fields'] ?? null) ? $data['fields'] : [];
             array_walk(
                 $dataSourcedMatchCriteria,
-                function (&$value, $key) use ($data, $fields) {
+                function (&$value, $key) use ($data, $fields): void {
                     if (is_string($value)) {
                         $value = $data[$key] ?? $fields[$key] ?? $value;
                     }
@@ -677,7 +677,7 @@ class Import
         // criteria for a container's nested rows are passed down to them below, rather than matched on at this level
         $levelAdditionalMatchCriteria = array_filter(
             $additionalMatchCriteria,
-            fn ($value, $key) => ! is_array($value) || ! self::isContainerData($data[$key] ?? null),
+            fn ($value, $key): bool => ! is_array($value) || ! self::isContainerData($data[$key] ?? null),
             ARRAY_FILTER_USE_BOTH,
         );
 
@@ -742,7 +742,7 @@ class Import
             return true;
         }
 
-        return array_any($value, fn ($item) => is_array($item));
+        return array_any($value, fn ($item): bool => is_array($item));
     }
 
     /**

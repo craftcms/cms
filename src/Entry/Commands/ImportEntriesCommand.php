@@ -47,13 +47,13 @@ class ImportEntriesCommand extends ImportCommand
     {
         return array_merge(parent::getAdditionalOptions(), [
             'section' => [
-                'prompt' => fn () => select(
+                'prompt' => fn (): int|string => select(
                     label: 'Which section do you want to import into?',
-                    options: Sections::getAllSections()->mapWithKeys(fn (Section $section) => [$section->uid => $section->name])->all(),
+                    options: Sections::getAllSections()->mapWithKeys(fn (Section $section): array => [$section->uid => $section->name])->all(),
                 ),
             ],
             'entryType' => [
-                'prompt' => fn ($responses) => select(
+                'prompt' => fn ($responses): int|string => select(
                     label: 'Which entry type do you want to import into?',
                     options: $this->entryTypeOptions($this->option('section') ?? $responses['section']),
                 ),
@@ -76,7 +76,7 @@ class ImportEntriesCommand extends ImportCommand
         $section = Sections::getSectionByUid($section) ?? Sections::getSectionByHandle($section);
 
         return collect($section?->getEntryTypes())
-            ->mapWithKeys(fn ($entryType) => [$entryType->uid => $entryType->name])
+            ->mapWithKeys(fn ($entryType): array => [$entryType->uid => $entryType->name])
             ->all();
     }
 }

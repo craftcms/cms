@@ -356,7 +356,7 @@ class EntryImporter extends ElementImporter
      */
     protected function availableSections(): array
     {
-        return Sections::getAllSections()->map(fn ($section) => [
+        return Sections::getAllSections()->map(fn ($section): array => [
             'label' => $section->name,
             'value' => $section->uid,
         ])->prepend([
@@ -378,7 +378,7 @@ class EntryImporter extends ElementImporter
 
         $section = Sections::getSectionByUid($this->section);
 
-        return collect($section?->getEntryTypes())->map(fn ($entryType) => [
+        return collect($section?->getEntryTypes())->map(fn ($entryType): array => [
             'label' => $entryType->name,
             'value' => $entryType->uid,
         ])->prepend([

@@ -16,7 +16,7 @@ class RemoveStaleImportData extends GarbageCollectionAction
 {
     public function __invoke(): void
     {
-        $this->components->task('removing stale import data', function () {
+        $this->components->task('removing stale import data', function (): void {
             $disk = Storage::disk($this->generalConfig->getImportDisk());
             $cutoff = now()->subDays(7)->getTimestamp();
 

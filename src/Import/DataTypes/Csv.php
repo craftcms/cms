@@ -90,7 +90,7 @@ class Csv implements DataTypeInterface
 
         return array_values(array_filter(
             array_map(trim(...), explode($separator, $value)),
-            fn (string $item) => $item !== '',
+            fn (string $item): bool => $item !== '',
         ));
     }
 
@@ -116,7 +116,7 @@ class Csv implements DataTypeInterface
         }
 
         $headings = array_shift($array);
-        $body = array_map(fn ($row) => array_combine($headings, $row), $array);
+        $body = array_map(fn ($row): array => array_combine($headings, $row), $array);
 
         return ['success' => true, 'data' => $body];
     }
@@ -142,10 +142,10 @@ class Csv implements DataTypeInterface
                 'label' => $key,
                 'value' => $key,
                 'data' => $hint !== null && $hint !== '' ? ['hint' => (string) $hint] : null,
-            ], fn ($value) => $value !== null);
+            ], fn ($value): bool => $value !== null);
         }
 
-        usort($headings, fn ($a, $b) => $a['label'] <=> $b['label']);
+        usort($headings, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $headings;
     }

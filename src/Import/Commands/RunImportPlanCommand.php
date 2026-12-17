@@ -70,7 +70,7 @@ class RunImportPlanCommand extends Command implements PromptsForMissingInput
         $hasFailures = false;
 
         if ($sync) {
-            Event::listen(function (ImportFinished $event) use ($importPlan, &$hasFailures) {
+            Event::listen(function (ImportFinished $event) use ($importPlan, &$hasFailures): void {
                 if ($event->importPlan !== null && self::isSamePlan($event->importPlan, $importPlan)) {
                     $hasFailures = $event->hasFailures;
                 }

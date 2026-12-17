@@ -186,7 +186,7 @@ class ImportPlanEditViewModel extends ViewModel
         }
 
         return collect($this->importPlan->serializeSteps() ?? [])
-            ->mapWithKeys(fn (array $step) => [
+            ->mapWithKeys(fn (array $step): array => [
                 $step['uid'] => route('craft.cp.import.steps.mapping', ['handle' => $this->importPlan->handle, 'uid' => $step['uid']]),
             ])
             ->all();
@@ -204,7 +204,7 @@ class ImportPlanEditViewModel extends ViewModel
         }
 
         return collect($this->importPlan->serializeSteps() ?? [])
-            ->mapWithKeys(fn (array $step) => [
+            ->mapWithKeys(fn (array $step): array => [
                 $step['uid'] => route('craft.cp.import.steps.edit', ['handle' => $this->importPlan->handle, 'uid' => $step['uid']]),
             ])
             ->all();

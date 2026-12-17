@@ -74,7 +74,7 @@ class AssetsFieldImportHandler implements FieldImportHandlerInterface
         }
 
         // nothing to upload, so it’s just a list of asset IDs
-        if (! array_any($items, fn ($item) => is_string($item))) {
+        if (! array_any($items, fn ($item): bool => is_string($item))) {
             return $value;
         }
 
@@ -88,7 +88,7 @@ class AssetsFieldImportHandler implements FieldImportHandlerInterface
         if ($conflict === ImportFileConflict::UseExisting && $rootOwner?->id) {
             $items = $this->resolveExistingFiles($field, $items, $rootOwner);
 
-            if (! array_any($items, fn ($item) => is_string($item))) {
+            if (! array_any($items, fn ($item): bool => is_string($item))) {
                 return array_values(array_unique($items));
             }
         }

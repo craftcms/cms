@@ -97,7 +97,7 @@ class SourceSuggestions
             }
         }
 
-        usort($options, fn (array $a, array $b) => strcmp($a['label'], $b['label']));
+        usort($options, fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
 
         return $options;
     }

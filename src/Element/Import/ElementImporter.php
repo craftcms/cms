@@ -107,7 +107,7 @@ abstract class ElementImporter extends BaseImporter
     public function settingsUi(): array
     {
         $availableSites = Sites::getEditableSites()
-            ->map(fn ($item) => ['label' => $item->name, 'value' => $item->handle])
+            ->map(fn ($item): array => ['label' => $item->name, 'value' => $item->handle])
             ->all();
 
         return [
@@ -203,7 +203,7 @@ abstract class ElementImporter extends BaseImporter
 
             if (array_is_list($keepMissingNestedElements)) {
                 $keepMissingNestedElements = Arr::undot(array_fill_keys(
-                    array_map(fn ($handle) => $handle.'.__keep__', $keepMissingNestedElements),
+                    array_map(fn ($handle): string => $handle.'.__keep__', $keepMissingNestedElements),
                     true
                 ));
             }
@@ -248,14 +248,14 @@ abstract class ElementImporter extends BaseImporter
     #[Override]
     public static function getSettingsRules(): array
     {
-        $validateMap = fn ($attribute, $value, Closure $fail, Validator $validator) => static::validateMap($value, $attribute, $fail, $validator);
+        $validateMap = fn ($attribute, $value, Closure $fail, Validator $validator): bool => static::validateMap($value, $attribute, $fail, $validator);
 
         return array_merge(parent::getSettingsRules(), [
             // matchCriteria and clearableItems are keyed like the map
             'settings.map' => ['array', $validateMap],
             'settings.matchCriteria' => ['nullable', 'array', $validateMap],
             'settings.clearableItems' => ['nullable', 'array', $validateMap],
-            'settings.fieldLayout' => fn ($attribute, $value, Closure $fail, Validator $validator) => static::validateFieldLayout($value, $attribute, $fail, $validator),
+            'settings.fieldLayout' => fn ($attribute, $value, Closure $fail, Validator $validator): bool => static::validateFieldLayout($value, $attribute, $fail, $validator),
             'settings.site' => ['required', new SiteRule],
             'settings.keepMissingNestedElements' => ['nullable', 'array'],
             'settings.fieldSettings' => ['nullable', 'array'],
@@ -409,9 +409,9 @@ abstract class ElementImporter extends BaseImporter
     {
         // attribute mapping - get all importable properties that apply to the current settings,
         // except those that are not supposed to be available for UI mapping
-        $props = array_filter($this->getAvailableProperties(), fn ($prop) => empty($prop['excludeFromUiMapping']));
+        $props = array_filter($this->getAvailableProperties(), fn (array $prop): bool => empty($prop['excludeFromUiMapping']));
 
-        $propertyCols = array_values(array_map(fn ($prop) => MappingColumn::make(
+        $propertyCols = array_values(array_map(fn (array $prop): MappingColumn => MappingColumn::make(
             handle: $prop['name'],
             label: $prop['label'],
             isContainer: $prop['isContainer'],
@@ -652,8 +652,8 @@ abstract class ElementImporter extends BaseImporter
         // (there's no cheap/reliable way to diff this,
         // plus the container handling may depend on the parent being re-saved, like it does for User addresses)
         $filledContainerLabels = collect($containerProps)
-            ->filter(fn ($prop) => isset($item[$prop['name']]))
-            ->map(fn ($prop) => t($prop['label']))
+            ->filter(fn ($prop): bool => isset($item[$prop['name']]))
+            ->map(fn ($prop): string => t($prop['label']))
             ->values()
             ->all();
         $hasContainerData = $filledContainerLabels !== [];
@@ -1044,7 +1044,7 @@ abstract class ElementImporter extends BaseImporter
      */
     private function attributeValuesChanged(ElementInterface $element, array $oldValues): bool
     {
-        return array_any($oldValues, fn ($oldValue, $handle) => $oldValue != $element->$handle);
+        return array_any($oldValues, fn ($oldValue, $handle): bool => $oldValue != $element->$handle);
     }
 
     /**

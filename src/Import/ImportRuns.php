@@ -55,7 +55,7 @@ class ImportRuns
         $this->forPlan($importPlan)
             ->whereIn('status', [ImportRunStatus::Pending, ImportRunStatus::Running])
             ->get()
-            ->each(fn (ImportRun $run) => $this->finish($run, interrupted: true));
+            ->each(fn (ImportRun $run): ImportRunStatus => $this->finish($run, interrupted: true));
 
         $run = ImportRun::create([
             'uid' => $runId,
@@ -66,7 +66,7 @@ class ImportRuns
             'userId' => $userId,
             'trigger' => $trigger,
             'steps' => collect($importPlan->enabledSteps())
-                ->mapWithKeys(fn (BaseImporter $step) => [$step->uid => [
+                ->mapWithKeys(fn (BaseImporter $step): array => [$step->uid => [
                     'label' => $step::displayName(),
                     'status' => ImportRunStatus::Pending->value,
                     'progress' => 0,
@@ -246,7 +246,7 @@ class ImportRuns
      */
     public function runFinished(string $runId): bool
     {
-        $status = $this->update($runId, fn (ImportRun $run) => $this->finish($run));
+        $status = $this->update($runId, fn (ImportRun $run): ImportRunStatus => $this->finish($run));
 
         return $status !== null && $status !== ImportRunStatus::Successful;
     }

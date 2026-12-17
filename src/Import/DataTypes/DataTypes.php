@@ -47,7 +47,7 @@ class DataTypes extends TypeRegistry
     public function extensions(): array
     {
         return $this->types()
-            ->flatMap(fn (string $type) => array_map(strtolower(...), $type::extensions()))
+            ->flatMap(fn (string $type): array => array_map(strtolower(...), $type::extensions()))
             ->unique()
             ->values()
             ->all();
@@ -64,7 +64,7 @@ class DataTypes extends TypeRegistry
         $extension = strtolower($extension);
 
         return $this->types()
-            ->filter(fn (string $type) => in_array($extension, array_map(strtolower(...), $type::extensions()), true))
+            ->filter(fn (string $type): bool => in_array($extension, array_map(strtolower(...), $type::extensions()), true))
             ->values()
             ->all();
     }
@@ -120,7 +120,7 @@ class DataTypes extends TypeRegistry
             $headings[] = $heading;
         }
 
-        usort($headings, fn ($a, $b) => $a['label'] <=> $b['label']);
+        usort($headings, fn (array $a, array $b): int => $a['label'] <=> $b['label']);
 
         return $headings;
     }

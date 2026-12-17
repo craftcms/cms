@@ -51,13 +51,13 @@ class EntryImportTransformer extends ElementImportTransformer
 
         $values = array_values(Arr::wrap($value));
         $wanted = array_values(array_unique(array_filter(
-            array_map(fn (mixed $item) => is_string($item) ? trim($item) : '', $values),
-            fn (string $item) => $item !== '',
+            array_map(fn (mixed $item): string => is_string($item) ? trim($item) : '', $values),
+            fn (string $item): bool => $item !== '',
         )));
         // most items name the same few authors
         $ids = ImportLookups::remember($importer, "authorIds|$matchBy", $wanted, function (array $wanted) use ($matchBy): array {
             $ids = $this->userIds($wanted, $matchBy, live: true);
-            $missing = array_values(array_filter($wanted, fn (string $item) => ! isset($ids[mb_strtolower($item)])));
+            $missing = array_values(array_filter($wanted, fn (string $item): bool => ! isset($ids[mb_strtolower($item)])));
 
             // as the author select offers them, users that aren't active come after those that are
             if ($missing !== []) {

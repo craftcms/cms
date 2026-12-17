@@ -9,6 +9,7 @@ use CraftCms\Cms\Activity\EventTypes\ImportPlanCreated;
 use CraftCms\Cms\Activity\EventTypes\ImportPlanDeleted;
 use CraftCms\Cms\Activity\EventTypes\ImportPlanUpdated;
 use CraftCms\Cms\Database\Table;
+use CraftCms\Cms\Import\Data\ImportPlan;
 use CraftCms\Cms\Import\Data\ImportPlan as ImportPlanData;
 use CraftCms\Cms\Import\Events\ImportPlanSaved;
 use CraftCms\Cms\Import\Events\ImportPlanSaving;
@@ -133,7 +134,7 @@ class ImportPlans
     {
         if ($this->importPlans === null) {
             $dbImportPlans = array_map(
-                fn ($row) => new ImportPlanData((array) $row + ['editable' => true]),
+                fn ($row): ImportPlan => new ImportPlanData((array) $row + ['editable' => true]),
                 $this->_importPlanQuery()->get()->all(),
             );
 
@@ -192,7 +193,7 @@ class ImportPlans
      */
     public function getEditableImportPlans(): LaravelCollection
     {
-        return $this->getAllImportPlans()->filter(fn (ImportPlanData $importPlan) => $importPlan->isEditable());
+        return $this->getAllImportPlans()->filter(fn (ImportPlanData $importPlan): bool => $importPlan->isEditable());
     }
 
     /**
@@ -202,7 +203,7 @@ class ImportPlans
      */
     public function getNonEditableImportPlans(): LaravelCollection
     {
-        return $this->getAllImportPlans()->reject(fn (ImportPlanData $importPlan) => $importPlan->isEditable());
+        return $this->getAllImportPlans()->reject(fn (ImportPlanData $importPlan): bool => $importPlan->isEditable());
     }
 
     /**

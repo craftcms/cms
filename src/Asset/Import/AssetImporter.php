@@ -136,7 +136,7 @@ class AssetImporter extends ElementImporter
         // if it's UI-driven element import where the fieldLayout was chosen in the editable config,
         // we need to ensure the volumeId is set
         if ($this->fieldLayout) {
-            $volume = Volumes::getAllVolumes()->first(fn ($volume) => $volume->getFieldLayout()->uid === $this->fieldLayout);
+            $volume = Volumes::getAllVolumes()->first(fn ($volume): bool => $volume->getFieldLayout()->uid === $this->fieldLayout);
             if ($volume) {
                 $element->setVolumeId($volume->id);
                 unset($data['matchCriteria']['volumeId']);
@@ -261,7 +261,7 @@ class AssetImporter extends ElementImporter
      */
     protected function availableVolumes(): array
     {
-        return Volumes::getAllVolumes()->map(fn ($volume) => [
+        return Volumes::getAllVolumes()->map(fn ($volume): array => [
             'label' => $volume->name,
             'value' => $volume->uid,
         ])->prepend([

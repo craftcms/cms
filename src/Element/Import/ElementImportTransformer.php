@@ -80,7 +80,7 @@ class ElementImportTransformer extends BaseImportTransformer
         if ($fieldLayout) {
             $fieldHandles = $this->fieldHandles[$fieldLayout->uid ?? spl_object_id($fieldLayout)] ??= array_filter(
                 array_map(
-                    fn (BaseField $fieldLayoutElement) => $fieldLayoutElement->attribute(),
+                    fn (BaseField $fieldLayoutElement): string => $fieldLayoutElement->attribute(),
                     $fieldLayout->getElementsByType(BaseField::class)
                 )
             );

@@ -36,7 +36,7 @@ readonly class SiteRule extends ModelReferenceRule
      */
     public static function forSiteId(?bool $allowDisabled = null): self
     {
-        return new self([ModelIdentifier::Id], $allowDisabled, fn (string $site) => t('Your system isn’t set up to save content for the site “{site}”.', ['site' => $site]));
+        return new self([ModelIdentifier::Id], $allowDisabled, fn (string $site): string => t('Your system isn’t set up to save content for the site “{site}”.', ['site' => $site]));
     }
 
     #[Override]

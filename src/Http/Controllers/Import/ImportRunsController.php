@@ -63,12 +63,12 @@ class ImportRunsController
     {
         $plans = $this->importPlans->getAllImportPlans();
         $filter = $request->string('plan')->toString() ?: null;
-        $filterPlan = $filter !== null ? $plans->first(fn (ImportPlanData $plan) => $plan->handle === $filter) : null;
+        $filterPlan = $filter !== null ? $plans->first(fn (ImportPlanData $plan): bool => $plan->handle === $filter) : null;
         $query = $filterPlan !== null ? $this->importRuns->forPlan($filterPlan) : ImportRun::query();
 
         // a run knows its plan by UID, or by handle for a plan registered in code without one
         $planKey = fn (?string $uid, ?string $handle): string => $uid ?? "handle:$handle";
-        $plansByKey = $plans->keyBy(fn (ImportPlanData $plan) => $planKey($plan->uid, $plan->handle));
+        $plansByKey = $plans->keyBy(fn (ImportPlanData $plan): string => $planKey($plan->uid, $plan->handle));
 
         return Inertia::render('import/Runs', [
             'title' => t('Activity'),

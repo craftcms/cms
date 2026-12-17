@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::IMPORT_RUN_ITEMS, function (Blueprint $table) {
+        Schema::create(Table::IMPORT_RUN_ITEMS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('runId');
             $table->char('stepUid', 36);
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->integer('elementId')->nullable();
         });
         Schema::createIndex(Table::IMPORT_RUN_ITEMS, ['runId', 'stepUid', 'outcome', 'item']);
-        Schema::table(Table::IMPORT_RUN_ITEMS, function (Blueprint $table) {
+        Schema::table(Table::IMPORT_RUN_ITEMS, function (Blueprint $table): void {
             $table->foreign('runId')->references('id')->on(Table::IMPORT_RUNS)->cascadeOnDelete();
         });
     }

@@ -80,11 +80,11 @@ class ImportPlansController
             'canDelete' => (bool) $currentUser?->can('deleteImportPlans'),
             'canTrigger' => (bool) $currentUser?->can('triggerImportPlans'),
             'editableImportPlans' => $this->importsService->getEditableImportPlans()
-                ->map(fn (ImportPlanData $importPlan) => $this->importRow($importPlan, true))
+                ->map(fn (ImportPlanData $importPlan): ImportPlanIndexData => $this->importRow($importPlan, true))
                 ->values()
                 ->all(),
             'nonEditableImportPlans' => $this->importsService->getNonEditableImportPlans()
-                ->map(fn (ImportPlanData $importPlan) => $this->importRow($importPlan, false))
+                ->map(fn (ImportPlanData $importPlan): ImportPlanIndexData => $this->importRow($importPlan, false))
                 ->values()
                 ->all(),
         ]);
@@ -139,7 +139,7 @@ class ImportPlansController
         abort_if(! $importPlan->isEditable(), 400, "This import plan is not editable: $importPlan->handle");
 
         $steps = $importPlan->serializeSteps() ?? [];
-        $index = collect($steps)->search(fn (array $step) => $step['uid'] === $uid);
+        $index = collect($steps)->search(fn (array $step): bool => $step['uid'] === $uid);
 
         abort_if($index === false, 404, 'Import step not found');
 
@@ -169,7 +169,7 @@ class ImportPlansController
         abort_if(! $importPlan->isEditable(), 400, "This import plan is not editable: $importPlan->handle");
 
         $steps = $importPlan->serializeSteps() ?? [];
-        $index = collect($steps)->search(fn (array $step) => $step['uid'] === $uid);
+        $index = collect($steps)->search(fn (array $step): bool => $step['uid'] === $uid);
 
         abort_if($index === false, 404, 'Import step not found');
 
@@ -210,7 +210,7 @@ class ImportPlansController
         // the validated data keeps only the step keys named in the rules
         $step = $this->request->input('step');
         $steps = $importPlan->serializeSteps() ?? [];
-        $index = collect($steps)->search(fn (array $existing) => $existing['uid'] === $step['uid']);
+        $index = collect($steps)->search(fn (array $existing): bool => $existing['uid'] === $step['uid']);
 
         if ($index === false) {
             $steps[] = $step;
@@ -245,7 +245,7 @@ class ImportPlansController
         abort_if(is_null($importPlan = $this->importsService->getImportPlanByUid($data['planUid'], true)), 400, "Invalid import plan UID: {$data['planUid']}");
 
         $steps = $importPlan->serializeSteps() ?? [];
-        $remaining = array_values(array_filter($steps, fn (array $step) => $step['uid'] !== $data['uid']));
+        $remaining = array_values(array_filter($steps, fn (array $step): bool => $step['uid'] !== $data['uid']));
 
         abort_if(count($remaining) === count($steps), 404, 'Import step not found');
 
@@ -644,7 +644,7 @@ class ImportPlansController
             $sourceDataCols = [];
         }
 
-        $allDestinationCols = array_merge(...array_map(fn (MappingColumnGroup $group) => $group->destinationCols, $groups));
+        $allDestinationCols = array_merge(...array_map(fn (MappingColumnGroup $group): array => $group->destinationCols, $groups));
 
         // the top-level columns are thrown in so a heading that exactly matches one of them
         // isn't also guessed at in here, then the guesses are narrowed back down to this panel
@@ -754,12 +754,12 @@ class ImportPlansController
     public function duplicate(): Response
     {
         $importPlans = $this->editableImportPlansFromRequest('duplicated');
-        $failed = array_filter($importPlans, fn (ImportPlanData $importPlan) => ! $this->importsService->duplicateImportPlan($importPlan));
+        $failed = array_filter($importPlans, fn (ImportPlanData $importPlan): bool => ! $this->importsService->duplicateImportPlan($importPlan));
 
         if ($failed !== []) {
             return $this->asFailure(count($importPlans) === 1
                 ? t('Couldn’t duplicate import plan.')
-                : t('Couldn’t duplicate {names}.', ['names' => implode(', ', array_map(fn (ImportPlanData $plan) => "“{$plan->name}”", $failed))]));
+                : t('Couldn’t duplicate {names}.', ['names' => implode(', ', array_map(fn (ImportPlanData $plan): string => "“{$plan->name}”", $failed))]));
         }
 
         return $this->asSuccess(count($importPlans) === 1
@@ -955,7 +955,7 @@ class ImportPlansController
             ))
             ->when(
                 $canSave,
-                callback: function (CpScreenResponse $response) use ($currentUser) {
+                callback: function (CpScreenResponse $response) use ($currentUser): void {
                     $response
                         ->action('import/save')
                         ->redirectUrl('import')

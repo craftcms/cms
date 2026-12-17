@@ -307,7 +307,7 @@ class Import extends Job
     {
         // a remote file is downloaded, parsed and deleted in the first chunk
         // (the parsed items are shared with later chunks, so stored on the importDisk)
-        return $step->withLocalFile(fn (string $filePath) => [
+        return $step->withLocalFile(fn (string $filePath): array => [
             ImportFacade::getFormattedData($filePath, $step),
             is_int($size = @filesize($filePath)) ? $size : null,
         ]);

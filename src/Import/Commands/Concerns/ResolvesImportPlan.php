@@ -34,10 +34,10 @@ trait ResolvesImportPlan
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'plan' => fn () => select(
+            'plan' => fn (): int|string => select(
                 label: 'Which import plan?',
                 options: ImportPlans::getAllImportPlans()
-                    ->mapWithKeys(fn (ImportPlanData $importPlan) => [$importPlan->handle => $importPlan->name])
+                    ->mapWithKeys(fn (ImportPlanData $importPlan): array => [$importPlan->handle => $importPlan->name])
                     ->all(),
             ),
         ];

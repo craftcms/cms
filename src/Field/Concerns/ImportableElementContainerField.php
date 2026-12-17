@@ -33,7 +33,7 @@ trait ImportableElementContainerField
         // the ones that match a custom field in the layout there; anything else (native attributes
         // like an address's countryCode, or reserved keys) stays where it is
         if (! isset($dataItem['fields'])) {
-            $customFieldHandles = array_map(fn (CustomField $element) => $element->attribute(), $fieldLayout->getCustomFieldElements());
+            $customFieldHandles = array_map(fn (CustomField $element): string => $element->attribute(), $fieldLayout->getCustomFieldElements());
             $customFields = Arr::only($dataItem, $customFieldHandles);
             $dataItem = Arr::except($dataItem, $customFieldHandles);
             $dataItem['fields'] = $customFields;

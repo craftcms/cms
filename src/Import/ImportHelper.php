@@ -99,7 +99,7 @@ class ImportHelper
     {
         $keys = array_keys($item);
 
-        return array_combine($keys, array_map(fn ($key) => self::prepKeyForAutoMatching((string) $key), $keys));
+        return array_combine($keys, array_map(fn ($key): string => self::prepKeyForAutoMatching((string) $key), $keys));
     }
 
     /**
@@ -192,7 +192,7 @@ class ImportHelper
             }
         } while ($class = $class->getParentClass());
 
-        return self::$importableProperties[$targetClass] = array_values(array_map(function ($property) {
+        return self::$importableProperties[$targetClass] = array_values(array_map(function ($property): array {
             $attribute = $property->getAttributes(Importable::class)[0];
             $arguments = $attribute->getArguments();
 
@@ -223,7 +223,7 @@ class ImportHelper
         $types = self::propertyTypes($property);
 
         return match (true) {
-            array_any($types, fn (string $name) => is_a($name, \DateTimeInterface::class, true)) => Date::icon(),
+            array_any($types, fn (string $name): bool => is_a($name, \DateTimeInterface::class, true)) => Date::icon(),
             in_array('bool', $types, true) => Lightswitch::icon(),
             in_array('int', $types, true), in_array('float', $types, true) => Number::icon(),
             str_starts_with($property->getName(), 'author') => Users::icon(),
@@ -278,7 +278,7 @@ class ImportHelper
      */
     public static function getImportableContainerProperties(BaseImporter $importer): array
     {
-        return array_values(array_filter(self::getImportableProperties($importer), fn ($property) => $property['isContainer']));
+        return array_values(array_filter(self::getImportableProperties($importer), fn (array $property): bool => $property['isContainer']));
     }
 
     /**
@@ -837,7 +837,7 @@ class ImportHelper
     {
         $data = Arr::except($data, self::RESERVED_DATA_KEYS);
 
-        return array_map(fn (mixed $value) => is_array($value) ? self::withoutReservedKeys($value) : $value, $data);
+        return array_map(fn (mixed $value): mixed => is_array($value) ? self::withoutReservedKeys($value) : $value, $data);
     }
 
     /**
@@ -988,11 +988,11 @@ class ImportHelper
         // A genuine block-type map only ever declares type submaps at its top level; a mix of
         // scalar/null field rules alongside a submap means this is a block's own fields map
         // (one of which happens to be a nested container field), not a type-dispatch map.
-        if (array_any($rule, fn ($childRule) => ! is_array($childRule))) {
+        if (array_any($rule, fn ($childRule): bool => ! is_array($childRule))) {
             return false;
         }
 
-        return array_any($rule, fn ($_, $childKey) => self::sourceIsRowListForType((string) $childKey, $sourceValue[$childKey] ?? null));
+        return array_any($rule, fn ($_, $childKey): bool => self::sourceIsRowListForType((string) $childKey, $sourceValue[$childKey] ?? null));
     }
 
     /**
@@ -1007,7 +1007,7 @@ class ImportHelper
 
         // Rows in a genuine type group either carry no type of their own or repeat the group's;
         // a row declaring a different type means the key is a nested container field handle.
-        return ! array_any($sourceValue, fn ($row) => is_array($row) && is_string($row['type'] ?? null) && $row['type'] !== $type);
+        return ! array_any($sourceValue, fn ($row): bool => is_array($row) && is_string($row['type'] ?? null) && $row['type'] !== $type);
     }
 
     /**
@@ -1191,7 +1191,7 @@ class ImportHelper
             $segments[$i] = Str::lower(Str::toHandle(implode(' ', Str::toWords((string) $segment))));
         }
 
-        return array_values(array_filter($segments, fn (string $segment) => $segment !== ''));
+        return array_values(array_filter($segments, fn (string $segment): bool => $segment !== ''));
     }
 
     /**
@@ -1299,7 +1299,7 @@ class ImportHelper
         // destination order so the result doesn't depend on sort stability
         usort(
             $candidates,
-            fn (array $a, array $b) => [$b['full'], $b['length'], $a['leaf']] <=> [$a['full'], $a['length'], $b['leaf']],
+            fn (array $a, array $b): int => [$b['full'], $b['length'], $a['leaf']] <=> [$a['full'], $a['length'], $b['leaf']],
         );
 
         $assigned = [];

@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::IMPORT_RUNS, function (Blueprint $table) {
+        Schema::create(Table::IMPORT_RUNS, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->char('planUid', 36)->nullable();
             $table->string('planHandle');
