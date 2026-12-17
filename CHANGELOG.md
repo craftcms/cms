@@ -191,6 +191,9 @@
 - Fixed a bug where `{% cache %}` tags didn’t collect a Link field’s linked element when the link’s URL had already been read. ([#21813](https://github.com/craftcms/cms/pull/21813))
 - Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone. ([#21803](https://github.com/craftcms/cms/pull/21803), [#21809](https://github.com/craftcms/cms/pull/21809))
 - Fixed a bug where garbage collection deleted unexpired OAuth access tokens, refresh tokens, and authorization codes when the system time zone was behind UTC. ([#21809](https://github.com/craftcms/cms/pull/21809))
+- Fixed a bug where elements couldn’t be previewed from the Compare screen unless their edit page had been opened first. ([#21816](https://github.com/craftcms/cms/pull/21816))
+- Fixed a bug where applying a draft could replace an invalid title in another enabled site with a placeholder, rather than reporting the error. ([#21816](https://github.com/craftcms/cms/pull/21816))
+- Fixed a bug where validating specific attributes of an element also validated all of its custom fields. ([#21816](https://github.com/craftcms/cms/pull/21816))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
