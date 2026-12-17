@@ -321,6 +321,28 @@ describe('store', function () {
             ->and($userRecord->firstName)->toBe('Updated');
     });
 
+    it('keeps a user’s password reset requirement when saving the user element', function () {
+        $targetUser = UserModel::factory()->createElement();
+        DB::table(Table::USERS)
+            ->where('id', $targetUser->id)
+            ->update(['passwordResetRequired' => true]);
+
+        actingAs(UserModel::factory()->admin()->createElement());
+
+        postJson(action([SaveElementController::class, 'store']), [
+            'elementType' => User::class,
+            'elementId' => $targetUser->id,
+            'fullName' => 'Updated Name',
+        ])->assertOk();
+
+        $userRecord = DB::table(Table::USERS)
+            ->where('id', $targetUser->id)
+            ->first();
+
+        expect($userRecord->fullName)->toBe('Updated Name')
+            ->and((bool) $userRecord->passwordResetRequired)->toBeTrue();
+    });
+
     it('doesn’t let non-admins change other users’ usernames', function () {
         Edition::set(Edition::Pro);
 
