@@ -20,6 +20,7 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Revisions;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Query;
@@ -552,6 +553,46 @@ it('keeps another site’s URI when the new section’s URI would collide there'
         ->and(elementUri($entry->id, $primarySiteId))->toBe('new-a/moving')
         ->and(elementUri($entry->id, $otherSiteId))->toBe('old-b/moving')
         ->and(elementUri($existing->id, $otherSiteId))->toBe('new-b/fixed');
+});
+
+it('takes an entry’s drafts and revisions out of the sites its new section doesn’t support', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'old-a/{slug}',
+        $otherSiteId => 'old-b/{slug}',
+    ]);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'new/{slug}']);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId, $otherSiteId]);
+    $draft = app(Drafts::class)->createDraft($entry);
+    $archivedDraft = app(Drafts::class)->createDraft($entry, newAttributes: ['archived' => true]);
+    $revisionId = Revisions::createRevision($entry, force: true);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(DB::table(Table::ELEMENTS_SITES)->whereIn('elementId', [$entry->id, $draft->id, $revisionId])->distinct()->pluck('siteId')->all())
+        ->toBe([$primarySiteId])
+        ->and(DB::table(Table::ENTRIES)->where('id', $archivedDraft->id)->value('sectionId'))->toBe($newSection->id);
+});
+
+it('adds a moved entry to the sites only its new section supports', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $oldSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [$primarySiteId => 'old/{slug}']);
+    $newSection = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'new-a/{slug}',
+        $otherSiteId => 'new-b/{slug}',
+    ]);
+    $entry = saveEntryWithSlug($oldSection, $entryType, 'moving', [$primarySiteId]);
+
+    $this->entries->moveEntryToSection($this->entries->getEntryById($entry->id), $newSection);
+
+    expect(elementUri($entry->id, $otherSiteId))->toBe('new-b/moving')
+        ->and(EntryElement::find()->siteId($otherSiteId)->search('moving')->ids())->toBe([$entry->id]);
 });
 
 it('updates child URIs when moving an entry out of a structure', function () {
