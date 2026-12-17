@@ -77,7 +77,11 @@
             :is="`h${props.dayHeadingLevel ?? 4}`"
             class="activity-timeline__day"
           >
-            <span class="activity-timeline__day-label">{{ group.label }}</span>
+            <span
+              class="activity-timeline__day-label"
+              :lang="group.lang ?? undefined"
+              >{{ group.label }}</span
+            >
           </component>
           <component
             v-for="(event, index) in group.events"

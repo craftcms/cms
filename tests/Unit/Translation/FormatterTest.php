@@ -639,3 +639,19 @@ test('dates written with words in another language get that language to be marke
     'no text locale' => ['ro-MD', null, 'long', null],
     'locale keywords' => ['fa-IR@numbers=latn', 'en', 'long', 'fa-IR'],
 ]);
+
+test('timestamps written from a pattern get its language, while those written in words get none', function (string $value, ?string $lang) {
+    $this->formatter->locale = 'ro-MD';
+    $this->formatter->textLocale = 'en';
+    $this->formatter->timeZone = 'UTC';
+    Cms::config()->timezone('UTC');
+    Date::setTestNow(Date::parse('2026-11-12 12:00:00', 'UTC'));
+
+    expect($this->formatter->timestampLang($value))->toBe($lang);
+})->with([
+    'today' => ['2026-11-12', null],
+    'numeric time' => ['2026-11-12 10:00:00', null],
+    'yesterday' => ['2026-11-11', null],
+    'weekday' => ['2026-11-09', null],
+    'month name' => ['2026-11-04', 'ro-MD'],
+]);

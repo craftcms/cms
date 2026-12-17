@@ -1,5 +1,6 @@
 import {createApp, h, nextTick} from 'vue';
 import {afterEach, expect, it} from 'vite-plus/test';
+import {languageOf} from '@/test/language-of';
 import type {ActivityEvent} from '@/modules/activity/composables/useActivityTimeline';
 import ActivityTimelineEvent from './ActivityTimelineEvent.vue';
 
@@ -26,8 +27,11 @@ async function mountEvent(event: Partial<ActivityEvent>): Promise<void> {
           formattedOccurredAt: {
             date: '2026-11-13',
             dateLabel: 'Nov 13, 2026',
+            dateLang: null,
             time: '8:40 AM',
+            timeLang: null,
             full: 'November 13, 2026 at 8:40 AM UTC',
+            fullLang: null,
           },
           actor: {label: 'Craft CMS', url: null, deleted: false},
           impersonator: null,
@@ -93,4 +97,26 @@ it('names the operation an event was part of when nothing else caused it', async
       .querySelector('.activity-timeline__origin a')
       ?.getAttribute('href')
   ).toBe('/admin/releases/4');
+});
+
+it('reads the time and its full date each in the language they’re written in', async () => {
+  document.documentElement.lang = 'en';
+  await mountEvent({
+    formattedOccurredAt: {
+      date: '2026-11-04',
+      dateLabel: '4 nov. 2026',
+      dateLang: 'ro-MD',
+      time: '14:05',
+      timeLang: null,
+      full: '4 noiembrie 2026 la 14:05:00 UTC',
+      fullLang: 'ro-MD',
+    },
+  });
+
+  expect(languageOf(container, '14:05')).toBe('en');
+  expect(
+    container
+      .querySelector('[title="4 noiembrie 2026 la 14:05:00 UTC"]')
+      ?.getAttribute('lang')
+  ).toBe('ro-MD');
 });

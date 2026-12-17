@@ -2,6 +2,7 @@ import {setIconResolver} from '@craftcms/ui/utilities/icons';
 import {nothing} from 'lit';
 import {createApp, nextTick} from 'vue';
 import {afterEach, beforeAll, expect, it, vi} from 'vite-plus/test';
+import {languageOf} from '@/test/language-of';
 import AssistantHistory from './AssistantHistory.vue';
 import type {AssistantConversationGroup} from './history';
 
@@ -55,20 +56,3 @@ it('reads each date heading in the language it’s written in', async () => {
   expect(languageOf(host, 'Today')).toBeNull();
   expect(languageOf(host, '4 noiembrie 2026')).toBe('ro-MD');
 });
-
-/**
- * The language of the element showing exactly this text, from its own `lang`
- * or an ancestor’s.
- */
-function languageOf(root: HTMLElement, text: string): string | null {
-  const element = [...root.querySelectorAll('*')].find(
-    (candidate) =>
-      candidate.children.length === 0 && candidate.textContent?.trim() === text
-  );
-
-  if (!element) {
-    throw new Error(`Nothing shows “${text}”`);
-  }
-
-  return element.closest('[lang]')?.getAttribute('lang') ?? null;
-}

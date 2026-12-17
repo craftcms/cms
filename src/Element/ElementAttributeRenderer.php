@@ -186,6 +186,7 @@ readonly class ElementAttributeRenderer
 
             return Html::tag('span', $formatter->asTimestamp($value, Locale::LENGTH_SHORT), [
                 'title' => $formatter->asDatetime($value, Locale::LENGTH_SHORT, true),
+                'lang' => $formatter->timestampLang($value, Locale::LENGTH_SHORT),
             ]);
         }
 

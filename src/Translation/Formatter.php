@@ -490,18 +490,55 @@ class Formatter
             return $dateTime;
         }
 
-        if ($dateTime->isToday()) {
-            if (! $hasTimeInfo) {
-                return $withPreposition
-                    ? t('today', locale: $this->textLocale)
-                    : t('Today', locale: $this->textLocale);
-            }
+        $words = $this->timestampWords($dateTime, $hasTimeInfo, $withPreposition);
 
+        if ($words !== null) {
+            return $words;
+        }
+
+        if ($dateTime->isToday()) {
             $time = $this->asTime($dateTime, $format);
 
             return $withPreposition
                 ? t('at {time}', ['time' => $time], locale: $this->textLocale)
                 : $time;
+        }
+
+        $date = $this->asDate($dateTime, $format);
+
+        return $withPreposition
+            ? t('on {date}', ['date' => $date], locale: $this->textLocale)
+            : $date;
+    }
+
+    /**
+     * Returns the language tag to mark {@see self::asTimestamp()}’s output with, for a timestamp without a preposition.
+     * It’s null for one written in words, such as “Yesterday” or “Monday”.
+     *
+     * @see self::patternLang()
+     */
+    public function timestampLang(int|string|DateTimeInterface $value, ?string $format = null): ?string
+    {
+        [$dateTime, $hasTimeInfo] = $this->parseDate($value, $format ?? $this->defaultDateFormat, false);
+
+        if (is_string($dateTime) || $this->timestampWords($dateTime, $hasTimeInfo, false) !== null) {
+            return null;
+        }
+
+        return $this->patternLang($this->asTimestamp($value, $format));
+    }
+
+    /** The words for a timestamp that’s recent enough to have them, or null for one to write from a pattern. */
+    private function timestampWords(CarbonInterface $dateTime, bool $hasTimeInfo, bool $withPreposition): ?string
+    {
+        if ($dateTime->isToday()) {
+            if ($hasTimeInfo) {
+                return null;
+            }
+
+            return $withPreposition
+                ? t('today', locale: $this->textLocale)
+                : t('Today', locale: $this->textLocale);
         }
 
         if ($dateTime->isYesterday()) {
@@ -522,11 +559,7 @@ class Formatter
                 : $dayName;
         }
 
-        $date = $this->asDate($dateTime, $format);
-
-        return $withPreposition
-            ? t('on {date}', ['date' => $date], locale: $this->textLocale)
-            : $date;
+        return null;
     }
 
     /**
