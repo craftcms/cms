@@ -820,6 +820,59 @@ class ElementsTest extends TestCase
         }
     }
 
+    public function testRestoreStoresTheUniqueUrisEachSiteGets(): void
+    {
+        Craft::$app->getIsMultiSite(true);
+        Craft::$app->getIsMultiSite(true, true);
+        $primarySiteId = Craft::$app->getSites()->getPrimarySite()->id;
+        $otherSiteId = 1000;
+
+        $section = new Section([
+            'name' => 'Restore URI Test',
+            'handle' => 'restoreUriTest',
+            'type' => Section::TYPE_CHANNEL,
+            'propagationMethod' => PropagationMethod::All,
+        ]);
+        $section->setEntryTypes([$this->ownerEntryType]);
+        $section->setSiteSettings([
+            new Section_SiteSettings(['siteId' => $primarySiteId, 'hasUrls' => true, 'uriFormat' => 'a/{slug}']),
+            new Section_SiteSettings(['siteId' => $otherSiteId, 'hasUrls' => true, 'uriFormat' => 'b/{slug}']),
+        ]);
+        self::assertTrue(Craft::$app->getEntries()->saveSection($section));
+
+        try {
+            $saveEntry = function() use ($section): Entry {
+                $entry = new Entry();
+                $entry->sectionId = $section->id;
+                $entry->typeId = $this->ownerEntryType->id;
+                $entry->title = 'Page';
+                $entry->slug = 'page';
+                self::assertTrue($this->elements->saveElement($entry));
+                return $entry;
+            };
+
+            $trashed = $saveEntry();
+            self::assertTrue($this->elements->deleteElement($trashed));
+            $replacement = $saveEntry();
+
+            self::assertTrue($this->elements->restoreElement(Entry::find()->id($trashed->id)->trashed()->one()));
+
+            $uris = fn(int $elementId): array => (new Query())
+                ->select(['uri', 'siteId'])
+                ->from(Table::ELEMENTS_SITES)
+                ->where(['elementId' => $elementId])
+                ->orderBy(['siteId' => SORT_ASC])
+                ->indexBy('siteId')
+                ->column();
+
+            $slug = 'page' . Craft::$app->getConfig()->getGeneral()->slugWordSeparator . '2';
+            self::assertSame([$primarySiteId => "a/$slug", $otherSiteId => "b/$slug"], $uris($trashed->id));
+            self::assertSame([$primarySiteId => 'a/page', $otherSiteId => 'b/page'], $uris($replacement->id));
+        } finally {
+            Craft::$app->getEntries()->deleteSection($section);
+        }
+    }
+
     public function testRestoreThrowsAndRollsBackWhenAnotherSiteFailsEssentialValidation(): void
     {
         Craft::$app->getIsMultiSite(true);

@@ -2947,6 +2947,20 @@ class Elements extends Component
                     }
                 }
 
+                // Validation gave each site a unique slug and URI based on its current URI format, which another
+                // element may have claimed while this one was in the trash
+                if ($element::hasUris()) {
+                    foreach ([$element, ...$siteElements] as $siteElement) {
+                        Db::update(Table::ELEMENTS_SITES, [
+                            'slug' => $siteElement->slug,
+                            'uri' => $siteElement->uri,
+                        ], [
+                            'elementId' => $element->id,
+                            'siteId' => $siteElement->siteId,
+                        ], updateTimestamp: false);
+                    }
+                }
+
                 // Restore it
                 Db::update(Table::ELEMENTS, [
                     'dateDeleted' => null,
