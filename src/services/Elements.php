@@ -5143,7 +5143,15 @@ SQL;
             return false;
         }
 
+        $checkedIds = [];
+
         foreach (array_filter($owners) as $owner) {
+            // The owner is usually the primary owner too; checking it again would repeat the recursion
+            if (isset($checkedIds[$owner->id])) {
+                continue;
+            }
+            $checkedIds[$owner->id] = true;
+
             if ($owner->getIsDraft() || !$owner->getIsCanonical()) {
                 // It belongs to a draft (including an unpublished one) or revision
                 continue;
