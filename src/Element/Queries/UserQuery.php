@@ -74,7 +74,6 @@ class UserQuery extends ElementQuery
             'users.affiliatedSiteId',
             'users.active',
             'users.fullName',
-            'users.rememberToken',
         ]);
 
         $identities = DB::table(Table::SSO_IDENTITIES)
