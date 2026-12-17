@@ -9,6 +9,7 @@ use CraftCms\Cms\Asset\Models\Volume;
 use CraftCms\Cms\Asset\Models\VolumeFolder;
 use CraftCms\Cms\Asset\Volumes as VolumesService;
 use CraftCms\Cms\Element\Conditions\ElementCondition;
+use CraftCms\Cms\Element\Conditions\TitleConditionRule;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Field\Data\MarkdownData;
@@ -506,6 +507,28 @@ it('respects an explicit asset selection condition', function () {
     expect($rules)->toHaveCount(1)
         ->and($rules[0])->toBeInstanceOf(ViewableConditionRule::class)
         ->and($rules[0]->value)->toBeFalse();
+});
+
+it('binds a stored asset selection condition without an element type to assets', function () {
+    // As the `add_selection_conditions_to_link_and_markdown_fields` migration saves it
+    $field = new MarkdownField([
+        'id' => 1,
+        'name' => 'Body',
+        'handle' => 'body',
+        'assetSelectionCondition' => [
+            'class' => AssetCondition::class,
+            'conditionRules' => [
+                'operator' => 'and',
+                'rules' => [new ViewableConditionRule(['value' => true])->getConfig()],
+            ],
+        ],
+    ]);
+
+    $condition = $field->getAssetSelectionCondition();
+
+    expect($condition->elementType)->toBe(AssetElement::class)
+        ->and($condition->getSelectableConditionRules())->toHaveKey(TitleConditionRule::class)
+        ->and($field->getSettings()['assetSelectionCondition']['elementType'])->toBe(AssetElement::class);
 });
 
 it('accepts the asset toolbar button when no volumes exist', function () {
