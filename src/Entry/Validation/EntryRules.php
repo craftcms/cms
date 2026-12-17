@@ -8,6 +8,7 @@ use Closure;
 use CraftCms\Cms\Element\Validation\ElementRules;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Section\Enums\SectionType;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Validation\Rule;
 use Override;
 
@@ -31,7 +32,7 @@ class EntryRules extends ElementRules
         $rules = parent::rules();
 
         $rules['sectionId'] = ['nullable', 'integer', 'required_without:fieldId'];
-        $rules['fieldId'] = ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail) {
+        $rules['fieldId'] = ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail): void {
             if ($this->subject->sectionId && $this->subject->fieldId) {
                 $fail(t('`sectionId` and `fieldId` cannot both be set on an entry.'));
             }
@@ -40,16 +41,32 @@ class EntryRules extends ElementRules
         $rules['primaryOwnerId'] = ['nullable', 'integer'];
         $rules['sortOrder'] = ['nullable', 'integer'];
         $rules['placeInStructure'] = ['bool'];
-        $rules['postDate'] = ['nullable', 'date', Rule::when($this->inScenarios(self::SCENARIO_LIVE) && ! is_null($this->subject->expiryDate), ['before:expiryDate'])];
-        $rules['expiryDate'] = ['nullable', 'date'];
+        $unparsableDate = new class($this->subject) implements ValidationRule
+        {
+            /** Implicit, so `nullable` doesn't skip it when the entry had no date. */
+            public bool $implicit = true;
+
+            public function __construct(private readonly Entry $entry) {}
+
+            #[Override]
+            public function validate(string $attribute, mixed $value, Closure $fail): void
+            {
+                if ($this->entry->hasUnparsableDate($attribute)) {
+                    $fail('validation.date')->translate();
+                }
+            }
+        };
+
+        $rules['postDate'] = ['nullable', 'date', $unparsableDate, Rule::when($this->inScenarios(self::SCENARIO_LIVE) && ! is_null($this->subject->expiryDate), ['before:expiryDate'])];
+        $rules['expiryDate'] = ['nullable', 'date', $unparsableDate];
         $rules['typeId'] = [
             'required',
             'integer',
             Rule::when($this->inScenarios(self::SCENARIO_DEFAULT, self::SCENARIO_LIVE), [
-                function (string $attribute, int $value, Closure $fail) {
+                function (string $attribute, int $value, Closure $fail): void {
                     $typeId = $this->subject->getType()->id;
 
-                    if (array_any($this->subject->getAvailableEntryTypes(), fn ($entryType) => $entryType->id === $typeId)) {
+                    if (array_any($this->subject->getAvailableEntryTypes(), fn ($entryType): bool => $entryType->id === $typeId)) {
                         return;
                     }
 
@@ -59,7 +76,7 @@ class EntryRules extends ElementRules
                 },
             ]),
             Rule::when($this->inScenarios(self::SCENARIO_LIVE), [
-                function (string $attribute, int $value, Closure $fail) {
+                function (string $attribute, int $value, Closure $fail): void {
                     if (! $this->subject->getIsCanonical()) {
                         return;
                     }
@@ -85,7 +102,7 @@ class EntryRules extends ElementRules
         $rules['authorIds'] = [
             'nullable',
             'array',
-            Rule::when(function () {
+            Rule::when(function (): bool {
                 if (! $this->inScenarios(self::SCENARIO_DEFAULT, self::SCENARIO_LIVE)) {
                     return false;
                 }
@@ -98,7 +115,7 @@ class EntryRules extends ElementRules
                     isset($section->maxAuthors) &&
                     $section->maxAuthors !== 0;
             }, [
-                function (string $attribute, array $value, Closure $fail) {
+                function (string $attribute, array $value, Closure $fail): void {
                     $section = $this->subject->getSection();
 
                     if (is_null($section)) {

@@ -87,7 +87,7 @@ readonly class UserGroups
         $recipient = $user ?? currentUserElement();
 
         return $this->getAllGroups()
-            ->filter(function (UserGroup $group) use ($currentUser, $recipient, $user) {
+            ->filter(function (UserGroup $group) use ($currentUser, $recipient, $user): bool {
                 if (
                     $currentUser !== null &&
                     $recipient !== null &&
@@ -216,7 +216,7 @@ readonly class UserGroups
 
         $assignments = DB::table(Table::USERGROUPS_USERS)
             ->select(['groupId', 'userId'])
-            ->whereIn('userId', array_unique(array_map(fn (User $user) => $user->id, $users)))
+            ->whereIn('userId', array_unique(array_map(fn (User $user): ?int => $user->id, $users)))
             ->get();
 
         $groupsByUserId = [];
@@ -227,7 +227,7 @@ readonly class UserGroups
                 ->whereIn('id', $assignments->pluck('groupId')->unique())
                 ->get()
                 ->keyBy('id')
-                ->map(fn (object $result) => new UserGroup((array) $result))
+                ->map(fn (object $result): UserGroup => new UserGroup((array) $result))
                 ->all();
 
             // Create batches of user groups by user ID

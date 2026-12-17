@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\ImageDuplicates;
+use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -224,6 +225,13 @@ readonly class CompareElementsController
 
         event($event = new ElementEditorPayloadResolving($element, $viewModel->toArray(), 'main-form'));
 
+        // What the editor's preview token is created against, as the edit screen grants it.
+        if ($event->data['preview'] ?? null) {
+            $element->getIsDraft() && ! $element->isProvisionalDraft
+                ? SessionAuth::authorize("previewDraft:$element->draftId")
+                : SessionAuth::authorize("previewElement:{$element->getCanonicalId()}");
+        }
+
         return $event->data;
     }
 
@@ -246,7 +254,7 @@ readonly class CompareElementsController
      */
     private function hasLegacyNodes(array $nodes): bool
     {
-        return array_any($nodes, fn ($node) => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
+        return array_any($nodes, fn (NodePayload $node): bool => str_starts_with($node->control->component ?? '', 'craft-legacy:') ||
         $this->hasLegacyNodes($node->children ?? []) ||
         array_any($node->control->uis ?? [], fn (NestedUiPayload $ui): bool => $this->hasLegacyNodes($ui->nodes)));
     }

@@ -556,6 +556,23 @@ it('enforces char and byte limits against raw markdown', function (array $settin
     'byte limit' => [['byteLimit' => 4], 'ééé'],
 ]);
 
+it('rejects values whose html the sanitizer would cut short, unless the field raises its limit', function (array $settings, bool $valid) {
+    $markdown = str_repeat("Café\n\n", 2000).'The end';
+    $result = EntryModel::factory()
+        ->withField('body', MarkdownField::class, $settings, value: $markdown)
+        ->createElementWithFields(save: false);
+
+    $result->element->validate();
+    $html = $result->element->getFieldValue('body')->getHtml();
+
+    expect($result->element->errors()->has('body'))->toBe(! $valid)
+        ->and(str_ends_with($html, "<p>The end</p>\n"))->toBe($valid);
+})->with([
+    'default limit' => [[], false],
+    'raised limit' => [['htmlSanitizerInputLimit' => 30_000], true],
+    'sanitizing disabled' => [['sanitizeHtml' => false], true],
+]);
+
 it('saves and retrieves markdown field values as markdown data', function () {
     $result = EntryModel::factory()
         ->withField('body', MarkdownField::class, [

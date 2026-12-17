@@ -73,7 +73,7 @@ class ElementActions
         $actions = array_values($actions);
 
         if ($elementQuery->trashed) {
-            usort($actions, fn (ElementActionInterface|ClientAction $a, ElementActionInterface|ClientAction $b) => match (true) {
+            usort($actions, fn (ElementActionInterface|ClientAction $a, ElementActionInterface|ClientAction $b): int => match (true) {
                 $a instanceof Restore => -1,
                 $b instanceof Restore => 1,
                 default => 0,

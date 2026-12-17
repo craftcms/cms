@@ -40,6 +40,7 @@ use CraftCms\Cms\Ui\Controls\ConditionBuilder as ConditionBuilderControl;
 use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner as FieldLayoutDesignerControl;
 use CraftCms\Cms\Ui\Controls\FieldSelect as FieldSelectControl;
 use CraftCms\Cms\Ui\Controls\GroupedEntryTypeManager as GroupedEntryTypeManagerControl;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -128,9 +129,9 @@ class FieldsController
             ->pagination($pagination)
             ->searchable()
             ->emptyMessage(t('No fields exist yet.'))
-            ->unless($this->readOnly, fn (Table $table) => $table
+            ->unless($this->readOnly, fn (Table $table): Table => $table
                 ->createAction(t('New field'), route('craft.cp.settings.fields.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('field'));
 
@@ -617,7 +618,7 @@ class FieldsController
             return $settings;
         }
 
-        return array_filter($settings, function ($attribute) use ($type, $oldType) {
+        return array_filter($settings, function ($attribute) use ($type, $oldType): bool {
             try {
                 $newProperty = new ReflectionProperty($type, $attribute);
                 $oldProperty = new ReflectionProperty($oldType, $attribute);

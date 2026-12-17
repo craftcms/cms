@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' i ',
     '(blank)' => '(prazno)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Zadatak je ponovno pokrenut.',
     'Job retried.' => 'Zadatak je ponovno pokušan.',
     'Job' => 'Zadatak',
+    'Keep' => 'Zadrži',
     'Keep all' => 'Zadrži sve',
     'Keep both' => 'Zadrži oboje',
     'Keep me signed in' => 'Zadrži me prijavljenim',

@@ -52,7 +52,7 @@ readonly class ResolveSite
 
         // A site token can select a disabled site, so caches must not serve its response to visitors without the token.
         if ($response instanceof Response && Context::getHidden(self::HAD_SITE_TOKEN_KEY) === true) {
-            ResponseHeaders::setNoCacheHeaders($response);
+            ResponseHeaders::applyNoCache($response);
         }
 
         return $response;

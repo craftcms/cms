@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' en ',
     '(blank)' => '(leeg)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Taak opnieuw gestart.',
     'Job retried.' => 'Taak opnieuw geprobeerd.',
     'Job' => 'Taak',
+    'Keep' => 'Behouden',
     'Keep all' => 'Alles behouden',
     'Keep both' => 'Beide behouden',
     'Keep me signed in' => 'Houd mij aangemeld',

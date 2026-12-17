@@ -304,6 +304,20 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
     }
 
     /**
+     * Forgets the canonical element and the outdated attributes and fields loaded for this derivative,
+     * so they’re read again.
+     *
+     * @internal
+     */
+    public function forgetCanonicalState(): void
+    {
+        $this->_canonical = null;
+        $this->_canonicalAnySite = null;
+        $this->_outdatedAttributes = null;
+        $this->_outdatedFields = null;
+    }
+
+    /**
      * Returns the string representation of the element.
      */
     public function __toString(): string
@@ -594,7 +608,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                         return $field->serializeValue($value, $this);
                     };
                 } else {
-                    $fields[$field->handle] = fn () => $this->clonedFieldValue($field->handle);
+                    $fields[$field->handle] = fn (): mixed => $this->clonedFieldValue($field->handle);
                 }
             }
         }
@@ -692,6 +706,22 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
         return static::hasTitles();
     }
 
+    /**
+     * Validates the element. Custom fields are only validated when `$attributeNames` is `null` or lists them with the
+     * `field:handle` syntax.
+     */
+    #[Override]
+    public function validate(array|string|null $attributeNames = null, bool $clearErrors = true, bool $throw = false): bool
+    {
+        $this->_attributeNames = $attributeNames === null ? null : array_flip((array) $attributeNames);
+
+        try {
+            return parent::validate($attributeNames, $clearErrors, $throw);
+        } finally {
+            $this->_attributeNames = null;
+        }
+    }
+
     #[Override]
     public function afterValidate(?LaravelValidator $validator = null): void
     {
@@ -777,7 +807,7 @@ abstract class Element extends Component implements AllowableInSandbox, ElementI
                  * Map errors from `field:attribute` -> `attribute`
                  */
                 $errors = collect($validator->errors())
-                    ->mapWithKeys(fn (array $errors, string $attribute) => [
+                    ->mapWithKeys(fn (array $errors, string $attribute): array => [
                         Str::after($attribute, 'field:') => $errors,
                     ])
                     ->all();

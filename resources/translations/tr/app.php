@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' ve ',
     '(blank)' => '(boş)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'İş yeniden başlatıldı.',
     'Job retried.' => 'İş yeniden denendi.',
     'Job' => 'İş',
+    'Keep' => 'Koru',
     'Keep all' => 'Tümünü koru',
     'Keep both' => 'Her ikisini de koru',
     'Keep me signed in' => 'Oturumumu açık tut',

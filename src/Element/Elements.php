@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element;
 
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -71,6 +72,7 @@ class Elements
         private readonly ElementTypes $elementTypes,
         private readonly ElementCaches $elementCaches,
         private readonly Releases $releases,
+        private readonly CacheInvalidator $cacheInvalidator,
     ) {}
 
     /**
@@ -149,7 +151,7 @@ class Elements
         $this->saveDepth++;
 
         try {
-            return $this->elementCaches->deferInvalidations($callback);
+            return $this->cacheInvalidator->deferInvalidations($callback);
         } finally {
             if (--$this->saveDepth === 0) {
                 $this->elementTypesById = [];
@@ -817,7 +819,7 @@ class Elements
         array $elementIds,
         int $offset,
     ): void {
-        $elementIds = array_map(fn ($id) => (int) $id, $elementIds);
+        $elementIds = array_map(fn ($id): int => (int) $id, $elementIds);
 
         if ($nestedElements instanceof ElementQueryInterface) {
             $oldSortOrders = (clone $nestedElements)
@@ -828,9 +830,9 @@ class Elements
                 ->all();
         } else {
             $oldSortOrders = $nestedElements
-                ->keyBy(fn (ElementInterface $element) => $element->id)
+                ->keyBy(fn (ElementInterface $element): ?int => $element->id)
                 /** @phpstan-ignore-next-line */
-                ->map(fn (NestedElementInterface $element) => $element->getSortOrder())
+                ->map(fn (NestedElementInterface $element): ?int => $element->getSortOrder())
                 ->all();
         }
 
@@ -848,7 +850,7 @@ class Elements
 
         if ($updates !== []) {
             // Defer invalidating the owners until the content change is committed
-            $this->elementCaches->deferInvalidations(fn () => Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($owner, $updates): void {
+            $this->cacheInvalidator->deferInvalidations(fn () => Workflows::withContentChangeLock(Drafts::getDraftIdsForElement($owner), function () use ($owner, $updates): void {
                 $this->releases->lockElements($owner);
 
                 foreach ($updates as $id => $sortOrder) {
@@ -903,7 +905,7 @@ class Elements
             ->whereIn('id', array_keys($elements))
             ->update(['dateUpdated' => $timestamp]);
 
-        $this->elementCaches->deferInvalidations(function () use ($elements): void {
+        $this->cacheInvalidator->deferInvalidations(function () use ($elements): void {
             foreach ($elements as $element) {
                 $this->elementCaches->invalidateForElement($element);
             }

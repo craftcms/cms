@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' y ',
     '(blank)' => '(en blanco)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Trabajo reiniciado.',
     'Job retried.' => 'El trabajo se ha vuelto a intentar.',
     'Job' => 'Trabajo',
+    'Keep' => 'Conservar',
     'Keep all' => 'Conservar todas',
     'Keep both' => 'Mantener ambos',
     'Keep me signed in' => 'No cerrar sesión',

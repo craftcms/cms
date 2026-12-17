@@ -8,6 +8,7 @@ use CraftCms\Cms\Component\ComponentHelper;
 use CraftCms\Cms\Element\Contracts\ElementExporterInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
+use CraftCms\Cms\Support\File;
 use CraftCms\Cms\Support\Json;
 use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Singleton;
@@ -314,7 +315,7 @@ class ElementExporters
         $writerFactory($spreadsheet)->save($handle);
         fclose($handle);
         $content = file_get_contents($path);
-        unlink($path);
+        File::delete($path);
 
         return $content;
     }

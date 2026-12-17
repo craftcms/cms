@@ -165,7 +165,7 @@ class NewUsers extends Widget implements ProjectConfigCompatible
 
         $userGroups = UserGroups::getAllGroups();
 
-        return $ui->when($userGroups->isNotEmpty(), fn (Ui $ui) => $ui->add(
+        return $ui->when($userGroups->isNotEmpty(), fn (Ui $ui): Ui => $ui->add(
             Field::make(t('User Group'))
                 ->control(Choice::make('userGroupUid')->value($this->userGroupUid)->options([
                     ['label' => t('All'), 'value' => ''],

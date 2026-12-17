@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' و ',
     '(blank)' => '(خالی)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'کار مجدداً شروع شد.',
     'Job retried.' => 'کار تمام شد.',
     'Job' => 'کار',
+    'Keep' => 'نگه داشتن',
     'Keep all' => 'نگه داشتن همه',
     'Keep both' => 'نگهداشتن هر دو',
     'Keep me signed in' => 'من را در حالت ورود به سیستم نگهدار',

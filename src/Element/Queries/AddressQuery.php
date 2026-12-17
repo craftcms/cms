@@ -366,7 +366,7 @@ class AddressQuery extends ElementQuery implements NestedElementQueryInterface
             'addresses.longitude as longitude',
         ]);
 
-        $this->beforeQuery(static function (self $addressQuery) {
+        $this->beforeQuery(static function (self $addressQuery): void {
             self::normalizeNestedElementParams($addressQuery);
 
             $outsideFields = ! isset($addressQuery->fieldId) || $addressQuery->fieldId === false;

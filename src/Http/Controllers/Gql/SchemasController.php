@@ -13,6 +13,7 @@ use CraftCms\Cms\Http\Responses\CpScreenResponse;
 use CraftCms\Cms\Support\DateTimeHelper;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\User\Data\Permission;
@@ -70,7 +71,7 @@ readonly class SchemasController extends GqlController
                 ];
             }, $this->gql->getSchemas()))
             ->createAction(t('New schema'), route('craft.cp.graphql.schemas.create'))
-            ->createActionInPageHeader()
+            ->createActionPosition(CreateActionPosition::Header)
             ->deletable()
             ->deletionBlockers('graphql-schema');
 
@@ -238,7 +239,7 @@ readonly class SchemasController extends GqlController
     {
         return collect($categories)
             ->filter()
-            ->map(fn (array $permissions, string $heading) => new PermissionGroup(
+            ->map(fn (array $permissions, string $heading): PermissionGroup => new PermissionGroup(
                 handle: Str::toHandle($heading),
                 heading: $heading,
                 permissions: $this->permissionList($permissions),
@@ -253,7 +254,7 @@ readonly class SchemasController extends GqlController
     private function permissionList(array $permissions): Collection
     {
         return collect($permissions)
-            ->map(fn (array $props, string $key) => new Permission(
+            ->map(fn (array $props, string $key): Permission => new Permission(
                 key: $key,
                 label: $props['label'] ?? $key,
                 info: $props['info'] ?? null,

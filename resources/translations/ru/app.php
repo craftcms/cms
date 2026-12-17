@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' и ',
     '(blank)' => '(пусто)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Задание перезапущено.',
     'Job retried.' => 'Задание повторно запущено.',
     'Job' => 'Задание',
+    'Keep' => 'Оставить',
     'Keep all' => 'Оставить все',
     'Keep both' => 'Сохранить оба',
     'Keep me signed in' => 'Не выходить из системы',

@@ -16,13 +16,13 @@ class DeleteOrphanedRelations extends GarbageCollectionAction
     {
         $this->components->task(
             'deleting orphaned relations',
-            function () {
+            function (): void {
                 DB::table(Table::RELATIONS, 'r')
                     ->leftJoin(Table::ELEMENTS.' as e', 'e.id', 'r.targetId')
                     ->whereNull('e.id')
                     ->pluck('r.id')
                     ->chunk($this->garbageCollection::CHUNK_SIZE)
-                    ->each(function ($idsChunk) {
+                    ->each(function ($idsChunk): void {
                         DB::table(Table::RELATIONS)
                             ->whereIn('id', $idsChunk)
                             ->delete();

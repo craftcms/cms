@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => '和',
     '(blank)' => '（空）',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => '已重启作业。',
     'Job retried.' => '已重试作业。',
     'Job' => '作业',
+    'Keep' => '保留',
     'Keep all' => '全部保留',
     'Keep both' => '保留两个',
     'Keep me signed in' => '保持登录',

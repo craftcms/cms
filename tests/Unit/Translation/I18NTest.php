@@ -8,6 +8,7 @@ use CraftCms\Cms\Translation\I18N as I18NService;
 use CraftCms\Cms\Translation\Locale;
 use Illuminate\Contracts\Translation\Translator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\File;
 use Yiisoft\Translator\CategorySource;
 use Yiisoft\Translator\MessageReaderInterface;
 
@@ -241,7 +242,7 @@ test('translate applies Laravel fallback before debug wrapping', function () {
             ->and(I18N::translate('Laravel JSON message for :name', ['name' => 'Rias'], 'app', 'nl'))->toBe('@Laravel JSON zegt Rias@')
             ->and(I18N::translate('Untranslated message for :name', ['name' => 'Rias'], 'app', 'nl'))->toBe('@Untranslated message for Rias@');
     } finally {
-        unlink("$jsonPath/nl.json");
+        File::delete("$jsonPath/nl.json");
         rmdir($jsonPath);
     }
 });

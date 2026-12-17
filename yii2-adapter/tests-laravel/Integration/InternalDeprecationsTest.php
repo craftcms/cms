@@ -48,6 +48,12 @@ it('reads general config settings without the deprecated config service getter',
     }
 });
 
+it('registers its routes without reading renamed config settings', function() {
+    require dirname(__DIR__, 2) . '/routes/web.php';
+
+    expect(array_filter(loggedDeprecationKeys(), fn(string $key) => str_ends_with($key, '::cpTrigger')))->toBe([]);
+});
+
 it('copies a core component’s errors without the deprecated error getter', function() {
     $layout = new FieldLayout();
     $layout->errors()->add('tabs', 'Invalid tabs.');

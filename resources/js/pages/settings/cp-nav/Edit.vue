@@ -9,7 +9,6 @@
   import CpContainer from '@/common/components/CpContainer.vue';
   import LayoutSlot from '@/common/components/LayoutSlot.vue';
   import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
-  import CreateActionButton from '@/modules/admin-table/components/CreateActionButton.vue';
   import type {TableNodePayload} from '@/modules/ui/table-types';
   import type {UiPayload} from '@/modules/ui/types';
   import NavBuilder from '@/modules/cp-nav/components/NavBuilder.vue';
@@ -32,24 +31,6 @@
 
   const groupsTableNode = computed(
     () => (props.groupsTable?.nodes[0] as TableNodePayload | undefined) ?? null
-  );
-
-  /**
-   * The table without its create menu, which is shown below it instead, the
-   * way the builder's Add button is.
-   */
-  const groupsTableWithoutCreate = computed((): TableNodePayload | null =>
-    groupsTableNode.value
-      ? {
-          ...groupsTableNode.value,
-          props: {
-            ...groupsTableNode.value.props,
-            createLabel: null,
-            createUrl: null,
-            createMenuItems: null,
-          },
-        }
-      : null
   );
 
   /**
@@ -166,17 +147,9 @@
         </p>
 
         <AdminTableNode
-          :node="groupsTableWithoutCreate!"
+          :node="groupsTableNode"
           :on-refresh="refreshGroupsTable"
         />
-
-        <div v-if="groupsTableNode.props.createMenuItems?.length" class="mt-lg">
-          <CreateActionButton
-            :label="groupsTableNode.props.createLabel"
-            :menu-items="groupsTableNode.props.createMenuItems"
-            variant="dashed"
-          />
-        </div>
       </section>
     </CpContainer>
   </div>

@@ -17,7 +17,7 @@ return new class extends Migration
         DB::table(Table::ELEMENTS_SITES)
             ->select('id')
             ->where('uid', '0')
-            ->chunkById(1000, function ($rows) {
+            ->chunkById(1000, function ($rows): void {
                 foreach ($rows as $row) {
                     DB::table(Table::ELEMENTS_SITES)
                         ->where('id', $row->id)

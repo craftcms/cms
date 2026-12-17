@@ -248,7 +248,7 @@ class NestedElementManager extends Component
         /** @var Site[] $allSites */
         $allSites = Sites::getAllSites()->keyBy('id')->all();
         $ownerSiteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($owner),
         );
         $siteIds = [];
@@ -1004,7 +1004,7 @@ class NestedElementManager extends Component
                 )
             ) {
                 $ownerSiteIds = array_map(
-                    fn (array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo): int => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($owner),
                 );
                 $fieldSiteIds = $this->getSupportedSiteIds($owner);
@@ -1141,7 +1141,7 @@ class NestedElementManager extends Component
         }
 
         $elements = $elements
-            ->filter(fn (ElementInterface $element) => isset($element->id))
+            ->filter(fn (ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 
@@ -1297,7 +1297,7 @@ class NestedElementManager extends Component
 
         if ($checkOtherSites && $this->propagationMethod !== PropagationMethod::All) {
             $targetSiteIds = array_map(
-                fn (array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo): int => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($target),
             );
             $fieldSiteIds = $this->getSupportedSiteIds($target);
@@ -1384,7 +1384,7 @@ class NestedElementManager extends Component
     private function createRevisions(ElementInterface $canonical, ElementInterface $revision): void
     {
         $siteIds = array_map(
-            fn (array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo): int => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($canonical),
         );
 
@@ -1638,6 +1638,12 @@ class NestedElementManager extends Component
         }
     }
 
+    /**
+     * Restores the nested elements that were trashed along with the given owner.
+     *
+     * @throws RuntimeException if they can't be restored, so the owner's restore rolls back rather than leaving
+     *                          the owner without them
+     */
     public function restoreNestedElements(ElementInterface $owner): void
     {
         foreach (ElementHelper::supportedSitesForElement($owner) as $siteInfo) {
@@ -1650,7 +1656,9 @@ class NestedElementManager extends Component
             $query->{$this->ownerIdParam} = null;
             $query->{$this->primaryOwnerIdParam} = $owner->id;
 
-            Elements::restoreElements($query->all());
+            if (! Elements::restoreElements($query->all())) {
+                throw new RuntimeException("Unable to restore the nested elements of element $owner->id for site {$siteInfo['siteId']}.");
+            }
         }
     }
 }

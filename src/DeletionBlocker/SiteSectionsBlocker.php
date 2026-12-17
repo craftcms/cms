@@ -53,11 +53,11 @@ class SiteSectionsBlocker extends BaseResolvableDeletionBlocker
         $this->getItems();
 
         // Each section gets a Delete button, which shows the section’s own blockers first
-        $actions = array_map(fn (Section $section) => [
+        $actions = array_map(fn (Section $section): array => [
             'icon' => 'trash',
             'label' => t('Delete {name}', ['name' => $section->getUiLabel()]),
             'destructive' => true,
-            'callback' => Html::jsWithVars(fn ($id, $url, $message, $label) => <<<JS
+            'callback' => Html::jsWithVars(fn ($id, $url, $message, $label): string => <<<JS
 blocker.manager.deleteSubject('section', $id, $url, $message, $label).then(reject, reject);
 JS, [
                 $section->id,

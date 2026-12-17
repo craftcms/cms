@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' és ',
     '(blank)' => '(üres)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Feladat újraindítva.',
     'Job retried.' => 'Feladat újrapróbálva.',
     'Job' => 'Feladat',
+    'Keep' => 'Megtartás',
     'Keep all' => 'Az összes megtartása',
     'Keep both' => 'Mindkettő megőrzése',
     'Keep me signed in' => 'Maradjak bejelentkezve',

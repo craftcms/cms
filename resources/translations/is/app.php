@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' og ',
     '(blank)' => '(autt)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Keyrsla endurræst.',
     'Job retried.' => 'Keyrsla reynd aftur.',
     'Job' => 'Keyrsla',
+    'Keep' => 'Halda',
     'Keep all' => 'Halda öllum',
     'Keep both' => 'Haltu bæði',
     'Keep me signed in' => 'Hafðu mig innskráðan',

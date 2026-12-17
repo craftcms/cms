@@ -11,6 +11,7 @@ use CraftCms\Cms\Activity\EventTypes\ElementRestored as ElementRestoredActivity;
 use CraftCms\Cms\Activity\EventTypes\ElementSiteRemoved;
 use CraftCms\Cms\Activity\EventTypes\ElementTrashed;
 use CraftCms\Cms\Activity\StructuralElementActivity;
+use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Contracts\NestedElementInterface;
@@ -60,6 +61,7 @@ readonly class ElementDeletions
         private Elements $elements,
         private ElementWrites $elementWrites,
         private ElementCaches $elementCaches,
+        private CacheInvalidator $cacheInvalidator,
         private Search $search,
         private Releases $releases,
     ) {}
@@ -82,7 +84,7 @@ readonly class ElementDeletions
         $mergedSubject = ActivitySubject::fromElement($mergedElement);
         $prevailingSubject = ActivitySubject::fromElement($prevailingElement);
 
-        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject) {
+        return DB::transaction(function () use ($mergedElement, $prevailingElement, $mergedSubject, $prevailingSubject): bool {
             $data = DB::table(Table::RELATIONS, 'r')
                 ->select(['r.sourceId', 'r.sourceSiteId', 'e.type'])
                 ->join(Table::ELEMENTS.' as e', 'e.id', 'r.sourceId')
@@ -105,7 +107,7 @@ readonly class ElementDeletions
                         $query->unique();
                     }
 
-                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement) {
+                    $query->cursor()->each(function (ElementInterface $element) use ($prevailingElement, $mergedElement): void {
                         foreach ($element->getFieldLayout()?->getCustomFields() ?? [] as $field) {
                             $fieldValue = $element->getCustomFieldRawValue($field->handle);
                             if (
@@ -114,9 +116,9 @@ readonly class ElementDeletions
                                 in_array($mergedElement->id, $fieldValue)
                             ) {
                                 if (in_array($prevailingElement->id, $fieldValue)) {
-                                    $value = array_values(array_filter($fieldValue, fn ($value) => $value !== $mergedElement->id));
+                                    $value = array_values(array_filter($fieldValue, fn ($value): bool => $value !== $mergedElement->id));
                                 } else {
-                                    $value = array_map(fn ($value) => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
+                                    $value = array_map(fn ($value): mixed => $value === $mergedElement->id ? $prevailingElement->id : $value, $fieldValue);
                                 }
 
                                 $element->setFieldValue($field->handle, $value);
@@ -139,7 +141,7 @@ readonly class ElementDeletions
                 ->get();
 
             if ($relations->isNotEmpty()) {
-                $relationKey = fn (object $relation) => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
+                $relationKey = fn (object $relation): string => "{$relation->fieldId}:{$relation->sourceId}:{$relation->sourceSiteId}";
                 $prevailingRelations = DB::table(Table::RELATIONS)
                     ->select(['fieldId', 'sourceId', 'sourceSiteId'])
                     ->where('targetId', $prevailingElement->id)
@@ -270,8 +272,8 @@ readonly class ElementDeletions
         bool $hardDelete = false,
         bool $recordActivity = true,
     ): bool {
-        return $this->elementCaches->deferInvalidations(
-            fn () => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
+        return $this->cacheInvalidator->deferInvalidations(
+            fn (): bool => $this->deleteElementInScope($element, $hardDelete, $recordActivity),
         );
     }
 
@@ -300,7 +302,7 @@ readonly class ElementDeletions
         $recordActivity = $recordActivity &&
             $this->shouldRecordLifecycleActivity($element);
 
-        $delete = function () use ($element, $recordActivity) {
+        $delete = function () use ($element, $recordActivity): bool {
             DB::beginTransaction();
             DateTimeHelper::pause();
 
@@ -438,7 +440,7 @@ readonly class ElementDeletions
             $delete = fn () => Structures::withLock($structureId, $delete);
         }
 
-        return BulkOps::ensure(fn () => $this->releases->withElementDeletion($element, $delete));
+        return BulkOps::ensure(fn (): bool => $this->releases->withElementDeletion($element, $delete));
     }
 
     public function deleteElementForSite(ElementInterface $element): void
@@ -464,7 +466,7 @@ readonly class ElementDeletions
             }
         }
 
-        DB::transaction(function () use ($elements, $firstElement) {
+        DB::transaction(function () use ($elements, $firstElement): void {
             $this->releases->lockElements(...array_values($elements));
 
             $siteElementIds = DB::table(Table::ELEMENTS_SITES)
@@ -575,7 +577,7 @@ readonly class ElementDeletions
      */
     public function restoreElements(array $elements): bool
     {
-        return $this->elementCaches->deferInvalidations(fn () => $this->restoreElementsInScope($elements));
+        return $this->cacheInvalidator->deferInvalidations(fn (): bool => $this->restoreElementsInScope($elements));
     }
 
     /**
@@ -659,8 +661,8 @@ readonly class ElementDeletions
                     $siteElement->ruleset->useScenario(ElementRules::SCENARIO_ESSENTIALS);
 
                     if (! $siteElement->validate()) {
-                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $element->siteId: ".print_r($element->errors()->all(), true), [__METHOD__]);
-                        throw new Exception("Element $element->id doesn't pass essential validation for site $element->siteId.");
+                        Log::warning("Unable to restore element $element->id: doesn't pass essential validation for site $siteElement->siteId: ".print_r($siteElement->errors()->all(), true), [__METHOD__]);
+                        throw new Exception("Element $element->id doesn't pass essential validation for site $siteElement->siteId.");
                     }
                 }
 

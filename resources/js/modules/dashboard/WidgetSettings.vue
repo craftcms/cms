@@ -210,7 +210,7 @@
     :label="t('Loading')"
   ></craft-spinner>
   <form v-else :id="formId" ref="root" @submit.prevent="save">
-    <craft-field-group>
+    <div>
       <UiRenderer
         v-if="settingsUi"
         ref="renderer"
@@ -220,7 +220,7 @@
         :errors="uiErrors"
         @change="emit('change')"
       />
-    </craft-field-group>
+    </div>
     <craft-callout
       v-if="Object.keys(errors).length"
       variant="danger"

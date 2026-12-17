@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Field\LinkTypes;
 
+use CraftCms\Cms\Cache\CacheDependencyCollector;
 use CraftCms\Cms\Condition\Contracts\ConditionInterface;
 use CraftCms\Cms\Element\Conditions\Contracts\ElementConditionInterface;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -12,7 +13,6 @@ use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Field\Link;
 use CraftCms\Cms\Site\Exceptions\SiteNotFoundException;
 use CraftCms\Cms\Support\Facades\Conditions;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Elements;
 use CraftCms\Cms\Support\Facades\ElementSources;
 use CraftCms\Cms\Support\Facades\Sites;
@@ -231,7 +231,7 @@ abstract class BaseElementLinkType extends BaseLinkType
         return ElementSources::getSources(
             static::elementType(),
             ElementSources::CONTEXT_FIELD,
-        )->filter(fn (array $source) => (
+        )->filter(fn (array $source): bool => (
             ($source['type'] === ElementSources::TYPE_NATIVE && isset($availableSourceKeys[$source['key']])) ||
             $source['type'] === ElementSources::TYPE_CUSTOM
         ))
@@ -554,10 +554,11 @@ abstract class BaseElementLinkType extends BaseLinkType
 
         if ($element !== null) {
             // Include it in any active caches, as fetching it would have
+            $dependencyCollector = app(CacheDependencyCollector::class);
             if ($element) {
-                ElementCaches::collectCacheInfoForElement($element);
-            } elseif (ElementCaches::isCollectingCacheInfo() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
-                ElementCaches::collectCacheTags($query->getCacheTags());
+                $dependencyCollector->addElement($element);
+            } elseif ($dependencyCollector->isCollecting() && ($query = $this->elementQuery($value)) instanceof ElementQuery) {
+                $dependencyCollector->addTags($query->getCacheTags());
             }
 
             return $element ?: null;

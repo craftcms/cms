@@ -169,6 +169,35 @@ it('tracks nested rendering state without clearing the outer render', function (
         ->and($this->manager->isRenderingTemplate())->toBeFalse();
 });
 
+it('reports whether the page template itself is rendering, rather than one it includes', function () {
+    $states = [];
+    $this->renderer->renderTemplateUsing = function (string $template) use (&$states): string {
+        $states[$template] = $this->manager->isRenderingPageRootTemplate();
+
+        return match ($template) {
+            'page' => $this->manager->renderTemplate('include', renderer: 'test').$this->manager->renderString('string', renderer: 'test'),
+            'include' => $this->manager->renderPageTemplate('nested-page', renderer: 'test'),
+            default => '',
+        };
+    };
+    $this->renderer->renderStringUsing = function () use (&$states): string {
+        $states['string'] = $this->manager->isRenderingPageRootTemplate();
+
+        return '';
+    };
+
+    $this->manager->renderPageTemplate('page', renderer: 'test');
+    $this->manager->renderTemplate('standalone', renderer: 'test');
+
+    expect($states)->toBe([
+        'page' => true,
+        'include' => false,
+        'nested-page' => true,
+        'string' => false,
+        'standalone' => false,
+    ])->and($this->manager->isRenderingPageRootTemplate())->toBeFalse();
+});
+
 it('wraps page templates in the established lifecycle event order', function () {
     $events = [];
     $pageWasRendering = null;

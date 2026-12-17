@@ -41,7 +41,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
     {
         if (! $this->confirmToProceed(
             warning: 'Project config changes aren’t allowed on this environment.',
-            callback: fn () => $projectConfig->readOnly,
+            callback: fn (): bool => $projectConfig->readOnly,
         )) {
             return self::FAILURE;
         }
@@ -76,7 +76,7 @@ class DeleteCommand extends Command implements PromptsForMissingInput
 
         $this->components->task(
             description: 'Deleting the section',
-            task: function () use ($sections, $section, &$deleted) {
+            task: function () use ($sections, $section, &$deleted): TaskResult {
                 if (! $deleted = $sections->deleteSection($section)) {
                     return TaskResult::Failure;
                 }
@@ -93,10 +93,10 @@ class DeleteCommand extends Command implements PromptsForMissingInput
     protected function promptForMissingArgumentsUsing(): array
     {
         return [
-            'sectionHandle' => fn () => select(
+            'sectionHandle' => fn (): int|string => select(
                 label: 'Which section should be deleted?',
                 options: SectionsFacade::getAllSections()
-                    ->mapWithKeys(fn (Section $section) => [$section->handle => $section->name])
+                    ->mapWithKeys(fn (Section $section): array => [$section->handle => $section->name])
                     ->all(),
             ),
         ];

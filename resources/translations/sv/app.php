@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' och ',
     '(blank)' => '(tom)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'Jobb omstartat.',
     'Job retried.' => 'Jobb försökt igen.',
     'Job' => 'Jobb',
+    'Keep' => 'Behåll',
     'Keep all' => 'Behåll alla',
     'Keep both' => 'Behåll båda',
     'Keep me signed in' => 'Logga inte ut mig',

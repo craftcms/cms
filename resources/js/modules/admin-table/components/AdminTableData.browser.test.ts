@@ -9,6 +9,7 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import {page, userEvent} from 'vite-plus/test/browser/context';
 import AdminTable from './AdminTable.vue';
 import AdminTableNode from '@/modules/ui/AdminTableNode.vue';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
 import '@/modules/messages/components/cp-messages';
 import {actionClient} from '@craftcms/ui';
 import type {TableProps} from '@/modules/ui/table-types';
@@ -116,7 +117,8 @@ function mountTable(options: Record<string, unknown> = {}) {
 
 function mountNode(
   options: Partial<TableProps> = {},
-  nodeProps: {onRefresh?: () => void} = {}
+  nodeProps: {onRefresh?: () => void} = {},
+  slideoutController?: object
 ) {
   const host = document.createElement('div');
   document.body.append(host);
@@ -138,7 +140,7 @@ function mountNode(
           createLabel: null,
           createUrl: null,
           createMenuItems: null,
-          createActionInPageHeader: false,
+          createActionPosition: 'toolbar',
           reorderUrl: null,
           reorderSuccessMessage: null,
           reorderFailMessage: null,
@@ -160,6 +162,9 @@ function mountNode(
       ...nodeProps,
     })
   );
+  if (slideoutController) {
+    app.provide(SlideoutControllerKey, slideoutController as never);
+  }
   app.mount(host);
   teardown = () => app.unmount();
   return host;
@@ -267,9 +272,27 @@ it('renders HTML icon descriptions and hides only their column header text', asy
     .toBeInTheDocument();
 });
 
-it.each([false, true])(
-  'offers creation in the empty state with page-header placement %s',
-  async (createActionInPageHeader) => {
+it('makes a row header column’s cells headers for their rows', async () => {
+  mountNode({
+    columns: [
+      {key: 'name', label: 'Name', headerSrOnly: true, rowHeader: true},
+      {key: 'value', label: 'Value', headerSrOnly: true},
+    ],
+    rows: [{id: 1, name: 'memory_limit', value: '512M'}],
+  });
+  await nextTick();
+
+  await expect
+    .element(page.getByRole('rowheader', {name: 'memory_limit'}))
+    .toBeInTheDocument();
+  await expect
+    .element(page.getByRole('cell', {name: '512M'}))
+    .toBeInTheDocument();
+});
+
+it.each(['toolbar', 'header'] as const)(
+  'offers creation in the empty state with the create action in the %s',
+  async (createActionPosition) => {
     const host = mountNode({
       columns: [
         'Name',
@@ -283,7 +306,7 @@ it.each([false, true])(
       emptyMessage: 'No image transforms exist yet.',
       createLabel: 'New image transform',
       createUrl: '/settings/assets/transforms/new',
-      createActionInPageHeader,
+      createActionPosition,
     });
     host.style.width = '320px';
     await nextTick();
@@ -314,6 +337,32 @@ it.each([false, true])(
     expect(link.shadowRoot!.activeElement).toBe(anchor);
   }
 );
+
+it('puts the create button below the table instead of in its toolbar', async () => {
+  const host = mountNode({
+    columns: [{key: 'name', label: 'Name'}],
+    rows: [{id: 1, name: 'Headless front end'}],
+    createLabel: 'New schema',
+    createUrl: '/settings/graphql/schemas/new',
+    createActionPosition: 'end',
+  });
+  await nextTick();
+
+  const buttons = [
+    ...host.querySelectorAll<HTMLElement>('craft-button[href]'),
+  ].filter((button) => button.textContent?.trim() === 'New schema');
+  const table = host.querySelector('.admin-table__body')!;
+
+  expect(buttons).toHaveLength(1);
+  expect(buttons[0]!.getAttribute('href')).toBe(
+    '/settings/graphql/schemas/new'
+  );
+  expect(
+    table.compareDocumentPosition(buttons[0]!) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy();
+  expect(table.contains(buttons[0]!)).toBe(false);
+});
 
 it('shows the empty state right under the column headers, without an empty row', async () => {
   const host = mountNode({
@@ -920,6 +969,37 @@ it('loads the requested page and returns to page one when the page size changes'
     expect(loadRows.mock.lastCall?.[0]).toMatchObject({page: 1, perPage: 100})
   );
   await vi.waitFor(() => expect(rowNames(host)).toEqual(['Page 1']));
+});
+
+it('pages a table in a slideout through the panel’s screen, not the page behind', async () => {
+  ConfigService.getInstance().initialize({pageTrigger: 'p'});
+  inertiaPage.url = '/settings/sections';
+  const options = reactive<Partial<TableProps>>({
+    rows: [{id: 1, name: 'Loaded'}],
+    pagination: result('Loaded').pagination,
+  });
+  const panel = {
+    instance: {containerId: 'slideout-1', href: '/utilities/queue-manager?p=1'},
+    reload: vi.fn(async () => {
+      options.rows = [{id: 3, name: 'Reloaded'}];
+      options.pagination = {...result('Reloaded').pagination, per_page: 100};
+    }),
+  };
+  const host = mountNode(options, {}, panel);
+  await nextTick();
+
+  const pageSize = host.querySelector<HTMLSelectElement>(
+    '.admin-table__footer select'
+  )!;
+  pageSize.value = '100';
+  pageSize.dispatchEvent(new Event('change', {bubbles: true}));
+
+  await vi.waitFor(() => expect(rowNames(host)).toEqual(['Reloaded']));
+  expect(panel.reload).toHaveBeenCalledExactlyOnceWith({
+    href: '/utilities/queue-manager?p=1&per_page=100',
+    preserveState: true,
+  });
+  expect(get).not.toHaveBeenCalled();
 });
 
 it('renders the initial server page and updates it through Inertia without echoing restored state', async () => {

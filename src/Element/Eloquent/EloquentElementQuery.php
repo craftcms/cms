@@ -43,7 +43,7 @@ class EloquentElementQuery extends ElementQuery
         $table = $elementType::newModel()->getTable();
 
         $this->query->addSelect(array_map(
-            fn (string $column) => "$table.$column as ".self::MODEL_COLUMN_PREFIX.$column,
+            fn (string $column): string => "$table.$column as ".self::MODEL_COLUMN_PREFIX.$column,
             $elementType::modelColumns(),
         ));
 
@@ -70,12 +70,13 @@ class EloquentElementQuery extends ElementQuery
             $modelQuery->select("$table.*");
         }
 
-        [$modelKey, $linkKey] = app(ModelLinks::class)->joinColumns($model);
+        $links = app(ModelLinks::class);
+        [$modelKey, $linkKey] = $links->joinColumns($model);
 
         $this->query
             ->leftJoin(Table::ELEMENTS_MODELS, fn (JoinClause $join) => $join
                 ->on(Table::ELEMENTS_MODELS.'.elementId', '=', 'elements.id')
-                ->where(Table::ELEMENTS_MODELS.'.modelType', $model->getMorphClass()))
+                ->whereIn(Table::ELEMENTS_MODELS.'.modelType', $links->modelTypes($model)))
             ->leftJoinSub($modelQuery->toBase(), $table, $modelKey, '=', $linkKey)
             ->when($this->modelScopes, fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereNull(Table::ELEMENTS_MODELS.'.elementId')
@@ -108,7 +109,7 @@ class EloquentElementQuery extends ElementQuery
 
         $model = $this->elementType::newModel();
 
-        if (array_filter($attributes, fn (mixed $value) => $value !== null) !== []) {
+        if (array_filter($attributes, fn (mixed $value): bool => $value !== null) !== []) {
             $model = $model->newFromBuilder($attributes, $model->getConnection()->getName());
         }
 

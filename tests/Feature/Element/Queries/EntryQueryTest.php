@@ -3,7 +3,6 @@
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
-use CraftCms\Cms\Support\Facades\ElementCaches;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
@@ -59,40 +58,40 @@ test('status', function () {
 });
 
 test('it adds the entry type as a cache tag', function () {
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     $entry = EntryModel::factory()->create();
 
     entryQuery()->typeId($entry->typeId)->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain('element::'.Entry::class.'::entryType:'.$entry->typeId);
 });
 
 test('it adds the section id as a cache tag', function () {
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     $entry = EntryModel::factory()->create();
 
     entryQuery()->sectionId($entry->sectionId)->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->toContain('element::'.Entry::class.'::section:'.$entry->sectionId);
 });
 
 test('it only adds the entry type id as a cache tag whyen both section and type are added', function () {
-    ElementCaches::startCollectingCacheInfo();
+    startCacheCollection();
 
     $entry = EntryModel::factory()->create();
 
     entryQuery()->typeId($entry->typeId)->sectionId($entry->sectionId)->all();
 
     /** @var TagDependency $dependency */
-    $dependency = ElementCaches::stopCollectingCacheInfo()[0];
+    $dependency = stopCacheCollection()[0];
 
     expect($dependency->tags)->not()->toContain('element::'.Entry::class.'::section:'.$entry->sectionId);
     expect($dependency->tags)->toContain('element::'.Entry::class.'::entryType:'.$entry->typeId);

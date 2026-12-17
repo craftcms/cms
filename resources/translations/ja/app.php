@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => 'と',
     '(blank)' => '(空白)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'ジョブを再起動しました。',
     'Job retried.' => 'ジョブを再試行しました。',
     'Job' => 'ジョブ',
+    'Keep' => '保持',
     'Keep all' => 'すべて保持',
     'Keep both' => '両方を保持',
     'Keep me signed in' => 'サインイン状態を維持する',

@@ -89,7 +89,7 @@ readonly class SetPasswordController extends AuthenticationController
                     'email' => $user->email,
                     'password' => $request->input('newPassword'),
                 ],
-                function (CraftUser $authUser, string $password) use ($elements) {
+                function (CraftUser $authUser, string $password) use ($elements): void {
                     $user = $authUser->asElement();
                     $user->newPassword = $password;
                     $user->ruleset->useScenario(UserRules::SCENARIO_PASSWORD);

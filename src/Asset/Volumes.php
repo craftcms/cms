@@ -22,6 +22,7 @@ use CraftCms\Cms\Element\Jobs\ResaveElements;
 use CraftCms\Cms\Field\Enums\TranslationMethod;
 use CraftCms\Cms\Field\Fields;
 use CraftCms\Cms\FieldLayout\FieldLayout;
+use CraftCms\Cms\Image\PreloadedTransformIndexes;
 use CraftCms\Cms\ProjectConfig\Events\ConfigEvent;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
 use CraftCms\Cms\ProjectConfig\ProjectConfigHelper;
@@ -231,6 +232,7 @@ class Volumes
                 DB::table(Table::IMAGETRANSFORMINDEX)
                     ->whereIn('assetId', DB::table(Table::ASSETS)->select('id')->where('volumeId', $volumeModel->id))
                     ->delete();
+                app(PreloadedTransformIndexes::class)->clear();
             }
 
             $rootFolder = $this->folders->findFolder([
@@ -402,7 +404,7 @@ class Volumes
             ->whereNull('dateDeleted')
             ->orderBy('sortOrder')
             ->get()
-            ->map(fn ($result) => new Volume([
+            ->map(fn ($result): Volume => new Volume([
                 // Volumes propagated to all sites before the propagationMethod column existed
                 'propagationMethod' => PropagationMethod::All->value,
                 ...Arr::except((array) $result, ['dateCreated', 'dateUpdated', 'dateDeleted']),

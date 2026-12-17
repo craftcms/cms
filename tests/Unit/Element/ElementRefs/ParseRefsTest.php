@@ -277,6 +277,18 @@ it('falls back when resolving a site uid throws an exception', function () {
         ->toBe('fallback');
 });
 
+it('looks up decimal refs by ref instead of by id', function () {
+    $query = new TestParseRefsRefQuery([]);
+
+    expectParseRefsElementType();
+    expectParseRefsQueries($query);
+
+    expect($this->action->parseRefs('{test:1.5||fallback}'))
+        ->toBe('fallback')
+        ->and($query->recordedId)->toBe('__not_called__')
+        ->and($query->recordedRef)->toBe(['1.5']);
+});
+
 it('resolves suffix refs even when the query does not support ref lookups', function () {
     $query = new TestParseRefsQuery([
         createParseRefsElement(ref: 'section/slug', url: 'https://example.test/slug-match'),
@@ -392,7 +404,7 @@ it('logs and falls back when a referenced attribute cannot be converted to a str
         ->once()
         ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'An exception was thrown when parsing the ref tag "{test:error:problem || fallback}"')
             && str_contains($message, 'could not be converted to string')
-            && $context === ['CraftCms\\Cms\\Element\\Operations\\ElementRefs::getRefTokenReplacement']);
+            && $context === [ElementRefs::class.'::getRefTokenReplacement']);
 
     expectParseRefsElementType();
     expectParseRefsQueries($query);

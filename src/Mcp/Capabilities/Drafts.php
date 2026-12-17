@@ -7,6 +7,7 @@ namespace CraftCms\Cms\Mcp\Capabilities;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\Element\Drafts as DraftService;
 use CraftCms\Cms\Element\Element;
+use CraftCms\Cms\Element\ElementLocks;
 use CraftCms\Cms\Element\Exceptions\InvalidElementException;
 use CraftCms\Cms\Element\Models\Draft;
 use CraftCms\Cms\Mcp\ElementQueryCriteria;
@@ -23,6 +24,7 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Support\Typecast;
 use CraftCms\Cms\Workflow\Exceptions\WorkflowException;
 use CraftCms\Cms\Workflow\Workflows;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Mcp\Capability\Attribute\McpTool;
@@ -287,11 +289,18 @@ readonly class Drafts
                 ]));
             };
             $release = $this->releases->releaseForDraft($draft);
+            // Lock before the transaction, so its reads see saves that finished while it waited
             $element = $release === null
-                ? DB::transaction(fn (): ElementInterface => $apply($draft))
+                ? app(ElementLocks::class)->withLock(
+                    $draft->getCanonicalId(),
+                    fn (): ElementInterface => DB::transaction(fn (): ElementInterface => $apply($draft)),
+                    waitSeconds: 5,
+                )
                 : $this->releases->publishAheadOfRelease($release->id, $draft, $actor, $apply);
         } catch (WorkflowException|HttpExceptionInterface $exception) {
             throw new ToolCallException($exception->getMessage(), previous: $exception);
+        } catch (LockTimeoutException $exception) {
+            throw new ToolCallException('Could not acquire a lock to apply the draft.', previous: $exception);
         } catch (InvalidElementException $exception) {
             throw new ToolCallException(
                 implode("\n", $exception->element->errors()->all()) ?: 'Draft could not be applied.',

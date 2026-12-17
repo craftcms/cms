@@ -274,7 +274,7 @@ class QuickPost extends Widget implements ProjectConfigCompatible
         if (! isset($this->_section)) {
             if (isset($this->sectionUid)) {
                 $section = Sections::getEditableSections()->first(
-                    fn (Section $section) => $section->uid === $this->sectionUid,
+                    fn (Section $section): bool => $section->uid === $this->sectionUid,
                 );
             } else {
                 $section = null;
@@ -292,7 +292,7 @@ class QuickPost extends Widget implements ProjectConfigCompatible
             if ($section && isset($this->entryTypeUid)) {
                 $entryType = Arr::first(
                     $section->getEntryTypes(),
-                    fn (EntryType $entryType) => $entryType->uid === $this->entryTypeUid,
+                    fn (EntryType $entryType): bool => $entryType->uid === $this->entryTypeUid,
                 );
             } else {
                 $entryType = null;

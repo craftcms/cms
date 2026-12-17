@@ -15,7 +15,7 @@ return new class extends Migration
             return;
         }
 
-        Schema::create(Table::FIELDREFERENCES, function (Blueprint $table) {
+        Schema::create(Table::FIELDREFERENCES, function (Blueprint $table): void {
             $table->integer('id', true);
             $table->integer('fieldId');
             $table->uuid('fieldInstanceUid');
@@ -28,7 +28,7 @@ return new class extends Migration
         Schema::createIndex(Table::FIELDREFERENCES, ['fieldId', 'sourceId', 'sourceSiteId']);
         Schema::createIndex(Table::FIELDREFERENCES, ['targetId']);
 
-        Schema::table(Table::FIELDREFERENCES, function (Blueprint $table) {
+        Schema::table(Table::FIELDREFERENCES, function (Blueprint $table): void {
             $table->foreign('fieldId')->references('id')->on(Table::FIELDS)->cascadeOnDelete();
             $table->foreign('sourceId')->references('id')->on(Table::ELEMENTS)->cascadeOnDelete();
             $table->foreign('sourceSiteId')->references('id')->on(Table::SITES)->cascadeOnDelete()->cascadeOnUpdate();

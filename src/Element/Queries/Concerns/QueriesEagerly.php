@@ -286,7 +286,7 @@ trait QueriesEagerly
             $criteria += array_filter([
                 'offset' => $query->offset,
                 'limit' => $query->limit,
-            ], fn ($value) => $value !== null);
+            ], fn ($value): bool => $value !== null);
 
             Elements::eagerLoadElements(
                 $this->eagerLoadSourceElement::class,
@@ -310,7 +310,7 @@ trait QueriesEagerly
 
         // The elements may have been loaded before the caches being collected began
         if ($result !== null) {
-            $this->collectCacheInfoForLoadedElements(is_int($result) ? [] : $result);
+            $this->collectLoadedElementDependencies(is_int($result) ? [] : $result);
         }
 
         return $result;
@@ -332,9 +332,9 @@ trait QueriesEagerly
      */
     private function eagerLoadOrderBy(Builder $query): ?array
     {
-        $withoutPlaceholder = fn (?array $orders) => array_values(array_filter(
+        $withoutPlaceholder = fn (?array $orders): array => array_values(array_filter(
             $orders ?? [],
-            fn (array $order) => ! ($order['column'] ?? null) instanceof OrderByPlaceholderExpression,
+            fn (array $order): bool => ! ($order['column'] ?? null) instanceof OrderByPlaceholderExpression,
         ));
 
         $orders = $withoutPlaceholder($query->orders);

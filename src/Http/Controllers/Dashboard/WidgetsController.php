@@ -55,7 +55,7 @@ readonly class WidgetsController
 
         if (isset($data['id'])) {
             // Rolled back if the user can't use it anymore.
-            $restored = DB::transaction(function () use ($data) {
+            $restored = DB::transaction(function () use ($data): ?WidgetInterface {
                 $widget = $this->dashboard->restoreInheritedWidget((int) $data['id']);
                 abort_if($widget && ! $this->canUseWidget($widget), 403, 'User not authorized to use this widget.');
 
@@ -81,7 +81,7 @@ readonly class WidgetsController
             return new JsonResponse(['info' => $this->getWidgetData($widget)]);
         }
 
-        $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType) => $widgetType === $type);
+        $widgetType = $this->widgetTypes->types()->first(fn (string $widgetType): bool => $widgetType === $type);
         $customDefinition = $widgetType ? null : $this->customWidgets->fromType($type);
 
         if (! $widgetType && ! $customDefinition) {
@@ -93,7 +93,7 @@ readonly class WidgetsController
         $selectable = $widgetType
             ? $widgetType::isSelectable()
             : $this->dashboard->getAllWidgets()->doesntContain(
-                fn (WidgetInterface $widget) => $widget instanceof Custom && $widget->definitionId === $customDefinition->id,
+                fn (WidgetInterface $widget): bool => $widget instanceof Custom && $widget->definitionId === $customDefinition->id,
             );
 
         if (! $selectable) {
@@ -153,7 +153,7 @@ readonly class WidgetsController
         $current = $widget->getSettings();
         Validator::validate($settings, array_filter(
             $widget->getRules(),
-            fn (mixed $rules, string $name) => ! array_key_exists($name, $settings)
+            fn (mixed $rules, string $name): bool => ! array_key_exists($name, $settings)
                 || ! array_key_exists($name, $current)
                 || ! $this->customizer->same($settings[$name], $current[$name]),
             ARRAY_FILTER_USE_BOTH,

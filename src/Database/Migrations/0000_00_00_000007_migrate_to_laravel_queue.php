@@ -20,7 +20,7 @@ return new class extends Migration
     public function up(): void
     {
         if (! Schema::hasTable(Table::JOBPROGRESS)) {
-            Schema::create(Table::JOBPROGRESS, function (Blueprint $table) {
+            Schema::create(Table::JOBPROGRESS, function (Blueprint $table): void {
                 $table->string('uid')->primary();
                 $table->string('description')->nullable();
                 $table->unsignedTinyInteger('status')->default(1); // JobStatus::Pending
@@ -41,7 +41,7 @@ return new class extends Migration
     public function down(): void
     {
         if (! Schema::hasTable(Table::QUEUE)) {
-            Schema::create(Table::QUEUE, function (Blueprint $table) {
+            Schema::create(Table::QUEUE, function (Blueprint $table): void {
                 $table->integer('id', true);
                 $table->string('channel')->default('queue');
                 $table->binary('job');

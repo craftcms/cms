@@ -85,6 +85,7 @@ use CraftCms\Cms\Http\Middleware\RequireConfirmedPassword;
 use CraftCms\Cms\Http\Middleware\RequireEdition;
 use CraftCms\Cms\Http\Middleware\RunQueue;
 use CraftCms\Cms\Mcp\Http\Controllers\SettingsController as McpSettingsController;
+use Illuminate\Routing\Redirector;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -93,7 +94,7 @@ use function CraftCms\Cms\cp_url;
 /**
  * Admin requests that do not require a login
  */
-Route::allowDuringMaintenance()->prefix('install')->group(function () {
+Route::allowDuringMaintenance()->prefix('install')->group(function (): void {
     Route::get('/', [InstallController::class, 'index']);
     Route::post('/', [InstallController::class, 'install']);
     Route::post('validate-db', [InstallController::class, 'validateDb']);
@@ -101,7 +102,7 @@ Route::allowDuringMaintenance()->prefix('install')->group(function () {
     Route::post('validate-site', [InstallController::class, 'validateSite']);
 });
 
-Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(function () {
+Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(function (): void {
     Route::post('/', [UpdaterController::class, 'index'])->name('index');
     Route::post(UpdaterController::ACTION_FORCE_UPDATE, [UpdaterController::class, 'forceUpdate'])->name('force-update');
     Route::post(UpdaterController::ACTION_BACKUP, [UpdaterController::class, 'backup'])->name('backup');
@@ -116,7 +117,7 @@ Route::allowDuringMaintenance()->prefix('updates')->name('updates.')->group(func
     Route::post(BaseUpdaterController::ACTION_UPDATE_LICENSE_INFO, [UpdaterController::class, 'updateLicenseInfo'])->name('update-license-info');
 });
 
-Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function () {
+Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function (): void {
     Route::get(CpAuthPath::Login->value, [LoginController::class, 'showLogin']);
     Route::post(CpAuthPath::Login->value, [LoginController::class, 'attemptLogin'])->middleware('throttle:'.LoginRateLimiter::NAME)->name('login.attempt')->allowDuring2faSetup();
     Route::match(['get', 'post'], CpAuthPath::Logout->value, [LoginController::class, 'logout'])->name('logout')->allowDuring2faSetup();
@@ -130,24 +131,24 @@ Route::allowDuringMaintenance()->middleware(RunQueue::class)->group(function () 
 /**
  * Admin requests that require a login
  */
-Route::middleware(['auth', 'can:accessCp'])->group(function () {
+Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
     Route::get('/', [DashboardController::class, 'redirect']);
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::post('notifications/mark-read', [NotificationsController::class, 'markRead']);
 
-    Route::prefix('command-palette')->name('command-palette.')->group(function () {
+    Route::prefix('command-palette')->name('command-palette.')->group(function (): void {
         Route::get('/', [CommandPaletteController::class, 'index'])->name('index');
         Route::get('search/{provider}', [CommandPaletteController::class, 'search'])->name('search');
         Route::get('docs', [CommandPaletteController::class, 'docs'])->name('docs');
     });
 
-    Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function () {
+    Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function (): void {
         Route::resource('releases', ReleasesController::class)
             ->except('edit')
             ->whereNumber('release');
 
-        Route::prefix('releases/{release}')->name('releases.')->whereNumber('release')->group(function () {
+        Route::prefix('releases/{release}')->name('releases.')->whereNumber('release')->group(function (): void {
             Route::get('preview', [ReleasesController::class, 'preview'])->name('preview');
             Route::post('validate', [ReleasesController::class, 'validateRelease'])->name('validate');
             Route::get('schedule', [ReleasesController::class, 'scheduleModal'])->name('scheduleModal');
@@ -160,12 +161,12 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
     });
 
-    Route::prefix('workflows')->middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function () {
+    Route::prefix('workflows')->middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function (): void {
         Route::post('submit', [WorkflowTransitionsController::class, 'submit']);
         Route::post('{workflowRun}/override', [WorkflowTransitionsController::class, 'override']);
         Route::post('{workflowRun}/restart', [WorkflowTransitionsController::class, 'restart']);
         Route::post('{workflowRun}/prepare-for-editing', [WorkflowTransitionsController::class, 'prepareForEditing']);
-        Route::prefix('{workflowRun}/stages/{stage}')->group(function () {
+        Route::prefix('{workflowRun}/stages/{stage}')->group(function (): void {
             Route::post('comment', [WorkflowTransitionsController::class, 'comment']);
             Route::post('user-review/approve', [UserReviewController::class, 'approve']);
             Route::post('user-review/request-changes', [UserReviewController::class, 'requestChanges']);
@@ -184,16 +185,16 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
     Route::post('utilities/clear-caches', [ClearCachesController::class, 'clearCaches']);
     Route::post('utilities/clear-caches/invalidate-tags', [ClearCachesController::class, 'invalidateTags']);
     Route::post('utilities/db-backup', DbBackupController::class);
+    Route::get('utilities/db-backup/download', [DbBackupController::class, 'download']);
     Route::post('utilities/find-and-replace', FindAndReplaceController::class);
 
-    Route::prefix('utilities/project-config')->group(function () {
-        Route::get('diff', [ProjectConfigController::class, 'diff']);
+    Route::prefix('utilities/project-config')->group(function (): void {
         Route::post('rebuild', [ProjectConfigController::class, 'rebuild']);
         Route::post('discard', [ProjectConfigController::class, 'discard']);
         Route::get('download', [ProjectConfigController::class, 'download']);
     });
 
-    Route::prefix('utilities/queue-manager')->group(function () {
+    Route::prefix('utilities/queue-manager')->group(function (): void {
         Route::post('jobs', [QueueController::class, 'jobs']);
         Route::post('release-all', [QueueController::class, 'cancelAll']);
         Route::post('retry-all', [QueueController::class, 'retryAll']);
@@ -219,12 +220,12 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
     Route::patch('ai-skills/{skillId}', [AiSkillsController::class, 'update'])->whereNumber('skillId');
     Route::delete('ai-skills/{skillId}', [AiSkillsController::class, 'destroy'])->whereNumber('skillId');
 
-    Route::middleware(RequireAdminChanges::class)->group(function () {
+    Route::middleware(RequireAdminChanges::class)->group(function (): void {
         Route::get('settings/addresses', [AddressSettingsController::class, 'index']);
         Route::post('settings/addresses', [AddressSettingsController::class, 'store']);
     });
 
-    Route::allowDuringMaintenance()->prefix('pluginstore/remove')->middleware(RequireAdminChanges::class)->group(function () {
+    Route::allowDuringMaintenance()->prefix('pluginstore/remove')->middleware(RequireAdminChanges::class)->group(function (): void {
         Route::post('/', [RemoveController::class, 'index']);
         Route::post(BaseUpdaterController::ACTION_PRECHECK, [RemoveController::class, 'precheck']);
         Route::post(BaseUpdaterController::ACTION_RECHECK_COMPOSER, [RemoveController::class, 'recheckComposer']);
@@ -290,7 +291,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
     Route::get('myaccount/preferences', [PreferencesController::class, 'index']);
     Route::patch('myaccount/preferences', [PreferencesController::class, 'update']);
     Route::get('myaccount/tokens', [PersonalAccessTokensController::class, 'index']);
-    Route::middleware('can:'.Assistant::PERMISSION)->group(function () {
+    Route::middleware('can:'.Assistant::PERMISSION)->group(function (): void {
         Route::get('myaccount/ai-assistant', [AiAccountController::class, 'index']);
         Route::patch('myaccount/ai-assistant', [AiAccountController::class, 'update']);
     });
@@ -300,7 +301,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
 
     Route::middleware([
         RequireEdition::class.':'.Edition::Team->value,
-    ])->group(function () {
+    ])->group(function (): void {
         Route::get('users/new', [UsersController::class, 'create']);
         Route::get('users/{userId}', [UsersController::class, 'edit'])->whereNumber('userId');
         Route::get('users/{userId}/addresses', [AddressesController::class, 'index'])->whereNumber('userId');
@@ -323,8 +324,8 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
      */
     Route::middleware([
         RequireAdmin::class,
-    ])->group(function () {
-        Route::prefix('config-sync')->group(function () {
+    ])->group(function (): void {
+        Route::prefix('config-sync')->group(function (): void {
             Route::post('/', [ConfigSyncController::class, 'index']);
             Route::post(ConfigSyncController::ACTION_RETRY, [ConfigSyncController::class, 'retry']);
             Route::post(ConfigSyncController::ACTION_APPLY_YAML_CHANGES, [ConfigSyncController::class, 'applyYamlChanges']);
@@ -359,10 +360,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
             ->name('settings.mcp.render-ui');
 
         // Entry types
-        Route::prefix('settings/entry-types')->name('settings.entry-types.')->group(function () {
+        Route::prefix('settings/entry-types')->name('settings.entry-types.')->group(function (): void {
             Route::get('/', [EntryTypesController::class, 'index'])->name('index');
 
-            Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
                 Route::get('new', [EntryTypesController::class, 'create'])->name('create');
                 Route::post('/', [EntryTypesController::class, 'store'])->name('store');
                 Route::delete('{entryType}', [EntryTypesController::class, 'destroy'])->name('destroy');
@@ -372,10 +373,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
 
         // Workflows
-        Route::prefix('settings/workflows')->name('settings.workflows.')->middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function () {
+        Route::prefix('settings/workflows')->name('settings.workflows.')->middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function (): void {
             Route::get('/', [WorkflowsController::class, 'index'])->name('index');
 
-            Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
                 Route::get('new', [WorkflowsController::class, 'create'])->name('create');
                 Route::post('/', [WorkflowsController::class, 'store'])->name('store');
                 Route::patch('{workflow}', [WorkflowsController::class, 'update'])->name('update');
@@ -386,7 +387,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
 
         // Control panel navigations
-        Route::prefix('settings/cp-nav')->name('settings.cp-nav.')->group(function () {
+        Route::prefix('settings/cp-nav')->name('settings.cp-nav.')->group(function (): void {
             Route::get('/', [CpNavigationController::class, 'index'])->name('index');
             Route::get('default', [CpNavigationController::class, 'editDefault'])->name('default');
             Route::post('item-settings', [CpNavigationController::class, 'itemSettings'])->name('item-settings');
@@ -397,8 +398,8 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
                 ->middleware(RequireAdminChanges::class)
                 ->name('update-default');
 
-            Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function () {
-                Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function (): void {
+                Route::middleware(RequireAdminChanges::class)->group(function (): void {
                     Route::post('reorder', [CpNavigationController::class, 'reorder'])->name('reorder');
                     Route::put('{groupUid}', [CpNavigationController::class, 'update'])->name('update');
                     Route::delete('{groupUid}', [CpNavigationController::class, 'destroy'])->name('destroy');
@@ -409,15 +410,15 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
 
         // The default dashboard
-        Route::prefix('settings/dashboard')->name('settings.dashboard.')->group(function () {
+        Route::prefix('settings/dashboard')->name('settings.dashboard.')->group(function (): void {
             Route::get('/', [DashboardSettingsController::class, 'index'])->name('index');
             Route::post('preview', [DashboardSettingsController::class, 'preview'])->name('preview');
             Route::put('/', [DashboardSettingsController::class, 'updateDefault'])
                 ->middleware(RequireAdminChanges::class)
                 ->name('update-default');
 
-            Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function () {
-                Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireEdition::class.':'.Edition::Pro->value)->group(function (): void {
+                Route::middleware(RequireAdminChanges::class)->group(function (): void {
                     Route::post('reorder', [DashboardSettingsController::class, 'reorder'])->name('reorder');
                     Route::put('{groupUid}', [DashboardSettingsController::class, 'update'])->name('update');
                     Route::delete('{groupUid}', [DashboardSettingsController::class, 'destroy'])->name('destroy');
@@ -428,12 +429,12 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
 
         // Fields
-        Route::prefix('settings/fields')->name('settings.fields.')->group(function () {
+        Route::prefix('settings/fields')->name('settings.fields.')->group(function (): void {
             Route::get('/', [FieldsController::class, 'index'])->name('index');
             Route::middleware(RequireAdminChanges::class)->get('edit', [FieldsController::class, 'edit']);
             Route::get('edit/{fieldId}', [FieldsController::class, 'edit'])->whereNumber('fieldId')->name('edit');
 
-            Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
                 Route::get('new', [FieldsController::class, 'create'])->name('create');
                 Route::post('/', [FieldsController::class, 'store']);
                 Route::delete('{fieldId}', [FieldsController::class, 'destroy'])->whereNumber('fieldId')->name('destroy');
@@ -464,27 +465,27 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::get('graphql', GqlIndexController::class);
         Route::get('graphql/explore', GraphiqlController::class);
 
-        Route::prefix('graphql/tokens')->name('graphql.tokens.')->group(function () {
+        Route::prefix('graphql/tokens')->name('graphql.tokens.')->group(function (): void {
             Route::get('/', [TokensController::class, 'index'])->name('index');
             Route::get('new', [TokensController::class, 'create'])->name('create');
             Route::get('{tokenId}', [TokensController::class, 'edit'])->whereNumber('tokenId')->name('edit');
             Route::post('generate', [TokensController::class, 'generate'])->name('generate');
 
-            Route::middleware(RequireConfirmedPassword::class)->group(function () {
+            Route::middleware(RequireConfirmedPassword::class)->group(function (): void {
                 Route::post('/', [TokensController::class, 'store'])->name('store');
                 Route::patch('{tokenId}', [TokensController::class, 'update'])->whereNumber('tokenId')->name('update');
                 Route::post('{tokenId}/access-token', [TokensController::class, 'accessToken'])->whereNumber('tokenId')->name('accessToken');
             });
         });
 
-        Route::middleware(RequireAdminChanges::class)->group(function () {
-            Route::prefix('graphql/schemas')->name('graphql.schemas.')->group(function () {
+        Route::middleware(RequireAdminChanges::class)->group(function (): void {
+            Route::prefix('graphql/schemas')->name('graphql.schemas.')->group(function (): void {
                 Route::get('/', [SchemasController::class, 'index'])->name('index');
                 Route::get('new', [SchemasController::class, 'create'])->name('create');
                 Route::get('{schemaId}', [SchemasController::class, 'edit'])->where('schemaId', 'public|\d+')->name('edit');
                 Route::delete('{schemaId}', [SchemasController::class, 'destroy'])->whereNumber('schemaId')->name('destroy');
 
-                Route::middleware(RequireConfirmedPassword::class)->group(function () {
+                Route::middleware(RequireConfirmedPassword::class)->group(function (): void {
                     Route::post('/', [SchemasController::class, 'store'])->name('store');
                     Route::patch('{schemaId}', [SchemasController::class, 'update'])->where('schemaId', 'public|\d+')->name('update');
                 });
@@ -494,10 +495,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
 
         // Plugins
-        Route::prefix('settings/plugins')->group(function () {
+        Route::prefix('settings/plugins')->group(function (): void {
             Route::get('/', [PluginsController::class, 'index']);
 
-            Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
                 // Registered before `{handle}`, which would otherwise take them for plugin handles.
                 Route::post('enable-all', [PluginsController::class, 'enableAll'])->name('settings.plugins.enable-all');
                 Route::post('disable-all', [PluginsController::class, 'disableAll'])->name('settings.plugins.disable-all');
@@ -512,7 +513,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
 
             Route::get('{handle}', [PluginsController::class, 'editSettings']);
         });
-        Route::prefix('plugin-store')->group(function () {
+        Route::prefix('plugin-store')->group(function (): void {
             Route::get('/', [PluginStoreController::class, 'index']);
             Route::get('categories/{id}', [PluginStoreController::class, 'category'])->whereNumber('id');
             Route::get('featured/{handle}', [PluginStoreController::class, 'featured']);
@@ -538,11 +539,11 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         })->where('filename', '.*');
 
         // Routes
-        Route::prefix('settings/routes')->name('settings.routes.')->group(function () {
+        Route::prefix('settings/routes')->name('settings.routes.')->group(function (): void {
             Route::get('/', [RoutesController::class, 'index'])->name('index');
             Route::get('{uid}', [RoutesController::class, 'edit'])->name('edit');
 
-            Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
                 Route::get('new', [RoutesController::class, 'create'])->name('create');
                 Route::post('/', [RoutesController::class, 'store'])->name('store');
                 Route::patch('{uid}', [RoutesController::class, 'update'])->name('update');
@@ -554,7 +555,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         // Sections
         Route::get('settings/sections', [SectionsController::class, 'index'])
             ->name('settings.sections.index');
-        Route::middleware(RequireAdminChanges::class)->group(function () {
+        Route::middleware(RequireAdminChanges::class)->group(function (): void {
             Route::get('settings/sections/new', [SectionsController::class, 'create'])->name('settings.sections.create');
             Route::post('settings/sections/render-ui', [SectionsController::class, 'renderUi']);
         });
@@ -563,14 +564,14 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::middleware(RequireAdminChanges::class)->post('sections/sections', [SectionsController::class, 'store']);
 
         // Volumes
-        Route::prefix('settings/assets')->group(function () {
+        Route::prefix('settings/assets')->group(function (): void {
             Route::get('/', [VolumesController::class, 'index'])->name('settings.assets.volumes.index');
 
-            Route::prefix('volumes')->name('settings.assets.volumes.')->group(function () {
+            Route::prefix('volumes')->name('settings.assets.volumes.')->group(function (): void {
                 Route::middleware(RequireAdminChanges::class)->get('new', [VolumesController::class, 'create'])->name('create');
                 Route::get('{volumeId}', [VolumesController::class, 'edit'])->whereNumber('volumeId')->name('edit');
 
-                Route::middleware(RequireAdminChanges::class)->group(function () {
+                Route::middleware(RequireAdminChanges::class)->group(function (): void {
                     Route::post('ui', [VolumesController::class, 'renderUi']);
                     Route::delete('{volumeId}', [VolumesController::class, 'destroy'])->whereNumber('volumeId')->name('destroy');
                     Route::post('/', [VolumesController::class, 'store']);
@@ -579,10 +580,10 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         });
 
         // Transforms
-        Route::prefix('settings/assets/transforms')->name('settings.assets.transforms.')->group(function () {
+        Route::prefix('settings/assets/transforms')->name('settings.assets.transforms.')->group(function (): void {
             Route::get('/', [ImageTransformsController::class, 'index'])->name('index');
 
-            Route::middleware(RequireAdminChanges::class)->group(function () {
+            Route::middleware(RequireAdminChanges::class)->group(function (): void {
                 Route::get('new', [ImageTransformsController::class, 'create'])->name('create');
                 Route::post('/', [ImageTransformsController::class, 'store']);
                 Route::post('ui', [ImageTransformsController::class, 'renderUi']);
@@ -596,7 +597,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         Route::get('settings/sites', [SitesController::class, 'index'])
             ->name('settings.sites.index');
         Route::middleware(RequireAdminChanges::class)
-            ->group(function () {
+            ->group(function (): void {
                 Route::get('settings/sites/new', [SitesController::class, 'create'])->name('settings.sites.create');
                 Route::post('settings/sites/ui', [SitesController::class, 'renderUi']);
                 Route::post('settings/sites/reorder', [SitesController::class, 'reorder'])->name('settings.sites.reorder');
@@ -607,7 +608,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
 
         // Site Groups
         Route::middleware(RequireAdminChanges::class)
-            ->group(function () {
+            ->group(function (): void {
                 Route::post('settings/site-groups', [SiteGroupsController::class, 'store']);
                 Route::delete('settings/site-groups/{groupId}', [SiteGroupsController::class, 'destroy'])
                     ->name('settings.site-groups.destroy');
@@ -617,18 +618,18 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
         if (Edition::isAtLeast(Edition::Team)) {
             Route::get('settings/users', [UserGroupsController::class, 'index'])->name('settings.users.groups.index');
         } else {
-            Route::get('settings/users', fn () => redirect(cp_url('settings/users/fields')));
+            Route::get('settings/users', fn (): Redirector|\Illuminate\Http\RedirectResponse => redirect(cp_url('settings/users/fields')));
         }
         Route::get('settings/users/fields', [UserFieldsController::class, 'index']);
         Route::middleware(RequireAdminChanges::class)
             ->post('settings/users/fields', [UserFieldsController::class, 'store']);
 
         // User groups
-        Route::middleware([RequireEdition::class.':'.Edition::Team->value])->group(function () {
+        Route::middleware([RequireEdition::class.':'.Edition::Team->value])->group(function (): void {
             Route::middleware([
                 RequireEdition::class.':'.Edition::Pro->value,
                 RequireAdminChanges::class,
-            ])->group(function () {
+            ])->group(function (): void {
                 Route::get('settings/users/groups/new', [UserGroupsController::class, 'create'])->name('settings.users.groups.create');
                 Route::post('settings/users/groups', [UserGroupsController::class, 'store'])->whereNumber('groupId');
                 Route::delete('settings/users/groups/{groupId}', [UserGroupsController::class, 'destroy'])
@@ -644,7 +645,7 @@ Route::middleware(['auth', 'can:accessCp'])->group(function () {
 
         // User settings
         Route::get('settings/users/settings', [UserSettingsController::class, 'index'])->name('settings.users.index');
-        Route::middleware(RequireAdminChanges::class)->group(function () {
+        Route::middleware(RequireAdminChanges::class)->group(function (): void {
             Route::post('settings/users/settings/render-ui', [UserSettingsController::class, 'renderUi']);
             Route::post('settings/users/settings', [UserSettingsController::class, 'store']);
         });

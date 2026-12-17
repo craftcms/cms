@@ -16,11 +16,8 @@
 
   function retryAll() {
     retryAllForm.submit(retryAllAction(), {
-      only: ['contentHtml'],
+      only: ['ui'],
       preserveScroll: true,
-      onSuccess: () => {
-        messages.success(t('Retrying all failed jobs.'));
-      },
       onError: () => {
         messages.error(t('Failed to retry all jobs.'));
       },
@@ -39,11 +36,8 @@
     }
 
     releaseAllForm.submit(cancelAll(), {
-      only: ['contentHtml'],
+      only: ['ui'],
       preserveScroll: true,
-      onSuccess: () => {
-        messages.success(t('All jobs released.'));
-      },
       onError: () => {
         messages.error(t('Failed to release all jobs.'));
       },

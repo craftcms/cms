@@ -1228,6 +1228,7 @@
           @saving="saving[key] = $event"
         />
         <UiRenderer
+          layout="none"
           v-else-if="side.ui.nodes.length"
           :payload="sideForms[key]"
           :field-outlets="fieldOutlets[key]"

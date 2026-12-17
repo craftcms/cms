@@ -62,6 +62,14 @@ class QueueManager extends Utility
     /**
      * @inheritdoc
      */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\QueueManager::ui();
+    }
+
+    /**
+     * @inheritdoc
+     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\QueueManager::contentHtml();

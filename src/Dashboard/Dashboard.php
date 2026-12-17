@@ -132,7 +132,7 @@ class Dashboard
     public function getTabs(): array
     {
         $dashboard = $this->resolveDashboard();
-        $tabs = array_map(fn (array $tab) => ['name' => $tab['name'], 'widgets' => []], $dashboard['tabs']);
+        $tabs = array_map(fn (array $tab): array => ['name' => $tab['name'], 'widgets' => []], $dashboard['tabs']);
 
         foreach ($dashboard['widgets'] as $widget) {
             $tabs[$dashboard['widgetTabs'][$widget->id]]['widgets'][] = $widget;
@@ -193,7 +193,7 @@ class Dashboard
     {
         $keys = array_values(array_intersect($keys, array_keys($this->getTabs())));
 
-        DB::transaction(function () use ($keys) {
+        DB::transaction(function () use ($keys): void {
             foreach ($keys as $sortOrder => $key) {
                 $this->tabModel($key)->fill(['sortOrder' => $sortOrder])->save();
             }
@@ -219,7 +219,7 @@ class Dashboard
 
         $userId = currentUser()->getCraftUserId();
 
-        DB::transaction(function () use ($key, $userId) {
+        DB::transaction(function () use ($key, $userId): void {
             if (! str_starts_with($key, self::OWN_TAB_PREFIX)) {
                 $this->tabModel($key)->fill(['hidden' => true])->save();
 
@@ -353,7 +353,7 @@ class Dashboard
     {
         $config = $this->getAvailableCustomWidgets()[$key] ?? null;
 
-        if ($config === null || $this->getAllWidgets()->contains(fn (WidgetInterface $widget) => $widget->getType() === MarkdownWidget::class.':'.$key)) {
+        if ($config === null || $this->getAllWidgets()->contains(fn (WidgetInterface $widget): bool => $widget->getType() === MarkdownWidget::class.':'.$key)) {
             return null;
         }
 
@@ -368,7 +368,7 @@ class Dashboard
         }
 
         // It goes after the widgets the user sees now.
-        $this->reorderWidgets($this->getAllWidgets()->map(fn (WidgetInterface $widget) => $widget->id)->all());
+        $this->reorderWidgets($this->getAllWidgets()->map(fn (WidgetInterface $widget): int|string|null => $widget->id)->all());
         $row = Models\Widget::createOrFirst(['userId' => $userId, 'inheritedKey' => $key], [
             'type' => $config['type'],
             'color' => null,
@@ -389,7 +389,7 @@ class Dashboard
     {
         $userId = currentUser()->getCraftUserId();
 
-        $snapshot = DB::transaction(function () use ($userId) {
+        $snapshot = DB::transaction(function () use ($userId): array {
             $snapshot = [
                 'userId' => $userId,
                 'hasDashboard' => (bool) User::where('id', $userId)->value('hasDashboard'),
@@ -422,7 +422,7 @@ class Dashboard
             throw new InvalidArgumentException('The dashboard snapshot belongs to another user.');
         }
 
-        DB::transaction(function () use ($userId, $snapshot) {
+        DB::transaction(function () use ($userId, $snapshot): void {
             Models\Widget::query()->where('userId', $userId)->delete();
             Models\DashboardTab::query()->where('userId', $userId)->delete();
             DB::table(Table::WIDGETS)->insert($snapshot['widgets']);
@@ -472,7 +472,7 @@ class Dashboard
         return DB::table($table)
             ->where('userId', $userId)
             ->get()
-            ->map(fn (object $row) => (array) $row)
+            ->map(fn (object $row): array => (array) $row)
             ->values()
             ->all();
     }
@@ -490,7 +490,7 @@ class Dashboard
     public function isWidgetTypeAvailable(string $type): bool
     {
         /** @var class-string<WidgetInterface>|null $widgetType */
-        $widgetType = $this->widgetTypes->types()->first(fn (string $registered) => $registered === $type);
+        $widgetType = $this->widgetTypes->types()->first(fn (string $registered): bool => $registered === $type);
 
         if ($widgetType === null) {
             return false;
@@ -522,7 +522,7 @@ class Dashboard
             return false;
         }
 
-        return $this->getAllWidgets()->contains(fn (WidgetInterface $widget) => $widget::class === $type);
+        return $this->getAllWidgets()->contains(fn (WidgetInterface $widget): bool => $widget::class === $type);
     }
 
     /**
@@ -584,7 +584,7 @@ class Dashboard
             $inheritedSettings = $inheritedWidget->getSettings();
             $changedSettings = array_filter(
                 $widget->getSettings(),
-                fn (mixed $value, string $name) => ! array_key_exists($name, $inheritedSettings) || ! $this->customizer->same($value, $inheritedSettings[$name]),
+                fn (mixed $value, string $name): bool => ! array_key_exists($name, $inheritedSettings) || ! $this->customizer->same($value, $inheritedSettings[$name]),
                 ARRAY_FILTER_USE_BOTH,
             );
         }
@@ -618,7 +618,7 @@ class Dashboard
                 // gives them one. They get their current one, so a new widget
                 // goes after them.
                 if (Models\Widget::query()->where('userId', $userId)->where('hidden', false)->whereNull('sortOrder')->exists()) {
-                    $this->reorderWidgets($this->getAllWidgets()->map(fn (WidgetInterface $widget) => $widget->id)->all());
+                    $this->reorderWidgets($this->getAllWidgets()->map(fn (WidgetInterface $widget): int|string|null => $widget->id)->all());
                 }
 
                 $widgetModel->sortOrder = Models\Widget::query()->where('userId', $userId)->max('sortOrder') + 1;
@@ -789,7 +789,7 @@ class Dashboard
     {
         $user = currentUser() ?? throw new Exception('No logged-in user');
 
-        return once(function () use ($user) {
+        return once(function () use ($user): array {
             $this->resolving = true;
 
             try {
@@ -823,11 +823,11 @@ class Dashboard
         };
 
         $rows = $rows
-            ->filter(fn (Models\Widget $row) => ($row->inheritedKey === null
+            ->filter(fn (Models\Widget $row): bool => ($row->inheritedKey === null
                 || (! $row->hidden && isset($inherited[$row->inheritedKey]) && ! $inherited[$row->inheritedKey]['hidden']))
                 && ! $tabs[$tabFor($row)]['hidden'])
             // Widgets the user put in order first, then the inherited widgets they haven't, in their inherited order.
-            ->sortBy(fn (Models\Widget $row) => [
+            ->sortBy(fn (Models\Widget $row): array => [
                 $row->sortOrder === null ? 1 : 0,
                 $row->sortOrder ?? $inheritedOrder[$row->inheritedKey] ?? PHP_INT_MAX,
                 $row->id,
@@ -845,7 +845,7 @@ class Dashboard
 
         return [
             'widgets' => $widgets,
-            'tabs' => array_filter($tabs, fn (array $tab) => ! $tab['hidden']),
+            'tabs' => array_filter($tabs, fn (array $tab): bool => ! $tab['hidden']),
             'widgetTabs' => $widgetTabs,
         ];
     }
@@ -867,7 +867,7 @@ class Dashboard
             if (str_starts_with($row->key, self::OWN_TAB_PREFIX) || isset($inherited[$row->key])) {
                 $changes[$row->key] = array_filter(
                     ['name' => $row->name, 'hidden' => $row->hidden ?: null],
-                    fn (mixed $value) => $value !== null,
+                    fn (mixed $value): bool => $value !== null,
                 );
             }
         }
@@ -907,7 +907,7 @@ class Dashboard
     private function addInheritedWidgetModels(CraftUser $user, array $inherited, Collection $rows): bool
     {
         $new = array_diff_key(
-            array_filter($inherited, fn (array $config) => ! $config['hidden']),
+            array_filter($inherited, fn (array $config): bool => ! $config['hidden']),
             array_flip($rows->pluck('inheritedKey')->filter()->all()),
         );
 
@@ -919,7 +919,7 @@ class Dashboard
         // The types of the user's own widgets, each of which hides one inherited widget of its type.
         $ownTypes = $rows
             ->whereNull('inheritedKey')
-            ->map(fn (Models\Widget $row) => Widget::fromConfig($row)->getType())
+            ->map(fn (Models\Widget $row): string => Widget::fromConfig($row)->getType())
             ->all();
         $added = false;
 

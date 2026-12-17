@@ -5,6 +5,7 @@ import {markdown as renderMarkdown} from '@actions/App/RenderController';
 
 type PreviewRequest = {
   encode: boolean;
+  fieldId: number | null;
   flavor: string;
   htmlSanitizer: string | null;
   inlineOnly: boolean;
@@ -30,6 +31,7 @@ export function createPreviewController(
   inlineOnly: boolean,
   sanitizeHtml: boolean,
   htmlSanitizer: string | null,
+  fieldId: number | null,
   previewDelay: number
 ): PreviewController {
   let active = false;
@@ -37,6 +39,7 @@ export function createPreviewController(
   let timeout: number | null = null;
   const previewRequest = useHttp<PreviewRequest, PreviewResponse>({
     encode,
+    fieldId,
     flavor,
     htmlSanitizer,
     inlineOnly,

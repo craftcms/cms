@@ -90,7 +90,7 @@ trait QueriesNestedElements
 
     protected function initQueriesNestedElements(): void
     {
-        $this->beforeQuery(static function (ElementQuery $elementQuery) {
+        $this->beforeQuery(static function (ElementQuery $elementQuery): void {
             /** @var AddressQuery|ContentBlockQuery|EntryQuery<Entry> $elementQuery */
             if (! $elementQuery->shouldApplyNestedElementParams()) {
                 return;
@@ -227,7 +227,7 @@ trait QueriesNestedElements
             return $this;
         }
 
-        if (Query::normalizeParam($value, function ($item) {
+        if (Query::normalizeParam($value, function ($item): int|string|null {
             if (is_string($item)) {
                 $item = Fields::getFieldByHandle($item);
             }
@@ -406,7 +406,7 @@ trait QueriesNestedElements
             $this->owners[$element->id][$element->siteId] = $element;
         }
         $this->ownerId = array_keys($this->owners);
-        $siteIds = array_values(array_unique(array_map(fn (ElementInterface $element) => $element->siteId, $owners)));
+        $siteIds = array_values(array_unique(array_map(fn (ElementInterface $element): ?int => $element->siteId, $owners)));
         $this->siteId = count($siteIds) === 1 ? $siteIds[0] : $siteIds;
 
         return $this;
@@ -532,10 +532,10 @@ trait QueriesNestedElements
                 ->on('elements_owners.elementId', '=', 'elements.id')
                 ->when(
                     $elementQuery->ownerId,
-                    function (JoinClause $join) use ($elementQuery) {
+                    function (JoinClause $join) use ($elementQuery): void {
                         $join->whereIn('elements_owners.ownerId', self::normalizeOwnerId($elementQuery->ownerId));
                     },
-                    function (JoinClause $join) use ($elementQuery) {
+                    function (JoinClause $join) use ($elementQuery): void {
                         $join->whereColumn('elements_owners.ownerId', $elementQuery::getPrimaryOwnerIdColumn());
                     },
                 ),

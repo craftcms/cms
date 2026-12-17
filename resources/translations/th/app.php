@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     ' and ' => ' และ ',
     '(blank)' => '(ว่างเปล่า)',
@@ -2153,6 +2155,7 @@ return [
     'Job restarted.' => 'เริ่มงานใหม่แล้ว',
     'Job retried.' => 'ลองดำเนินงานใหม่แล้ว',
     'Job' => 'งาน',
+    'Keep' => 'เก็บไว้',
     'Keep all' => 'เก็บไว้ทั้งหมด',
     'Keep both' => 'เก็บไว้ทั้งคู่',
     'Keep me signed in' => 'ให้ฉันลงชื่อเข้าใช้ต่อ',

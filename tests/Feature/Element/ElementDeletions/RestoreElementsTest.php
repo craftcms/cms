@@ -154,6 +154,37 @@ it('indexes the nested entries an owner restores with it, including ones restore
             ->value('keywords'))->toBe(' alpha bravo ');
 });
 
+it('keeps an owner in the trash when its nested entries can’t be restored with it', function () {
+    $blockType = EntryType::factory()->create(['hasTitleField' => true]);
+    $field = Field::factory()->create([
+        'handle' => 'blocks',
+        'type' => Matrix::class,
+        'settings' => [
+            'entryTypes' => [$blockType->id],
+            'siteSettings' => [Sites::getPrimarySite()->uid => ['uriFormat' => '{owner.title}/{id}']],
+        ],
+    ]);
+    $owner = Entry::factory()->withFieldLayout(FieldLayout::factory()->forField($field))->createElement(['title' => 'Light']);
+    $owner->setFieldValueFromRequest('blocks', [
+        'entries' => ['new1' => ['type' => $blockType->handle, 'title' => 'Alpha']],
+        'sortOrder' => ['new1'],
+    ]);
+
+    expect(app(Elements::class)->saveElement($owner))->toBeTrue();
+
+    $blockId = $owner->getFieldValue('blocks')->status(null)->ids()[0];
+
+    expect(app(Elements::class)->deleteElement($owner))->toBeTrue();
+
+    // A URI can't contain spaces, so the block fails essential validation once it takes the owner's new title.
+    DB::table(Table::ELEMENTS_SITES)->where('elementId', $owner->id)->update(['title' => 'Invalid owner']);
+
+    expect(fn () => app(Elements::class)->restoreElements([EntryElement::find()->id($owner->id)->trashed()->one()]))
+        ->toThrow(RuntimeException::class, "Unable to restore the nested elements of element {$owner->id}")
+        ->and(ElementModel::withTrashed()->findOrFail($owner->id)->dateDeleted)->not->toBeNull()
+        ->and(ElementModel::withTrashed()->findOrFail($blockId)->dateDeleted)->not->toBeNull();
+});
+
 it('indexes the content blocks owners restore with them', function (int $ownerCount) {
     ['owner' => $owner, 'field' => $blockField] = createContentBlockOwner('Alpha');
     $ownerIds = [$owner->id];
@@ -344,7 +375,7 @@ it('throws and rolls back when another supported site fails essential validation
     $element->id = $elementRecord->id;
     $element->siteId = 1;
 
-    expect(fn () => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$element->siteId}.");
+    expect(fn () => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$otherSite->id}.");
 
     expect(ElementModel::withTrashed()->findOrFail($elementRecord->id)->dateDeleted)->not->toBeNull();
 });

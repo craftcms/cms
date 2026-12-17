@@ -124,14 +124,14 @@ $sharedActionRouteGroups = $routes->actionTriggerRoutePrefix() === $routes->cpAc
  * Actions that are accessible both with and without CP can be registered here.
  */
 foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
-    Route::prefix($prefix)->middleware($middleware)->group(function () use ($middleware) {
+    Route::prefix($prefix)->middleware($middleware)->group(function () use ($middleware): void {
         Route::post('assets/uploads', [AssetUploadSessionController::class, 'store'])
             ->middleware('throttle:60,1')
             ->name(in_array('craft.cp', $middleware, true) ? 'craft.cp.uploads.store' : 'craft.uploads.store');
 
         Route::prefix('uploads')
             ->name(in_array('craft.cp', $middleware, true) ? 'craft.cp.uploads.' : 'craft.uploads.')
-            ->group(function () {
+            ->group(function (): void {
                 Route::any('{upload}/transfer', [UploadSessionController::class, 'transfer'])->whereUuid('upload')->name('transfer');
                 Route::get('{upload}', [UploadSessionController::class, 'status'])->whereUuid('upload')->name('status');
                 Route::post('{upload}/complete', [UploadSessionController::class, 'complete'])->whereUuid('upload')->name('complete');
@@ -144,8 +144,8 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::allowDuring2faSetup()->any('app/icon-svg', [IconController::class, 'svg']);
 
         // Auth
-        Route::allowDuringMaintenance()->allowDuring2faSetup()->group(function () {
-            Route::middleware([EnsureTwoFactorChallengeIsRecent::class, 'throttle:'.TwoFactorRateLimiter::NAME])->group(function () {
+        Route::allowDuringMaintenance()->allowDuring2faSetup()->group(function (): void {
+            Route::middleware([EnsureTwoFactorChallengeIsRecent::class, 'throttle:'.TwoFactorRateLimiter::NAME])->group(function (): void {
                 Route::post('auth/verify-totp', [TwoFactorAuthenticationController::class, 'verify']);
                 Route::post('auth/verify-recovery-code', [TwoFactorAuthenticationController::class, 'verifyRecoveryCode']);
             });
@@ -180,7 +180,11 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
         Route::post('users/save-user', SaveUserController::class);
 
         // Asset Transforms (anonymous access)
-        Route::any('assets/generate-transform', [TransformController::class, 'generate']);
+        // Transforms are streamed, so a lazy session would always be saved and make them uncacheable.
+        Route::any('assets/generate-transform', [TransformController::class, 'generate'])
+            ->metadata([StartSessionWithoutPersistence::NEVER_SAVE => true])
+            ->middleware(StartSessionWithoutPersistence::class)
+            ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, SendBroadcasts::class]);
 
         // GQL API
         // Access tokens are authenticated before the control panel and maintenance mode checks
@@ -199,16 +203,18 @@ foreach ($sharedActionRouteGroups as [$prefix, $middleware]) {
 /**
  * Actions that are accessible without CP can be registered here.
  */
-Route::prefix($routes->actionTriggerRoutePrefix())->group(function () {
-    Route::allowDuringMaintenance()->post('migrate', MigrateController::class);
+Route::prefix($routes->actionTriggerRoutePrefix())->group(function (): void {
+    // Post-deploy webhooks call this without a session or CSRF token
+    Route::allowDuringMaintenance()->post('migrate', MigrateController::class)
+        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
 
-    Route::middleware(['auth'])->group(function () {
+    Route::middleware(['auth'])->group(function (): void {
         Route::post('entries/save-entry', StoreEntryController::class);
         Route::post('users/save-address', [CraftCms\Cms\Http\Controllers\Users\AddressesController::class, 'store']);
         Route::post('users/delete-address', [CraftCms\Cms\Http\Controllers\Users\AddressesController::class, 'destroy']);
 
         // The current user’s own auth methods, which front-end users need to set up two-step verification
-        Route::allowDuring2faSetup()->group(function () {
+        Route::allowDuring2faSetup()->group(function (): void {
             Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
             Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
             Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
@@ -217,13 +223,13 @@ Route::prefix($routes->actionTriggerRoutePrefix())->group(function () {
         });
     });
 
-    Route::middleware([RequireToken::class])->group(function () {
+    Route::middleware([RequireToken::class])->group(function (): void {
         Route::any('users/impersonate-with-token', [ImpersonationController::class, 'withToken']);
         Route::any('assets/download-file', [AssetsActionController::class, 'downloadFile']);
     });
 });
 
-Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->group(function () {
+Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->group(function (): void {
     /**
      * Actions not needing auth
      */
@@ -233,7 +239,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
     /**
      * Actions needing auth
      */
-    Route::middleware(['auth', 'can:accessCp'])->group(function () {
+    Route::middleware(['auth', 'can:accessCp'])->group(function (): void {
         // Addresses
         Route::post('addresses/fields', [AddressesController::class, 'fields']);
 
@@ -255,7 +261,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('app/render-markdown', [RenderController::class, 'markdown']);
 
         // Auth methods
-        Route::allowDuring2faSetup()->group(function () {
+        Route::allowDuring2faSetup()->group(function (): void {
             Route::post('auth/method-setup-html', [AuthMethodController::class, 'setupHtml']);
             Route::post('auth/method-listing-html', [AuthMethodController::class, 'listingHtml']);
             Route::post('auth/remove-method', [AuthMethodController::class, 'destroy']);
@@ -278,7 +284,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('conditions/validate', [ConditionsController::class, 'validate']);
 
         // Edition
-        Route::middleware([RequireAdmin::class])->group(function () {
+        Route::middleware([RequireAdmin::class])->group(function (): void {
             Route::post('app/try-edition', [EditionController::class, 'tryEdition']);
             Route::post('app/switch-to-licensed-edition', [EditionController::class, 'switchToLicensedEdition']);
         });
@@ -305,7 +311,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('elements/revert', [ElementRevisionsController::class, 'revert']);
         Route::post('elements/validate', ValidateElementController::class);
         Route::post('elements/activity', ActivityTimelineController::class);
-        Route::middleware('throttle:60,1')->group(function () {
+        Route::middleware('throttle:60,1')->group(function (): void {
             Route::post('elements/activity/comments', [ActivityCommentsController::class, 'store']);
             Route::patch('elements/activity/comments', [ActivityCommentsController::class, 'update']);
             Route::delete('elements/activity/comments', [ActivityCommentsController::class, 'destroy']);
@@ -322,7 +328,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('elements/compare-field-changes', CompareFieldChangesController::class);
 
         // AI assistant
-        Route::middleware('can:'.Assistant::PERMISSION)->group(function () {
+        Route::middleware('can:'.Assistant::PERMISSION)->group(function (): void {
             Route::get('ai/assistant', [AssistantController::class, 'show']);
             Route::post('ai/assistant', [AssistantController::class, 'run']);
             Route::get('ai/assistant/conversations', [AssistantController::class, 'conversations']);
@@ -351,7 +357,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('element-selector-modals/body', ElementSelectorModalController::class);
         Route::post('element-selector-modals/matches', ElementSelectorModalMatchController::class);
         Route::post('element-selects/pasteable', PasteableElementsController::class);
-        Route::middleware([RequireAdminChanges::class])->group(function () {
+        Route::middleware([RequireAdminChanges::class])->group(function (): void {
             Route::post('element-index-settings/get-customize-sources-modal-data', [ElementSourcesController::class, 'show']);
             Route::post('element-index-settings/save-customize-sources-modal-settings', [ElementSourcesController::class, 'store']);
             Route::post('element-index-settings/source-settings-ui', [ElementSourcesController::class, 'ui']);
@@ -369,7 +375,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         // Entry Types
         Route::middleware([
             RequireAdminChanges::class,
-        ])->group(function () {
+        ])->group(function (): void {
             Route::post('entry-types/render-ui', [EntryTypesController::class, 'renderUi']);
             Route::post('entry-types/render-select', [EntryTypesController::class, 'renderSelect']);
             Route::post('entry-types/render-override-settings', [EntryTypesController::class, 'renderOverrideSettings']);
@@ -378,7 +384,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
 
         // Fields
         Route::middleware(RequireAdmin::class)->post('fields/render-field-layout-designer', [FieldsController::class, 'renderFieldLayoutDesigner']);
-        Route::middleware([RequireAdminChanges::class])->group(function () {
+        Route::middleware([RequireAdminChanges::class])->group(function (): void {
             Route::post('fields/render-ui', [FieldsController::class, 'renderUi']);
             Route::post('fields/render-grouped-entry-type-manager', [FieldsController::class, 'renderGroupedEntryTypeManager']);
             Route::post('fields/render-condition-builder', [FieldsController::class, 'renderConditionBuilder']);
@@ -456,7 +462,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('charts/get-new-users-data', [NewUsersController::class, 'data'])->middleware('can:viewUsers');
 
         // Volumes
-        Route::middleware([RequireAdminChanges::class])->group(function () {
+        Route::middleware([RequireAdminChanges::class])->group(function (): void {
             Route::post('volumes/reorder-volumes', [VolumesController::class, 'reorder'])
                 ->name('volumes.reorder');
         });
@@ -469,12 +475,12 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
         Route::post('app/check-for-updates', [UpdatesController::class, 'check']);
         Route::post('app/cache-updates', [UpdatesController::class, 'cache']);
 
-        Route::middleware(RequireConfirmedPassword::class)->group(function () {
+        Route::middleware(RequireConfirmedPassword::class)->group(function (): void {
             Route::post('users/save-password', [PasswordController::class, 'store']);
         });
 
-        Route::middleware([RequireEdition::class.':'.Edition::Team->value, 'can:editUsers'])->group(function () {
-            Route::middleware(RequireConfirmedPassword::class)->group(function () {
+        Route::middleware([RequireEdition::class.':'.Edition::Team->value, 'can:editUsers'])->group(function (): void {
+            Route::middleware(RequireConfirmedPassword::class)->group(function (): void {
                 Route::post('users/impersonate', [ImpersonationController::class, 'impersonate']);
                 Route::post('users/get-impersonation-url', [ImpersonationController::class, 'getUrl']);
             });
@@ -498,7 +504,7 @@ Route::prefix($routes->cpActionTriggerRoutePrefix())->middleware(['craft.cp'])->
 
         Route::allowDuringMaintenance()->prefix('pluginstore/install')->middleware([
             RequireAdminChanges::class,
-        ])->group(function () {
+        ])->group(function (): void {
             Route::post('/', [PluginStoreInstallController::class, 'index']);
             Route::post(PluginStoreInstallController::ACTION_CRAFT_INSTALL, [PluginStoreInstallController::class, 'craftInstall']);
             Route::post(PluginStoreInstallController::ACTION_ENABLE, [PluginStoreInstallController::class, 'enable']);

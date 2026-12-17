@@ -10,6 +10,7 @@ use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\AuthorizationController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\MetadataController;
 use CraftCms\Cms\Auth\OAuthServer\Http\Controllers\RegisterClientController;
 use CraftCms\Cms\Cms;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Middleware\AuthorizeCpRequests;
 use CraftCms\Cms\Http\Middleware\EnsureInstalled;
 use CraftCms\Cms\Http\Middleware\HandleInertiaRequests;
@@ -121,6 +122,50 @@ class OAuthResources
                         });
                     });
             });
+    }
+
+    /**
+     * Returns a message if an existing route has the path and a method of one of the resource’s OAuth routes, which
+     * {@see routes()} would replace, or null if there are none.
+     *
+     * @param  string|null  $marker  The route default that marks routes of the API the resource protects, which don’t conflict with its OAuth routes.
+     */
+    public function conflict(OAuthResource $resource, ?string $marker = null): ?string
+    {
+        $prefix = trim($resource->authorizationRoute, '/').'/oauth';
+        $paths = [
+            $this->wellKnownPath($resource->resourceMetadataUrl()) => ['GET', 'HEAD'],
+            $this->wellKnownPath($resource->authorizationServerMetadataUrl()) => ['GET', 'HEAD'],
+            "$prefix/register" => ['POST'],
+            "$prefix/authorize" => ['GET', 'HEAD', 'POST', 'DELETE'],
+        ];
+
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            // Settings → Routes routes yield to OAuth routes, through ProjectConfigRouteValidator
+            if (
+                $route->isFallback
+                || $route->getControllerClass() === ProjectConfigRouteController::class
+                || $route->getDomain() !== null
+                || ($route->defaults['oauthResource'] ?? null) === $resource->handle
+                || ($marker !== null && ($route->defaults[$marker] ?? false) === true)
+            ) {
+                continue;
+            }
+
+            // Matched by the route's URI pattern, like Laravel's UriValidator, so routes with wildcards and trigger
+            // placeholders count too
+            $regex = $route->toSymfonyRoute()->compile()->getRegex();
+
+            foreach ($paths as $path => $pathMethods) {
+                $methods = array_values(array_intersect($pathMethods, $route->methods()));
+
+                if ($methods !== [] && preg_match($regex, "/$path") === 1) {
+                    return sprintf('The OAuth route [%s] conflicts with an existing [%s] route.', "/$path", implode(', ', $methods));
+                }
+            }
+        }
+
+        return null;
     }
 
     public function isCpPath(string $path): bool
