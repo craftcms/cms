@@ -141,7 +141,9 @@ it('leaves an existing route at its endpoint alone, whichever methods it takes',
 
     expect(Route::getRoutes()->getByName('craft.graphql.api'))->toBeNull()
         ->and(Route::getRoutes()->getByName('custom-endpoint'))->not->toBeNull()
-        ->and(new Settings(['enabled' => true, 'route' => '/custom-endpoint'])->validate())->toBeFalse();
+        ->and(new Settings(['enabled' => true, 'route' => '/custom-endpoint'])->validate())->toBeFalse()
+        // The API can still be disabled, which leaves the endpoint unregistered
+        ->and(new Settings(['enabled' => false, 'route' => '/custom-endpoint'])->validate())->toBeTrue();
 })->with(['PUT', 'PATCH']);
 
 it('rejects an endpoint that a control panel route already handles', function () {

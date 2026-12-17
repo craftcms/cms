@@ -44,13 +44,19 @@ class Settings extends Component
         return [
             'enabled' => ['boolean'],
             'authenticatedEnabled' => ['boolean'],
-            'route' => ['required', 'string', 'max:255', new EndpointRule(
-                label: 'GraphQL',
-                marker: self::ROUTE_MARKER,
-                methods: Router::$verbs,
-                // A custom route to the API keeps serving the endpoint until it's removed, with a deprecation warning
-                controller: ApiController::class,
-            )],
+            'route' => [
+                'required',
+                'string',
+                'max:255',
+                // No route is registered at the endpoint while the API is disabled, and its field is hidden then
+                ...($this->enabled ? [new EndpointRule(
+                    label: 'GraphQL',
+                    marker: self::ROUTE_MARKER,
+                    methods: Router::$verbs,
+                    // A custom route to the API keeps serving the endpoint until it's removed, with a deprecation warning
+                    controller: ApiController::class,
+                )] : []),
+            ],
         ];
     }
 
