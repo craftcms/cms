@@ -203,6 +203,43 @@ class CustomFieldSchemaMatrixTest extends TestCase
         self::assertArrayHasKey('delete', $inner['properties']);
     }
 
+    public function testFieldsThatTakeBlocksFollowTheSameRules(): void
+    {
+        $field = new BlocksFieldStub(['name' => 'NEM Blocks', 'handle' => 'nemBlocks', 'propagationMethod' => PropagationMethod::None]);
+        $field->setEntryTypes([Craft::$app->getEntries()->getEntryTypeByHandle('nemBlock')]);
+        self::assertTrue(Craft::$app->getFields()->saveField($field));
+
+        $layout = $this->owner()->getFieldLayout();
+        $tab = $layout->getTabs()[0];
+        $tab->setElements([...$tab->getElements(), new CustomField($field)]);
+        self::assertTrue(Craft::$app->getFields()->saveLayout($layout));
+        Craft::$app->getEntries()->refreshEntryTypes();
+        GqlEntityRegistry::flush();
+
+        $schema = new CustomFieldSchema();
+        $save = function(Entry $owner, array $value) use ($schema): Entry {
+            $owner->setFieldValues($schema->prepareValues($owner, ['nemBlocks' => $value]));
+            self::assertTrue(Craft::$app->getElements()->saveElement($owner));
+            return $owner;
+        };
+
+        $owner = $save($this->owner(), ['blocks' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]]]);
+        $owner = $save(Entry::find()->id($owner->id)->one(), ['blocks' => [['nemBlock' => ['nemText' => 'Third']]]]);
+        self::assertSame(['First', 'Second', 'Third'], $this->texts($owner, 'nemBlocks'));
+
+        [$first, $second, $third] = $this->ids($owner, 'nemBlocks');
+
+        try {
+            $save(Entry::find()->id($owner->id)->one(), ['sortOrder' => [$second]]);
+            self::fail('Leaving an existing block out of sortOrder should be rejected.');
+        } catch (ToolCallException $exception) {
+            self::assertStringContainsString("nemBlocks: `sortOrder` leaves out existing blocks $first, $third.", $exception->getMessage());
+        }
+
+        $properties = $schema->forElement($this->owner())['properties']['nemBlocks']['properties'];
+        self::assertArrayHasKey('delete', $properties);
+    }
+
     /**
      * Adds a Matrix field to the NEM block entry type, so blocks can hold blocks.
      */
