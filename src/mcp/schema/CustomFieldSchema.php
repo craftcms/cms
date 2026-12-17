@@ -180,14 +180,15 @@ class CustomFieldSchema
             return null;
         }
 
-        $definition = $field->getContentGqlMutationArgumentType();
-        $type = Type::getNullableType(is_array($definition) ? $definition['type'] : $definition);
-
-        if (!$type instanceof InputObjectType) {
+        // A field whose input type can’t be built gets no safeguards, like {@see fieldSchema()} gives it any value.
+        try {
+            $definition = $field->getContentGqlMutationArgumentType();
+            $type = Type::getNullableType(is_array($definition) ? $definition['type'] : $definition);
+            $fields = $type instanceof InputObjectType ? $type->getFields() : [];
+        } catch (Throwable) {
             return null;
         }
 
-        $fields = $type->getFields();
         $keys = array_values(array_diff(array_keys($fields), ['sortOrder']));
 
         return isset($fields['sortOrder']) && count($keys) === 1 && Type::getNullableType($fields[$keys[0]]->getType()) instanceof ListOfType
