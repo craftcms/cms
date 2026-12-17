@@ -42,7 +42,7 @@ class Security extends \yii\base\Security
 
         // normalize the sensitive keywords
         $this->sensitiveKeywords = array_map(
-            fn(string $word) => Inflector::camel2words($word, false),
+            fn (string $word) => Inflector::camel2words($word, false),
             $this->sensitiveKeywords,
         );
     }

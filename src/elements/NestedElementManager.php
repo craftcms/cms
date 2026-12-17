@@ -306,7 +306,7 @@ class NestedElementManager extends Component
         /** @var Site[] $allSites */
         $allSites = ArrayHelper::index(Craft::$app->getSites()->getAllSites(), 'id');
         $ownerSiteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($owner),
         );
         $siteIds = [];
@@ -373,7 +373,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_CARDS,
-            function(string $id, array $config, $attribute, &$settings) use ($owner): string {
+            function (string $id, array $config, $attribute, &$settings) use ($owner): string {
                 $settings += [
                     'deleteLabel' => StringHelper::upperCaseFirst(Craft::t('app', 'Delete {type}', [
                         'type' => $this->elementType::lowerDisplayName(),
@@ -421,7 +421,7 @@ class NestedElementManager extends Component
 
                 if (!empty($elements)) {
                     $html .= Html::ul(array_map(
-                        fn(ElementInterface $element): string => Cp::elementCardHtml($element, [
+                        fn (ElementInterface $element): string => Cp::elementCardHtml($element, [
                             'context' => 'field',
                             'showActionMenu' => true,
                             'selectable' => $config['selectable'],
@@ -494,7 +494,7 @@ class NestedElementManager extends Component
             $owner,
             $config,
             self::VIEW_MODE_INDEX,
-            function(string $id, array $config, string $attribute, array &$settings) use ($owner): string {
+            function (string $id, array $config, string $attribute, array &$settings) use ($owner): string {
                 $view = Craft::$app->getView();
 
                 $criteria = [
@@ -510,7 +510,7 @@ class NestedElementManager extends Component
                 $settings['indexSettings'] = [
                     'namespace' => $view->getNamespace(),
                     'allowedViewModes' => $config['allowedViewModes']
-                        ? array_map(fn($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
+                        ? array_map(fn ($mode): string => StringHelper::toString($mode), $config['allowedViewModes'])
                         : null,
                     'showHeaderColumn' => $config['showHeaderColumn'],
                     'criteria' => array_merge($criteria, $this->criteria),
@@ -598,7 +598,7 @@ class NestedElementManager extends Component
         }
 
         $view = Craft::$app->getView();
-        return $view->namespaceInputs(function() use (
+        return $view->namespaceInputs(function () use (
             $mode,
             $attribute,
             $view,
@@ -633,7 +633,7 @@ class NestedElementManager extends Component
                     if (count($settings['createAttributes']) === 1) {
                         $settings['createAttributes'] = ArrayHelper::firstValue($settings['createAttributes'])['attributes'];
                     } else {
-                        $settings['createAttributes'] = array_map(function(array $attributes): array {
+                        $settings['createAttributes'] = array_map(function (array $attributes): array {
                             if (isset($attributes['icon'])) {
                                 $attributes['icon'] = Cp::iconSvg($attributes['icon']);
                             }
@@ -649,7 +649,7 @@ class NestedElementManager extends Component
             // render the HTML, and give the render function a chance to modify the JS settings
             $html = $renderHtml($id, $config, $attribute, $settings);
 
-            $view->registerJsWithVars(fn($id, $elementType, $settings): string => <<<JS
+            $view->registerJsWithVars(fn ($id, $elementType, $settings): string => <<<JS
 (() => {
   new Craft.NestedElementManager('#' + $id, $elementType, $settings);
 })();
@@ -910,7 +910,7 @@ JS, [
             ) {
                 // Find the owner's site IDs that *aren't* supported by this site's nested elements
                 $ownerSiteIds = array_map(
-                    fn(array $siteInfo) => $siteInfo['siteId'],
+                    fn (array $siteInfo) => $siteInfo['siteId'],
                     ElementHelper::supportedSitesForElement($owner),
                 );
                 $fieldSiteIds = $this->getSupportedSiteIds($owner);
@@ -1075,7 +1075,7 @@ JS, [
         // Ignore any elements that don't have an ID yet
         /** @var ElementCollection<NestedElementInterface> $elements */
         $elements = $elements
-            ->filter(fn(ElementInterface $element): bool => isset($element->id))
+            ->filter(fn (ElementInterface $element): bool => isset($element->id))
             ->values()
             ->all();
 
@@ -1225,7 +1225,7 @@ JS, [
         if ($checkOtherSites && $this->propagationMethod !== PropagationMethod::All) {
             // Find the target's site IDs that *aren't* supported by this site's nested elements
             $targetSiteIds = array_map(
-                fn(array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo) => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($target),
             );
             $fieldSiteIds = $this->getSupportedSiteIds($target);
@@ -1287,7 +1287,7 @@ JS, [
     {
         // Only fetch nested elements in the sites the owner element supports
         $siteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($canonical),
         );
 

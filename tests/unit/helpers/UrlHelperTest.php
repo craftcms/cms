@@ -256,7 +256,7 @@ class UrlHelperTest extends TestCase
 
     public function testSiteUrlExceptions(): void
     {
-        $this->tester->expectThrowable(Exception::class, function(): void {
+        $this->tester->expectThrowable(Exception::class, function (): void {
             UrlHelper::siteUrl('', null, null, 12892);
         });
     }

@@ -79,7 +79,7 @@ class Console extends \yii\helpers\Console
 
             if (self::$indent !== 0) {
                 $lines = StringHelper::lines($string);
-                $lines = array_map(fn(string $line): string => static::indentStr() . $line, $lines);
+                $lines = array_map(fn (string $line): string => static::indentStr() . $line, $lines);
                 $string = implode("\n", $lines);
             }
         }
@@ -253,7 +253,7 @@ class Console extends \yii\helpers\Console
 
         self::_tableRow($headers, $maxCellSizes, $options);
 
-        self::_tableRow(array_map(fn(int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
+        self::_tableRow(array_map(fn (int $size): string => str_repeat('-', $size), $maxCellSizes), $maxCellSizes, $options);
 
         foreach ($data as $row) {
             self::_tableRow($row, $maxCellSizes, $options);

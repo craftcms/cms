@@ -81,7 +81,7 @@ class TitleField extends TextField
                 ? StringHelper::asciiCharMap(true, $language)
                 : null;
 
-            $view->registerJsWithVars(fn($titleId, $slugId, $charMap): string => <<<JS
+            $view->registerJsWithVars(fn ($titleId, $slugId, $charMap): string => <<<JS
 (() => {
   const slugInput = $('#' + $slugId);
   if (slugInput.length && !slugInput.val().length) {

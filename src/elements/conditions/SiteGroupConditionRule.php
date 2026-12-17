@@ -32,9 +32,9 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     {
         $sitesService = Craft::$app->getSites();
         return Collection::make($sitesService->getAllGroups())
-            ->filter(fn(SiteGroup $group): bool => !empty($sitesService->getEditableSitesByGroupId($group->id)))
-            ->keyBy(fn(SiteGroup $group): ?string => $group->uid)
-            ->map(fn(SiteGroup $group): string => $group->getName())
+            ->filter(fn (SiteGroup $group): bool => !empty($sitesService->getEditableSitesByGroupId($group->id)))
+            ->keyBy(fn (SiteGroup $group): ?string => $group->uid)
+            ->map(fn (SiteGroup $group): string => $group->getName())
             ->all();
     }
 
@@ -42,11 +42,11 @@ class SiteGroupConditionRule extends BaseMultiSelectConditionRule implements Ele
     {
         $sitesService = Craft::$app->getSites();
         $siteIds = Collection::make((array)$this->paramValue())
-            ->map(fn(string $uid) => $sitesService->getGroupByUid($uid))
-            ->filter(fn(?SiteGroup $group): bool => $group !== null)
-            ->map(fn(SiteGroup $group) => $sitesService->getEditableSitesByGroupId($group->id))
+            ->map(fn (string $uid) => $sitesService->getGroupByUid($uid))
+            ->filter(fn (?SiteGroup $group): bool => $group !== null)
+            ->map(fn (SiteGroup $group) => $sitesService->getEditableSitesByGroupId($group->id))
             ->flatten(1)
-            ->map(fn(Site $site): ?int => $site->id)
+            ->map(fn (Site $site): ?int => $site->id)
             ->all();
         $query->siteId($siteIds);
     }

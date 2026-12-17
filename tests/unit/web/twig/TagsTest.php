@@ -52,7 +52,7 @@ class TagsTest extends TestCase
 TWIG;
 
         $deprecations = [];
-        set_error_handler(function(int $level, string $message) use (&$deprecations): bool {
+        set_error_handler(function (int $level, string $message) use (&$deprecations): bool {
             if (str_starts_with($message, 'Since twig/twig ')) {
                 $deprecations[] = $message;
             }

@@ -82,7 +82,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         // See what sites the element should exist in going forward
         /** @var ElementInterface $item */
         $newSiteIds = array_map(
-            fn(array $siteInfo) => $siteInfo['siteId'],
+            fn (array $siteInfo) => $siteInfo['siteId'],
             ElementHelper::supportedSitesForElement($item),
         );
 
@@ -120,7 +120,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
         Db::update(Table::ELEMENTS_SITES, [
             'uri' => null,
         ], [
-            'id' => array_map(fn(ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
+            'id' => array_map(fn (ElementInterface $element): ?int => $element->siteSettingsId, $otherSiteElements),
         ], [], false);
 
         // Duplicate those elements so their content can live on
@@ -180,7 +180,7 @@ class ApplyNewPropagationMethod extends BaseBatchedElementJob
 
             // This may support more than just the site it was saved in
             $newElementSiteIds = array_map(
-                fn(array $siteInfo) => $siteInfo['siteId'],
+                fn (array $siteInfo) => $siteInfo['siteId'],
                 ElementHelper::supportedSitesForElement($newElement),
             );
             foreach ($newElementSiteIds as $newElementSiteId) {

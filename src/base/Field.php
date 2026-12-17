@@ -339,8 +339,8 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
     protected static function valueSql(array $instances, ?string $key = null): ?string
     {
         $valuesSql = array_filter(
-            array_map(fn(self $field): ?string => $field->getValueSql($key), $instances),
-            fn(?string $valueSql): bool => $valueSql !== null,
+            array_map(fn (self $field): ?string => $field->getValueSql($key), $instances),
+            fn (?string $valueSql): bool => $valueSql !== null,
         );
 
         if ($valuesSql === []) {
@@ -522,7 +522,7 @@ abstract class Field extends SavableComponent implements FieldInterface, Iconic,
                     'icon' => 'gear',
                     'label' => Craft::t('app', 'Field settings'),
                 ];
-                $view->registerJsWithVars(fn($id, $params): string => <<<JS
+                $view->registerJsWithVars(fn ($id, $params): string => <<<JS
 (() => {
   $('#' + $id).on('activate', () => {
     new Craft.CpScreenSlideout('fields/edit-field', {
@@ -688,7 +688,7 @@ JS, [
     public function getStaticHtml(mixed $value, ElementInterface $element): string
     {
         // Just return the input HTML with disabled inputs by default
-        return Html::disableInputs(fn(): string => $this->getInputHtml($value, $element));
+        return Html::disableInputs(fn (): string => $this->getInputHtml($value, $element));
     }
 
     public function getElementValidationRules(): array

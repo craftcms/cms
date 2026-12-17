@@ -33,9 +33,9 @@ class UserType extends Generator implements GeneratorInterface, SingleGeneratorI
 
     public static function generateType(mixed $context): ObjectType
     {
-        return GqlEntityRegistry::getOrCreate(UserElement::GQL_TYPE_NAME, fn(): User => new User([
+        return GqlEntityRegistry::getOrCreate(UserElement::GQL_TYPE_NAME, fn (): User => new User([
             'name' => UserElement::GQL_TYPE_NAME,
-            'fields' => function() use ($context) {
+            'fields' => function () use ($context) {
                 // Users don't have different types, so the context for a user will be the same every time.
                 $context ??= Craft::$app->getFields()->getLayoutByType(UserElement::class);
                 $contentFieldGqlTypes = self::getContentFields($context);

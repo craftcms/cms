@@ -135,7 +135,7 @@ class ImageTransforms extends Component
     {
         $this->_transforms ??= new MemoizableArray(
             $this->_createTransformQuery()->all(),
-            fn(array $result) => Craft::createObject([
+            fn (array $result) => Craft::createObject([
                 'class' => ImageTransform::class,
                 ...$result,
             ]),

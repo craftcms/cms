@@ -410,15 +410,15 @@ class HtmlHelperTest extends TestCase
             ],
             [
                 null,
-                fn(): null => null,
+                fn (): null => null,
             ],
             [
                 '',
-                fn(): string => '',
+                fn (): string => '',
             ],
             [
                 '<input type="text" name="foo" disabled>',
-                fn(): string => '<input type="text" name="foo">',
+                fn (): string => '<input type="text" name="foo">',
             ],
             // https://github.com/nystudio107/craft-retour/issues/329
             [

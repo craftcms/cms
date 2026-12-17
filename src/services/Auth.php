@@ -316,12 +316,12 @@ class Auth extends Component
                 $methods = $event->types;
             }
 
-            $this->_methods[$user->id] = array_map(fn(string $class): ComponentInterface => ComponentHelper::createComponent([
+            $this->_methods[$user->id] = array_map(fn (string $class): ComponentInterface => ComponentHelper::createComponent([
                 'type' => $class,
                 'user' => $user,
             ], AuthMethodInterface::class), $methods);
 
-            usort($this->_methods[$user->id], function(AuthMethodInterface $a, AuthMethodInterface $b): int {
+            usort($this->_methods[$user->id], function (AuthMethodInterface $a, AuthMethodInterface $b): int {
                 // place Recovery Codes at the end
                 if ($a instanceof RecoveryCodes) {
                     return 1;
@@ -349,14 +349,14 @@ class Auth extends Component
         // only include Recovery Codes if at least one other method is active
         $hasActiveMethod = ArrayHelper::contains(
             $methods,
-            fn(AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
+            fn (AuthMethodInterface $method): bool => !$method instanceof RecoveryCodes && $method->isActive(),
         );
 
         if ($hasActiveMethod) {
             return $methods;
         }
 
-        return array_values(array_filter($methods, fn($method): bool => !$method instanceof RecoveryCodes));
+        return array_values(array_filter($methods, fn ($method): bool => !$method instanceof RecoveryCodes));
     }
 
     /**
@@ -382,7 +382,7 @@ class Auth extends Component
     {
         return array_values(array_filter(
             $this->getAvailableMethods($user),
-            fn(AuthMethodInterface $method): bool => $method->isActive(),
+            fn (AuthMethodInterface $method): bool => $method->isActive(),
         ));
     }
 
@@ -421,7 +421,7 @@ class Auth extends Component
         }
 
         if (is_array($require2fa)) {
-            $groups = array_flip(array_map(fn(UserGroup $group): ?string => $group->uid, $user->getGroups()));
+            $groups = array_flip(array_map(fn (UserGroup $group): ?string => $group->uid, $user->getGroups()));
             foreach ($require2fa as $group) {
                 if ($group === 'admins') {
                     if ($user->admin) {
@@ -468,7 +468,7 @@ class Auth extends Component
             ->asArray()
             ->all();
 
-        return array_map(function(array $passkey): array {
+        return array_map(function (array $passkey): array {
             if ($passkey['dateLastUsed']) {
                 $passkey['dateLastUsed'] = DateTimeHelper::toDateTime($passkey['dateLastUsed']);
             }
@@ -484,7 +484,7 @@ class Auth extends Component
         $userEntity = $this->passkeyUserEntity($user);
 
         $excludeCredentials = array_map(
-            fn(CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
+            fn (CredentialRecord $credential): PublicKeyCredentialDescriptor => $credential->getPublicKeyCredentialDescriptor(),
             $this->webauthnServer()->getCredentialRepository()->findAllForUserEntity($userEntity),
         );
 

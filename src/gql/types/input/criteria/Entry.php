@@ -22,9 +22,9 @@ class Entry extends InputObjectType
     {
         $typeName = 'EntryCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn(): array => [
+            'fields' => fn (): array => [
                 ...EntryArguments::getArguments(),
                 ...EntryArguments::getContentArguments(),
             ],

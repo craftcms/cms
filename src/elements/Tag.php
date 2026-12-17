@@ -142,7 +142,7 @@ class Tag extends Element
             $groups = Craft::$app->getTags()->getAllTagGroups();
         }
 
-        return array_map(fn(TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
+        return array_map(fn (TagGroup $group): FieldLayout => $group->getFieldLayout(), $groups);
     }
 
     /**
@@ -171,7 +171,7 @@ class Tag extends Element
         $rules[] = [
             ['title'],
             'validateTitle',
-            'when' => fn(): bool => !$this->hasErrors('groupId') && !$this->hasErrors('title'),
+            'when' => fn (): bool => !$this->hasErrors('groupId') && !$this->hasErrors('title'),
             'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE],
         ];
         return $rules;

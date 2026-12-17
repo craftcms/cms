@@ -80,7 +80,7 @@ class GeneralMutationResolverTest extends TestCase
         self::assertSame($this->resolver->getResolutionData($testKey), $testString);
         self::assertNull($this->resolver->getResolutionData(uniqid('test', true)));
 
-        $normalizer = fn($value): int => strlen($value);
+        $normalizer = fn ($value): int => strlen($value);
 
         $this->resolver->setValueNormalizer($testKey, $normalizer);
         self::assertSame($this->invokeMethod($this->resolver, 'normalizeValue', [$testKey, $testString]), $normalizer($testString));
@@ -252,13 +252,13 @@ class GeneralMutationResolverTest extends TestCase
 
         /// Setting values on an entry will store this for us.
         $entry = $this->make(Entry::class, [
-            'setFieldValueFromRequest' => function($name, $value) use (&$values): void {
+            'setFieldValueFromRequest' => function ($name, $value) use (&$values): void {
                 $values[$name] = $value;
             },
         ]);
 
         // Set up the normalizer to make some measurable impact
-        $normalizer = function(array $value): array {
+        $normalizer = function (array $value): array {
             $value['normalized'] = true;
             return $value;
         };
@@ -299,7 +299,7 @@ class GeneralMutationResolverTest extends TestCase
         // Also mock our input type definitions
         $mutationResolver = $this->make(EntryMutationResolver::class, [
             'getEntryElement' => $entry,
-            'saveElement' => fn($entry) => $entry,
+            'saveElement' => fn ($entry) => $entry,
             'performStructureOperations' => true,
             'argumentTypeDefsByName' => [
                 'parentField' => $parentObjectType,

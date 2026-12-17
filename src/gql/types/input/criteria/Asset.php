@@ -22,7 +22,7 @@ class Asset extends InputObjectType
     {
         $typeName = 'AssetCriteriaInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'fields' => AssetArguments::getArguments(...),
         ]));

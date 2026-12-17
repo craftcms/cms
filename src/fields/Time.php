@@ -229,7 +229,7 @@ class Time extends Field implements InlineEditableFieldInterface, SortableFieldI
             'inputSchema' => $this->getInputSchema(),
             // That schema accepts any string, so a time this field can’t parse is rejected rather than clearing it.
             // GraphQL parses values into `DateTime` objects before this is called.
-            'normalizeValue' => function(mixed $value): mixed {
+            'normalizeValue' => function (mixed $value): mixed {
                 if (is_string($value) && $value !== '' && $this->normalizeValue($value, null) === null) {
                     throw new UserError(sprintf('%s: The value couldn’t be parsed.', $this->handle));
                 }

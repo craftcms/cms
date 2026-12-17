@@ -139,7 +139,7 @@ class CustomFieldSchema
         }
 
         $messages = array_map(
-            static fn(array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . rtrim($error['message'], '.'),
+            static fn (array $error): string => (in_array($error['pointer'], ['', '/'], true) ? '' : "{$error['pointer']}: ") . rtrim($error['message'], '.'),
             array_slice($errors, 0, 3),
         );
 
@@ -162,7 +162,7 @@ class CustomFieldSchema
         }
 
         if (array_is_list($value) && ($value !== [] || !in_array('object', (array) ($schema['type'] ?? []), true))) {
-            return array_map(fn(mixed $item): mixed => $this->validationData($item, (array) ($schema['items'] ?? [])), $value);
+            return array_map(fn (mixed $item): mixed => $this->validationData($item, (array) ($schema['items'] ?? [])), $value);
         }
 
         $object = new stdClass();
@@ -228,14 +228,14 @@ class CustomFieldSchema
         $existingIds = array_map(strval(...), array_keys($existing));
 
         // Existing elements can be given by UID, so resolve those to IDs to check them the same way.
-        $idsByUid = array_map(strval(...), array_flip(array_map(static fn(ElementInterface $element): string => $element->uid, $existing)));
-        $resolve = static fn(string $id): string => $idsByUid[StringHelper::removeLeft($id, 'uid:')] ?? $id;
+        $idsByUid = array_map(strval(...), array_flip(array_map(static fn (ElementInterface $element): string => $element->uid, $existing)));
+        $resolve = static fn (string $id): string => $idsByUid[StringHelper::removeLeft($id, 'uid:')] ?? $id;
 
-        $delete = array_map(static fn($id): string => $resolve((string) $id), (array) Arr::pull($value, 'delete'));
+        $delete = array_map(static fn ($id): string => $resolve((string) $id), (array) Arr::pull($value, 'delete'));
         $elements = is_array($value[$key] ?? null) ? $value[$key] : [];
-        $elements = array_combine(array_map(static fn($id): string => $resolve((string) $id), array_keys($elements)), $elements);
+        $elements = array_combine(array_map(static fn ($id): string => $resolve((string) $id), array_keys($elements)), $elements);
         $ids = array_map(strval(...), array_keys($elements));
-        $sortOrder = isset($value['sortOrder']) ? array_map(static fn($id): string => $resolve((string) $id), (array) $value['sortOrder']) : null;
+        $sortOrder = isset($value['sortOrder']) ? array_map(static fn ($id): string => $resolve((string) $id), (array) $value['sortOrder']) : null;
         $newIds = array_values(array_diff($ids, $existingIds));
 
         $value[$key] = $elements;
@@ -409,7 +409,7 @@ class CustomFieldSchema
             'properties' => $properties ?: null,
             'required' => $required ?: null,
             'additionalProperties' => false,
-        ], static fn(mixed $value): bool => $value !== null);
+        ], static fn (mixed $value): bool => $value !== null);
     }
 
     /** @return array<string, mixed> */
@@ -442,7 +442,7 @@ class CustomFieldSchema
                 : $field->instructions;
         }
 
-        return array_filter($schema, static fn(mixed $value): bool => $value !== null && $value !== '');
+        return array_filter($schema, static fn (mixed $value): bool => $value !== null && $value !== '');
     }
 
     private function usesInferredSchema(FieldInterface $field): bool
@@ -463,7 +463,7 @@ class CustomFieldSchema
         if ($type instanceof NonNull) {
             $value = $this->normalizeGqlValue($type->getWrappedType(), $value);
         } elseif ($type instanceof ListOfType && is_array($value)) {
-            $value = array_map(fn(mixed $item): mixed => $this->normalizeGqlValue($type->getWrappedType(), $item), $value);
+            $value = array_map(fn (mixed $item): mixed => $this->normalizeGqlValue($type->getWrappedType(), $item), $value);
         } elseif ($type instanceof InputObjectType && is_array($value)) {
             $fields = $type->getFields();
 

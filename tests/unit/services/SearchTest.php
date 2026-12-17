@@ -51,7 +51,7 @@ class SearchTest extends TestCase
     {
         // Repackage the dataProvider data into something that can be used by the filter function
         $result = $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForResult);
-        $elementIds = array_map(fn(string $key): string => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
+        $elementIds = array_map(fn (string $key): string => explode('-', $key)[0], $this->_usernameEmailArrayToScoreKeyList($usernameOrEmailsForQuery));
         $elementQuery = User::find()
             ->id($elementIds ?: null)
             ->search($searchQuery);
@@ -97,8 +97,8 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(2);
 
         $inserts = array_filter(
-            $this->_recordStatements(fn(): bool => $this->search->indexElementAttributes($user)),
-            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            $this->_recordStatements(fn (): bool => $this->search->indexElementAttributes($user)),
+            fn (string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
         self::assertCount(1, $inserts);
 
@@ -120,7 +120,7 @@ class SearchTest extends TestCase
         $user = $this->_makeUser(3);
         $firedFor = [];
 
-        $handler = function(IndexKeywordsEvent $event) use (&$firedFor): void {
+        $handler = function (IndexKeywordsEvent $event) use (&$firedFor): void {
             $firedFor[] = $event->attribute;
             if ($event->attribute === 'lastname') {
                 $event->isValid = false;
@@ -151,7 +151,7 @@ class SearchTest extends TestCase
         $this->search->indexElementAttributes($user);
         self::assertNotEmpty($this->_searchIndexRows($user->id));
 
-        $handler = fn(IndexKeywordsEvent $event): false => $event->isValid = false;
+        $handler = fn (IndexKeywordsEvent $event): false => $event->isValid = false;
         $this->search->on(Search::EVENT_BEFORE_INDEX_KEYWORDS, $handler);
         try {
             $this->search->indexElementAttributes($user);
@@ -179,12 +179,12 @@ class SearchTest extends TestCase
             ];
         }
         if (Craft::$app->getDb()->getIsPgsql()) {
-            $rows = array_map(fn(array $row): array => $row + ['keywords_vector' => $keywords], $rows);
+            $rows = array_map(fn (array $row): array => $row + ['keywords_vector' => $keywords], $rows);
         }
 
         $inserts = array_filter(
-            $this->_recordStatements(fn(): mixed => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
-            fn(string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
+            $this->_recordStatements(fn (): mixed => $this->invokeMethod($this->search, '_insertKeywordsRows', [$rows])),
+            fn (string $sql): bool => (bool)preg_match('/^\s*INSERT\s+INTO\s+\S*searchindex\S*\s/i', $sql),
         );
 
         // 20 rows × ~60KB should be split into two statements, to stay under ~1MB each

@@ -448,7 +448,7 @@ class UserQuery extends ElementQuery
             $value = $group;
         }
 
-        if (Db::normalizeParam($value, fn($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
+        if (Db::normalizeParam($value, fn ($item): ?int => $item instanceof UserGroup ? $item->id : null)) {
             $this->groupId = $value;
         } else {
             $values = QueryParam::toArray($value);

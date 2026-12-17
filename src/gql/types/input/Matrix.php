@@ -31,10 +31,10 @@ class Matrix extends InputObjectType
     {
         $typeName = $context->handle . '_MatrixInput';
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
             'description' => sprintf('Defines a block within the “%s” Matrix field’s data.', $context->name),
-            'fields' => function() use ($context): array {
+            'fields' => function () use ($context): array {
                 // All the different field entry types now get wrapped in a container input.
                 // If two different entry types are passed, the selected entry type to parse is undefined.
                 $entryTypeContainerName = $context->handle . '_MatrixEntryContainerInput';
@@ -42,7 +42,7 @@ class Matrix extends InputObjectType
                     'name' => $entryTypeContainerName,
                     // Not enforced by GraphQL; tells GqlInputSchema the container accepts one entry type.
                     'isOneOf' => true,
-                    'fields' => function() use ($context): array {
+                    'fields' => function () use ($context): array {
                         $entryInputTypes = [];
                         foreach ($context->getEntryTypes() as $entryType) {
                             $entryTypeGqlName = $context->handle . '_' . $entryType->handle . '_MatrixEntryInput';
@@ -50,7 +50,7 @@ class Matrix extends InputObjectType
                                 'name' => $entryType->handle,
                                 'type' => GqlEntityRegistry::createEntity($entryTypeGqlName, new InputObjectType([
                                     'name' => $entryTypeGqlName,
-                                    'fields' => function() use ($entryType): array {
+                                    'fields' => function () use ($entryType): array {
                                         $entryTypeFields = [
                                             'id' => [
                                                 'name' => 'id',

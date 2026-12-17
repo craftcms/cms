@@ -32,9 +32,9 @@ class BlocksFieldStub extends Field implements ElementContainerFieldInterface
     {
         $typeName = "{$this->handle}_BlocksInput";
 
-        return GqlEntityRegistry::getOrCreate($typeName, fn(): InputObjectType => new InputObjectType([
+        return GqlEntityRegistry::getOrCreate($typeName, fn (): InputObjectType => new InputObjectType([
             'name' => $typeName,
-            'fields' => fn(): array => [
+            'fields' => fn (): array => [
                 'sortOrder' => Type::listOf(QueryArgument::getType()),
                 'blocks' => Type::listOf(new InputObjectType([
                     'name' => "{$typeName}_Block",
@@ -47,7 +47,7 @@ class BlocksFieldStub extends Field implements ElementContainerFieldInterface
                 ])),
             ],
             // Keys blocks by ID, or `new:1`, `new:2`, … for new blocks, as Neo’s normalizer does.
-            'normalizeValue' => static function(mixed $value): mixed {
+            'normalizeValue' => static function (mixed $value): mixed {
                 $blocks = [];
                 $new = 1;
 

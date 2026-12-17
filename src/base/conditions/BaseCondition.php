@@ -116,9 +116,9 @@ abstract class BaseCondition extends Component implements ConditionInterface
             }
 
             $this->_selectableConditionRules = Collection::make($rules)
-                ->keyBy(fn($type) => is_string($type) ? $type : Json::encode($type))
-                ->map(fn($type): ConditionRuleInterface => $this->createConditionRule($type))
-                ->filter(fn(ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
+                ->keyBy(fn ($type) => is_string($type) ? $type : Json::encode($type))
+                ->map(fn ($type): ConditionRuleInterface => $this->createConditionRule($type))
+                ->filter(fn (ConditionRuleInterface $rule): bool => $this->isConditionRuleSelectable($rule))
                 ->all();
         }
 
@@ -220,7 +220,7 @@ abstract class BaseCondition extends Component implements ConditionInterface
     public function getBuilderHtml(): string
     {
         $view = Craft::$app->getView();
-        $view->registerJsWithVars(fn($id): string => <<<JS
+        $view->registerJsWithVars(fn ($id): string => <<<JS
 Craft.initUiElements('#' + $id);
 JS, [$view->namespaceInputId($this->id)]);
 
@@ -236,7 +236,7 @@ JS, [$view->namespaceInputId($this->id)]);
         $view->registerAssetBundle(ConditionBuilderAsset::class);
         $namespacedId = $view->namespaceInputId($this->id);
 
-        return $view->namespaceInputs(function() use ($view, $namespacedId, $autofocusAddButton): string {
+        return $view->namespaceInputs(function () use ($view, $namespacedId, $autofocusAddButton): string {
             $isHtmxRequest = Craft::$app->getRequest()->getHeaders()->has('HX-Request');
             $selectableRules = $this->getSelectableConditionRules();
             $allRulesHtml = '';
@@ -266,7 +266,7 @@ JS, [$view->namespaceInputId($this->id)]);
 
             foreach ($this->getConditionRules() as $rule) {
                 try {
-                    $allRulesHtml .= $view->namespaceInputs(function() use ($rule, $ruleNum, $selectableRules) {
+                    $allRulesHtml .= $view->namespaceInputs(function () use ($rule, $ruleNum, $selectableRules) {
                         $ruleHtml =
                             Html::tag('legend', Craft::t('app', 'Condition {num, number}', [
                                 'num' => $ruleNum,
@@ -394,7 +394,7 @@ JS, [$view->namespaceInputId($this->id)]);
                 }
             } else {
                 $view->registerJsWithVars(
-                    fn($containerSelector): string => <<<JS
+                    fn ($containerSelector): string => <<<JS
 htmx.process(htmx.find($containerSelector));
 htmx.trigger(htmx.find($containerSelector), 'htmx:load');
 JS,
@@ -476,7 +476,7 @@ JS,
             ArrayHelper::multisort($groupRuleTypeOptions, ['label', 'hint']);
             $optionsHtml .=
                 Html::beginTag('ul', ['class' => 'padded']) .
-                implode("\n", array_map(function(array $option) use ($ruleValue): string {
+                implode("\n", array_map(function (array $option) use ($ruleValue): string {
                     $html = Html::beginTag('li');
 
                     $label = Html::encode($option['label']);
@@ -507,7 +507,7 @@ JS,
 
         $view = Craft::$app->getView();
         $view->registerJsWithVars(
-            fn($buttonId, $inputId): string => <<<JS
+            fn ($buttonId, $inputId): string => <<<JS
 Garnish.requestAnimationFrame(() => {
   const \$button = $('#' + $buttonId);
   \$button.menubtn().data('menubtn').on('optionSelect', event => {
@@ -560,7 +560,7 @@ JS,
         return array_merge($this->config(), [
             'class' => static::class,
             'conditionRules' => $this->_conditionRules
-                ->map(function(ConditionRuleInterface $rule): ?array {
+                ->map(function (ConditionRuleInterface $rule): ?array {
                     try {
                         return $rule->getConfig();
                     } catch (InvalidConfigException) {
@@ -568,7 +568,7 @@ JS,
                         return null;
                     }
                 })
-                ->filter(fn(?array $config): bool => $config !== null)
+                ->filter(fn (?array $config): bool => $config !== null)
                 ->values()
                 ->all(),
         ]);

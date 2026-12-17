@@ -150,7 +150,7 @@ class App
 
     private static function parseNestedEnv(string $value): string
     {
-        return preg_replace_callback('/\$\{(\w+)}/', fn(array $m): mixed => static::env($m[1]), $value);
+        return preg_replace_callback('/\$\{(\w+)}/', fn (array $m): mixed => static::env($m[1]), $value);
     }
 
     /**
@@ -255,7 +255,7 @@ class App
         }
 
         // …/$VAR/…
-        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function(array $m): string {
+        $value = preg_replace_callback('/(?<=^|\/)\$(\w+)(?=$|\/)/', function (array $m): string {
             $result = self::env($m[1]);
 
             if (is_bool($result)) {
@@ -381,7 +381,7 @@ class App
      */
     public static function editions(): array
     {
-        return array_map(fn(CmsEdition $edition) => $edition->value, CmsEdition::cases());
+        return array_map(fn (CmsEdition $edition) => $edition->value, CmsEdition::cases());
     }
 
     /**
@@ -540,8 +540,8 @@ class App
 
         // Return the highest version
         preg_match_all("/$versionPattern/i", $version, $matches, PREG_SET_ORDER);
-        $versions = array_map(fn(array $match): string => $match[0], $matches);
-        usort($versions, fn($a, $b): int => match (true) {
+        $versions = array_map(fn (array $match): string => $match[0], $matches);
+        usort($versions, fn ($a, $b): int => match (true) {
             version_compare($a, $b, '<') => 1,
             version_compare($a, $b, '>') => -1,
             default => 0,
@@ -637,7 +637,7 @@ class App
 
             // Parse ${ENV_VAR}s
             try {
-                $path = preg_replace_callback('/\$\{(.*?)\}/', function(array $match) {
+                $path = preg_replace_callback('/\$\{(.*?)\}/', function (array $match) {
                     $env = App::env($match[1]);
                     if ($env === false) {
                         throw new InvalidValueException();
@@ -736,7 +736,7 @@ class App
 
         $testValue = sprintf('%sM', ceil($testBytes / (1024 * 1024)));
         /** @phpstan-ignore-next-line */
-        set_error_handler(function(): void {
+        set_error_handler(function (): void {
         });
         $result = ini_set('memory_limit', $testValue);
         $newValue = ini_get('memory_limit');
@@ -1029,7 +1029,7 @@ class App
         ];
 
         if ($driver === Connection::DRIVER_PGSQL && $dbConfig->setSchemaOnConnect && $dbConfig->schema) {
-            $config['on afterOpen'] = function(Event $event) use ($dbConfig): void {
+            $config['on afterOpen'] = function (Event $event) use ($dbConfig): void {
                 /** @var Connection $db */
                 $db = $event->sender;
                 $db->createCommand("SET search_path TO $dbConfig->schema;")->execute();
@@ -1372,7 +1372,7 @@ class App
             $isCraft = $handle === 'craft';
             if ($isCraft) {
                 $name = 'Craft';
-                $editions = array_map(fn(CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
+                $editions = array_map(fn (CmsEdition $edition): string => $edition->handle(), CmsEdition::cases());
                 $currentEdition = Craft::$app->edition->handle();
                 $currentEditionName = Craft::$app->edition->name;
                 $licensedEdition = isset($licenseInfo['edition']) ? CmsEdition::fromHandle($licenseInfo['edition']) : CmsEdition::Solo;
@@ -1546,7 +1546,7 @@ class App
      */
     public static function licensingIssuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn(array $issue) => Json::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn (array $issue) => Json::encode($issue[2]), $issues);
         sort($resolveItems);
         return md5(implode('', $resolveItems));
     }

@@ -51,7 +51,7 @@ class TypeConditionRule extends BaseMultiSelectConditionRule implements ElementC
     {
         /** @var EntryQuery $query */
         $entriesService = Craft::$app->getEntries();
-        $query->typeId($this->paramValue(fn($uid) => $entriesService->getEntryTypeByUid($uid)->id ?? null));
+        $query->typeId($this->paramValue(fn ($uid) => $entriesService->getEntryTypeByUid($uid)->id ?? null));
     }
 
     public function matchElement(ElementInterface $element): bool

@@ -95,7 +95,7 @@ class Plugin extends Module implements PluginInterface
         }
 
         // Base template directory
-        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function(RegisterTemplateRootsEvent $e): void {
+        Event::on(View::class, View::EVENT_REGISTER_CP_TEMPLATE_ROOTS, function (RegisterTemplateRootsEvent $e): void {
             if (is_dir($baseDir = $this->getBasePath() . DIRECTORY_SEPARATOR . 'templates')) {
                 $e->roots[$this->id] = $baseDir;
             }
@@ -198,10 +198,10 @@ class Plugin extends Module implements PluginInterface
     private function settingsResponse(bool $readOnly): Response
     {
         $view = Craft::$app->getView();
-        $settingsHtml = $view->namespaceInputs(function() use ($readOnly): string {
+        $settingsHtml = $view->namespaceInputs(function () use ($readOnly): string {
             if ($readOnly) {
                 // Just return the settings HTML with disabled inputs by default
-                return (string)Html::disableInputs(fn(): ?string => $this->settingsHtml());
+                return (string)Html::disableInputs(fn (): ?string => $this->settingsHtml());
             }
 
             return (string)$this->settingsHtml();

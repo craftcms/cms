@@ -222,7 +222,7 @@ class ErrorHandler extends \yii\web\ErrorHandler
             'message' => $e->getMessage(),
             'file' => $e->getFile(),
             'line' => $e->getLine(),
-            'trace' => array_map(function(array $step): array {
+            'trace' => array_map(function (array $step): array {
                 unset($step['args']);
                 return $step;
             }, $e->getTrace()),

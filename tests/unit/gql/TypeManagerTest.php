@@ -67,21 +67,21 @@ class TypeManagerTest extends TestCase
         return [
             [
                 ['field' => 'something'],
-                function(DefineGqlTypeFieldsEvent $event): void {
+                function (DefineGqlTypeFieldsEvent $event): void {
                     $event->fields['field'] = 'otherThing';
                 },
                 ['field' => 'otherThing'],
             ],
             [
                 ['field' => 'something'],
-                function(DefineGqlTypeFieldsEvent $event): void {
+                function (DefineGqlTypeFieldsEvent $event): void {
                     $event->fields['otherField'] = 'otherThing';
                 },
                 ['field' => 'something', 'otherField' => 'otherThing'],
             ],
             [
                 ['field' => 'something', 'otherField' => 'otherThing'],
-                function(DefineGqlTypeFieldsEvent $event): void {
+                function (DefineGqlTypeFieldsEvent $event): void {
                     unset($event->fields['otherField']);
                 },
                 ['field' => 'something'],

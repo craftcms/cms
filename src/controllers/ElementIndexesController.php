@@ -166,18 +166,18 @@ class ElementIndexesController extends BaseElementsController
         if ($this->sourceKey) {
             $offers = $this->sourceOffersAttribute();
             $sortOptions = Collection::make($elementSources->getSourceSortOptions($this->elementType, $this->sourceKey))
-                ->map(fn(array $option): array => [
+                ->map(fn (array $option): array => [
                     'label' => $option['label'],
                     'attr' => $option['attribute'] ?? $option['orderBy'],
                     'defaultDir' => $option['defaultDir'] ?? 'asc',
                 ])
-                ->filter(fn(array $option): bool => !is_string($option['attr']) || $offers($option['attr'], true))
+                ->filter(fn (array $option): bool => !is_string($option['attr']) || $offers($option['attr'], true))
                 ->values()
                 ->all();
 
             $tableColumns = Collection::make($elementSources->getSourceTableAttributes($this->elementType, $this->sourceKey))
-                ->filter(fn(array $attribute, string $key): bool => $offers($key))
-                ->map(fn(array $attribute, string $key): array => [
+                ->filter(fn (array $attribute, string $key): bool => $offers($key))
+                ->map(fn (array $attribute, string $key): array => [
                     ...$attribute,
                     'attr' => $key,
                 ])
@@ -189,8 +189,8 @@ class ElementIndexesController extends BaseElementsController
                 sourceKey: $this->sourceKey,
                 fieldLayouts: $this->fieldLayouts
             ))
-                ->map(fn(array $attribute) => $attribute[0])
-                ->filter(fn(string $attribute): bool => $attribute !== 'title' && $offers($attribute))
+                ->map(fn (array $attribute) => $attribute[0])
+                ->filter(fn (string $attribute): bool => $attribute !== 'title' && $offers($attribute))
                 ->values()
                 ->all();
         } else {
@@ -557,7 +557,7 @@ class ElementIndexesController extends BaseElementsController
 
         // get all the elements
         $elementIds = array_map(
-            fn(string $key): int => (int)StringHelper::removeLeft($key, 'element-'),
+            fn (string $key): int => (int)StringHelper::removeLeft($key, 'element-'),
             array_keys($data),
         );
         $elements = $this->elementType()::find()
@@ -604,7 +604,7 @@ class ElementIndexesController extends BaseElementsController
 
             $names = array_merge(
                 array_keys($attributes),
-                array_map(fn(string $handle): string => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
+                array_map(fn (string $handle): string => "field:$handle", array_keys($data["element-$element->id"]['fields'] ?? [])),
             );
 
             if (!$element->validate($names)) {
@@ -690,7 +690,7 @@ class ElementIndexesController extends BaseElementsController
     private function sourceOffersAttribute(): callable
     {
         if ($this->elementType !== Entry::class || $this->sourceKey !== '*') {
-            return fn(string $attribute, bool $sortOption = false): bool => true;
+            return fn (string $attribute, bool $sortOption = false): bool => true;
         }
 
         $sectionIds = array_map(intval(...), (array)($this->source['criteria']['sectionId'] ?? []));
@@ -749,7 +749,7 @@ class ElementIndexesController extends BaseElementsController
         }
 
         // Only leave out the columns that just unlisted sections' layouts have, so the ones plugins add stay
-        return function(string $attribute, bool $sortOption = false) use ($offeredColumns, $elementColumnKeys, $offeredElements): bool {
+        return function (string $attribute, bool $sortOption = false) use ($offeredColumns, $elementColumnKeys, $offeredElements): bool {
             [$type, $uid] = array_pad(explode(':', $attribute, 2), 2, '');
             $uid = explode('.', $uid, 2)[0];
 
@@ -816,7 +816,7 @@ class ElementIndexesController extends BaseElementsController
             $sourceCondition->modifyQuery($query);
         }
 
-        $applyCriteria = function(array $criteria) use ($query): bool {
+        $applyCriteria = function (array $criteria) use ($query): bool {
             if ($criteria === []) {
                 return false;
             }
@@ -1033,7 +1033,7 @@ class ElementIndexesController extends BaseElementsController
 
         if ($this->elementQuery->trashed) {
             // Make sure Restore goes first
-            usort($actions, function($a, $b): int {
+            usort($actions, function ($a, $b): int {
                 if ($a instanceof Restore) {
                     return -1;
                 }

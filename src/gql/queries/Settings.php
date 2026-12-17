@@ -43,14 +43,14 @@ class Settings extends Query
             $queries[$plural] = [
                 'type' => Type::nonNull(Type::listOf(Type::nonNull($type))),
                 'args' => self::arguments(),
-                'resolve' => fn($source, array $arguments): array => self::filter($getAll(), $arguments),
+                'resolve' => fn ($source, array $arguments): array => self::filter($getAll(), $arguments),
                 'description' => "This query is used to query for $description.",
             ];
 
             $queries[$singular] = [
                 'type' => $type,
                 'args' => self::arguments(),
-                'resolve' => fn($source, array $arguments) => self::filter($getAll(), $arguments)[0] ?? null,
+                'resolve' => fn ($source, array $arguments) => self::filter($getAll(), $arguments)[0] ?? null,
                 'description' => "This query is used to query for a single $singular.",
             ];
         }
@@ -68,12 +68,12 @@ class Settings extends Query
     {
         return [
             'sites' => ['sites', 'site', Site::getType(), 'sites', self::sites(...)],
-            'sections' => ['sections', 'section', Section::getType(), 'sections', fn() => Craft::$app->getEntries()->getAllSections()],
-            'entrytypes' => ['entryTypes', 'entryType', EntryType::getType(), 'entry types', fn() => Craft::$app->getEntries()->getAllEntryTypes()],
-            'volumes' => ['volumes', 'volume', Volume::getType(), 'volumes', fn() => Craft::$app->getVolumes()->getAllVolumes()],
-            'usergroups' => ['userGroups', 'userGroup', UserGroup::getType(), 'user groups', fn() => Craft::$app->getUserGroups()->getAllGroups()],
-            'categorygroups' => ['categoryGroups', 'categoryGroup', CategoryGroup::getType(), 'category groups', fn() => Craft::$app->getCategories()->getAllGroups()],
-            'taggroups' => ['tagGroups', 'tagGroup', TagGroup::getType(), 'tag groups', fn() => Craft::$app->getTags()->getAllTagGroups()],
+            'sections' => ['sections', 'section', Section::getType(), 'sections', fn () => Craft::$app->getEntries()->getAllSections()],
+            'entrytypes' => ['entryTypes', 'entryType', EntryType::getType(), 'entry types', fn () => Craft::$app->getEntries()->getAllEntryTypes()],
+            'volumes' => ['volumes', 'volume', Volume::getType(), 'volumes', fn () => Craft::$app->getVolumes()->getAllVolumes()],
+            'usergroups' => ['userGroups', 'userGroup', UserGroup::getType(), 'user groups', fn () => Craft::$app->getUserGroups()->getAllGroups()],
+            'categorygroups' => ['categoryGroups', 'categoryGroup', CategoryGroup::getType(), 'category groups', fn () => Craft::$app->getCategories()->getAllGroups()],
+            'taggroups' => ['tagGroups', 'tagGroup', TagGroup::getType(), 'tag groups', fn () => Craft::$app->getTags()->getAllTagGroups()],
         ];
     }
 
@@ -88,7 +88,7 @@ class Settings extends Query
     {
         return array_values(array_filter(
             Craft::$app->getSites()->getAllSites(true),
-            fn(SiteModel $site): bool => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
+            fn (SiteModel $site): bool => $site->getEnabled() || GqlHelper::canSchema("sites.$site->uid"),
         ));
     }
 
@@ -128,7 +128,7 @@ class Settings extends Query
         foreach (['id', 'uid', 'handle'] as $name) {
             if (isset($arguments[$name])) {
                 $values = $arguments[$name];
-                $models = array_filter($models, fn(Model $model): bool => in_array(ArrayHelper::getValue($model, $name), $values, true));
+                $models = array_filter($models, fn (Model $model): bool => in_array(ArrayHelper::getValue($model, $name), $values, true));
             }
         }
 

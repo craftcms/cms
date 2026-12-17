@@ -86,7 +86,7 @@ trait NestedElementQueryTrait
      */
     public function field(mixed $value): static
     {
-        if (Db::normalizeParam($value, function($item): int|string|null {
+        if (Db::normalizeParam($value, function ($item): int|string|null {
             if (is_string($item)) {
                 $item = Craft::$app->getFields()->getFieldByHandle($item);
             }
@@ -165,7 +165,7 @@ trait NestedElementQueryTrait
         }
         $this->ownerId = array_keys($this->_owners);
         if ($this->elementType::isLocalized()) {
-            $siteIds = array_values(array_unique(array_map(fn(ElementInterface $o): ?int => $o->siteId, $owners)));
+            $siteIds = array_values(array_unique(array_map(fn (ElementInterface $o): ?int => $o->siteId, $owners)));
             $this->siteId = count($siteIds) === 1 ? $siteIds[0] : $siteIds;
         }
         return $this;

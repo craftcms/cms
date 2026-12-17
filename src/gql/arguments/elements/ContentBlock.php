@@ -50,7 +50,7 @@ class ContentBlock extends ElementArguments
     public static function getContentArguments(): array
     {
         $gqlService = Craft::$app->getGql();
-        return $gqlService->getOrSetContentArguments(ContentBlockElement::class, function() use ($gqlService): array {
+        return $gqlService->getOrSetContentArguments(ContentBlockElement::class, function () use ($gqlService): array {
             /** @var ContentBlockField[] $fields */
             $fields = Craft::$app->getFields()->getFieldsByType(ContentBlockField::class);
 

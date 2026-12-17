@@ -41,7 +41,7 @@ class Transform extends Directive
     {
         $typeName = static::name();
 
-        return GqlEntityRegistry::getOrCreate(static::name(), fn(): self => new self([
+        return GqlEntityRegistry::getOrCreate(static::name(), fn (): self => new self([
             'name' => $typeName,
             'locations' => [
                 DirectiveLocation::FIELD,

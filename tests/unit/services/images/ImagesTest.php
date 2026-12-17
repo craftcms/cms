@@ -158,7 +158,7 @@ class ImagesTest extends TestCase
         for ($y = 0; $y < $height; $y++) {
             $pixels .= "\0" . pack('n', $y * 65);
         }
-        $chunk = fn(string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $chunk = fn (string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
         file_put_contents($path, "\x89PNG\r\n\x1a\n" .
             $chunk('IHDR', pack('NNCCCCC', 1, $height, 16, 0, 0, 0, 0)) .
             $chunk('IDAT', gzcompress($pixels)) .
@@ -171,7 +171,7 @@ class ImagesTest extends TestCase
         $cleaned = new Imagick($path);
 
         $pngInfo = ImageHelper::pngImageInfo($path);
-        $levels = fn(Imagick $image): array => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
+        $levels = fn (Imagick $image): array => $image->exportImagePixels(0, 0, 1, $height, 'I', Imagick::PIXEL_SHORT);
 
         self::assertSame(16, $pngInfo['bit-depth']);
         self::assertContains($pngInfo['color'], [0, 4]);

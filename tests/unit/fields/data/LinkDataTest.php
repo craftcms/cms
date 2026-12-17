@@ -43,7 +43,7 @@ class LinkDataTest extends TestCase
         $elementsService = Craft::$app->getElements();
         $collected = [];
 
-        foreach ([fn(): string => $link->getUrl(), fn(): string => $link->getUrl(), $link->getElement(...), $link->getElement(...)] as $read) {
+        foreach ([fn (): string => $link->getUrl(), fn (): string => $link->getUrl(), $link->getElement(...), $link->getElement(...)] as $read) {
             $elementsService->startCollectingCacheInfo();
             $read();
             [$dependency] = $elementsService->stopCollectingCacheInfo();
