@@ -666,6 +666,17 @@ readonly class ElementDeletions
                     }
                 }
 
+                // Validation gave each site a unique slug and URI based on its current URI format, which another
+                // element may have claimed while this one was in the trash
+                if ($element::hasUris()) {
+                    foreach ([$element, ...$siteElements] as $siteElement) {
+                        DB::table(Table::ELEMENTS_SITES)
+                            ->where('elementId', $element->id)
+                            ->where('siteId', $siteElement->siteId)
+                            ->update(['slug' => $siteElement->slug, 'uri' => $siteElement->uri]);
+                    }
+                }
+
                 DB::table(Table::ELEMENTS)
                     ->where('id', $element->id)
                     ->update([

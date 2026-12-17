@@ -27,6 +27,7 @@ use CraftCms\Cms\Field\PlainText;
 use CraftCms\Cms\FieldLayout\LayoutElements\CustomField;
 use CraftCms\Cms\FieldLayout\Models\FieldLayout;
 use CraftCms\Cms\Search\Search;
+use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Section\Models\SectionSiteSettings;
 use CraftCms\Cms\Site\Models\Site;
@@ -378,6 +379,26 @@ it('throws and rolls back when another supported site fails essential validation
     expect(fn () => $action->restoreElements([$element]))->toThrow(Exception::class, "Element {$element->id} doesn't pass essential validation for site {$otherSite->id}.");
 
     expect(ElementModel::withTrashed()->findOrFail($elementRecord->id)->dateDeleted)->not->toBeNull();
+});
+
+it('stores the unique URIs an element gets in each site when it’s restored', function () {
+    $primarySiteId = Sites::getPrimarySite()->id;
+    $otherSiteId = Site::factory()->create()->id;
+    Sites::refreshSites();
+    $entryType = EntryType::factory()->create();
+    $section = createSectionWithUriFormats(SectionType::Channel, $entryType, [
+        $primarySiteId => 'a/{slug}',
+        $otherSiteId => 'b/{slug}',
+    ]);
+    $trashed = saveEntryWithSlug($section, $entryType, 'page', [$primarySiteId, $otherSiteId]);
+    app(Elements::class)->deleteElement($trashed);
+    $replacement = saveEntryWithSlug($section, $entryType, 'page', [$primarySiteId, $otherSiteId]);
+
+    expect(app(Elements::class)->restoreElement(EntryElement::find()->id($trashed->id)->trashed()->one()))->toBeTrue()
+        ->and(elementUri($trashed->id, $primarySiteId))->toBe('a/page-2')
+        ->and(elementUri($trashed->id, $otherSiteId))->toBe('b/page-2')
+        ->and(elementUri($replacement->id, $primarySiteId))->toBe('a/page')
+        ->and(elementUri($replacement->id, $otherSiteId))->toBe('b/page');
 });
 
 it('restores drafts and revisions, reindexes supported sites, and invalidates caches for each element', function () {
