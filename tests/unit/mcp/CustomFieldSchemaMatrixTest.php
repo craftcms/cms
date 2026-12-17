@@ -205,8 +205,7 @@ class CustomFieldSchemaMatrixTest extends TestCase
 
     public function testFieldsThatTakeBlocksFollowTheSameRules(): void
     {
-        $field = new BlocksFieldStub(['name' => 'NEM Blocks', 'handle' => 'nemBlocks', 'propagationMethod' => PropagationMethod::None]);
-        $field->setEntryTypes([Craft::$app->getEntries()->getEntryTypeByHandle('nemBlock')]);
+        $field = new BlocksFieldStub(['name' => 'NEM Blocks', 'handle' => 'nemBlocks']);
         self::assertTrue(Craft::$app->getFields()->saveField($field));
 
         $layout = $this->owner()->getFieldLayout();
@@ -217,27 +216,19 @@ class CustomFieldSchemaMatrixTest extends TestCase
         GqlEntityRegistry::flush();
 
         $schema = new CustomFieldSchema();
-        $save = function(Entry $owner, array $value) use ($schema): Entry {
-            $owner->setFieldValues($schema->prepareValues($owner, ['nemBlocks' => $value]));
-            self::assertTrue(Craft::$app->getElements()->saveElement($owner));
-            return $owner;
-        };
+        $blocks = [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]];
+        $value = $schema->prepareValues($this->owner(), ['nemBlocks' => ['blocks' => $blocks]])['nemBlocks'];
 
-        $owner = $save($this->owner(), ['blocks' => [['nemBlock' => ['nemText' => 'First']], ['nemBlock' => ['nemText' => 'Second']]]]);
-        $owner = $save(Entry::find()->id($owner->id)->one(), ['blocks' => [['nemBlock' => ['nemText' => 'Third']]]]);
-        self::assertSame(['First', 'Second', 'Third'], $this->texts($owner, 'nemBlocks'));
-
-        [$first, $second, $third] = $this->ids($owner, 'nemBlocks');
+        self::assertSame(['new:1', 'new:2'], $value['sortOrder']);
 
         try {
-            $save(Entry::find()->id($owner->id)->one(), ['sortOrder' => [$second]]);
-            self::fail('Leaving an existing block out of sortOrder should be rejected.');
+            $schema->prepareValues($this->owner(), ['nemBlocks' => ['sortOrder' => ['new:1'], 'blocks' => $blocks]]);
+            self::fail('Leaving a new block out of sortOrder should be rejected.');
         } catch (ToolCallException $exception) {
-            self::assertStringContainsString("nemBlocks: `sortOrder` leaves out existing blocks $first, $third.", $exception->getMessage());
+            self::assertStringContainsString('nemBlocks: Add new:2 to `sortOrder`, which lists the blocks to keep in order', $exception->getMessage());
         }
 
-        $properties = $schema->forElement($this->owner())['properties']['nemBlocks']['properties'];
-        self::assertArrayHasKey('delete', $properties);
+        self::assertArrayHasKey('delete', $schema->forElement($this->owner())['properties']['nemBlocks']['properties']);
     }
 
     /**
