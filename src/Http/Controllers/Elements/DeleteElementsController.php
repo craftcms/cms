@@ -63,7 +63,7 @@ readonly class DeleteElementsController
             // as they won't actually be getting deleted
             is_subclass_of($this->elementType, NestedElementInterface::class),
             /** @phpstan-ignore-next-line */
-            fn (ElementCollection $elements) => $elements->filter(fn (NestedElementInterface $element) => $this->elementOwnedByPrimaryOwner($element)),
+            fn (ElementCollection $elements) => $elements->filter(fn (NestedElementInterface $element): bool => $this->elementOwnedByPrimaryOwner($element)),
         );
 
         $blockers = $blockerRegistry->blockerData(
@@ -158,7 +158,7 @@ readonly class DeleteElementsController
                     ]))
                     ->single()),
                 HiddenField::make('elementType'),
-                ...$targetElementIds->keys()->map(fn (int $index) => HiddenField::make(['elementIds', (string) $index]))->all(),
+                ...$targetElementIds->keys()->map(fn (int $index): HiddenField => HiddenField::make(['elementIds', (string) $index]))->all(),
                 HiddenField::make('hardDelete'),
                 HiddenField::make('sourceElementType'),
             ]), [
@@ -214,7 +214,7 @@ readonly class DeleteElementsController
                     ]))
                     ->single()),
                 HiddenField::make('elementType'),
-                ...$targetElementIds->keys()->map(fn (int $index) => HiddenField::make(['elementIds', (string) $index]))->all(),
+                ...$targetElementIds->keys()->map(fn (int $index): HiddenField => HiddenField::make(['elementIds', (string) $index]))->all(),
                 HiddenField::make('hardDelete'),
             ]), [
                 'elementType' => $this->elementType,
@@ -293,7 +293,7 @@ readonly class DeleteElementsController
             'siteId' => ['nullable'],
         ]);
 
-        $elementIds = array_map(fn ($id) => (int) $id, $this->request->array('elementIds'));
+        $elementIds = array_map(fn ($id): int => (int) $id, $this->request->array('elementIds'));
         $siteId = $this->request->input('siteId');
 
         $query = $this->elementType::find()

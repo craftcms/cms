@@ -239,11 +239,14 @@ function visitCp(string $path = ''): AwaitableWebpage
  */
 function assertNoJavaScriptErrors(AwaitableWebpage $page): AwaitableWebpage
 {
-    return $page->assertScript(<<<'JS'
-        window.__pestBrowser.jsErrors
-            .map(error => error.message)
-            .filter(message => ! message.startsWith('ResizeObserver loop'))
-        JS, []);
+    $messages = array_values(array_filter(
+        array_column($page->page()->javaScriptErrors(), 'message'),
+        fn (string $message): bool => ! str_starts_with($message, 'ResizeObserver loop'),
+    ));
+
+    expect($messages)->toBe([]);
+
+    return $page;
 }
 
 /**

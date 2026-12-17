@@ -12,6 +12,8 @@ import {afterEach, beforeEach, expect, it, vi} from 'vite-plus/test';
 import type {UiChange, UiPayload, UiValue} from '@/modules/ui/types';
 import {provideLayoutSlotRegistry} from '@/common/composables/layoutSlots';
 import {ScreenContextKey} from '@/common/composables/screen';
+import {SlideoutControllerKey} from '@/common/slideouts/types';
+import {http} from '@craftcms/ui/utilities/api/http';
 import LayoutSlotOutlet from '@/common/components/LayoutSlotOutlet.vue';
 import ErrorSummary from '@/common/form/ErrorSummary.vue';
 import UiPage from './Ui.vue';
@@ -29,6 +31,7 @@ const state = vi.hoisted<{
     >
   >;
   setValue: ReturnType<typeof vi.fn>;
+  resetValues: ReturnType<typeof vi.fn>;
   page: {props: {errors?: Record<string, string>}};
   formErrors: Record<string, string>;
   change?: (change: UiChange, values: UiPayload['values']) => void;
@@ -40,6 +43,7 @@ const state = vi.hoisted<{
   refresh: undefined,
   submit: vi.fn(),
   setValue: vi.fn(),
+  resetValues: vi.fn(),
   page: {props: {}},
   formErrors: {},
   change: undefined,
@@ -107,6 +111,7 @@ vi.mock('@/modules/ui/UiRenderer.vue', () => ({
         advanceBaseline: vi.fn(),
         currentValues: () => structuredClone(state.currentValues),
         setValue: state.setValue,
+        resetValues: state.resetValues,
       });
       onMounted(() => emit('update:mutation', {name: 'Changed'}));
 
@@ -138,6 +143,7 @@ beforeEach(() => {
   state.refresh = undefined;
   state.change = undefined;
   state.setValue.mockReset();
+  state.resetValues.mockReset();
   state.page = {props: {}};
   state.formErrors = {};
   state.submit.mockClear();
@@ -170,6 +176,25 @@ it('submits complete current values after a partial mutation', async () => {
     {method: 'post', url: '/settings/general'},
     expect.objectContaining({siteId: 42, name: 'Changed', live: '1'})
   );
+});
+
+it('puts the fields back after a successful submission only when asked to', async () => {
+  for (const resetOnSuccess of [false, true]) {
+    state.resetValues.mockClear();
+    state.layout.mockClear();
+    app?.unmount();
+    app = createApp(UiPage, {
+      ui: payload,
+      submit: {method: 'post', url: '/utilities/find-and-replace'},
+      resetOnSuccess,
+    });
+    app.mount(container);
+    await nextTick();
+
+    state.layout.mock.calls[0]![0].onSave();
+
+    expect(state.resetValues).toHaveBeenCalledTimes(resetOnSuccess ? 1 : 0);
+  }
 });
 
 it('renders as a plain element with no save flow when there is nothing to submit to', async () => {
@@ -248,6 +273,63 @@ it('runs the page’s Cmd/Ctrl+S action for “Save and continue editing” in a
     }),
     expect.anything()
   );
+  vi.unstubAllGlobals();
+});
+
+it('downloads the file a slideout save sends back', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', {...window.location, assign});
+  const request = vi.spyOn(http, 'request').mockResolvedValue({
+    data: {message: 'Backup created.', downloadUrl: '/admin/backup?token=a'},
+  } as any);
+  app = createApp(UiPage, {
+    ui: payload,
+    submit: {method: 'post', url: '/utilities/db-backup'},
+  });
+  app.provide(ScreenContextKey, {mode: 'slideout'});
+  app.provide(SlideoutControllerKey, {
+    instance: {containerId: 'slideout-1'},
+    close: vi.fn(),
+    reload: vi.fn().mockResolvedValue(undefined),
+    saved: vi.fn(() => true),
+  } as any);
+  app.mount(container);
+  await nextTick();
+
+  state.layout.mock.calls.at(-1)![0].onSave();
+  await vi.waitFor(() => expect(request).toHaveBeenCalled());
+  await vi.waitFor(() =>
+    expect(assign).toHaveBeenCalledWith('/admin/backup?token=a')
+  );
+
+  request.mockRestore();
+  vi.unstubAllGlobals();
+});
+
+it('asks before a nested reload control discards unsaved edits to its siblings', async () => {
+  const confirm = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirm);
+  const reload = vi.fn().mockResolvedValue(undefined);
+  app = createApp(UiPage, {
+    ui: {...payload, values: {settings: {language: 'en', subject: 'Hi'}}},
+  });
+  app.provide(SlideoutControllerKey, {
+    instance: {containerId: 'slideout-1', href: '/admin/messages/edit'},
+    close: vi.fn(),
+    reload,
+    saved: vi.fn(() => true),
+  } as any);
+  app.mount(container);
+  await nextTick();
+
+  state.change!(
+    {kind: 'discrete', path: ['settings', 'language'], reloadsScreen: true},
+    {settings: {language: 'fr', subject: 'Edited'}}
+  );
+
+  expect(confirm).toHaveBeenCalledOnce();
+  expect(reload).not.toHaveBeenCalled();
+
   vi.unstubAllGlobals();
 });
 

@@ -16,6 +16,7 @@ use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\Support\Str;
 use CraftCms\Cms\Support\Url;
 use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 use function CraftCms\Cms\t;
@@ -114,6 +115,10 @@ class ElementResponse
         // the posted input name rather than the validated attribute.
         if (! request()->expectsJson()) {
             $data['errors'] = $element->uiErrors();
+
+            if (request()->inertia()) {
+                Inertia::flash('invalidNestedElementIds', $data['invalidNestedElementIds']);
+            }
         }
 
         return $this->asFailure($message, $data);

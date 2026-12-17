@@ -32,6 +32,7 @@ use CraftCms\Cms\Tests\TestClasses\Asset\ControlPanelAssetTransformDriver;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -308,7 +309,7 @@ it('dispatches AssetReplacing event with filename', function () {
     Event::assertDispatched(fn (AssetReplacing $event) => $event->asset->id === $asset->id
         && $event->filename === 'new-filename.jpg');
 
-    @unlink($tempFile);
+    File::delete($tempFile);
 });
 
 it('invalidates asset transforms once for each source lifecycle operation', function (Closure $operation) {

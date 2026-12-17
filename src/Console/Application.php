@@ -49,7 +49,7 @@ class Application extends \Illuminate\Console\Application
     public function all(?string $namespace = null): array
     {
         return collect(parent::all($namespace))
-            ->mapWithKeys(function (SymfonyCommand $command, string $name) {
+            ->mapWithKeys(function (SymfonyCommand $command, string $name): array {
                 // Allow some default commands to show up
                 if (in_array($command->getName(), [
                     'list',

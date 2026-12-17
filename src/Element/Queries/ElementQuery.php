@@ -71,6 +71,7 @@ use Tpetry\QueryExpressions\Language\Alias;
  * @method static orderByDesc($column)
  * @method static reorder($column = null, $direction = 'asc')
  * @method static rightJoin($table, $first, $operator = null, $second = null)
+ * @method static whereBool($column, bool $value)
  * @method static whereIn($column, $values, $boolean = 'and', $not = false)
  * @method static whereNotIn($column, $values, $boolean = 'and')
  * @method static whereNotNull($columns, $boolean = 'and')
@@ -371,7 +372,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         if (! isset($initializers[$class])) {
             $uses = class_uses_recursive($class);
-            $conventionalInitMethods = array_map(static fn ($trait) => 'init'.class_basename($trait), $uses);
+            $conventionalInitMethods = array_map(static fn ($trait): string => 'init'.class_basename($trait), $uses);
             $initializers[$class] = [];
 
             foreach (new ReflectionClass($class)->getMethods() as $method) {
@@ -615,7 +616,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function first($columns = ['*']): ElementInterface|array|null
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->first($columns));
+            return $this->executeOnCopy(fn (self $query): ElementInterface|array|null => $query->first($columns));
         }
 
         // Eagerly?
@@ -640,7 +641,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function get($columns = ['*']): ElementCollection|Collection
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->get($columns));
+            return $this->executeOnCopy(fn (self $query): Collection => $query->get($columns));
         }
 
         $models = $this->getModels($columns);
@@ -672,7 +673,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function getModels(array|string $columns = ['*']): array
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->getModels($columns));
+            return $this->executeOnCopy(fn (self $query): array => $query->getModels($columns));
         }
 
         if (! is_null($result = $this->resolveResultOverride())) {
@@ -749,7 +750,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function pluck(string|Expression $column, string|Expression|null $key = null): Collection
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->pluck($column, $key));
+            return $this->executeOnCopy(fn (self $query): Collection => $query->pluck($column, $key));
         }
 
         if (! is_null($result = $this->resolveResultOverride())) {
@@ -768,9 +769,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $aliases = array_filter([$column, $key, ...array_column($query->orders ?? [], 'column')], is_string(...));
         $query->columns = $this->selectsDefaultColumns ? array_values(array_filter(
             $this->selectedColumns,
-            fn (mixed $selected) => ($selected instanceof Expression && ! $selected instanceof Alias) || array_any(
+            fn (mixed $selected): bool => ($selected instanceof Expression && ! $selected instanceof Alias) || array_any(
                 $aliases,
-                fn (string $name) => $this->columnHasAlias($query, $selected, $name),
+                fn (string $name): bool => $this->columnHasAlias($query, $selected, $name),
             ),
         )) : $query->columns;
         $valueColumn = $this->pluckColumn($query, $column, 'pluckValue');
@@ -820,7 +821,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     private function selectsAlias(Builder $query, string $alias): bool
     {
-        return array_any($query->columns ?? [], fn (mixed $column) => $this->columnHasAlias($query, $column, $alias));
+        return array_any($query->columns ?? [], fn (mixed $column): bool => $this->columnHasAlias($query, $column, $alias));
     }
 
     /**
@@ -871,7 +872,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function paginate($perPage = 15, $columns = ['*'], $pageName = 'page', $page = null, $total = null): LengthAwarePaginator
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->paginate($perPage, $columns, $pageName, $page, $total));
+            return $this->executeOnCopy(fn (self $query): LengthAwarePaginator => $query->paginate($perPage, $columns, $pageName, $page, $total));
         }
 
         $page = $page ?: Paginator::resolveCurrentPage($pageName);
@@ -932,7 +933,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function cursorPaginate($perPage = 15, $columns = ['*'], $cursorName = 'cursor', $cursor = null): CursorPaginator
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->cursorPaginate($perPage, $columns, $cursorName, $cursor));
+            return $this->executeOnCopy(fn (self $query): CursorPaginator => $query->cursorPaginate($perPage, $columns, $cursorName, $cursor));
         }
 
         $this->selectColumns($columns);
@@ -956,7 +957,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     protected function ensureOrderForCursorPagination($shouldReverse = false): Collection
     {
-        $reverse = fn (?array $orders) => array_map(fn (array $order) => isset($order['direction'])
+        $reverse = fn (?array $orders): array => array_map(fn (array $order): array => isset($order['direction'])
             ? [...$order, 'direction' => $order['direction'] === 'asc' ? 'desc' : 'asc']
             : $order, $orders ?? []);
 
@@ -969,7 +970,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $isUnion = ! empty($this->query->unionOrders);
 
         return collect($isUnion ? $this->query->unionOrders : $this->query->orders)
-            ->map(function (array $order) use ($isUnion) {
+            ->map(function (array $order) use ($isUnion): array {
                 $column = $order['column'] ?? null;
 
                 // Laravel compares unioned queries’ cursors by column name, so they can’t be ordered by a custom field
@@ -1081,9 +1082,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     private function toBaseSubqueries(array $parameters): array
     {
-        return array_map(fn (mixed $parameter) => match (true) {
+        return array_map(fn (mixed $parameter): mixed => match (true) {
             $parameter instanceof self => $parameter->toBase(),
-            is_array($parameter) => array_map(fn (mixed $value) => $value instanceof self ? $value->toBase() : $value, $parameter),
+            is_array($parameter) => array_map(fn (mixed $value): mixed => $value instanceof self ? $value->toBase() : $value, $parameter),
             default => $parameter,
         }, $parameters);
     }
@@ -1092,7 +1093,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function count($columns = '*'): int
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->count($columns));
+            return $this->executeOnCopy(fn (self $query): int => $query->count($columns));
         }
 
         if (! $this->getOffset() && ! $this->getLimit() && ! is_null($result = $this->resolveResultOverride())) {
@@ -1155,7 +1156,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function exists(): bool
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->exists());
+            return $this->executeOnCopy(fn (self $query): bool => $query->exists());
         }
 
         try {
@@ -1233,7 +1234,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function cursor(): LazyCollection
     {
         if (! $this->isExecutionCopy) {
-            return $this->executeOnCopy(fn (self $query) => $query->cursor());
+            return $this->executeOnCopy(fn (self $query): LazyCollection => $query->cursor());
         }
 
         try {
@@ -1250,7 +1251,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
             }
 
             return $this->applyAfterQueryCallbacks(new ElementCollection([$model]))->first();
-        })->reject(fn ($model) => is_null($model));
+        })->reject(fn ($model): bool => is_null($model));
     }
 
     /**
@@ -1404,9 +1405,9 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         };
 
         return collect($this->splitOrderByString($columns))
-            ->map(fn (string $column) => trim($column))
+            ->map(fn (string $column): string => trim($column))
             ->filter()
-            ->map(function (string $column) use ($defaultDirection) {
+            ->map(function (string $column) use ($defaultDirection): array {
                 $direction = $defaultDirection;
 
                 if (preg_match('/^(.+?)\s+(asc|desc)$/i', $column, $matches)) {
@@ -1441,7 +1442,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     public function getCriteria(): array
     {
         return collect($this->criteriaAttributes())
-            ->mapWithKeys(fn (string $name) => [$name => $this->{$name}])
+            ->mapWithKeys(fn (string $name): array => [$name => $this->{$name}])
             ->all();
     }
 
@@ -1455,7 +1456,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $names = [];
 
         // By default, include all public, non-static properties that were defined by a sub class, and certain ones in this class
-        foreach (Utils::getPublicProperties($this, fn (ReflectionProperty $property) => ! in_array($property->getName(), ['elementType', 'query', 'subQuery', 'customFields', 'asArray', 'with', 'eagerly'], true)) as $name => $value) {
+        foreach (Utils::getPublicProperties($this, fn (ReflectionProperty $property): bool => ! in_array($property->getName(), ['elementType', 'query', 'subQuery', 'customFields', 'asArray', 'with', 'eagerly'], true)) as $name => $value) {
             $names[] = $name;
         }
 
@@ -1574,7 +1575,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         $columns = $parameters[$index];
         $parameters[$index] = is_array($columns)
-            ? array_map(fn ($column) => is_string($column) || $column instanceof Expression ? $this->resolveColumn($column) : $column, $columns)
+            ? array_map(fn ($column): mixed => is_string($column) || $column instanceof Expression ? $this->resolveColumn($column) : $column, $columns)
             : (is_string($columns) || $columns instanceof Expression ? $this->resolveColumn($columns) : $columns);
 
         return $parameters;
@@ -1618,7 +1619,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
 
         if (in_array(strtolower($method), $this->passthru)) {
             if (! $this->isExecutionCopy) {
-                return $this->executeOnCopy(fn (self $query) => $query->__call($method, $parameters));
+                return $this->executeOnCopy(fn (self $query): mixed => $query->__call($method, $parameters));
             }
 
             try {
@@ -1787,7 +1788,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $parameter = new ReflectionFunction($callback)->getParameters()[0] ?? null;
         $types = $parameter ? Reflector::getParameterClassNames($parameter) : [];
 
-        if ($types !== [] && ! array_any($types, fn (string $type) => $this instanceof $type)) {
+        if ($types !== [] && ! array_any($types, fn (string $type): bool => $this instanceof $type)) {
             $this->query->whereNested($callback, $boolean);
 
             return $this;
@@ -2038,13 +2039,13 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     private static function requiresDraftOrRevisionIds(array $wheres): bool
     {
         // Laravel ignores the first clause’s boolean. An `or` on any later clause means no single clause has to match.
-        if (array_any(array_slice($wheres, 1), fn (array $where) => str_starts_with($where['boolean'], 'or'))) {
+        if (array_any(array_slice($wheres, 1), fn (array $where): bool => str_starts_with($where['boolean'], 'or'))) {
             return false;
         }
 
         $columns = ['elements.canonicalId', 'elements.draftId', 'elements.revisionId'];
 
-        return array_any($wheres, fn (array $where) => ! str_ends_with($where['boolean'], 'not') && match ($where['type']) {
+        return array_any($wheres, fn (array $where): bool => ! str_ends_with($where['boolean'], 'not') && match ($where['type']) {
             'Basic' => $where['operator'] === '=' && in_array($where['column'], $columns, true),
             'In', 'InRaw' => in_array($where['column'], $columns, true),
             'Nested' => self::requiresDraftOrRevisionIds($where['query']->wheres),
@@ -2064,7 +2065,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
      */
     private function resolveWhereColumns(array $wheres): array
     {
-        return array_map(function (array $where) {
+        return array_map(function (array $where): array {
             $type = $where['type'] ?? '';
 
             if ($type === 'Nested') {
@@ -2142,7 +2143,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
     {
         $booleans = array_column($whereSlice, 'boolean');
 
-        if (! array_any($booleans, fn (string $boolean) => str_contains($boolean, 'or'))) {
+        if (! array_any($booleans, fn (string $boolean): bool => str_contains($boolean, 'or'))) {
             $this->query->wheres = [...$this->query->wheres, ...$whereSlice];
 
             return;
@@ -2165,7 +2166,7 @@ class ElementQuery extends Component implements \Illuminate\Contracts\Database\Q
         $this->applySelectParams();
 
         if ($this->query->groups) {
-            $this->query->groups = array_map(fn ($column) => $this->resolveColumn($this->sqlColumn($column)), $this->query->groups);
+            $this->query->groups = array_map(fn ($column): string|Expression => $this->resolveColumn($this->sqlColumn($column)), $this->query->groups);
         }
 
         // If the query isn't sourced from a concrete element table, explicitly filter by element type.

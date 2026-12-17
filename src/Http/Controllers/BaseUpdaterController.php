@@ -185,7 +185,7 @@ abstract class BaseUpdaterController
         $output = '';
 
         try {
-            $this->composer->install($this->data['requirements'], function ($type, $buffer) use (&$output) {
+            $this->composer->install($this->data['requirements'], function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }
@@ -218,7 +218,7 @@ abstract class BaseUpdaterController
         $output = '';
 
         try {
-            $this->composer->uninstall($packages, function ($type, $buffer) use (&$output) {
+            $this->composer->uninstall($packages, function ($type, $buffer) use (&$output): void {
                 if ($type === Process::OUT) {
                     $output .= $buffer;
                 }

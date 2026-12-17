@@ -43,7 +43,7 @@ class InstallCommand extends Command
             return $this->installAll();
         }
 
-        $handle = $this->getHandle(fn (array $info) => ! $info['isInstalled']);
+        $handle = $this->getHandle(fn (array $info): bool => ! $info['isInstalled']);
         $edition = $this->argument('edition');
 
         if ($this->plugins->isPluginInstalled($handle)) {
@@ -68,7 +68,7 @@ class InstallCommand extends Command
                     label: 'Which edition?',
                     options: $editions,
                     default: reset($editions),
-                    validate: fn ($value) => in_array($value, $editions) ? null : 'The edition must be one of: '.implode(', ', $editions),
+                    validate: fn ($value): ?string => in_array($value, $editions) ? null : 'The edition must be one of: '.implode(', ', $editions),
                 );
             }
         }
@@ -93,7 +93,7 @@ class InstallCommand extends Command
             return self::SUCCESS;
         }
 
-        $pluginInfo->each(function (string $handle) {
+        $pluginInfo->each(function (string $handle): void {
             $this->installPluginByHandle($handle);
             $this->newLine();
         });
@@ -132,6 +132,6 @@ class InstallCommand extends Command
 
     private function installPluginByHandle(string $handle, ?string $edition = null): void
     {
-        $this->components->task("Installing $handle", fn () => $this->plugins->installPlugin($handle, $edition));
+        $this->components->task("Installing $handle", fn (): bool => $this->plugins->installPlugin($handle, $edition));
     }
 }

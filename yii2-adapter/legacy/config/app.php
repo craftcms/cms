@@ -58,7 +58,6 @@ return [
     'id' => 'CraftCMS',
     'name' => Cms::NAME,
     'version' => Cms::VERSION,
-    'schemaVersion' => Cms::SCHEMA_VERSION,
     'minVersionRequired' => Cms::MIN_VERSION_REQUIRED,
     'basePath' => dirname(__DIR__), // Defines the @app alias
     'runtimePath' => '@storage/runtime', // Defines the @runtime alias

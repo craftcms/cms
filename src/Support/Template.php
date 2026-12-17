@@ -240,7 +240,7 @@ class Template
      */
     public static function contextWithoutTemplate(array $context): array
     {
-        return array_filter($context, fn ($value) => ! $value instanceof TwigTemplate && ! $value instanceof TemplateWrapper);
+        return array_filter($context, fn ($value): bool => ! $value instanceof TwigTemplate && ! $value instanceof TemplateWrapper);
     }
 
     /**

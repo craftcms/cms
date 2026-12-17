@@ -872,7 +872,7 @@ describe('storeForDerivative', function () {
             ->toBeFalse();
 
         $editUrl = $savedBlock->getCpEditUrl();
-        expect($editUrl)->toContain("edit/{$fixture['canonicalBlock']->id}");
+        expect($editUrl)->toContain("edit/{$savedBlock->id}");
 
         $slideout = getJson(action(EditElementController::class, [
             'elementId' => $savedBlock->id,
@@ -907,6 +907,62 @@ describe('storeForDerivative', function () {
             ->and($initialCard['cardAttributes']['data']['owner-id'])->toBe($fixture['ownerDraft']->id)
             ->and($initialCard['cardAttributes']['data']['field-id'])->toBe($fixture['field']->id);
 
+    });
+
+    it('keeps the original owner in the response when saving for a derivative fails validation', function () {
+        $fixture = createSaveElementMatrixFixture();
+        $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
+        $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
+
+        postJson(action([SaveElementController::class, 'storeForDerivative']), [
+            'elementType' => Entry::class,
+            'elementId' => $fixture['canonicalBlock']->id,
+            'draftId' => $blockDraft->draftId,
+            'provisional' => true,
+            'siteId' => $blockDraft->siteId,
+            'ownerId' => $fixture['owner']->id,
+            'fieldId' => $fixture['field']->id,
+            'newOwnerId' => $ownerDraft->id,
+            'title' => '',
+        ])->assertBadRequest()
+            ->assertJsonValidationErrors('title')
+            ->assertJsonPath('element.ownerId', $fixture['owner']->id)
+            ->assertJsonPath('element.primaryOwnerId', $fixture['owner']->id);
+
+        expect(DB::table(Table::ELEMENTS_OWNERS)->where('elementId', $blockDraft->id)->pluck('ownerId')->all())
+            ->toBe([$fixture['owner']->id]);
+    });
+
+    it('returns no draft metadata after saving a provisional draft for a derivative', function () {
+        $fixture = createSaveElementMatrixFixture();
+        $ownerDraft = app(Drafts::class)->createDraft($fixture['owner'], auth()->id(), provisional: true);
+        $blockDraft = app(Drafts::class)->createDraft($fixture['canonicalBlock'], auth()->id(), provisional: true);
+
+        postJson(action([SaveElementController::class, 'storeForDerivative']), [
+            'elementType' => Entry::class,
+            'elementId' => $fixture['canonicalBlock']->id,
+            'draftId' => $blockDraft->draftId,
+            'provisional' => true,
+            'siteId' => $blockDraft->siteId,
+            'ownerId' => $fixture['owner']->id,
+            'fieldId' => $fixture['field']->id,
+            'newOwnerId' => $ownerDraft->id,
+            'title' => 'Updated Block Title',
+        ])->assertOk()
+            ->assertJson(fn (AssertableJson $json) => $json
+                ->where('element.id', $blockDraft->id)
+                ->where('element.isDraft', false)
+                ->where('element.isProvisionalDraft', false)
+                ->where('element.draftCreatorId', null)
+                ->where('element.draftName', null)
+                ->etc()
+            );
+
+        $savedBlock = Entry::find()->id($blockDraft->id)->status(null)->one();
+
+        expect($savedBlock->draftId)->toBeNull()
+            ->and($savedBlock->isProvisionalDraft)->toBeFalse()
+            ->and($savedBlock->draftCreatorId)->toBeNull();
     });
 
     // https://github.com/craftcms/cms/issues/20413

@@ -31,6 +31,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -534,7 +535,7 @@ it('cleans the Craft transform file and index on source replacement unless inval
         app(Assets::class)->replaceAssetFile($asset, $replacement, $asset->getFilename());
     } finally {
         if (is_file($replacement)) {
-            unlink($replacement);
+            File::delete($replacement);
         }
     }
 
@@ -752,6 +753,23 @@ it('keeps eager loaded index dates independent and follows the current timezone'
             ->and($second->$attribute)->not->toBe($first->$attribute);
     }
 });
+
+it('returns stored changes to an eager loaded index', function (?string $format) {
+    $asset = ($this->createImageAsset)();
+    $transform = new ImageTransform(['width' => 30, 'height' => 30, 'mode' => 'fit', 'format' => $format]);
+    $this->transformer->getTransformIndex($asset, $transform);
+    $this->transformer->eagerLoadTransforms([$transform], [$asset]);
+
+    $index = $this->transformer->getTransformIndex($asset, $transform);
+    $index->markGenerated();
+    $this->transformer->storeTransformIndexData($index);
+
+    expect($this->transformer->getTransformIndex($asset, $transform)->fileExists)->toBeTrue()
+        ->and((new ImageTransformer)->getTransformIndex($asset, $transform)->fileExists)->toBeTrue();
+})->with([
+    'source format' => null,
+    'webp' => 'webp',
+]);
 
 it('reevaluates stale generation state when retrieving an eager loaded index', function (string $timeZone) {
     Cms::config()->timezone($timeZone);

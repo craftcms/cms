@@ -36,7 +36,7 @@ readonly class TwigExceptionMapper
         $viewIndex = null;
 
         $trace = collect($exception->getTrace())
-            ->map(function (array $frame, int $index) use (&$viewIndex) {
+            ->map(function (array $frame, int $index) use (&$viewIndex): array {
                 $templateInfo = $this->resolveTemplatePathAndLine($frame['file'] ?? '', $frame['line'] ?? null);
 
                 if ($templateInfo !== false) {

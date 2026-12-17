@@ -1,5 +1,12 @@
-import {effectScope, nextTick, reactive, shallowRef} from 'vue';
-import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
+import {effectScope, nextTick, reactive, ref, shallowRef, type Ref} from 'vue';
+import {
+  afterEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vite-plus/test';
 import type {
   NestedContentIndexData,
   NestedElementsProps,
@@ -22,10 +29,7 @@ vi.mock('@craftcms/ui', async (original) => ({
 vi.mock('@craftcms/ui/actions.mjs', () => ({runAction: actions.run}));
 
 describe('useNestedElementsQuery', () => {
-  let scope: ReturnType<typeof effectScope>;
-
   afterEach(() => {
-    scope?.stop();
     ui.post.mockReset();
     ui.appendHeadHtml.mockClear();
     ui.appendBodyHtml.mockClear();
@@ -110,6 +114,7 @@ describe('useNestedElementsQuery', () => {
   function setup(
     options: {
       initial?: NestedContentIndexData;
+      invalidElementIds?: Ref<Set<number>>;
     } = {}
   ) {
     vi.stubGlobal('Craft', {systemUid: 'test'});
@@ -142,10 +147,12 @@ describe('useNestedElementsQuery', () => {
     const busy = shallowRef(false);
     const error = shallowRef('');
     const onLoaded = vi.fn(async () => {});
-    scope = effectScope();
+    const scope = effectScope();
+    onTestFinished(() => scope.stop());
     const state = scope.run(() =>
       useNestedElementsQuery({
         props: () => props,
+        invalidElementIds: options.invalidElementIds,
         busy,
         error,
         onLoaded,
@@ -315,6 +322,48 @@ describe('useNestedElementsQuery', () => {
     pending.resolve({data: payload({viewState: {mode: 'cards'}})});
     await vi.waitFor(() => expect(state.loading.value).toBe(false));
     expect(state.elements.value.map(({id}) => id)).toEqual([29]);
+  });
+
+  it('reconciles concurrent sibling refreshes without clearing a later submission', async () => {
+    const invalidElementIds = ref(new Set([29, 30, 31]));
+    const first = setup({invalidElementIds});
+    const second = setup({invalidElementIds});
+    const sibling = payload();
+    sibling.data[0]!.id = 30;
+    const pending = deferred<{data: NestedContentIndexData}>();
+    ui.post
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce({data: sibling});
+
+    const refresh = first.load();
+    await second.load();
+    expect([...invalidElementIds.value]).toEqual([29, 31]);
+    pending.resolve({data: payload()});
+    await refresh;
+    expect([...invalidElementIds.value]).toEqual([31]);
+
+    ui.post.mockResolvedValueOnce({data: payload()});
+    const stale = first.load();
+    invalidElementIds.value = new Set([29, 31]);
+    await stale;
+    expect([...invalidElementIds.value]).toEqual([29, 31]);
+  });
+
+  it('keeps new warnings when an earlier refresh finishes loading assets', async () => {
+    const invalidElementIds = ref(new Set([29]));
+    const state = setup({invalidElementIds});
+    const assets = deferred<void>();
+    ui.appendHeadHtml.mockClear().mockReturnValueOnce(assets.promise);
+    ui.post.mockResolvedValueOnce({data: payload()});
+    const earlier = state.load();
+    await vi.waitFor(() => expect(ui.appendHeadHtml).toHaveBeenCalledOnce());
+
+    invalidElementIds.value = new Set([29]);
+    ui.post.mockResolvedValueOnce({data: payload({data: []})});
+    await state.load();
+    assets.resolve();
+    await earlier;
+    expect([...invalidElementIds.value]).toEqual([29]);
   });
 
   it('surfaces request failures and applies response assets before notifying the owner', async () => {

@@ -106,7 +106,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public static function routeExceptionTemplates(iterable $routes): array
     {
         return collect($routes)
-            ->filter(fn (Route $route) => $route->getMetadata(self::ALLOW_DURING_MAINTENANCE_METADATA) === true)
+            ->filter(fn (Route $route): bool => $route->getMetadata(self::ALLOW_DURING_MAINTENANCE_METADATA) === true)
             ->map(fn (Route $route) => $route->uri())
             ->unique()
             ->values()
@@ -119,7 +119,7 @@ class PreventRequestsDuringMaintenance extends LaravelMiddleware
     public static function registerRouteExceptions(?array $templates = null): void
     {
         self::$routeExceptions = collect($templates ?? self::routeExceptionTemplates(app(Router::class)->getRoutes()->getRoutes()))
-            ->map(fn (string $template) => self::exceptionPath($template))
+            ->map(fn (string $template): string => self::exceptionPath($template))
             ->unique()
             ->values()
             ->all();

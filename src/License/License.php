@@ -141,7 +141,7 @@ readonly class License
      */
     public function issuesHash(array $issues): string
     {
-        $resolveItems = array_map(fn ($issue) => JsonHelper::encode($issue[2]), $issues);
+        $resolveItems = array_map(fn (array|string $issue): string|false => JsonHelper::encode($issue[2]), $issues);
 
         sort($resolveItems);
 
@@ -168,11 +168,11 @@ readonly class License
             return null;
         }
 
-        $cmsIssues = $issues->filter(fn ($issue) => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
-        $pluginEditionIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-edition');
-        $pluginRenewalIssues = $issues->filter(fn ($issue) => $issue[2]['type'] === 'plugin-renewal');
+        $cmsIssues = $issues->filter(fn ($issue): bool => in_array($issue[2]['type'], ['cms-edition', 'cms-renewal']));
+        $pluginEditionIssues = $issues->filter(fn ($issue): bool => $issue[2]['type'] === 'plugin-edition');
+        $pluginRenewalIssues = $issues->filter(fn ($issue): bool => $issue[2]['type'] === 'plugin-renewal');
 
-        $names = $cmsIssues->map(fn ($issue) => $issue[0])->all();
+        $names = $cmsIssues->map(fn ($issue): string => $issue[0])->all();
         foreach ([$pluginEditionIssues, $pluginRenewalIssues] as $group) {
             $count = $group->count();
             if ($count === 1) {
@@ -201,7 +201,7 @@ readonly class License
 
         $consoleUrl = rtrim(Api::craftIdEndpoint(), '/');
         $cartUrl = Uri::of("$consoleUrl/cart/new")
-            ->withQuery(['items' => $issues->map(fn ($issue) => $issue[2])->all()])
+            ->withQuery(['items' => $issues->map(fn ($issue): ?array => $issue[2])->all()])
             ->value();
 
         return [
@@ -292,7 +292,7 @@ readonly class License
                 id: $licenseInfo['id'],
                 handle: $handle,
                 name: 'Craft',
-                editions: array_map(fn (Edition $edition) => $edition->handle(), Edition::cases()),
+                editions: array_map(fn (Edition $edition): string => $edition->handle(), Edition::cases()),
                 currentEdition: Edition::get()->handle(),
                 currentEditionName: Edition::get()->name,
                 licenseEdition: $licenseInfo['edition'],

@@ -142,6 +142,23 @@ it('gives a model saved outside Craft an element that hydrates the model', funct
         ->and(CustomerElement::findForModel($customer)?->id)->toBe($element->id);
 });
 
+it('doesn’t hydrate a model through another model type’s link with the same key', function () {
+    $ada = Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
+    $graceElementId = CustomerElement::findForModel(Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']))->id;
+
+    DB::table(Table::ELEMENTS_MODELS)
+        ->where('elementId', $graceElementId)
+        ->update(['modelType' => 'another-model', 'modelKey' => (string) $ada->id]);
+
+    $models = CustomerElement::find()->status(null)->collect()->mapWithKeys(fn (CustomerElement $element) => [
+        $element->id => $element->getModel()->getKey(),
+    ]);
+
+    expect($models)->toHaveCount(2)
+        ->and($models[$graceElementId])->toBeNull()
+        ->and($models->filter()->values()->all())->toBe([$ada->id]);
+});
+
 it('finds elements by their model attributes through search', function () {
     Customer::create(['name' => 'Ada Lovelace', 'email' => 'ada@example.com']);
     Customer::create(['name' => 'Grace Hopper', 'email' => 'grace@example.com']);

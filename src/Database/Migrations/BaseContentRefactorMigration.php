@@ -101,7 +101,7 @@ class BaseContentRefactorMigration extends Migration
                 'e.type',
                 ...$flatFieldColumns,
             ])
-            ->join($contentTable.' as c', function (JoinClause $join) {
+            ->join($contentTable.' as c', function (JoinClause $join): void {
                 $join->on('c.elementId', '=', 'es.elementId')
                     ->where('c.siteId', '=', 'es.siteId');
             })
@@ -116,7 +116,7 @@ class BaseContentRefactorMigration extends Migration
 
         $query
             ->lazyById(column: 'es.id')
-            ->each(function (object $element) use ($contentTable, $fieldsByUid, $fieldColumns, $progress) {
+            ->each(function (object $element) use ($contentTable, $fieldsByUid, $fieldColumns, $progress): void {
                 $progress
                     ->label($this->elementLabel($element))
                     ->render();
@@ -282,7 +282,7 @@ class BaseContentRefactorMigration extends Migration
 
             $dbTypeKeys = array_keys($dbTypes);
             $extraColumns = array_map(
-                fn (string $key) => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
+                fn (string $key): string => sprintf('%s%s_%s', $fieldColumnPrefix, $field->handle, $key),
                 array_slice($dbTypeKeys, 1),
             );
 

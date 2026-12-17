@@ -8,6 +8,8 @@
 namespace craft\log;
 
 use Craft;
+use craft\helpers\ArrayHelper;
+use craft\helpers\StringHelper;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Facades\Security;
@@ -34,10 +36,12 @@ class ContextProcessor implements ProcessorInterface
     /**
      * @param array $vars The global variables to include {@see \yii\log\Target::$logVars}
      * @param bool $dumpVars Whether to dump vars as a readable, multi-line string in the message
+     * @param string[] $maskVars The variables to mask, such as `_SERVER.HTTP_AUTHORIZATION` {@see \yii\log\Target::$maskVars}
      */
     public function __construct(
         protected array $vars = [],
         protected bool $dumpVars = false,
+        protected array $maskVars = [],
     ) {
     }
 
@@ -121,6 +125,16 @@ class ContextProcessor implements ProcessorInterface
     protected function filterVars(array $vars = []): array
     {
         $filtered = Arr::only($GLOBALS, $vars);
+
+        // Mask them as Yii’s `Target::getContextMessage()` does, since sensitive keywords don’t match
+        // `HTTP_AUTHORIZATION`, which holds access tokens and HTTP basic auth credentials.
+        foreach (array_keys(ArrayHelper::flatten($filtered)) as $key) {
+            foreach ($this->maskVars as $var) {
+                if (StringHelper::matchWildcard($var, (string)$key, ['caseSensitive' => false])) {
+                    ArrayHelper::setValue($filtered, $key, '***');
+                }
+            }
+        }
 
         // Workaround for codeception testing until these gets addressed:
         // https://github.com/yiisoft/yii-core/issues/49

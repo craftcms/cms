@@ -95,7 +95,9 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
      * `icon` and `color` are shown before a checkbox or radio label: the icon tinted
      * with the color, or a color swatch when there's no icon.
      *
-     * @param  list<array{label: string, labelHtml?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
+     * `info` is trusted HTML describing a checkbox option, shown with its label.
+     *
+     * @param  list<array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool, group?: string|null, thumbnail?: array{src?: string, svg?: string, width?: int, height?: int, aspectRatio?: string}}>  $options
      */
     public function options(array $options): static
     {
@@ -457,7 +459,7 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
     }
 
     /**
-     * @param  array{label: string, labelHtml?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool}  $option
+     * @param  array{label: string, labelHtml?: string, info?: string, icon?: string, color?: string, custom?: bool, value: bool|float|int|string, disabled?: bool}  $option
      * @param  array<string, mixed>  $attributes
      */
     private static function checkbox(array $option, int $index, array $attributes, ?string $name, bool $checked): Checkbox
@@ -469,6 +471,7 @@ class Choice extends Control implements ReadableValueControl, WritableValueContr
             ->checked($checked)
             ->disabled($attributes['name'] === null || ($option['disabled'] ?? false))
             ->label(self::optionLabel($option))
+            ->info($option['info'] ?? null)
             ->icon($option['icon'] ?? null)
             ->color($option['color'] ?? null)
             ->custom(($option['custom'] ?? false) ? FormFields::textHtml([

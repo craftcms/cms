@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
@@ -12,7 +13,14 @@ use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php74\Rector\Closure\ClosureToArrowFunctionRector;
 use Rector\Php74\Rector\Property\RestoreDefaultNullToNullableTypePropertyRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
+use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNewArrayRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
+use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
 use RectorLaravel\Rector\Class_\AnonymousMigrationsRector;
 use RectorLaravel\Rector\FuncCall\AppToResolveRector;
@@ -34,6 +42,11 @@ return RectorConfig::configure()
         cacheClass: FileCacheStorage::class
     )
     ->withSkip([
+        RemoveEmptyClassMethodRector::class => [
+            // Migrators, queues and MCP discovery call these methods by name, even when they're empty.
+            __DIR__.'/src/Database/Migrations',
+            __DIR__.'/tests',
+        ],
         RestoreDefaultNullToNullableTypePropertyRector::class => [
             // Uninitialized response properties represent omitted fields rather than explicit nulls.
             __DIR__.'/src/Asset/Data/UploadResult.php',
@@ -46,6 +59,7 @@ return RectorConfig::configure()
         ],
         ReplaceServiceContainerCallArgRector::class => [
             // `db.transactions` isn't aliased to its class, and tests bind their own transactions manager to the key
+            __DIR__.'/src/Element/ElementLocks.php',
             __DIR__.'/src/Structure/Structures.php',
         ],
         EnvVariableToEnvHelperRector::class => [
@@ -69,6 +83,14 @@ return RectorConfig::configure()
             // constant expressions allow closures but not arrow functions
             __DIR__.'/src/Gql/Attributes/Gql.php',
         ],
+        // tests follow in a separate pull-request
+        AddArrowFunctionReturnTypeRector::class => [__DIR__.'/tests'],
+        NarrowObjectReturnTypeRector::class => [__DIR__.'/tests'],
+        ReturnTypeFromStrictNewArrayRector::class => [__DIR__.'/tests'],
+        AddClosureNeverReturnTypeRector::class => [__DIR__.'/tests'],
+        AddClosureVoidReturnTypeWhereNoReturnRector::class => [__DIR__.'/tests'],
+        ClosureReturnTypeRector::class => [__DIR__.'/tests'],
+        AddArrowFunctionParamArrayWhereDimFetchRector::class => [__DIR__.'/tests'],
         AppToResolveRector::class,
         RemoveDefaultValueFromAssignedPropertyRector::class,
         RemoveNullPropertyInitializationRector::class,
@@ -88,7 +110,14 @@ return RectorConfig::configure()
         LaravelSetList::LARAVEL_TYPE_DECLARATIONS,
     ])
     ->withRules([
-        DeclareStrictTypesRector::class,
+        AddArrowFunctionReturnTypeRector::class,
+        NarrowObjectReturnTypeRector::class,
+        ReturnTypeFromStrictNewArrayRector::class,
+        AddClosureNeverReturnTypeRector::class,
+        AddClosureVoidReturnTypeWhereNoReturnRector::class,
+        ClosureReturnTypeRector::class,
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
+        SafeDeclareStrictTypesRector::class,
         ResponseHelperCallToJsonResponseRector::class,
         UseComponentPropertyWithinCommandsRector::class,
     ])

@@ -1,4 +1,4 @@
-import {markRaw, nextTick, reactive, shallowReadonly} from 'vue';
+import {markRaw, nextTick, reactive, shallowReadonly, toRaw} from 'vue';
 import {
   closestComposed,
   focusReturnFor,
@@ -422,14 +422,57 @@ export function closeAllSlideouts(): void {
   }
 }
 
+/**
+ * Each panel's newest load. A load that a newer one supersedes, such as a
+ * reload that was in flight when the panel paged on, waits for that one
+ * rather than showing its stale response.
+ */
+const latestLoads = new WeakMap<object, Promise<void>>();
+
 /** Fetches a panel's screen into it, as opening or reloading it does. */
-export async function loadInto(
+export function loadInto(
   panel: SlideoutInstance,
-  {preserveState = false}: SlideoutReloadOptions = {}
+  options: SlideoutReloadOptions = {}
 ): Promise<void> {
-  // Without the spinner, which takes the screen's place and unmounts it.
-  if (preserveState) {
-    const page = await loadSlideoutPage(panel.href, panel.containerId);
+  const key = toRaw(panel);
+  const load = fetchInto(panel, options, () => latestLoads.get(key) !== load);
+  latestLoads.set(key, load);
+
+  return load;
+}
+
+async function fetchInto(
+  panel: SlideoutInstance,
+  {preserveState = false, href}: SlideoutReloadOptions,
+  superseded: () => boolean
+): Promise<void> {
+  const key = toRaw(panel);
+
+  if (href) {
+    panel.href = href;
+  }
+
+  // Without the spinner, which takes the screen's place and unmounts it. A
+  // panel already showing a spinner or an error has no screen to keep, so it
+  // loads as usual, clearing them.
+  if (preserveState && !panel.loading && !panel.error) {
+    let page: SlideoutPage;
+
+    try {
+      page = await loadSlideoutPage(panel.href, panel.containerId);
+    } catch (error) {
+      // A newer load decides what the panel shows, so a stale failure
+      // mustn't set off the caller's fallback.
+      if (superseded()) {
+        return latestLoads.get(key);
+      }
+
+      throw error;
+    }
+
+    if (superseded()) {
+      return latestLoads.get(key);
+    }
 
     panel.component = markRaw(page.component);
     panel.props = page.props;
@@ -445,14 +488,24 @@ export async function loadInto(
   try {
     const page = await loadSlideoutPage(panel.href, panel.containerId);
 
+    if (superseded()) {
+      return latestLoads.get(key);
+    }
+
     panel.component = markRaw(page.component);
     panel.props = page.props;
   } catch (error) {
+    if (superseded()) {
+      return latestLoads.get(key);
+    }
+
     // A navigation fallback (stale assets, non-Inertia screen) already
     // redirected; leaving the panel in an error state would flash it first.
     panel.error =
       error instanceof Error ? error.message : 'Failed to load the screen.';
   } finally {
-    panel.loading = false;
+    if (!superseded()) {
+      panel.loading = false;
+    }
   }
 }

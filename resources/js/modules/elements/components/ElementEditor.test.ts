@@ -526,6 +526,43 @@ it.each([
   }
 );
 
+// Which errors those are, such as a prevalidated editor's, is the editor's call.
+it('shows the editor’s field errors on its fields', async () => {
+  state.editor.workflowReviewLocked = computed(() => false);
+  state.editor.fieldErrors = computed(() => [
+    {path: ['fields', 'body'], messages: ['The *Body* field is required.']},
+  ]);
+  state.editor.uiPayload = computed(() => ({
+    scope: [],
+    refreshable: false,
+    values: {fields: {body: ''}},
+    errors: [],
+    globalErrors: [],
+    nodes: [
+      {
+        type: 'CraftCms\\Cms\\Ui\\Nodes\\Field',
+        component: 'craft:field',
+        props: {label: 'Body'},
+        control: {
+          type: 'CraftCms\\Cms\\Ui\\Controls\\Text',
+          component: 'craft:text',
+          props: {},
+          path: ['fields', 'body'],
+          mode: 'editable',
+          deltaGroup: ['fields', 'body'],
+        },
+      },
+    ],
+  }));
+
+  mount('page');
+  await nextTick();
+
+  expect(container.querySelector('craft-field')!.textContent).toContain(
+    'The Body field is required.'
+  );
+});
+
 it('points a withdrawn draft back to the workflow panel to resubmit it', async () => {
   state.editor.workflowReviewLocked = computed(() => false);
   state.editor.props.workflow.current = {

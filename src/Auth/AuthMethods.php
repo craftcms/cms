@@ -102,7 +102,7 @@ class AuthMethods
             return $method;
         });
 
-        $this->methods[$user->id] = $this->methods[$user->id]->sort(function (AuthMethodInterface $a, AuthMethodInterface $b) {
+        $this->methods[$user->id] = $this->methods[$user->id]->sort(function (AuthMethodInterface $a, AuthMethodInterface $b): int {
             // place Recovery Codes at the end
             if ($a instanceof RecoveryCodes) {
                 return 1;
@@ -145,7 +145,7 @@ class AuthMethods
 
         // only include Recovery Codes if at least one other method is active
         $hasActiveMethod = $methods->contains(
-            fn (AuthMethodInterface $method) => ! $method instanceof RecoveryCodes && $method->isActive(),
+            fn (AuthMethodInterface $method): bool => ! $method instanceof RecoveryCodes && $method->isActive(),
         );
 
         if ($hasActiveMethod) {
@@ -153,7 +153,7 @@ class AuthMethods
         }
 
         return $methods
-            ->reject(fn (AuthMethodInterface $method) => $method instanceof RecoveryCodes)
+            ->reject(fn (AuthMethodInterface $method): bool => $method instanceof RecoveryCodes)
             ->values();
     }
 
@@ -179,7 +179,7 @@ class AuthMethods
     public function getActiveMethods(?CraftUser $user = null): Collection
     {
         return $this->getAvailableMethods($user)
-            ->filter(fn (AuthMethodInterface $method) => $method->isActive())
+            ->filter(fn (AuthMethodInterface $method): bool => $method->isActive())
             ->values();
     }
 
