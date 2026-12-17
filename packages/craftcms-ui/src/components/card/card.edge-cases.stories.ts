@@ -217,3 +217,37 @@ export const CoverManyAttributes: Story = {
       'repeat(auto-fill, 600px)'
     ),
 };
+
+/** Both appearances in each state and a few colors, with and without a header. */
+export const AppearanceStates: Story = {
+  render: () => html`
+    <div
+      style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start;"
+    >
+      ${[undefined, 'white', 'black', 'red'].map((color) =>
+        [
+          {name: 'Resting'},
+          {name: 'Active', active: true},
+          {name: 'Collapsed', collapsed: true},
+          {name: ''},
+        ].map(({name, active = false, collapsed = false}) =>
+          (['default', 'alt'] as const).map(
+            (appearance) => html`
+              <craft-card
+                appearance="${appearance}"
+                label="${name && `${name}, ${appearance}, ${color ?? 'no color'}`}"
+                data-color="${color ?? nothing}"
+                ?active="${active}"
+                ?collapsed="${collapsed}"
+              >
+                <div>Body text</div>
+                <a href="#">Link</a>
+                ${name ? html`<div slot="footer">Footer</div>` : nothing}
+              </craft-card>
+            `
+          )
+        )
+      )}
+    </div>
+  `,
+};

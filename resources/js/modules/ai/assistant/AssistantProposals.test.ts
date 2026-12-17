@@ -91,7 +91,9 @@ describe('AssistantProposals', () => {
   it('applies a change to its editor, says so, and still shows it as applied after the page reloads', async () => {
     mount([proposal(42)]);
 
-    container.querySelector<HTMLElement>('craft-button')!.click();
+    container
+      .querySelector<HTMLElement>('[slot="actions"] craft-button')!
+      .click();
     await nextTick();
 
     expect(status).toHaveBeenCalledWith('Applied 1 change.');
@@ -100,13 +102,15 @@ describe('AssistantProposals', () => {
     mount([proposal(42)]);
 
     expect(container.textContent).toContain('Applied');
-    expect(container.querySelector('craft-button')).toBeNull();
+    expect(container.querySelector('[slot="actions"] craft-button')).toBeNull();
   });
 
   it('applies a change proposed for a draft to the editor of its element, as saving the draft makes it the element', async () => {
     mount([proposal(321, 42)]);
 
-    container.querySelector<HTMLElement>('craft-button')!.click();
+    container
+      .querySelector<HTMLElement>('[slot="actions"] craft-button')!
+      .click();
     await nextTick();
 
     expect(status).toHaveBeenCalledWith('Applied 1 change.');
@@ -117,7 +121,7 @@ describe('AssistantProposals', () => {
 
     const link = container.querySelector('a');
 
-    expect(container.querySelector('craft-button')).toBeNull();
+    expect(container.querySelector('[slot="actions"] craft-button')).toBeNull();
     expect(link?.textContent?.trim()).toBe(
       'Open “Lighthouses” to apply this change.'
     );

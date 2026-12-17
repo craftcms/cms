@@ -28,6 +28,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Notifications\Channels\MailChannel;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
@@ -39,6 +40,7 @@ use function Pest\Laravel\post;
 beforeEach(function () {
     Notification::fake();
     QuietHealthCheck::$passes = false;
+    QuietHealthCheck::$schedule = null;
     $this->admin = User::find()->admin()->one();
     $this->healthChecks = app(HealthChecks::class);
 });
@@ -74,6 +76,8 @@ class QuietHealthCheck extends HealthCheck
 {
     public static bool $passes = false;
 
+    public static ?Closure $schedule = null;
+
     public static function handle(): string
     {
         return 'test:quiet';
@@ -86,7 +90,7 @@ class QuietHealthCheck extends HealthCheck
 
     public static function schedule(CallbackEvent $event): CallbackEvent
     {
-        return $event->hourly();
+        return self::$schedule ? (self::$schedule)($event) : $event->hourly();
     }
 
     public function run(): HealthCheckResult
@@ -319,6 +323,33 @@ it('schedules each check as often as it says', function () {
         'craft:health-checks:craft:debugMode' => '0 0 * * *',
         'craft:health-checks:test:quiet' => '0 * * * *',
     ]);
+});
+
+it('says when each check runs next', function (Closure $schedule, string $nextCheck) {
+    $this->travelTo(Date::parse('2026-12-17 14:20:05', 'UTC'));
+    config()->set('app.schedule_timezone', 'UTC');
+    QuietHealthCheck::$schedule = $schedule;
+    app(HealthCheckTypes::class)->register(QuietHealthCheck::class);
+
+    expect(collect(Health::checks())->pluck('nextCheck', 'label')->all())->toBe([
+        'Critical updates' => '2026-12-18T00:00:00+00:00',
+        'Debug mode in production' => '2026-12-18T00:00:00+00:00',
+        'Quiet' => $nextCheck,
+    ]);
+})->with([
+    'every few seconds' => [fn (CallbackEvent $event) => $event->everyThirtySeconds(), '2026-12-17T14:20:35+00:00'],
+    'every few minutes' => [fn (CallbackEvent $event) => $event->everyFiveMinutes(), '2026-12-17T14:25:00+00:00'],
+    'hourly' => [fn (CallbackEvent $event) => $event->hourlyAt(17), '2026-12-17T15:17:00+00:00'],
+    'weekly' => [fn (CallbackEvent $event) => $event->weeklyOn(1, '8:00'), '2026-12-21T08:00:00+00:00'],
+    'a cron expression' => [fn (CallbackEvent $event) => $event->cron('30 2 * * 1,3,5'), '2026-12-18T02:30:00+00:00'],
+]);
+
+it('says when a check runs next in the scheduler’s time zone', function () {
+    $this->travelTo(Date::parse('2026-12-17 14:20:05', 'UTC'));
+    config()->set('app.schedule_timezone', 'America/New_York');
+
+    expect(collect(Health::checks())->firstWhere('handle', 'craft:debugMode')['nextCheck'])
+        ->toBe('2026-12-18T00:00:00-05:00');
 });
 
 it('doesn’t run scheduled checks while a Craft update is pending', function () {

@@ -18,6 +18,8 @@ import {
   type Luminance,
 } from './cover.js';
 
+export type CardAppearance = 'default' | 'alt';
+
 /** Parses luminance set as a JSON string; anything unreadable is unknown. */
 const parseLuminance = (value: Luminance | string | null): Luminance | null => {
   if (typeof value !== 'string') {
@@ -115,6 +117,12 @@ const rule = (theme: CoverTheme) =>
  * @cssproperty --c-card-padding-block - Block (vertical) padding of the header,
  *   body, and footer. Defaults to `--c-spacing-sm` for the
  *   header/footer, and the same as the inline padding for the body.
+ * @cssproperty --c-card-body-padding-inline - Set by the card, for content in
+ *   any of its slots to read: the body's current inline padding. Set
+ *   `--c-card-padding-inline` to change it.
+ * @cssproperty --c-card-body-padding-block - Set by the card, for content in
+ *   any of its slots to read: the body's current block padding, without the fade above
+ *   a cover card's. Set `--c-card-padding-block` to change it.
  *
  * @property padding - Spacing for every padded region, from the shared spacing
  *   scale. Supplied by the `Paddable` mixin, the same as `craft-pane` and
@@ -133,6 +141,12 @@ export default class CraftCard extends Paddable(LitElement, {
 
   /** Label shown in the header when the `label` slot is not filled. */
   @property() label = '';
+
+  /**
+   * The card's visual style. Reflected to the host, so styles can key off it.
+   * Independent of the card's color, set with `data-color`.
+   */
+  @property({reflect: true}) appearance: CardAppearance = 'default';
 
   /**
    * Whether the card is in an active/selected state. Reflected to the host as

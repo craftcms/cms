@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Workbench\App\Http\Controllers\ChipsController;
 use Workbench\App\Http\Controllers\ErrorPagesController;
 use Workbench\App\Http\Controllers\HeadingsController;
+use Workbench\App\Http\Controllers\HealthController;
 use Workbench\App\Http\Controllers\LayoutSlotsDemoController;
 use Workbench\App\Http\Controllers\PortedPagesController;
 use Workbench\App\Http\Controllers\SpecialPagesController;
@@ -38,6 +39,14 @@ Route::middleware(['craft', 'craft.cp', 'auth', 'can:accessCp'])
         Route::get('workbench/special-pages', fn () => redirect(cp_url('workbench/special-pages/dbupdate')));
         Route::get('workbench/error-pages', fn () => redirect(cp_url('workbench/error-pages/404')));
         Route::get('workbench/ported-pages', fn () => redirect(cp_url('workbench/ported-pages/updater-progress')));
+        Route::get('workbench/health', fn () => redirect(cp_url('workbench/health/all')));
+        Route::get('workbench/health/{state}', [HealthController::class, 'show'])
+            ->whereIn('state', array_keys(HealthController::STATES))
+            ->name('workbench.health');
+        Route::post('workbench/health/{state}/run', [HealthController::class, 'run'])
+            ->whereIn('state', array_keys(HealthController::STATES));
+        Route::post('workbench/health-actions/fix', [HealthController::class, 'fix']);
+        Route::post('workbench/health-actions/fail', [HealthController::class, 'fail']);
         Route::get('workbench/special-pages/{page}', SpecialPagesController::class)
             ->whereIn('page', SpecialPagesController::pages())
             ->name('workbench.special-pages');

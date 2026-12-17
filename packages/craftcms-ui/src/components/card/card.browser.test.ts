@@ -48,6 +48,88 @@ it('gives a white card a body as white as its header', async () => {
   expect(opaque(headerFill) ? headerFill : body).toBe(body);
 });
 
+it.each(['default', 'alt'])(
+  'rounds a card with the %s appearance by the radius set on it',
+  async (appearance) => {
+    document.body.innerHTML = `
+      <craft-card
+        appearance="${appearance}"
+        label="Header"
+        style="--c-card-radius: 3px"
+      >Body</craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+
+    const root = card.shadowRoot!.querySelector('.card')!;
+    expect(getComputedStyle(root).borderTopLeftRadius).toBe('3px');
+  }
+);
+
+it.each([
+  ['a narrow card', 'width: 300px', ''],
+  ['a wide card', 'width: 1000px', ''],
+  ['a card between those', 'width: 600px', ''],
+  [
+    'custom padding',
+    'width: 600px; --c-card-padding-inline: 7px; --c-card-padding-block: 5px',
+    '',
+  ],
+  ['the padding attribute', 'width: 600px', 'padding="xl"'],
+])(
+  'passes its body’s padding on to content with %s',
+  async (_, style, attributes) => {
+    // The content is in a container of its own, which container units in the
+    // value would otherwise resolve against.
+    document.body.innerHTML = `
+      <craft-card style="${style}" ${attributes}>
+        ${['label', 'actions', '', 'footer']
+          .map(
+            (slot) => `
+              <div slot="${slot}" style="container-type: inline-size; width: 100px">
+                <div class="content" style="
+                  padding-inline: var(--c-card-body-padding-inline);
+                  padding-block: var(--c-card-body-padding-block);
+                ">Content</div>
+              </div>`
+          )
+          .join('')}
+      </craft-card>`;
+    const card = document.querySelector<CraftCard>('craft-card')!;
+    await card.updateComplete;
+
+    const body = getComputedStyle(
+      card.shadowRoot!.querySelector('.card-body')!
+    );
+    expect(parseFloat(body.paddingLeft)).toBeGreaterThan(0);
+    for (const element of document.querySelectorAll('.content')) {
+      const content = getComputedStyle(element);
+      expect(content.paddingLeft).toBe(body.paddingLeft);
+      expect(content.paddingTop).toBe(body.paddingTop);
+    }
+  }
+);
+
+it('passes a cover card’s inline body padding on to its content', async () => {
+  document.body.innerHTML = `
+    <craft-card style="width: 600px" cover-src="${HARD_IMAGES[0]!.src}">
+      ${['label', '', 'footer']
+        .map(
+          (slot) =>
+            `<div slot="${slot}" class="content" style="padding-inline: var(--c-card-body-padding-inline)">Content</div>`
+        )
+        .join('')}
+    </craft-card>`;
+  const card = document.querySelector<CraftCard>('craft-card')!;
+  await card.updateComplete;
+
+  const body = card.shadowRoot!.querySelector('.card-body')!;
+  for (const content of document.querySelectorAll('.content')) {
+    expect(getComputedStyle(content).paddingLeft).toBe(
+      getComputedStyle(body).paddingLeft
+    );
+  }
+});
+
 it('gives a colored card’s links its text color and an underline', async () => {
   document.body.innerHTML = ['red', 'white', 'gray', 'slate', 'black']
     .map(
@@ -623,6 +705,46 @@ it('styles the buttons and badges in a black card as in the dark theme', async (
 
   expect(looks('black')).toEqual(looks('dark'));
   expect(looks('black')).not.toEqual(looks('light'));
+});
+
+it.each(['danger', 'neutral', 'black'])(
+  'keeps the regular colors in the body of a %s alt card',
+  async (color) => {
+    const content = '<p>Text <a href="#">link</a></p>';
+    document.body.innerHTML = `
+      <craft-card id="plain">${content}</craft-card>
+      <craft-card id="alt" appearance="alt" data-color="${color}" label="Header">
+        ${content}
+      </craft-card>`;
+    const looks = async (id: string) => {
+      const card = document.querySelector<CraftCard>(`#${id}`)!;
+      await card.updateComplete;
+      const link = getComputedStyle(card.querySelector('a')!);
+
+      return [
+        getComputedStyle(card.shadowRoot!.querySelector('.card-body')!).color,
+        getComputedStyle(card.querySelector('p')!).color,
+        link.color,
+        link.textDecorationLine,
+      ];
+    };
+
+    expect(await looks('alt')).toEqual(await looks('plain'));
+  }
+);
+
+it('tints the header of an alt card', async () => {
+  document.body.innerHTML = `
+    <craft-card appearance="alt" data-color="danger">
+      <span slot="label">Header</span>
+      <p>Body</p>
+    </craft-card>`;
+  const card = document.querySelector<CraftCard>('craft-card')!;
+  await card.updateComplete;
+  const color = (selector: string) =>
+    getComputedStyle(card.querySelector(selector)!).color;
+
+  expect(color('span')).not.toBe(color('p'));
 });
 
 it('gives what’s in a tinted card the card’s color, but not in a neutral one', async () => {

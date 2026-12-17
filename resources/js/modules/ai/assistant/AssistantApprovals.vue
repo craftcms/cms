@@ -7,7 +7,7 @@
    */
   import {t} from '@craftcms/ui';
   import {shallowReactive, useId} from 'vue';
-  import AssistantCard from './AssistantCard.vue';
+  import CollapsibleCard from '@/common/components/CollapsibleCard.vue';
 
   /** A tool call waiting for approval. */
   export interface AssistantApproval {
@@ -55,9 +55,10 @@
 
 <template>
   <div class="assistant-approvals">
-    <AssistantCard
+    <CollapsibleCard
       v-for="(approval, index) in approvals"
       :key="approval.id"
+      size="small"
       :heading-id="`${idPrefix}-${index}`"
       :label="t('Allow the assistant to use {tool}?', {tool: approval.tool})"
       :expanded="isExpanded(approval)"
@@ -114,7 +115,7 @@
       <pre class="assistant-approvals__input">{{
         JSON.stringify(approval.input, null, 2)
       }}</pre>
-    </AssistantCard>
+    </CollapsibleCard>
   </div>
 </template>
 
