@@ -1046,7 +1046,8 @@ class ElementHelper
             }
         }
 
-        $uri = renderObjectTemplate($uriFormat, $element, $variables);
+        // Render dates in the system time zone, so the URI doesn't depend on who saves the element
+        $uri = Cms::withTimezone(Cms::systemTimezone(), fn (): string => renderObjectTemplate($uriFormat, $element, $variables));
 
         return preg_replace('/^\/+|(?<=\/)\/+|\/+$/', '', $uri);
     }

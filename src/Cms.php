@@ -77,6 +77,31 @@ readonly class Cms
     }
 
     /**
+     * Runs the callback with {@see timezone()} returning the given time zone.
+     *
+     * @template TReturn
+     *
+     * @param  callable(): TReturn  $callback
+     * @return TReturn
+     */
+    public static function withTimezone(string $timezone, callable $callback): mixed
+    {
+        $attributes = request()->attributes;
+        $previous = $attributes->get(self::TIMEZONE_ATTRIBUTE);
+        $attributes->set(self::TIMEZONE_ATTRIBUTE, ['config' => self::config()->timezone, 'timezone' => $timezone]);
+
+        try {
+            return $callback();
+        } finally {
+            if ($previous === null) {
+                $attributes->remove(self::TIMEZONE_ATTRIBUTE);
+            } else {
+                $attributes->set(self::TIMEZONE_ATTRIBUTE, $previous);
+            }
+        }
+    }
+
+    /**
      * Makes the next {@see timezone()} call resolve the time zone again.
      */
     public static function forgetTimezone(): void

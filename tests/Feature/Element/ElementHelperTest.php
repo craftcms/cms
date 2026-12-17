@@ -13,9 +13,12 @@ use CraftCms\Cms\Section\Models\Section;
 use CraftCms\Cms\Shared\Exceptions\OperationAbortedException;
 use CraftCms\Cms\Site\Models\Site;
 use CraftCms\Cms\Support\Facades\Elements;
+use CraftCms\Cms\Support\Facades\Users;
 use CraftCms\Cms\User\Elements\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+use function CraftCms\Cms\renderObjectTemplate;
 use function Pest\Laravel\actingAs;
 
 class TestFeatureElementHelperElement extends Element
@@ -129,6 +132,28 @@ test('set unique uri trims long slugs instead of failing', function () {
     ElementHelper::setUniqueUri($entry);
 
     expect($entry->uri)->toStartWith('test/')->and(mb_strlen((string) $entry->uri))->toBeLessThanOrEqual(255);
+});
+
+test('set unique uri renders dates in the system time zone, not the user’s preferred one', function () {
+    Cms::config()->timezone = 'America/Los_Angeles';
+    Cms::setDefaultTimezone();
+    Cms::config()->routing->cpTrigger = 'admin';
+    app()->instance('request', Request::create('/admin'));
+    Users::saveUserPreferences(User::findOne(), ['timeZone' => 'Pacific/Kiritimati']);
+
+    expect(Cms::timezone())->toBe('Pacific/Kiritimati');
+
+    $element = createElementHelperElement([
+        'uriFormat' => 'news/{dateCreated|date("Y/m/d")}/{dateCreated|atom|slice(0, 10)}/{slug}',
+        'slug' => 'launch',
+        'dateCreated' => new DateTime('1995-12-10 13:37'),
+    ]);
+
+    ElementHelper::setUniqueUri($element);
+
+    expect($element->uri)->toBe('news/1995/12/10/1995-12-10/launch')
+        ->and(Cms::timezone())->toBe('Pacific/Kiritimati')
+        ->and(renderObjectTemplate('{dateCreated|atom|slice(0, 10)}', $element))->toBe('1995-12-11');
 });
 
 test('returns site statuses for unsaved enabled element', function () {
