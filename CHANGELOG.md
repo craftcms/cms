@@ -179,6 +179,9 @@
 - Fixed a bug where routes using `withLazySession()` also ran the host app’s `StartSession` subclass on Laravel 13.46 and later, when it had middleware parameters. ([#21791](https://github.com/craftcms/cms/pull/21791))
 - Fixed a bug where a GraphQL query that threw an exception left Craft collecting cache tags for the rest of the request. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
+- Fixed a bug where files uploaded with an element were saved as assets even if the element failed validation. ([#21815](https://github.com/craftcms/cms/pull/21815))
+- Fixed a bug where forcing an asset to move under a new filename could replace or delete the wrong file, including the asset’s own file when it stayed in the same folder. ([#21815](https://github.com/craftcms/cms/pull/21815))
+- Fixed a bug where rolling back a save that moved an asset left its file at the new location. ([#21815](https://github.com/craftcms/cms/pull/21815))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
