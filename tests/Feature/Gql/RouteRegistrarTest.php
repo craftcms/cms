@@ -7,8 +7,12 @@ use CraftCms\Cms\Gql\RouteRegistrar;
 use CraftCms\Cms\Gql\Settings;
 use CraftCms\Cms\Http\Controllers\Gql\ApiController;
 use CraftCms\Cms\Http\Controllers\Gql\IndexController;
+use CraftCms\Cms\Http\Controllers\ProjectConfigRouteController;
 use CraftCms\Cms\Http\Listeners\PrepareCraftForNextOperation;
 use CraftCms\Cms\ProjectConfig\ProjectConfig;
+use CraftCms\Cms\Route\Data\Route as ProjectConfigRoute;
+use CraftCms\Cms\Route\ProjectConfigRoutes;
+use CraftCms\Cms\Route\Routes;
 use Illuminate\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
@@ -156,6 +160,36 @@ it('takes GET requests from the control panel’s GraphQL index at `/graphql` wi
 
     expect(Route::getRoutes()->match(Request::create('/graphql', $method))->getName())->toBe('craft.graphql.api');
 })->with(['GET', 'HEAD']);
+
+it('takes precedence over Settings → Routes routes at its paths', function (bool $compiled) {
+    $routes = new RouteCollection;
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        if (! str_starts_with((string) $route->getName(), 'craft.graphql.')) {
+            $routes->add($route);
+        }
+    }
+    $compiled ? Route::setCompiledRoutes($routes->compile()) : Route::setRoutes($routes);
+
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: [['slug', '[^\/]+']], template: 'catch-all'));
+    app(ProjectConfigRoutes::class)->register();
+
+    expect(new Settings(['enabled' => true, 'route' => '/graphql'])->validate())->toBeTrue();
+
+    app(RouteRegistrar::class)->register();
+    $assertGql = function (): void {
+        foreach (['GET', 'POST'] as $method) {
+            expect(Route::getRoutes()->match(Request::create('/graphql', $method))->getName())->toBe('craft.graphql.api');
+        }
+    };
+    $assertGql();
+
+    // Settings → Routes routes registered after the API's, including one at its exact path
+    app(Routes::class)->saveRoute(new ProjectConfigRoute(uriParts: ['graphql/'], template: 'graphql-page'));
+    app(ProjectConfigRoutes::class)->refresh();
+
+    expect(collect(Route::getRoutes()->getRoutes())->last()->getControllerClass())->toBe(ProjectConfigRouteController::class);
+    $assertGql();
+})->with(['route collection' => [false], 'compiled route collection' => [true]]);
 
 it('accepts the endpoint of a custom route to the API, which keeps serving it', function () {
     Route::any('legacy-api', ApiController::class)->name('legacy-api');
