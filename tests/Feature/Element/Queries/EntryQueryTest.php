@@ -1,11 +1,13 @@
 <?php
 
 use CraftCms\Cms\Edition;
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Entry\Elements\Entry;
 use CraftCms\Cms\Entry\Models\Entry as EntryModel;
 use CraftCms\Cms\Support\Facades\Sections;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\DependencyAwareCache\Dependency\TagDependency;
+use Illuminate\Support\Facades\Gate;
 
 use function Pest\Laravel\actingAs;
 
@@ -45,6 +47,34 @@ test('editable/savable returns the sections a user has full access to', function
 })->with([
     ['editable', ['viewEntries', 'viewPeerEntries']],
     ['savable', ['viewEntries', 'viewPeerEntries', 'saveEntries', 'savePeerEntries']],
+]);
+
+test('editable/savable match the user’s own drafts of a peer’s entry', function (string $method, string $ability, array $permissions) {
+    Edition::set(Edition::Pro);
+
+    $entry = EntryModel::factory()->create();
+
+    Sections::refreshSections();
+
+    $user = CraftCms\Cms\User\Models\User::factory()
+        ->withPermissions(array_map(fn (string $permission) => "$permission:{$entry->section->uid}", $permissions))
+        ->createElement();
+    $peer = CraftCms\Cms\User\Models\User::factory()->createElement();
+
+    $canonical = entryQuery()->id($entry->id)->one();
+    $ownDraft = app(Drafts::class)->createDraft($canonical, $user->id);
+    $peerDraft = app(Drafts::class)->createDraft($canonical, $peer->id);
+
+    actingAs($user);
+
+    expect(Gate::check($ability, $ownDraft))->toBeTrue()
+        ->and(Gate::check($ability, $peerDraft))->toBeFalse()
+        ->and(Gate::check($ability, $canonical))->toBeFalse()
+        ->and(entryQuery()->drafts(null)->$method()->ids())->toBe([$ownDraft->id])
+        ->and(entryQuery()->drafts(null)->$method(false)->ids())->toEqualCanonicalizing([$entry->id, $peerDraft->id]);
+})->with([
+    ['editable', 'view', ['viewEntries']],
+    ['savable', 'save', ['viewEntries', 'createEntries']],
 ]);
 
 test('status', function () {
