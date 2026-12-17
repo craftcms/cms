@@ -135,7 +135,8 @@
       "CraftCms\\Cms\\": "src/"
     },
     "files": [
-      "src/helpers.php"
+      "src/helpers.php",
+      "src/Mcp/legacy-sdk-aliases.php"
     ]
   },
   "autoload-dev": {

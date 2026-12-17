@@ -312,6 +312,8 @@ public function boot(CapabilityRegistry $capabilities): void
 
 Craft resolves the class from the Laravel container for each call, so constructor injection works. Capability classes should be stateless; `readonly` classes are a good fit.
 
+Import the SDK's attributes and exceptions from `Mcp\Server\…`, as the examples below do. The names that `mcp/sdk` 0.9 used, such as `Mcp\Capability\Attribute\McpTool` and `Mcp\Exception\ToolCallException`, still work but are deprecated.
+
 ### Tools
 
 This tool lists reviews for an entry:

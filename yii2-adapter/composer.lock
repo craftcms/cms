@@ -488,7 +488,7 @@
             "dist": {
                 "type": "path",
                 "url": "..",
-                "reference": "8dfee9147950cc08339286a938a932a9f12dfe3b"
+                "reference": "2f8f172e8dc70f560190d38fbc33dcae6e257f19"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
@@ -653,7 +653,8 @@
                     "CraftCms\\Cms\\": "src/"
                 },
                 "files": [
-                    "src/helpers.php"
+                    "src/helpers.php",
+                    "src/Mcp/legacy-sdk-aliases.php"
                 ]
             },
             "autoload-dev": {
