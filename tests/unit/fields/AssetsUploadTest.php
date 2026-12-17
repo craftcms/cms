@@ -54,7 +54,7 @@ class AssetsUploadTest extends TestCase
         $path = tempnam(sys_get_temp_dir(), 'upload');
         file_put_contents($path, 'uploaded');
         $owner = Asset::find()->filename('shinybrad.png')->one();
-        Event::on(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event) use ($owner, $path) {
+        Event::on(AssetsField::class, AssetsField::EVENT_LOCATE_UPLOADED_FILES, function(LocateUploadedFilesEvent $event) use ($owner, $path): void {
             if ($event->element === $owner) {
                 $event->files[] = ['filename' => 'uploaded.txt', 'mimeType' => 'text/plain', 'path' => $path, 'type' => 'file'];
             }

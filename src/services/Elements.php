@@ -4039,8 +4039,6 @@ class Elements extends Component
      *
      * The callback runs once the element’s current save returns `false` or throws, and is discarded when it succeeds.
      *
-     * @param ElementInterface $element
-     * @param callable $callback
      * @internal
      */
     public function onSaveFailure(ElementInterface $element, callable $callback): void
