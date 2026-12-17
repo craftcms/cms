@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Http\Controllers\Gql;
 
+use Closure;
 use CraftCms\Cms\Auth\Concerns\ConfirmsPasswords;
 use CraftCms\Cms\Config\GeneralConfig;
 use CraftCms\Cms\Cp\Data\ActionItem;
@@ -89,7 +90,14 @@ readonly class SettingsController
             'authenticatedEnabled' => ['boolean'],
             'route' => ['string'],
             'publicSchemaEnabled' => ['boolean'],
-            'publicSchemaExpiryDate' => ['nullable'],
+            'publicSchemaExpiryDate' => ['nullable', function (string $attribute, mixed $value, Closure $fail): void {
+                // A blank date clears the expiry, but one that can't be read mustn't
+                $blank = ! $value || (is_array($value) && empty($value['datetime']) && empty($value['date']) && empty($value['time']));
+
+                if (! $blank && DateTimeHelper::toDateTime($value, assumeSystemTimeZone: true) === false) {
+                    $fail('validation.date')->translate();
+                }
+            }],
             'publicSchemaScope' => ['array'],
             'publicSchemaScope.*' => ['string'],
         ]);

@@ -337,6 +337,23 @@ it('saves the public schema’s scope and expiry date from the settings screen',
     expect(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.expiryDate'))->toBeNull();
 });
 
+it('rejects a public schema expiry date it can’t read, without saving anything', function () {
+    Gql::getPublicToken();
+    $expiryDate = ['date' => '2026-12-31', 'time' => '15:30', 'timezone' => Cms::timezone()];
+    postJson(action([GqlSettingsController::class, 'store']), ['publicSchemaExpiryDate' => $expiryDate])->assertOk();
+    $saved = app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.expiryDate');
+    $enabled = (bool) app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL.'.enabled');
+
+    postJson(action([GqlSettingsController::class, 'store']), [
+        'enabled' => ! $enabled,
+        'publicSchemaExpiryDate' => ['date' => 'not a date', 'time' => '', 'timezone' => Cms::timezone()],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['publicSchemaExpiryDate']);
+
+    expect($saved)->not->toBeNull()
+        ->and(app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL_PUBLIC_TOKEN.'.expiryDate'))->toBe($saved)
+        ->and((bool) app(ProjectConfig::class)->get(ProjectConfig::PATH_GRAPHQL.'.enabled'))->toBe($enabled);
+});
+
 it('requires password confirmation to change the public schema’s scope', function () {
     $current = Gql::getPublicSchema()->scope;
     Session::forget('auth.password_confirmed_at');
