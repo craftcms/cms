@@ -528,6 +528,7 @@ class Assets extends BaseRelationField
                     $uploadFolderId = $getUploadFolderId();
 
                     // Convert them to assets
+                    $assets = [];
                     $assetIds = [];
 
                     foreach ($uploadedFiles as $file) {
@@ -556,6 +557,7 @@ class Assets extends BaseRelationField
                         $asset->setScenario(Asset::SCENARIO_CREATE);
 
                         if (Craft::$app->getElements()->saveElement($asset)) {
+                            $assets[] = $asset;
                             $assetIds[] = $asset->id;
                         } else {
                             Craft::warning('Couldn’t save uploaded asset due to validation errors: ' . implode(', ', $asset->getFirstErrors()), __METHOD__);
@@ -563,6 +565,18 @@ class Assets extends BaseRelationField
                     }
 
                     if ($assetIds !== []) {
+                        // The files are saved before the element is validated, so remove them if it isn’t saved.
+                        $originalValue = $query;
+                        $uploadedDataFiles = $this->_uploadedDataFiles;
+                        Craft::$app->getElements()->onSaveFailure($element, function() use ($element, $assets, $originalValue, $uploadedDataFiles): void {
+                            foreach ($assets as $asset) {
+                                Craft::$app->getElements()->deleteElement($asset, true);
+                            }
+
+                            $element->setFieldValue($this->handle, $originalValue);
+                            $this->_uploadedDataFiles = $uploadedDataFiles;
+                        });
+
                         // Add the newly uploaded IDs to the mix.
                         if (is_array($query->id)) {
                             $query = $this->normalizeValue(array_merge($query->id, $assetIds), $element);

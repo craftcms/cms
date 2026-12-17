@@ -80,6 +80,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 use UnitEnum;
+use WeakMap;
 use yii\base\Behavior;
 use yii\base\Component;
 use yii\base\Exception;
@@ -570,6 +571,12 @@ class Elements extends Component
      * @var int The number of element saves currently in progress
      */
     private int $_saveDepth = 0;
+
+    /**
+     * @var WeakMap<ElementInterface, callable[]>|null
+     * @see onSaveFailure()
+     */
+    private ?WeakMap $_saveFailureCallbacks = null;
 
     /**
      * @var array<int,class-string<ElementInterface>> Element types memoized by element ID, while element saves are in progress
@@ -3989,18 +3996,57 @@ class Elements extends Component
             $saveContent,
             &$siteSettingsRecord,
         ): bool {
-            return $this->_saveElementInScope(
-                $element,
-                $runValidation,
-                $propagate,
-                $updateSearchIndex,
-                $supportedSites,
-                $forceTouch,
-                $crossSiteValidate,
-                $saveContent,
-                $siteSettingsRecord,
-            );
+            $this->_saveFailureCallbacks ??= new WeakMap();
+            $outerSaveFailureCallbacks = $this->_saveFailureCallbacks[$element] ?? null;
+            unset($this->_saveFailureCallbacks[$element]);
+            $saved = false;
+
+            try {
+                $saved = $this->_saveElementInScope(
+                    $element,
+                    $runValidation,
+                    $propagate,
+                    $updateSearchIndex,
+                    $supportedSites,
+                    $forceTouch,
+                    $crossSiteValidate,
+                    $saveContent,
+                    $siteSettingsRecord,
+                );
+            } finally {
+                $saveFailureCallbacks = $this->_saveFailureCallbacks[$element] ?? [];
+
+                if ($outerSaveFailureCallbacks !== null) {
+                    $this->_saveFailureCallbacks[$element] = $outerSaveFailureCallbacks;
+                } else {
+                    unset($this->_saveFailureCallbacks[$element]);
+                }
+
+                if (!$saved) {
+                    foreach ($saveFailureCallbacks as $callback) {
+                        $callback();
+                    }
+                }
+            }
+
+            return $saved;
         });
+    }
+
+    /**
+     * Registers a callback that undoes something done for an element while it’s being saved, such as saving a file
+     * uploaded with it as an asset, in case the save doesn’t succeed.
+     *
+     * The callback runs once the element’s current save returns `false` or throws, and is discarded when it succeeds.
+     *
+     * @param ElementInterface $element
+     * @param callable $callback
+     * @internal
+     */
+    public function onSaveFailure(ElementInterface $element, callable $callback): void
+    {
+        $this->_saveFailureCallbacks ??= new WeakMap();
+        $this->_saveFailureCallbacks[$element] = [...$this->_saveFailureCallbacks[$element] ?? [], $callback];
     }
 
     /**
