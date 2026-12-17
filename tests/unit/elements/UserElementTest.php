@@ -298,6 +298,26 @@ class UserElementTest extends TestCase
         self::assertFalse($exists);
     }
 
+    public function testSavingQueriedUserKeepsPasswordResetRequirement(): void
+    {
+        Craft::$app->getDb()->createCommand()
+            ->update(Table::USERS, ['passwordResetRequired' => true], ['id' => $this->activeUser->id])
+            ->execute();
+
+        $user = User::find()->id($this->activeUser->id)->one();
+        $user->firstName = 'Updated';
+        $this->tester->saveElement($user);
+
+        $row = (new Query())
+            ->select(['firstName', 'passwordResetRequired'])
+            ->from(Table::USERS)
+            ->where(['id' => $this->activeUser->id])
+            ->one();
+
+        self::assertSame('Updated', $row['firstName']);
+        self::assertTrue((bool)$row['passwordResetRequired']);
+    }
+
     /**
      *
      */
