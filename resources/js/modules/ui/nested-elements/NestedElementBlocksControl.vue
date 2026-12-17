@@ -500,6 +500,7 @@
           >
             <template v-if="uis.get(id)">
               <UiNodeList
+                layout="none"
                 :nodes="uis.get(id)!.nodes"
                 :values="values"
                 :errors="errors"

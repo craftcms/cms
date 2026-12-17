@@ -45,13 +45,17 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Events\AccessTokenCreated;
+use Laravel\Passport\Exceptions\OAuthServerException;
+use Laravel\Passport\Http\Controllers\AuthorizationController as PassportAuthorizationController;
 use Laravel\Passport\Passport;
+use League\OAuth2\Server\Exception\OAuthServerException as LeagueException;
 use Override;
 
 /**
@@ -167,6 +171,21 @@ class AuthServiceProvider extends ServiceProvider
             ->whereNull('updated_at')
             ->toBase()
             ->update(['updated_at' => Passport::client()->freshTimestampString()]));
+
+        // League only requires a PKCE challenge from public clients and accepts the plain method, but every client needs
+        // an S256 challenge. Checking matched routes covers Passport’s own authorization route as well as Craft’s, which
+        // extend its controller. League trims the challenge and treats a blank one as missing.
+        Event::listen(function (RouteMatched $event): void {
+            if (! is_a((string) $event->route->getControllerClass(), PassportAuthorizationController::class, true)) {
+                return;
+            }
+
+            $challenge = $event->request->query('code_challenge');
+
+            if ($event->request->query('code_challenge_method') !== 'S256' || ! is_string($challenge) || trim($challenge) === '') {
+                throw new OAuthServerException(LeagueException::invalidRequest('code_challenge', 'Only S256 PKCE is supported.'));
+            }
+        });
 
         Event::listen(function (Authenticated $event): void {
             if ($event->guard !== Cms::config()->security->getAuthGuard()) {

@@ -45,6 +45,22 @@ class DbBackup extends Utility
     /**
      * @inheritdoc
      */
+    public static function ui(): ?\CraftCms\Cms\Ui\Ui
+    {
+        return \CraftCms\Cms\Utility\Utilities\DbBackup::ui();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public static function form(): ?\CraftCms\Cms\Utility\UtilityForm
+    {
+        return \CraftCms\Cms\Utility\Utilities\DbBackup::form();
+    }
+
+    /**
+     * @inheritdoc
+     */
     public static function contentHtml(): string
     {
         return \CraftCms\Cms\Utility\Utilities\DbBackup::contentHtml();

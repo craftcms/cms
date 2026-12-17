@@ -10,6 +10,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Support\Path;
 use CraftCms\UrlValidator\UrlValidator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -513,7 +514,7 @@ describe('tempFilePath', function () {
         expect(file_exists($path))->toBeTrue();
 
         // Cleanup
-        @unlink($path);
+        File::delete($path);
     });
 });
 

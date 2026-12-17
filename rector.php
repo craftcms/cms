@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\DeadCode\Rector\Property\RemoveDefaultValueFromAssignedPropertyRector;
 use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
 use Rector\Php55\Rector\String_\StringClassNameToClassConstantRector;
@@ -19,7 +20,7 @@ use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureVoidReturnTypeWhereNoReturnRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
-use Rector\TypeDeclaration\Rector\StmtsAwareInterface\DeclareStrictTypesRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 use RectorLaravel\Rector\ArrayDimFetch\EnvVariableToEnvHelperRector;
 use RectorLaravel\Rector\Class_\AnonymousMigrationsRector;
 use RectorLaravel\Rector\FuncCall\AppToResolveRector;
@@ -41,6 +42,11 @@ return RectorConfig::configure()
         cacheClass: FileCacheStorage::class
     )
     ->withSkip([
+        RemoveEmptyClassMethodRector::class => [
+            // Migrators, queues and MCP discovery call these methods by name, even when they're empty.
+            __DIR__.'/src/Database/Migrations',
+            __DIR__.'/tests',
+        ],
         RestoreDefaultNullToNullableTypePropertyRector::class => [
             // Uninitialized response properties represent omitted fields rather than explicit nulls.
             __DIR__.'/src/Asset/Data/UploadResult.php',
@@ -112,7 +118,7 @@ return RectorConfig::configure()
         AddClosureVoidReturnTypeWhereNoReturnRector::class,
         ClosureReturnTypeRector::class,
         AddArrowFunctionParamArrayWhereDimFetchRector::class,
-        DeclareStrictTypesRector::class,
+        SafeDeclareStrictTypesRector::class,
         ResponseHelperCallToJsonResponseRector::class,
         UseComponentPropertyWithinCommandsRector::class,
     ])

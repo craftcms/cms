@@ -464,6 +464,7 @@ readonly class FieldChangeComparisons
             uid: $node->uid,
             control: $node->control,
             children: $node->children,
+            gridItem: $node->gridItem,
         );
     }
 

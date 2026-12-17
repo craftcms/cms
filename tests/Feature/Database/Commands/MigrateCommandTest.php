@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Prompts\Prompt;
 use Symfony\Component\Yaml\Yaml;
 
 use function Pest\Laravel\artisan;
@@ -211,6 +212,8 @@ it('leaves a Yii-era migration table alone when pretending', function () {
 
 it('fails without running migrations when production confirmation is declined', function () {
     app()->detectEnvironment(fn () => 'production');
+    // Commands only route prompts to the test's expectations when the environment is `testing`.
+    Prompt::fallbackWhen(true);
     DB::table(Table::MIGRATIONS)->delete();
 
     artisan('craft:migrate:all', ['--no-backup' => true])

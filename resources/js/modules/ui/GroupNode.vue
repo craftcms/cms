@@ -5,9 +5,11 @@
   import '@craftcms/ui/components/spinner/spinner';
   import {t} from '@craftcms/ui/utilities/translate';
   import {useMounted} from '@vueuse/core';
-  import {computed} from 'vue';
+  import {computed, inject, provide, type InjectionKey} from 'vue';
   import {useDelayedLoading} from '@/common/composables/useDelayedLoading';
+  import UiLayoutList from './UiLayoutList.vue';
   import UiNodeList from './UiNodeList.vue';
+  import type {UiLayout} from './layout';
   import {useOptionalUiRenderer} from './renderer/context';
   import {useOutlets} from './outlets';
   import type {UiChange, UiNodePayload, UiPayload} from './types';
@@ -31,6 +33,8 @@
     asField?: boolean;
     /** Renders the children straight into the surrounding grid — see `Nodes\Group`. */
     flat?: boolean;
+    /** Renders a labelled section as a `fieldset` rather than under a heading. */
+    fieldset?: boolean;
     required?: boolean;
     instructions?: string | null;
     instructionsHtml?: string;
@@ -47,6 +51,7 @@
     hidden?: boolean;
     /** A named outlet to render in, when one is present — see `outlets.ts`. */
     outlet?: string;
+    layout?: UiLayout;
   };
 
   const props = defineProps<{
@@ -60,6 +65,19 @@
   const emit = defineEmits<{
     (event: 'change', change: UiChange): void;
   }>();
+  /** Nested sections take the next heading level down. */
+  const headingLevelKey: InjectionKey<number> = Symbol.for(
+    'craft.ui.groupHeadingLevel'
+  );
+  const headingLevel = inject(headingLevelKey, 2);
+  const isSection = Boolean(
+    props.node.props.label &&
+    !props.node.props.asField &&
+    !props.node.props.collapsible
+  );
+  if (isSection) {
+    provide(headingLevelKey, Math.min(headingLevel + 1, 6));
+  }
   const refreshingFields = useOptionalUiRenderer()?.refreshingFields;
   const loading = computed(() => {
     if (!props.node.props.dependsOn) {
@@ -148,23 +166,23 @@
         slot="warning"
         v-html="node.props.warningHtml"
       />
-      <craft-field-group
+      <!-- One field group, which the fieldset's sub-label styles expect as its direct child. -->
+      <UiLayoutList
         slot="input"
+        :layout="node.props.layout"
+        list-layout="grid"
         :class="{
-          'auto-widths': true,
+          'auto-widths': !node.props.layout,
           'group-fields-loading': showLoading,
         }"
-      >
-        <UiNodeList
-          :nodes="node.children ?? []"
-          :values="values"
-          :errors="errors"
-          :touched-paths="touchedPaths"
-          :scope="scope"
-          :refreshable="refreshable"
-          @change="emit('change', $event)"
-        />
-      </craft-field-group>
+        :nodes="node.children ?? []"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="refreshable"
+        @change="emit('change', $event)"
+      />
       <craft-spinner
         v-if="showLoading"
         slot="input"
@@ -196,7 +214,13 @@
     </div>
     <component
       v-else
-      :is="node.props.collapsible ? 'craft-disclosure' : 'fieldset'"
+      :is="
+        node.props.collapsible
+          ? 'craft-disclosure'
+          : node.props.label && node.props.fieldset
+            ? 'fieldset'
+            : 'div'
+      "
       :label="node.props.collapsible ? node.props.label : undefined"
       .open="
         node.props.collapsible ? (node.props.expanded ?? false) : undefined
@@ -210,26 +234,37 @@
       :data-ui-node="node.uid"
       :aria-busy="showLoading || undefined"
     >
-      <legend
-        v-if="!node.props.collapsible && node.props.label"
-        :class="{'sr-only': node.props.labelSrOnly}"
-      >
-        {{ node.props.label }}
-      </legend>
-      <craft-field-group
+      <template v-if="!node.props.collapsible && node.props.label">
+        <legend
+          v-if="node.props.fieldset"
+          :class="{'sr-only': node.props.labelSrOnly}"
+        >
+          {{ node.props.label }}
+        </legend>
+        <component
+          :is="`h${headingLevel}`"
+          v-else
+          :class="{
+            'group-label': true,
+            [`cp-h${headingLevel}`]: true,
+            'sr-only': node.props.labelSrOnly,
+          }"
+        >
+          {{ node.props.label }}
+        </component>
+      </template>
+      <UiLayoutList
         :slot="node.props.collapsible ? 'content' : undefined"
+        :layout="node.props.layout ?? {direction: 'vertical'}"
         :class="{'group-fields-loading': showLoading}"
-      >
-        <UiNodeList
-          :nodes="node.children ?? []"
-          :values="values"
-          :errors="errors"
-          :touched-paths="touchedPaths"
-          :scope="scope"
-          :refreshable="refreshable"
-          @change="emit('change', $event)"
-        />
-      </craft-field-group>
+        :nodes="node.children ?? []"
+        :values="values"
+        :errors="errors"
+        :touched-paths="touchedPaths"
+        :scope="scope"
+        :refreshable="refreshable"
+        @change="emit('change', $event)"
+      />
       <craft-spinner
         v-if="showLoading"
         :slot="node.props.collapsible ? 'content' : undefined"
@@ -257,7 +292,9 @@
   /* Dims the fields rather than the group: in Chrome, changing a
      container-type group's opacity inside a fieldset while the spinner is
      added can leave the group's children without layout boxes. */
-  .group-fields-loading > :deep(*) {
+  .group-fields-loading:is(craft-field-group) > :deep(*),
+  .group-fields-loading > :deep(:not(craft-field-group)),
+  .group-fields-loading > :deep(craft-field-group > *) {
     opacity: 0.5;
   }
 

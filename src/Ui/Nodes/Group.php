@@ -7,10 +7,12 @@ namespace CraftCms\Cms\Ui\Nodes;
 use CraftCms\Cms\Cp\Components\FieldGroup;
 use CraftCms\Cms\Support\Arr;
 use CraftCms\Cms\Support\Html;
+use CraftCms\Cms\Ui\Contracts\FieldGridItem;
 use CraftCms\Cms\Ui\Contracts\Node;
 use CraftCms\Cms\Ui\Enums\FieldWidth;
 use CraftCms\Cms\Ui\NodePayload;
 use CraftCms\Cms\Ui\Nodes\Concerns\HasFieldPresentation;
+use CraftCms\Cms\Ui\Nodes\Concerns\HasLayout;
 use CraftCms\Cms\Ui\Nodes\Concerns\HasVisibility;
 use CraftCms\Cms\Ui\UiHtmlRenderer;
 use CraftCms\Cms\Ui\UiPayload;
@@ -25,9 +27,10 @@ use InvalidArgumentException;
  *
  * Two appearances:
  *
- * - **Section** (default) — a `<fieldset>` with the label as its `<legend>`, or
- *   a `<craft-disclosure>` when {@see self::collapsible()}. For a run of
- *   settings under a heading (“Advanced”, “Field Limit”).
+ * - **Section** (default) — a `<div>`, under its label as a heading, or a
+ *   `<craft-disclosure>` when {@see self::collapsible()}. For a run of
+ *   settings under a heading (“Advanced”). A {@see self::fieldset()} makes it
+ *   a `<fieldset>` with the label as its `<legend>`.
  * - **Flat** ({@see self::flat()}) — no element of its own, so its children
  *   join the surrounding grid. For fields that come and go together, such as
  *   an importer type's own settings, without setting them apart.
@@ -46,9 +49,10 @@ use InvalidArgumentException;
  *
  * @since 6.0.0
  */
-class Group extends Container
+class Group extends Container implements FieldGridItem
 {
     use HasFieldPresentation;
+    use HasLayout;
     use HasVisibility;
 
     private bool $collapsible = false;
@@ -58,6 +62,11 @@ class Group extends Container
     private bool $asField = false;
 
     private bool $flat = false;
+
+    private bool $fieldset = false;
+
+    /** How many labelled sections the one being rendered is inside. */
+    private static int $sectionDepth = 0;
 
     private ?int $width = null;
 
@@ -82,9 +91,25 @@ class Group extends Container
             ]);
         }
 
-        $children = FieldGroup::make()
-            ->children([new HtmlString($renderer->renderNodes($node->children ?? [], $payload))])
-            ->attributes(['slot' => ($node->props['collapsible'] ?? false) ? 'content' : null]);
+        $collapsible = $node->props['collapsible'] ?? false;
+        $section = $label && ! $collapsible;
+        // Nested sections take the next heading level down.
+        $level = min(2 + self::$sectionDepth, 6);
+
+        if ($section) {
+            self::$sectionDepth++;
+        }
+
+        try {
+            $children = self::childrenHtml($node, $payload, $renderer, [
+                'slot' => $collapsible ? 'content' : null,
+            ]);
+        } finally {
+            if ($section) {
+                self::$sectionDepth--;
+            }
+        }
+
         $attributes = [
             'data-ui-node' => $node->uid,
             ...self::visibilityAttributes($node->props),
@@ -94,19 +119,49 @@ class Group extends Container
             $attributes['class'] = trim(($attributes['class'] ?? '')." width-{$node->props['width']}");
         }
 
-        if ($node->props['collapsible'] ?? false) {
-            return Html::tag('craft-disclosure', $children->toHtml(), [
+        if ($collapsible) {
+            return Html::tag('craft-disclosure', $children, [
                 'label' => $label,
                 'open' => $node->props['expanded'] ?? false,
                 ...$attributes,
             ]);
         }
 
-        $legend = $label ? Html::tag('legend', Html::encode($label), [
-            'class' => ($node->props['labelSrOnly'] ?? false) ? 'sr-only' : null,
-        ]) : '';
+        if (! $label) {
+            return Html::tag('div', $children, $attributes);
+        }
 
-        return Html::tag('fieldset', $legend.$children->toHtml(), $attributes);
+        $labelSrOnly = $node->props['labelSrOnly'] ?? false;
+
+        if ($node->props['fieldset'] ?? false) {
+            return Html::tag('fieldset', Html::tag('legend', Html::encode($label), [
+                'class' => $labelSrOnly ? 'sr-only' : null,
+            ]).$children, $attributes);
+        }
+
+        return Html::tag('div', Html::tag("h$level", Html::encode($label), [
+            'class' => $labelSrOnly ? 'group-label sr-only' : 'group-label',
+        ]).$children, $attributes);
+    }
+
+    /**
+     * The group’s children: on the field grid, or in the group’s layout when it has one.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private static function childrenHtml(NodePayload $node, UiPayload $payload, UiHtmlRenderer $renderer, array $attributes = []): string
+    {
+        $html = $renderer->renderNodes($node->children ?? [], $payload);
+        $layout = $node->props['layout'] ?? null;
+
+        if ($layout !== null) {
+            return Html::tag('div', $html, [...$attributes, ...self::layoutAttributes($layout)]);
+        }
+
+        return FieldGroup::make()
+            ->children([new HtmlString($html)])
+            ->attributes($attributes)
+            ->toHtml();
     }
 
     /** @param list<Node> $children */
@@ -138,6 +193,17 @@ class Group extends Container
     public function flat(bool $flat = true): static
     {
         $this->flat = $flat;
+
+        return $this;
+    }
+
+    /**
+     * Makes a labelled section a `<fieldset>`, with its label as the `<legend>`,
+     * for related inputs that answer one question. Otherwise the label is a heading.
+     */
+    public function fieldset(bool $fieldset = true): static
+    {
+        $this->fieldset = $fieldset;
 
         return $this;
     }
@@ -207,6 +273,7 @@ class Group extends Container
             ...($this->collapsible && ! $this->asField && $this->expanded ? ['expanded' => true] : []),
             ...($this->asField ? ['asField' => true] : []),
             ...($this->flat && ! $this->asField ? ['flat' => true] : []),
+            ...($this->fieldset && ! $this->asField && ! $this->collapsible ? ['fieldset' => true] : []),
             ...($this->asField && $this->required ? ['required' => true] : []),
             ...Arr::whereNotNull([
                 'instructions' => $this->instructions,
@@ -215,6 +282,7 @@ class Group extends Container
                 'dependsOn' => $this->dependsOn,
                 'outlet' => $this->outlet,
             ]),
+            ...$this->layoutProps(),
             ...$this->visibilityProps(),
         ];
     }
@@ -228,13 +296,12 @@ class Group extends Container
 
         return self::fieldComponent($props)
             ->fieldset()
-            ->input(
-                FieldGroup::make()
-                    ->children([
-                        new HtmlString($renderer->renderNodes($node->children ?? [], $payload)),
-                    ])
-                    ->attributes(['class' => 'auto-widths']),
-            )
+            ->input(new HtmlString(self::childrenHtml(
+                $node,
+                $payload,
+                $renderer,
+                isset($props['layout']) ? [] : ['class' => 'auto-widths'],
+            )))
             ->attributes([
                 'class' => isset($props['width']) ? "width-{$props['width']}" : null,
                 'data-ui-node' => $node->uid,

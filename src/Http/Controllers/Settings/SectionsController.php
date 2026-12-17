@@ -22,6 +22,7 @@ use CraftCms\Cms\Section\Enums\SectionType;
 use CraftCms\Cms\Section\Models\Section as SectionModel;
 use CraftCms\Cms\Section\Sections;
 use CraftCms\Cms\Site\Sites;
+use CraftCms\Cms\Ui\Enums\CreateActionPosition;
 use CraftCms\Cms\Ui\Nodes\Table as UiTable;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiResolver;
@@ -85,7 +86,7 @@ readonly class SectionsController
             ->emptyMessage(t('No sections exist yet.'))
             ->unless($this->readOnly, fn (UiTable $table): UiTable => $table
                 ->createAction(t('New section'), route('craft.cp.settings.sections.create'))
-                ->createActionInPageHeader()
+                ->createActionPosition(CreateActionPosition::Header)
                 ->deletable()
                 ->deletionBlockers('section'));
 

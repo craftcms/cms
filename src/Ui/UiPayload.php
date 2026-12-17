@@ -28,6 +28,8 @@ readonly class UiPayload implements JsonSerializable
         public array $values,
         public array $errors,
         public array $globalErrors,
+        /** The space between the top-level nodes, as a `Spacing` value. */
+        public ?string $gap = null,
     ) {}
 
     /** @return array<string, mixed> */
@@ -43,7 +45,7 @@ readonly class UiPayload implements JsonSerializable
             'values' => $this->values,
             'errors' => $this->errors,
             'globalErrors' => $this->globalErrors,
-        ];
+        ] + ($this->gap === null ? [] : ['gap' => $this->gap]);
     }
 
     /** @param list<string> $scope */

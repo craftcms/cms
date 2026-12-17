@@ -31,6 +31,7 @@ use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
@@ -534,7 +535,7 @@ it('cleans the Craft transform file and index on source replacement unless inval
         app(Assets::class)->replaceAssetFile($asset, $replacement, $asset->getFilename());
     } finally {
         if (is_file($replacement)) {
-            unlink($replacement);
+            File::delete($replacement);
         }
     }
 

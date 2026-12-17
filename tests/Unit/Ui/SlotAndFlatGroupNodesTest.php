@@ -19,14 +19,14 @@ function renderUi(Ui $ui): array
     return [$payload, new Crawler(app(UiHtmlRenderer::class)->render($payload))];
 }
 
-it('hides a section group’s legend visually when its label is for screen readers only', function () {
+it('hides a section group’s heading visually when its label is for screen readers only', function () {
     [, $crawler] = renderUi(Ui::make([
         Group::make('hidden-label', [])->label('Hidden')->labelSrOnly(),
         Group::make('shown-label', [])->label('Shown'),
     ]));
 
-    expect($crawler->filter('[data-ui-node="hidden-label"] > legend.sr-only')->text())->toBe('Hidden')
-        ->and($crawler->filter('[data-ui-node="shown-label"] > legend')->attr('class'))->toBeNull();
+    expect($crawler->filter('[data-ui-node="hidden-label"] > h2.group-label.sr-only')->text())->toBe('Hidden')
+        ->and($crawler->filter('[data-ui-node="shown-label"] > h2')->attr('class'))->toBe('group-label');
 });
 
 it('renders a flat group’s children without a fieldset or grid of its own', function () {
