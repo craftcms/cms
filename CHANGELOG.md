@@ -32,6 +32,7 @@
 - Fixed a bug where URI formats rendered dates in the time zone of the user saving the element, rather than the system time zone. ([#21803](https://github.com/craftcms/cms/pull/21803))
 - Fixed a bug where saving a GraphQL token or the public GraphQL schema with an invalid expiry date removed the token’s expiry date. ([#21831](https://github.com/craftcms/cms/pull/21831))
 - Fixed an error that occurred when resubmitting a new GraphQL token after it failed validation. ([#21831](https://github.com/craftcms/cms/pull/21831))
+- Fixed a bug where renaming an asset folder to the name of an existing folder returned a server error.
 
 ## 5.12.6 - 2026-12-10
 
