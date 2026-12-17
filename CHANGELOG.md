@@ -181,6 +181,8 @@
 - Fixed a bug where `{% cache %}` tags and GraphQL query caches didn’t store anything that linked to a transform on a volume without public URLs. ([#21032](https://github.com/craftcms/cms/pull/21032))
 - Fixed a bug where entry type overrides weren’t validated. ([#21802](https://github.com/craftcms/cms/pull/21802))
 - Fixed a bug where Eloquent models lost their elements after being added to `Relation::morphMap()`, and `craft:eloquent-elements:sync` gave them new ones. ([#21808](https://github.com/craftcms/cms/pull/21808))
+- Fixed a bug where restoring an element could restore it without its nested entries, if they failed validation. ([#21812](https://github.com/craftcms/cms/pull/21812))
+- Fixed a bug where nested entries that were removed from their owner could reappear in drafts created afterward, when the removal was reverted. ([#21812](https://github.com/craftcms/cms/pull/21812))
 - Fixed a bug where files uploaded with an element were saved as assets even if the element failed validation. ([#21815](https://github.com/craftcms/cms/pull/21815))
 - Fixed a bug where forcing an asset to move under a new filename could replace or delete the wrong file, including the asset’s own file when it stayed in the same folder. ([#21815](https://github.com/craftcms/cms/pull/21815))
 - Fixed a bug where rolling back a save that moved an asset left its file at the new location. ([#21815](https://github.com/craftcms/cms/pull/21815))
