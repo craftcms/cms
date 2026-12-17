@@ -256,15 +256,20 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
     private function describeComponent(FieldLayoutComponent $component, string $context, string $elementType): array
     {
         return [
-            ...$this->describe($this->checks(User::class) ? $this->conditionConfig(fn (): ?UserCondition => $component->getUserCondition()) : null, $context, t('{context, select, tab{The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.} other{The field will be hidden from everyone, including admins, because its current user condition only allows {name}.}}', [
-                'context' => $context,
-                'name' => $this->name,
-            ])),
-            ...$this->describe($this->checks($elementType) ? $this->conditionConfig(fn (): ?ElementConditionInterface => $component->getElementCondition()) : null, $context, t('{context, select, tab{The tab will always be hidden because its {type} condition only allows {name}.} other{The field will always be hidden because its {type} condition only allows {name}.}}', [
-                'context' => $context,
-                'type' => $elementType::lowerDisplayName(),
-                'name' => $this->name,
-            ])),
+            ...$this->describe($this->checks(User::class) ? $this->conditionConfig(fn (): ?UserCondition => $component->getUserCondition()) : null, $context, match ($context) {
+                'tab' => t('The tab will be hidden from everyone, including admins, because its current user condition only allows {name}.', ['name' => $this->name]),
+                default => t('The field will be hidden from everyone, including admins, because its current user condition only allows {name}.', ['name' => $this->name]),
+            }),
+            ...$this->describe($this->checks($elementType) ? $this->conditionConfig(fn (): ?ElementConditionInterface => $component->getElementCondition()) : null, $context, match ($context) {
+                'tab' => t('The tab will always be hidden because its {type} condition only allows {name}.', [
+                    'type' => $elementType::lowerDisplayName(),
+                    'name' => $this->name,
+                ]),
+                default => t('The field will always be hidden because its {type} condition only allows {name}.', [
+                    'type' => $elementType::lowerDisplayName(),
+                    'name' => $this->name,
+                ]),
+            }),
         ];
     }
 
@@ -318,19 +323,23 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
                 $descriptions[] = $this->checkDescription($context);
             } elseif (($rule['fieldUid'] ?? null) === $this->uid) {
                 // Field rules for fields that don’t exist are ignored
-                $descriptions[] = t('{context, select, tab{The tab’s condition will ignore {name}, so the tab may be shown more often.} field{The field’s condition will ignore {name}, so the field may be shown more often.} selection{The field’s selection condition will no longer filter by {name}.} other{The source’s condition will no longer filter by {name}.}}', [
-                    'context' => $context,
-                    'name' => $this->name,
-                ]);
+                $descriptions[] = match ($context) {
+                    'tab' => t('The tab’s condition will ignore {name}, so the tab may be shown more often.', ['name' => $this->name]),
+                    'field' => t('The field’s condition will ignore {name}, so the field may be shown more often.', ['name' => $this->name]),
+                    'selection' => t('The field’s selection condition will no longer filter by {name}.', ['name' => $this->name]),
+                    default => t('The source’s condition will no longer filter by {name}.', ['name' => $this->name]),
+                };
             } elseif (is_array($rule['values'] ?? null) && in_array($this->uid, $rule['values'], true)) {
                 // Only an “is one of” rule left without values changes what it matches
                 $onlyThis = $this->remainingValues($rule['values']) === [];
                 $descriptions[] = $onlyThis && ($rule['operator'] ?? 'in') === 'in'
                     ? $onlyAllowed
-                    : t('{context, select, tab{The tab’s condition will still list {name}, which will have no effect.} field{The field’s condition will still list {name}, which will have no effect.} selection{The field’s selection condition will still list {name}, which will have no effect.} other{The source’s condition will still list {name}, which will have no effect.}}', [
-                        'context' => $context,
-                        'name' => $this->name,
-                    ]);
+                    : match ($context) {
+                        'tab' => t('The tab’s condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                        'field' => t('The field’s condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                        'selection' => t('The field’s selection condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                        default => t('The source’s condition will still list {name}, which will have no effect.', ['name' => $this->name]),
+                    };
             } else {
                 $descriptions[] = $this->checkDescription($context);
             }
@@ -382,10 +391,12 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
      */
     private function checkDescription(string $context): string
     {
-        return t('{context, select, tab{The tab’s condition refers to {name}. Check how it behaves after the deletion.} field{The field’s condition refers to {name}. Check how it behaves after the deletion.} selection{The field’s selection condition refers to {name}. Check how it behaves after the deletion.} other{The source’s condition refers to {name}. Check how it behaves after the deletion.}}', [
-            'context' => $context,
-            'name' => $this->name,
-        ]);
+        return match ($context) {
+            'tab' => t('The tab’s condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+            'field' => t('The field’s condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+            'selection' => t('The field’s selection condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+            default => t('The source’s condition refers to {name}. Check how it behaves after the deletion.', ['name' => $this->name]),
+        };
     }
 
     /**
@@ -394,11 +405,15 @@ class ConditionReferencesBlocker extends BaseResolvableDeletionBlocker
      */
     private function stopsLimiting(string $context, string $elementType): string
     {
-        return t('{context, select, selection{The field’s selection condition will no longer limit {type} to {name}.} other{The source’s condition will no longer limit {type} to {name}.}}', [
-            'context' => $context,
+        $params = [
             'type' => $elementType::pluralLowerDisplayName(),
             'name' => $this->name,
-        ]);
+        ];
+
+        return match ($context) {
+            'selection' => t('The field’s selection condition will no longer limit {type} to {name}.', $params),
+            default => t('The source’s condition will no longer limit {type} to {name}.', $params),
+        };
     }
 
     /**
