@@ -18,10 +18,10 @@ use CraftCms\Cms\Release\Models\Release;
 use CraftCms\Cms\Release\Releases as ReleaseService;
 use CraftCms\Cms\Workflow\Exceptions\WorkflowException;
 use Illuminate\Support\Facades\Validator;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\ToolAnnotations;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /** @since 6.0.0 */

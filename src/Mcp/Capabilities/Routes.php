@@ -10,9 +10,9 @@ use CraftCms\Cms\Route\Data\Route;
 use CraftCms\Cms\Route\Exceptions\InvalidRouteException;
 use CraftCms\Cms\Route\Routes as RouteService;
 use CraftCms\Cms\Support\Arr;
-use Mcp\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Capability\Attribute\Schema;
+use Mcp\Server\Exception\ToolCallException;
 use Mcp\Server\RequestContext;
 
 /**

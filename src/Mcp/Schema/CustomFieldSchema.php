@@ -20,8 +20,8 @@ use GraphQL\Type\Definition\InputObjectType;
 use GraphQL\Type\Definition\ListOfType;
 use GraphQL\Type\Definition\NonNull;
 use GraphQL\Type\Definition\Type;
-use Mcp\Capability\Discovery\SchemaValidator;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Capability\Discovery\SchemaValidator;
+use Mcp\Server\Exception\ToolCallException;
 use stdClass;
 use Throwable;
 
