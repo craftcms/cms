@@ -8,6 +8,7 @@ use CraftCms\Cms\Asset\Assets;
 use CraftCms\Cms\Asset\Elements\Asset;
 use CraftCms\Cms\Asset\Enums\FileKind;
 use CraftCms\Cms\Asset\ImageDuplicates;
+use CraftCms\Cms\Auth\SessionAuth;
 use CraftCms\Cms\Cp\Html\PreviewHtml;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -223,6 +224,13 @@ readonly class CompareElementsController
         $viewModel = new $viewModelClass($element, $request->duplicate([]));
 
         event($event = new ElementEditorPayloadResolving($element, $viewModel->toArray(), 'main-form'));
+
+        // What the editor's preview token is created against, as the edit screen grants it.
+        if ($event->data['preview'] ?? null) {
+            $element->getIsDraft() && ! $element->isProvisionalDraft
+                ? SessionAuth::authorize("previewDraft:$element->draftId")
+                : SessionAuth::authorize("previewElement:{$element->getCanonicalId()}");
+        }
 
         return $event->data;
     }
