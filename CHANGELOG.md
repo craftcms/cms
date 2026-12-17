@@ -197,6 +197,9 @@
 - Fixed a bug where restoring a deleted Structure section moved its nested entries to the top level. ([#21814](https://github.com/craftcms/cms/pull/21814))
 - Fixed a bug where entries moved to another section weren’t added to the new section’s other sites. ([#21814](https://github.com/craftcms/cms/pull/21814))
 - Fixed a bug where entries’ drafts and revisions kept sites their new section didn’t support after the entries were moved, and archived drafts stayed in the old section. ([#21814](https://github.com/craftcms/cms/pull/21814))
+- Fixed a bug where files uploaded with an element were saved as assets even if the element failed validation. ([#21815](https://github.com/craftcms/cms/pull/21815))
+- Fixed a bug where forcing an asset to move under a new filename could replace or delete the wrong file, including the asset’s own file when it stayed in the same folder. ([#21815](https://github.com/craftcms/cms/pull/21815))
+- Fixed a bug where rolling back a save that moved an asset left its file at the new location. ([#21815](https://github.com/craftcms/cms/pull/21815))
 
 ## 6.0.0-beta.4 - 2026-12-10
 

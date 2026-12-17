@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CraftCms\Cms\Element\Operations;
 
+use Closure;
 use CraftCms\Cms\Cache\CacheInvalidator;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Contracts\ElementInterface;
@@ -73,6 +74,9 @@ readonly class ElementWrites
     /** @var WeakMap<ElementInterface, array<int, ElementInterface>> */
     private WeakMap $propagationSites;
 
+    /** @var WeakMap<ElementInterface, list<Closure(): void>> */
+    private WeakMap $saveFailureCallbacks;
+
     public function __construct(
         private Elements $elements,
         private Drafts $drafts,
@@ -83,6 +87,21 @@ readonly class ElementWrites
         private Sites $sites,
     ) {
         $this->propagationSites = new WeakMap;
+        $this->saveFailureCallbacks = new WeakMap;
+    }
+
+    /**
+     * Registers a callback that undoes something done for an element while it’s being saved, such as saving a file
+     * uploaded with it as an asset, in case the save doesn’t succeed.
+     *
+     * The callback runs once the element’s current save returns `false` or throws before it’s committed, and is
+     * discarded once it’s committed. A callback that throws is reported, and the remaining callbacks still run.
+     *
+     * @param  Closure(): void  $callback
+     */
+    public function onSaveFailure(ElementInterface $element, Closure $callback): void
+    {
+        $this->saveFailureCallbacks[$element] = [...$this->saveFailureCallbacks[$element] ?? [], $callback];
     }
 
     /** @param array<int, ElementInterface> $siteElements */
@@ -491,6 +510,8 @@ readonly class ElementWrites
     ): bool {
         $originalScenario = $element->ruleset->getScenario();
         $saved = false;
+        $outerSaveFailureCallbacks = $this->saveFailureCallbacks[$element] ?? null;
+        unset($this->saveFailureCallbacks[$element]);
 
         try {
             $isNewElement = ! $element->id;
@@ -616,6 +637,7 @@ readonly class ElementWrites
                 $newSiteIds = $element->newSiteIds;
                 $element->newSiteIds = [];
 
+                $levelBeforeCommit = null;
                 DB::beginTransaction();
 
                 try {
@@ -766,8 +788,19 @@ readonly class ElementWrites
 
                     event(new ElementPersisted($element, $isNewElement));
 
+                    $levelBeforeCommit = DB::transactionLevel();
                     DB::commit();
+
+                    // The element is saved now, so nothing done for it may be undone, even if something below throws
+                    unset($this->saveFailureCallbacks[$element]);
                 } catch (Throwable $throwable) {
+                    // An after-commit callback threw once the element was committed, so there's nothing to roll back
+                    if ($levelBeforeCommit !== null && DB::transactionLevel() < $levelBeforeCommit) {
+                        unset($this->saveFailureCallbacks[$element]);
+
+                        throw $throwable;
+                    }
+
                     $connection = DB::connection();
                     if ($connection->getPdo()->inTransaction()) {
                         $connection->rollBack();
@@ -876,9 +909,24 @@ readonly class ElementWrites
             $saved = true;
         } finally {
             $element->ruleset->useScenario($originalScenario);
+            $saveFailureCallbacks = $this->saveFailureCallbacks[$element] ?? [];
+
+            if ($outerSaveFailureCallbacks !== null) {
+                $this->saveFailureCallbacks[$element] = $outerSaveFailureCallbacks;
+            } else {
+                unset($this->saveFailureCallbacks[$element]);
+            }
 
             if (! $saved) {
                 app(ElementStatuses::class)->forgetSave($element);
+
+                foreach ($saveFailureCallbacks as $callback) {
+                    try {
+                        $callback();
+                    } catch (Throwable $e) {
+                        report($e);
+                    }
+                }
             }
         }
 
