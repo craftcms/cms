@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CraftCms\Cms\Asset;
 
 use CraftCms\Cms\Asset\Commands\CleanupAssetIndexesCommand;
+use CraftCms\Cms\Asset\Commands\ExportAssetsCommand;
 use CraftCms\Cms\Asset\Commands\ImportAssetsCommand;
 use CraftCms\Cms\Asset\Commands\IndexAllAssetsCommand;
 use CraftCms\Cms\Asset\Commands\IndexOneAssetCommand;
@@ -33,6 +34,7 @@ class AssetServiceProvider extends ServiceProvider
         }
 
         $this->commands([
+            ExportAssetsCommand::class,
             ImportAssetsCommand::class,
             IndexAllAssetsCommand::class,
             IndexOneAssetCommand::class,

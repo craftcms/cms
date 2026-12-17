@@ -18,6 +18,7 @@ use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\AddressQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Concerns\ImportableElementContainerField;
 use CraftCms\Cms\Field\Conditions\EmptyFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
@@ -697,6 +698,54 @@ class Addresses extends Field implements EagerLoadingFieldInterface, ElementCont
         }
 
         return $serialized;
+    }
+
+    /**
+     * Exports the addresses as a list in the shape Import reads.
+     *
+     * @return list<array<string, mixed>>
+     */
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): array
+    {
+        /** @var AddressQuery|ElementCollection<int, Address> $value */
+        return self::exportAddresses($value->all());
+    }
+
+    /**
+     * Returns addresses as a list in the shape Import reads: their attributes, with custom field values under
+     * `fields`. Users export their own addresses with this too.
+     *
+     * @param  iterable<Address>  $addresses
+     * @return list<array<string, mixed>>
+     */
+    public static function exportAddresses(iterable $addresses): array
+    {
+        $exported = [];
+
+        foreach ($addresses as $address) {
+            $exported[] = [
+                'title' => $address->title,
+                'countryCode' => $address->countryCode,
+                'administrativeArea' => $address->administrativeArea,
+                'locality' => $address->locality,
+                'dependentLocality' => $address->dependentLocality,
+                'postalCode' => $address->postalCode,
+                'sortingCode' => $address->sortingCode,
+                'addressLine1' => $address->addressLine1,
+                'addressLine2' => $address->addressLine2,
+                'addressLine3' => $address->addressLine3,
+                'organization' => $address->organization,
+                'organizationTaxId' => $address->organizationTaxId,
+                'fullName' => $address->fullName,
+                'latitude' => $address->latitude,
+                'longitude' => $address->longitude,
+                'enabled' => $address->enabled,
+                'fields' => ElementExportSource::fieldValues($address),
+            ];
+        }
+
+        return $exported;
     }
 
     #[Override]

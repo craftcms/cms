@@ -17,6 +17,7 @@ use CraftCms\Cms\Element\NestedElementManager;
 use CraftCms\Cms\Element\Queries\ContentBlockQuery;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Concerns\ImportableElementContainerField;
 use CraftCms\Cms\Field\Contracts\ElementContainerFieldInterface;
 use CraftCms\Cms\Field\Contracts\ImportableElementContainerFieldInterface;
@@ -650,6 +651,22 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
         return [
             'fields' => $value->getSerializedFieldValues(),
         ];
+    }
+
+    /**
+     * Exports the block's custom field values under `fields`, the shape Import reads.
+     *
+     * @return array{fields: array<string, mixed>}|null
+     */
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): ?array
+    {
+        /** @var ContentBlockElement $value */
+        if (! $value->id) {
+            return null;
+        }
+
+        return ['fields' => ElementExportSource::fieldValues($value)];
     }
 
     #[Override]

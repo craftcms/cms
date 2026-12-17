@@ -5,14 +5,16 @@ import type {ElementIndexExportFormat} from './types/exporters';
 /**
  * Downloads an export of the elements an index lists. `params` rebuild the
  * index's query on the server; the selected IDs and the limit narrow its
- * `criteria`.
+ * `criteria`. `columns` lists the index's visible columns, in order, for the
+ * Visible columns export.
  */
 export async function exportElementIndex(
   params: Record<string, unknown>,
   format: ElementIndexExportFormat,
   type: string,
   selectedIds: ReadonlyArray<string | number> = [],
-  limit?: number
+  limit?: number,
+  columns?: ReadonlyArray<string>
 ): Promise<void> {
   const criteria =
     params.criteria instanceof Object
@@ -32,6 +34,7 @@ export async function exportElementIndex(
       },
       type,
       format,
+      ...(columns ? {columns: [...columns]} : {}),
     },
   });
 }

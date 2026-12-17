@@ -224,6 +224,7 @@
         "Elements": "CraftCms\\Cms\\Support\\Facades\\Elements",
         "Entries": "CraftCms\\Cms\\Support\\Facades\\Entries",
         "EntryTypes": "CraftCms\\Cms\\Support\\Facades\\EntryTypes",
+        "Export": "CraftCms\\Cms\\Support\\Facades\\Export",
         "Fields": "CraftCms\\Cms\\Support\\Facades\\Fields",
         "Folders": "CraftCms\\Cms\\Support\\Facades\\Folders",
         "Gql": "CraftCms\\Cms\\Support\\Facades\\Gql",

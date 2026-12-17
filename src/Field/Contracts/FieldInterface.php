@@ -568,4 +568,25 @@ interface FieldInterface extends Chippable, ConfigurableComponentInterface, CpEd
      * @return list<FieldMappingSetting>
      */
     public function importMappingSettings(): array;
+
+    /**
+     * Serializes the field’s value for an export, as a scalar value, null, or array of them.
+     *
+     * The default returns `serializeValue()`. Container fields return their nested elements in the flat `type` +
+     * `fields` shape that Import reads.
+     *
+     * @param  mixed  $value  The field’s normalized value
+     * @param  ElementInterface  $element  The element being exported
+     * @param  array<string, mixed>  $settings  The column’s settings from `exportColumnSettings()`, with each
+     *                                          setting’s default filled in
+     */
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): mixed;
+
+    /**
+     * Returns the settings the field’s column offers in an export, such as which attribute of related elements to
+     * export. Their values are passed to `serializeValueForExport()` as `$settings`.
+     *
+     * @return list<FieldMappingSetting>
+     */
+    public function exportColumnSettings(): array;
 }

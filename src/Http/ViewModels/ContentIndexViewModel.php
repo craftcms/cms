@@ -1066,7 +1066,7 @@ abstract class ContentIndexViewModel extends ViewModel
             ? null
             : app(ElementIndexes::class)->availableExporters($this->elementType, $sourceKey, $this->request->isMobileBrowser());
 
-        return $exporters ? ElementExporters::serializeExporters($exporters) : [];
+        return $exporters ? ElementExporters::serializeIndexExporters($exporters) : [];
     }
 
     /**

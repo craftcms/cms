@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Element index Export menus now offer “Visible columns” and “All columns” exports. ([#9758](https://github.com/craftcms/cms/discussions/9758), [#12611](https://github.com/craftcms/cms/discussions/12611))
+- Element index exports are now streamed as they’re written, and their XLSX exports are limited to 10,000 rows.
+- Added the `craft:export:entries`, `craft:export:assets`, `craft:export:users`, and `craft:export:system-messages` commands.
 - Craft now detects pending migrations from its migration files, and no longer has a schema version. ([#21739](https://github.com/craftcms/cms/pull/21739))
 - Editable tables now stack their cells when they’re narrower than 400px, with each cell’s column heading above its input. ([#21678](https://github.com/craftcms/cms/pull/21678))
 - OAuth clients, such as MCP clients, can now register as confidential clients, which authenticate with a client secret. ([#21723](https://github.com/craftcms/cms/discussions/21723), [#21789](https://github.com/craftcms/cms/pull/21789))
@@ -14,6 +17,9 @@
 - GET requests with an `x-craft-preview` or `x-craft-live-preview` query param but no token are now redirected to the same URL without the param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Element editors’ View links no longer include an `x-craft-preview` query param. ([#21673](https://github.com/craftcms/cms/pull/21673))
 - Craft now sends its `disallowRobots` config setting to the Craft API. ([#21659](https://github.com/craftcms/cms/pull/21659))
+- Added `CraftCms\Cms\Export\Export`, `CraftCms\Cms\Export\ExportColumn`, `CraftCms\Cms\Export\ExportSourceTypes`, `CraftCms\Cms\Export\Formats\ExportFormats`, `CraftCms\Cms\Export\Sources\ElementExportSource`, `CraftCms\Cms\Export\Sources\ModelExportSource`, `CraftCms\Cms\Export\Sources\QueryExportSource`, `CraftCms\Cms\Export\Transformers\BaseExportTransformer`, `CraftCms\Cms\Export\Commands\ExportCommand`, and `CraftCms\Cms\Support\Facades\Export`. ([#12476](https://github.com/craftcms/cms/discussions/12476), [#10104](https://github.com/craftcms/cms/discussions/10104))
+- Added `CraftCms\Cms\Field\Contracts\FieldInterface::serializeValueForExport()` and `exportColumnSettings()`.
+- Added `CraftCms\Cms\Element\ElementExporters::serializeIndexExporters()`.
 - Added `CraftCms\Cms\Database\Backups::zipPath()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\Utility::ui()` and `form()`. ([#21370](https://github.com/craftcms/cms/pull/21370))
 - Added `CraftCms\Cms\Utility\UtilityForm`. ([#21370](https://github.com/craftcms/cms/pull/21370))

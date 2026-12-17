@@ -31,6 +31,7 @@ use CraftCms\Cms\Element\Jobs\LocalizeRelations;
 use CraftCms\Cms\Element\Queries\Contracts\ElementQueryInterface;
 use CraftCms\Cms\Element\Queries\ElementQuery;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use CraftCms\Cms\Export\Sources\ElementExportSource;
 use CraftCms\Cms\Field\Conditions\RelationalFieldConditionRule;
 use CraftCms\Cms\Field\Contracts\EagerLoadingFieldInterface;
 use CraftCms\Cms\Field\Contracts\InlineEditableFieldInterface;
@@ -1417,6 +1418,53 @@ abstract class BaseRelationField extends Field implements EagerLoadingFieldInter
                 options: array_map(fn (string $attribute, string $label): array => ['value' => $attribute, 'label' => $label], array_keys($attributes), $attributes),
                 default: 'id',
                 instructions: t('Which of the related elements’ values the incoming data holds. Elements are looked up among those the field lets you select; live ones come first, then the one with the lowest ID.'),
+            ),
+        ];
+    }
+
+    /**
+     * Exports each related element as the attribute the column's `exportAs` setting names, such as its title.
+     */
+    #[Override]
+    public function serializeValueForExport(mixed $value, ElementInterface $element, array $settings = []): mixed
+    {
+        $exportAs = $settings['exportAs'] ?? 'id';
+
+        if (! is_string($exportAs) || ! array_key_exists($exportAs, $this->importMatchAttributes())) {
+            $exportAs = 'id';
+        }
+
+        /** @var ElementQueryInterface|ElementCollection<int, ElementInterface> $value */
+        $related = match (true) {
+            // Enforce the “Maintain hierarchy” and “Branch Limit” settings, as serializeValue() does
+            $this->maintainHierarchy => $this->normalizeValueForInput($value, $element),
+            $value instanceof ElementCollection => $value->all(),
+            default => $this->_all($value, $element)->all(),
+        };
+
+        return ElementExportSource::relatedValues($related, $exportAs);
+    }
+
+    /**
+     * Offers the attributes that importing the field can match related elements by, so exported files import back.
+     * Defaults to a readable one: title, or else username.
+     */
+    #[Override]
+    public function exportColumnSettings(): array
+    {
+        $attributes = ['id' => t('ID'), ...Arr::except($this->importMatchAttributes(), ['id'])];
+        $default = match (true) {
+            isset($attributes['title']) => 'title',
+            isset($attributes['username']) => 'username',
+            default => 'id',
+        };
+
+        return [
+            new FieldMappingSetting(
+                name: 'exportAs',
+                label: t('Export related elements as'),
+                options: array_map(fn (string $attribute, string $label): array => ['value' => $attribute, 'label' => $label], array_keys($attributes), $attributes),
+                default: $default,
             ),
         ];
     }

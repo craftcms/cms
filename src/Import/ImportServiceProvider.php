@@ -8,6 +8,7 @@ use CraftCms\Cms\Import\Commands\RunImportPlanCommand;
 use CraftCms\Cms\Import\Commands\UnlockImportPlanCommand;
 use CraftCms\Cms\Import\Events\ImportFinished;
 use CraftCms\Cms\Import\Events\ImportPlanSaved;
+use CraftCms\Cms\SystemMessage\Commands\ExportSystemMessagesCommand;
 use CraftCms\Cms\SystemMessage\Commands\ImportSystemMessagesCommand;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,7 @@ class ImportServiceProvider extends ServiceProvider
         $this->commands([
             RunImportPlanCommand::class,
             UnlockImportPlanCommand::class,
+            ExportSystemMessagesCommand::class,
             ImportSystemMessagesCommand::class,
         ]);
 
