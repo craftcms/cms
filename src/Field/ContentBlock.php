@@ -151,6 +151,7 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
                     ->on("elements_sites_$ns.siteId", '=', 'elements_sites.siteId');
             })
             ->where("contentblocks_$ns.fieldId", $field->id)
+            ->whereNull("elements_$ns.draftId")
             ->whereNull("elements_$ns.dateDeleted")
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id')
             ->whereExists($blockHasContent);

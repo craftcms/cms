@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
 use CraftCms\Cms\Entry\Models\Entry;
@@ -157,4 +158,18 @@ it('matches empty and non-empty content blocks with empty params', function () {
         ->and($ids('not :empty:'))->toBe([$filledId])
         ->and($ids(':empty:'))->toBe([$emptyId])
         ->and($ids([':empty:']))->toBe([$emptyId]);
+});
+
+it('ignores unpublished drafts of content blocks for empty params', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $entry = createContentBlockEntry($section, $entryType, '');
+
+    $draft = app(Drafts::class)->createDraft($entry->getFieldValue('testBlock'), 1);
+    $draft->setFieldValue('blockText', 'Draft text');
+    expect(Elements::saveElement($draft))->toBeTrue();
+
+    $ids = fn (mixed $value) => EntryElement::find()->id($entry->id)->testBlock($value)->ids();
+
+    expect($ids(':notempty:'))->toBe([])
+        ->and($ids(':empty:'))->toBe([$entry->id]);
 });
