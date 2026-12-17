@@ -753,7 +753,7 @@ abstract class BaseImporter
         try {
             $response = AssetsHelper::downloadUrl(static::urlValidator(), $url, $tempPath);
         } catch (Throwable $e) {
-            @unlink($tempPath);
+            FileHelper::delete($tempPath);
 
             throw new InvalidArgumentException(t('Unable to download the file from “{url}”.', ['url' => $url]), previous: $e);
         }
@@ -764,7 +764,7 @@ abstract class BaseImporter
             : self::getDataTypeFromContentType($response->header('Content-Type'), $url);
 
         if ($dataType === null) {
-            @unlink($tempPath);
+            FileHelper::delete($tempPath);
 
             throw new InvalidArgumentException(t('Unable to determine the type of the file at “{url}”.', ['url' => $url]));
         }
@@ -776,7 +776,7 @@ abstract class BaseImporter
         $error = self::getContentError($filePath, $url);
 
         if ($error !== null) {
-            @unlink($filePath);
+            FileHelper::delete($filePath);
 
             throw new InvalidArgumentException($error);
         }
@@ -803,7 +803,7 @@ abstract class BaseImporter
         try {
             return $callback($filePath);
         } finally {
-            @unlink($filePath);
+            FileHelper::delete($filePath);
         }
     }
 

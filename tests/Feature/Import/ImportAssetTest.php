@@ -258,7 +258,7 @@ it('throws for a local temp file path that resolves outside of all allowed roots
         expect(fn () => $this->importer->setAttributesForImport($asset, ['tempFilePath' => $outsidePath], []))
             ->toThrow(FileException::class);
     } finally {
-        @unlink($outsidePath);
+        File::delete($outsidePath);
     }
 });
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CraftCms\Cms\Filesystem\RemoteFileDownloader;
 use CraftCms\UrlValidator\UrlValidator;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -14,7 +15,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    @unlink($this->path);
+    File::delete($this->path);
 });
 
 test('download returns the response when the validator allows the private host', function () {

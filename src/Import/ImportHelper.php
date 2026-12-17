@@ -250,7 +250,7 @@ class ImportHelper
 
         return $type instanceof \ReflectionNamedType
             ? [$type->getName()]
-            : ($type instanceof \ReflectionUnionType ? array_map(fn ($t) => $t instanceof \ReflectionNamedType ? $t->getName() : '', $type->getTypes()) : []);
+            : ($type instanceof \ReflectionUnionType ? array_map(fn ($t): string => $t instanceof \ReflectionNamedType ? $t->getName() : '', $type->getTypes()) : []);
     }
 
     /**
