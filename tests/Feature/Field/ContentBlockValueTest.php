@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Drafts;
 use CraftCms\Cms\Element\Revisions;
 use CraftCms\Cms\Entry\Elements\Entry as EntryElement;
@@ -172,4 +173,22 @@ it('ignores unpublished drafts of content blocks for empty params', function () 
 
     expect($ids(':notempty:'))->toBe([])
         ->and($ids(':empty:'))->toBe([$entry->id]);
+});
+
+it('counts trashed content blocks that revisions still read for empty params', function () {
+    [$section, $entryType] = createContentBlockSection();
+    $entry = createContentBlockEntry($section, $entryType, 'Text');
+
+    $revisionId = app(Revisions::class)->createRevision($entry);
+    $revision = fn () => EntryElement::find()->id($revisionId)->revisions()->one();
+    DB::table(Table::ELEMENTS)
+        ->where('id', $revision()->getFieldValue('testBlock')->id)
+        ->update(['dateDeleted' => now()]);
+
+    expect($revision()->getFieldValue('testBlock')->getFieldValue('blockText'))->toBe('Text');
+
+    $ids = fn (mixed $value) => EntryElement::find()->id($revisionId)->revisions()->testBlock($value)->ids();
+
+    expect($ids(':notempty:'))->toBe([$revisionId])
+        ->and($ids(':empty:'))->toBe([]);
 });

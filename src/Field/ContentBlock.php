@@ -152,7 +152,10 @@ class ContentBlock extends Field implements ElementContainerFieldInterface, Fiel
             })
             ->where("contentblocks_$ns.fieldId", $field->id)
             ->whereNull("elements_$ns.draftId")
-            ->whereNull("elements_$ns.dateDeleted")
+            // Revisions can still own content blocks that were trashed since
+            ->where(fn (Builder $query) => $query
+                ->whereNull("elements_$ns.dateDeleted")
+                ->orWhereNotNull('elements.revisionId'))
             ->whereColumn("elements_owners_$ns.ownerId", 'elements.id')
             ->whereExists($blockHasContent);
 
