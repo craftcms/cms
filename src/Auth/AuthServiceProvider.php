@@ -46,7 +46,6 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\SendQueuedNotifications;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Session;
@@ -55,6 +54,8 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Events\AccessTokenCreated;
 use Laravel\Passport\Passport;
 use Override;
+
+use function CraftCms\Cms\craftAuth;
 
 /**
  * @since 6.0.0
@@ -197,7 +198,7 @@ class AuthServiceProvider extends ServiceProvider
 
             // A remember cookie doesn't prove the user knows their password, so it can't start an elevated session
             $passwordConfirmationKey = Cms::config()->security->getPasswordConfirmationKey();
-            $guard = Auth::guard($event->guard);
+            $guard = craftAuth();
 
             if ($guard instanceof SessionGuard && $guard->viaRemember()) {
                 Session::forget($passwordConfirmationKey);
