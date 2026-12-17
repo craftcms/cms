@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 readonly class CacheControl
 {
     /**
-     * @param  Closure(Closure(Response): mixed, bool): void  $queue  Queues a callback, and whether it sets the cache policy
+     * @param  Closure(Closure(Response): mixed): void  $queue
      */
     public function __construct(
         private Closure $queue,
@@ -121,13 +121,13 @@ readonly class CacheControl
     /** @see Response::setLastModified() */
     public function setLastModified(?DateTimeInterface $date): static
     {
-        return $this->queue(fn (Response $response): Response => $response->setLastModified($date), setsCachePolicy: false);
+        return $this->queue(fn (Response $response): Response => $response->setLastModified($date));
     }
 
     /** @see Response::setEtag() */
     public function setEtag(?string $etag, bool $weak = false): static
     {
-        return $this->queue(fn (Response $response): Response => $response->setEtag($etag, $weak), setsCachePolicy: false);
+        return $this->queue(fn (Response $response): Response => $response->setEtag($etag, $weak));
     }
 
     /**
@@ -137,7 +137,7 @@ readonly class CacheControl
      */
     public function setVary(string|array $headers, bool $replace = true): static
     {
-        return $this->queue(fn (Response $response): Response => $response->setVary($headers, $replace), setsCachePolicy: false);
+        return $this->queue(fn (Response $response): Response => $response->setVary($headers, $replace));
     }
 
     /**
@@ -150,20 +150,15 @@ readonly class CacheControl
         // Check the options now, so an unknown option fails where it was passed instead of later in SetHeaders.
         new Response()->setCache($options);
 
-        return $this->queue(
-            fn (Response $response): Response => $response->setCache($options),
-            // Symfony ignores null options. False ones still remove directives, so they count.
-            setsCachePolicy: array_diff_key(array_filter($options, fn (mixed $value): bool => $value !== null), ['etag' => true, 'last_modified' => true]) !== [],
-        );
+        return $this->queue(fn (Response $response): Response => $response->setCache($options));
     }
 
     /**
      * @param  Closure(Response): mixed  $callback
-     * @param  bool  $setsCachePolicy  Whether the callback sets the cache policy, so default directives don’t apply
      */
-    private function queue(Closure $callback, bool $setsCachePolicy = true): static
+    private function queue(Closure $callback): static
     {
-        ($this->queue)($callback, $setsCachePolicy);
+        ($this->queue)($callback);
 
         return $this;
     }

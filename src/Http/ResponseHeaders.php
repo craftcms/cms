@@ -7,7 +7,6 @@ namespace CraftCms\Cms\Http;
 use Closure;
 use CraftCms\Cms\Http\Middleware\SetHeaders;
 use CraftCms\Cms\Support\Facades\Deprecator;
-use CraftCms\Cms\Support\Str;
 use Illuminate\Container\Attributes\Scoped;
 use Symfony\Component\HttpFoundation\HeaderBag;
 use Symfony\Component\HttpFoundation\Response;
@@ -64,22 +63,15 @@ class ResponseHeaders
     private array $defaults = [];
 
     /**
-     * Whether anything queued sets the response’s cache policy, in which case the defaults don’t apply. This catches
-     * explicit values that match Symfony’s implicit `Cache-Control`; {@see hasImplicitCachePolicy()} catches the rest.
-     */
-    private bool $setsCachePolicy = false;
-
-    /**
      * Returns the response’s cache directives, set with the same methods as Symfony’s `Response`.
      *
      * ```php
      * ResponseHeaders::cacheControl()->setPublic()->setSharedMaxAge(86400)->setStaleWhileRevalidate(3600);
      * ```
      *
-     * With `default`, the directives only apply when `Response::isSuccessful()` is `true` and nothing else sets a
-     * cache policy for the response: no `Cache-Control` or `Expires` header set with {@see set()} or with
-     * `cacheControl()` without `default`, and none on the response once everything is applied, such as headers a
-     * controller or a {@see modify()} callback set. ETags, `Last-Modified` and `Vary` don’t count as a policy.
+     * With `default`, the directives only apply when `Response::isSuccessful()` is `true` and the response has no
+     * `Expires` header and no `Cache-Control` directives once everything else is applied, whether this class, a
+     * controller or middleware set them. ETags, `Last-Modified` and `Vary` don’t count.
      * A layout template can use them to cache pages that don’t choose their own policy, without caching redirects
      * or error pages.
      *
@@ -89,15 +81,12 @@ class ResponseHeaders
      */
     public function cacheControl(bool $default = false): CacheControl
     {
-        return new CacheControl(function (Closure $callback, bool $setsCachePolicy) use ($default): void {
+        return new CacheControl(function (Closure $callback) use ($default): void {
             if ($default) {
                 $this->defaults[] = $callback;
-
-                return;
+            } else {
+                $this->queue[] = $callback;
             }
-
-            $this->queue[] = $callback;
-            $this->setsCachePolicy = $this->setsCachePolicy || $setsCachePolicy;
         });
     }
 
@@ -132,8 +121,6 @@ class ResponseHeaders
      */
     private function replaceCache(int $duration): void
     {
-        $this->setsCachePolicy = true;
-
         if ($duration <= 0) {
             $this->queue[] = self::applyNoCache(...);
 
@@ -157,8 +144,6 @@ class ResponseHeaders
      */
     public function set(string $key, string|array|null $values, bool $replace = true): void
     {
-        // Normalize the name as Symfony does, so `Cache_Control` counts too.
-        $this->setsCachePolicy = $this->setsCachePolicy || in_array(strtr(Str::lower($key), '_', '-'), ['cache-control', 'expires'], true);
         $this->queue[] = fn (Response $response) => $response->headers->set($key, $values, $replace);
     }
 
@@ -184,7 +169,7 @@ class ResponseHeaders
 
     /**
      * Applies everything queued to the response, in the order it was queued, and then the default cache directives
-     * if `Response::isSuccessful()` is `true` and nothing else set a cache policy.
+     * if `Response::isSuccessful()` is `true` and nothing else set the response’s `Cache-Control` or `Expires` header.
      *
      * @internal
      */
@@ -194,7 +179,12 @@ class ResponseHeaders
             $callback($response);
         }
 
-        if ($this->defaults === [] || $this->setsCachePolicy || ! $response->isSuccessful() || ! self::hasImplicitCachePolicy($response)) {
+        if (
+            $this->defaults === [] ||
+            ! $response->isSuccessful() ||
+            $response->headers->has('Expires') ||
+            CacheControlInspector::isSet($response->headers)
+        ) {
             return;
         }
 
@@ -212,21 +202,5 @@ class ResponseHeaders
     {
         $this->queue = [];
         $this->defaults = [];
-        $this->setsCachePolicy = false;
-    }
-
-    /**
-     * Whether the response has no `Expires` header and the `Cache-Control` header Symfony computes when nothing sets
-     * one. A response that sets exactly that header itself looks the same.
-     */
-    private static function hasImplicitCachePolicy(Response $response): bool
-    {
-        if ($response->headers->has('Expires')) {
-            return false;
-        }
-
-        $implicit = $response->headers->has('Last-Modified') ? 'private, must-revalidate' : 'no-cache, private';
-
-        return $response->headers->get('Cache-Control') === $implicit;
     }
 }

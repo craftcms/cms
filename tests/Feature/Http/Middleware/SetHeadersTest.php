@@ -246,6 +246,12 @@ it('applies default cache directives only when nothing else sets a cache policy'
     'redirect' => [fn () => null, fn () => new RedirectResponse('/login'), 'no-cache, private'],
     'Expires header set by the controller' => [fn () => null, fn () => new Response(headers: ['Expires' => 'Thu, 01 Jan 1970 00:00:00 GMT']), 'private, must-revalidate'],
     'header set by the controller' => [fn () => null, fn () => new Response(headers: ['Cache-Control' => 'max-age=30']), 'max-age=30, private'],
+    'controller header matching Symfony’s default' => [fn () => null, fn () => new Response(headers: ['Cache-Control' => 'no-cache, private']), 'no-cache, private'],
+    'modify() header matching Symfony’s default' => [
+        fn (ResponseHeaderAccumulator $headers) => $headers->modify(fn (Response $response) => $response->headers->set('Cache-Control', 'no-cache, private')),
+        fn () => new Response,
+        'no-cache, private',
+    ],
     'no-cache headers set by inner middleware' => [
         fn () => null,
         function () {
