@@ -123,7 +123,10 @@ it('selects parent nav items when a subnav item matches the cp path', function (
     $graphqlItem = findNavItem($navigation->getItems(), 'GraphQL');
     $tokensItem = collect($graphqlItem->subnav)->firstWhere('label', 'Tokens');
 
-    expect($graphqlItem->selected)->toBeTrue()
+    // It links to its Tokens page rather than `graphql`, which is the API's endpoint without a control panel trigger
+    expect($graphqlItem->id)->toBe('nav-graphql')
+        ->and($graphqlItem->href)->toBe($tokensItem->href)
+        ->and($graphqlItem->selected)->toBeTrue()
         ->and($graphqlItem->linkAttributes['aria']['current'])->toBe('true')
         ->and($tokensItem->selected)->toBeTrue()
         ->and($tokensItem->linkAttributes['aria']['current'])->toBe('page');

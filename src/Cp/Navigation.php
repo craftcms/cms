@@ -579,8 +579,10 @@ readonly class Navigation
 
             $administrationItems[] =
                 new NavItem()
+                    // Its id predates the link, which avoids `graphql`: without a control panel trigger, that's the API's endpoint
+                    ->id('nav-graphql')
                     ->label('GraphQL')
-                    ->href('graphql')
+                    ->href('graphql/tokens')
                     ->icon('custom-icons/graphql')
                     ->subnav($subNavItems->all());
         }
@@ -1204,8 +1206,9 @@ readonly class Navigation
 
             if ($descendantSelected || $item === $best) {
                 $item->selected = true;
+                // A parent that links to one of its children's pages leaves `page` to that child
                 $item->linkAttributes['aria']['current'] =
-                    $itemPath === $path ? 'page' : 'true';
+                    $itemPath === $path && ! $descendantSelected ? 'page' : 'true';
             }
         }
 
