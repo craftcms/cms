@@ -266,4 +266,37 @@ class ContentBlockTest extends TestCase
             Craft::$app->getFields()->deleteField($field);
         }
     }
+
+    /**
+     * Unpublished drafts of a content block don't count toward its owner's value.
+     */
+    public function testEmptyParamsIgnoreDrafts(): void
+    {
+        $entry = new Entry([
+            'sectionId' => $this->section->id,
+            'typeId' => $this->entryType->id,
+            'title' => 'Entry',
+        ]);
+        $entry->setFieldValue('testBlock', ['fields' => ['blockText' => '']]);
+        if (!Craft::$app->getElements()->saveElement($entry)) {
+            throw new RuntimeException('Could not save entry: ' . implode(', ', $entry->getFirstErrors()));
+        }
+
+        /** @var ContentBlockElement $contentBlock */
+        $contentBlock = $entry->getFieldValue('testBlock');
+        $draft = Craft::$app->getDrafts()->createDraft($contentBlock, 1);
+        $draft->setFieldValue('blockText', 'Draft text');
+        if (!Craft::$app->getElements()->saveElement($draft)) {
+            throw new RuntimeException('Could not save draft: ' . implode(', ', $draft->getFirstErrors()));
+        }
+
+        $matchingIds = function(mixed $value) use ($entry): array {
+            $query = Entry::find()->id($entry->id)->siteId($this->_primarySiteId());
+            Craft::configure($query, ['testBlock' => $value]);
+            return $query->ids();
+        };
+
+        self::assertSame([], $matchingIds(':notempty:'));
+        self::assertSame([$entry->id], $matchingIds(':empty:'));
+    }
 }

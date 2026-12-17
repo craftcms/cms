@@ -157,6 +157,7 @@ class ContentBlock extends Field implements
             )
             ->where([
                 "contentblocks_$ns.fieldId" => $field->id,
+                "elements_$ns.draftId" => null,
                 "elements_$ns.dateDeleted" => null,
             ])
             ->andWhere("[[elements_owners_$ns.ownerId]] = [[elements.id]]")
