@@ -14,6 +14,7 @@
 - `craft\elements\Entry::canCreateDrafts()` now returns `false` if the user can’t view the entry.
 - The `users/save-address` action no longer sets an address’s `primaryOwnerId` or `fieldId` from the request.
 - The MCP server’s `elements_create` tool now only lets admins set a user’s `photoId`.
+- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement.
 - Non-admin users can no longer change other users’ usernames from user edit screens or element saves.
 - Passkeys can no longer be added while impersonating another user.
 - Added `craft\elements\User::canChangeUsername()`.
@@ -29,7 +30,6 @@
 - Fixed a bug where GraphQL queries didn’t eager-load fields whose handles were overridden in field layouts, and could resolve them to other fields. ([#21719](https://github.com/craftcms/cms/issues/21719), [#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a bug where `_count` fields could return `null` within GraphQL entry type fragments. ([#21718](https://github.com/craftcms/cms/pull/21718))
 - Fixed a [high-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-22p4-p6jv-gwjj)
-- Non-admin users with the “Administrate users” permission can no longer change an admin’s email address or password reset requirement. (GHSA-22p4-p6jv-gwjj)
 - Fixed a [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerability. (GHSA-vjqg-4m9p-jjmh)
 - Fixed [moderate-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) information disclosure vulnerabilities. (GHSA-p9qw-xp48-w85f, GHSA-wvh7-v862-76q5, GHSA-6jcf-8f8p-c8c7, GHSA-vmjx-xrfm-w9r4)
 - Fixed [low-severity](https://github.com/craftcms/cms/security/policy#severity--remediation) authorization bypass vulnerabilities. (GHSA-p2w5-7qfp-jgxh, GHSA-p6mh-5jc5-jwcg, GHSA-mp8p-wjgr-8fvg, GHSA-7h84-hgqm-9qjr, GHSA-f22g-p42p-75vc, GHSA-mx8m-pvq5-8mxq)
