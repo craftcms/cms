@@ -234,6 +234,7 @@
 - Fixed a database error that occurred when parsing reference tags with decimal IDs on PostgreSQL. ([#21818](https://github.com/craftcms/cms/pull/21818))
 - Fixed a bug where saving a GraphQL token with an invalid expiry date removed its expiry date. ([#21830](https://github.com/craftcms/cms/pull/21830))
 - Fixed a bug where some existing Markdown fields’ Selectable Assets Condition settings didn’t offer all asset rules. ([#21839](https://github.com/craftcms/cms/pull/21839))
+- Fixed a bug where relation fields that maintain hierarchy didn’t indent nested elements. ([#21838](https://github.com/craftcms/cms/pull/21838))
 
 ## 6.0.0-beta.4 - 2026-12-10
 
