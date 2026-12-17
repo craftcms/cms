@@ -159,6 +159,9 @@
 ### Dependencies
 
 - Updated `commerceguys/addressing` to v2.3. ([#19488](https://github.com/craftcms/cms/pull/19488))
+- Updated `mcp/sdk` to 0.10. Plugins that register MCP capabilities need to update their `Mcp\Capability\*` imports to `Mcp\Server\Capability\*`, and `Mcp\Exception\*` to `Mcp\Server\Exception\*`. ([#21844](https://github.com/craftcms/cms/pull/21844))
+- Updated `pragmarx/google2fa` to v9. ([#21844](https://github.com/craftcms/cms/pull/21844))
+- `phpdocumentor/reflection-docblock` 6 is now allowed. ([#21844](https://github.com/craftcms/cms/pull/21844))
 - Updated `yiisoft/yii2-debug` to 2.1.29. ([#21822](https://github.com/craftcms/cms/pull/21822))
 
 ### Bug Fixes
